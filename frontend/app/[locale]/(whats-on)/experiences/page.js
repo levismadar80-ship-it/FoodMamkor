@@ -6,11 +6,6 @@ import { getHubCount, hubRobots } from "@/lib/listing-supply";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import HubTop from "../HubTop";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-2984: ISR, like /group-buys — no longer `force-dynamic` (MEH-2878).
 // That flag was there because EventsClient read useSearchParams() inside a
 // <Suspense>, which on a static route renders only in the browser and drops

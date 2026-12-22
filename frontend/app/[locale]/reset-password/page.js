@@ -5,11 +5,6 @@ import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-2878: stays per-request on purpose. Its client body reads
 // useSearchParams() inside <Suspense>; on a cached (static) route Next renders
 // that subtree only in the browser, so the cached HTML would lose the page's
