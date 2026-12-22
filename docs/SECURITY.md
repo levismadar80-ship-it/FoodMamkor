@@ -721,6 +721,11 @@ Since 20/12 both audits are also `CI gate` legs in `pr-checks.yml`
 --audit-level=high` in `frontend/`), enforced on a PR that changes that
 stack's manifests. `dependency-audit.yml` below stays the weekly sweep.
 
+One dated exception (Sapir, 22/12/2026): the `CI gate` leg ignores
+CVE-2026-137940 (Pillow ImageMath divide crash, no fixed release, ImageMath is
+unused in `backend/` and its packages) until 2027-01-05, when it lapses by
+itself. Remove it when a fixed Pillow is out. The weekly sweep still reports it.
+
 **CI workflow:** `.github/workflows/dependency-audit.yml`
 - Triggers: `pull_request` (paths-filtered to dep manifests), `schedule`
   (Mon 03:00 UTC = Mon 06:00 Asia/Jerusalem), `workflow_dispatch`.
