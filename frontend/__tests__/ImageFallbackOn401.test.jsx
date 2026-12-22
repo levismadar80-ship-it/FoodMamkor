@@ -14,9 +14,10 @@
  */
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import RecipeCard from "@/components/public/RecipeCard";
 import { HomeRecentlyViewed } from "@/app/[locale]/home/HomeStaticBlocks";
+import { STORAGE_KEY } from "@/lib/recently-viewed";
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 
@@ -88,6 +89,11 @@ describe("MEH-1976 — a failed image must not blank its siblings", () => {
     { id: 1, name: "מאפיית רוח השדה", slug: "ruach", images: ["https://res.cloudinary.com/demo/a.jpg"] },
     { id: 2, name: "גבינות תמר", slug: "tamar", images: ["https://res.cloudinary.com/demo/b.jpg"] },
   ];
+
+  // MEH-3080: the shelf is drawn from three stored views up; fewer are a row of links.
+  beforeEach(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...items, { id: "another" }].map(({ id }) => ({ id, viewedAt: Date.now() }))));
+  });
 
   it("falls back only for the item whose image failed", () => {
     render(<HomeRecentlyViewed items={items} />);

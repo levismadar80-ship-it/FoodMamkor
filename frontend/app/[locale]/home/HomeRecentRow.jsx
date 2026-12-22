@@ -57,7 +57,7 @@ function RecentPill({ biz }) {
  * @param {{ mounted: boolean, count: number, items: any[], settled: boolean }} state
  * @returns {{ hide: boolean, loading: boolean, shown: any[] }}
  */
-export function recentRowState({ mounted, count, items, settled }) {
+function recentRowState({ mounted, count, items, settled }) {
   if (!mounted) return { hide: false, loading: true, shown: [] };
   if (recentLayout(count) !== "row") return { hide: true, loading: false, shown: [] };
   const shown = items.slice(0, COMPACT_MAX);
