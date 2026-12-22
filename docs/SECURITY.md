@@ -724,7 +724,8 @@ stack's manifests. `dependency-audit.yml` below stays the weekly sweep.
 One dated exception (Sapir, 22/12/2026): the `CI gate` leg ignores
 CVE-2026-137940 (Pillow ImageMath divide crash, no fixed release, ImageMath is
 unused in `backend/` and its packages) until 2027-01-05, when it lapses by
-itself. Remove it when a fixed Pillow is out. The weekly sweep still reports it.
+itself. Remove it when a fixed Pillow is out. `dependency-audit.yml` (weekly, and
+on PRs that change a manifest; not a required check) still reports it.
 
 **CI workflow:** `.github/workflows/dependency-audit.yml`
 - Triggers: `pull_request` (paths-filtered to dep manifests), `schedule`
