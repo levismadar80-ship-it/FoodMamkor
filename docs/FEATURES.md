@@ -96,7 +96,7 @@ left in v1" vs "what's planned for v2".
 | Route | What it is |
 |---|---|
 | `/join` | Recruitment landing for business owners: three benefits, how it works, FAQ |
-| `/join/tools` | The full list of business tools, moved off /join (MEH-4024) |
+| `/join/tools` | The full list of business tools, moved off /join (MEH-4024); also the full Instagram/WhatsApp comparison and the sample product card (22/12) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |

@@ -7,9 +7,9 @@
 **Routes**
 * `frontend/app/[locale]/register/` · `frontend/app/[locale]/register/producer/` · `frontend/app/[locale]/register/organizer/`
 * `frontend/app/[locale]/join/` · `frontend/app/[locale]/join/pricing/` · `frontend/app/[locale]/join/tools/`
-* MEH-4459: בשאלות הנפוצות ב-`/join`, תשובה שאומרת שגוגל או ChatGPT מוצאים את העמוד מקבלת שורת מקור (`FAQ_SOURCES` ב-`frontend/app/[locale]/join/page.js`): ההסבר של גוגל, ודף הסורקים של OpenAI. הטסט: `frontend/__tests__/JoinFaqSources.test.jsx`.
-* MEH-4574: ב-`/join`, מתחת ליתרונות, השוואה בין עמוד אינסטגרם או קבוצת וואטסאפ לבין עמוד במהמקור, שורה לכל נושא (`frontend/components/join/JoinCompare.jsx`, השורות ב-`COMPARE_ROWS`). הטסט: `frontend/__tests__/JoinCompare.test.jsx`.
-* MEH-4619: ב-`/join` שורת בתי העסק שהצטרפו לאחרונה (`frontend/components/join/RecentBusinesses.jsx`, קורא `GET /producers?sort=newest`, רק עם לוגו, נעלמת כשה-API לא עונה) וכרטיס מוצר חי לדוגמה (`frontend/components/join/JoinLiveDemo.jsx` על `frontend/components/SearchProductCard.jsx` במצב `demo`, שלא כותב לעגלה). הטסט: `frontend/__tests__/JoinRecentAndDemo.test.jsx`.
+* MEH-4459: שורות המקור (ההסבר של גוגל, דף הסורקים של OpenAI) היו על תשובת גוגל בשאלות הנפוצות של `/join`. מ-22/12 השאלה הזאת לא ב-`/join` (ראו «אורך /join» למטה), ו-`frontend/__tests__/JoinFaqSources.test.jsx` בודק את חמש השאלות ואת הקישור «לכל השאלות».
+* MEH-4574: ב-`/join`, מתחת ליתרונות (שלוש שורות; כל השש ב-`/join/tools`), השוואה בין עמוד אינסטגרם או קבוצת וואטסאפ לבין עמוד במהמקור, שורה לכל נושא (`frontend/components/join/JoinCompare.jsx`, השורות ב-`COMPARE_ROWS`). הטסט: `frontend/__tests__/JoinCompare.test.jsx`.
+* MEH-4619: ב-`/join` שורת בתי העסק שהצטרפו לאחרונה (`frontend/components/join/RecentBusinesses.jsx`, קורא `GET /producers?sort=newest`, רק עם לוגו, נעלמת כשה-API לא עונה) וכרטיס מוצר חי לדוגמה, מ-22/12 ב-`/join/tools` (`frontend/components/join/JoinLiveDemo.jsx` על `frontend/components/SearchProductCard.jsx` במצב `demo`, שלא כותב לעגלה). הטסט: `frontend/__tests__/JoinRecentAndDemo.test.jsx`.
 * אורך /join בנייד (ספיר 22/12, «לקצר ולאחד»: העמוד הגיע ל-9.4 מסכים): ב-`/join` שלוש שורות השוואה (`SHORT_ROWS`), כרטיס המוצר לדוגמה וכל שש השורות ב-`/join/tools` (`frontend/app/[locale]/join/tools/page.js`), «מה כדאי להכין» בתוך צעד 1, וחמש שאלות נפוצות. השומר: `frontend/e2e/flows/77-join-length.spec.ts` נכשל כשהתוכן עובר 8 מסכים ב-390×844.
 * `frontend/app/[locale]/claim/` · `frontend/app/[locale]/claim/[token]/`
 * `frontend/app/[locale]/owner-invite/` · `frontend/app/[locale]/owner-invite/[token]/`

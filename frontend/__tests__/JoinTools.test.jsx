@@ -19,7 +19,7 @@ vi.mock("@/components/BusinessCtaLink", () => ({
 }));
 // JoinFeatures is a client island with its own suite (JoinFeatures.test.jsx);
 // the stub echoes the heading level the page asks for.
-// The sample product card is an async server island that reads the API;
+// The sample product card is an async server island (translations only);
 // JoinRecentAndDemo.test.jsx covers it (moved here from /join, 22/12).
 vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
 vi.mock("@/components/join/JoinFeatures", () => ({

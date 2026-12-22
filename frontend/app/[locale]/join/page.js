@@ -27,8 +27,8 @@ export const instant = false;
  *
  * Purpose:  The canonical door for recruiting business owners. Order (SPEC §1):
  *           hero → photo → three benefits (MEH-4024; the full tool list moved to
- *           /join/tools) → draft card → page video → four steps → what to
- *           prepare → FAQ → closing band (full brand
+ *           /join/tools) → comparison (3 rows) → draft card → page video →
+ *           four steps (step 1 holds «what to prepare») → FAQ → closing band (full brand
  *           green, meets the footer). A sticky «מצטרפים» bar covers the middle,
  *           and only the middle — never two «מצטרפים» on screen at once.
  * Does NOT: own the tool list (lib/business-features.js does — JoinFeatures
@@ -121,7 +121,7 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // moved to the full FAQ, which «לכל השאלות» links to.
 // Sapir 22/12 («לקצר ולאחד», the page was 9.4 phone screens): five questions.
 // license and new_site are on the full FAQ word for word; no_time is the draft
-// card and the hero's «תכינו לי טיוטה»; google is the compare block.
+// card and the hero's «תכינו לי טיוטה»; google is on the full FAQ.
 const FAQ_KEYS = ["cost", "integrations", "orders", "customers", "leave"];
 // MEH-2799 (Sapir, 07/11): the site's FAQ pattern — a <details> accordion
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
