@@ -27,6 +27,10 @@ const QUERY_ONLY_PUSH = {
     reason: "MEH-1084: a category pick is a history entry on /producers itself, so Back cancels it",
     samePath: "const path = window.location.pathname;",
   },
+  "lib/use-history-step.js": {
+    reason: "Sapir 22/12: each step of a multi-step screen is a ?step= entry on its own path, so the phone's Back returns a step",
+    samePath: "url.searchParams.set(key, raw);",
+  },
 };
 
 function code(text) {

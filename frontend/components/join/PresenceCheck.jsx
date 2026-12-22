@@ -24,6 +24,7 @@ import PresenceResult from "@/components/join/PresenceResult";
 import { trackEvent } from "@/lib/analytics";
 import { QUESTIONS, scorePresence } from "@/lib/presence-check";
 import PageTitle from "@/components/ui/PageTitle";
+import { useHistoryStep } from "@/lib/use-history-step";
 
 const INTRO = -1;
 
@@ -99,6 +100,9 @@ function Question({ index, answers, onAnswer, onBack }) {
 
 export default function PresenceCheck() {
   const [step, setStep] = useState(INTRO);
+  // Sapir 22/12: each question is a history entry, so the phone's own Back
+  // returns to the previous question instead of leaving the check.
+  const stepTo = useHistoryStep({ key: "q", step, setStep });
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
   const answeredStep = useRef(/** @type {number | null} */ (null));
 
@@ -115,7 +119,7 @@ export default function PresenceCheck() {
       const { score, band } = scorePresence(next);
       trackEvent("presence_check_completed", { score, band });
     }
-    setStep(nextStep);
+    stepTo(nextStep);
     window.scrollTo({ top: 0 });
     focusHeading();
   };
@@ -123,7 +127,7 @@ export default function PresenceCheck() {
   /** @param {number} to */
   const goTo = (to) => {
     answeredStep.current = null;
-    setStep(to);
+    stepTo(to);
     focusHeading();
   };
 
