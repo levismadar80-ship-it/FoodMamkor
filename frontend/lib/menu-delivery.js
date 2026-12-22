@@ -34,7 +34,7 @@ export function uniqueDelivery(rows) {
  * The card holds whole shekels; a fee with agorot is left for the owner.
  * @param {DeliveryRow} row @returns {number | null}
  */
-export function wholeFee(row) {
+function wholeFee(row) {
   const fee = row.fee == null ? Number.NaN : Number(row.fee);
   return Number.isInteger(fee) ? fee : null;
 }

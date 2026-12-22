@@ -12,7 +12,9 @@
  */
 import { ALLERGEN_CODES, highlightAllergens } from "@/lib/allergens";
 
-const NOT = new Set(["ללא", "בלי", "נטול", "נטולת", "נטולי", "נטולות"]);
+const NOT = new Set(["ללא", "בלי", "לא", "נטול", "נטולת", "נטולי", "נטולות"].flatMap((w) => [w, `ו${w}`]));
+/** «חלבי», «חלבית»: says dairy outright, and is no ingredient, so the shared word list has no entry for it. */
+const DAIRY = /(?:^|[^א-ת])חלבי(?:ת|ים|ות)?(?![א-ת])/;
 const ENDS_CLAUSE = /[,.;:)]$/;
 
 /**
@@ -40,5 +42,6 @@ function withoutNegated(text) {
 /** @param {string} text @returns {string[]} codes, in canonical order */
 export function suggestAllergens(text) {
   const said = withoutNegated(text);
-  return ALLERGEN_CODES.filter((code) => highlightAllergens(said, [code]).some((part) => part.hit));
+  return ALLERGEN_CODES.filter((code) => (code === "milk" && DAIRY.test(said))
+    || highlightAllergens(said, [code]).some((part) => part.hit));
 }

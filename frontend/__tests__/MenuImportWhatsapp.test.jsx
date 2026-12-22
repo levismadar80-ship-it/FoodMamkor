@@ -214,6 +214,10 @@ describe("photo and allergens", () => {
     ["חמאת בוטנים", ["peanuts"]],
     ["עוגה ללא גלוטן וחלב, עם ביצים", ["eggs"]],
     ["gluten free cake with milk", ["milk"]],
+    // From live pages: «וללא» negates too, a vegan cheese is no dairy, «(חלבי)» is.
+    ["מארז פיקניק טבעוני וללא לקטוז, קישים עם גבינה טבעונית", []],
+    ["עוגת טריקולד (חלבי)", ["milk"]],
+    ["עוגה לא חלבית", []],
     ["פירות העונה", []],
   ])("suggests from «%s»", (text, codes) => {
     expect(suggestAllergens(text)).toEqual(codes.length ? expect.arrayContaining(codes) : []);
