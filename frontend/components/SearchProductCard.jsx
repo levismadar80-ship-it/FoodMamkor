@@ -4,14 +4,14 @@
  * Module:   SearchProductCard
  * Purpose:  One product card as a shopper meets it in search results: photo,
  *           name, business and city, price, and «הוספה» (then − n +) when
- *           nothing needs choosing. The same card is the live demo on /join
+ *           nothing needs choosing. The same card is the live demo on /join/tools
  *           (`demo`), so a business owner taps the real thing, not a picture.
  * Touches:  the browser's saved cart of one business (readSavedCart / saveCart in
  *           lib/order-cart-saved.js), never in `demo` mode.
  * Does NOT: fetch anything (the caller passes the card), or send an order:
  *           the cart lives on the business page (lib/use-order-cart.js).
  * Related:  components/SearchProductRow.jsx (the search row) ·
- *           components/join/JoinLiveDemo.jsx (the /join demo)
+ *           components/join/JoinLiveDemo.jsx (the /join/tools demo)
  * History:  14/12/2026 (creation inside SearchProductRow) · MEH-4619 (own
  *           module + `demo`, 21/12/2026, the /join live card from the
  *           QuickFood review) · 21/12/2026 the business page's − n +

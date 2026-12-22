@@ -29,6 +29,7 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services import product_lead_days  # MEH-4145
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.cuisine_filter import clear_styles_without_prepared  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
@@ -456,7 +457,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         #                          this column for businesses that have not
         #                          filled one in yet. Readers-first Parallel
         #                          Change — the fallback read carries
-        #                          LEGACY(2026-12-31, MEH-4083) and its removal
+        #                          LEGACY(2027-03-31, MEH-4083) and its removal
         #                          is the contract step.
         # MEH-1543: owner-editable weekly order-acceptance window. Validated in
         # ProducerUpdate (day keys, HH:MM 24h, close>open). Explicit null in the
@@ -528,6 +529,8 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "delivery_days_min",
         "delivery_days_max",
         "delivery_min_order",
+        # MEH-4145: days ahead to order (ProducerUpdate, DeliveryCard).
+        "order_lead_days",
     }
     payload = data.model_dump(exclude_unset=True)
     # MEH-4077: who this business matched before the save, so the admin
@@ -627,6 +630,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     for field, value in payload.items():
         if field in _PRODUCER_WRITABLE_FIELDS:
             setattr(producer, field, value)
+    product_lead_days.order_settings_follow_page(db, producer)  # MEH-4145
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 

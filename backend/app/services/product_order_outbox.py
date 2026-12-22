@@ -35,9 +35,9 @@ stuck in.
 import logging
 import re
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta, timezone
 from types import ModuleType
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -83,6 +83,14 @@ DAY_BEFORE = timedelta(hours=24)
 # A confirmation that lands this close to the slot needs no separate
 # reminder: it would arrive minutes after the confirmation itself.
 DAY_BEFORE_MIN_NOTICE = timedelta(hours=26)
+# MEH-4772: the pickup-day reminder to a buyer who has not answered the
+# day-before one goes out this long before the window, never before the hour
+# below on the Israel clock, and not at all when less than the minimum is left.
+DAY_OF_LEAD = timedelta(hours=3)
+DAY_OF_EARLIEST = time(8)
+DAY_OF_MIN_NOTICE = timedelta(hours=2)
+# A send held back by retries or a stopped worker is dropped this close to it.
+DAY_OF_LAST_CALL = timedelta(hours=1)
 MAX_ATTEMPTS = 5
 RETRY_BASE = timedelta(minutes=5)
 # A message more than this late (downtime, the flag turned on over a backlog)
@@ -118,6 +126,11 @@ PICKUP_CONFIRM_LIVE = True
 # v4, it refuses with a 4xx and v3 goes out, then v2. Only while
 # PICKUP_CONFIRM_LIVE is on too: False there stops both buttons.
 PICKUP_CANT_LIVE = True
+# MEH-4772: product_order_today_v1. While Meta has not approved it, it refuses
+# with a 4xx and nothing goes out instead (the buyer already had her reminder).
+PICKUP_TODAY_LIVE = True
+# The buyer WhatsApps that name the pickup address.
+PLACE_KINDS = ("confirmed", "ready", "day_before", "day_of")
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 
 NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
@@ -302,6 +315,40 @@ def _owe(
         )
 
 
+def _day_of_at(order: ProductOrder) -> datetime | None:
+    """MEH-4772: when the pickup-day reminder is due; None when there is none
+    (nobody comes for a delivery; an early window leaves no time for it)."""
+    if not PICKUP_TODAY_LIVE or str(order.fulfilment) != "pickup":
+        return None
+    start = as_utc(cast(datetime, _starts(order)))
+    day = start.astimezone(ISRAEL_TZ).date()
+    earliest = datetime.combine(day, DAY_OF_EARLIEST, ISRAEL_TZ).astimezone(
+        timezone.utc
+    )
+    at = max(start - DAY_OF_LEAD, earliest)
+    return at if start - at >= DAY_OF_MIN_NOTICE else None
+
+
+def _awaits_day_of(order: ProductOrder, now: datetime) -> bool:
+    """She was asked on an earlier day, tapped neither button, and the pickup
+    is later today, with time left to act on it (a send held over Shabbat or by
+    retries may come due too late)."""
+    start, today = (
+        as_utc(cast(datetime, _starts(order))),
+        now.astimezone(ISRAEL_TZ).date(),
+    )
+    asked = order.arrival_asked_at
+    return (
+        str(order.status) == "confirmed"
+        and asked is not None
+        and as_utc(cast(datetime, asked)).astimezone(ISRAEL_TZ).date() < today
+        and order.arrival_confirmed_at is None
+        and order.arrival_cant_at is None
+        and start.astimezone(ISRAEL_TZ).date() == today
+        and start - now >= DAY_OF_LAST_CALL
+    )
+
+
 def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None:
     """The buyer tapped «לא מסתדר לי» (product_order_arrival): an email to the
     business now. Once per order (the outbox key); a second «לא מסתדר לי»
@@ -344,14 +391,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         # details; a guest has no address on file.
         channels = ("whatsapp", "email") if order.user_id is not None else ("whatsapp",)
         _owe(db, order, "confirmed", channels, now)
-        slot_start = _starts(order)  # MEH-4012: the agreed hour, if any
-        if (
-            isinstance(slot_start, datetime)
-            and slot_start - now >= DAY_BEFORE_MIN_NOTICE
-            # MEH-4293: nobody comes to a parcel; there is no «מחר».
-            and not _shipping(order)
-        ):
-            _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+        _owe_reminders(db, order, now)
     elif to_status == "ready":
         _owe_ready(db, order, now)
     elif to_status == "handed" and order.user_id is not None:
@@ -373,6 +413,23 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe(db, order, "buyer_cancelled", ("email",), now)
     elif to_status in ("cancelled", "declined", "expired"):
         _owe_closed(db, order, now)
+
+
+def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
+    """The day-before reminder, and the pickup-day one for whoever does not
+    answer it (MEH-4772)."""
+    slot_start = _starts(order)  # MEH-4012: the agreed hour, if any
+    if (
+        not isinstance(slot_start, datetime)
+        or slot_start - now < DAY_BEFORE_MIN_NOTICE
+        # MEH-4293: nobody comes to a parcel; there is no «מחר».
+        or _shipping(order)
+    ):
+        return
+    _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+    day_of = _day_of_at(order)
+    if day_of is not None:
+        _owe(db, order, "day_of", ("whatsapp",), day_of)
 
 
 def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
@@ -817,6 +874,16 @@ def _buyer_template(
         return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
         return _tomorrow(order, name, link, place)
+    if kind == "day_of":
+        return wt.ProductOrderTodayV1(
+            business_name=name,
+            fulfilment=_fulfilment_text(order, place),
+            starts=_hhmm(_starts(order)),
+            ends=_hhmm(_ends(order)),
+            link=link,
+            payload=product_order_arrival.payload_for(order),
+            cant_payload=product_order_arrival.cant_payload_for(order),
+        )
     if kind == "closed":
         return wt.ProductOrderClosedV1(business_name=name, link=link)
     if kind == "ready":
@@ -1216,11 +1283,7 @@ def _compose(
     link = buyer_link(order)
     if not order.customer_phone or link is None:
         return "no_address"
-    place = (
-        pickup_place(db, order)
-        if row.kind in ("confirmed", "ready", "day_before")
-        else None
-    )
+    place = pickup_place(db, order) if row.kind in PLACE_KINDS else None
     name = wa_param(str(producer.name))
     template = _buyer_template(str(row.kind), order, name, link, place)
     # REUSES: _buyer_template's v3/v2 branches. A template Meta refuses falls
@@ -1267,6 +1330,14 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
 _SLOT_BOUND = ("ready", "ready_email")
 
 
+def _reminder_still_due(kind: str, order: ProductOrder, now: datetime) -> bool:
+    if kind == "day_of":
+        return _awaits_day_of(order, now)
+    # MEH-4343: once «מוכנה» went out it already said when to come; a
+    # reminder after it repeats it. Only «confirmed» still needs one.
+    return str(order.status) == "confirmed" and bool(order.slot_start > now)
+
+
 def _still_relevant(
     row: ProductOrderNotification, order: ProductOrder, now: datetime
 ) -> bool:
@@ -1287,10 +1358,8 @@ def _still_relevant(
             row.kind not in _SLOT_BOUND
             or bool((order.handover_end or order.slot_end) > now)
         )
-    if row.kind == "day_before":
-        # MEH-4343: once «מוכנה» went out it already said when to come; a
-        # reminder after it repeats it. Only «confirmed» still needs one.
-        return str(order.status) == "confirmed" and bool(order.slot_start > now)
+    if row.kind in ("day_before", "day_of"):
+        return _reminder_still_due(str(row.kind), order, now)
     return True
 
 

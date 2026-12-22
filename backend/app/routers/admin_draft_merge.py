@@ -35,7 +35,7 @@ from app.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.routers.admin import admin_delete_producer
 from app.schemas.schemas import DraftMergeOut, DraftMergeRequest
-from app.services import admin_audit
+from app.services import admin_audit, product_lead_days
 from app.services import draft_merge_policy as policy
 from app.services.draft_merge_emails import send_owner_draft_merged
 from app.services.product_order_guards import refuse_delete_with_open_orders
@@ -188,6 +188,7 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     draft = db.query(Producer).filter(Producer.id == draft_id).one()
     target = db.query(Producer).filter(Producer.id == body.target_producer_id).one()
     _status_after(draft, target)
+    product_lead_days.agree_after_merge(db, draft)  # MEH-4145
     db.flush()
 
     p_name = str(draft.name)

@@ -149,7 +149,7 @@ def test_reuses_order_window_error_wording():
     # The reused messages interpolate the KEY, which here is the date. This
     # pins that the date reaches the message, so the owner is told which date
     # is wrong rather than getting an anonymous failure.
-    with pytest.raises(ValueError, match="2026-09-22"):
+    with pytest.raises(ValueError, match="22.9.2026"):
         _special_hours_validator(
             {"2026-09-22": {"ranges": [{"open": "13:00", "close": "09:00"}]}}
         )
@@ -179,5 +179,5 @@ def test_retention_rejects_dates_older_than_30_days(monkeypatch):
     assert _special_hours_validator({"2026-08-23": {"ranges": []}}) == {
         "2026-08-23": {"ranges": []}
     }
-    with pytest.raises(ValueError, match="כבר עבר"):
+    with pytest.raises(ValueError, match="ישן מדי"):
         _special_hours_validator({"2026-08-22": {"ranges": []}})

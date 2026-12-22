@@ -8,12 +8,13 @@
  *           A field the model was unsure of carries «כדאי לבדוק»; a row with
  *           no price says so and blocks the publish until one is typed.
  * Touches:  nothing — the parent (MenuImport.jsx) owns the rows.
- * Does NOT: set allergens / photos, or a diet label the menu did not write
- *           (those stay in the product form; the publish route refuses them).
+ * Does NOT: tick an allergen or a diet label for the owner, or offer a diet
+ *           label the menu did not write (that stays in the product form).
  * History:  MEH-3430 (creation); MEH-4554 (the sizes the menu lists for one
  *           product, each with its price, removable before publishing);
  *           MEH-4590 (diet labels written next to a product on the menu,
- *           offered unticked; the owner ticks the true ones).
+ *           offered unticked; the owner ticks the true ones; a product the
+ *           page already has, a photo and suggested allergens per row).
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -26,6 +27,9 @@ import { PRICE_UNITS } from "@/lib/product-price";
 import { formatPrice } from "@/lib/utils";
 import IconButton from "@/components/ui/IconButton";
 import ToggleChips from "@/components/ui/ToggleChips";
+import MenuRowMatch, { defaultAction } from "@/components/MenuRowMatch";
+import MenuRowPhoto from "@/components/MenuRowPhoto";
+import MenuRowAllergens from "@/components/MenuRowAllergens";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
 const MIN_PRICE = 1;
@@ -34,11 +38,13 @@ const MAX_PRICE = 10000; // backend ProductCreate: 1 – 10,000 ₪
 /**
  * What blocks this row from publishing, as a `settings.products` key, or
  * null. Checked here so a 422 never reaches a screen that cannot name the row
- * (review 18/11); the server still checks the same ranges.
- * @param {{ name: string, price_min: string, price_max: string }} row
+ * (review 18/11); the server still checks the same ranges. A row that is left
+ * out has nothing to fix.
+ * @param {{ name: string, price_min: string, price_max: string, action?: string }} row
  * @returns {string | null}
  */
 export function rowProblem(row) {
+  if (row.action === "skip") return null;
   if (!row.name.trim()) return "errors.name_required";
   if (row.price_min.trim() === "") return "menu_import.no_price";
   const min = Number(row.price_min);
@@ -54,7 +60,9 @@ export function rowProblem(row) {
  * @typedef {{ key: string, name: string, description: string, price_min: string,
  *   price_max: string, price_unit: string, uncertain: string[], section?: string,
  *   variants?: { name: string, price: number | null }[],
- *   dietOffered?: string[], diet?: string[] }} MenuDraftRow
+ *   dietOffered?: string[], diet?: string[], allergens?: string[],
+ *   image_url?: string, uploading?: boolean, action?: import("./MenuRowMatch").RowAction,
+ *   existing?: import("./MenuRowMatch").ExistingProduct | null }} MenuDraftRow
  */
 
 /**
@@ -72,6 +80,11 @@ export function draftExtras(r) {
     // Offered, not ticked: a label is a public claim (the diet filters), so
     // the owner ticks what is true (Sapir 21/12, review 21/12).
     diet: [],
+    // MEH-4590: the product the page already has under this name or a close one.
+    existing: r.existing ?? null,
+    action: defaultAction(r.existing),
+    allergens: [],
+    image_url: "",
   };
 }
 
@@ -155,24 +168,48 @@ function MenuRowSizes({ sizes, onRemove }) {
 }
 
 /**
- * @param {{ row: MenuDraftRow, onChange: (key: string, patch: Partial<MenuDraftRow>) => void, onRemove: (key: string) => void }} props
+ * The price from/to and the unit of one row.
+ * @param {{ row: MenuDraftRow, set: (patch: Partial<MenuDraftRow>) => void }} props
  */
-export default function MenuReviewRow({ row, onChange, onRemove }) {
-  const t = useTranslations("settings.products");
+function MenuRowPrice({ row, set }) {
+  const t = useTranslations("settings.products.form");
   const tUnit = useTranslations("price_unit");
-  const unsure = (/** @type {string} */ f) => row.uncertain.includes(f);
-  const set = (/** @type {Partial<MenuDraftRow>} */ patch) => onChange(row.key, patch);
-  const problem = rowProblem(row);
-  const noPrice = row.price_min.trim() === "";
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="flex-1 min-w-28 max-w-40">
+        <Input size="sm" type="number" inputMode="decimal" min="1"
+          label={<>{t("price_min_label")}<CheckFlag flag={row.uncertain.includes("price")} /></>} value={row.price_min}
+          onChange={(e) => set({ price_min: e.target.value })} invalid={row.price_min.trim() === ""} />
+      </div>
+      <div className="flex-1 min-w-28 max-w-40">
+        <Input size="sm" type="number" inputMode="decimal" min="1" label={t("price_max_label")}
+          value={row.price_max} onChange={(e) => set({ price_max: e.target.value })} />
+      </div>
+      <div className="w-28">
+        <CheckFlag flag={row.uncertain.includes("unit")} />
+        <Select inline aria-label={tUnit(row.price_unit)} value={row.price_unit}
+          onChange={(e) => set({ price_unit: e.target.value })}>
+          {UNITS.map((u) => <option key={u} value={u}>{tUnit(u)}</option>)}
+        </Select>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The fields of a row that becomes a new product.
+ * @param {{ row: MenuDraftRow, set: (patch: Partial<MenuDraftRow>) => void, onRemove: () => void }} props
+ */
+function MenuRowText({ row, set, onRemove }) {
+  const t = useTranslations("settings.products");
   const label = (/** @type {string} */ key, /** @type {string} */ flag) => (
     <>
       {t(`form.${key}`)}
-      <CheckFlag flag={unsure(flag)} />
+      <CheckFlag flag={row.uncertain.includes(flag)} />
     </>
   );
-
   return (
-    <li data-testid="menu-row" className="border border-border rounded-md p-3 bg-surface-card space-y-2">
+    <>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <Input size="sm" label={label("name_label", "name")} value={row.name}
@@ -180,7 +217,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
         </div>
         <IconButton
           type="button"
-          onClick={() => onRemove(row.key)}
+          onClick={onRemove}
           label={t("card.delete_aria_template", { name: row.name })}
           className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error shrink-0"
         >
@@ -189,32 +226,54 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
       </div>
       <Input size="sm" label={label("description_label", "description")} value={row.description}
         onChange={(e) => set({ description: e.target.value })} {...serverTextLimit(SHARED.description_max)} />
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex-1 min-w-28 max-w-40">
-          <Input size="sm" type="number" inputMode="decimal" min="1"
-            label={label("price_min_label", "price")} value={row.price_min}
-            onChange={(e) => set({ price_min: e.target.value })} invalid={noPrice} />
-        </div>
-        <div className="flex-1 min-w-28 max-w-40">
-          <Input size="sm" type="number" inputMode="decimal" min="1" label={t("form.price_max_label")}
-            value={row.price_max} onChange={(e) => set({ price_max: e.target.value })} />
-        </div>
-        <div className="w-28">
-          <CheckFlag flag={unsure("unit")} />
-          <Select inline aria-label={tUnit(row.price_unit)} value={row.price_unit}
-            onChange={(e) => set({ price_unit: e.target.value })}>
-            {UNITS.map((u) => <option key={u} value={u}>{tUnit(u)}</option>)}
-          </Select>
-        </div>
-      </div>
+    </>
+  );
+}
+
+/**
+ * What only a new product takes: its sizes, diet labels and allergens. An
+ * update changes the price and the photo, the rest is edited on the product.
+ * @param {{ row: MenuDraftRow, set: (patch: Partial<MenuDraftRow>) => void }} props
+ */
+function MenuRowNewOnly({ row, set }) {
+  return (
+    <>
       <MenuRowSizes sizes={row.variants ?? []}
         onRemove={(i) => set(withoutSize(row, i))} />
       <MenuRowDiet row={row} onToggle={(d) => {
         const kept = row.diet ?? [];
         set({ diet: kept.includes(d) ? kept.filter((x) => x !== d) : [...kept, d] });
       }} />
+      <MenuRowAllergens row={row} onChange={(allergens) => set({ allergens })} />
+    </>
+  );
+}
+
+/**
+ * @param {{ row: MenuDraftRow, onChange: (key: string, patch: Partial<MenuDraftRow>) => void, onRemove: (key: string) => void }} props
+ */
+export default function MenuReviewRow({ row, onChange, onRemove }) {
+  const t = useTranslations("settings.products");
+  const set = (/** @type {Partial<MenuDraftRow>} */ patch) => onChange(row.key, patch);
+  const problem = rowProblem(row);
+  const action = row.action ?? "add";
+  return (
+    <li data-testid="menu-row" data-action={action} className="border border-border rounded-md p-3 bg-surface-card space-y-2">
+      {action === "add"
+        ? <MenuRowText row={row} set={set} onRemove={() => onRemove(row.key)} />
+        : <p className="text-sm font-medium text-text">{row.name}</p>}
+      {row.existing && (
+        <MenuRowMatch rowKey={row.key} existing={row.existing} action={action} onAction={(a) => set({ action: a })} />
+      )}
+      {action !== "skip" && (
+        <>
+          <MenuRowPrice row={row} set={set} />
+          <MenuRowPhoto name={row.name} url={row.image_url ?? ""} uploading={!!row.uploading} onChange={set} />
+        </>
+      )}
+      {action === "add" && <MenuRowNewOnly row={row} set={set} />}
       {problem && (
-        <p className="text-xs text-error" data-testid={noPrice ? "menu-row-no-price" : "menu-row-problem"}>
+        <p className="text-xs text-error" data-testid={row.price_min.trim() === "" ? "menu-row-no-price" : "menu-row-problem"}>
           {t(problem)}
         </p>
       )}

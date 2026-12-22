@@ -29,6 +29,7 @@ _BUTTON_ONLY_FIELDS = {
     "product_order_tomorrow_v3": {"payload"},
     # MEH-4467: v4's two quick-reply buttons' payloads (arrive:/cant:).
     "product_order_tomorrow_v4": {"payload", "cant_payload"},
+    "product_order_today_v1": {"payload", "cant_payload"},  # MEH-4772
 }
 
 ROUND_1 = {

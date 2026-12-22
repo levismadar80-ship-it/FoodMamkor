@@ -2,6 +2,7 @@
 /// <reference path="../types/leaflet-plugins.d.ts" />
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
@@ -492,12 +493,11 @@ export default function MiniMap({
     window.addEventListener("keydown", handleKey);
     closeRef.current?.focus();
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireScrollLock(document.body);
 
     return () => {
       window.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
     };
   }, [expanded, collapse]);
 

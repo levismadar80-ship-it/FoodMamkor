@@ -4,7 +4,7 @@
 import SeedMark from "@/components/brand/SeedMark";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -24,6 +24,7 @@ import { getVerifiedPopoverBody } from "./BadgeRow";
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -67,6 +68,36 @@ function previewBackground(src) {
 // verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
 // generic dateless sentence, which is still true, just less specific.
 export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null }) {
+  const [heroActions, setHeroActions] = useState(/** @type {HTMLDivElement | null} */ (null));
+  useLayoutEffect(() => {
+    if (!heroActions) return;
+    const header = document.querySelector("[data-chrome-track]");
+    if (!header) return;
+    let frame = 0;
+    const measure = () => {
+      if (!heroActions.getClientRects().length) return;
+      const clipped = heroActions.getBoundingClientRect().top < header.getBoundingClientRect().bottom;
+      heroActions.toggleAttribute("data-chrome-clipped", clipped);
+      heroActions.toggleAttribute("inert", clipped);
+    };
+    const sync = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    observer?.observe(header);
+    observer?.observe(heroActions);
+    for (const event of ["scroll", "resize", "pageshow", "popstate"]) {
+      window.addEventListener(event, sync, { passive: true });
+    }
+    return () => {
+      for (const event of ["scroll", "resize", "pageshow", "popstate"]) window.removeEventListener(event, sync);
+      observer?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [heroActions]);
+
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations("gallery");
   // MEH-3395: alt names the business («סנדרה…, תמונה 1») so search, AI answers
@@ -127,6 +158,15 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     if (trigger) triggerRef.current = trigger;
     setLightboxOpen(true);
   }, []);
+
+  // MEH-4623: the owner's «מה מעניין אצלכם» counts every photo the visitor
+  // sees large: the one they opened and each one they page or swipe to (the
+  // desktop grid shows only the first three, so counting only the open would
+  // never reach the rest). lib/item-clicks sends each photo once per load.
+  const openPhoto = lightboxOpen ? images[current] : null;
+  useEffect(() => {
+    if (openPhoto) trackItemClick(producerId, { kind: "photo", item: openPhoto });
+  }, [openPhoto, producerId]);
 
   // MEH-2833: the supergraphic bloom on the imageless masthead — 280px from md;
   // 200px on a phone (CSS below), where board 1's bloom is about half the card.
@@ -273,7 +313,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             (this arm returns early), so only ONE heart mounts per render.
             MEH-2671: top-end corner, order heart → share → bell. */}
         {producerId && (
-          <div className="absolute top-3 end-3 z-10 lg:hidden flex items-center gap-1">
+          <div className="absolute top-2 md:top-3 end-3 z-10 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="plain">
             {/* MEH-2916: the phone's hero heart and share are the mobile twins
                 of the desktop row in ProducerHeader, and come out for the same
                 reason in the owner's preview — a shared link 404s for the
@@ -292,10 +332,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 <FavoriteButton
                   producerId={producerId}
                   producerName={producerName}
-                  variant="gallery"
+                  variant="gallery" businessAction
                   onFavorited={onFavorited}
                 />
-                <ShareButton variant="overlay" url={shareUrl} title={producerName} />
+                <ShareButton variant="overlay" businessAction url={shareUrl} title={producerName} />
                 {updatesButton}
               </>
             )}
@@ -318,7 +358,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     {/* MEH-2593: edge to edge on phones — the -mx-4 cancels the page's px-4
         so the photo meets the screen edges (Airbnb / Wolt place pages). The
         overlay circles live in this wrapper, so they move with it. */}
-    <div className="relative -mx-4 md:mx-0">
+    <div className="relative -mx-4 md:mx-0" data-business-photo={producerId && !isPreview ? "gallery" : undefined}>
     {/* MEH-1047: desktop editorial grid (Direction B) — hero at inline-start
         + tall stacked secondary column (≤2 cells). The bottom cell of a
         stacked pair carries the single view_all (N) overlay pill (gallery.view_all). */}
@@ -475,7 +515,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
         so they match by construction rather than by copied class strings. */}
     {producerId && (
-      <div className="absolute top-3 end-3 z-20 lg:hidden flex items-center gap-1">
+      <div className="absolute top-2 md:top-3 end-3 z-20 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="photo">
         {/* MEH-2964: the IMAGED arm's copy of the hero actions. The imageless
             arm above was gated when the preview shipped (MEH-2916) and this
             one was not — that card's probe fixture had `images: []`, so only
@@ -486,10 +526,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             <FavoriteButton
               producerId={producerId}
               producerName={producerName}
-              variant="gallery"
+              variant="gallery" businessAction
               onFavorited={onFavorited}
             />
-            <ShareButton variant="overlay" url={shareUrl} title={producerName} />
+            <ShareButton variant="overlay" businessAction url={shareUrl} title={producerName} />
             {updatesButton}
           </>
         )}

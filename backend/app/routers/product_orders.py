@@ -32,7 +32,6 @@ from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_orders import (
     PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
-    PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
     PRODUCT_ORDER_HORIZON_MIN_DAYS,
     PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
     ProducerOrderSettings,
@@ -44,6 +43,7 @@ from app.schemas.product_orders import (
     ProducerOrderSettingsOut,
 )
 from app.services import product_order_slot_alerts as slot_alerts
+from app.services import product_lead_days  # MEH-4145
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 me_router = APIRouter(tags=["product-orders"])
@@ -70,8 +70,9 @@ def require_product_orders_enabled() -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="לא נמצא")
 
 
-def _defaults(producer_id: Any) -> dict[str, Any]:
-    """What a business that never saved settings has: ordering off."""
+def _defaults(db: Session, producer_id: Any) -> dict[str, Any]:
+    """What a business that never saved settings has: ordering off. MEH-4145:
+    the notice starts at the days ahead her page already states."""
     return {
         "producer_id": producer_id,
         "enabled": False,
@@ -81,7 +82,7 @@ def _defaults(producer_id: Any) -> dict[str, Any]:
         "shabbat_observant": False,
         "min_order_agorot": None,
         "slot_minutes": PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
-        "lead_time_hours": PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
+        "lead_time_hours": product_lead_days.starting_lead_hours(db, producer_id),
         "time_mode": "slots",
         "horizon_days": PRODUCT_ORDER_HORIZON_MIN_DAYS,
         "alcohol_licensed": False,
@@ -110,7 +111,10 @@ def _settings_row_for_write(db: Session, producer_id: Any) -> ProducerOrderSetti
         return row
     try:
         with db.begin_nested():
-            row = ProducerOrderSettings(producer_id=producer_id)
+            row = ProducerOrderSettings(
+                producer_id=producer_id,
+                lead_time_hours=product_lead_days.starting_lead_hours(db, producer_id),
+            )
             db.add(row)
             db.flush()
         return row
@@ -152,7 +156,9 @@ def get_my_order_settings(
 ) -> Any:
     """The business's ordering settings; the defaults (off) if never saved."""
     producer_id = _own_producer_id(user)
-    return _with_waiting(db, _settings_row(db, producer_id) or _defaults(producer_id))
+    return _with_waiting(
+        db, _settings_row(db, producer_id) or _defaults(db, producer_id)
+    )
 
 
 @me_router.put(
@@ -175,6 +181,7 @@ def put_my_order_settings(
     # leaves them as saved (every other field is required in the body).
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(row, field, value)
+    product_lead_days.page_follows_order_settings(db, row)  # MEH-4145
     db.commit()
     # MEH-4000 follow-up: ordering may have just reopened — requests kept
     # while it was off go out now (services/product_restock.take_due).
@@ -202,7 +209,7 @@ def get_order_settings_as_admin(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
-    return _settings_row(db, producer_id) or _defaults(producer_id)
+    return _settings_row(db, producer_id) or _defaults(db, producer_id)
 
 
 @admin_router.put(

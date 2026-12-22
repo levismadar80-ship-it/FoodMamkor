@@ -96,7 +96,7 @@ left in v1" vs "what's planned for v2".
 | Route | What it is |
 |---|---|
 | `/join` | Recruitment landing for business owners: three benefits, how it works, FAQ |
-| `/join/tools` | The full list of business tools, moved off /join (MEH-4024) |
+| `/join/tools` | The full list of business tools, moved off /join (MEH-4024); also the full Instagram/WhatsApp comparison and the sample product card (22/12) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
@@ -142,6 +142,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/rescue/counter-card` | A5 card for the till: check the code, hand over the bag |
 | `/producer/dashboard/rescue/schedule` | Weekly surprise-bag routine per pickup point, and the days to skip |
 | `/join/for/[type]` | One /join page per food type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order (MEH-4619) |
+| `/order/handover` | One day's list for a pickup host or a driver, opened by the link the owner sends from the day sheet; no account, noindex, ends 24 hours after the last handover (MEH-4232) |
 
 ### About, trust and legal
 
@@ -271,7 +272,7 @@ left in v1" vs "what's planned for v2".
 
 ### Home cooks (`/neighbor`)
 
-❌ Removed. The page went in MEH-793; the API was unmounted in MEH-1406; the rows, the code and the tables are being removed by MEH-796 (MEH-3645 rows, MEH-3646 code, then a table drop). Brand LOCK: licensed businesses only.
+❌ Removed. The page went in MEH-793; the API was unmounted in MEH-1406; the rows, the code and the tables are being removed by MEH-796 (MEH-3645 rows, MEH-3646 code, then a table drop).
 
 ### Moderation and forms
 
@@ -287,7 +288,7 @@ left in v1" vs "what's planned for v2".
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | AI Q&A chat widget (Hebrew, claude-haiku-5-5 via `AI_FAST_MODEL`, desktop + mobile — mobile icon-only and always shown above the BottomNav (hid on scroll-down under MEH-2499 until 4/11/2026, MEH-2664)) | `backend/app/routers/chat.py`, `frontend/components/ChatWidget.jsx` |
-| ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF on the products card, Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
+| ✅ | v1 | Upload a menu → product rows (MEH-3430): the owner photographs her menu or uploads a PDF on the products card, Opus 5.5 reads it (`AI_MENU_MODEL`), she checks and publishes. No key → 503 and she adds by hand. Also from screenshots of a Wolt store or a whole WhatsApp catalog (MEH-4590): products already on the page are offered as an update, delivery rows go to the delivery card | `backend/app/routers/menu_import.py`, `frontend/components/MenuImport.jsx` |
 | ✅ | v1 | Import products from a sheet (MEH-4425): «ייבוא מגיליון» on the products card connects a Google Sheet link or uploads a CSV; new items become drafts for review, products from the list get price and stock, a missing one is marked sold out. Updates on «עדכון עכשיו» or a new file (no nightly run yet) | `backend/app/routers/catalog_connections.py`, `frontend/components/CatalogSync.jsx` |
 | ✅ | v1 | Fill the page from free text (MEH-3483): «ספרו לנו על העסק» at the top of the edit hub (and the admin edit page). The owner writes about her business; Claude drafts description, categories, delivery cities, hours and contact details from the text only; she ticks what to keep and it saves through the normal edit routes. No key → 503 and she fills by hand | `backend/app/routers/page_fill.py`, `frontend/components/PageFillPanel.jsx` |
 | 📋 | v2 | AI search agent — natural-language search ("בשר grass-fed בחיפה") | [ROADMAP.md](./ROADMAP.md) |
@@ -402,7 +403,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | 📋 | v1 | Sentry DSN hooked up in production | Scaffolding ready, just needs the env var |
 | 📋 | v1 | `whatsapp_clicks_week` real tracking on producer dashboard | Hardcoded to `0` — needs `producer_whatsapp_clicks` table |
 | 📋 | v1 | Smart cross-field search (name + category + city + product) | Currently the hero search routes the query as `delivery_city`, hack-tier |
-| ✅ | v1 | Producer page extras: opening hours, mini-map, share button, back link | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `WhatsAppShareButton.jsx`, `HistoryBackLink.jsx`). "Similar businesses" not built |
+| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `WhatsAppShareButton.jsx`). The «→ חזרה» back link was removed on 15/12/2026 (Sapir, MEH-3080); «חזרה למפה» stays. The same day the trail «בית › קטגוריה» came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
 | 📋 | v1 | Calendar view for `/events` (currently grid only) | — |
 
 ---

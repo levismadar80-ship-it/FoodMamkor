@@ -37,6 +37,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
+from app.validation_messages import client_hint
 from app.market import MARKET  # MEH-4443
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
@@ -427,7 +428,9 @@ def _validated(model: Any, data: dict[str, Any]) -> Any:
     except ValidationError as exc:
         first = exc.errors()[0]
         field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
-        raise ToolInputError(f"{field}: {first.get('msg')}") from None
+        raise ToolInputError(
+            f"{field}: {first.get('msg')}{client_hint(first)}"
+        ) from None
 
 
 def _known(arguments: dict[str, Any], allowed: set[str]) -> None:

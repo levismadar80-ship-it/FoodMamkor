@@ -87,7 +87,7 @@ def test_settings_never_saved_get_the_defaults_and_nothing_is_written(client, db
     owner, producer = _owner(db)
     res = client.get(PREVIEW, headers=auth_header(owner))
     assert res.status_code == 200
-    defaults = orders_module._defaults(producer.id)
+    defaults = orders_module._defaults(db, producer.id)
     assert res.json()["cancel_cutoff_hours"] == defaults["cancel_cutoff_hours"]
     assert res.json()["lead_time_hours"] == defaults["lead_time_hours"]
     assert db.query(ProducerOrderSettings).count() == 0

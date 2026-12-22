@@ -57,3 +57,5 @@ public/worker-*.js
 # ../backend/openapi.json). Not committed, so two PRs cannot conflict on it.
 lib/generated/
 .knip-control-*.json
+# ESLint cache (MEH-4764, CI PR runs)
+.eslintcache

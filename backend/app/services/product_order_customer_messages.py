@@ -40,7 +40,14 @@ _SAMPLE_HOURS = 2
 
 # The buyer WhatsApps, in the order an order meets them. Each kind is one the
 # outbox sends (outbox._buyer_template raises on any other).
-WHATSAPP_KINDS = ("confirmed", "day_before", "ready", "change_proposed", "closed")
+WHATSAPP_KINDS = (
+    "confirmed",
+    "day_before",
+    "day_of",
+    "ready",
+    "change_proposed",
+    "closed",
+)
 
 
 class CustomerMessage(TypedDict):
@@ -100,7 +107,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
                     order,
                     name,
                     link,
-                    place if kind in ("confirmed", "ready", "day_before") else None,
+                    place if kind in outbox.PLACE_KINDS else None,
                 )
             ),
         }

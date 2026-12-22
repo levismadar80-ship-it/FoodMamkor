@@ -1,14 +1,14 @@
 // @ts-check
 /**
  * Module:   JoinLiveDemo
- * Purpose:  On /join, one real product card an owner can tap, the one a
+ * Purpose:  On /join/tools (on /join until 22/12), one real product card an owner can tap, the one a
  *           shopper meets in search results, filled with sample data marked
  *           «עסק לדוגמה». Seeing the button work says more than a screenshot
  *           (QuickFood review, 21/12/2026).
  * Touches:  nothing. In `demo` mode the card writes no cart and links nowhere.
  * Does NOT: show a real business or a real price (the strip of real
  *           businesses is RecentBusinesses.jsx).
- * Related:  components/SearchProductCard.jsx · app/[locale]/join/page.js
+ * Related:  components/SearchProductCard.jsx · app/[locale]/join/tools/page.js
  * History:  MEH-4619 (creation, 21/12/2026).
  */
 

@@ -8,6 +8,10 @@ Purpose:  Give every 422 the site shows a Hebrew sentence. Pydantic's own
           `type`; `type`, `loc` and `ctx` stay, so a client that reads them
           keeps working.
 Touches:  nothing — a pure function over `RequestValidationError.errors()`.
+          `not_in_list` / `invalid_value` are the same sentences for our own
+          validators: the person reads the sentence, and what only a client
+          needs (allowed values, a reason) goes to `ctx`, never into the text
+          (MEH-1943). `client_hint` reads it back for the MCP tools.
 Does NOT: rewrite a message a validator already wrote in Hebrew (the custom
           `ValueError`s in app/schemas), or touch any other status code.
 Related:  app/problem_details.py `validation_error` (the one caller) ·
@@ -18,8 +22,10 @@ History:  MEH-4443 item 7. Wording approved word for word by Sapir, 16/12/2026.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
+
+from pydantic_core import PydanticCustomError
 
 _HEBREW = re.compile("[֐-׿]")
 
@@ -123,6 +129,27 @@ def hebrew_message(error: Mapping[str, Any]) -> str:
     if kind == "value_error" and "email" in msg.lower():
         return BAD_EMAIL
     return OTHER
+
+
+def not_in_list(allowed: Iterable[str]) -> PydanticCustomError:
+    """For a validator: a value outside a fixed list of internal keys."""
+    return PydanticCustomError("not_in_list", NOT_IN_LIST, {"allowed": sorted(allowed)})
+
+
+def invalid_value(reason: str) -> PydanticCustomError:
+    """For a validator: a request the site's own forms never send (a null
+    flag, a list where an object goes). `reason` is English, for the client."""
+    return PydanticCustomError("invalid_value", OTHER, {"reason": reason})
+
+
+def client_hint(error: Mapping[str, Any]) -> str:
+    """` (allowed: a, b)` / ` (reason)` from the two errors above, else ""."""
+    ctx = error.get("ctx") or {}
+    if error.get("type") == "not_in_list":
+        return f" (allowed: {', '.join(ctx['allowed'])})"
+    if error.get("type") == "invalid_value":
+        return f" ({ctx['reason']})"
+    return ""
 
 
 def in_hebrew(errors: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:

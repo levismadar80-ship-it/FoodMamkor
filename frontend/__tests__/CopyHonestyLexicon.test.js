@@ -142,7 +142,7 @@ describe("MEH-1652 copy-honesty lexicon — messages files", () => {
     // strings a wider net would have swallowed, so they are asserted clean
     // explicitly rather than left to the corpus scan to cover by accident.
     expect(collectViolations({ a: "נחזור אלייך תוך 3 ימי עסקים" })).toEqual([]);
-    expect(collectViolations({ a: "נבדוק ונטפל תוך 48 שעות." })).toEqual([]);
+    expect(collectViolations({ a: "נבדוק את הדיווח תוך 3 ימי עסקים." })).toEqual([]);
     expect(collectViolations({ a: "We will respond to your request within 30 days." })).toEqual([]);
     // COMPLIANT — a fact the site holds (§7's allowed column).
     expect(collectViolations({ a: "מקבלים הזמנות: ראשון–חמישי 09:00–14:00" })).toEqual([]);

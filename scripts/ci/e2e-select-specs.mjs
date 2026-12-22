@@ -385,7 +385,7 @@ function main(argv) {
     else if (argv[i] === "--files") opt.files = argv[++i].split(/[\s,]+/).filter(Boolean);
   }
   const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
-  const changed = opt.files || git(repo, ["diff", "--name-only", "-z", opt.base, "HEAD"]).split("\0").filter(Boolean);
+  const changed = opt.files || git(repo, ["diff", "--name-only", "--no-renames", "-z", opt.base, "HEAD"]).split("\0").filter(Boolean);
   const routeMap = opt.map && existsSync(opt.map) ? readFileSync(opt.map, "utf8") : null;
   const baseText = (f) => {
     try {

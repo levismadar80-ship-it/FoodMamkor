@@ -16,10 +16,11 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
  * History:  MEH-3052 (creation) — nine hand-rolled expanders in five looks.
  *           Research: claude.ai/artifact/WxGjjoDQuxLS7YWeHPrJca.
  *
- * Two sizes, one look family (Airbnb / Google Maps pattern):
+ * Sizes in one look family (Airbnb / Google Maps pattern):
  *   size="block"  — ends a page list. Green outline, rounded-full, full width
  *                   on a phone, centred on desktop. Usually no "show less"
  *                   (MEH-1387), so `expanded` is left undefined.
+ *   size="compact" — a quiet, content-width control below a dense list.
  *   size="inline" — inside a box (delivery cities, categories). Green text +
  *                   caret, 44px tap target. Pass `expanded` for show-less.
  *
@@ -27,12 +28,15 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
  * one-way "load more", where aria-expanded would be a false promise.
  */
 
-// Exported so a slot that swaps the button for a link (home grid at its cap)
-// keeps the identical block look.
-export const SHOW_MORE_BLOCK_CLASSES =
+const SHOW_MORE_BLOCK_CLASSES =
   "flex w-full sm:w-fit sm:min-w-[280px] sm:mx-auto min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary px-7 text-base font-semibold text-primary hover:bg-primary/5 active:bg-primary/10 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
+// Shared with a link when the in-place expansion reaches its cap.
+export const SHOW_MORE_COMPACT_CLASSES =
+  "inline-flex max-w-full min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-5 text-center text-sm font-semibold text-primary hover:bg-primary/10 active:bg-primary/15 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
 const SIZE_CLASSES = {
+  compact: SHOW_MORE_COMPACT_CLASSES,
   block: SHOW_MORE_BLOCK_CLASSES,
   inline:
     "inline-flex min-h-touch items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -42,7 +46,7 @@ const SIZE_CLASSES = {
  * @param {{
  *   onClick: () => void,
  *   label: string,
- *   size?: "block" | "inline",
+ *   size?: "block" | "inline" | "compact",
  *   expanded?: boolean,
  *   disabled?: boolean,
  *   className?: string,

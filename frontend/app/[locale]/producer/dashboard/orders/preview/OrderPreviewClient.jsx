@@ -121,7 +121,7 @@ export default function OrderPreviewClient() {
       {step && step !== "loading" && <MissingStepLine step={step} />}
       <PreviewModeProvider ownerOrderMenu>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
-        <ProducerDetail fetchPath={`/producers/${producerId}`} hideHistoryBack />
+        <ProducerDetail fetchPath={`/producers/${producerId}`} />
       </PreviewModeProvider>
     </div>
   );

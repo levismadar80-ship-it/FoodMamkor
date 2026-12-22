@@ -35,6 +35,8 @@
     "delivery_nationwide": { "dashboard": "delivery" },
     "delivery_cities": { "dashboard": "delivery" },
     "delivery_areas": { "dashboard": "delivery" },
-    "prefill_token": { "system": "the outreach link the owner arrived from (MEH-3026)" }
+    "prefill_token": { "system": "the outreach link the owner arrived from (MEH-3026)" },
+    "import_source_url": { "system": "the website address the signup import read (MEH-3457); kept with the ownership tick" },
+    "import_consented_at": { "system": "when the ownership box of the signup import was ticked (MEH-3457)" }
   }
 }

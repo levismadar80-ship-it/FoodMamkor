@@ -18,6 +18,10 @@ describe("replayAllowed (Sentry replay gate)", () => {
     ["/en/claim/abc123", true, false],
     ["/owner-invite/abc123", true, false],
     ["/en/owner-invite/abc123", true, false],
+    // MEH-4232: the order links carry their token after `#`.
+    ["/order/handover", true, false],
+    ["/en/order/0b6c1c1e", true, false],
+    ["/producer/dashboard/orders", true, true],
     // MEH-3896: the short claim link.
     ["/c/K7m2Qx9aPbR4", true, false],
     ["/en/c/K7m2Qx9aPbR4", true, false],

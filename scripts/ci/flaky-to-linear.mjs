@@ -8,6 +8,9 @@
  * 06/12: «אני לא יודעת שזה נוצר»), so this script opens it.
  *
  * Usage: node scripts/ci/flaky-to-linear.mjs <merged results.json>
+ *        node scripts/ci/flaky-to-linear.mjs --entries <flaky.json>...   (MEH-4763:
+ *        vitest flakes from scripts/ci/vitest-flaky-reporter.mjs, already one
+ *        entry per test, kind "vitest")
  * Env:   LINEAR_API_KEY (absent → dry run: prints what it would do, exit 0)
  *        LINEAR_TEAM_ID, RUN_URL (link to the GitHub run), MAX_NEW (default 5)
  *
@@ -54,6 +57,7 @@ export function stripAnsi(s) {
 
 export function cardTitle(e) {
   const projects = e.projects.length ? ` [${e.projects.join(", ")}]` : "";
+  if (e.kind === "vitest") return `Unit flaky: ${e.key} ${e.title} [GREEN · vitest]`.slice(0, 250);
   return `E2E flaky: ${e.key}${projects} ${e.title} [GREEN · e2e]`.slice(0, 250);
 }
 
@@ -72,9 +76,13 @@ export function cardBody(e, runUrl) {
     e.error || "(no error text in the report)",
     "```",
     "",
-    "נפתח אוטומטית על ידי `scripts/ci/flaky-to-linear.mjs` (MEH-4374). איך משחזרים מקומית: `npx playwright test " +
-      e.file +
-      " --repeat-each=40 --retries=0`.",
+    e.kind === "vitest"
+      ? "נפתח אוטומטית על ידי `scripts/ci/flaky-to-linear.mjs` (MEH-4763): עברה רק בניסיון החוזר בקבוצת התור. איך משחזרים מקומית (מתוך frontend): `npx vitest run " +
+        e.file +
+        " --retry=0`, כמה פעמים ובעומס (testing-specs.md «vitest: a findBy*…»)."
+      : "נפתח אוטומטית על ידי `scripts/ci/flaky-to-linear.mjs` (MEH-4374). איך משחזרים מקומית: `npx playwright test " +
+        e.file +
+        " --repeat-each=40 --retries=0`.",
   ]
     .filter((l) => l !== null)
     .join("\n");
@@ -100,6 +108,17 @@ export const CREATE = `mutation($input: IssueCreateInput!) {
 export const COMMENT = `mutation($input: CommentCreateInput!) {
   commentCreate(input: $input) { success }
 }`;
+
+/** Read and merge --entries files (vitest reporter output), one entry per key. */
+export function readEntries(paths, read = (p) => readFileSync(p, "utf8")) {
+  const byKey = new Map();
+  for (const p of paths) {
+    const list = JSON.parse(read(p));
+    if (!Array.isArray(list)) throw new Error(`${p}: expected a JSON array of entries`);
+    for (const e of list) if (e && e.key && !byKey.has(e.key)) byKey.set(e.key, { projects: [], error: "", ...e });
+  }
+  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
 
 /** Decide and (unless dry) act. `gql(query, variables)` returns `data`. */
 export async function run({ entries, gql, team, runUrl, maxNew = 5, dry = false, log = console.log, now }) {
@@ -156,12 +175,13 @@ export function linearGql(apiKey, fetchImpl = fetch) {
 }
 
 async function main() {
-  const path = process.argv[2];
-  if (!path) {
-    console.error("usage: flaky-to-linear.mjs <results.json>");
+  const args = process.argv.slice(2);
+  if (!args.length || (args[0] === "--entries" && args.length < 2)) {
+    console.error("usage: flaky-to-linear.mjs <results.json> | --entries <flaky.json>...");
     process.exit(2);
   }
-  const entries = collectFlaky(JSON.parse(readFileSync(path, "utf8")));
+  const entries =
+    args[0] === "--entries" ? readEntries(args.slice(1)) : collectFlaky(JSON.parse(readFileSync(args[0], "utf8")));
   console.log(`flaky entries: ${entries.length}${entries.length ? " — " + entries.map((e) => e.key).join(", ") : ""}`);
   if (!entries.length) return;
   const key = process.env.LINEAR_API_KEY;
