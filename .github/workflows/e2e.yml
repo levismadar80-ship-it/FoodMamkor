@@ -485,13 +485,25 @@ jobs:
           exit 1
 
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
+      # ends, over a frontend/ the running server still writes to, and a file that
+      # vanished mid-scan failed two green WebKit runs («Fail to hash files», 22/12).
+      - name: Next.js build cache key
+        id: nextjs-key
+        env:
+          LOCK: ${{ hashFiles('frontend/package-lock.json') }}
+          SOURCES: ${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+        run: |
+          echo "lock=nextjs-$LOCK-" >> "$GITHUB_OUTPUT"
+          echo "key=nextjs-$LOCK-$SOURCES" >> "$GITHUB_OUTPUT"
+
       - name: Restore Next.js build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: frontend/.next/cache
-          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          key: ${{ steps.nextjs-key.outputs.key }}
           restore-keys: |
-            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+            ${{ steps.nextjs-key.outputs.lock }}
 
       - name: Build frontend
         run: npm run build
@@ -966,13 +978,25 @@ jobs:
           exit 1
 
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
+      # ends, over a frontend/ the running server still writes to, and a file that
+      # vanished mid-scan failed two green WebKit runs («Fail to hash files», 22/12).
+      - name: Next.js build cache key
+        id: nextjs-key
+        env:
+          LOCK: ${{ hashFiles('frontend/package-lock.json') }}
+          SOURCES: ${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+        run: |
+          echo "lock=nextjs-$LOCK-" >> "$GITHUB_OUTPUT"
+          echo "key=nextjs-$LOCK-$SOURCES" >> "$GITHUB_OUTPUT"
+
       - name: Restore Next.js build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: frontend/.next/cache
-          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          key: ${{ steps.nextjs-key.outputs.key }}
           restore-keys: |
-            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+            ${{ steps.nextjs-key.outputs.lock }}
 
       - name: Build frontend
         if: steps.select.outputs.specs != ''
@@ -1453,13 +1477,25 @@ jobs:
         working-directory: frontend
 
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
+      # ends, over a frontend/ the running server still writes to, and a file that
+      # vanished mid-scan failed two green WebKit runs («Fail to hash files», 22/12).
+      - name: Next.js build cache key
+        id: nextjs-key
+        env:
+          LOCK: ${{ hashFiles('frontend/package-lock.json') }}
+          SOURCES: ${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+        run: |
+          echo "lock=nextjs-$LOCK-" >> "$GITHUB_OUTPUT"
+          echo "key=nextjs-$LOCK-$SOURCES" >> "$GITHUB_OUTPUT"
+
       - name: Restore Next.js build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: frontend/.next/cache
-          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          key: ${{ steps.nextjs-key.outputs.key }}
           restore-keys: |
-            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+            ${{ steps.nextjs-key.outputs.lock }}
 
       - name: Build frontend
         run: npm run build
@@ -1708,13 +1744,25 @@ jobs:
           python-version: "3.12"
 
       # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
+      # ends, over a frontend/ the running server still writes to, and a file that
+      # vanished mid-scan failed two green WebKit runs («Fail to hash files», 22/12).
+      - name: Next.js build cache key
+        id: nextjs-key
+        env:
+          LOCK: ${{ hashFiles('frontend/package-lock.json') }}
+          SOURCES: ${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+        run: |
+          echo "lock=nextjs-$LOCK-" >> "$GITHUB_OUTPUT"
+          echo "key=nextjs-$LOCK-$SOURCES" >> "$GITHUB_OUTPUT"
+
       - name: Restore Next.js build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: frontend/.next/cache
-          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          key: ${{ steps.nextjs-key.outputs.key }}
           restore-keys: |
-            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
+            ${{ steps.nextjs-key.outputs.lock }}
 
       - name: Build frontend
         run: npm run build
