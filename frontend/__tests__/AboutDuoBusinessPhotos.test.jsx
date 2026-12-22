@@ -84,7 +84,7 @@ describe("/about — business photos and symmetry (22/12)", () => {
     const hrefs = within(duo)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/meshek-24", "/dvash-harama"]);
+    expect(hrefs).toEqual(["/meshek-24", "/meshek-dvir-kfar-netter"]);
     // Neither photo is decorative any more: both carry a stored alt key.
     expect(
       within(duo)

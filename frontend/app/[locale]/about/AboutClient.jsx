@@ -55,13 +55,13 @@ const DUO_REAR = {
   slug: "meshek-24",
 };
 const DUO_FRONT = {
-  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957641/about/business-dvash-harama.jpg",
-  slug: "dvash-harama",
+  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797961164/about/business-meshek-dvir.jpg",
+  slug: "meshek-dvir-kfar-netter",
 };
 
 // Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
 // below its source width — feature-produce 3732px · business-meshek-24 1200x781
-// (its 4:3 crop is ~1041 wide) · business-dvash-harama 749x1000 (all measured
+// (its 4:3 crop is ~1041 wide) · business-meshek-dvir 1200x1600 (all measured
 // via the Admin API). The bread entry went
 // with the band it fed (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
