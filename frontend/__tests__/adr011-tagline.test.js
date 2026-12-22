@@ -51,7 +51,7 @@ describe("ADR-011 tagline", () => {
   // this the og/twitter keys showed the tagline, whose clause 1 speaks to
   // business owners.
   it("SITE_DESCRIPTION is the approved descriptor, not the tagline or the brand sentence", () => {
-    expect(SITE_DESCRIPTION).toBe("במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.");
+    expect(SITE_DESCRIPTION).toBe("במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.");
     expect(SITE_DESCRIPTION).not.toBe(locked);
     expect(SITE_DESCRIPTION).not.toBe(CANONICAL_SENTENCE);
   });
@@ -66,9 +66,9 @@ describe("ADR-011 tagline", () => {
   // word for word. JSON-LD and llms.txt keep SITE_DESCRIPTION.
   it("he.json seo.site.description opens with the descriptor (ADR-043 amendment)", () => {
     expect(he.seo.site.description).toBe(
-      "במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית. כל בית עסק נבדק לפני שעלה, ופונים אליו ישירות, בלי מתווך.",
+      "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק. מחפשים לפי סוג אוכל או לפי אזור, ברשימה או על המפה.",
     );
-    expect(he.seo.site.description.startsWith(SITE_DESCRIPTION.split(",")[0])).toBe(true);
+    expect(he.seo.site.description.startsWith(SITE_DESCRIPTION)).toBe(true);
   });
 
   it.each([
@@ -82,13 +82,13 @@ describe("ADR-011 tagline", () => {
 
 // ADR-043 amendment (18/11): the English locale follows the same three roles.
 describe("ADR-043 English roles", () => {
-  const EN_DESCRIPTOR = "Mehamakor is where you find food from local businesses near you, all in one place.";
+  const EN_DESCRIPTOR = "Mehamakor is where you find food from local businesses. You order from the business and pay it directly.";
   it("en meta descriptions carry the English descriptor", () => {
     expect(en.seo.home.description).toBe(EN_DESCRIPTOR);
     // ADR-043 amendment (08/12/2026): the fallback opens with the descriptor.
-    expect(en.seo.site.description.startsWith(EN_DESCRIPTOR.split(",")[0])).toBe(true);
+    expect(en.seo.site.description.startsWith(EN_DESCRIPTOR)).toBe(true);
   });
-  const EN_BRAND = "Food from local businesses we've personally chosen — close to you, without searching for hours.";
+  const EN_BRAND = "Food from local businesses we've chosen — close to you, without searching for hours.";
   it("en share card carries the English brand sentence, not the old line", () => {
     expect(en.seo.site.og_description).toBe(EN_BRAND);
     expect(en.seo.site.twitter_description).toBe(EN_BRAND);

@@ -76,7 +76,7 @@ function withFontVariables(tokenFontFamily) {
 // .claude/rules/rtl.md § "Map z-index tokens", kept in sync by
 // __tests__/ZTokenLedgerSync.test.js.
 const Z_INDEX = {
-  decor: "1", // decorative texture overlay (about pages)
+  decor: "1", // decorative overlay (about pages, photo shade), or one step above a photo
   "dev-badge": "2", // dev playground card badge
   "sticky-bar": "598", // producer contact bar · event sign-up bar
   "map-picked-card": "598", // phone map: picked-business card, under the sheet

@@ -22,7 +22,7 @@
  * beside a count is hand-written here. w-24 (96px) holds a one- or
  * two-digit count.
  *
- * @param {{ text: string | null, loading: boolean, withDot: boolean }} props
+ * @param {{ text: import("react").ReactNode, loading: boolean, withDot: boolean }} props
  *   text: the count line, null when there is none to show;
  *   loading: a filtered list is on its way (its count is not known yet);
  *   withDot: removable chips follow on the line, so a `·` separates them.

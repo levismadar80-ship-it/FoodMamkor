@@ -24,7 +24,7 @@ Distance queries use the **Haversine formula in raw SQL** against
 `producer_locations.lat` / `producer_locations.lng` float columns — the
 nearest row per business (`producer_queries.py::haversine_min_km`, MEH-1402),
 with **no fallback** to the legacy `producers.lat/lng` mirror since MEH-1938
-chunk 5a (the mirror carries `LEGACY(2026-10-15)` ahead of its drop). PostGIS is not
+chunk 5a (the mirror carries a `LEGACY` marker ahead of its drop). PostGIS is not
 installed on Railway's stock PostgreSQL — adding it would break the
 deploy. **Never add PostGIS.** `scripts/checks/prose-rules-guard.sh` (R4) fails a geoalchemy2 import,
 a postgis `CREATE EXTENSION` or a postgis/geoalchemy dependency. _(Platform claim,

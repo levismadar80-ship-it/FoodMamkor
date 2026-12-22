@@ -115,7 +115,7 @@ These are **not interchangeable**. Pick by referent:
 - **`בית עסק` / `בתי עסק`** = *the business/listing itself* — the entity that
   appears on a card, has a page, a map pin, a profile. Use when the subject is
   the thing being browsed.
-  *e.g.* "5 **בתי עסק** חדשים באזור שלכם", "כל **בית עסק** נבחר אישית",
+  *e.g.* "5 **בתי עסק** חדשים באזור שלכם", "אנחנו מאשרות כל **בית עסק**",
   "← חזרה לדף **בית העסק**".
 - **`בעלת עסק` / `בעלות עסק`** = *the person who owns/runs it* — use when the
   subject is the human (registration, account, addressing the owner).

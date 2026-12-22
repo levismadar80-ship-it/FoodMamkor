@@ -35,7 +35,7 @@ The order follows NIST SP 800-61r3 (April 2025): **detect → contain → eradic
 | `GOOGLE_PLACES_API_KEY` | Railway | Google Cloud → new key with the same API + referrer restrictions | Address autocomplete. |
 | `VAPID_PRIVATE_KEY` / `VAPID_PUBLIC_KEY` | Railway (+ public key in the frontend) | New pair, deploy both | **Every push subscription becomes invalid**; users must re-allow notifications. Rotate only if the private key leaked. |
 | `ADMIN_PASSWORD` (seed) | Railway | Change it, and change the real admin account password in the app | — |
-| Actions secrets: `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `LINEAR_API_KEY`, `SMOKESHOW_AUTH_KEY`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `DEMO_*_PASSWORD`, `SMOKE_ADMIN_*` | GitHub → Settings → Secrets → Actions | Revoke at the issuing service, create new, paste into Actions | The workflow that uses it fails until updated. |
+| Actions secrets: `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY_CI`, `LINEAR_API_KEY`, `SMOKESHOW_AUTH_KEY`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `DEMO_*_PASSWORD`, `SMOKE_ADMIN_*` | GitHub → Settings → Secrets → Actions | Revoke at the issuing service, create new, paste into Actions | The workflow that uses it fails until updated. |
 
 Order when several leaked at once: **database → JWT → OAuth → everything else.** The first two give direct access to user data; the rest give access to a vendor.
 

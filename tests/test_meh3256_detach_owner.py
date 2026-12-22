@@ -7,13 +7,16 @@ business keeps all its data and stays live, and the row becomes invitable
 again so the new owner can be invited (on a new or an existing account).
 """
 
+from datetime import timedelta
 from unittest import mock
 
 from conftest import auth_header, make_user
 from app.models import User
+from app.models.order_handover_links import OrderHandoverLink
 from app.routers import producer_owner_detach as pod
 from test_producer_owner_invite import _row, approved, invite, own
 from app.api_errors import detail_text
+from app.utils.clock import israel_today, utc_now
 
 
 def _url(pid):
@@ -57,6 +60,26 @@ def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     assert p.status == "approved", "the business stays live"
     assert p.owner_invite_accepted_at is None
     assert len(sent) == 1 and sent[0][0][0] == "old-owner@example.com"
+
+
+def test_detach_ends_every_handover_link(client, db):
+    """MEH-4232: a link to one day's orders must not outlive her access."""
+    producer, owner, admin = _setup(db)
+    db.add(
+        OrderHandoverLink(
+            producer_id=producer.id,
+            day=israel_today(),
+            fulfilment="pickup",
+            place_label="",
+            token_hash="a" * 64,
+            expires_at=utc_now() + timedelta(days=1),
+        )
+    )
+    db.commit()
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    assert db.query(OrderHandoverLink).count() == 0
 
 
 def test_after_detach_the_business_can_be_invited_again(client, db):

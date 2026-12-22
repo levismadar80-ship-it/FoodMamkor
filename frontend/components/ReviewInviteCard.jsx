@@ -175,7 +175,7 @@ export default function ReviewInviteCard(p) {
         >
           <User size={24} />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-auto basis-[220px]">
           <p className="font-body-md text-base font-bold text-text" data-testid="reviews-invite-title">{visibleTitle}</p>
           {/* -ms-2 on the outer box (page direction) lines the first star's
               edge up with the title: 44px tap − 28px icon = 8px each side. */}

@@ -125,6 +125,8 @@ const securityHeaders = [
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
+      // MEH-4775: the CSP form of X-Frame-Options: DENY; default-src does not cover it.
+      "frame-ancestors 'none'",
       // MEH-380: Sentry Replay loads its worker from a blob: URL.
       "worker-src 'self' blob:",
       // MEH-381: report-uri appended only when DSN parsed successfully.
@@ -147,6 +149,8 @@ const { API_CATALOG_TYPE } = require("./lib/agent-links.cjs");
 const PHOSPHOR_WEIGHTS = { keep: ["regular", "bold", "fill"], extra: { Leaf: ["thin"] } };
 
 const nextConfig = {
+  // MEH-4775: Next sends "X-Powered-By: Next.js" unless told not to.
+  poweredByHeader: false,
   cacheComponents: true,
   // MEH-3987: stated so the choice is explicit. `false` keeps what a <Link>
   // prefetches as it was before cacheComponents; moving to `true` is its own

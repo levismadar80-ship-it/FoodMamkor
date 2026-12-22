@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 
@@ -21,8 +21,19 @@ let params = {}; // drives useSearchParams().get(key)
 // Stubbed here; the notice's own contract lives in EnSearchNotice.test.jsx and
 // its mount on /producers is pinned in ProducersClientSearch.test.jsx.
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
-vi.mock("@/lib/use-catalog-snapshot", async () =>
-  (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
+// MEH-4519: `realSnapshot.on` runs the real hook, for the case that counts requests.
+const realSnapshot = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/use-catalog-snapshot", async (importOriginal) => {
+  const real = await importOriginal();
+  const { catalogSnapshotMock } = await import("./helpers/catalog-snapshot");
+  return {
+    ...catalogSnapshotMock,
+    resetCatalogSnapshotCache: real.resetCatalogSnapshotCache,
+    fetchCatalogSnapshot: real.fetchCatalogSnapshot,
+    useCatalogSnapshot: (...args) =>
+      (realSnapshot.on ? real : catalogSnapshotMock).useCatalogSnapshot(...args),
+  };
+});
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -49,6 +60,10 @@ vi.mock("@phosphor-icons/react", () => ({
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
+  PersonSimpleWalk: () => null, // 15/12: pickup (lib/fulfillment-icons.js)
+  Ticket: () => null, // 15/12: experiences
+  ChalkboardTeacher: () => null,
+  Crosshair: () => null,
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
@@ -66,6 +81,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -171,6 +187,7 @@ vi.mock("@/lib/api", () => ({
 
 import api from "@/lib/api";
 import { resetCatalogSnapshot } from "./helpers/catalog-snapshot";
+import { resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
 
 // MEH-1088 Part A: category chips with 0 approved producers are hidden once the
 // catalog is fully loaded. These tests exercise the chips, so the fixture seeds
@@ -249,6 +266,37 @@ describe("/producers category axis (MEH-1081)", () => {
     });
   });
 
+  // Sapir 15/12 (decision card): the list names the category and the count,
+  // «בשר ודגים · 3 בתי עסק», and a short filtered list offers the way out.
+  it("a chosen category heads the list with its name and the count, and a short list offers every business", async () => {
+    params = { category: "18" };
+    const honey = PROPS.initialItems[1];
+    api.get.mockImplementation((path) => {
+      if (path === "/categories") return Promise.resolve({ data: CATEGORIES });
+      if (path === "/producers/count") return Promise.resolve({ data: { count: 2 } });
+      return Promise.resolve({ data: [honey], headers: { "x-total-count": "1" } });
+    });
+    render(<ProducersClient {...PROPS} />);
+    const counter = await screen.findByTestId("producers-results-counter");
+    await waitFor(() => expect(counter.textContent).toMatch(new RegExp(`^${PANTRY.replace(".", "\\.")} · `)));
+    expect(counter.className).not.toContain("sr-only");
+    const few = await screen.findByTestId("producers-few-results");
+    expect(few.textContent).toContain("producers.few_results.hint");
+    expect(within(few).getByRole("button", { name: "producers.title.all" })).toBeTruthy();
+    // The page heading names the category too (desktop showed «כל בתי העסק»
+    // above a chosen «בשר ודגים», 15/12); the phone line keeps the name, desktop
+    // hides it there because the heading already says it.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY);
+    expect(counter.querySelector(".md\\:hidden")?.textContent).toBe(`${PANTRY} · `);
+  });
+
+  it("no category chosen → the count alone, and no widen hint", async () => {
+    render(<ProducersClient {...PROPS} />);
+    const counter = await screen.findByTestId("producers-results-counter");
+    expect(counter.textContent).not.toContain(" · ");
+    expect(screen.queryByTestId("producers-few-results")).toBeNull();
+  });
+
   it("category composes with a toggle chip — both in URL and fetch params", async () => {
     // MEH-1259: was the "אורגני" toggle (now removed) — use "ללא גלוטן".
     render(<ProducersClient {...PROPS} />);
@@ -280,8 +328,12 @@ describe("/producers category axis (MEH-1081)", () => {
     // re-select a real category → push carries the id.
     fireEvent.click(within(row).getByText(PANTRY));
     expect(lastPushUrl()).toContain("category=18");
-    // clear everything via the active-strip clear-all → replace, category gone.
-    fireEvent.click(screen.getByText("producers.filters.clear_all"));
+    // Selecting only a category already has a reset in its category row.
+    expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("producers-filters-button"));
+    fireEvent.click(screen.getByTestId("chip-gluten_free"));
+    // With two different refinements, the combined reset is useful.
+    fireEvent.click(screen.getByTestId("producers-clear-all"));
     expect(lastReplaceUrl()).not.toContain("category=");
   });
 });
@@ -424,7 +476,7 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
     // Control: the control line is mounted (the vegetarian tag is on it), so
     // the single match above is not an unrendered line.
-    expect(within(screen.getByTestId("producers-control-line")).getAllByRole("button").length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId("producers-active-refinements")).getAllByRole("button").length).toBeGreaterThan(0);
   });
 });
 
@@ -481,5 +533,46 @@ describe("/producers — gated chips from the server's counts (MEH-4063)", () =>
     expect(before).not.toContain("producers-promoted-chip-site_orders");
     expect(after).toContain("producers-promoted-chip-site_orders");
     expect(after).toEqual(expect.arrayContaining(before));
+  });
+});
+
+describe("/producers — the whole catalog is asked for only when it is needed (MEH-4519)", () => {
+  const GATE = { counts: { vegan: 5 }, complete: true };
+  beforeEach(() => {
+    realSnapshot.on = true;
+    resetCatalogSnapshotCache();
+  });
+  afterEach(() => {
+    realSnapshot.on = false;
+  });
+
+  it("with the server's counts: no GET /producers on load, one when the filter sheet opens", async () => {
+    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    // The control: the page's own mount reads did run.
+    await waitFor(() => expect(api.get.mock.calls.map(([path]) => path)).toContain("/categories"));
+    expect(producersCalls()).toHaveLength(0);
+    const filters = screen.getByTestId("producers-filters-button");
+    fireEvent.click(filters);
+    await waitFor(() => expect(producersCalls()).toHaveLength(1));
+    // Closed and opened again: the same answer, no second request.
+    fireEvent.click(filters);
+    fireEvent.click(filters);
+    await waitFor(() => expect(filters).toHaveAttribute("aria-expanded", "true"));
+    expect(producersCalls()).toHaveLength(1);
+  });
+
+  it.each(["pointerEnter", "touchStart", "focus"])("%s on the filters button asks before the click, once", async (event) => {
+    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    const filters = screen.getByTestId("producers-filters-button");
+    fireEvent[event](filters);
+    expect(producersCalls()).toHaveLength(1);
+    fireEvent.click(filters);
+    await waitFor(() => expect(filters).toHaveAttribute("aria-expanded", "true"));
+    expect(producersCalls()).toHaveLength(1);
+  });
+
+  it("without them (the server read failed) the browser asks on load, as before", async () => {
+    render(<ProducersClient {...PROPS} />);
+    await waitFor(() => expect(producersCalls()).toHaveLength(1));
   });
 });

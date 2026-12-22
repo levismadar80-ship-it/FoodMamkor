@@ -2,7 +2,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { CheckCircle, Crosshair, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { INERT_PRESENT } from "@/lib/inert-attr";
@@ -221,7 +222,7 @@ export default function DeliveryChecker({
             size="sm"
             onClick={locateMe}
             loading={locating}
-            leadingIcon={<Crosshair size={16} weight="bold" />}
+            leadingIcon={<LocateMeIcon size={16} weight="bold" />}
             className="mt-1 -ms-3"
             data-testid="delivery-checker-locate"
           >

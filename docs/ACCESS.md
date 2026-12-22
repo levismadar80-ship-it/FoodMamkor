@@ -62,7 +62,8 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 
 | Secret | Used for | Rotated |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`) | 2026-10-26 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`, off until MEH-569), and `Visual review` only while `ANTHROPIC_API_KEY_CI` is not set. Runs on Smadar's Claude account (Sapir, 2026-12-22) and uses that account's quota | 2026-12-22 |
+| `ANTHROPIC_API_KEY_CI` | The visual reviewer in `pr-screenshots.yml` (`scripts/ci/visual_review_api.py`), one Claude API request per run. A key of the Console workspace `ci-visual-review` in the levismadar80 org (§5c), with its own monthly cap so it cannot use up the site's credit. Created by Sapir | 2026-12-22 |
 | `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN` | `deploy.yml` redeploys | 2026-10-24 |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404) | — |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
@@ -98,6 +99,7 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it | 2026-10-26 |
 | Cloudflare Workers | Sapir's Cloudflare account | `uptime-probe` (uptime checks that open GitHub issues), `image-cache` (serves R2 image copies on `img.mehamakor.co.il`); code and deploy steps in `infra/cloudflare/` | A Worker's secrets live only in the Cloudflare dashboard; the `uptime-probe` token is in §9 | unchecked |
 | Google Apps Script | Sapir's Google account | `linear-backup.gs` (Linear cards to Drive), `outreach-queue.gs` (daily outreach queue, in the leads sheet's script project), and the leads-sheet sync that calls `/internal/leads-sync` (`LEADS_SYNC_TOKEN`, `docs/SECRETS.md`) | Values sit in each project's Script properties, never in the repo (`infra/apps-script/README.md`) | unchecked |
+| Google Postmaster Tools | levismadar80 Google account | Gmail spam-complaint and delivery data for `mehamakor.co.il` (verified 22/12/2026, MEH-3842) | Verified by a `google-site-verification` TXT at the domain root in Cloudflare; keep the record. Low volume can leave the graphs empty | 2026-12-22 |
 | Dependabot | GitHub built-in (`.github/dependabot.yml`) | Dependency update PRs | Commands are posted by a person, never by Claude (workflow rule 35) | unchecked |
 | BrowserStack | unchecked | Real iPhone runs (§4) | Free plan: 100 minutes at sign-up | unchecked |
 | Grafana Cloud (k6) | unchecked | Load test results (§4) | — | unchecked |
@@ -195,7 +197,7 @@ an empty credit stops requests; it never bills.
 
 | Claude account | Console org | Credit on 16/12 | Card | Used for |
 |---|---|---|---|---|
-| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month |
+| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month. Planned 22/12, waits for Sapir: workspace `ci-visual-review` with a monthly cap, for `ANTHROPIC_API_KEY_CI` (the CI visual reviewer), so CI cannot spend the site's credit |
 | topaz000s | Mehamakor | $100, expires 2027-01-16 | none | Key `topaz-api-key`: $200.90 in December, **what runs on it is not yet identified**. Not the site |
 | sint12345 | not read yet | unknown | unknown | unknown |
 
@@ -298,7 +300,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | Domain `mehamakor.com` | 2027-05-05 (Galcomm panel, 20/11/2026) | Sapir (Galcomm account) | Not in this register until 20/11/2026 (MEH-3492). Nameservers are Vercel's; it was a lame delegation with no zone in our team, a takeover gap, until it was added to project `food-mamkor` as a 308 redirect to `mehamakor.co.il` (apex + `www`). Auto-renew not configured. Transfer lock is on |
 | Domain `mehamakor.online` | 2027-04-08 (RDAP, registrar Galcomm / Communigal) | Sapir (Galcomm account) | **Renew once**, before 2027-04-08, then turn auto-renew off so it lapses about April 2028 (decided 20/11/2026, MEH-3490). It only 308-redirects to `mehamakor.co.il`; its email DNS is locked (SPF `-all`, null MX, DMARC `p=reject`). Transfer lock is on (Galcomm panel, 20/11/2026); auto-renew is not configured |
 | Classic token `git-bash` (§3) | 2027-05-02 | Sapir | GitHub → Settings → Developer settings → Tokens → Regenerate |
-| `CLAUDE_CODE_OAUTH_TOKEN` (§4, rotated 2026-10-26) | unknown | Sapir | `claude setup-token`, then replace the Actions secret |
+| `CLAUDE_CODE_OAUTH_TOKEN` (§4, Smadar's Claude account, replaced 2026-12-22) | 2027-12-22 (a `setup-token` token lasts one year; the exact day was not read) | Sapir | `claude setup-token`, then replace the Actions secret |
 | `frontend/public/.well-known/security.txt` `Expires` (MEH-3303) | 2027-10-31 | Claude | Set a new `Expires` less than a year ahead (RFC 9116); the test in `SecurityTxt.test.js` fails once it lapses |
 | עוסק פטור yearly ceiling (admin billing screen, pricing calculator; MEH-3739) | 2027-01-01 | Claude | Each January, once the Tax Authority's VAT amounts table shows the new year, update the amount and the year in `backend/app/pricing.py` (`EXEMPT_DEALER_CEILING_*`) and `frontend/lib/pricing-calculator.js` (`EXEMPT_DEALER_CEILING_*`) together (`PricingCeilingSync.test.js` fails when they differ), then move this date a year on. Until then the copy names the year it is for |
 | `WHATSAPP_ACCESS_TOKEN` (Railway, production + staging; MEH-4132) | unknown — a System User token does not expire; a user token lasts 60 days. Staging's expired on 01/12/2026 | Sapir (Meta Business Settings → System users) | Generate a new token, replace it in Railway. `/api/health/whatsapp` (uptime, every 30 min) answers `token_invalid` the hour it dies |

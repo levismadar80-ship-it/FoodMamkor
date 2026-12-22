@@ -165,7 +165,6 @@ export const MF = he.map.filter;
 // the bottom sheet's `he.map.bottom_sheet.near_me_empty` line. Only `NM.aria`
 // is read here — a check against `NM.empty` would pass on any page.
 export const NM = he.map.near_me_pill;
-export const CP = he.map.city_picker;
 export const CARD_EMPTY = he.map.card_list.empty;
 export const SHEET = he.filters.sheet;
 export const FILTERS_BTN = he.filters.button;
@@ -450,12 +449,39 @@ export function currentTileZooms(shell: Locator): Promise<string> {
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled — unscoped
-export const filtersButton = (shell: Locator) => shell.getByTestId("map-filters-button");
+export const filtersButton = (shell: Locator) =>
+  shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
+/** Both widths pick the city in the location dialog (MEH-3080, Sapir 15/12):
+ * the phone opens it from the header, desktop from the list panel's row. */
+export async function openCitySearch(page: Page, info: TestInfo) {
+  const location = page.getByTestId(isDesktop(info) ? "map-bar-location" : "header-discovery-location");
+  await expect(location).toBeInViewport();
+  await location.click();
+}
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
+/** A lit service filter, as each layout shows it. Desktop: there is no service
+ * chip (picked in the city dialog, MEH-3080), so the row that opens the dialog
+ * names it. Phone (preview discovery bar): a lit chip leaves the
+ * scrolling rail, where it could sit off screen, and becomes an applied-filter
+ * tag at the top of the bar, so it is in one place only (MEH-2425 still holds). */
+export const serviceTag = (shell: Locator, key: "pickup_points" | "has_delivery") =>
+  shell.getByTestId("map-active-filter-tag").filter({ hasText: AXES[key].label });
+export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pickup_points" | "has_delivery", on = true) {
+  if (isDesktop(info)) {
+    await expect(shell.getByTestId("map-bar-location")).toBeVisible();
+    const how = shell.getByTestId("map-bar-location").getByTestId("home-entry-fulfillment-summary");
+    const words = { pickup_points: he.home.location.fulfillment_pickup, has_delivery: he.home.location.fulfillment_delivery };
+    if (on) await expect(how).toHaveText(words[key]);
+    else await expect(how).toHaveCount(0);
+    await expect(serviceChip(shell, key)).toHaveCount(0);
+    return;
+  }
+  await expect(serviceTag(shell, key)).toHaveCount(on ? 1 : 0);
+  await expect(serviceChip(shell, key)).toHaveCount(on ? 0 : 1);
+}
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
-export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });
-export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#map-city-search-mobile");
-export const citySearchList = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop-listbox" : "#map-city-search-mobile-listbox");
+export const citySearchInput = (page: Page, _info?: TestInfo) => page.locator("#location-modal-city");
+export const citySearchList = (page: Page, _info?: TestInfo) => page.locator("#location-modal-city-listbox");
 export const zoomIn = (shell: Locator) => shell.locator(".leaflet-control-zoom-in");
 export const attribution = (shell: Locator) => shell.locator(".leaflet-control-attribution");
 export const bottomSheet = (shell: Locator) => shell.getByTestId("map-bottom-sheet");
@@ -471,7 +497,7 @@ export const inside = (a: Box, b: Box, tol = 1) =>
 
 /** What is painted at the centre of `l`: "" when it is `l` itself, else the
  *  element that covers it (tag, test id, class), so a red names the culprit. */
-export function hitTestCulprit(l: Locator): Promise<string> {
+function hitTestCulprit(l: Locator): Promise<string> {
   return l.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -785,7 +811,13 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "per-shell twin of map-sort-select-sheet: the same renderSortSelect in the desktop list header (MEH-4547)" },
+  "map-filters-button": { shell: "desktop", why: "the phone opens the same sheet from the top bar's filter icon, header-discovery-filters, outside the shell (MEH-3080)" },
+  "map-bar-location": { shell: "desktop", why: "the city row; the phone opens the same dialog from the top bar, header-discovery-location, outside the shell (MEH-3080)" },
+  "map-desktop-row": { shell: "desktop", why: "the one-row bar's container («סינון» then the categories); the phone's is map-service-row" },
   // mobile
+  "map-service-row": { shell: "phone", why: "the phone's chip row container; desktop's is map-desktop-row" },
+  "map-service-chip-has_delivery": { shell: "phone", why: "desktop picks delivery in the city dialog (MEH-3080)" },
+  "map-service-chip-pickup_points": { shell: "phone", why: "desktop picks pickup in the city dialog (MEH-3080)" },
   "map-key-toggle-mobile": { shell: "phone", why: "per-shell twin of map-key-toggle-desktop" },
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },
   "map-mobile-bar": { shell: "phone", why: "the phone's top bar container" },

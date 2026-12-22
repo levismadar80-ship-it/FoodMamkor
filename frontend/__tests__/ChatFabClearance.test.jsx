@@ -119,7 +119,7 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
 });
 
 describe("--bottom-inset carries the launcher's room (globals.css)", () => {
-  it("the mobile --bottom-inset adds the launcher's var; from md up the site footer alone adds a fixed 72px", () => {
+  it("the mobile --bottom-inset adds the launcher's var; the site footer swaps it for a fixed 64px (72px from md up)", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
     const decls = [...css.matchAll(/--bottom-inset:\s*([^;]+);/g)].map((m) => m[1]);
     expect(decls).toHaveLength(2);
@@ -132,7 +132,9 @@ describe("--bottom-inset carries the launcher's room (globals.css)", () => {
     expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*calc\(var\(--bottom-inset\) \+ 72px\);/);
     // The footer still owns the reserve (MEH-2824) — so the extra room is
     // inside the green footer, not a cream strip under it.
-    expect(css).toMatch(/footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*var\(--bottom-inset\)/);
+    // Below md the launcher's 64px is a constant there too (spec 58: the
+    // published var landed after Back and the page grew 64px).
+    expect(css).toMatch(/footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*calc\(var\(--bottom-inset\) - var\(--chat-fab-clearance, 0px\) \+ 64px\)/);
   });
 });
 

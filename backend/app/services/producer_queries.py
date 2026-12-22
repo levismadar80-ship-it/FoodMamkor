@@ -14,7 +14,7 @@ import structlog
 from fastapi import HTTPException
 from sqlalchemy import ColumnElement, Float, Numeric, ScalarSelect, case, func, select
 from sqlalchemy import cast as sa_cast
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import lazyload, load_only, selectinload, Session
 
 from app.api_errors import api_error_detail
 from app.models.utc_datetime import as_utc
@@ -23,6 +23,7 @@ from app.models import (
     Favorite,
     Producer,
     ProducerLocation,
+    Product,
     RescueOffer,
     RescueOrder,
 )
@@ -139,6 +140,34 @@ def haversine_min_km(lat: float, lng: float) -> ScalarSelect[Any]:
         )
         .correlate(Producer)
         .scalar_subquery()
+    )
+
+
+def card_products() -> Any:
+    """MEH-3625: a list card's products: the columns attach_badge_fields
+    (below) reads.
+
+    Product.option_links, .variants and .source_producer are lazy="selectin"
+    for the business page. A card shows none of them, yet each list request ran
+    their IN queries over every product of every business on the page. Anything
+    left out here still loads on first use, so a new reader gets a right (slow)
+    answer; tests/test_meh3625_producers_list_peak.py fails when
+    the number of queries grows with the number of products.
+    """
+    shown: list[Any] = [
+        Product.name,
+        Product.is_gluten_free,
+        Product.is_vegan,
+        Product.is_vegetarian,
+        Product.is_lactose_free,
+        Product.is_no_added_sugar,
+        Product.is_low_carb,
+    ]
+    return selectinload(Producer.products).options(
+        load_only(*shown),
+        lazyload(Product.option_links),
+        lazyload(Product.variants),
+        lazyload(Product.source_producer),
     )
 
 

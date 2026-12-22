@@ -564,12 +564,15 @@ producers.delivery_cities	business	a business page
 producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
+producers.import_consented_at	business	when the owner confirmed the imported content is hers (MEH-3457), admin-only record
+producers.import_source_url	business	the business website the owner imported from at signup (MEH-3457), admin-only record
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
 producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page
 producers.delivery_zones	business	a business page
+producers.order_lead_days	business	a business page (MEH-4145: how many days ahead to order)
 producers.description	business	a business page
 producers.email_followup_2_sent_at	business	a business page
 producers.email_followup_3_sent_at	business	a business page
@@ -1189,3 +1192,19 @@ business_push_subscriptions.endpoint	technical	a browser (phone or computer) on 
 business_push_subscriptions.subscription	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.created_at	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.updated_at	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
+order_handover_links.id	not-personal	row key of a link to one list of orders (MEH-4232)
+order_handover_links.producer_id	business	the business whose list of orders the link opens (MEH-4232)
+order_handover_links.day	business	the day of the orders on the list
+order_handover_links.fulfilment	business	whether the list is a pickup place or a delivery zone
+order_handover_links.place_label	business	the business's own name for the pickup place or delivery zone
+order_handover_links.token_hash	not-personal	sha256 of the list link's token; the token itself is never stored
+order_handover_links.expires_at	business	when the link stops working
+order_handover_links.created_at	business	when the business made the link
+order_handover_links.updated_at	business	when the business last replaced the link
+producer_item_clicks_daily.producer_id	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.day	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.kind	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.item	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.clicks	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.created_at	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.updated_at	cookies	a product or photo opened on a business page, counted per business and day

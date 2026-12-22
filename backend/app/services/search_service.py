@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import logging
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from collections.abc import Sequence
 from typing import Any
@@ -48,9 +48,11 @@ from uuid import UUID
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
+from app.cuisine_styles import CUISINE_STYLES
 from app.models import Producer
 from app.services import llm_query_fallback, semantic_search
 from app.services.natural_search import search_condition
+from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
 
@@ -138,11 +140,18 @@ class SearchResult:
     `corrected_query` is the query the rows were found for when it is not the
     one asked (a misspelt word corrected, MEH-4562); None otherwise. The
     results page shows it with «מציגים תוצאות עבור …».
+
+    `related` is True when nothing matched the words and the rows are the
+    meaning-based or model-based guess (MEH-4369 / MEH-4341). The results page
+    must then say that nothing was found before it shows them, as Amazon's
+    «No results for … Results for related searches» does (Baymard «no results
+    page»: a fallback shown as a match reads as a successful search, 15/12).
     """
 
     rows: list[Producer]
     total: int
     corrected_query: str | None = None
+    related: bool = False
 
 
 def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
@@ -185,14 +194,87 @@ def search_result(
         logger.warning("[SEMANTIC] fallback failed", exc_info=True)
         found = None
     if found:
-        return SearchResult(*found)
+        return SearchResult(*found, related=True)
     try:
         found = _llm_fallback(db, filters)
     except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4341)
         db.rollback()
         logger.warning("[LLM-SEARCH] fallback failed", exc_info=True)
         found = None
-    return SearchResult(*found) if found else SearchResult(rows, total)
+    return SearchResult(*found, related=True) if found else SearchResult(rows, total)
+
+
+# MEH-4239: the filters a count is shown for, by GET /producers parameter.
+# A cuisine is added to the ones already on (OR), the way the list reads it.
+FACET_FLAGS = (
+    "has_delivery",
+    "pickup_points",
+    "on_site",
+    "site_orders",
+    "open_for_orders_now",
+    "open_saturday",
+    "verified",
+    "kosher",
+    "no_kashrut_certificate",
+    "grass_fed",
+    "gluten_free",
+    "vegan",
+    "vegetarian",
+    "vegan_all",
+    "vegetarian_all",
+    "lactose_free",
+    "no_added_sugar",
+    "low_carb",
+    "in_season",
+    *OFFER_KEYS,
+)
+
+
+def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
+    """Each option's key and what turning it on changes in the filters."""
+    changes: dict[str, dict[str, Any]] = {key: {key: True} for key in FACET_FLAGS}
+    changes["kosher_level:mehadrin"] = {"kosher_level": "mehadrin"}
+    for kind in ("dairy", "meat", "parve"):
+        changes[f"kashrut_dairy:{kind}"] = {"kashrut_dairy": kind}
+    on = list(filters.cuisine or [])
+    for code in CUISINE_STYLES:
+        changes[f"cuisine:{code}"] = {"cuisine": [*on, code]}
+    return changes
+
+
+def facet_counts(
+    db: Session, filters: SearchFilters, found: SearchResult
+) -> dict[str, int] | None:
+    """How many businesses the list would show with each option turned on, on
+    top of the filters already on (MEH-4239; Baymard 467: the number is the
+    number of results the customer will get).
+
+    Counted by the list's own query, so a number cannot disagree with the list
+    it leads to. None when `found` is not the keyword result of these filters
+    (the meaning-based and AI fallbacks). With a text search, an option that
+    counts 0 is left out: the list would then try those fallbacks itself and
+    may find something, so 0 is not known (reviewer, 22/12). Fail-open: an
+    error leaves the list without numbers.
+    """
+
+    def count(**change: Any) -> int:
+        asked = replace(filters, search_q=text, limit=0, offset=0, **change)
+        return build_producers_query(db, log_search=False, **asked.as_kwargs())[1]
+
+    text = found.corrected_query or filters.search_q
+    try:
+        if count() != found.total:
+            return None
+        counts = {
+            key: count(**change) for key, change in _facet_changes(filters).items()
+        }
+    except Exception:  # noqa: BLE001 — fail-open: the list stands without numbers
+        db.rollback()
+        logger.warning("[FACETS] count failed", exc_info=True)
+        return None
+    if (text or "").strip():
+        return {key: number for key, number in counts.items() if number}
+    return counts
 
 
 def _spelling_fallback(
@@ -273,17 +355,29 @@ def text_condition(db: Session, text: str) -> ColumnElement[bool] | None:
 
 
 def dropdown_producers(db: Session, text: str, limit: int) -> list[Producer]:
-    """The hero dropdown's business group: the same text match as /producers?q=,
-    exact name first, then alphabetically (MEH-4095 moved it onto that match).
+    """The hero dropdown's business group: the same text match as /producers?q=
+    (MEH-4095), ranked by where the words matched.
+
+    Review 15/12 (Baymard autocomplete): «דבש» listed a business whose
+    description mentions honey above «כוורת הדבש», because every match after
+    the exact name was alphabetical. Search engines rank a match in the name
+    above a match in the body text (Algolia «attribute ranking»), so: exact
+    name, then a name that starts with the query, then a name that holds it,
+    then the rest, each alphabetically.
     """
     cond = text_condition(db, text)
+    needle = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return (
         db.query(Producer)
         .filter(is_business())  # MEH-2459
         .filter(*([cond] if cond is not None else []))
-        # Exact-name match first, then alphabetically. SQLite doesn't
-        # support nullslast everywhere, so we use a simple CASE.
-        .order_by((Producer.name != text), Producer.name.asc())
+        # False sorts before True, so each key puts its matches first.
+        .order_by(
+            (Producer.name != text),
+            ~Producer.name.ilike(f"{needle}%", escape="\\"),
+            ~Producer.name.ilike(f"%{needle}%", escape="\\"),
+            Producer.name.asc(),
+        )
         .limit(limit)
         .all()
     )

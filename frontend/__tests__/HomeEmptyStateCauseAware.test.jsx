@@ -180,6 +180,14 @@ describe("HomeProducersGrid day-zero cause-awareness (MEH-2197)", () => {
     expect(onClearDays).toHaveBeenCalledTimes(1);
   });
 
+  // Sapir 15/12: two days read «בראשון · שני» with a CTA «הסרת סינון היום»
+  // («today»?). Each day gets its own preposition, joined by «או».
+  it("names several days one by one, joined by «או»", () => {
+    render(<HomeProducersGrid {...dayZeroProps} onClearDays={() => {}} regionFallback={null} />);
+    const line = screen.getByTestId("day-empty-suggestion").textContent;
+    expect(line).toContain('home.producers.day_in:{\\"day\\":\\"שלישי\\"} home.producers.day_or home.producers.day_in:{\\"day\\":\\"חמישי\\"}');
+  });
+
   it("day-zero with NO region fallback → exactly ONE empty-state block", () => {
     render(
       <HomeProducersGrid {...dayZeroProps} onClearDays={() => {}} regionFallback={null} />,

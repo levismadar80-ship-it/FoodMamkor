@@ -131,7 +131,7 @@ def items_text(order: ProductOrder) -> str:
     return ", ".join(lines) if lines else CUSTOM_ITEMS
 
 
-def _window(order: ProductOrder) -> tuple[datetime, datetime]:
+def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
     # MEH-4012: a day order whose hour was agreed shows that hour.
     if order.time_coordinated and order.handover_start is not None:
         end = order.handover_end or order.handover_start
@@ -140,7 +140,7 @@ def _window(order: ProductOrder) -> tuple[datetime, datetime]:
 
 
 def _event(order: ProductOrder, now: datetime) -> list[str]:
-    start, end = _window(order)
+    start, end = order_window(order)
     summary = SEPARATOR.join(p for p in (first_name(order), items_text(order)) if p)
     return [
         "BEGIN:VEVENT",

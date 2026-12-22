@@ -386,5 +386,7 @@ def upgrade() -> None:
 
 **כלל שמות לאילוצים (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12).** ‏`NAMING_CONVENTION` ב-`backend/app/database.py`: ‏`pk_<טבלה>`, ‏`fk_<טבלה>_<עמודות>_<טבלת יעד>`, ‏`uq_<טבלה>_<עמודות>`, ‏`ix_` כמו קודם. אילוצי CHECK נקראים ביד ונשארו כמו שהם. ה-revision שינה את שמות 229 האילוצים הקיימים, כל אחד לפי מה שהוא (טבלה, סוג, עמודות, טבלת יעד) ולא לפי שמו הישן, ובודק את כולם לפני השינוי הראשון.
 
+**CHECK על אורך טקסט (MEH-4443, revision `87f92b7a76b5`, 21/12).** ה-CHECK נוסף `NOT VALID`, ואחר כך כל אחד עובר `VALIDATE` רק אם אין שורה שמורה מעל הגבול. שורה ישנה ארוכה מדי לא מפילה את ה-deploy: ה-CHECK שלה נשאר `NOT VALID` (בודק שורות חדשות ומעודכנות בלבד) וה-log של ה-migration כותב «left NOT VALID». אחרי deploy בודקים `SELECT conname FROM pg_constraint WHERE NOT convalidated AND conname LIKE 'ck_%_len'`; שורה שחזרה מקצרים ביד ומריצים `VALIDATE CONSTRAINT`. גבול חדש שווה תמיד לגבול הגדול ביותר ש-API מקבל לאותה עמודה (`tests/test_meh4443_text_length_checks.py`).
+
 * ‏`env.py` מעביר ל-Alembic את ה-metadata **כרשימה**, כדי שה-revisions הישנים ימשיכו ליצור את השמות של Postgres (אלה שיש ב-production ושמיגרציות מאוחרות מוחקות לפיהם). לכן `op.create_table` / `op.create_foreign_key` **לא** מקבלים את הכלל: כל PK, FK ו-unique ב-revision חדש נקרא בשם מפורש, או דרך `op.f(...)` שה-autogenerate כותב.
 * ‏`alembic check` משווה רק שמות unique. מי שבודק את כל השמות הוא `tests/test_meh4443_constraint_names.py`: מסד שעבר את כל ההיסטוריה עד head מול מסד מ-`create_all`.

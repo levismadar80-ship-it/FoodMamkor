@@ -252,7 +252,7 @@ describe("MapClient — MEH-4694 resume saved selection after retry", () => {
   it("does not consume the saved selection on failure; retry restores it", async () => {
     const selected = { id: 101, name: "עסק בעמוד השני", lat: 32.8, lng: 35.0, locations: [] };
     sessionStorage.removeItem(MAP_VIEW_STATE_KEY);
-      writeMapSelection(selected.id, null, { camera: { lat: 32.8, lng: 35.0, zoom: 12 } });
+    writeMapSelection(selected.id, null, { camera: { lat: 32.8, lng: 35.0, zoom: 12 } });
     try {
       h.loading = true;
       h.loadError = false;

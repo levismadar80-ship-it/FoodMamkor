@@ -606,6 +606,36 @@ class ProductOrderTomorrowV3(WhatsAppTemplate):
         ]
 
 
+def _arrival_components(
+    template: "ProductOrderTomorrowV4 | ProductOrderTodayV1",
+) -> list[dict[str, object]]:
+    """The body and the two quick-reply buttons of v4 and its pickup-day twin."""
+    # REUSES: ProductOrderTomorrowV3.to_components, one button more.
+    body = [
+        template.business_name,
+        template.fulfilment,
+        template.starts,
+        template.ends,
+        template.link,
+    ]
+    buttons: list[dict[str, object]] = [
+        {
+            "type": "button",
+            "sub_type": "quick_reply",
+            "index": index,
+            "parameters": [{"type": "payload", "payload": payload}],
+        }
+        for index, payload in enumerate((template.payload, template.cant_payload))
+    ]
+    return [
+        {
+            "type": "body",
+            "parameters": [{"type": "text", "text": value} for value in body],
+        },
+        *buttons,
+    ]
+
+
 class ProductOrderTomorrowV4(WhatsAppTemplate):
     """v3 with a second quick-reply button «לא מסתדר לי» (Sapir 16/12, after
     Tabit's «call me» and Square's confirm / reschedule). Button 0 carries
@@ -628,24 +658,31 @@ class ProductOrderTomorrowV4(WhatsAppTemplate):
     cant_payload: str
 
     def to_components(self) -> list[dict[str, object]]:
-        # REUSES: ProductOrderTomorrowV3.to_components, one button more.
-        body = [self.business_name, self.fulfilment, self.starts, self.ends, self.link]
-        buttons: list[dict[str, object]] = [
-            {
-                "type": "button",
-                "sub_type": "quick_reply",
-                "index": index,
-                "parameters": [{"type": "payload", "payload": payload}],
-            }
-            for index, payload in enumerate((self.payload, self.cant_payload))
-        ]
-        return [
-            {
-                "type": "body",
-                "parameters": [{"type": "text", "text": value} for value in body],
-            },
-            *buttons,
-        ]
+        return _arrival_components(self)
+
+
+class ProductOrderTodayV1(WhatsAppTemplate):
+    """v4's twin for pickup day (MEH-4772): the same fields and the same two
+    buttons, sent only to a buyer who has not answered the day before (Resy's
+    follow-up confirmation text). DO NOT subclass ProductOrderTomorrowV4: the
+    sender falls back from a v4 to v3 and v2, and those say «מחר».
+
+    Body: whatsapp_template_bodies.META_BODIES[name]; buttons META_BUTTONS.
+    """
+
+    name: ClassVar[str] = "product_order_today_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # about her own order
+    business_name: str
+    fulfilment: str
+    starts: str
+    ends: str
+    link: str
+    # Not body parameters: the two buttons' payloads.
+    payload: str
+    cant_payload: str
+
+    def to_components(self) -> list[dict[str, object]]:
+        return _arrival_components(self)
 
 
 class ProductOrderCustomV1(WhatsAppTemplate):

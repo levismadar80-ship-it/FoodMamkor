@@ -2,13 +2,13 @@
 
 [![Coverage](https://coverage-badge.samuelcolvin.workers.dev/show/levismadar80-ship-it/FoodMamkor.svg)](https://github.com/levismadar80-ship-it/FoodMamkor/actions/workflows/pr-checks.yml)
 
-> במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
+> במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
 >
 > Find food from local businesses in Israel, near home, in one place.
 
 [mehamakor.co.il](https://mehamakor.co.il) is a hand-curated Hebrew directory of
 local food businesses: farms, bakeries, cheese makers, honey, olive oil,
-licensed home kitchens and more. Every business is approved by a person before
+home kitchens and more. Every business is approved by a person before
 it appears. A basic page is free; money never buys ranking, a badge or
 verification. Hebrew RTL throughout.
 

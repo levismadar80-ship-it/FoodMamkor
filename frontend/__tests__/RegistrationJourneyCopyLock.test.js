@@ -60,9 +60,9 @@ describe("phone verification does not claim the business was sent for review (ME
 });
 
 describe("one review window, anchored to the submit press (MEH-2305)", () => {
-  it.each(WINDOW_KEYS)("he «%s» quotes עד 3 ימי עסקים and not יום-יומיים", (path) => {
+  it.each(WINDOW_KEYS)("he «%s» quotes בדרך כלל תוך 3 ימי עסקים and not יום-יומיים", (path) => {
     const value = read(he, path);
-    expect(value).toContain("עד 3 ימי עסקים");
+    expect(value).toContain("תוך 3 ימי עסקים");
     expect(value).not.toMatch(/יום-יומיים/);
   });
 
@@ -80,7 +80,7 @@ describe("one review window, anchored to the submit press (MEH-2305)", () => {
   });
 
   it("the post-registration hint anchors the window to the submit, not to registration", () => {
-    expect(read(he, "auth.register.producer.submit_next_hint")).toContain("עד 3 ימי עסקים מהשליחה");
+    expect(read(he, "auth.register.producer.submit_next_hint")).toContain("תוך 3 ימי עסקים מהשליחה");
     expect(read(en, "auth.register.producer.submit_next_hint")).toMatch(/3 business days of sending/i);
   });
 });
