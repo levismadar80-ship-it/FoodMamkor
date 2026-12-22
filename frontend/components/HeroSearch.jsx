@@ -745,7 +745,9 @@ function Section({ title, children, testId }) {
       <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted">
         {title}
       </div>
-      <ul className="py-1">{children}</ul>
+      {/* Audit 14/12 (axe aria-required-children/-parent): the options sit in
+          a named group, which a listbox may hold; a plain list may not. */}
+      <ul role="group" aria-label={title} className="py-1">{children}</ul>
     </div>
   );
 }

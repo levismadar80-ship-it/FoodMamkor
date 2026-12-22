@@ -1027,8 +1027,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 
 ### Home page — section rhythm (MEH-2441, Sapir 27/10)
 
-- **Order:** hero → category grid → businesses grid → mini-map → **היכרות** (featured
-  business) → seasonal → events → recently viewed → closing CTA. "איך זה עובד"
+- **Order:** hero → category grid → businesses grid → recently viewed → mini-map →
+  **היכרות** (featured business) → seasonal → events → closing CTA. "איך זה עובד"
   and the comparison teaser are **not** on home: `/about` carries the full
   comparison (MEH-841) and `/about/process` the real four steps.
 - **One order on every viewport (MEH-2747, Sapir 6/11).** Phone and desktop
