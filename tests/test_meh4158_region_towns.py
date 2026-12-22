@@ -6,6 +6,7 @@ Before the fix these towns were in no region list, so a region search
 
 import pytest
 
+from app.data.cities import canonical_city
 from app.data.regions import REGIONS
 
 TOWNS = [
@@ -28,7 +29,7 @@ TOWNS = [
     # MEH-4735
     "הזורעים",
     "כפר קיש",
-    "עין חרוד מאוחד",
+    "עין חרוד (מאוחד)",
     "כפר נטר",
     "אליכין",
     "קדרון",
@@ -40,3 +41,8 @@ TOWNS = [
 def test_town_is_in_a_region(town):
     holders = [key for key, cities in REGIONS.items() if town in cities]
     assert holders, f"{town} is in no region"
+
+
+def test_a_town_stored_without_its_parentheses_is_the_same_town():
+    """MEH-4735: the live row says «עין חרוד מאוחד»; the official name has parentheses."""
+    assert canonical_city("עין חרוד מאוחד") in REGIONS["north"]

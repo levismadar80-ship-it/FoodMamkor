@@ -60,6 +60,8 @@ export const CITY_ALIASES = {
   "כרכור": "פרדס חנה-כרכור",
   // MEH-4158: a live row is stored with a space, so the sharon region missed it.
   "פרדס חנה כרכור": "פרדס חנה-כרכור",
+  // MEH-4735: a live row is stored without the parentheses.
+  "עין חרוד מאוחד": "עין חרוד (מאוחד)",
   "נצרת עילית": "נוף הגליל",
   "פתח תקוה": "פתח תקווה",
   "קרית שמונה": "קריית שמונה",
@@ -233,7 +235,7 @@ export const ISRAEL_CITIES = [
   // MEH-4735: towns of live businesses that no region listed
   "הזורעים",
   "כפר קיש",
-  "עין חרוד מאוחד",
+  "עין חרוד (מאוחד)",
   "כפר נטר",
   "אליכין",
   "קדרון",
