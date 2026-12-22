@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Module:   claude-tool-path-rule-guard.sh
-# Purpose:  Fail when a workflow lets Claude Code write a file with a
+# Purpose:  Fail when a workflow or action under .github lets Claude Code write a file with a
 #           `Write(<path>)` rule. Claude Code checks file writes, the Write
 #           tool's included, against `Edit(<path>)` rules only, so a
 #           `Write(<path>)` allow rule matches nothing and every write is
@@ -23,7 +23,9 @@ printf -- '--allowed-tools "Read(./a/**),Write(./a/b.json)"\n' > "$tmp"
 printf -- '--allowed-tools "Read(./a/**),Edit(./a/b.json),Write"\n# Write(path) in a comment\n' > "$tmp"
 [ -z "$(scan "$tmp")" ] || { echo "self-test: a correct rule was flagged"; exit 1; }
 
-hits=$(scan -H .github/workflows/*.yml)
+mapfile -t files < <(git ls-files '.github/*.yml' '.github/*.yaml')
+[ "${#files[@]}" -gt 0 ] || { echo "claude-tool-path-rule-guard: no workflow files found"; exit 1; }
+hits=$(scan -H "${files[@]}")
 if [ -n "$hits" ]; then
   echo "$hits"
   echo "claude-tool-path-rule-guard: use Edit(<path>). Claude Code ignores a path on Write, so the write is refused."
