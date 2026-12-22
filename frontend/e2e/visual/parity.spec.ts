@@ -382,7 +382,7 @@ async function expectCopy(page: Page, key: string): Promise<void> {
     throw new Error(`[copy-gate] cannot assert "${key}" — ${target.reason}`);
   }
   await expect(
-    page.locator("main").getByText(target.value, { exact: false }).first(),
+    page.locator("main").getByText(target.value, { exact: false }).locator("visible=true").first(),
     `[copy-gate] he.json "${key}" = «${target.value}» is not rendered on this page. ` +
       `A green VRT shot does NOT rule this out: the pixel budget (0.02) is wider ` +
       `than the ink of a full copy line — that is MEH-1765.`,
