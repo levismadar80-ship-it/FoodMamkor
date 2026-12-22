@@ -212,6 +212,9 @@ function Rows({ rows, onMarked }) {
   );
 }
 
+/** A full-height tap area: 44px on a phone, 32px from md up (DESIGN.md). */
+const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-offset-2 md:min-h-8";
+
 /** One block of rows; `ordered` numbers them (the waitlist's queue order). */
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
   const t = useTranslations("registration.list");
@@ -242,18 +245,18 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
                 <ExternalLink
                   href={getWhatsAppChatHref(normalizePhone(r.phone))}
                   newTab
-                  className="inline-flex items-center min-h-11 md:min-h-8 underline underline-offset-2"
+                  className={CONTACT_LINK}
                   data-testid="registration-whatsapp"
                 >
                   {tContact("whatsapp_label")}
                 </ExternalLink>
               )}
               {r.phone && (
-                <ExternalLink href={telHref(r.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-11 md:min-h-8 underline underline-offset-2 numeric">
+                <ExternalLink href={telHref(r.phone) ?? undefined} dir="ltr" className={`${CONTACT_LINK} numeric`}>
                   {r.phone}
                 </ExternalLink>
               )}
-              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className="inline-flex items-center min-h-11 md:min-h-8 underline underline-offset-2 [overflow-wrap:anywhere]">
+              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className={`${CONTACT_LINK} [overflow-wrap:anywhere]`}>
                 {r.email}
               </ExternalLink>
             </span>
