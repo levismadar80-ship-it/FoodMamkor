@@ -475,6 +475,13 @@ report "MEH-2043 pr2"  "gstatic gone from CSP (wake when 0)" "$v" "$(verdict eq 
 legacy_row() {   # <card> <what> <file> <anchor>
   local date d
   date=$(legacy_date "$3" "$4")
+  # No date is "shipped" only when the file is readable and holds no marker at
+  # all. A reworded anchor, a malformed date or a moved file is VOID, not done.
+  if [ -z "$date" ] && { ! git cat-file -e "$REF:$3" 2>/dev/null || [ -n "$(count 'LEGACY(' "$3")" ]; }; then
+    printf '  VOID    %-16s %-38s %s\n' "$1" "$2 LEGACY marker not found" "(check $3 by hand)"
+    void=$((void + 1))
+    return
+  fi
   if [ -z "$date" ]; then
     echo "    SATISFIED  $1     $2 LEGACY marker is gone from $3 at $REF."
     satisfied=$((satisfied + 1))
