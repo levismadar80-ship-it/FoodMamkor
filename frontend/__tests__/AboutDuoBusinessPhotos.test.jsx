@@ -93,6 +93,13 @@ describe("/about — business photos and symmetry (22/12)", () => {
     ).toEqual(["about.img.duo_rear_alt", "about.img.duo_front_alt"]);
   });
 
+  it("a business with no page now is named without a link", () => {
+    render(<AboutClient unlisted={["meshek-24"]} />);
+    const duo = screen.getByTestId("about-band-duo");
+    expect(within(duo).getByText("rear")).toBeInTheDocument();
+    expect(within(duo).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/meshek-dvir-kfar-netter"]);
+  });
+
   it("both comparison column heads share the same top padding and row box", () => {
     render(<AboutClient />);
     const heads = within(screen.getByTestId("about-comparison")).getAllByRole(
