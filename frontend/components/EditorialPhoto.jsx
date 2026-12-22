@@ -17,7 +17,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 // column. c_fill can upscale, so this stays under every source in use:
 // hero-market 2400px (AboutClient.jsx:66), hero-produce-crate and
 // hero-box-produce both ≥ 3840px (measured through the staging optimizer,
-// 29/10).
+// 29/10), site/business-farmerim-crate 1600px (why-local, 22/12).
 const PHOTO_WIDTH = 1200;
 
 export default function EditorialPhoto({ src, testId, priority = false, className = "" }) {

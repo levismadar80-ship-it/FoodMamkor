@@ -28,12 +28,15 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { cssUrl } from "@/lib/css-url";
 import PageTitle from "@/components/ui/PageTitle";
 
-// MEH-788: license-clean Pexels market-produce photo, smart-cropped (g_auto)
-// to a wide 16:9 band; w_1920 never upscales the 2400px original.
+// MEH-788: a photo smart-cropped (g_auto) to a wide 16:9 band.
+// 22/12 (Sapir, MEH-1130): a listed business's own photo instead of stock —
+// Farmerim's field rows, as a site-owned COPY under site/ (the business's own
+// upload is destroyed when the owner replaces it, MEH-375). Source 1600x1200;
+// the image host snaps the wide band to w_1920, a mild upscale under the scrim.
 // REUSES: app/[locale]/events/EventsClient.jsx (MEH-788 hero, moved here)
 const HERO_MAX_WIDTH = 1920;
 const HUB_HERO_SRC =
-  "https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg";
+  "https://res.cloudinary.com/dfzpscjks/image/upload/v1797959328/site/business-farmerim-rows.jpg";
 const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH, wide: true });
 // MEH-4190 follow-up (Cloudinary bandwidth, 03/12): below md the band is
 // ~390×150 CSS px under a ≥0.6 scrim, and cover scales the 16:9 photo by
