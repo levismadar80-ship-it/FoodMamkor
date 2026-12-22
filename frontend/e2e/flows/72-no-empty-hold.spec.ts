@@ -2,7 +2,7 @@ import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
-import { EMPTY_HOLD_PX, findEmptyHolds, quietPage } from "./_empty-hold";
+import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hold";
 
 /**
  * No page holds space for content that never came (Sapir 13/12, «צריך לעשות
@@ -56,14 +56,7 @@ async function holdsOn(browser: Browser, path: string, phone: boolean) {
     expect(res?.ok(), `${path} must load 2xx`).toBeTruthy();
     expect(await quietPage(page), `${path}: the page never went quiet`).toBe(true);
     // Lazy parts mount when scrolled to; walk down once, then read.
-    await page.evaluate(async () => {
-      const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
-      // At most 40 screens: a list that loads more on scroll never ends.
-      for (let y = 0, step = 0; y < document.documentElement.scrollHeight && step < 40; y += innerHeight, step++) {
-        scrollTo({ top: y, behavior: "instant" });
-        for (let f = 0; f < 8; f++) await frame();
-      }
-    });
+    await walkPage(page);
     expect(await quietPage(page), `${path}: the page never went quiet after the walk`).toBe(true);
     return await findEmptyHolds(page);
   } finally {
@@ -118,6 +111,23 @@ test.describe("no page holds space for content that never came", () => {
     const found = (await findEmptyHolds(page)).map((h) => h.where).sort();
     expect(found).toEqual(["#empty", "#faded", "#footer-like", "#nothing"]);
     expect(EMPTY_HOLD_PX).toBe(24);
+  });
+
+  // A browser that stops drawing (seen once on CI, 22/12) must cost a bounded
+  // wait, not the test timeout: the page here never gets a frame.
+  test("self-test: a page that gets no frames is still read, and one that never settles still fails", async ({ page }) => {
+    await page.setContent('<div id="nothing" style="min-height:120px"></div><div style="height:1500px"></div>');
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 0;
+    });
+    expect(await quietPage(page)).toBe(true);
+    await walkPage(page);
+    expect((await findEmptyHolds(page)).map((h) => h.where)).toEqual(["#nothing"]);
+    // Control: quiet is measured, not assumed once the timer is used.
+    await page.evaluate(() => {
+      window.setInterval(() => (document.body.style.paddingBottom = `${Math.random() * 900}px`), 20);
+    });
+    expect(await quietPage(page, 70)).toBe(false);
   });
 
   for (const path of PAGES) {

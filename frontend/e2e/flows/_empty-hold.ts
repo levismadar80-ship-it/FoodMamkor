@@ -94,16 +94,50 @@ export async function findEmptyHolds(page: Page): Promise<EmptyHold[]> {
 }
 
 /**
+ * One frame, or 100 ms when the browser stops drawing. Chromium sometimes
+ * stops delivering frames to a headless page (22/12, trace of run 51042518472:
+ * the walk's evaluate never ended), and a bare requestAnimationFrame then
+ * waits out the whole test timeout. Same timer beside rAF as
+ * _layout-settled.ts. Installed in the page, since evaluate carries no imports.
+ */
+async function installFrame(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame = () =>
+      new Promise((resolve) => {
+        const timer = setTimeout(resolve, 100);
+        requestAnimationFrame(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+  });
+}
+
+/** Lazy parts mount when scrolled to: walk down the page once. */
+export async function walkPage(page: Page): Promise<void> {
+  await installFrame(page);
+  await page.evaluate(async () => {
+    const frame = (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame;
+    // At most 40 screens: a list that loads more on scroll never ends.
+    for (let y = 0, step = 0; y < document.documentElement.scrollHeight && step < 40; y += innerHeight, step++) {
+      scrollTo({ top: y, behavior: "instant" });
+      for (let f = 0; f < 8; f++) await frame();
+    }
+  });
+}
+
+/**
  * Waits until no streamed boundary is left and the page height has not
  * changed for 60 frames (counted, not timed: a loaded runner is slow, not
- * different), up to 900 frames.
+ * different), up to `maxFrames` frames. False: it never went quiet.
  */
-export async function quietPage(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+export async function quietPage(page: Page, maxFrames = 900): Promise<boolean> {
+  await installFrame(page);
+  return page.evaluate(async (max) => {
+    const frame = (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame;
     let last = -1;
     let still = 0;
-    for (let f = 0; f < 900; f++) {
+    for (let f = 0; f < max; f++) {
       await frame();
       const h = document.documentElement.scrollHeight;
       const streaming = !!document.querySelector('template[id^="B:"], div[hidden][id^="S:"]');
@@ -112,5 +146,5 @@ export async function quietPage(page: Page): Promise<boolean> {
       if (still >= 60) return true;
     }
     return false;
-  });
+  }, maxFrames);
 }
