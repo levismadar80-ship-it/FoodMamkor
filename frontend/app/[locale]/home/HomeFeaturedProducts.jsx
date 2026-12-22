@@ -81,7 +81,7 @@ export default function HomeFeaturedProducts({ id, href }) {
       {pending ? (
         <div className="grid grid-cols-3 gap-2 md:gap-3" aria-hidden="true" data-testid="home-featured-products-slot">
           {Array.from({ length: FEATURED_PRODUCTS_MAX }, (_, i) => (
-            <div key={i} className="rounded-lg bg-primary-dark aspect-[3/4]" />
+            <div key={i} className="rounded-lg bg-background/10 aspect-[3/4]" />
           ))}
         </div>
       ) : (
