@@ -52,6 +52,10 @@ import {
 // MEH-1748: rows are parsed with the generated FavoriteOut, so producers are
 // contract-valid and ids are real UUIDs; `P(i)` maps the short test names.
 const P = (i) => uuidFor(`p${i}`);
+// MEH-3080 (22/12): the recent shelf shows only with three or more stored
+// views (one or two are HomeRecentRow), so its cases store three.
+const storeRecent = (n = 3) => localStorage.setItem("recently_viewed",
+  JSON.stringify(Array.from({ length: n }, (_, i) => ({ id: i + 1, viewedAt: Date.now() - i }))));
 const producer = (i) =>
   contractRow(FAV._zod.def.shape.producer, { id: P(i), name: `עסק ${i}`, city: "בנימינה", slug: `biz-${i}`, images: [] });
 
@@ -77,7 +81,8 @@ describe("HomeFavoritesStrip", () => {
   ])("uses photo contrast only while the strip card has its photo", (Strip, cardId, imageId) => {
     const withPhoto = { ...producer(1), images: ["https://example.com/photo.jpg"] };
     const blank = producer(2);
-    render(<Strip items={[withPhoto, blank]} />);
+    storeRecent();
+    render(<Strip items={[withPhoto, blank, producer(3)]} />);
     const [photoCard] = screen.getAllByTestId(cardId);
     const [photoSurface, blankSurface] = screen.getAllByTestId("card-action-surface");
     expect(photoSurface).toContainElement(photoCard);
@@ -99,8 +104,9 @@ describe("HomeFavoritesStrip", () => {
     if (fails) apiDelete.mockRejectedValueOnce(new Error("offline"));
     else apiDelete.mockResolvedValueOnce({});
     try {
-      render(<><HomeFavoritesStrip items={[p]} /><HomeRecentlyViewed items={[p]} /></>);
-      const link = screen.getByTestId("home-recent-card");
+      storeRecent();
+      render(<><HomeFavoritesStrip items={[p]} /><HomeRecentlyViewed items={[p, producer(2), producer(3)]} /></>);
+      const [link] = screen.getAllByTestId("home-recent-card");
       // Favorites renders first, then the recent rail: one surface each.
       const [savedSurface, recentSurface] = screen.getAllByTestId("card-action-surface");
       expect(savedSurface).toContainElement(screen.getByTestId("home-favorites-card"));

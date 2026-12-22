@@ -20,7 +20,7 @@ import CardHeart from "@/components/CardHeart";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { buttonLook } from "@/components/ui/Button";
 import HomeFeaturedProducts from "./HomeFeaturedProducts";
-import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
+import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
 
 /**
@@ -37,21 +37,20 @@ import { CARD_SURFACE } from "@/components/ui/cardSurface";
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const RECENT_PLACEHOLDER_CARDS = 3;
 // Reads the same key and the same TTL as lib/recently-viewed.js (tested).
-export const RECENT_PREPAINT_SCRIPT =
-  `(function(s){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(RECENT_STORAGE_KEY)})||"[]"),t=Date.now()-${RECENT_TTL_MS};` +
-  'if(Array.isArray(a)&&a.some(function(e){return e&&typeof e==="object"&&e.viewedAt>t}))s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)';
+// MEH-3080 (22/12): only for three or more; one or two go to HomeRecentRow.
+export const RECENT_PREPAINT_SCRIPT = recentPrepaintScript(COMPACT_MAX + 1, MAX_ENTRIES);
 
 export function HomeRecentlyViewed({ items, settled = true }) {
   const t = useTranslations();
   const [mounted, setMounted] = useState(false);
   const [expected, setExpected] = useState(false);
   useIsomorphicLayoutEffect(() => {
-    setExpected(getRecentlyViewedIds().length > 0);
+    setExpected(recentLayout(getRecentlyViewedIds().length) === "shelf");
     setMounted(true);
   }, []);
   return (
     <HomeProducerStrip
-      items={items}
+      items={mounted && expected ? items : []}
       heading={t("home.recent.heading")}
       className="pt-6 pb-2"
       placeholderCount={!mounted || (expected && !settled) ? RECENT_PLACEHOLDER_CARDS : 0}

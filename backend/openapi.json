@@ -51233,6 +51233,16 @@
               "title": "As Typed",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "facets",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Facets",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

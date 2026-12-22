@@ -51,16 +51,17 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
       fn({ currentScript: { previousElementSibling: section } });
       return section.hidden;
     };
-    store([{ id: 1, viewedAt: Date.now() - 1000 }]);
+    // MEH-3080 (22/12): the shelf is for three or more; one or two are HomeRecentRow.
+    store([1, 2, 3].map((id) => ({ id, viewedAt: Date.now() - 1000 })));
     expect(run()).toBe(false);
-    store([{ id: 1, viewedAt: Date.now() - TTL_MS - 1000 }]);
+    store([1, 2, 3].map((id) => ({ id, viewedAt: Date.now() - TTL_MS - 1000 })));
     expect(run()).toBe(true);
     localStorage.clear();
     expect(run()).toBe(true);
   });
 
   it("with a stored view, empty frames hold the place until the businesses load", () => {
-    store([{ id: 1, viewedAt: Date.now() }]);
+    store([1, 2, 3].map((id) => ({ id, viewedAt: Date.now() })));
     render(<HomeRecentlyViewed items={[]} settled={false} />);
     expect(screen.getByTestId("home-recent-placeholder")).toBeTruthy();
   });
@@ -73,9 +74,10 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
   it("a long mixed Hebrew/Latin name wraps to two lines instead of a one-line cut (15/12)", () => {
     // Layout is not measured in jsdom, so this reads the rendered element's
     // classes: one-line `truncate` cut «בדיקת הזמנות AI 13/12» mid-run.
-    store([{ id: 7, viewedAt: Date.now() }]);
+    store([7, 8, 9].map((id) => ({ id, viewedAt: Date.now() })));
     const name = "בדיקת הזמנות AI 13/12";
-    render(<HomeRecentlyViewed items={[{ id: 7, slug: "x", name, city: "חיפה" }]} settled />);
+    const other = (id) => ({ id, slug: `s${id}`, name: `עסק ${id}`, city: "חיפה" });
+    render(<HomeRecentlyViewed items={[{ id: 7, slug: "x", name, city: "חיפה" }, other(8), other(9)]} settled />);
     const el = screen.getByText(name);
     expect(el.className).toContain("line-clamp-2");
     expect(el.className).not.toMatch(/\btruncate\b/);

@@ -136,16 +136,6 @@ export const SITE_CLAIMS = {
   },
 
   // /join, the questions
-  "join.faq.q_no_time": { sha: "08e0a648d779", noClaim: "a question; its answer carries the claims" },
-  "join.faq.a_no_time": {
-    sha: "6211cb21b507",
-    claims: [
-      { says: "we build a draft page: an admin adds the products to a draft no one owns yet", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
-      { says: "the business gets a link of its own to check the draft", check: "pytest:tests/test_producer_draft_preview.py::test_holder_of_the_link_reads_the_draft_page" },
-      { says: "the draft stays off the site until it is approved", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
-      { says: "publishing a draft for the business needs its recorded consent", check: "pytest:tests/test_producer_draft_preview.py::test_publish_refused_without_the_consent_box" },
-    ],
-  },
   "join.faq.q_orders": { sha: "9efe435c7915", noClaim: "a question; its answer carries the claims" },
   "join.faq.a_orders": {
     sha: "5c03fa0af656",

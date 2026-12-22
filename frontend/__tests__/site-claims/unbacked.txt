@@ -957,13 +957,11 @@ join.draft.title 783621261ce4
 join.eyebrow 8e6a2a76d2ad
 join.faq.a_cost 747d5f98ed7f
 join.faq.a_customers f535956b8b82
-join.faq.a_google 7f4d873acbb2
 join.faq.all_link e8214638fb8c
 join.faq.eyebrow 69d865911a0a
 join.faq.heading 76b94ea2ac35
 join.faq.q_cost 1f720c132f48
 join.faq.q_customers 6ca76b9885b3
-join.faq.q_google 3ef2051e2d86
 join.faq.q_integrations b8ae912e0a16
 join.features.eyebrow 278deb5237c3
 join.features.heading 554d44fb1c9a

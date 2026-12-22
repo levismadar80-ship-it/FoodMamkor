@@ -16,6 +16,7 @@ import {
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
+import { HomeRecentRow } from "@/app/[locale]/home/HomeRecentRow";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
@@ -125,6 +126,10 @@ export default function HomeClient({
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
         onPick: openDiscoveryLocation }} />
+
+      {/* ADR-046 #2b (MEH-3080, Sapir 22/12): one or two recent views as a
+          short row under the search; three or more stay a shelf below. */}
+      <HomeRecentRow items={recentlyViewed} settled={recentlyViewedSettled} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}

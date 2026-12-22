@@ -495,13 +495,13 @@ test.describe("manual › recently viewed (task 13)", () => {
   // MT:T13:5 + MT:T13:6 + MT:T13:9 — the band renders from storage as a
   //   horizontal row of image+name+city cards, and a card navigates.
   test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
-    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id, P5.id])); // three: one or two are the row (MEH-3080)
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
     await expect(band.getByRole("heading", { level: 2, name: RECENT.heading })).toBeVisible();
     const items = band.getByTestId("home-recent-card");
-    await expect(items).toHaveCount(2);
+    await expect(items).toHaveCount(3);
     await expect(items.first()).toContainText(P1.name);
     await expect(items.first()).toContainText(String(P1.city));
     // Keep the discovery list before remembered businesses, even on return.
@@ -517,6 +517,28 @@ test.describe("manual › recently viewed (task 13)", () => {
     await items.first().scrollIntoViewIfNeeded();
     await layoutSettled(items.first());
     await items.first().click();
+    await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
+  });
+
+  // MEH-3080 (Sapir 22/12): one or two recent views are a short row of links
+  //   under the search, above the grid, and no shelf.
+  test("one or two recent views are a row above the grid, and a link navigates", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
+    await gotoWithFeed(page);
+    const row = scope(page).getByTestId("home-recent-row");
+    const links = row.getByTestId("home-recent-row-link");
+    await expect(links).toHaveCount(2, FIRST_PAINT);
+    await expect(links.first()).toContainText(P1.name);
+    await expect(scope(page).getByTestId("home-recently-viewed")).toHaveCount(0);
+    const [r, g, pill] = [
+      await box(row),
+      await box(scope(page).getByTestId("home-producers-grid")),
+      await box(links.first()),
+    ];
+    expect(r.y + r.height, "the row ends above the producer grid").toBeLessThanOrEqual(g.y + 1);
+    expect(pill.height, "a full tap target").toBeGreaterThanOrEqual(44);
+    await layoutSettled(links.first());
+    await links.first().click();
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });
 
@@ -548,7 +570,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   });
 
   test("recent photo cards use the same white heart and fall back to brand ink when the image fails", async ({ page }) => {
-    await seedStorage(page, "recently_viewed", stamped([P5.id]));
+    await seedStorage(page, "recently_viewed", stamped([P5.id, P1.id, P2.id]));
     await gotoWithFeed(page);
     const card = scope(page).getByTestId("home-recent-card").first();
     const surface = card.locator("..");
@@ -566,7 +588,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   //   it takes up to two lines like ProducerCard's name (a one-line cut split
   //   «בדיקת הזמנות AI 13/12» in its Latin run), then clamps.
   test("a long business name clamps at two lines inside the card", async ({ page }) => {
-    await seedStorage(page, "recently_viewed", stamped([P5.id]));
+    await seedStorage(page, "recently_viewed", stamped([P5.id, P1.id, P2.id]));
     await gotoWithFeed(page);
     const name = scope(page)
       .getByTestId("home-recently-viewed")
