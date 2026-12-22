@@ -63,6 +63,7 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | Secret | Used for | Rotated |
 |---|---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`) | 2026-10-26 |
+| `ANTHROPIC_API_KEY_CI` | The visual reviewer in `pr-screenshots.yml` (`scripts/ci/visual_review_api.py`), one Claude API request per run. A key of the Console workspace `ci-visual-review` in the levismadar80 org (§5c), with its own monthly cap so it cannot use up the site's credit. Not set yet: Sapir creates it | not set, 2026-12-22 |
 | `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN` | `deploy.yml` redeploys | 2026-10-24 |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404) | — |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |

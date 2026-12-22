@@ -162,7 +162,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `Visual review`; a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
     removed and added to run it again. A reviewer that never answered fails
-    the status with the action's own error text (21/12). `PR screenshots` and `Visual review`
+    the status with its own error text (21/12). It runs over the Claude API
+    with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
+    through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
