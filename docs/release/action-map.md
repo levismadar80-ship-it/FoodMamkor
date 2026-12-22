@@ -105,7 +105,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 30 | POST | `/producer-access-request` | `producer_access_request.producer_access_request` | anonymous (optional auth) | `tests/test_meh4096_request_access.py:54` | n/a | â€” | 4 |
 | 31 | GET | `/producers/me` | `producer_me.get_my_producer` | business/organizer | `tests/_test_api__p05.py:467` | `tests/_test_api__p05.py:476` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:209` | 3 |
 | 32 | PUT | `/producers/me` | `producer_me.update_my_producer` | business/organizer | `tests/_test_api__p04.py:374` | `tests/test_secondary_phone.py:123` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:209` | 5 |
-| 33 | PUT | `/producers/me/dismissed-hints` | `producer_me.set_dismissed_hint` | business/organizer | `tests/test_meh4463_customer_questions.py:270` | `tests/test_meh4463_customer_questions.py:295` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:506` | 5 |
+| 33 | PUT | `/producers/me/dismissed-hints` | `producer_me.set_dismissed_hint` | business/organizer | `tests/test_meh4463_customer_questions.py:380` | `tests/test_meh4463_customer_questions.py:405` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:506` | 5 |
 | 34 | POST | `/producers/me/availability-state` | `producer_me.set_availability_state` | business/organizer | `tests/_test_api__p04.py:728` | `tests/test_expansion_availability.py:201` | e2e-mock `frontend/e2e/flows/manual/dashboard-availability.spec.ts:87` | 5 |
 | 35 | POST | `/producers/me/availability-confirm` | `producer_me.confirm_availability` | business/organizer | `tests/test_meh2697_availability_confirmed.py:53` | `tests/test_meh2697_availability_confirmed.py:101` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:506` | 5 |
 | 36 | GET | `/producers/me/dashboard` | `producer_me.dashboard` | business/organizer | `tests/_test_api__p04.py:69` | `tests/test_expansion_auth_jwt.py:56` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:181` | 3 |
@@ -680,7 +680,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `posts` | return | live | `/producer/dashboard/offer` | `tests/test_meh4569_producer_posts.py:318` (5/5 routes in file) | `frontend/__tests__/DashboardPostsCard.test.jsx:21` | `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts:127` | covered |
 | `group_buys` | return | live | `/producer/dashboard/group-buys` | n/a | `frontend/__tests__/GroupBuyCardFulfillment.test.jsx:10` | `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:386` | covered |
 | `events` | return | live | `/producer/dashboard/events` | n/a | `frontend/__tests__/EventsCategoryChipContrast.test.jsx:3` | `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:356` | covered |
-| `experiences` | return | live | `/producer/dashboard/experiences` | n/a | `frontend/__tests__/HubMetadataNoindex.test.js:31` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:851` | covered |
+| `experiences` | return | live | `/producer/dashboard/experiences` | n/a | `frontend/__tests__/HubMetadataNoindex.test.js:31` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:860` | covered |
 | `recipes` | return | live | `/producer/dashboard/recipes` | weak `tests/test_meh1000_recipe_admin_notification.py:142` (7/8 routes in file) | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | GAP | weak (capped by its router) |
 | `follower_updates` | return | live | `/producer/dashboard/insights` | n/a | `frontend/__tests__/DashboardInsightsFollowersCopy.test.jsx:24` | `frontend/e2e/flows/manual/dashboard-shell.spec.ts:647` | covered |
 | `standing_orders` | return | live | â€” | n/a | `frontend/__tests__/OrderRepeat.test.jsx:19` | n/a | covered |
@@ -713,7 +713,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | Route | E2E (`goto`) | Unit (import) | Verdict |
 |---|---|---|---|
 | `/events` | `frontend/e2e/flows/08-calendar-view.spec.ts:40` | `frontend/__tests__/HubMetadataNoindex.test.js:30` | covered |
-| `/experiences` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:851` | `frontend/__tests__/HubMetadataNoindex.test.js:31` | covered |
+| `/experiences` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:860` | `frontend/__tests__/HubMetadataNoindex.test.js:31` | covered |
 | `/[slug]` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:54` | `frontend/__tests__/BusinessPageUntranslatedMeta.test.js:37` | covered |
 | `/[slug]/recipes/[recipe_id]` | GAP | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | covered |
 | `/about/badges` | GAP | `frontend/__tests__/title-pattern.test.js:139` | covered |
@@ -762,10 +762,10 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/for/[type]` | GAP | `frontend/__tests__/JoinTypePages.test.jsx:37` | covered |
 | `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
 | `/join/orders` | GAP | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
-| `/join` | `frontend/e2e/flows/manual/join.spec.ts:132` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:45` | covered |
+| `/join` | `frontend/e2e/flows/77-join-length.spec.ts:29` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:45` | covered |
 | `/join/pricing` | GAP | `frontend/__tests__/PricingPageRescueFlag.test.jsx:33` | covered |
 | `/join/rescue` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:44` | covered |
-| `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:30` | covered |
+| `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/title-pattern.test.js:164` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:51` | covered |
 | `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:25` | GAP | covered |
