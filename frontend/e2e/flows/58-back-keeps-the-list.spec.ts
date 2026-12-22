@@ -643,7 +643,7 @@ test("group-buy hero never renders a translation key when home shelf copy change
 test("a cached home hero cannot hide the mobile header after browser Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  await page.goto("/");
+  await openDrawn(page, "/"); // run 51152116561: no frames, so the reveal never ran
   const grid = page.getByTestId("home-producers-grid");
   const cards = grid.getByTestId("producer-card");
   const compact = page.locator("[data-home-category-overlay]");
@@ -1126,6 +1126,10 @@ test("public route headers share one usable search control at phone widths", asy
       const sheet = page.getByTestId("header-search-sheet");
       await expect(sheet).toHaveCount(1);
       await expect(sheet).toBeVisible();
+      // The sheet starts listening for Escape in the effect that moves focus
+      // into it, a moment after it is visible (WebKit lost the key in run
+      // 51167499749).
+      await expect(sheet.locator("[data-autofocus]")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
     });
