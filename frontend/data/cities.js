@@ -230,4 +230,12 @@ export const ISRAEL_CITIES = [
   "שעל",
   "פטיש",
   "שדה משה",
+  // MEH-4735: towns of live businesses that no region listed
+  "הזורעים",
+  "כפר קיש",
+  "עין חרוד מאוחד",
+  "כפר נטר",
+  "אליכין",
+  "קדרון",
+  "עין הבשור",
 ];
