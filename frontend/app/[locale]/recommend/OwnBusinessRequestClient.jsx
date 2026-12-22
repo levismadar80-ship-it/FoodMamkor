@@ -107,6 +107,21 @@ export default function OwnBusinessRequestClient() {
               required
             />
             <div className="mt-4">
+              {/* Required: the link goes to this number, and the /v/ page
+                  claims with a code sent to it (MEH-4370). The server holds
+                  the same rule (422). Right under the name (Sapir 22/12): the
+                  two required fields come first, not after the optional ones. */}
+              <Input
+                id="own-phone"
+                type="tel"
+                autoComplete="tel"
+                label={t("own.field_phone_label")}
+                value={form.phone}
+                onChange={set("phone")}
+                required
+              />
+            </div>
+            <div className="mt-4">
               {/* Sapir 13/12 (MEH-4399): not required; the admin finds the
                   city from the links when it is missing. */}
               <CitySearch
@@ -165,20 +180,6 @@ export default function OwnBusinessRequestClient() {
                 max={MAX_REQUEST_PHOTOS}
                 hint={t("own.field_photos_hint")}
                 labelledBy="own-photos-label"
-              />
-            </div>
-            <div className="mt-4">
-              {/* Required: the link goes to this number, and the /v/ page
-                  claims with a code sent to it (MEH-4370). The server holds
-                  the same rule (422). */}
-              <Input
-                id="own-phone"
-                type="tel"
-                autoComplete="tel"
-                label={t("own.field_phone_label")}
-                value={form.phone}
-                onChange={set("phone")}
-                required
               />
             </div>
 
