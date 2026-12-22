@@ -2033,7 +2033,9 @@ frontend/app/[locale]/join/pricing/page.js	design-system/no-html-heading	4
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/MapCardList.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/MapKey.jsx	design-system/no-html-heading	1
+frontend/app/[locale]/map/components/MapKey.jsx	design-system/no-raw-color-style	3
 frontend/app/[locale]/map/components/MapPane.jsx	design-system/no-html-heading	2
+frontend/app/[locale]/map/components/MapPane.jsx	design-system/no-raw-color-style	2
 frontend/app/[locale]/map/components/MapPane.jsx	no-restricted-syntax	1
 frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/map/state/useMapSync.js	sonarjs/no-unused-vars	2
@@ -2041,6 +2043,7 @@ frontend/app/[locale]/messages/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
+frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-raw-color-style	1
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
@@ -2073,6 +2076,7 @@ frontend/app/[locale]/settings/page.jsx	design-system/no-html-heading	3
 frontend/app/[locale]/terms/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/verify-email/VerifyEmailClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/global-error.js	design-system/no-html-heading	1
+frontend/app/global-error.js	design-system/no-raw-color-style	7
 frontend/components/AccountDeleteCard.jsx	design-system/no-html-heading	2
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-heading	1
 frontend/components/AppleAuthButton.jsx	no-restricted-syntax	1
@@ -2080,6 +2084,8 @@ frontend/components/AppleAuthButton.jsx	react-hooks/exhaustive-deps	1
 frontend/components/CalendarView.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	jsx-a11y/no-autofocus	1
+frontend/components/ChatWidget.jsx	design-system/no-raw-color-style	1
+frontend/components/ChipScrollRow.jsx	design-system/no-raw-color-style	1
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/EditAccordionCard.jsx	design-system/no-html-heading	1
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1
@@ -2095,10 +2101,12 @@ frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
 frontend/components/MapProducerCard.jsx	design-system/no-html-heading	1
+frontend/components/MapProducerCard.jsx	design-system/no-raw-color-style	2
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
 frontend/components/PageFillReview.jsx	design-system/no-html-heading	1
 frontend/components/PasswordInput.jsx	no-restricted-syntax	2
+frontend/components/PasswordStrength.jsx	design-system/no-raw-color-style	1
 frontend/components/PhoneVerifyCard.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/ProducerOAuthButtons.jsx	no-restricted-syntax	1
@@ -2121,6 +2129,7 @@ frontend/components/ReportInfoModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-heading	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
+frontend/components/ReviewsSection.jsx	design-system/no-raw-color-style	1
 frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1
 frontend/components/SupportContactSheet.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminAlcoholPanel.jsx	design-system/no-html-heading	1
@@ -2173,6 +2182,7 @@ frontend/components/public/ProductSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/ProductVariantsBlock.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeCard.jsx	design-system/no-html-heading	1
 frontend/components/rescue/RescueList.jsx	react-hooks/set-state-in-effect	1
+frontend/components/ui/SeedProgressMark.jsx	design-system/no-raw-color-style	1
 frontend/lib/buyer-order.js	no-restricted-syntax	1
 frontend/lib/map-view-state.js	sonarjs/no-unused-vars	2
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
