@@ -31,8 +31,9 @@ import PageTitle from "@/components/ui/PageTitle";
 // MEH-788: a photo smart-cropped (g_auto) to a wide 16:9 band.
 // 22/12 (Sapir, MEH-1130): a listed business's own photo instead of stock —
 // Farmerim's field rows, as a site-owned COPY under site/ (the business's own
-// upload is destroyed when the owner replaces it, MEH-375). Source 1600x1200;
-// the image host snaps the wide band to w_1920, a mild upscale under the scrim.
+// upload is destroyed when the owner replaces it, MEH-375). Source 1600x1200,
+// narrower than `wide: true` assumes: Cloudinary's w_1920 is a mild upscale
+// under the scrim, and the R2 copy stays 1600px (the mirror only downsizes).
 // REUSES: app/[locale]/events/EventsClient.jsx (MEH-788 hero, moved here)
 const HERO_MAX_WIDTH = 1920;
 const HUB_HERO_SRC =
