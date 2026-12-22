@@ -16,7 +16,7 @@ const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(() => Promise.reso
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => children }));
 const clip = vi.hoisted(() => ({ copyOrThrow: vi.fn(() => Promise.resolve()), copyText: vi.fn(() => Promise.resolve(true)) }));
 vi.mock("@/lib/clipboard", () => clip);
 const shareMock = vi.hoisted(() => ({ shareFile: vi.fn(() => Promise.resolve("shared")) }));
@@ -53,14 +53,15 @@ describe("ready captions tag Mehamakor's Instagram", () => {
   });
 
   it("owner story caption ends with the tag line", () => {
-    const { container } = render(<StoryCardCanvas producer={producer} mode="owner" />);
-    const text = container.querySelector("pre").textContent;
-    expect(text.trim().endsWith(TAG)).toBe(true);
+    render(<StoryCardCanvas producer={producer} mode="owner" />);
+    const endsWithTag = (content) => content.trim().endsWith(TAG);
+    expect(screen.getByText(endsWithTag)).toBeInTheDocument();
   });
 
   it("admin story caption does not tag Mehamakor (it is our own post)", () => {
-    const { container } = render(<StoryCardCanvas producer={producer} mode="admin" />);
-    expect(container.querySelector("pre").textContent).not.toContain("tag_line");
+    render(<StoryCardCanvas producer={producer} mode="admin" />);
+    expect(screen.getByText(/story\.canvas\.caption_prefix/)).toBeInTheDocument();
+    expect(screen.queryByText(/tag_line/)).toBeNull();
   });
 
   it("review caption ends with the tag line", async () => {
