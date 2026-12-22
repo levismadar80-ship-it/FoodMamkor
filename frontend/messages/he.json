@@ -9901,7 +9901,7 @@
       "group_quality": "מקור ואיכות",
       "group_service": "איך מקבלים",
       "group_ordering": "איך מזמינים",
-      "apply": "{count, plural, one {הצגת בית עסק אחד} other {הצגת # בתי עסק}}",
+      "apply": "{count, plural, one {הצגת בית עסק אחד} two {הצגת שני בתי עסק} other {הצגת # בתי עסק}}",
       "apply_no_count": "הצגת תוצאות",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"

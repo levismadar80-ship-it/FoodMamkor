@@ -23,7 +23,7 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
 import asyncio
 import logging
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import (
     APIRouter,
@@ -119,7 +119,7 @@ async def read_upload(
 
 
 async def read_uploads(
-    files: list[UploadFile], too_big: str
+    files: list[UploadFile], too_big: str | dict[str, Any]
 ) -> list[tuple[str, bytes]]:
     """Every file, sniffed and within the caps; 413 with `too_big` when there
     are none or too many. Shared with routers/signup_import.py (MEH-297)."""

@@ -16,6 +16,7 @@ describe("filters.sheet.apply reads right for 0, 1 and many", () => {
   test("Hebrew", () => {
     expect(label(he, "he", 0)).toBe("הצגת 0 בתי עסק");
     expect(label(he, "he", 1)).toBe("הצגת בית עסק אחד");
+    expect(label(he, "he", 2)).toBe("הצגת שני בתי עסק");
     expect(label(he, "he", 24)).toBe("הצגת 24 בתי עסק");
   });
   test("English", () => {
