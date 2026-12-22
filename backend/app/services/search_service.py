@@ -88,6 +88,7 @@ class SearchFilters:
     open_for_orders_now: bool | None = None
     site_orders: bool | None = None
     order_date: date | str | None = None
+    available_on: date | None = None  # MEH-4074: «מתי?», any way to receive
     availability_state: str | None = None
     in_season: bool | None = None
     # offers

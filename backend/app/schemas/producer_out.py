@@ -254,6 +254,10 @@ class ProducerListOut(BaseModel):
     # null for a coordinate-less producer (sorted last, not hidden).
     # Computed via Haversine SQL — not a real column.
     distance_km: float | None = None
+    # MEH-4074: set only under ?available_on= — "day" when the business can be
+    # received from on that date, "arrangement" when it stated no day (these
+    # come last). None on every other payload.
+    date_match: Literal["day", "arrangement"] | None = None
     # MEH-106: social proof — count of users who saved this producer.
     favorites_count: int = 0
     # MEH-51: trust ladder — computed at serialization, not stored.

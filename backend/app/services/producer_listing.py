@@ -305,6 +305,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     require_physical: bool = False,
     sort_origin: tuple[float, float] | None = None,
     near_city: str | None = None,
+    first: tuple[Any, ...] = (),
 ) -> tuple["Query[Any]", "Query[Any]"]:
     """Initial q + count_q.
 
@@ -409,7 +410,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
         # while fixing four others would have been the odd choice. Flagged in
         # the PR rather than done quietly.
         q = q.filter(distance_expr <= radius_km).order_by(
-            distance_expr.asc(), Producer.id.asc()
+            *first, distance_expr.asc(), Producer.id.asc()
         )
         count_q = count_q.filter(haversine_min_km(lat, lng) <= radius_km)
         return q, count_q
@@ -472,7 +473,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     # It cannot move the visible catalog order: it only orders rows that every
     # preceding key has already tied on. `Producer.id` is a random UUID4
     # (models.py:57), so this buys determinism, not a meaningful sequence.
-    order = (*order, Producer.id.asc())  # type: ignore[assignment]
+    order = (*first, *order, Producer.id.asc())
     # MEH-1829: the distance sort selects the distance alongside the row (the
     # same two-entity shape as the geo path) so `_finalize_results` can attach
     # `distance_km` to each producer. Every other sort keeps the single-entity
@@ -690,14 +691,6 @@ def site_orders_condition() -> ColumnElement[bool]:
     )
     od = Producer.opening_date  # MEH-4571: no orders before opening_date
     return and_(is_business(), or_(od.is_(None), od <= israel_today()), takes)
-
-
-def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[bool]:
-    """MEH-4074 «למתי?» — imported here: order_date_filter reads this module."""
-    from app.services.order_date_filter import order_date_ids  # noqa: PLC0415
-
-    ids = order_date_ids(db, filters)
-    return Producer.id.in_(ids) if ids else false()
 
 
 # MEH-2036: the OR-list cap for ?delivery_days=. Unlike _MAX_DELIVERY_CITIES
@@ -1436,6 +1429,11 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     geo_search = geo is not None
     sort_origin = _distance_sort_origin(sort, lat, lng, geo_search=geo_search)
 
+    # MEH-4074 «למתי?» / «מתי?». Imported here: available_on reads this module.
+    from app.services.available_on import day_filters  # noqa: PLC0415
+
+    days = day_filters(db, filters)
+
     def _queries(text: str | None) -> tuple["Query[Any]", "Query[Any]"]:
         q, count_q = _build_base_queries(
             db,
@@ -1444,17 +1442,14 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             require_physical=require_physical,
             sort_origin=sort_origin,
             near_city=(filters.get("near_city") or "").strip() or None,
+            first=days.first,
         )
         q, count_q = _apply_scalar_filters(q, count_q, **filters)
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
         if filters.get("site_orders"):
             site_cond = site_orders_condition()
             q, count_q = q.filter(site_cond), count_q.filter(site_cond)
-        # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment
-        # the rest of the request asked for (services/order_date_filter.py).
-        if filters.get("order_date"):
-            date_cond = order_date_condition(db, filters)
-            q, count_q = q.filter(date_cond), count_q.filter(date_cond)
+        q, count_q = q.filter(*days.conditions), count_q.filter(*days.conditions)
         # MEH-3824: the map's offer switches — a business with ANY asked kind
         # (OR within the group, AND with every other filter).
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
@@ -1497,4 +1492,5 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         limit=limit,
         offset=offset,
     )
+    days.attach(results)
     return results, total_count
