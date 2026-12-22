@@ -448,7 +448,7 @@ def _business_context(
         producer = chat_business_context.find(db, questions, page_producer_id)
         if producer is None:
             return None
-        producer_id = producer.id
+        producer_id: UUID = producer.id  # type: ignore[assignment]
         takes = product_order_menu.takes_site_orders(db, producer)
         data = chat_business_context.facts(
             producer,
