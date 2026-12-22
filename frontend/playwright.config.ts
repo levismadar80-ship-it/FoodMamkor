@@ -27,12 +27,7 @@ const BASE_URL =
 // still gets MEH-264's bypass and MEH-306 sub-B's toolbar suppression.
 function remoteHeaders(): Record<string, string> {
   if (isLocalTarget) return {};
-  if (!WEBKIT_TLS) return { "x-vercel-skip-toolbar": "1" };
-  return {
-    "x-vercel-protection-bypass":
-      process.env.VERCEL_AUTOMATION_BYPASS_SECRET || process.env.VERCEL_BYPASS_SECRET || "",
-    "x-vercel-skip-toolbar": "1",
-  };
+  return { "x-vercel-skip-toolbar": "1" };
 }
 const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(BASE_URL);
 
@@ -96,6 +91,8 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
  reporter: process.env.CI
     ? [
+        // MEH-3607: first, so a trace is clean before html/blob copy it.
+        ["./e2e/_redact-reporter.ts"],
         ["html", { open: "never" }],
         ["list"],
         // MEH-1604: ה-JSON reporter הוא מקור האמת ל"כמה טסטים באמת רצו".
@@ -181,9 +178,7 @@ export default defineConfig({
     // https://vercel.com/docs/vercel-toolbar/managing-toolbar).
     // MEH-1727: gated on the target — see isLocalTarget above. Empty object on
     // localhost so cross-origin font preflights carry no unlisted header.
-    // The WebKit TLS proxy (local, sandbox only) browses a local origin, so the
-    // cookie cannot apply there and it keeps the header.
-    // guard-ok: the secret is sent only in the sandbox-only WebKit TLS proxy mode (MEH-3153)
+    // guard-ok: only x-vercel-skip-toolbar, never the bypass secret (MEH-3607)
     extraHTTPHeaders: remoteHeaders(),
   },
   projects: [

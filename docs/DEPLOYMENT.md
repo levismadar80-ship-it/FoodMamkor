@@ -1255,9 +1255,8 @@ globalSetup **throws** on a remote target when it's unset. **Rotating** the secr
 value takes effect. Never commit or log the value.
 
 > **Env-name (MEH-1241):** `VERCEL_AUTOMATION_BYPASS_SECRET` is the **canonical**
-> name on **both** surfaces (globalSetup + `playwright.config.ts`, same
-> precedence). The legacy job-export alias `VERCEL_BYPASS_SECRET` is still read as
-> a **fallback** in both, so older CI wiring keeps working — but export the
+> name (globalSetup reads it; `playwright.config.ts` no longer does, MEH-3607). The legacy job-export alias `VERCEL_BYPASS_SECRET` is still read as
+> a **fallback**, so older CI wiring keeps working — but export the
 > canonical name for new setups.
 
 They do **not** run in the default CI E2E job, which targets a local
