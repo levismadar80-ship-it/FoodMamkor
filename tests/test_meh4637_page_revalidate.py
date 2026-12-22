@@ -49,6 +49,20 @@ def test_rolled_back_change_does_not_refresh(db, calls):
     assert calls == []
 
 
+def test_a_savepoint_rollback_keeps_the_change_before_it(db, calls):
+    producer = make_producer(db)
+    db.commit()
+    calls.clear()
+    producer.description = "נשמר"
+    db.flush()
+    savepoint = db.begin_nested()
+    producer.short_description = "לא נשמר"
+    db.flush()
+    savepoint.rollback()
+    db.commit()
+    assert calls == ["refresh"]
+
+
 def test_no_secret_sends_nothing(monkeypatch):
     monkeypatch.delenv("REVALIDATE_SECRET", raising=False)
     sent = []

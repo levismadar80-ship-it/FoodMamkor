@@ -18,6 +18,7 @@ History:  MEH-3625 (creation). Building a page is CPU work under the GIL, so
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections import OrderedDict
@@ -28,8 +29,10 @@ from datetime import datetime
 
 from app.services.search_service import SearchFilters
 
-# Short on purpose: it bounds what no save announces (time passing, a write by
-# a script or raw SQL). It adds to the shared-cache window in producers.py.
+logger = logging.getLogger(__name__)
+
+# Short on purpose: it bounds what no save announces (time passing, raw SQL,
+# and saves to tables outside PUBLIC_TABLES: orders, favourites, kashrut). It adds to the shared-cache window in producers.py.
 TTL_SECONDS = 15.0
 # A full page is about 200 KB; filters are free-form, so the count is capped.
 MAX_PAGES = 64
@@ -99,7 +102,14 @@ def read(filters: SearchFilters, compute: Callable[[], Page]) -> Page:
     if running is not None:
         try:
             return running.result(timeout=WAIT_SECONDS)
-        except Exception:  # noqa: BLE001 — too slow, or it failed: try for ourselves
+        except Exception as exc:  # noqa: BLE001 — too slow, or it failed: try for ourselves
+            logger.warning(
+                "listing_cache: shared read gave no page (%s), reading alone",
+                type(exc).__name__,
+            )
+            with _lock:  # a stuck read must not hold up those that come next
+                if _in_flight.get(key) is running:
+                    del _in_flight[key]
             return compute()
     return _lead(key, mine, generation, compute)
 

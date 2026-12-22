@@ -115,8 +115,9 @@ router = APIRouter(tags=["producers"])
 # The values below are chosen so that sum is bounded, not so each line reads
 # well alone:  30 (Next) + 30 (s-maxage) + 30 (swr) = 90s worst case.
 # MEH-3625: this process also keeps a page for listing_cache.TTL_SECONDS. A save
-# drops it at once, so only a change no save announces (a bag's pickup window
-# ending, a new favourite) can add those 15 s to the 90.
+# to a table in page_revalidate.PUBLIC_TABLES drops it at once. Everything else
+# can add those 15 s to the 90: time passing (a bag's pickup window ending),
+# orders and handed-over bags, favourites, kashrut and certificate badges.
 # The swr window is kept non-zero deliberately — it is what keeps revalidation
 # off the critical path — but it is now the same order as the freshness window
 # instead of 5x it.

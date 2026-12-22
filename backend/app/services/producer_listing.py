@@ -305,7 +305,8 @@ def _card_products() -> Any:
     for the business page. A card shows none of them, yet each list request ran
     their IN queries over every product of every business on the page. Anything
     left out here still loads on first use, so a new reader gets a right (slow)
-    answer; tests/test_meh3625_producers_list_peak.py holds the query count.
+    answer; tests/test_meh3625_producers_list_peak.py fails when
+    the number of queries grows with the number of products.
     """
     shown: list[Any] = [
         Product.name,

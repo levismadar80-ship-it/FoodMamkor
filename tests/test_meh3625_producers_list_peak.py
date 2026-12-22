@@ -5,10 +5,13 @@ import threading
 import time
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from sqlalchemy import event
 
 from app.models import Product, ProductOptionLink, ProductVariant
 from app.routers import producers as producers_router
+from app.schemas.producer_out import ProducerListOut
 from app.services import listing_cache, page_revalidate
 from app.services.search_service import SearchFilters
 from tests.conftest import engine, make_producer
@@ -102,12 +105,18 @@ def test_a_kept_page_carries_the_same_headers(client, db, cache_on, computed):
     }
 
 
-def test_a_kept_page_is_the_body_the_uncached_route_sends(client, db):
+def test_the_body_is_what_fastapi_sends_for_the_same_rows(client, db):
+    """The route writes its own JSON; FastAPI's response_model is the control."""
     _two_businesses(db)
-    off = client.get("/producers").json()
-    listing_cache.set_enabled(True)
-    client.get("/producers")
-    assert client.get("/producers").json() == off
+    control = FastAPI()
+
+    @control.get("/rows", response_model=list[ProducerListOut])
+    def rows():
+        return producers_router.search_businesses(db, SearchFilters()).rows
+
+    sent = client.get("/producers").json()
+    assert len(sent) == 2
+    assert sent == TestClient(control).get("/rows").json()
 
 
 def _page(n: int = 0) -> listing_cache.Page:
@@ -172,11 +181,29 @@ def test_nothing_is_kept_while_no_save_can_drop_it(client, db, computed):
     assert len(computed) == 2
 
 
-def test_the_list_does_not_load_options_or_variants(client, db):
-    first, _ = _two_businesses(db)
-    product = first.products[0]
-    db.add(ProductVariant(product_id=product.id, name="גדול"))
-    db.commit()
+def test_waiters_read_alone_when_the_shared_read_is_stuck(cache_on, monkeypatch):
+    monkeypatch.setattr(listing_cache, "WAIT_SECONDS", 0.05)
+    started, release = threading.Event(), threading.Event()
+
+    def stuck():
+        started.set()
+        release.wait(5)
+        return _page(1)
+
+    leader = threading.Thread(target=lambda: listing_cache.read(SearchFilters(), stuck))
+    leader.start()
+    assert started.wait(5)
+    try:
+        assert listing_cache.read(SearchFilters(), lambda: _page(2)).total == 2
+        # The next reader leads a new shared read instead of waiting again.
+        assert listing_cache.read(SearchFilters(), lambda: _page(3)).total == 3
+        assert listing_cache.read(SearchFilters(), lambda: _page(4)).total == 3
+    finally:
+        release.set()
+        leader.join(5)
+
+
+def _queries(client) -> list[str]:
     seen: list[str] = []
 
     def record(_conn, _cur, statement, *_):
@@ -184,11 +211,29 @@ def test_the_list_does_not_load_options_or_variants(client, db):
 
     event.listen(engine, "before_cursor_execute", record)
     try:
-        body = client.get("/producers").json()
+        assert client.get("/producers").status_code == 200
     finally:
         event.remove(engine, "before_cursor_execute", record)
-    assert any(row["name"] == first.name for row in body)
-    sql = "\n".join(seen)
+    return seen
+
+
+def test_more_products_do_not_mean_more_queries(client, db):
+    first, second = _two_businesses(db)
+    db.add(Product(producer_id=second.id, name="גבינת עיזים"))
+    db.commit()
+    few = len(_queries(client))
+    for i in range(6):
+        db.add(Product(producer_id=(first, second)[i % 2].id, name=f"מוצר {i}"))
+    db.commit()
+    assert len(_queries(client)) == few
+
+
+def test_the_list_does_not_load_options_or_variants(client, db):
+    first, _ = _two_businesses(db)
+    product = first.products[0]
+    db.add(ProductVariant(product_id=product.id, name="גדול"))
+    db.commit()
+    sql = "\n".join(_queries(client))
     assert "products.is_vegan" in sql  # the control: products are read
     assert ProductOptionLink.__tablename__ not in sql
     assert ProductVariant.__tablename__ not in sql

@@ -123,6 +123,10 @@ def _after_commit(session: Session) -> None:
 
 
 def _after_rollback(session: Session) -> None:
+    # MEH-3625 review: a savepoint's rollback undoes one item, not the public
+    # change flushed before it, which the outer commit still saves.
+    if session.in_nested_transaction():
+        return
     session.info.pop(_FLAG, None)
 
 
