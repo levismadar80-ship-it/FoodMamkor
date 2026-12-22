@@ -1,6 +1,4 @@
 // @ts-check
-import { useCallback, useEffect, useRef } from "react";
-
 /**
  * Module:   use-focus-when-lost
  * Purpose:  A button that removes itself (it opens a confirm in its place, or
@@ -11,7 +9,10 @@ import { useCallback, useEffect, useRef } from "react";
  *           field while the request ran stays there. A dialog's return to its
  *           trigger is lib/use-focus-return.js.
  * History:  MEH-3506 (creation).
- *
+ */
+import { useCallback, useEffect, useRef } from "react";
+
+/**
  * @param {import("react").RefObject<HTMLElement | null>} box holds the targets
  * @returns {(...names: string[]) => void} `data-focus` values, first usable wins
  */

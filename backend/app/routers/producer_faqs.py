@@ -125,7 +125,7 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
 ) -> ProducerFaq:
     producer = _faq_business(db, user)
     row = _own_faq(db, producer, faq_id)
-    if (row.question, row.answer) == (data.question, data.answer):
+    if row.question == data.question and row.answer == data.answer:
         return row  # nothing changed: no AI call, no write
     _check_texts(background_tasks, producer, user, data)
     # Read again: an admin may have deleted it while the AI check ran.
