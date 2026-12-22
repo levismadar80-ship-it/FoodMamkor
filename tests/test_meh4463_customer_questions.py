@@ -161,6 +161,12 @@ def test_delivery_day_is_asked_until_every_city_says_when():
         assert missing_questions(b) == (["delivery_day"] if missing else []), areas
 
 
+def test_the_business_wide_delivery_time_answers_delivery_day():
+    # «עד 4 ימי עסקים» for the whole business is on the page (DeliveryBlock.jsx).
+    b = _answered(offers_delivery=True, delivery_areas=[NS(delivery_day=None)], delivery_days_max=4)
+    assert missing_questions(b) == []
+
+
 def test_delivery_day_is_not_asked_where_it_cannot_be_written():
     from app.services.customer_questions import asked_questions
 
@@ -235,6 +241,36 @@ def test_the_day_questions_close_after_the_owner_writes_the_days(client, db):
     point.pickup_days = ["שישי"]
     db.commit()
     assert missing() == set()
+
+
+def test_pickup_days_from_the_order_hours_answer_pickup_day(client, db):
+    """MEH-4198: the page shows a point the days of its order hours, and the
+    editor hides the day boxes then, so asking would be a question she cannot
+    close."""
+    from datetime import time
+
+    from app.models.models import ProducerLocation
+    from app.models.product_orders import ProducerOrderWindow
+    from tests.conftest import auth_header, make_submit_ready_producer
+
+    producer, user = make_submit_ready_producer(db)
+    db.add(ProducerLocation(producer_id=producer.id, kind="pickup", city="חיפה", address="הנמל 1"))
+    db.commit()
+
+    def asked():
+        body = client.get("/producers/me", headers=auth_header(user)).json()
+        return "pickup_day" in body["customer_questions_missing"]
+
+    assert asked()
+    # A delivery window says nothing about pickup.
+    window = lambda kind: ProducerOrderWindow(  # noqa: E731
+        producer_id=producer.id, weekday=5, start_time=time(9), end_time=time(13), fulfilment=kind)
+    db.add(window("delivery"))
+    db.commit()
+    assert asked()
+    db.add(window("pickup"))
+    db.commit()
+    assert not asked()
 
 
 def test_rejected_kashrut_or_organic_certificate_does_not_answer_kosher():

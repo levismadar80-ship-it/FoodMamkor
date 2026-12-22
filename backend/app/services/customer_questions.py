@@ -6,7 +6,8 @@ Purpose:  The questions customers usually ask a business of a given category
           not answer yet. One answer on the page answers every customer.
 Touches:  Reads a Producer and its loaded categories / products. Writes the
           transient `customer_questions_missing` that ProducerOwnerOut
-          serializes. No query of its own.
+          serializes. One query of its own: the order hours, and only when a
+          pickup point says no day itself.
 Does NOT: ask about anything the page cannot answer in a field we have
           (sourdough, free-range, goat milk live only in the description, so
           they are left out until they have a field). Does not store a
@@ -31,6 +32,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable
+
+from sqlalchemy import inspect as sa_inspect
 
 from app.services.dietary_scope_conflict import NON_VEGETARIAN_CATEGORY_SLUGS
 
@@ -140,6 +143,9 @@ def _area_says_when(area: Any) -> bool:
 
 
 def _answered_delivery_day(p: Any) -> bool:
+    # The business-wide delivery time is on the page for every city.
+    if getattr(p, "delivery_days_max", None) is not None:
+        return True
     # Every city, as prices are every product: a city with no day is missing
     # from the day filter even when the next city has one.
     return all(_area_says_when(a) for a in getattr(p, "delivery_areas", None) or [])
@@ -155,12 +161,26 @@ def _pickup_points(p: Any) -> list[Any]:
     ]
 
 
+def _days_from_order_hours(p: Any) -> dict[Any, list[str]]:
+    """The days the page shows for a point from the order hours, which are
+    never written on the point itself (producer_detail._days_from_order_hours)."""
+    from app.services.order_places import point_days
+
+    session = getattr(sa_inspect(p, raiseerr=False), "session", None)
+    return point_days(session, p.id) if session is not None else {}
+
+
 def _answered_pickup_day(p: Any) -> bool:
-    return all(
-        getattr(loc, "pickup_days", None)
-        or (getattr(loc, "opening_hours", None) or "").strip()
+    silent = [
+        loc
         for loc in _pickup_points(p)
-    )
+        if not getattr(loc, "pickup_days", None)
+        and not (getattr(loc, "opening_hours", None) or "").strip()
+    ]
+    if not silent:
+        return True
+    from_orders = _days_from_order_hours(p)
+    return all(from_orders.get(getattr(loc, "id", None)) for loc in silent)
 
 
 def _answered_payment(p: Any) -> bool:
