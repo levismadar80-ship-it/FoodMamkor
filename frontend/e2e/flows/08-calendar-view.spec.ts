@@ -51,7 +51,7 @@ test.describe("Calendar view on /events", () => {
     await expect(calendarTab).toBeVisible();
     await expect(listTab).toHaveAttribute("aria-selected", "true");
 
-    // The server draws the tabs; a click before React owns them does nothing.
+    // The tabs are server HTML: a click before React owns them is dropped.
     await hydrated(calendarTab, "the calendar tab");
     await calendarTab.click();
 
@@ -68,6 +68,7 @@ test.describe("Calendar view on /events", () => {
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator('[role="tablist"][aria-label="מצב תצוגה"]')).toBeVisible({ timeout: 20_000 });
     const calendarTab = page.getByRole("tab", { name: "לוח שנה", exact: true });
+    // Dropped on WebKit in run 51138287766: the click came before hydration.
     await hydrated(calendarTab, "the calendar tab");
     await calendarTab.click();
 

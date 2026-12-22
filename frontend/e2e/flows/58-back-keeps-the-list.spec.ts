@@ -1144,6 +1144,10 @@ test("public route headers share one usable search control at phone widths", asy
       const sheet = page.getByTestId("header-search-sheet");
       await expect(sheet).toHaveCount(1);
       await expect(sheet).toBeVisible();
+      // The sheet starts listening for Escape in the effect that moves focus
+      // into it, a moment after it is visible (WebKit lost the key in run
+      // 51167499749).
+      await expect(sheet.locator("[data-autofocus]")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
     });
