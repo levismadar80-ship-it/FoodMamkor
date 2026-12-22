@@ -435,7 +435,9 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     userRef.current = null;
     render(<Header />);
     const search = NAV_ITEMS.find((i) => i.id === "search");
-    expect(screen.getAllByLabelText(search.surfaces.header.labelKey)).toHaveLength(
+    // The phone pill shows a short «חיפוש» since 15/12; its name still carries
+    // the registry's words after it, so match them inside the name.
+    expect(screen.getAllByLabelText(search.surfaces.header.labelKey, { exact: false })).toHaveLength(
       search.surfaces.header.mounts,
     );
     // MEH-4315: the language switch left the pill for the account menu

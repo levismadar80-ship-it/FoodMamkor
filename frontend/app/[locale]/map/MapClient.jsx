@@ -783,13 +783,19 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? filters.urlCity || t("home.location.compact_area") : undefined}
+      locationLabel={singleRow ? filters.urlCity || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
       scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails(singleRow)}
       matchingListLink={matchingListLink}
+      // MEH-3080: md..lg keeps the phone layout but not the header's city
+      // button, so the city line of the desktop shell sits above the row.
+      tabletCity={singleRow ? (
+        <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
+      ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
           city={filters.urlCity} days={discovery.days} savedCity={userCity}
@@ -1059,8 +1065,10 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
               {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
-              <DiscoveryEntryRow city={filters.urlCity} showFulfillment={false}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" />
+              {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
+                  left the desktop row for this dialog. */}
+              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" chip />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>

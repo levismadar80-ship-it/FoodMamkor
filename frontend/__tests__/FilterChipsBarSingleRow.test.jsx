@@ -41,11 +41,16 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   };
   const meatChip = () => screen.getByRole("button", { name: /בשר ודגים/ });
 
-  it("desktop (default): the category chips sit OUTSIDE the service rail", () => {
+  // MEH-3080: desktop is one row, «סינון» then the categories; delivery and
+  // pickup are picked in the city dialog, «הזמנה במהמקור» is in «סינון».
+  it("desktop (default): one row, «סינון» then the categories, no service rail", () => {
     render(<FilterChipsBar {...baseProps} />);
-    const rail = screen.getByTestId("map-service-row");
-    expect(rail).not.toContainElement(meatChip());
-    expect(rail.className).toContain("mt-1");
+    const row = screen.getByTestId("map-desktop-row");
+    expect(row).toContainElement(meatChip());
+    expect(row).toContainElement(screen.getByTestId("map-filters-button"));
+    expect(screen.getByTestId("map-filters-button").compareDocumentPosition(meatChip()) & 4).toBe(4);
+    expect(screen.queryByTestId("map-service-row")).toBeNull();
+    expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
   });
 
   it("phone (singleRow): ONE rail — «סינון» first, then the service chips, then the categories", () => {
@@ -167,9 +172,9 @@ describe("FilterChipsBar — active services are visible above the mobile catego
     expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(chip);
   });
 
-  it("משלוח on, desktop: unchanged — no scroll (the chips are already in view)", () => {
+  it("משלוח on, desktop: no service chip on the row (it is picked in the city dialog), nothing scrolls", () => {
     render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, false)} />);
-    const chip = screen.getByTestId("map-service-chip-has_delivery");
-    expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(chip);
+    expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 });

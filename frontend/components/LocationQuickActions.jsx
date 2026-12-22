@@ -4,7 +4,7 @@
 /**
  * Purpose: City shortcuts and the «near me» button used by the location pickers.
  */
-import { Crosshair } from "@phosphor-icons/react";
+import { LocateMeIcon } from "@/lib/location-icons";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import PopularCityChips, { POPULAR_CITIES } from "@/components/PopularCityChips";
@@ -33,7 +33,7 @@ export function LocationNearMe({ onClick, pending = false, label, pendingLabel, 
     <div className={`border-t border-border pt-3 ${className}`}>
       <Button type="button" onClick={onClick} disabled={pending} variant="outlined"
         className="w-full" data-testid={testId}>
-        {pending ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
+        {pending ? <ButtonSpinner size={18} /> : <LocateMeIcon size={18} weight="bold" aria-hidden="true" />}
         {pending ? pendingLabel : label}
       </Button>
     </div>

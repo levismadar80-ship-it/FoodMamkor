@@ -8,6 +8,7 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { COLOR } from "@/lib/color-tokens";
 import Pressable from "@/components/ui/Pressable";
+import { DISCOVERY_CHIP } from "@/components/ui/discovery-chip";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -508,7 +509,7 @@ export default function ChipScrollRow({
               tabIndex={chip.key === tabStopKey ? 0 : -1}
               // MEH-764: chips are rounded-md on ALL surfaces (/home, /producers,
               // /map) per DESIGN §Shapes / BRAND §3 (no pill on rectangles).
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${stateClass}`}
+              className={`${DISCOVERY_CHIP} shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${stateClass}`}
               style={stateStyle}
             >
               {/* MEH-2500: a SELECTED category chip swaps its glyph for a ✓.

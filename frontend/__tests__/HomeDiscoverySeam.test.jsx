@@ -99,14 +99,20 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
-  it("always places the mobile map alongside the category heading", () => {
+  it("desktop gets the floating map; a phone gets the bottom nav's map only", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
-    expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
+    // Sapir 15/12 (decision card): from md up the map floats at the bottom
+    // centre, as on /producers; no toolbar row holds a lone «מפה» pill.
+    expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden");
+    expect(screen.getByTestId("home-results-toolbar")).not.toHaveClass("md:flex");
+    expect(screen.getByTestId("home-map-link")).toHaveAttribute("data-floating-map");
+    expect(screen.getByTestId("home-map-link")).toHaveClass("hidden", "md:inline-flex");
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
+    expect(screen.queryByTestId("home-map-link-phone")).toBeNull();
     // Sapir 15/12: on a phone the map is the bottom nav's only; the shelf
     // ends with «כל הקטגוריות» instead of a row of two pills.
     expect(screen.queryByTestId("home-map-link-inline")).toBeNull();
-    expect(screen.getByTestId("home-category-actions")).toHaveClass("hidden", "md:flex");
+    expect(screen.queryByTestId("home-category-actions")).toBeNull();
     expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
     expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
   });
@@ -186,7 +192,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(new URL(link.getAttribute("href"), "https://local.example").searchParams.getAll("delivery_days")).toEqual(["שישי"]);
   });
 
-  it("puts useful controls before photos, then the map beside the results", () => {
+  it("puts useful controls before photos; the map floats outside the results toolbar", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     const filter = screen.getByTestId("home-filter-row");
     expect(within(filter).getAllByRole("button")).toHaveLength(2);
@@ -194,7 +200,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     const toolbar = screen.getByTestId("home-results-toolbar");
     expect(filter.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(photos.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(toolbar).toContainElement(screen.getByTestId("home-map-link"));
+    expect(toolbar).not.toContainElement(screen.getByTestId("home-map-link"));
   });
 
   // Sapir 11/12: the heading no longer names the category (it broke onto two

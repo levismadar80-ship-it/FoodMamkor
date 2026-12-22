@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { renderToString as serializeServerMarkup } from "react-dom/server";
 import Header from "@/components/Header";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -40,6 +40,9 @@ vi.mock("next-intl", () => {
     "nav.search_label": "חיפוש",
     "filters.button": "סינון",
     "home.search.sr_label": "חיפוש בתי עסק וערים",
+    // he.json:search.offer_scope — the group-buys scope, long and short (15/12).
+    "search.offer_scope.groups_label": "חיפוש בקבוצות רכישה",
+    "search.offer_scope.groups_short": "חיפוש בקבוצות",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
@@ -95,6 +98,7 @@ vi.mock("next/image", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
+  Sparkle: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
   // it every test in this file throws at render: a vi.mock() factory replaces
@@ -220,6 +224,21 @@ describe("Header", () => {
     expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
   });
 
+  it("renders the business assistant button once, for every width", () => {
+    // MEH-3080 review: it was rendered twice (one copy per breakpoint).
+    pathnameRef.current = "/producer/1";
+    const askBusiness = vi.fn();
+    function PageToolbar() {
+      useMobileDiscoveryToolbar({ route: "/producer/1", askBusiness });
+      return null;
+    }
+    render(<><Header /><PageToolbar /></>);
+    const buttons = screen.getAllByTestId("header-business-assistant");
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(askBusiness).toHaveBeenCalledOnce();
+  });
+
   describe("search entry (MEH-819 · MEH-3080)", () => {
     // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
     // Off /producers a tap opens the search sheet; on /producers, which has its
@@ -244,6 +263,16 @@ describe("Header", () => {
       expect(mockPush).not.toHaveBeenCalled();
       // focused before opening, so the sheet hands focus back to it on close
       expect(document.activeElement).toBe(buttons[1]);
+    });
+
+    it("on /group-buys the phone pill shows the short scope; its name keeps the full one", () => {
+      // 15/12: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» at 390px.
+      pathnameRef.current = "/group-buys";
+      render(<Header />);
+      // [desktop, phone], as in the first test of this block.
+      const pill = screen.getAllByRole("button", { name: /^חיפוש בקבוצות רכישה/ })[1];
+      expect(pill).toHaveTextContent("חיפוש בקבוצות");
+      expect(pill).not.toHaveTextContent("חיפוש בקבוצות רכישה");
     });
 
     it('the "/" shortcut opens the search sheet', async () => {
@@ -276,7 +305,8 @@ describe("Header", () => {
     it("a navigation closes the sheet, and coming back does not reopen it", async () => {
       pathnameRef.current = "/";
       const { rerender } = render(<Header />);
-      fireEvent.click(screen.getByRole("button", { name: "חיפוש בתי עסק וערים" }));
+      // On home the page's own bar opens it (HomeHero); the header's copy is hidden there.
+      act(() => { window.dispatchEvent(new CustomEvent("home:open-search", { detail: null })); });
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
       pathnameRef.current = "/producers";
       rerender(<Header />);
@@ -325,6 +355,16 @@ describe("Header", () => {
       expect(hrefs).not.toContain("/map");
       expect(hrefs).not.toContain("/about");
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
+    });
+
+    // Sapir 15/12: a phone-only label change shortened the desktop field to
+    // «חיפוש». Each width owns its label: the phone pill is short, the
+    // desktop field keeps the full words.
+    it.each(["/producers", "/map", "/events"])("desktop search keeps the full words on %s; the phone pill stays short", (path) => {
+      pathnameRef.current = path;
+      render(<Header />);
+      expect(screen.getByTestId("header-search")).toHaveTextContent("חיפוש בתי עסק וערים");
+      expect(screen.getByTestId("header-search-mobile")).toHaveTextContent(/^חיפוש$/);
     });
 
     it.each(["/", "/about", "/login", "/register", "/account", "/producer/dashboard", "/admin"])(

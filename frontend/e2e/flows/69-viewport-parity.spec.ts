@@ -129,10 +129,10 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
-    page: /^\/(map|producers)$/,
+    page: /^\/(map|producers|events|experiences)$/,
     side: "desktop",
-    key: /^button סינון$/,
-    reason: "On the phone the filter sheet opens from the top bar's filter icon (site chrome, out of this spec).",
+    key: /^button סינון( · \d+)?$/,
+    reason: "On the phone the filter sheet opens from the top bar's filter icon (site chrome, out of this spec). 76-discovery-bar-parity opens both sheets and compares what is inside.",
     card: "MEH-3080",
   },
   {
@@ -146,7 +146,7 @@ const KNOWN: readonly Known[] = [
     page: /^\/events$/,
     side: "desktop",
     key: /^button (הכל|היום|מחר|סוף השבוע|שוק|אחר)$/,
-    reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements).",
+    reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements); on desktop the time choices are in «סינון» too (MEH-3080). 76-discovery-bar-parity checks both sheets.",
     card: "MEH-3080",
   },
   {

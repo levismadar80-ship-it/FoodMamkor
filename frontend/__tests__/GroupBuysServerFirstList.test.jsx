@@ -5,8 +5,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import GroupBuysClient, { showFewGroupBuysHint } from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";
 
@@ -70,6 +70,20 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     const html = renderToString(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
     expect(html).toContain('data-testid="group-buy-card"');
     expect(html).toContain("קמח כוסמין");
+  });
+
+  it("one or two cards get the «how to hear about the next one» cell; three do not (review 15/12)", () => {
+    const one = renderToString(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
+    expect(one).toContain('data-testid="group-buys-few-hint"');
+    const three = renderToString(<GroupBuysClient initialItems={[GB, { ...GB, id: "b" }, { ...GB, id: "c" }]} initialCounts={COUNTS} />);
+    expect(three).not.toContain('data-testid="group-buys-few-hint"');
+  });
+
+  it("the hint is for open group buys only, and not under a search", () => {
+    expect(showFewGroupBuysHint({ status: "open", query: "", count: 2 })).toBe(true);
+    expect(showFewGroupBuysHint({ status: "open", query: "קמח", count: 2 })).toBe(false);
+    expect(showFewGroupBuysHint({ status: "funded", query: "", count: 1 })).toBe(false);
+    expect(showFewGroupBuysHint({ status: "open", query: "", count: 3 })).toBe(false);
   });
 
   it("without server data the server HTML is the skeleton, as before", () => {

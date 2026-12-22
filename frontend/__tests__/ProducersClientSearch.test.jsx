@@ -330,6 +330,30 @@ describe("readCorrectedQuery (MEH-4562)", () => {
   });
 });
 
+describe("ProducersClient: a guess by meaning is not shown as a match (15/12, Baymard)", () => {
+  const answer = (headers) => Promise.resolve({ data: [{ id: "1", name: "משק" }], headers: { "x-total-count": "1", ...headers } });
+
+  it("X-Search-Related: «לא מצאנו» heading, then the suggestion line", async () => {
+    api.get.mockImplementation(() => answer({ "x-search-related": "1" }));
+    params = { q: "zzzzqq" };
+    render(<ProducersClient {...PROPS} />);
+    const block = await screen.findByTestId("producers-search-related");
+    expect(within(block).getByRole("heading")).toHaveTextContent("producers.title.search_none");
+    expect(block).toHaveTextContent("producers.title.search_related");
+  });
+
+  it("a real match keeps the plain results heading, without the query repeated", async () => {
+    api.get.mockImplementation(() => answer({}));
+    params = { q: "דבש" };
+    render(<ProducersClient {...PROPS} />);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByTestId("producers-search-related")).toBeNull();
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("producers.title.search_results");
+    expect(h1).not.toHaveTextContent("דבש");
+  });
+});
+
 // MEH-4709: the control line (count · search chip · «נקו הכל» · sort) is a
 // flex-wrap row. With no count while the list loaded, chip + sort fit on one
 // line at 393px; when the count arrived the sort wrapped to a second line and

@@ -68,6 +68,10 @@ vi.mock("@phosphor-icons/react", () => ({
   ArrowLeft: (p) => <span {...p} />,
   ShoppingBag: (p) => <span {...p} />, // MEH-4000: site_orders chip icon
   CalendarCheck: (p) => <span {...p} />, // MEH-4475: open_saturday chip icon
+  PersonSimpleWalk: (p) => <span {...p} />, // 15/12: pickup (lib/fulfillment-icons.js)
+  Ticket: (p) => <span {...p} />,
+  ChalkboardTeacher: (p) => <span {...p} />,
+  Crosshair: (p) => <span {...p} />,
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
@@ -557,6 +561,10 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     render(<ProducersClient {...props(items(3))} />);
     const link = screen.getByTestId("producers-map-link");
     expect(new URL(link.href).searchParams.get("q")).toBe("גבינה");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("גבינה");
+    // 15/12 (Baymard): the query is shown once, in the search field; the
+    // heading says these are search results without repeating it.
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("producers.title.search_results");
+    expect(h1).not.toHaveTextContent("גבינה");
   });
 });

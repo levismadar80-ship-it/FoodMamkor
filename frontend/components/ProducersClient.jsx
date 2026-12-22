@@ -64,7 +64,8 @@ import api from "@/lib/api";
 import { fetchCatalogSnapshot, useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
-import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
+import { readCorrectedQuery, readSearchRelated } from "@/lib/corrected-query"; // MEH-4562
+import SearchResultsTitle from "@/components/SearchResultsTitle";
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -80,6 +81,7 @@ import SortSelect from "@/components/ui/SortSelect";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { DISCOVERY_CHIP, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 
 const FILTER_LIMIT = 100;
@@ -124,7 +126,6 @@ export default function ProducersClient({
   const t = useTranslations("producers");
   const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
   const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
-  const tGlobal = useTranslations();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
@@ -230,7 +231,8 @@ export default function ProducersClient({
   const [searchQ, setSearchQ] = useState(() => searchParams.get("q") || "");
   // MEH-4562: the query the backend searched instead of searchQ, when it
   // corrected a misspelt word (X-Corrected-Query); null otherwise.
-  const [correctedQ, setCorrectedQ] = useState(null);
+  const [searchMeta, setSearchMeta] = useState({ corrected: null, related: false });
+  const correctedQ = searchMeta.corrected;
   // MEH-4562: «לחפש בכל זאת» was pressed for this exact query — ask for it as
   // typed. A new query differs from it, so the next search corrects again.
   const asTypedRef = useRef("");
@@ -376,7 +378,7 @@ export default function ProducersClient({
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
-      setCorrectedQ(null);
+      setSearchMeta({ corrected: null, related: false });
       setLoading(false);
       return;
     }
@@ -391,14 +393,14 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true);
-    setCorrectedQ(null); // MEH-4562: never the previous query's note
+    setSearchMeta({ corrected: null, related: false }); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
         if (!isLatest()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setFilteredItems(items);
-        setCorrectedQ(readCorrectedQuery(r.headers));
+        setSearchMeta({ corrected: readCorrectedQuery(r.headers), related: readSearchRelated(r.headers) });
         trackEvent("producers_filter_results", { count: items.length });
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
@@ -836,7 +838,7 @@ export default function ProducersClient({
     setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
     asTypedRef.current = ""; // MEH-4562
-    setCorrectedQ(null);
+    setSearchMeta({ corrected: null, related: false });
     setCategoryFilter([]);
     setFilteredItems(null);
     syncUrl(CHIPS_DEFAULT, null, "", []);
@@ -966,7 +968,7 @@ export default function ProducersClient({
   // Keep the anchored trigger on larger screens and as a standalone fallback.
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: mapHref !== "/map" ? mapHref : undefined,
-    locationLabel: cityFilter || tGlobal("home.location.compact_area"), onLocation: () => setLocationModalOpen(true),
+    locationLabel: cityFilter || null, onLocation: () => setLocationModalOpen(true),
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
@@ -1030,21 +1032,18 @@ export default function ProducersClient({
           searchQ || activeCategoryLabels.length
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },
-          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }]
+          ...(searchQ ? [{ label: t("breadcrumb.search") }]
             : activeCategoryLabels.length ? [{ label: activeCategoryLabels.join(" · ") }] : []),
         ]}
         className="mb-4"
       />
       {/* Keep the page landmark without repeating an already visible
           category on phones. A committed text query still gets its heading. */}
-      <PageTitle kind="page" className={searchQ ? "mb-4" : "max-md:sr-only md:mb-6"}>
-        {searchQ ? (
-          <>
-            {t("title.search_results")}{" "}
-            <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
-          </>
-        ) : activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
-      </PageTitle>
+      {searchQ ? <SearchResultsTitle related={searchMeta.related} className="mb-4" /> : (
+        <PageTitle kind="page" className="max-md:sr-only md:mb-6">
+          {activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
+        </PageTitle>
+      )}
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
       {/* Server HTML keeps it for a visit without Javascript; CSS hides it
@@ -1185,6 +1184,10 @@ export default function ProducersClient({
       <div
         className="-mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
+        // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
+        // components/DiscoveryBar.jsx), so its city and «סינון» are held to
+        // the same look and one-row rules as every other bar.
+        data-discovery-bar=""
         onFocus={keepFocusedChipClear}
       >
         {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row, outside
@@ -1197,16 +1200,16 @@ export default function ProducersClient({
           onClick={() => match.setOpen(true)}
           aria-haspopup="dialog"
           data-testid="personal-match-chip"
-          className={`shrink-0 me-2 lg:me-0 inline-flex items-center whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
+          className={`shrink-0 me-2 lg:me-0 ${DISCOVERY_CHIP} ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
         >
           {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
+        {headerConnected && <div data-discovery-slot="city" className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" chip /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
-        <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
+        <div data-discovery-fallback="producers" data-discovery-slot="filter" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
           <Pressable
             type="button"
             onClick={(event) => { event.currentTarget.focus(); setSheetOpen((v) => !v); }}
@@ -1219,7 +1222,7 @@ export default function ProducersClient({
             data-testid="producers-filters-button"
             // REUSES: frontend/app/[locale]/map/components/FilterChipsBar.jsx:80-96
             // — same trigger, same inactive chip visuals, same inline count.
-            className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary"
+            className={FILTER_TRIGGER_CLASS}
           >
             <Faders size={16} aria-hidden="true" />
             {t("filters.filter_label")}
@@ -1237,6 +1240,7 @@ export default function ProducersClient({
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
+            railKeys={SERVICE_CHIP_KEYS}
             areaPickerOutside={headerConnected}
             beforeGroups={headerConnected ? <div className="mt-4 space-y-3" data-testid="producers-sheet-when">
               {/* The row's city control picks the city and delivery/pickup;

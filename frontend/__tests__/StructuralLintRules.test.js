@@ -370,11 +370,25 @@ describe("wired through the repo's eslint.config.mjs", () => {
   });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
 
-  // The first lint through the repo config loads every plugin (~5 s on a cold
-  // CI runner), which is the config's cost, not the case's. Pay it once here,
-  // so each case below runs inside the default per-test budget.
+  // Load the config and lint all chip hosts once in the existing setup budget.
+  // Keep a result per path so a missing, ignored or unparseable host fails.
+  const chipHosts = [
+    "app/[locale]/group-buys/GroupBuysClient.jsx",
+    "app/[locale]/events/EventsClient.jsx",
+    "app/[locale]/home/HomeClient.jsx",
+    "app/[locale]/home/HomeProducersGrid.jsx",
+    "app/[locale]/map/components/FilterChipsBar.jsx",
+    // Map service chips now live in FilterChipsBar above. Also scan the extracted producer rail.
+    "components/ProducersServiceRail.jsx",
+    "app/[locale]/favorites/FavoritesClient.jsx",
+    "components/ProducersClient.jsx",
+  ];
+  const chipResults = new Map();
   beforeAll(async () => {
-    await eslint.lintText("export const x = 1;\n", { filePath: path.resolve(__dirname, "../components/__warm__.js") });
+    const paths = chipHosts.map((rel) => path.resolve(__dirname, "..", rel));
+    for (const result of await eslint.lintFiles(paths)) {
+      chipResults.set(path.normalize(result.filePath), result);
+    }
   }, 60_000);
 
   it("a probe under components/ is reported by both rules", async () => {
@@ -420,24 +434,13 @@ describe("wired through the repo's eslint.config.mjs", () => {
       : ["structural/" + rule]);
   });
 
-  // The rows the deleted ChipRowGateGuard registry listed: every one declares
-  // its gate and is clean, and the scan reached them (a dead glob would pass).
-  it.each([
-    "app/[locale]/group-buys/GroupBuysClient.jsx",
-    "app/[locale]/events/EventsClient.jsx",
-    "app/[locale]/home/HomeClient.jsx",
-    "app/[locale]/home/HomeProducersGrid.jsx",
-    "app/[locale]/map/components/FilterChipsBar.jsx",
-    "app/[locale]/map/components/ServiceChipRow.jsx",
-    "app/[locale]/favorites/FavoritesClient.jsx",
-    "components/ProducersClient.jsx",
-  ])("chip rows in %s declare their gate", async (rel) => {
+  it.each(chipHosts)("chip rows in %s declare their gate", (rel) => {
     const file = path.resolve(__dirname, "..", rel);
     expect(readFileSync(file, "utf8")).toMatch(/data-chip-gate="/);
-    const results = await eslint.lintFiles([file]);
-    expect(results).toHaveLength(1);
-    expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
-    expect(structural(results).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
+    const result = chipResults.get(file);
+    expect(result).toBeDefined();
+    expect(result.messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
+    expect(structural([result]).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {

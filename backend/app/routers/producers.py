@@ -426,6 +426,10 @@ def list_producers(
             response.headers["X-Corrected-Query"] = quote(
                 found.corrected_query, safe=""
             )
+        # 15/12: the rows are a guess by meaning, not a match for the words;
+        # the results page says «לא מצאנו» before it shows them.
+        if found.related:
+            response.headers["X-Search-Related"] = "1"
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(
