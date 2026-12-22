@@ -2032,7 +2032,6 @@ frontend/app/[locale]/join/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/join/page.js	jsx-a11y/media-has-caption	1
 frontend/app/[locale]/join/pricing/page.js	design-system/no-html-heading	4
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/map/components/CityPickerModal.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/MapCardList.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/MapKey.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/MapKey.jsx	design-system/no-raw-color-style	3

@@ -177,10 +177,11 @@ describe("SectionAnchorNav — data gating", () => {
     expect(show(FULL)).toBe(true);                  // many → pill
   });
 
+  // Sapir 22/12: «מוצרים» leads, «אודות» after it.
   it("covers the five sections, in page order", () => {
     expect(getSectionNavItems(FULL, t).map((i) => i.id)).toEqual([
-      "section-bio",
       "section-products",
+      "section-bio",
       "reviews",
       "section-delivery",
       "section-location",

@@ -8,13 +8,15 @@ import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
+import { useMediaQuery } from "@/lib/use-client-store";
+import { readUserCity, useUserCity } from "@/lib/use-user-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, afterCityControls = undefined, currentCity = "" }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, afterCityControls = undefined, currentCity = "" }) {
   const t = useTranslations("modals.location");
   const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);
@@ -22,6 +24,14 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // old native alert() so a failed/denied locate keeps the user IN the modal
   // with a path forward (pick a city) instead of a browser dead-end dialog.
   const [geoError, setGeoError] = useState("");
+  const { setCity: saveCity } = useUserCity();
+  // MEH-3080 (Sapir 22/12): below this width the page's own row shows «משלוח»
+  // and «איסוף עצמי» right behind the dialog, so asking again here is a
+  // duplicate. From it up the dialog is the only place that asks.
+  const rowAsks = useMediaQuery(`(max-width: ${fulfillmentFrom - 1}px)`) === true;
+  const howControl = rowAsks ? null : fulfillmentControl;
+  // Whether the text typed since the window opened is a known city.
+  const typedKnown = useRef(false);
   const homeGeoRequest = useRef(/** @type {AbortController | null} */ (null));
   const overlayRef = useRef(null);
   // MEH-2039: the trap needs the PANEL, not the overlay — the overlay is
@@ -106,14 +116,21 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     return () => {
       window.removeEventListener("keydown", onKey);
       releaseScroll();
+      typedKnown.current = false;
     };
   }, [open]);
 
   if (!open) return null;
 
-  const handleCityPick = (city) => {
+  const handleCityPick = (city, known = true) => {
     homeGeoRequest.current?.abort();
     onSelectCity(city);
+    // MEH-3080: the first city a visitor names is remembered here, so events,
+    // group buys and rescue do not ask it again. Filtering one of them by
+    // another city later does not move the saved one (MEH-3857); home, the map
+    // and the list save every pick themselves in onSelectCity. Typed text that
+    // is no city filters the page and is not remembered.
+    if (known && !readUserCity()) saveCity(city);
     onClose();
   };
 
@@ -125,7 +142,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   // tick, so the searchValue state is not yet updated.
   const handleSearchSubmit = (submitted) => {
     const city = (typeof submitted === "string" ? submitted : searchValue ?? currentCity).trim();
-    if (city) handleCityPick(city);
+    if (city) handleCityPick(city, typedKnown.current);
   };
 
   // MEH-1192: inline failure instead of a native alert / silent "מיקום נוכחי"
@@ -207,7 +224,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
         {/* MEH-1430: map-contour texture — decorative, primary @6%, top-END
             corner only (end-0 mirrors with the reading direction). The
             combined picker leaves the background clear behind its options. */}
-        {!fulfillmentControl && <svg
+        {!howControl && <svg
           aria-hidden="true"
           focusable="false"
           viewBox="0 0 160 160"
@@ -258,16 +275,18 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           {t("subtitle")}
         </p>
 
-        {fulfillmentControl && <div className="relative mb-3 border-b border-border pb-3">{fulfillmentControl}</div>}
+        {howControl && <div className="relative mb-3 border-b border-border pb-3">{howControl}</div>}
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}
           value={searchValue ?? currentCity}
-          inlineSuggestions={Boolean(fulfillmentControl)}
-          onChange={(v) => {
+          inlineSuggestions={Boolean(howControl)}
+          onChange={(v, meta) => {
+            typedKnown.current = meta?.known ?? true;
             setSearchValue(v);
             if (geoError) setGeoError("");
           }}
+          onKnownChange={(known) => { typedKnown.current = known; }}
           onSubmit={handleSearchSubmit}
           placeholder={t("search_placeholder")}
           className="mb-4"

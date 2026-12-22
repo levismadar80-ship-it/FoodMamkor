@@ -45,7 +45,8 @@ vi.mock("@/lib/use-user-city", () => ({
   useUserCity: () => ({ setCity: vi.fn() }),
   useUserCityInRender: () => null,
 }));
-vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
+vi.mock("@/lib/recently-viewed", async (importOriginal) => ({
+  ...(await importOriginal()), getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
 vi.mock("@/lib/api", () => ({

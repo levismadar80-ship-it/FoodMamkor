@@ -65,7 +65,7 @@ describe("/map chip state ⇄ URL", () => {
         loadProducers: vi.fn(),
         userCity: "תל אביב",
         setUserCity: vi.fn(),
-        setShowCityPicker: vi.fn(),
+        onNeedCity: vi.fn(),
       }),
     ).result;
   };

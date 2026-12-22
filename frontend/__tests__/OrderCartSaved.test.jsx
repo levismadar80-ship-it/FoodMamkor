@@ -225,8 +225,9 @@ describe("the stored entry", () => {
 });
 
 // MEH-4452: until the menu read ends, a business that takes orders is
-// `pending`, so the page holds «אפשר להזמין באתר» from the first frame instead
-// of moving the product rows 32px when the menu lands.
+// `pending`. The business page used it to hold «אפשר להזמין באתר» from the
+// first frame (line removed 22/12); the manual order page
+// (ManualOrderClient.jsx) still waits on it.
 describe("pending — the menu read has not ended yet", () => {
   it("takes orders: pending until the read ends, with a menu or without", async () => {
     let answer;
