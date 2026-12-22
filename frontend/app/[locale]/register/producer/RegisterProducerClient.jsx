@@ -122,7 +122,11 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
   // at the top of the first step (ImportEntry); `imported` hides that row
   // once a read was applied.
-  const [showOpener, setShowOpener] = useState(false);
+  // MEH-4590: /join's «יש לכם אתר, תפריט או חנות בוולט?» links here with
+  // ?import=1 and lands on the opener itself.
+  const [showOpener, setShowOpener] = useState(
+    () => params.get("import") === "1" && !prefillToken && routeKind !== "organizer",
+  );
   const [imported, setImported] = useState(false);
   // MEH-3656: the MEH-994 pre-flight screen («לפני שמתחילים») is gone. It
   // was a whole screen of things to prepare before the first field — the
@@ -515,12 +519,12 @@ function RegisterProducerPageBody({ routeKind }) {
     setShowOpener(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string }} */ result) => {
-    const { scan, rows, consentedAt } = result;
+  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source?: "wolt" | null }} */ result) => {
+    const { scan, rows, consentedAt, source = null } = result;
     const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
-    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt });
-    trackEvent("producer_register_import", { kind: scan ? "link" : "menu", products: rows.length });
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source });
+    trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
     setImported(true);
     closeOpener();
   };

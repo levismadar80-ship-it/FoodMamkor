@@ -4,8 +4,9 @@
 /**
  * Module:   ImportOpener
  * Purpose:  The first screen of business signup (MEH-297 + MEH-3457):
- *           «כבר יש לכם אתר או תפריט?» with three ways in: a link to the
- *           business's own website, a photo or PDF of its menu, or the one
+ *           «כבר יש לכם אתר או תפריט?» with four ways in: a link to the
+ *           business's own website, a photo or PDF of its menu, screenshots
+ *           of its own Wolt store (MEH-4590, Sapir 22/12), or the one
  *           «נכין לכם טיוטה» request (/recommend?mine=1, Sapir 13/12: one
  *           place and one wording for that help). «הרשמה רגילה» skips it.
  *           Nothing is read until the ownership box is ticked; after a read
@@ -17,18 +18,21 @@
  * Related:  backend/app/routers/signup_import.py · ./ImportPreview.jsx ·
  *           components/MenuImport.jsx (the same file shrinking and errors).
  * History:  MEH-297 + MEH-3457 (creation, 21/12/2026; QuickFood's signup
- *           opener, /mnt/project-files/quickfood-research-2026-12-21/).
+ *           opener, /mnt/project-files/quickfood-research-2026-12-21/);
+ *           MEH-4590 (the Wolt way, 22/12/2026: up to 20 screenshots, read 5
+ *           at a time by lib/menu-batches.js, never a Wolt link).
  */
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileArrowUp, Globe, HandHeart } from "@phosphor-icons/react";
+import { FileArrowUp, Globe, HandHeart, Storefront } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { Link } from "@/i18n/navigation";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { scanFoundSomething } from "@/lib/signup-import";
+import { ACCEPT_SCREENSHOTS, readMenuInBatches } from "@/lib/menu-batches";
 import {
   ScanForSignupRegisterProducerImportScanPostResponse as ScanOut,
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
@@ -54,10 +58,12 @@ function importErrorText(err, fallback) {
   return fallback;
 }
 
-/** @param {File[]} files */
-async function menuForm(files) {
+/** @param {File[]} files @param {"wolt" | null} [source] */
+async function menuForm(files, source = null) {
   const fd = new FormData();
   let total = 0;
+  // MEH-4590: the reader is told the files are Wolt screenshots.
+  if (source) fd.append("source", source);
   for (const f of files.slice(0, MAX_MENU_FILES)) {
     const blob = await shrinkMenuImage(f);
     total += blob.size;
@@ -88,7 +94,7 @@ function Way({ icon, title, body, testId, onClick, href }) {
 
 /**
  * @param {{
- *   onApply: (result: { scan: Record<string, any> | null, rows: any[], consentedAt: string }) => void,
+ *   onApply: (result: { scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null }) => void,
  *   onSkip: () => void,
  * }} props
  */
@@ -98,7 +104,9 @@ export default function ImportOpener({ onApply, onSkip }) {
   const tApi = useTranslations("error.api");
   // MEH-297: the one wording for the draft request (join.draft.title, a core subtree).
   const tRoot = useTranslations();
-  const [mode, setMode] = useState(/** @type {"choose"|"link"|"menu"|"preview"} */ ("choose"));
+  // MEH-4590: the screenshot steps, shared with the dashboard (MenuImportScreenshots.jsx).
+  const ts = useTranslations("screenshot_import");
+  const [mode, setMode] = useState(/** @type {"choose"|"link"|"menu"|"wolt"|"preview"} */ ("choose"));
   const [owner, setOwner] = useState(false);
   const [consentedAt, setConsentedAt] = useState("");
   const [url, setUrl] = useState("");
@@ -106,6 +114,8 @@ export default function ImportOpener({ onApply, onSkip }) {
   const [error, setError] = useState("");
   const [scan, setScan] = useState(/** @type {Record<string, any> | null} */ (null));
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
+  // MEH-4590: where the rows came from, so the dashboard review shows the Wolt notes.
+  const [source, setSource] = useState(/** @type {"wolt" | null} */ (null));
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   const tick = (/** @type {boolean} */ checked) => {
@@ -113,8 +123,8 @@ export default function ImportOpener({ onApply, onSkip }) {
     setConsentedAt(checked ? new Date().toISOString() : "");
     if (checked) setError("");
   };
-  const open = (/** @type {"link"|"menu"} */ next) => { setMode(next); setError(""); };
-  const back = () => { setMode("choose"); setError(""); setScan(null); setRows([]); };
+  const open = (/** @type {"link"|"menu"|"wolt"} */ next) => { setMode(next); setError(""); };
+  const back = () => { setMode("choose"); setError(""); setScan(null); setRows([]); setSource(null); };
   const needOwner = () => {
     if (owner) return false;
     setError(tApi("signup_import_not_confirmed"));
@@ -156,6 +166,38 @@ export default function ImportOpener({ onApply, onSkip }) {
       if (found.length === 0) throw new Error("empty");
       setScan(null);
       setRows(found);
+      setSource(null);
+      setMode("preview");
+    } catch (err) {
+      setError(importErrorText(err, t("read_failed")));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // MEH-4590: a Wolt store is 10–20 scrolled screenshots; each batch of 5 is
+  // one read, and the rows are merged so a product seen twice is kept once.
+  const readBatch = async (/** @type {File[]} */ batch) => {
+    const fd = await menuForm(batch, "wolt");
+    if (!fd) throw { response: { status: 413 } };
+    const res = await api.post("/register/producer/import/read", fd);
+    const parsed = ReadOut.safeParse(res.data);
+    if (!parsed.success) throw new Error("shape");
+    return parsed.data.rows;
+  };
+
+  const readWolt = async (/** @type {FileList | null} */ list) => {
+    const files = Array.from(list ?? []);
+    if (fileRef.current) fileRef.current.value = "";
+    if (files.length === 0 || needOwner()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const out = await readMenuInBatches(files, readBatch);
+      if (out.rows.length === 0) throw out.lastError ?? new Error("empty");
+      setScan(null);
+      setRows(out.rows);
+      setSource("wolt");
       setMode("preview");
     } catch (err) {
       setError(importErrorText(err, t("read_failed")));
@@ -167,7 +209,7 @@ export default function ImportOpener({ onApply, onSkip }) {
   if (mode === "preview") {
     return (
       <ImportPreview scan={scan} rows={rows} onBack={back}
-        onContinue={() => onApply({ scan, rows, consentedAt })} />
+        onContinue={() => onApply({ scan, rows, consentedAt, source })} />
     );
   }
 
@@ -220,12 +262,34 @@ export default function ImportOpener({ onApply, onSkip }) {
     );
   }
 
+  if (mode === "wolt") {
+    return (
+      <section data-testid="import-wolt" className="space-y-4">
+        <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
+        <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
+        {ownerBox}
+        {message}
+        <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
+          aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" loading={busy} disabled={busy} data-testid="import-wolt-pick"
+            leadingIcon={<Storefront size={16} aria-hidden="true" />}
+            onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
+            {busy ? t("reading") : ts("pick")}
+          </Button>
+          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section data-testid="import-opener" className="space-y-3">
       <PageTitle kind="page" className="text-center">{t("title")}</PageTitle>
       <p className="text-fg-muted text-center mb-2">{t("body")}</p>
       <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => open("link")} />
       <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => open("menu")} />
+      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => open("wolt")} />
       <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} />
       <div className="flex items-center gap-3 py-2 text-sm text-fg-muted" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />{t("or")}<span className="h-px flex-1 bg-border" />

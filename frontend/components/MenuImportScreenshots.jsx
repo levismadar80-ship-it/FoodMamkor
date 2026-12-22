@@ -25,9 +25,8 @@ import { useTranslations } from "next-intl";
 import { Storefront, WhatsappLogo } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-
-/** Screenshots only: neither screen is ever a PDF. */
-const ACCEPT_SCREENSHOTS = "image/jpeg,image/png,image/webp";
+// MEH-4590: one owner for the screenshot types, shared with the signup opener.
+import { ACCEPT_SCREENSHOTS } from "@/lib/menu-batches";
 
 /** @typedef {"wolt" | "whatsapp"} ShotSource */
 
@@ -42,6 +41,8 @@ const SOURCES = [
  */
 export function ScreenshotEntries({ busy, onFiles }) {
   const t = useTranslations("settings.products.menu_import");
+  // MEH-4590: the how-to and pick strings are shared with the signup opener.
+  const ts = useTranslations("screenshot_import");
   const [open, setOpen] = useState(/** @type {ShotSource | null} */ (null));
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const panelId = useId();
@@ -61,10 +62,10 @@ export function ScreenshotEntries({ busy, onFiles }) {
       {open && (
         <div id={panelId} data-testid={`${open}-panel`} className="basis-full rounded-lg bg-primary/5 p-3">
           <p className="text-sm font-semibold text-text">{t(`${open}_title`)}</p>
-          <p className="text-sm text-fg-muted mt-1 mb-3">{t(`${open}_how`)}</p>
+          <p className="text-sm text-fg-muted mt-1 mb-3">{ts(`${open}_how`)}</p>
           <Button type="button" variant="outlined" size="sm" loading={busy} disabled={busy}
             onClick={() => inputRef.current?.click()}>
-            {busy ? t("reading") : t("pick_screenshots")}
+            {busy ? t("reading") : ts("pick")}
           </Button>
           <input ref={inputRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only"
             tabIndex={-1} aria-hidden="true" data-testid={`${open}-file-input`}

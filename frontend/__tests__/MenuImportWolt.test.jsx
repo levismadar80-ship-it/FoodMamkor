@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 
 const M = he.settings.products.menu_import;
+const S = he.screenshot_import; // MEH-4590: shared with the signup opener
 const tMenu = createTranslator({ locale: "he", messages: he, namespace: "settings.products.menu_import" });
 const row = (name, price = "30.00") => ({ name, description: null, section: null, price_min: price,
   price_max: null, price_unit: "unit", uncertain: [], variants: [] });
@@ -54,8 +55,8 @@ describe("«ייבוא מוולט» entry", () => {
     mount(0);
     const panel = openWolt();
     expect(screen.getByRole("button", { name: M.wolt_button })).toHaveAttribute("aria-expanded", "true");
-    expect(panel).toHaveTextContent(M.wolt_how);
-    expect(within(panel).getByRole("button", { name: M.pick_screenshots })).toBeInTheDocument();
+    expect(panel).toHaveTextContent(S.wolt_how);
+    expect(within(panel).getByRole("button", { name: S.pick })).toBeInTheDocument();
     expect(screen.getByTestId("wolt-file-input")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
     // Our server never fetches Wolt: nothing on the screen takes a URL.
     expect(within(panel).queryByRole("textbox")).toBeNull();

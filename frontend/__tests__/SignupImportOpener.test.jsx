@@ -27,6 +27,8 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <span data-href={href} {...props}>{children}</span>,
 }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+// The shrink needs a canvas; the file goes through as it is.
+vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 
 const SCAN = {
   ok: true, reason: null, url: "https://bakery.example.com", name: "מאפיית הדוגמה",
@@ -88,6 +90,59 @@ describe("ImportOpener", () => {
   });
 });
 
+describe("ImportOpener — the Wolt way (MEH-4590)", () => {
+  beforeEach(() => { api.post.mockReset(); localStorage.clear(); });
+  const shots = (n) => Array.from({ length: n }, (_, i) => new File(["x"], `s${i}.png`, { type: "image/png" }));
+  const pick = (files) => fireEvent.change(screen.getByTestId("import-wolt-file"), { target: { files } });
+
+  it("is the fourth way, after the menu and before the draft request", () => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    const ways = screen.getAllByTestId(/^import-way-/).map((el) => el.dataset.testid);
+    expect(ways).toEqual(["import-way-link", "import-way-menu", "import-way-wolt", "import-way-draft"]);
+    expect(screen.getByTestId("import-way-wolt").textContent).toContain("auth.register.producer.import.wolt_title");
+  });
+
+  it("reads nothing until the ownership box is ticked", () => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    expect(screen.getByTestId("import-wolt").textContent).toContain("screenshot_import.wolt_how");
+    pick(shots(3));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("import-error").textContent).toContain("signup_import_not_confirmed");
+  });
+
+  it("reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on", async () => {
+    api.post
+      .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }, { name: "בורקס", price_min: "8.00" }] } })
+      .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }, { name: "עוגת שמרים", price_min: "45.00" }] } });
+    const onApply = vi.fn();
+    render(<ImportOpener onApply={onApply} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    tickOwner();
+    pick(shots(7));
+    expect((await screen.findByTestId("import-preview-products")).textContent).toContain("עוגת שמרים");
+    expect(api.post).toHaveBeenCalledTimes(2);
+    const forms = api.post.mock.calls.map(([url, fd]) => [url, fd.get("source"), fd.getAll("files").length]);
+    expect(forms).toEqual([
+      ["/register/producer/import/read", "wolt", 5],
+      ["/register/producer/import/read", "wolt", 2],
+    ]);
+    fireEvent.click(screen.getByTestId("import-continue"));
+    const arg = onApply.mock.calls[0][0];
+    expect(arg.source).toBe("wolt");
+    expect(arg.rows.map((r) => r.name)).toEqual(["חלה", "בורקס", "עוגת שמרים"]);
+  });
+
+  it("says so when no screenshot gave a product", async () => {
+    api.post.mockRejectedValue({ response: { status: 503, data: { detail: "x" } } });
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    tickOwner();
+    pick(shots(2));
+    expect((await screen.findByTestId("import-error")).textContent).toBe("x");
+  });
+});
+
 describe("lib/signup-import", () => {
   beforeEach(() => localStorage.clear());
 
@@ -98,6 +153,13 @@ describe("lib/signup-import", () => {
     expect(readPendingImport(now + 15 * 24 * 3600 * 1000)).toBeNull();
     // eslint-disable-next-line no-restricted-syntax -- a test reading what the helper stored, nothing on screen
     expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("remembers rows read from Wolt screenshots, so the dashboard review shows the Wolt notes", () => {
+    savePendingImport({ rows: [{ name: "חלה" }], consentedAt: "2026-12-22T08:00:00Z", source: "wolt" });
+    expect(readPendingImport()?.source).toBe("wolt");
+    savePendingImport({ rows: [{ name: "חלה" }], consentedAt: "2026-12-22T08:00:00Z" });
+    expect(readPendingImport()?.source).toBeNull();
   });
 
   it("clears the rows once the review is done", () => {
