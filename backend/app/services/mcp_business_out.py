@@ -321,6 +321,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "lat": "The page URL, not coordinates, sends the user there.",
     "lng": "Same as lat.",
     "distance_km": "Only set with the page's GPS sort.",
+    "date_match": "Only set under the site's available_on filter, which the agent does not use.",
     "has_low_carb_products": "Withdrawn as a claim (MEH-2047).",
     "kashrut_certs": "Certificate file references; kosher_certificates names the current ones.",
     "organic_certified": (

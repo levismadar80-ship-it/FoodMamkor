@@ -227,6 +227,10 @@ inventory.
    on its weekday, are skipped before the engine. Only the 15 s list cache
    above covers it; at a few hundred such businesses, cache the answer per date
    and fulfilment.
+   `GET /producers?available_on=` (`backend/app/services/available_on.py`) asks
+   the same engine and then reads every live business with its delivery areas
+   and places (three more queries) and decides in Python, so it grows with the
+   whole catalog, not only with the businesses that take site orders.
 3. **Per-IP rate limits behind one address.** Limits are per IP and held in
    memory. Many real users behind one NAT, or the whole CI run, share one
    bucket and get 429s on ordinary reads.

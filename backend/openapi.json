@@ -19477,6 +19477,21 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -22038,6 +22053,21 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -23119,6 +23149,21 @@
             },
             "title": "Cuisine Styles",
             "type": "array"
+          },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
           },
           "days_since_created": {
             "anyOf": [
@@ -25398,6 +25443,21 @@
             },
             "title": "Customer Questions Missing",
             "type": "array"
+          },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
           },
           "days_since_created": {
             "anyOf": [
@@ -50983,6 +51043,23 @@
                 }
               ],
               "title": "Order Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "available_on",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Available On"
             }
           },
           {
