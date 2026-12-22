@@ -132,8 +132,6 @@ export default function ProducersClient({
   // time-derived, so a server pass and hydration can disagree.
   // MEH-4467: read once on mount as a store (see useMountMoment).
   const openNowClock = useMountMoment();
-  // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
-  const catalogSnapshot = useCatalogSnapshot();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") || null);
   // MEH-1825: delivery-day axis. Two guards on hydration, both from the
   // acceptance criteria: an unknown ?delivery_day= value is dropped against
@@ -192,6 +190,10 @@ export default function ProducersClient({
   const [dayPanelHost, setDayPanelHost] = useState(null);
   // MEH-1862: the attribute sheet's open state. Per-instance, like /map's.
   const [sheetOpen, setSheetOpen] = useState(false);
+  // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
+  // MEH-4519: with the server's counts here, the whole list is asked for only
+  // when the sheet opens (as on home, HomeProducersGrid.jsx), not on every load.
+  const catalogSnapshot = useCatalogSnapshot(null, { defer: Boolean(initialChipGate) && !sheetOpen });
   // Stable identity on purpose (PR #1565 review, carried over from /map): an
   // inline arrow would be a new function every render, and `chips` changes on
   // every toggle — that would tear down and re-arm FilterSheet's [open, onClose]
