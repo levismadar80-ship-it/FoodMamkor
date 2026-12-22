@@ -25,4 +25,4 @@ nothing.
 
 The Linear backup keeps the first 500 characters of a description: a lossy copy, kept only because the free plan archives old cards. A run that finds 0 changed cards in 5 days emails, since that means a wrong team name or a key that sees nothing.
 
-The outreach queue compares Israel calendar days, reads column M as a date cell or as text (dd/MM/yyyy, dd.MM.yy), and lists a waiting lead with no date in M instead of skipping it.
+The outreach queue (MEH-4776) groups open leads by what Sapir does next, following the cadence in the `mehamakor-daily-outreach` skill's `references/sheet.md` «רצף המעקב»: waiting on her, almost live (owner logged in), call, one reminder, move to dormant, then two count-only groups. Age is days since column O (last update), not column M, because M is not moved forward after each touch (on 22/12/2026 that made 188 of 191 leads «due»). The email is HTML right-to-left with a plain-text copy; each name links to its row. `groupLeads` and `renderDigest` are pure and run under node for a check against exported rows.
