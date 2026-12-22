@@ -97,7 +97,7 @@ def orders_on_list(
 
 def _handover_hours(order: ProductOrder) -> tuple[datetime, datetime]:
     start, end = order_window(order)
-    return as_utc(start), as_utc(end)  # type: ignore[return-value]
+    return as_utc(start), as_utc(end)
 
 
 def _of_list(producer: Producer, wanted: HandoverListIn, place: str) -> list[Any]:
