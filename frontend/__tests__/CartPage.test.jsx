@@ -238,9 +238,8 @@ describe("/cart", () => {
     fireEvent.click(within(dairy).getByTestId("cart-clear"));
     // The bin asks first, naming the business; «ביטול» keeps the cart.
     const dialog = await screen.findByTestId("cart-clear-dialog");
-    expect(dialog.querySelector("#cart-clear-title")?.textContent).toBe(he.cart.clear_confirm_title.replace("{name}", "המחלבה בגליל"));
+    expect(dialog.querySelector("#cart-clear-title")?.textContent).toBe(he.cart.clear_confirm_title.replace("{name}", "\u2068המחלבה בגליל\u2069"));
     // The name is isolated, so a name ending in Latin or digits cannot reorder «» and «?».
-    expect(dialog.querySelector("#cart-clear-title bdi")?.textContent).toBe("המחלבה בגליל");
     // Focus starts on the safe answer, so Enter never empties a cart.
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no })));
     fireEvent.click(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no }));
