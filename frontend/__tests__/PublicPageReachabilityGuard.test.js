@@ -29,7 +29,9 @@
  *   - a link in components/ or lib/ counts without proving something renders
  *     that file;
  *   - noindex evidence is a `robots: { index: false` literal in the page, a
- *     direct relative import or a layout; a page that is noindex on one
+ *     direct relative import or a layout, or generateMetadata returning the
+ *     shared lib/noindex-page-metadata.js, which must itself hold the literal
+ *     (MEH-3465); a page that is noindex on one
  *     branch only (not-found metadata) is not told apart — classify it by
  *     what it is on its normal path;
  *   - a link built only at runtime (no literal path, no registered needle) is
@@ -375,10 +377,17 @@ const read = (abs) => fs.readFileSync(abs, "utf8");
 const NOINDEX_RE = /robots\s*:\s*\{\s*index\s*:\s*false/;
 export const hasNoindex = (source) => NOINDEX_RE.test(stripComments(source));
 
-/** Files a page's metadata can come from: itself, its direct relative imports, ancestor layouts. */
+// MEH-3465: the one shared noindex metadata. An import alone proves nothing, so
+// the page must return its result, and the helper must still say noindex.
+const SHARED_NOINDEX_FILE = path.join(ROOT, "lib/noindex-page-metadata.js");
+const SHARED_NOINDEX_RE = /return\s+buildNoindexPageMetadata\(/;
+export const usesSharedNoindex = (pageSource, helperSource) =>
+  SHARED_NOINDEX_RE.test(stripComments(pageSource)) && hasNoindex(helperSource);
+
+/** Files a page's metadata can come from: itself, the shared noindex helper, its direct relative imports, ancestor layouts. */
 function noindexEvidence(pageAbs) {
   const src = stripComments(read(pageAbs));
-  if (NOINDEX_RE.test(src)) return true;
+  if (NOINDEX_RE.test(src) || usesSharedNoindex(src, read(SHARED_NOINDEX_FILE))) return true;
   const dir = path.dirname(pageAbs);
   for (const m of src.matchAll(/from\s+["'](\.{1,2}\/[^"']+)["']/g)) {
     for (const ext of ["", ".js", ".jsx"]) {
@@ -612,6 +621,23 @@ describe("MEH-3265 reachability guard — controls (each failure shown red)", ()
 });
 
 // ---------------------------------------------------------------- real repo
+
+describe("MEH-3465 — the shared noindex helper as evidence", () => {
+  const page = `return buildNoindexPageMetadata(locale, { path: "/login" });`;
+  const helper = `robots: { index: false, follow: false }`;
+
+  it("counts when the page returns it and it says noindex", () => {
+    expect(usesSharedNoindex(page, helper)).toBe(true);
+  });
+  it("does not count when the helper stopped saying noindex", () => {
+    expect(usesSharedNoindex(page, `robots: { index: true }`)).toBe(false);
+  });
+  it("does not count for a page that only imports it or names it in a comment", () => {
+    const imported = `import { buildNoindexPageMetadata } from "@/lib/noindex-page-metadata";`;
+    expect(usesSharedNoindex(imported, helper)).toBe(false);
+    expect(usesSharedNoindex(`// ${page}`, helper)).toBe(false);
+  });
+});
 
 describe("MEH-3265 reachability guard — the repo", () => {
   const model = repoModel();
