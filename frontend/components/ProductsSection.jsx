@@ -645,6 +645,7 @@ export default function ProductsSection({
           hidden={adding || editingId !== null}
           initialRows={signupRows}
           initialSource={signupImport?.source ?? null}
+          initialReadInfo={signupImport?.readInfo ?? null}
           onClosed={signupRows ? clearPendingImport : undefined}
           onPublished={() => setReloadKey((k) => k + 1)}
           onDelivery={onDelivery}

@@ -190,3 +190,27 @@ describe("menu-batches", () => {
     expect(merged).toBe(1);
   });
 });
+
+describe("rows read at signup (MEH-4590)", () => {
+  it("open in review with the Wolt prices line and the partial-read line the signup read reported", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <MenuImport productCount={0} onPublished={vi.fn()} initialRows={[row("חלה")]}
+          initialSource="wolt" initialReadInfo={{ merged: 0, failed: true, capped: false }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("menu-review")).toHaveTextContent(M.wolt_prices);
+    expect(screen.getByTestId("menu-partial")).toHaveTextContent(tMenu("partial"));
+    expect(screen.queryByTestId("menu-capped")).toBeNull();
+  });
+
+  it("rows from a site or a menu photo show neither line", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <MenuImport productCount={0} onPublished={vi.fn()} initialRows={[row("חלה")]} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("menu-review")).not.toHaveTextContent(M.wolt_prices);
+    expect(screen.queryByTestId("menu-partial")).toBeNull();
+  });
+});

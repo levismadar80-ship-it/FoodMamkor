@@ -519,11 +519,11 @@ function RegisterProducerPageBody({ routeKind }) {
     setShowOpener(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source?: "wolt" | null }} */ result) => {
-    const { scan, rows, consentedAt, source = null } = result;
+  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source?: "wolt" | null, readInfo?: { merged: number, failed: boolean, capped: boolean } | null }} */ result) => {
+    const { scan, rows, consentedAt, source = null, readInfo = null } = result;
     const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
-    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source });
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo });
     trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
     setImported(true);
     closeOpener();

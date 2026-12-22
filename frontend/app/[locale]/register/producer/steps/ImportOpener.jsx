@@ -94,7 +94,7 @@ function Way({ icon, title, body, testId, onClick, href }) {
 
 /**
  * @param {{
- *   onApply: (result: { scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null }) => void,
+ *   onApply: (result: { scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo?: { merged: number, failed: boolean, capped: boolean } | null }) => void,
  *   onSkip: () => void,
  * }} props
  */
@@ -116,6 +116,11 @@ export default function ImportOpener({ onApply, onSkip }) {
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   // MEH-4590: where the rows came from, so the dashboard review shows the Wolt notes.
   const [source, setSource] = useState(/** @type {"wolt" | null} */ (null));
+  // MEH-4590: how the batched read went (merged / a batch failed / past 20),
+  // shown on the dashboard review with the same lines as the owner's own read.
+  const [readInfo, setReadInfo] = useState(/** @type {{ merged: number, failed: boolean, capped: boolean } | null} */ (null));
+  // MEH-4590: «חזרה» during a read: the answer that comes back later is dropped.
+  const readGen = useRef(0);
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   const tick = (/** @type {boolean} */ checked) => {
@@ -124,7 +129,11 @@ export default function ImportOpener({ onApply, onSkip }) {
     if (checked) setError("");
   };
   const open = (/** @type {"link"|"menu"|"wolt"} */ next) => { setMode(next); setError(""); };
-  const back = () => { setMode("choose"); setError(""); setScan(null); setRows([]); setSource(null); };
+  const back = () => {
+    readGen.current += 1;
+    setBusy(false);
+    setMode("choose"); setError(""); setScan(null); setRows([]); setSource(null); setReadInfo(null);
+  };
   const needOwner = () => {
     if (owner) return false;
     setError(tApi("signup_import_not_confirmed"));
@@ -190,26 +199,29 @@ export default function ImportOpener({ onApply, onSkip }) {
     const files = Array.from(list ?? []);
     if (fileRef.current) fileRef.current.value = "";
     if (files.length === 0 || needOwner()) return;
+    const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
       const out = await readMenuInBatches(files, readBatch);
+      if (gen !== readGen.current) return;
       if (out.rows.length === 0) throw out.lastError ?? new Error("empty");
       setScan(null);
       setRows(out.rows);
       setSource("wolt");
+      setReadInfo({ merged: out.merged, failed: out.failed, capped: out.capped });
       setMode("preview");
     } catch (err) {
-      setError(importErrorText(err, t("read_failed")));
+      if (gen === readGen.current) setError(importErrorText(err, t("read_failed")));
     } finally {
-      setBusy(false);
+      if (gen === readGen.current) setBusy(false);
     }
   };
 
   if (mode === "preview") {
     return (
       <ImportPreview scan={scan} rows={rows} onBack={back}
-        onContinue={() => onApply({ scan, rows, consentedAt, source })} />
+        onContinue={() => onApply({ scan, rows, consentedAt, source, readInfo })} />
     );
   }
 

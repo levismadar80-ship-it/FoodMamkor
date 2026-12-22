@@ -3995,10 +3995,11 @@ POST   /register/producer/import/scan   public, 6/hour + 20/day per IP (MEH-297 
                                  (rows in the MenuImport shape). Nothing is saved. owner_confirmed false →
                                  422 `signup_import_not_confirmed`; the tick is logged (kind + link, no IP).
 
-POST   /register/producer/import/read   public, 4/hour + 8/day per IP, and 40 reads a day for the whole
+POST   /register/producer/import/read   public, 8/hour + 12/day per IP (MEH-4590: one Wolt store is up to 4 reads), and 40 reads a day for the whole
                                  site (`ai_budget` share «signup-menu») → 503 `signup_import_unavailable`
                                  when spent. Multipart `files` (the MenuImport rules: 1–5, magic bytes,
-                                 size caps → 413/415) + `owner_confirmed`. 200 → MenuReadOut {rows}.
+                                 size caps → 413/415) + `owner_confirmed` + optional `source` ("wolt" only,
+                                 else 422: screenshots of the owner's own Wolt store, MEH-4590). 200 → MenuReadOut {rows}.
                                  Nothing is saved, the files are not kept. The rows wait in the browser
                                  (`mehamakor.signup_import`) for the owner's review on the dashboard.
 

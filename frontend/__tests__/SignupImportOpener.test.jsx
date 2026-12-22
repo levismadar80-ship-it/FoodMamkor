@@ -131,6 +131,37 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
     const arg = onApply.mock.calls[0][0];
     expect(arg.source).toBe("wolt");
     expect(arg.rows.map((r) => r.name)).toEqual(["חלה", "בורקס", "עוגת שמרים"]);
+    expect(arg.readInfo).toEqual({ merged: 1, failed: false, capped: false });
+  });
+
+  it("a batch that fails still shows the rest, and says the read was partial", async () => {
+    api.post
+      .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }] } })
+      .mockRejectedValueOnce({ response: { status: 429, data: { detail: "x" } } });
+    const onApply = vi.fn();
+    render(<ImportOpener onApply={onApply} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    tickOwner();
+    pick(shots(7));
+    await screen.findByTestId("import-preview-products");
+    fireEvent.click(screen.getByTestId("import-continue"));
+    expect(onApply.mock.calls[0][0].readInfo).toEqual({ merged: 0, failed: true, capped: false });
+  });
+
+  it("«חזרה» during a read: the answer that comes back later is dropped", async () => {
+    let answer;
+    api.post.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-way-wolt"));
+    tickOwner();
+    pick(shots(2));
+    await vi.waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "auth.register.producer.import.back" }));
+    answer({ data: { rows: [{ name: "חלה" }] } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(screen.getByTestId("import-opener")).toBeInTheDocument();
+    expect(screen.queryByTestId("import-preview-products")).toBeNull();
   });
 
   it("says so when no screenshot gave a product", async () => {
@@ -160,6 +191,13 @@ describe("lib/signup-import", () => {
     expect(readPendingImport()?.source).toBe("wolt");
     savePendingImport({ rows: [{ name: "חלה" }], consentedAt: "2026-12-22T08:00:00Z" });
     expect(readPendingImport()?.source).toBeNull();
+  });
+
+  it("keeps how a batched read went, and only booleans and a count of it", () => {
+    savePendingImport({ rows: [{ name: "חלה" }], consentedAt: "2026-12-22T08:00:00Z", source: "wolt", readInfo: { merged: 2, failed: true, capped: false } });
+    expect(readPendingImport()?.readInfo).toEqual({ merged: 2, failed: true, capped: false });
+    savePendingImport({ rows: [{ name: "חלה" }], consentedAt: "2026-12-22T08:00:00Z", readInfo: /** @type {any} */ ({ merged: "<b>", failed: "yes" }) });
+    expect(readPendingImport()?.readInfo).toEqual({ merged: 0, failed: false, capped: false });
   });
 
   it("clears the rows once the review is done", () => {

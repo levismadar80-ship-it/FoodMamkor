@@ -149,12 +149,14 @@ async function readBatch(batch, source, tooBig) {
  * the catalog's delivery rows, and shows them; without them the result only
  * says where delivery is set.
  * `onClosed`: the review ended (published or cancelled).
- * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots (MEH-4590).
+ * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots, and
+ * `initialReadInfo` how that read went (MEH-4590).
  * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
+ *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean } | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null, onClosed?: () => void }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -167,7 +169,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const [error, setError] = useState("");
   // MEH-4590: what the review says about the read: its source, rows merged,
   // a batch that failed, files past the cap, delivery rows.
-  const [read, setRead] = useState(/** @type {ReadInfo} */ (initialSource === "wolt" ? { ...NO_READ, source: "wolt" } : NO_READ));
+  const [read, setRead] = useState(/** @type {ReadInfo} */ ({ ...NO_READ, ...(initialSource === "wolt" ? { source: "wolt" } : {}), ...(initialReadInfo ?? {}) }));
   const [done, setDone] = useState(/** @type {import("./MenuImportResult").ImportDone | null} */ (null));
 
   /** Leave the review; `result` (when there is something to say) stays above the entry. */
