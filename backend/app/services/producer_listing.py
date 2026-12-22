@@ -1333,8 +1333,7 @@ def _finalize_results(
     distance_km)` rather than a bare `Producer`: the geo path, and since
     MEH-1829 the non-geo `sort=distance` path, which has the same two-entity
     shape. Unlike geo mode the distance there CAN be NULL (a coordinate-less
-    producer is sorted last, not filtered out), hence the None guard on the
-    round().
+    producer is sorted last, not filtered out), hence the guard on round().
     """
     if limit == 0:  # MEH-4239: a caller that asks only for the total
         return []
