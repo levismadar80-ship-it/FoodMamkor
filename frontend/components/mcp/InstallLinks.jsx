@@ -68,13 +68,16 @@ export function vscodeInstallHref(name, url) {
  * }} props
  */
 export default function InstallLinks({ url, labels, className = "" }) {
+  // Each label sits in one <span>: «הוספה ל-» and the <bdi> around the
+  // English name are two text runs, and as direct children of the inline-flex
+  // button each became a flex item with gap-2 between them (22/12 screenshot).
   const look = `${buttonLook("outlined", "sm")} gap-2`;
   return (
     <div className={className} data-testid="mcp-install">
       <p className="mb-2 font-medium">{labels.title}</p>
       <div className="flex flex-wrap gap-2">
         <ExternalLink href={cursorInstallHref(SERVER_NAME, url)} className={look} data-testid="mcp-install-cursor">
-          {labels.cursor}
+          <span>{labels.cursor}</span>
         </ExternalLink>
         <ExternalLink
           href={vscodeInstallHref(SERVER_NAME, url)}
@@ -82,7 +85,7 @@ export default function InstallLinks({ url, labels, className = "" }) {
           className={look}
           data-testid="mcp-install-vscode"
         >
-          {labels.vscode}
+          <span>{labels.vscode}</span>
           {/* The comma leads, so no engine's whitespace trimming glues the hint
               to the label in the accessible name. */}
           <span className="sr-only">, {labels.newWindow}</span>
@@ -103,7 +106,7 @@ export default function InstallLinks({ url, labels, className = "" }) {
               copyText(url);
             }}
           >
-            {labels.open[a.name] ?? a.name}
+            <span>{labels.open[a.name] ?? a.name}</span>
             <span className="sr-only">, {labels.newWindow}</span>
           </ExternalLink>
         ))}

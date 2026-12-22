@@ -19,6 +19,7 @@ vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 vi.mock("@/lib/prepare-upload", () => ({ prepareUpload: async (f) => f }));
 
 const M = he.settings.products.menu_import;
+const S = he.screenshot_import; // MEH-4590: shared with the signup opener
 const F = he.settings.products.form;
 const D = he.dashboard.producer.delivery;
 const t = createTranslator({ locale: "he", messages: he, namespace: "settings.products.menu_import" });
@@ -59,7 +60,7 @@ describe("the entry", () => {
     expect(wa).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(wa);
     const panel = screen.getByTestId("whatsapp-panel");
-    expect(panel).toHaveTextContent(M.whatsapp_how);
+    expect(panel).toHaveTextContent(S.whatsapp_how);
     expect(within(panel).queryByRole("textbox")).toBeNull(); // no wa.me/c/ link
     fireEvent.click(button(M.wolt_button));
     expect(screen.queryByTestId("whatsapp-panel")).toBeNull();

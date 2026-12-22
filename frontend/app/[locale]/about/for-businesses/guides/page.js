@@ -17,7 +17,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { indexGuideGroups } from "@/lib/owner-guides";
+import { indexGuideCards } from "@/lib/owner-guides";
 import Heading from "@/components/ui/Heading";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
@@ -55,13 +55,17 @@ export async function generateMetadata({ params }) {
 // 29/11/2026: the list moved to lib/owner-guides.js, shared with the
 // dashboard's «מדריכים» group. The reviews guide joined as the fourth.
 // 8/12/2026: shown in four topic groups (GUIDE_GROUPS), the same as the dashboard.
-const GROUPS = indexGuideGroups();
+// 22/12/2026 (Sapir, «כל דף קל למצוא»): the /join explainers (orders, group
+// buys, rescue bags) are listed too, as on the dashboard card.
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "guides" });
+  // Card strings live in three namespaces (guides, the dashboard card's row
+  // titles, the explainers' seo descriptions), so the card paths start at the root.
+  const tRoot = await getTranslations({ locale });
+  const groups = indexGuideCards();
   const ti = await getTranslations({ locale, namespace: "guides.index" });
   // MEH-4039: the reading-time label lives once, under the dashboard's guides
   // card (client components can't read the server-only `guides` namespace).
@@ -81,20 +85,21 @@ export default async function GuidesIndexPage({ params }) {
           </p>
         </header>
 
-        {GROUPS.map((group) => (
+        {groups.map((group) => (
           <section key={group.key} data-testid={`guides-group-${group.key}`} className="mb-10">
             {/* The group is the h2; each card's title moves to h3 under it. */}
             <Heading level={2} className="text-primary-dark mb-4">
               {tm(`groups.${group.key}`)}
             </Heading>
             <ul className="flex flex-col gap-5">
-              {group.guides.map((g) => (
+              {group.cards.map((g) => (
                 <li key={g.slug}>
                   <GuideCard
                     guide={g}
+                    href={g.href}
                     minutes={tm("minutes", { minutes: g.readMinutes })}
-                    title={t(`${g.nsKey}.title`)}
-                    preview={t(g.cardKey)}
+                    title={tRoot(g.title)}
+                    preview={tRoot(g.preview)}
                     cta={ti("cta")}
                     headingLevel="h3"
                   />
