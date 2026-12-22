@@ -45,6 +45,7 @@ vi.mock("next-intl/server", () => {
 import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
 import GuidesIndex from "@/app/[locale]/about/for-businesses/guides/page";
+import { indexGuideCards } from "@/lib/owner-guides";
 
 const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 // MEH-4470: the standard title is PageTitle kind="page" tone="primary".
@@ -81,6 +82,13 @@ describe("/about/for-businesses/guides (FinalGuides)", () => {
     expect(classes(end)).toEqual(expect.arrayContaining(["rounded-lg", "bg-background-alt", "p-5"]));
     expect(classes(container.querySelector("section"))).not.toContain("min-h-svh");
     expect(classes(container.querySelector("section"))).not.toContain("min-h-screen");
+  });
+
+  it("each card opens its own page, the /join explainers included", async () => {
+    const { container } = render(await GuidesIndex({ params: Promise.resolve({ locale: "he" }) }));
+    const hrefs = [...container.querySelectorAll("ul a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(indexGuideCards().flatMap((g) => g.cards.map((c) => c.href)));
+    expect(hrefs).toContain("/join/orders");
   });
 });
 

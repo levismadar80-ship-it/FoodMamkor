@@ -184,7 +184,6 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
-duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כמה זה עולה?
 duplicate	2	כן, הרבה
 duplicate	2	כשרות
@@ -425,6 +424,7 @@ duplicate	3	טוענת…
 duplicate	3	ירקות
 duplicate	3	ישראל
 duplicate	3	כל בתי העסק
+duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
