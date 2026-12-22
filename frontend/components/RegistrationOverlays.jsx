@@ -60,7 +60,7 @@ export function useInView(ref, active = true) {
     if (!active) return undefined;
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+    const io = new IntersectionObserver((entries) => setInView(Boolean(entries.at(-1)?.isIntersecting)), {
       threshold: 0,
       rootMargin: COVERED_BOTTOM,
     });
@@ -82,7 +82,7 @@ function useFooterInView() {
     if (!footer) return undefined;
     // The observer reports the first state itself; until then null reads the
     // same as «not in view» to the one caller (MEH-4467: no setState here).
-    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    const io = new IntersectionObserver((entries) => setInView(Boolean(entries.at(-1)?.isIntersecting)));
     io.observe(footer);
     return () => io.disconnect();
   }, []);

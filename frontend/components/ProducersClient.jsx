@@ -489,7 +489,9 @@ export default function ProducersClient({
     const el = sentinelRef.current;
     if (!el || !hasMore || hasActiveChips) return;
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) loadNextPage(); },
+      // The LAST entry is the current state: a busy phone delivers «not yet» and
+      // «now» in one call, and the first of the two left the list stuck at 24.
+      (entries) => { if (entries.at(-1)?.isIntersecting) loadNextPage(); },
       { rootMargin: "300px" },
     );
     observer.observe(el);

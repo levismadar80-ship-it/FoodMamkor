@@ -586,8 +586,9 @@ export default function ReviewsSection({
     const el = sectionRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      (entries) => {
+        // The last entry is the current state (see ProducersClient.jsx).
+        if (entries.at(-1)?.isIntersecting) {
           io.disconnect();
           fetchPage(1);
         }

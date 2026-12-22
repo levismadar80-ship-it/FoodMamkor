@@ -168,3 +168,29 @@ describe("MEH-159 — liveTotal pagination counter", () => {
     expect(screen.getByText(/מתוך 50/)).toBeInTheDocument();
   });
 });
+
+// Staging 22/12 (nav-throttled.spec.ts): on a busy phone the browser hands the
+// observer «not yet» and «now» in one call. Reading only the first of the two
+// left the list at 24 of 33 with its end in full view.
+describe("the next page when two observer entries land together", () => {
+  it("loads it when the last of them is in view", async () => {
+    const original = global.IntersectionObserver;
+    const callbacks = [];
+    global.IntersectionObserver = class {
+      constructor(callback) { callbacks.push(callback); }
+      observe() {}
+      disconnect() {}
+    };
+    try {
+      apiGetSpy.mockResolvedValue({ data: [], headers: {} });
+      render(<ProducersClient {...makeProps()} />);
+      apiGetSpy.mockClear();
+      await act(async () => {
+        callbacks.at(-1)([{ isIntersecting: false }, { isIntersecting: true }]);
+      });
+      expect(apiGetSpy).toHaveBeenCalledWith("/producers", { params: expect.objectContaining({ offset: 24 }) });
+    } finally {
+      global.IntersectionObserver = original;
+    }
+  });
+});
