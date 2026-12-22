@@ -164,7 +164,7 @@ function BusinessName({ producer, href, name }) {
   const face = (
     <>
       {logo ? <BusinessLogo url={logo} size={BUSINESS_PHOTO_PX} className="shrink-0" /> : <ProductThumb src={producer?.images?.[0] || null} name={name} px={BUSINESS_PHOTO_PX} className="w-10 h-10 rounded-full" initialClassName="text-lg" decorative />}
-      <span className="min-w-0 font-semibold text-lg">{name}</span>
+      <span className="min-w-0 font-semibold text-lg [overflow-wrap:anywhere]" translate="no">{name}</span>
     </>
   );
   return href ? (
