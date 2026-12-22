@@ -58,6 +58,7 @@ const EMPTY_FORM = {
   fulfilment: "",
   market_stands: [], // MEH-4423
   external_order_form: "",
+  import_description: "", website: "", instagram: "", // MEH-297
 };
 
 const FILLED = {
@@ -196,6 +197,11 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     // MEH-2938: the business's own shop link — shown publicly on its page,
     // so it is the business, not the person.
     "external_order_form",
+    // MEH-297: the signup opener's prefill — the business's own description,
+    // website and Instagram, all shown publicly on its page.
+    "import_description",
+    "website",
+    "instagram",
     // Set by the route, never typed — see NON_CONTENT_FIELDS.
     "kind",
   ];

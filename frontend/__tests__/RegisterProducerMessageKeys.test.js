@@ -31,10 +31,19 @@ const SOURCES = [
   ...readdirSync(path.join(ROOT, SOURCE_DIR, "steps")).map((f) => `${SOURCE_DIR}/steps/${f}`),
 ];
 
-/** Every `t("…")` literal the component reads, deduped. */
+/**
+ * Every `t("…")` literal the component reads, deduped, as a full key path.
+ * MEH-4590: a step file may bind `t` to a namespace
+ * (`const t = useTranslations("auth.register.producer.import")`, the signup
+ * opener), so its keys are read under that prefix, as next-intl reads them.
+ */
 function keysReadBy(relPaths) {
-  const src = relPaths.map((p) => readFileSync(path.join(ROOT, p), "utf8")).join("\n");
-  return [...new Set([...src.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"/g)].map((m) => m[1]))];
+  const keys = relPaths.flatMap((p) => {
+    const src = readFileSync(path.join(ROOT, p), "utf8");
+    const ns = src.match(/\bconst t = useTranslations\(\s*"([a-zA-Z0-9_.]+)"\s*\)/)?.[1];
+    return [...src.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"/g)].map((m) => (ns ? `${ns}.${m[1]}` : m[1]));
+  });
+  return [...new Set(keys)];
 }
 
 const lookup = (messages, dotted) =>
@@ -48,6 +57,8 @@ describe("MEH-2795 — the signup form never renders a raw key", () => {
     expect(keys.length).toBeGreaterThan(20);
     // A key the last step reads (the licence field that anchored this left signup, Sapir 22/11).
     expect(keys).toContain("auth.register.producer.terms.declaration");
+    // A key the signup opener reads through its namespaced `t` (MEH-4590).
+    expect(keys).toContain("auth.register.producer.import.wolt_title");
   });
 
   it.each([
