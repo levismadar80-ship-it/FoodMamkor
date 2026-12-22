@@ -163,7 +163,7 @@ function BusinessName({ producer, href, name }) {
     </>
   );
   return href ? (
-    <Link href={href} className="flex-1 min-w-0 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
+    <Link href={href} className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
       {face}
       <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />
     </Link>
