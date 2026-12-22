@@ -671,6 +671,25 @@ export const SITE_CLAIMS = {
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
+  // the free tools on /join/tools (PR 7180). «בלי הרשמה» states an absence, as
+  // in presence_check.lead: neither page asks for an account.
+  "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
+  "join.free_tools.check_text": {
+    sha: "5a98454084c6",
+    claims: [
+      { says: "twelve questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "a score at the end", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
+    ],
+  },
+  "join.free_tools.check_link": { sha: "b51081341f63", noClaim: "a link label" },
+  "join.free_tools.calc_title": { sha: "24e7f1bed7a2", noClaim: "a question about the reader's own product" },
+  "join.free_tools.calc_text": {
+    sha: "3d449994fc53",
+    claims: [{ says: "ingredients, packaging, work time and profit give a unit price", check: "vitest:__tests__/PricingCalculator.test.jsx::the guide's jam jar: 9 + 4 + 15 min at 60/h = 28, +10% fixed +15% profit = 35" }],
+  },
+  "join.free_tools.calc_link": { sha: "ec6eb5d0eb0b", noClaim: "a link label" },
   "presence_check.q.details.title": { sha: "8765b861e9bb", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.replies.title": { sha: "5340b71e674b", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.details.a.yes": { sha: "859ed8d7293d", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
