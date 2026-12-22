@@ -6,7 +6,8 @@
  *           keeps the product rows in this browser until the new owner
  *           reviews and publishes them on her dashboard's products card.
  * Touches:  localStorage key `mehamakor.signup_import` (product rows, the
- *           link they came from, when the owner ticked the ownership box).
+ *           link they came from, when the owner ticked the ownership box, and
+ *           a number standing for the account that signed up, never its email).
  * Does NOT: call the server (steps/ImportOpener.jsx does), publish anything
  *           (components/MenuImport.jsx publishes after her review), or keep
  *           contact details: name, phone and address go into the form and
@@ -18,19 +19,27 @@
  */
 
 import { useMemo } from "react";
+import { hash } from "@/lib/brand-seeds";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
 
 export const PENDING_KEY = "mehamakor.signup_import";
 // A signup waits for an email link; two weeks is the /v/ link's life too.
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_ROWS = 100;
+// backend ProducerRegister.website max_length: a longer link (tracking
+// parameters) would refuse the whole signup over a field no step shows.
+const MAX_WEBSITE = 200;
+
+/** @param {string} email */
+const accountTag = (email) => hash(email.trim().toLowerCase());
 
 /**
  * @param {{ rows: any[], sourceUrl?: string | null, consentedAt: string }} pending
  * @param {number} [now]
  */
 export function savePendingImport({ rows, sourceUrl = null, consentedAt }, now = Date.now()) {
-  if (!Array.isArray(rows) || rows.length === 0) return;
+  // A new import replaces the one before it, also when it has no products.
+  if (!Array.isArray(rows) || rows.length === 0) { clearPendingImport(); return; }
   try {
     localStorage.setItem(
       PENDING_KEY,
@@ -42,9 +51,23 @@ export function savePendingImport({ rows, sourceUrl = null, consentedAt }, now =
 }
 
 /**
+ * The signup went through: the rows now belong to the account that sent it,
+ * so another owner who signs in on this browser never sees them.
+ * @param {string | null | undefined} email
+ */
+export function claimPendingImport(email) {
+  const pending = readPendingImport();
+  if (!pending || !email) return;
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ ...pending, account: accountTag(email) }));
+  } catch {}
+  notifyClientStore();
+}
+
+/**
  * The rows waiting for review, or null (none, too old, or unreadable).
  * @param {number} [now]
- * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string } | null}
+ * @returns {{ rows: any[], sourceUrl: string | null, consentedAt: string, savedAt: number, account: number | null } | null}
  */
 export function readPendingImport(now = Date.now()) {
   let raw = null;
@@ -62,7 +85,7 @@ export function readPendingImport(now = Date.now()) {
       clearPendingImport();
       return null;
     }
-    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? "") };
+    return { rows: data.rows, sourceUrl: data.sourceUrl ?? null, consentedAt: String(data.consentedAt ?? ""), savedAt: data.savedAt, account: data.account ?? null };
   } catch {
     clearPendingImport();
     return null;
@@ -72,12 +95,12 @@ export function readPendingImport(now = Date.now()) {
 /**
  * MEH-3457: the ownership record the signup request carries, when she
  * imported (Sapir 21/12: kept on the business, not only in this browser).
- * The page passes what it holds from the opener; after a reload, the record
- * saved with the product rows stands in.
+ * It travels in the form draft next to the details the import filled, so a
+ * reload keeps both, and a signup that imported nothing sends no record.
  * @param {{ consentedAt?: string, sourceUrl?: string | null } | null} [consent]
  * @returns {{ import_consented_at?: string, import_source_url?: string }}
  */
-export function importConsentFields(consent = readPendingImport()) {
+export function importConsentFields(consent = null) {
   if (!consent?.consentedAt) return {};
   /** @type {{ import_consented_at: string, import_source_url?: string }} */
   const fields = { import_consented_at: consent.consentedAt };
@@ -97,12 +120,17 @@ const readPendingRaw = () => localStorage.getItem(PENDING_KEY);
 
 /**
  * The rows imported at signup on this browser, for the dashboard's menu
- * review; null on the server, while hydrating, and when there are none.
+ * review; null on the server, while hydrating, when there are none, and when
+ * another account signed up with them.
+ * @param {string | null | undefined} email  the signed-in owner's
  * @returns {any[] | null}
  */
-export function usePendingImportRows() {
+export function usePendingImportRows(email) {
   const raw = useStoredValue(readPendingRaw, null);
-  return useMemo(() => (raw ? readPendingImport()?.rows ?? null : null), [raw]);
+  return useMemo(() => {
+    const pending = raw && email ? readPendingImport() : null;
+    return pending && pending.account === accountTag(email ?? "") ? pending.rows : null;
+  }, [raw, email]);
 }
 
 /**
@@ -115,6 +143,7 @@ export function formFromScan(prev, scan) {
   const pick = (/** @type {any} */ value, /** @type {any} */ current) =>
     typeof value === "string" && value.trim() ? value.trim() : current;
   const city = pick(scan.city, prev.city);
+  const url = pick(scan.url, prev.website ?? "");
   return {
     ...prev,
     producer_name: pick(scan.name, prev.producer_name),
@@ -123,7 +152,7 @@ export function formFromScan(prev, scan) {
     // CitySearch re-checks a town it did not pick itself.
     city_known: city === prev.city ? prev.city_known : false,
     address: pick(scan.address, prev.address),
-    website: pick(scan.url, prev.website ?? ""),
+    website: url.length > MAX_WEBSITE ? url.split(/[?#]/)[0].slice(0, MAX_WEBSITE) : url,
     instagram: pick(scan.instagram, prev.instagram ?? ""),
     import_description: pick(scan.description, prev.import_description ?? ""),
   };

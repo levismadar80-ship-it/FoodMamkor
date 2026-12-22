@@ -11,6 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { claimPendingImport, readPendingImport, savePendingImport } from "@/lib/signup-import";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -22,10 +23,10 @@ vi.mock("@/lib/api", () => ({
 const P = he.settings.products;
 const product = (id) => ({ id, name: `מוצר ${id}`, price_min: 10 });
 
-function renderSection() {
+function renderSection(props = {}) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <ProductsSection />
+      <ProductsSection {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -77,5 +78,17 @@ describe("ProductsSection × MenuImport (MEH-3430)", () => {
     await waitFor(() => expect(api.get.mock.calls.length).toBeGreaterThan(reads));
     await act(async () => {});
     expect(screen.getByTestId("menu-done")).toBeInTheDocument();
+  });
+
+  it("rows from signup: publishing them leaves the summary on the screen", async () => {
+    localStorage.clear();
+    savePendingImport({ rows: [{ name: "חלה", price_min: 20 }], consentedAt: "2026-12-21T08:00:00Z" });
+    claimPendingImport("owner@example.com");
+    api.get.mockResolvedValue({ data: [] });
+    api.post.mockResolvedValue({ data: { created: 1, updated: 0, skipped_duplicates: [] } });
+    renderSection({ accountEmail: "owner@example.com" });
+    fireEvent.click(await screen.findByRole("button", { name: "פרסום מוצר אחד" }));
+    expect(await screen.findByTestId("menu-done")).toBeInTheDocument();
+    expect(readPendingImport()).toBeNull();
   });
 });

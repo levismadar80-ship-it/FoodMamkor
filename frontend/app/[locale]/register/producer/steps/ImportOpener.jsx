@@ -181,7 +181,8 @@ export default function ImportOpener({ onApply, onSkip }) {
 
   if (mode === "link") {
     return (
-      <section data-testid="import-link" className="space-y-4">
+      <form data-testid="import-link" className="space-y-4" noValidate
+        onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
         <Input type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
           placeholder="www.example.co.il" value={url} onChange={(e) => setUrl(e.target.value)}
@@ -189,12 +190,12 @@ export default function ImportOpener({ onApply, onSkip }) {
         {ownerBox}
         {message}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={readSite} loading={busy} disabled={busy || !url.trim()} data-testid="import-scan">
+          <Button type="submit" loading={busy} disabled={busy || !url.trim()} data-testid="import-scan">
             {busy ? t("scanning") : t("scan_cta")}
           </Button>
           <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
         </div>
-      </section>
+      </form>
     );
   }
 

@@ -9,6 +9,7 @@ by URL, and `read_menu` is patched at the router.
 from __future__ import annotations
 
 import json
+import time
 from decimal import Decimal
 
 import pytest
@@ -123,9 +124,18 @@ def test_a_site_that_is_no_store_asks_for_no_list():
     assert seen == []
 
 
+def test_a_hostile_description_is_read_in_no_time():
+    """A 5 MB string of «<» took hours in the tag regex (rule-5a review)."""
+    started = time.perf_counter()
+    assert len(store_products._plain_text("<" * 5_000_000, 500)) == 500
+    assert time.perf_counter() - started < 5
+
+
 def test_price_reading():
     assert store_products._store_price("45 ILS") == Decimal("45.00")
     assert store_products._store_price("12,90") == Decimal("12.90")
+    assert store_products._store_price("1,250 ILS") == Decimal("1250.00")
+    assert store_products._store_price("1,200.00") == Decimal("1200.00")
     assert store_products._store_price(0) is None
     assert store_products._store_price("20000") is None
     assert store_products._store_price(True) is None

@@ -43,9 +43,13 @@ _DESC_CAP = 500
 _NAME_CAP = 200
 _PRICE_MIN = Decimal("1")
 _PRICE_MAX = Decimal("10000")
-_TAG = re.compile(r"<[^>]+>")
+_TAG = re.compile(r"<[^<>]+>")
+# Tags and spaces are cut after this many characters: enough for any real text
+# around a 500-character description, and a bound on a hostile site's 5 MB string.
+_RAW_CAP = 20_000
 _SPACE = re.compile(r"\s+")
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+# «1,250», «1,200.00» (thousands) before «45.90» and «45,90» (a decimal comma).
+_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d+(?:[.,]\d+)?")
 # Shopify names a product's only variant this way; it is no size.
 _DEFAULT_VARIANT = {"default title", "default", ""}
 _STORE_PATHS = {
@@ -57,7 +61,13 @@ _STORE_PATHS = {
 def _plain_text(value: Any, cap: int) -> str:
     if not isinstance(value, str):
         return ""
-    return _SPACE.sub(" ", unescape(_TAG.sub(" ", value))).strip()[:cap]
+    return _SPACE.sub(" ", unescape(_TAG.sub(" ", value[:_RAW_CAP]))).strip()[:cap]
+
+
+def _plain_number(text: str) -> str:
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", text):
+        return text.replace(",", "")
+    return text.replace(",", ".")
 
 
 def _store_price(value: Any) -> Decimal | None:
@@ -69,7 +79,7 @@ def _store_price(value: Any) -> Decimal | None:
     if not match:
         return None
     try:
-        price = Decimal(match.group(0).replace(",", "."))
+        price = Decimal(_plain_number(match.group(0)))
     except InvalidOperation:
         return None
     if not _PRICE_MIN <= price <= _PRICE_MAX:

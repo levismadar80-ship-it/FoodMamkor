@@ -316,6 +316,9 @@ export const EMPTY_FORM = {
   // MEH-297: filled only by the import opener (lib/signup-import.js
   // formFromScan) from the owner's own site; no step shows them as fields.
   import_description: "",
+  // MEH-3457: { consentedAt, sourceUrl } of that import; kept in the draft
+  // with the details it covers.
+  import_consent: null,
   website: "",
   instagram: "",
 };

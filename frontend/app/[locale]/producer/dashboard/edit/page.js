@@ -978,6 +978,7 @@ function EditPageInner() {
             takesOrders={Boolean(profile.takes_site_orders)}
             onDelivery={takeCatalogDelivery}
             onOpenDelivery={openDelivery}
+            accountEmail={user.email}
           />
         </EditAccordionCard>
 
