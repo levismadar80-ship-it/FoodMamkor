@@ -328,7 +328,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             (this arm returns early), so only ONE heart mounts per render.
             MEH-2671: top-end corner, order heart → share → bell. */}
         {backButton && (
-          <div className="absolute top-2 md:top-3 start-3 z-10 flex items-center" ref={setBackCorner} data-testid="gallery-back-corner">
+          <div className="absolute top-2 md:top-3 start-3 z-10 flex items-center" ref={setBackCorner} data-business-actions="plain" data-testid="gallery-back-corner">
             {backButton}
           </div>
         )}
@@ -533,7 +533,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         carousel to share the row, so it shifts aside instead of hiding under
         the arrow). Both are absent on a direct arrival with one photo. */}
     {(backButton || images.length > 1) && (
-      <div className="absolute top-2 md:top-3 start-3 z-20 flex min-h-touch items-center gap-1" ref={setBackCorner} data-testid="gallery-back-corner">
+      <div className="absolute top-2 md:top-3 start-3 z-20 flex min-h-touch items-center gap-1" ref={setBackCorner} data-business-actions="photo" data-testid="gallery-back-corner">
         {backButton}
         {images.length > 1 && (
           <div

@@ -577,11 +577,12 @@ repeats the logo, the bottom nav and the h1 (NN/g, Baymard). There is no
 «→ חזרה» button on any page (Sapir 15/12); the phone's own Back is the way
 back. The BreadcrumbList JSON-LD in `lib/seo.js` is unchanged.
 
-**«חזרה למפה» is a round arrow on the photo, not a row (22/12/2026).** Sapir,
+**«חזרה למפה» is an arrow on the photo, not a row (22/12/2026).** Sapir,
 from the 1.5.49 preview: the «חזרה למפה» row between the header and the photo
-did not look good and took a line. It is now a round arrow (`ui/BackLink.jsx`
-`variant="overlay"`, the 32px face in a 44px hit area of
-`ui/overlay-icon-button.js`) on the photo's start corner, opposite the heart,
+did not look good and took a line. It is now an arrow (`ui/BackLink.jsx`
+`variant="overlay"`, a 44px hit area): bare below `lg`, like the heart, share
+and bell on its line, and in the 32px white face of `ui/overlay-icon-button.js`
+from `lg` up, where the photo is not darkened. It sits on the photo's start corner, opposite the heart,
 share and bell, as Airbnb, Booking and Wolt place the way back on a listing's
 photo. `ImageGallery.jsx` takes it as `backButton`, on the imageless masthead
 too; on a phone with two or more photos the counter sits beside it. It is

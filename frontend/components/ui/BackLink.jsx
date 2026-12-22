@@ -42,11 +42,19 @@ const TONES = {
   default: "text-primary hover:underline focus-visible:ring-primary",
 };
 
+// Below lg the arrow shares its line with the bare heart, share and bell, so it
+// drops the face too: a white circle beside them read as the gallery's «next»
+// (visual review, 22/12). White on a photo (its top is darkened below lg), the
+// text ink on the masthead with no photo. From lg up nothing sits beside it and
+// the photo is not darkened, so the face stays.
+const BARE_BELOW_LG =
+  "max-lg:bg-transparent max-lg:shadow-none max-lg:ring-0 max-lg:group-hover/ovl:bg-transparent max-lg:group-focus-visible/ovl:ring-2 max-lg:group-focus-visible/ovl:ring-current max-lg:[[data-business-actions=photo]_&]:text-white";
+
 /**
  * @param {{ href: string, label: import("react").ReactNode, tone?: "default", variant?: "text" | "overlay", className?: string, "data-testid"?: string }} props
- *   variant "overlay" (Sapir 22/12): the arrow alone in the round white
- *   face of `overlay-icon-button.js` (the business page's heart and share are
- *   bare icons there; the way back keeps the face, as Airbnb's does);
+ *   variant "overlay" (Sapir 22/12): the arrow alone, bare like the heart
+ *   and share beside it on a phone, in the round white face of
+ *   `overlay-icon-button.js` from lg up;
  *   `label` becomes its accessible name, so it must be a string there. The
  *   business page's «חזרה למפה» sits on the photo's start corner this way
  *   instead of taking a row of its own.
@@ -60,8 +68,8 @@ export default function BackLink({ href, label, tone = "default", variant = "tex
         aria-label={typeof label === "string" ? label : undefined}
         className={`${OVERLAY_ICON_BUTTON} ${className}`}
       >
-        <span className={`${OVERLAY_ICON_FACE} text-text`}>
-          <ArrowRight size={OVERLAY_ICON_SIZE} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
+        <span className={`${OVERLAY_ICON_FACE} text-text ${BARE_BELOW_LG}`}>
+          <ArrowRight size={OVERLAY_ICON_SIZE} weight="bold" aria-hidden="true" className="ltr:rotate-180 max-lg:size-[22px]" />
         </span>
       </Link>
     );
