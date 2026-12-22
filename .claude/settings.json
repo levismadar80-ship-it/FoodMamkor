@@ -434,7 +434,12 @@
       "MultiEdit(uv.lock)"
     ]
   },
-  "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
-  }
+    "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "ENABLE_CODE_SECURITY_REVIEW": "0"
+  },
+  "advisorModel": "opus",
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true
+  }פ
 }
