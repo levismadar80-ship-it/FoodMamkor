@@ -1,7 +1,9 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page, TestInfo } from "@playwright/test";
 import { hydrated } from "./_hydrated";
+// @ts-expect-error TS7016 — untyped JS module
 import { israelToday } from "../../lib/israel-date";
+// @ts-expect-error TS7016 — untyped JS module
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "../../lib/event-categories";
 
 /**
