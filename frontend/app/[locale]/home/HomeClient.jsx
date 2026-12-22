@@ -105,6 +105,8 @@ export default function HomeClient({
   const openDiscoveryLocation = useCallback(() => { setFromHero(true); setLocationModalOpen(true); }, [setLocationModalOpen]);
   const closeDiscoveryLocation = useCallback(() => { setFromHero(false); setLocationModalOpen(false); }, [setLocationModalOpen]);
   const fulfillment = discoveryFulfillmentMode(chips);
+  // A city picked in the search bar filters in place, with no scroll to the list.
+  const heroCityOptions = { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" };
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
   const homeOrders = useHomeOrders();
@@ -125,7 +127,8 @@ export default function HomeClient({
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
-        onPick: openDiscoveryLocation }} />
+        onPick: openDiscoveryLocation,
+        savedCity: { city: userCity, ready: hydrated, onPick: (city) => handleCitySelected(city, heroCityOptions) } }} />
 
       {/* ADR-046 #2b (MEH-3080, Sapir 22/12): one or two recent views as a
           short row under the search; three or more stay a shelf below. */}
@@ -137,7 +140,7 @@ export default function HomeClient({
         open={locationModalOpen}
         onClose={closeDiscoveryLocation}
         fulfillmentControl={fromHero ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} /> : undefined}
-        onSelectCity={(city) => handleCitySelected(city, fromHero ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
+        onSelectCity={(city) => handleCitySelected(city, fromHero ? heroCityOptions : undefined)}
         onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero })}
         savedCity={userCity}
         currentCity={cityActive || ""}

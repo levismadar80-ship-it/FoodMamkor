@@ -34,6 +34,50 @@ async function saveCity(page: import("@playwright/test").Page, city: string) {
 }
 
 test.describe("MEH-3857 the saved city is offered, never filled in", () => {
+  // MEH-3080 (Sapir 23/12): home's search bar offers it, one tap applies it.
+  test("/: the search bar offers the saved city from the first frame, and one tap filters by it", async ({ page }) => {
+    const city = "חיפה";
+    await saveCity(page, city);
+    const read: URL[] = [];
+    page.on("request", (r) => { read.push(new URL(r.url())); });
+    // The server HTML before React: its scripts are held back.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/_next/static/chunks/**/*.js", async (route) => { await held; await route.continue(); });
+    await page.goto("/", { waitUntil: "commit" });
+    const bar = page.getByTestId(/^home-(entry|bar)-location$/).filter({ visible: true });
+    const offer = bar.locator('[data-saved-city-on="name"]');
+    await expect(offer).toBeVisible();
+    await expect(bar.locator("[data-saved-city-off]")).toBeHidden();
+    expect(await offer.evaluate((el) => getComputedStyle(el, "::after").content)).toBe(`"${city}"`);
+    await expect(bar.locator('[data-saved-city-on="mark"]')).toBeVisible();
+    const before = await bar.boundingBox();
+    release();
+    await expect(bar).toHaveText(`${city}?`);
+    const after = await bar.boundingBox();
+    expect(Math.abs(after!.width - before!.width), "hydration must not resize the offer").toBeLessThanOrEqual(1);
+    expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
+    expect(read.filter((u) => u.searchParams.has("city") || u.searchParams.has("delivery_city")).map(String)).toEqual([]);
+
+    await bar.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("city")).toBe(city);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(bar).toHaveText(city);
+    // With a city chosen the same button opens the dialog, to change it.
+    await bar.click();
+    await expect(page.getByRole("dialog").getByRole("combobox")).toBeVisible();
+  });
+
+  test("/: a long saved city is cut before its question mark, never the mark itself", async ({ page }) => {
+    await saveCity(page, "מודיעין-מכבים-רעות");
+    await page.goto("/");
+    const bar = page.getByTestId(/^home-(entry|bar)-location$/).filter({ visible: true });
+    await expect(bar).toHaveText("מודיעין-מכבים-רעות?");
+    const [box, mark] = [await bar.boundingBox(), await bar.getByText("?", { exact: true }).boundingBox()];
+    expect(mark!.width).toBeGreaterThan(0);
+    expect(mark!.x, "the mark is inside the button").toBeGreaterThanOrEqual(box!.x);
+  });
+
   test("/group-buys: the city field stays empty and the status chips do not change after the load", async ({ page }) => {
     // A city with an open group buy: the one the old seed would have filled in.
     const res = await page.request.get("/api/group-buys?status=open");

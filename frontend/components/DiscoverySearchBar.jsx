@@ -44,28 +44,46 @@ const WIDE_SEARCH_CLASS =
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
  *   searchDisabled?: boolean, wide?: boolean,
+ *   savedCity?: { city: string | null, ready: boolean, onPick: (city: string) => void },
  * }} props
+ * savedCity: the city of an earlier visit, offered as «חיפה?» while no place is
+ *   chosen; one tap applies it. Until `ready` (hydration) the server HTML holds
+ *   both texts and globals.css shows the right one from the first frame
+ *   (--saved-city, lib/prehydration-flags-inline.js), so nothing changes later.
  */
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
   searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
-  toolbar, reserveFilter = false, filterTestId, searchDisabled = false, wide = false,
+  toolbar, reserveFilter = false, filterTestId, searchDisabled = false, wide = false, savedCity,
 }) {
   const t = useTranslations();
   // One empty label on every page and both widths (review 15/12: the phone
   // said «עיר», the desktop row «בחרו עיר»). Callers pass the city, «קרוב
   // אליי», or nothing; the empty state is decided here only.
-  const place = locationLabel || t("home.location.choose_locality");
+  const empty = t("home.location.choose_locality");
+  const offered = !locationLabel && savedCity?.ready ? savedCity.city : null;
+  const place = locationLabel || offered || empty;
+  const beforeReady = !locationLabel && savedCity && !savedCity.ready;
+  const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
     <div className={`flex min-w-0 items-center ${wide ? "h-12" : "h-11"} rounded-full border border-border bg-surface ${className}`}
       data-mobile-discovery-cluster="">
       {showLocation && (
-        <Pressable type="button" aria-haspopup="dialog" data-testid={locationTestId}
-          aria-label={place === locationAriaName ? place : `${locationAriaName} · ${place}`}
-          onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
+        <Pressable type="button" aria-haspopup={offered ? undefined : "dialog"} data-testid={locationTestId}
+          aria-label={offered ? t("modals.location.use_saved_city", { city: offered }) : placeName}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            if (offered) savedCity?.onPick(offered);
+            else onLocation();
+          }}
           className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
-          <span className="min-w-0 truncate">{place}</span>
+          <span className="min-w-0 truncate">
+            {beforeReady ? <><span data-saved-city-off="">{empty}</span><span data-saved-city-on="name" /></> : place}
+          </span>
+          {/* Outside the truncated name: a long city keeps the mark that says
+              «offered, not chosen». -ms-1 takes back the button's gap. */}
+          {(offered || beforeReady) && <span className="-ms-1 shrink-0" data-saved-city-on={offered ? undefined : "mark"}>?</span>}
         </Pressable>
       )}
       <Pressable

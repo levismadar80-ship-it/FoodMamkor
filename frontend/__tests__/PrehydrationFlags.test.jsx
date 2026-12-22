@@ -50,6 +50,8 @@ beforeEach(() => {
   html.removeAttribute("data-has-token");
   html.removeAttribute("data-from-map");
   html.removeAttribute("data-theme");
+  html.removeAttribute("data-saved-city");
+  html.style.removeProperty("--saved-city");
   auth.user = null;
   auth.loading = true;
 });
@@ -72,6 +74,23 @@ describe("the inline flags script", () => {
     } finally {
       window.history.replaceState(null, "", "/");
     }
+  });
+
+  // MEH-3080: home's search bar offers the earlier city from the first paint.
+  it("publishes the saved city as a CSS string; none without one, or when the URL names a city", () => {
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(false);
+    localStorage.setItem("user_city", 'קריית "א"');
+    window.history.replaceState(null, "", "/?city=x");
+    try {
+      runScript();
+      expect(html.hasAttribute("data-saved-city")).toBe(false);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(true);
+    expect(html.style.getPropertyValue("--saved-city")).toBe(JSON.stringify('קריית "א"'));
   });
 
   it("flags an answered banner (either answer) and a stored token", () => {
@@ -112,6 +131,8 @@ describe("the inline flags script", () => {
     expect(consent).toContain('new Set(["all", "essential"])');
     const authCtx = fs.readFileSync(path.resolve(__dirname, "../lib/auth-context.js"), "utf8");
     expect(authCtx).toContain('localStorage.getItem("token")');
+    const city = fs.readFileSync(path.resolve(__dirname, "../lib/use-user-city.js"), "utf8");
+    expect(city).toContain('STORAGE_KEY = "user_city"');
   });
 
   it("stops a native submit of a form marked data-no-native-submit, and only that form", () => {
