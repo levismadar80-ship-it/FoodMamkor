@@ -84,6 +84,9 @@ export default function BackToTop() {
     const readDirection = () => {
       const y = window.scrollY;
       const delta = y - lastY;
+      // Measured from the last place a direction was decided, not the last
+      // frame: a slow scroll moves under the slop every frame (PR 7174 review).
+      if (Math.abs(delta) <= DIRECTION_SLOP_PX) return;
       lastY = y;
       if (delta < -DIRECTION_SLOP_PX) goingUp = true;
       else if (delta > DIRECTION_SLOP_PX && delta < window.innerHeight) goingUp = false;

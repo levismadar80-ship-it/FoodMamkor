@@ -19,7 +19,11 @@ import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
 import useNearViewport from "@/hooks/useNearViewport";
 import { FeaturedBusinessSchema } from "@/lib/api-responses";
+import { orderProducts } from "@/lib/product-display-order";
+import { productNumericPrice } from "@/lib/product-price";
+import { variantPrice } from "@/lib/product-variants";
 import { useApi } from "@/lib/use-api";
+import { priceLabelText } from "@/lib/utils";
 
 const FEATURED_PRODUCTS_MAX = 3;
 // Start the read a screen early, so the row is there when the band arrives.
@@ -27,14 +31,18 @@ const PRELOAD_MARGIN = "600px";
 const THUMB_PX = 120;
 
 /**
- * The first products (owner order) that have a photo.
+ * The first products that have a photo, in the order the business page
+ * shows them (groups first, lib/product-display-order.js).
  * @param {unknown} data
  * @returns {Array<any>}
  */
 export function pickFeaturedProducts(data) {
   const parsed = FeaturedBusinessSchema.safeParse(data);
   if (!parsed.success) return [];
-  const products = /** @type {Array<any>} */ (parsed.data.products ?? []);
+  const products = orderProducts(
+    /** @type {Array<any>} */ (parsed.data.products ?? []),
+    /** @type {Array<any>} */ (parsed.data.product_groups ?? []),
+  );
   return products.filter((p) => p.image_url).slice(0, FEATURED_PRODUCTS_MAX);
 }
 
@@ -51,7 +59,12 @@ function ProductTile({ product, href }) {
         <span className="flex flex-1 flex-col gap-0.5 p-2">
           <span className="text-sm font-medium line-clamp-2">{product.name}</span>
           <span className="mt-auto text-sm font-semibold">
-            <ProductPrice product={product} />
+            {/* A free-text price («מ-250 ₪») shows as on the business page. */}
+            {variantPrice(product) || productNumericPrice(product) ? (
+              <ProductPrice product={product} />
+            ) : (
+              priceLabelText(product.price_range)
+            )}
           </span>
         </span>
       </Link>
@@ -75,13 +88,18 @@ export default function HomeFeaturedProducts({ id, href }) {
   if (!id || !href) return null;
   const pending = data === undefined && !error;
   const products = data ?? [];
-  if (!pending && products.length === 0) return <div ref={sentinelRef} aria-hidden="true" />;
+  // The read has landed: nothing to watch, and no empty box adding a gap.
+  if (!pending && products.length === 0) return null;
   return (
     <div ref={sentinelRef}>
       {pending ? (
         <div className="grid grid-cols-3 gap-2 md:gap-3" aria-hidden="true" data-testid="home-featured-products-slot">
           {Array.from({ length: FEATURED_PRODUCTS_MAX }, (_, i) => (
-            <div key={i} className="rounded-lg bg-background/10 aspect-[3/4]" />
+            // A tile's shape: the square photo plus two name lines and the price.
+            <div key={i} className="rounded-lg bg-background/10">
+              <div className="aspect-square" />
+              <div className="h-[4.75rem]" />
+            </div>
           ))}
         </div>
       ) : (

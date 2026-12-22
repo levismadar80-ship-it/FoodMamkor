@@ -249,6 +249,8 @@ function HomeProducerStrip({
  *   photo?: string,       // Cloudinary URL — helper applies f_auto,q_auto
  *   href?: string,        // producer-page target; meet-CTA hidden without it
  *   writeHref?: string,   // WhatsApp target; write-CTA hidden without it
+ *   id?: string,          // business id — its products row reads it (22/12/2026)
+ *   logo?: string | null, // logo URL — the round badge over the photo
  * }} props.featured
  */
 export function HomeFeaturedProducer({ featured }) {

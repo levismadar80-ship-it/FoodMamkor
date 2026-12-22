@@ -126,6 +126,23 @@ describe("BackToTop", () => {
     expect(screen.getByLabelText(LABEL), "scrolling back up").toBeInTheDocument();
   });
 
+  // PR 7174 review: a slow scroll moves under the slop every frame; the
+  // direction is measured from where it was last decided, so it still counts.
+  it("a slow scroll down hides it and a slow scroll up brings it back", () => {
+    setViewport(667, 3000);
+    render(<BackToTop />);
+    for (let y = 3004; y <= 3200; y += 4) {
+      setViewport(667, y);
+      act(() => window.dispatchEvent(new Event("scroll")));
+    }
+    expect(screen.queryByLabelText(LABEL), "4px a frame, downward").not.toBeInTheDocument();
+    for (let y = 3196; y >= 3100; y -= 4) {
+      setViewport(667, y);
+      act(() => window.dispatchEvent(new Event("scroll")));
+    }
+    expect(screen.getByLabelText(LABEL), "4px a frame, upward").toBeInTheDocument();
+  });
+
   it("smooth-scrolls to the top on click (default motion)", () => {
     setViewport(667, 5000);
     render(<BackToTop />);

@@ -69,6 +69,17 @@ describe("pickFeaturedProducts", () => {
     expect(pickFeaturedProducts(business(rows)).map((p) => p.name)).toEqual(["a", "b", "c"]);
   });
 
+  it("follows the business page's order: the owner's groups first (PR 7174 review)", () => {
+    const rows = [product("loose"), product("in-bread", { group_id: "g-bread" })];
+    const data = contractRow(FeaturedBusinessSchema, {
+      id: uuidFor("garden"),
+      name: "הגינה",
+      products: rows,
+      product_groups: [{ id: "g-bread", name: "לחמים" }],
+    });
+    expect(pickFeaturedProducts(data).map((p) => p.name)).toEqual(["in-bread", "loose"]);
+  });
+
   it("returns nothing for a payload off the contract", () => {
     expect(pickFeaturedProducts({ products: "nope" })).toEqual([]);
   });
@@ -89,6 +100,12 @@ describe("HomeFeaturedProducts", () => {
     apiState.data = business([product("חסה")]);
     render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
     expect(screen.getAllByTestId("home-featured-product")).toHaveLength(1);
+  });
+
+  it("a free-text price shows as the business page shows it", () => {
+    apiState.data = business([product("עוגה", { price_min: null, price_max: null, price_range: "מ-250 ₪" })]);
+    render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
+    expect(within(screen.getByTestId("home-featured-product")).getByText("מ-250 ₪")).toBeInTheDocument();
   });
 
   it("no product with a photo: no row at all", () => {
