@@ -8,7 +8,7 @@ Each one has its row in [docs/ops/recurring-checks.md](../../docs/ops/recurring-
 | Script | Replaces | Trigger |
 |---|---|---|
 | `linear-backup.gs` | «גיבוי כרטיסי Linear לדרייב» | time-driven, Tuesday and Saturday, 23:00–24:00 |
-| `outreach-queue.gs` | «בוקר פניות» (inside the leads sheet's own Apps Script project) | time-driven, every day 08:00–09:00; it sends only Sunday–Thursday when a row is due |
+| `outreach-queue.gs` | «בוקר פניות» (inside the leads sheet's own Apps Script project) | time-driven, every day 08:00–09:00; it sends only Sunday–Thursday when some group has a lead |
 
 ## Setting one up (once, about 5 minutes)
 
