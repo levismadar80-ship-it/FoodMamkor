@@ -47,14 +47,11 @@ export default function CartClient() {
     );
   } else {
     body = (
-      <>
-        <div className="space-y-4" data-testid="cart-list">
-          {carts.map((cart) => (
-            <CartBusinessCard key={cart.producerId} producerId={cart.producerId} picks={cart.picks} />
-          ))}
-        </div>
-        <p className="mt-4 text-sm text-fg-muted">{t("kept_note")}</p>
-      </>
+      <div className="space-y-4" data-testid="cart-list">
+        {carts.map((cart) => (
+          <CartBusinessCard key={cart.producerId} producerId={cart.producerId} picks={cart.picks} />
+        ))}
+      </div>
     );
   }
 
