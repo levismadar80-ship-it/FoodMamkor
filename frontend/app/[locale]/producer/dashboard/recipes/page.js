@@ -139,7 +139,7 @@ export default function ProducerRecipesPage() {
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-text truncate">
+                  <h2 className="font-semibold text-text break-words">
                     {r.title}
                   </h2>
                   {r.description && (
@@ -176,16 +176,16 @@ export default function ProducerRecipesPage() {
                 <span>·</span>
                 <Link
                   href={`/producer/dashboard/recipes/${r.id}/edit`}
-                  className="inline-flex items-center min-h-touch md:min-h-0 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                 >
                   {t("edit")}
                 </Link>
                 <span>·</span>
-                {/* Height only, no .tap-area: its 44px-wide ::before overlapped
+                {/* A real 44px box on a phone, no .tap-area: its ::before overlapped
                     «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
                 <Pressable
                   onClick={() => handleDelete(r.id)}
-                  className="inline-flex items-center min-h-touch md:min-h-0 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
+                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
                 </Pressable>
