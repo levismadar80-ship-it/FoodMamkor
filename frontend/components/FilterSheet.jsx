@@ -28,7 +28,7 @@ import Button from "@/components/ui/Button";
  *           immediately via onToggleChip — there is no staged draft state;
  *           the apply button only closes the sheet (results are already live).
  * Does NOT: own filter state or fetch producers (useMapFilters.js does —
- *           including the has_delivery→CityPickerModal flow, which the
+ *           including the has_delivery→LocationModal flow, which the
  *           caller's onToggleChip must route through); render the quick-chip
  *           row or the "סינון" trigger button (FilterChipsBar.jsx does);
  *           touch the producer-list bottom sheet (MapBottomSheet.jsx, z-600).

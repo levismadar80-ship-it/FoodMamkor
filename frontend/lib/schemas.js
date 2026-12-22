@@ -399,6 +399,8 @@ export const ProducerListSchema = z.object({
   // its fee, as DeliveryBlock's top line does (MEH-3511). Undeclared, it was
   // stripped and a free zone read as «משלוח חינם» for the whole country.
   delivery_nationwide: z.boolean().nullable().optional(),
+  // 22/12/2026: the home «היכרות» line says «לכל הארץ» only with none of these.
+  delivery_excluded_cities: z.array(z.string()).nullable().optional(),
   offers_delivery: z.boolean().nullable().optional(),        // → "משלוחים בלבד" pill, ProducerCard.jsx:356
   partner_stores: z.array(z.string()).nullable().optional(), // → MEH-3977 «נמכר בחנויות» tag, MapProducerCard.jsx
   sells_at_markets: z.boolean().nullable().optional(),       // → MEH-4423 «דוכן בשוק»; the stands are producer_locations rows
