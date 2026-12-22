@@ -14,8 +14,9 @@
 # each tool on the base version and the head version of each changed file and
 # compares counts per (file, rule). It FAILS when a count grows:
 #   - actionlint : any kind (syntax, expression, shellcheck, ...)
-#   - zizmor     : severity High (zizmor's `error[...]`)
-# A new medium zizmor finding is printed as a ::warning:: and does not fail.
+#   - zizmor     : severity High (zizmor's `error[...]`), and `artipacked` (a
+#                  checkout that keeps the token on disk; Medium, MEH-4252)
+# Any other new medium zizmor finding is printed as a ::warning:: and does not fail.
 # A new file has no base, so everything in it counts as added.
 #
 # USAGE   bash scripts/ci/workflow-lint.sh [<base-ref>]   (default origin/staging)
@@ -92,7 +93,7 @@ for tool in actionlint zizmor; do
   keys "$tmp/base" "$tool" "${base_files[@]}" > "$tmp/$tool.base" || { echo "::error::$tool could not run on $BASE"; exit 2; }
   # Count per key on each side; print keys whose count grew.
   while IFS='|' read -r file rule sev grew; do
-    if [ "$tool" = actionlint ] || [ "$sev" = High ]; then
+    if [ "$tool" = actionlint ] || [ "$sev" = High ] || [ "$rule" = artipacked ]; then
       echo "::error file=$file::$tool $rule ($sev): $grew new finding(s) in this PR"
       status=1
     else
