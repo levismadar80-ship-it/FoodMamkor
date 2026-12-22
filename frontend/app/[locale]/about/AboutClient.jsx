@@ -307,7 +307,7 @@ export default function AboutPage({ updated }) {
                 removed with the portrait: it is editorial copy, not a photo
                 credit, so it survives the card it happened to live inside.
                 story.caption1 does NOT survive — its opening clause IS
-                signature.role (founder role — one founder since MEH-4779), and the two would have read
+                signature.role (founder role — two founders since MEH-3323), and the two would have read
                 twice, three lines apart. Both keys remain in he.json and
                 en.json untouched, so restoring either is a one-line change
                 if Sapir wants it back. */}

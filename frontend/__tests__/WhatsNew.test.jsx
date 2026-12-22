@@ -278,8 +278,8 @@ describe("welcome card", () => {
 
   // MEH-4467: the three stages, the current one marked, its next step and buttons.
   it.each([
-    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את העמוד לבדיקה. הבדיקה לוקחת עד 3 ימי עסקים.", []],
-    ["pending", 1, "העמוד אצלנו בבדיקה, עד 3 ימי עסקים. נעדכן אתכם כשהוא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותו.", [["תצוגה מקדימה של העמוד", "/producer/dashboard/preview"]]],
+    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את העמוד לבדיקה. הבדיקה לוקחת בדרך כלל תוך 3 ימי עסקים.", []],
+    ["pending", 1, "העמוד אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהוא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותו.", [["תצוגה מקדימה של העמוד", "/producer/dashboard/preview"]]],
     ["live", 2, "העמוד שלכם באוויר. עכשיו כדאי לשתף אותו עם הלקוחות שלכם.", [["שיתוף העמוד", "/producer/dashboard/share"], ["צפייה בעמוד", "/producer/7"]]],
   ])("stage %s: step %i is current, its next line and its links", (stage, current, next, links) => {
     wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} pageHref="/producer/7" />);
