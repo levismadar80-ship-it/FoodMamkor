@@ -62,6 +62,7 @@ import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
 import api from "@/lib/api";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import { fetchCatalogSnapshot, useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
@@ -368,6 +369,9 @@ export default function ProducersClient({
     restoreUrl();
   }, [shouldFocus]);
 
+  // MEH-4239: the list on screen, as the server was asked for it, so the panel's
+  // numbers are counted over the same list.
+  const [listParams, setListParams] = useState({});
   const filterReqRef = useRef(0);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
     const params = buildChipParams(chipState);
@@ -376,6 +380,7 @@ export default function ProducersClient({
       text: q, categoryIds: category,
     }));
     if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
+    setListParams({ ...params });
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
@@ -943,6 +948,7 @@ export default function ProducersClient({
   // `visibleChipDefs` is the ALREADY-GATED attribute list, so MEH-1881's
   // open-now gate and MEH-1934's diet gates still decide what exists — this
   // ticket changes WHERE a chip renders, never WHETHER it is offered.
+  const optionCounts = useFacetCounts(sheetOpen, listParams);
   const cityRowChips = withChipIcons([cityChip]);
   const sheetChips = withChipGroups(visibleChipDefs);
   // Attribute filters only — the badge must not count the city chip, which
@@ -1253,19 +1259,21 @@ export default function ProducersClient({
             chipState={chips}
             onToggleChip={toggleChip}
             resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            optionCounts={optionCounts}
             leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
             railKeys={SERVICE_CHIP_KEYS}
             areaPickerOutside={headerConnected}
-            beforeGroups={headerConnected ? <div className="mt-4 space-y-3" data-testid="producers-sheet-when">
+            whenExtra={headerConnected && <div className="space-y-3" data-testid="producers-sheet-when">
               {/* The row's city control picks the city and delivery/pickup;
                   the sheet keeps only «when» (MEH-3080: one city control). */}
               {!orderDate && <DeliveryDayRow cityActive={cityFilter} daysActive={dayFilters} onSelectDay={handleDaySelected}
                 onClearDays={handleClearDays} inRow sheetRow />}
-              <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
-            </div> : <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
+              <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} showTitle={false} />
+            </div>}
+            beforeGroups={headerConnected ? null : <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
                 city={cityFilter} days={dayFilters} savedCity={savedUserCity}
                 cityInputId="producers-filter-city" fieldTestId="producers-location-filters"
                 onSelectCity={handleCitySelected}

@@ -325,9 +325,8 @@ describe("MEH-1862 — intra-group order", () => {
         a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
       .map((r) => r.key);
-    // MEH-4222: «איך מקבלים» → «איך מזמינים» (open-now last there) → «מקור
-    // ואיכות», where `verified` moved.
-    expect(domOrder).toEqual(["has_delivery", "open_for_orders_now", "verified"]);
+    // MEH-3080 (22/12): «מתי?» (open now) → «איך מזמינים ומקבלים» → «מקור ואיכות».
+    expect(domOrder).toEqual(["open_for_orders_now", "has_delivery", "verified"]);
   });
 });
 

@@ -33,9 +33,9 @@ export function initOrderDate(searchParams) {
 }
 
 /**
- * @param {{ value: string, onChange: (date: string) => void }} props
+ * @param {{ value: string, onChange: (date: string) => void, showTitle?: boolean }} props showTitle=false: the caller's heading already asks «מתי?»
  */
-export default function OrderDateRow({ value, onChange }) {
+export default function OrderDateRow({ value, onChange, showTitle = true }) {
   const t = useTranslations("producers.order_date");
   const tDay = useTranslations("opening_hours"); // the same «היום» (messages-hygiene)
   const today = useIsraelToday();
@@ -62,7 +62,7 @@ export default function OrderDateRow({ value, onChange }) {
   };
   return (
     <div ref={row} className="flex shrink-0 flex-wrap items-center gap-2" data-testid="order-date-row">
-      <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>
+      {showTitle && <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>}
       <PillChoice
         hideLabel
         label={t("title")}

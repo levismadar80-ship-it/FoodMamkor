@@ -247,6 +247,9 @@ export function useHomePage({
   // may be more than the rows held (the server's page budget; the API's
   // 100-row page). Null: the rows are the whole feed. The counter, «show
   // more» and the link at the cap read this, not producers.length.
+  // MEH-4239: the params of the list on screen ({} = the whole list, which the
+  // server may have rendered), so the filter panel counts over the same list.
+  const [listParams, setListParams] = useState({});
   const [producersTotal, setProducersTotal] = useState(
     /** @type {number|null} */ (initialProducers && Number.isFinite(initialProducersTotal) ? initialProducersTotal : null),
   );
@@ -614,6 +617,7 @@ export function useHomePage({
 
   const loadProducers = (params = {}) => {
     setProducersLoading(true);
+    setListParams(params);
     api
       .get("/producers", { params })
       .then((r) => {
@@ -774,14 +778,16 @@ export function useHomePage({
     const chipParams = buildChipParams(chipsState);
     const catParam = categoryParams(filtersState);
     const fetchAtRadius = (radius) =>
-      api
-        .get("/producers", {
-          params: { lat, lng, radius_km: radius, ...catParam, ...chipParams },
-        })
+{
+      const params = { lat, lng, radius_km: radius, ...catParam, ...chipParams };
+      setListParams(params);
+      return api
+        .get("/producers", { params })
         .then((r) => {
           const parsed = ProducersFeedSchema.safeParse(r.data);
           return parsed.success ? { rows: parsed.data, total: keptTotal(r, parsed.data) } : { rows: [], total: null };
         });
+    };
     fetchAtRadius(GEO_RADIUS_KM)
       .then((page) =>
         page.rows.length > 0 || !allowExpansion ? page : fetchAtRadius(GEO_RADIUS_KM_RETRY)
@@ -1254,6 +1260,7 @@ export function useHomePage({
     visibleProducers,
     hasMore,
     producersTotal: totalCount, // MEH-3080
+    listParams, // MEH-4239
     statsProducersCount,
     communityProducersCount,
     statsCategoriesCount,

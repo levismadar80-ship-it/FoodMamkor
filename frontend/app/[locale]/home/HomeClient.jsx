@@ -83,7 +83,7 @@ export default function HomeClient({
     visibleCount, producersLoading, geoLoading,
     recentlyViewed, recentlyViewedSettled, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
-    visibleProducers, hasMore, producersTotal,
+    visibleProducers, hasMore, producersTotal, listParams,
     communityProducersCount,
     featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
     handleNearMe, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
@@ -159,6 +159,7 @@ export default function HomeClient({
         visibleProducers={visibleProducers}
         hasMore={hasMore}
         producersTotal={producersTotal}
+        listParams={listParams}
         visibleCount={visibleCount}
         filters={filters}
         data-chip-gate="none: HomeProducersGrid applies visibleAxisChips before rendering" chips={chips}

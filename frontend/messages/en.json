@@ -9921,9 +9921,10 @@
       "group_cuisine": "Cuisine style",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
-      "group_service": "How you get it",
-      "group_ordering": "How to order",
+      "group_when": "When?",
+      "group_service": "Ordering and pickup",
       "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
+      "option_count": "{count, plural, one {# business} other {# businesses}}",
       "apply_no_count": "Show results",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
@@ -10950,6 +10951,10 @@
     "pickup_points": {
       "label": "Self-pickup",
       "subtext": "A pickup point, a market stall or a walk-in shop"
+    },
+    "free_delivery": {
+      "label": "Free delivery",
+      "subtext": "Always free, or from an order total stated on the business page"
     },
     "site_orders": {
       "label": "Order on Mehamakor",

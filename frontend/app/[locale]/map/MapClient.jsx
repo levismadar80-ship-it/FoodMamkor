@@ -760,6 +760,8 @@ export default function MapPage({ initialChipGate = null }) {
       onSheetToggleChip={filters.onSheetToggleChip}
       clearSheetFilters={filters.clearSheetFilters}
       resultCount={filters.visibleProducers.length}
+      // MEH-4239: the server cannot count «this area», so a list cut to it has no numbers.
+      listParams={filters.committedBounds ? null : filters.buildParams()}
       activeFilterTags={filters.activeFilterTags}
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}

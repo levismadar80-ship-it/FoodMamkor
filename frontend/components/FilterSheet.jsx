@@ -14,6 +14,7 @@ import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import FilterOption from "@/components/FilterOption";
+import { facetCountFor } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
@@ -76,12 +77,16 @@ import Button from "@/components/ui/Button";
 // questions and leave promotions to the end.
 // MEH-4368: «סגנון מטבח» follows diet: both answer «what food», and a style
 // pill is the same compact form as a diet pill.
-const GROUP_ORDER = ["service", "ordering", "diet", "cuisine", "quality", "offers"];
+// MEH-3080 (Sapir 22/12, «האם זה בסדר שהסינון ארוך כל כך»): six headings over six
+// options read as a long form. «מתי?» opens the panel (the date, open on
+// Saturday, open for orders now), and how to order and how to receive are one
+// topic, «איך מזמינים ומקבלים».
+const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
 // section's existing words). The axes keep their own `group` in FILTER_AXES.
-const GROUP_MEMBERS = { offers: ["offers", "happenings"] };
+const GROUP_MEMBERS = { offers: ["offers", "happenings"], service: ["service", "ordering"] };
 
 // MEH-1507 — Label Scope Contract: each chip carries its own scope-explicit
 // `subtext` (lib/filter-taxonomy.js FILTER_AXES). grass_fed reads "לפי הצהרת בית
@@ -114,8 +119,8 @@ function chipSubtext(chip, withBadgeCopy) {
 // (משלוח then איסוף עצמי) instead of splitting the two apart.
 const GROUP_CHIP_ORDER = {
   // MEH-4222: on_site left (folded into pickup_points, Sapir 03/12).
-  service: ["has_delivery", "pickup_points"],
-  ordering: ["site_orders", "open_for_orders_now"],
+  when: ["open_for_orders_now", "open_saturday"],
+  service: ["has_delivery", "pickup_points", "free_delivery", "site_orders"],
   quality: ["verified", "kosher"],
 };
 // MEH-1862: the chip SET is now a parameter, so /producers can mount this sheet
@@ -195,6 +200,10 @@ export default function FilterSheet({
   // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
   areaPickerOutside = false,
   onClearAllPhone = undefined,
+  // The page's day or date choice: the first thing under «מתי?». Left out below
+  // `phoneBelow` when the page's own phone row already holds it.
+  whenExtra = null,
+  // The city and day of home's place panel, under its delivery / pickup options.
   serviceExtra = null,
   title = undefined,
   clearLabel = undefined,
@@ -206,6 +215,8 @@ export default function FilterSheet({
   // home's trigger LEADS its row, so it aligns to "start" or the panel would
   // run off the screen's right edge in RTL.
   align = "end",
+  // MEH-4239: what each choice leaves (lib/use-facet-counts.js), or null.
+  optionCounts = null,
 }) {
   const t = useTranslations();
   const withBadgeCopy = useBadgeCopy();
@@ -360,10 +371,19 @@ export default function FilterSheet({
   // Every choice in the panel is the same selection button (MEH-3080, 22/12):
   // a pill, or a full row when it carries an explaining line.
   const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
-    <FilterOption key={chip.key} label={chip.label} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
+    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
       onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
       note={note} noteId={`chip-subtext-${chip.key}`} describedBy={describedBy} />
   );
+
+  // MEH-4239: how many businesses the choice leaves, when the server said.
+  const countProps = (key) => {
+    const count = facetCountFor(optionCounts, key);
+    return count === null ? null : { count, countLabel: t("filters.sheet.option_count", { count }) };
+  };
+  // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
+  // A lit one stays, so it can be switched off; no number is not a 0.
+  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
 
   const overlay = (
     <div>
@@ -431,6 +451,7 @@ export default function FilterSheet({
           const groupChips = chipsForGroup(group, chips)
             .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
             .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
+            .filter(leavesSome)
             .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
           // NOTHING — not a bare heading. This is reachable, not defensive
@@ -438,7 +459,8 @@ export default function FilterSheet({
           // runtime-gated (DIET_CHIP_MIN, MEH-1934), so a group can empty out
           // on real data. On /map every group is populated, so this branch
           // never fires there and that surface is unchanged.
-          if (!groupChips.length && !(group === "service" && serviceExtra)) return null;
+          const extra = group === "when" && !phoneHasAreaPicker ? whenExtra : null;
+          if (!groupChips.length && !extra && !(group === "service" && serviceExtra)) return null;
           // MEH-1508 chunk 3ב-2: the diet group splits on the contract scope —
           // the any-product pills sit under the group scope line, the
           // business-scope 100% pills after it (see the diet block below).
@@ -447,6 +469,7 @@ export default function FilterSheet({
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
           return (
           <FilterSheetSection key={group} title={t(`filters.sheet.group_${group}`)}>
+            {extra}
             {/* MEH-2169 / MEH-1508: the scope line is said once for the
                 any-product pills and stands above them only. A business-scope
                 diet pill (none ships today, MEH-2677) carries its own line. */}
@@ -463,7 +486,7 @@ export default function FilterSheet({
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
                 const children = chipState[chip.key]
-                  ? chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key).map(withChipCopy) : [];
+                  ? chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c)).map(withChipCopy) : [];
                 return (
                   <Fragment key={chip.key}>
                     {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}

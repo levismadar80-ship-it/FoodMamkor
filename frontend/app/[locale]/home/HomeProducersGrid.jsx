@@ -47,6 +47,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
@@ -122,6 +123,7 @@ export function HomeProducersGrid({
   // held can be fewer (the server sends at most the page budget), so the
   // counter, the sheet's result count and the «show more» label read this.
   producersTotal = producers.length,
+  listParams = null,
   visibleCount,
   filters,
   chips,
@@ -213,6 +215,7 @@ export function HomeProducersGrid({
     },
     { defer: Boolean(initialChipGate) && !filterSheetOpen },
   );
+  const optionCounts = useFacetCounts(Boolean(filterSheetOpen), listParams);
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({
@@ -379,6 +382,7 @@ export function HomeProducersGrid({
       // The live client-side count, matching what the counter above the
       // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
       resultCount={producersLoading ? null : producersTotal}
+      optionCounts={optionCounts}
       onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
       // Delivery days live with the place, in the delivery panel behind
       // the place pill (when goes with where, as Airbnb's search bar);
