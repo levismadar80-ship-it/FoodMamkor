@@ -43,23 +43,26 @@ import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 // photograph of the founder anywhere on /about any more.
 const STORY_IMAGE =
   "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214925/home/feature-produce.jpg";
-const DUO_REAR =
-  "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214483/about/olive-oil.jpg";
-// The FRONT image of the offset duo. Rendered DECORATIVE (alt=""), and that is
-// a measured decision rather than an oversight: unlike the other three, this
-// asset carries NO `context.alt` in Cloudinary — its context object is empty
-// (Admin API, 27/08) — so the card's premise that every alt is "already
-// stored" does not hold for it, and writing a Hebrew alt here would be a
-// fabricated value behind a real one's styling. The pair is named by the rear
-// image's alt plus the shared figcaption, which is the standard reading of an
-// overlapping decorative duo. To give it a real name later: one context.alt
-// write on the asset, then swap alt="" for that stored string.
-const DUO_FRONT =
-  "https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg";
+// 22/12 (Sapir: «אולי נחליף את התמונות לתמונות של בתי עסק»): the duo shows
+// two listed businesses' own photos instead of stock, and the caption names
+// and links them. Each src is a site-owned COPY under about/ of the
+// business's own gallery upload (its context.source says which), because the
+// business's own asset is destroyed when the owner replaces it (MEH-375) and
+// /about would show a broken image. Swapping a photo means a new copy, then
+// the src, the slug and the he/en credit names together.
+const DUO_REAR = {
+  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957639/about/business-meshek-24.jpg",
+  slug: "meshek-24",
+};
+const DUO_FRONT = {
+  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957641/about/business-dvash-harama.jpg",
+  slug: "dvash-harama",
+};
 
 // Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
-// below its source width — feature-produce 3732px · olive-oil 3000px ·
-// hero-market 2400px (all measured via the Admin API). The bread entry went
+// below its source width — feature-produce 3732px · business-meshek-24 1200x781
+// (its 4:3 crop is ~1041 wide) · business-dvash-harama 749x1000 (all measured
+// via the Admin API). The bread entry went
 // with the band it fed (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
 const DUO_REAR_WIDTH = 900;
@@ -452,8 +455,12 @@ export default function AboutPage({ updated, faq }) {
                     {tCompare("col_brand")}
                   </span>
                 </th>
-                <th scope="col" className="pb-2.5 ps-3 text-start align-bottom font-body-md text-sm md:text-sm font-semibold text-fg-muted border-b border-b-accent/35">
-                  {tCompare("col_super")}
+                <th scope="col" className="pb-2.5 pt-3 ps-3 text-start align-bottom font-body-md text-sm md:text-sm font-semibold text-fg-muted border-b border-b-accent/35">
+                  {/* Same box as the brand head's logo row (18px), so both
+                      column names sit on one line (Sapir 22/12: «לא סימטרי»). */}
+                  <span className="inline-flex items-center min-h-[18px]">
+                    {tCompare("col_super")}
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -486,9 +493,11 @@ export default function AboutPage({ updated, faq }) {
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
         <div className="max-w-6xl mx-auto px-4 md:px-12">
           <Chapter label={tAbout("chapter.3.label")} as="h2" />
+          {/* 22/12: the cards are start-aligned on the phone like the chapter
+              label above them; centred only as three columns (Sapir: «לא סימטרי»). */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
             {BENEFITS.map(({ key }) => (
-              <div key={key} className="text-center">
+              <div key={key} className="text-start md:text-center">
                 <h3 className="font-headline-md font-bold text-text text-2xl leading-tight mb-2.5">
                   {t(`benefits.${key}.title`)}
                 </h3>
@@ -561,7 +570,7 @@ export default function AboutPage({ updated, faq }) {
           <figure data-testid="about-band-duo" className="m-0">
             <div className="relative w-[86%] md:w-[68%] aspect-[4/3] rounded-md overflow-hidden bg-background">
               <Image
-                src={optimizeCloudinary(DUO_REAR, {
+                src={optimizeCloudinary(DUO_REAR.src, {
                   aspectRatio: "4:3",
                   width: DUO_REAR_WIDTH,
                 })}
@@ -574,11 +583,11 @@ export default function AboutPage({ updated, faq }) {
             </div>
             <div className="relative w-[46%] md:w-[34%] aspect-[3/4] -mt-[14%] ms-auto me-0 rounded-md overflow-hidden border-[5px] border-background bg-background">
               <Image
-                src={optimizeCloudinary(DUO_FRONT, {
+                src={optimizeCloudinary(DUO_FRONT.src, {
                   aspectRatio: "3:4",
                   width: DUO_FRONT_WIDTH,
                 })}
-                alt=""
+                alt={tAbout("img.duo_front_alt")}
                 fill
                 sizes="(min-width: 1024px) 315px, 46vw"
                 className="object-cover"
@@ -586,7 +595,19 @@ export default function AboutPage({ updated, faq }) {
               />
             </div>
             <figcaption className="mt-4 font-body-md text-sm text-fg-muted leading-snug">
-              {tAbout("img.duo_caption")}
+              {tAbout("img.duo_caption")}{" "}
+              {tAbout.rich("img.duo_credit", {
+                rear: (chunks) => (
+                  <Link href={`/${DUO_REAR.slug}`} className="underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    {chunks}
+                  </Link>
+                ),
+                front: (chunks) => (
+                  <Link href={`/${DUO_FRONT.slug}`} className="underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </figcaption>
           </figure>
         </div>
