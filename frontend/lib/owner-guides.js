@@ -119,6 +119,34 @@ export function dashboardGuideGroups({ isOrganizer = false } = {}) {
   })).filter((group) => group.rows.length > 0);
 }
 
+/** The /join explainers' card text on the guides index: each page's own
+ * approved meta description (no new copy). Key paths from the message root. */
+const EXPLAINER_PREVIEW = Object.freeze({
+  orders: "seo.orders_guide.description",
+  group_buys: "seo.group_buys_guide.description",
+  rescue: "seo.rescue_guide.description",
+});
+
+/**
+ * The public guides index, by group: the same rows as the dashboard card
+ * (articles and the /join explainers), each with the message paths of its
+ * title and preview. Sapir 22/12/2026: the explainers had no way in from the
+ * public site but the dashboard and /join/tools.
+ * @returns {{ key: string, cards: { slug: string, href: string, readMinutes: number, title: string, preview: string }[] }[]}
+ */
+export function indexGuideCards() {
+  const byKey = Object.fromEntries(BUSINESS_GUIDES.map((g) => [g.nsKey, g]));
+  return dashboardGuideGroups().map((group) => ({
+    key: group.key,
+    cards: group.rows.map((r) => {
+      const article = byKey[r.key];
+      return article
+        ? { ...r, slug: article.slug, title: `guides.${article.nsKey}.title`, preview: `guides.${article.cardKey}` }
+        : { ...r, slug: r.key, title: `dashboard.producer.guides.rows.${r.key}`, preview: EXPLAINER_PREVIEW[/** @type {keyof typeof EXPLAINER_PREVIEW} */ (r.key)] };
+    }),
+  }));
+}
+
 /**
  * Every dashboard guide row, in group order.
  * @param {{ isOrganizer?: boolean }} [opts]
