@@ -10,6 +10,8 @@
  *           clearSavedCart). Focus starts on «ביטול» (Dialog contract), so
  *           Enter never empties a cart by accident. Where focus goes once
  *           «לרוקן» removed the card: CartBusinessCard `clear`.
+ * Name:     in a <bdi>: a name that ends in Latin or digits («… AI 13/12»)
+ *           would otherwise pull «» and «?» into its own direction on a phone.
  * History:  22/12/2026 (the /cart design pass, Sapir «מאשרת»)
  */
 
@@ -24,7 +26,7 @@ export default function CartClearDialog({ name, onConfirm, onClose }) {
   return (
     <Dialog labelledBy="cart-clear-title" size="sm" onClose={onClose} className="space-y-4" testId="cart-clear-dialog">
       <div className="space-y-2">
-        <p id="cart-clear-title" className="font-medium text-base text-text">{t("clear_confirm_title", { name })}</p>
+        <p id="cart-clear-title" className="font-medium text-base text-text">{t.rich("clear_confirm_title", { name: <bdi>{name}</bdi> })}</p>
         <p className="text-sm text-fg-muted">{t("clear_confirm_body")}</p>
       </div>
       <div className="flex gap-3 justify-start">

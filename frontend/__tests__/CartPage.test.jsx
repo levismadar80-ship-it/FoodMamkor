@@ -238,7 +238,9 @@ describe("/cart", () => {
     fireEvent.click(within(dairy).getByTestId("cart-clear"));
     // The bin asks first, naming the business; «ביטול» keeps the cart.
     const dialog = await screen.findByTestId("cart-clear-dialog");
-    expect(within(dialog).getByText(he.cart.clear_confirm_title.replace("{name}", "המחלבה בגליל"))).toBeTruthy();
+    expect(dialog.querySelector("#cart-clear-title")?.textContent).toBe(he.cart.clear_confirm_title.replace("{name}", "המחלבה בגליל"));
+    // The name is isolated, so a name ending in Latin or digits cannot reorder «» and «?».
+    expect(dialog.querySelector("#cart-clear-title bdi")?.textContent).toBe("המחלבה בגליל");
     // Focus starts on the safe answer, so Enter never empties a cart.
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no })));
     fireEvent.click(within(dialog).getByRole("button", { name: he.cart.clear_confirm_no }));
@@ -313,6 +315,8 @@ describe("the header's cart link", () => {
     expect((await screen.findByTestId("header-cart-count")).textContent).toBe("2");
     act(() => saveCart(DAIRY, { [CHEESE]: 3 }));
     await waitFor(() => expect(screen.getByTestId("header-cart-count").textContent).toBe("5"));
-    expect(screen.getByTestId("header-cart-link").getAttribute("aria-label")).toBe("העגלות שלי, 5 פריטים");
+    expect(screen.getByRole("link", { name: "העגלות שלי, 5 פריטים" })).toBe(screen.getByTestId("header-cart-link"));
+    // The name is hidden text, so no aria-label can drift from the visible badge (axe label-content-name-mismatch).
+    expect(screen.getByTestId("header-cart-link").hasAttribute("aria-label")).toBe(false);
   });
 });

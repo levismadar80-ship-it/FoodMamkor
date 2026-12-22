@@ -38,7 +38,6 @@ export default function HeaderCartLink() {
     <Link
       prefetch={false}
       href="/cart"
-      aria-label={t("nav.cart_aria", { count })}
       data-testid="header-cart-link"
       className="relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
     >
@@ -46,6 +45,10 @@ export default function HeaderCartLink() {
         the icon), not on the 44px tap box's corner, where it floated apart
         from the bag. The ring in the header's colour keeps it legible where
         it overlaps the outline. */}
+      {/* The name is this hidden text, not an aria-label: axe's
+        label-content-name-mismatch (WCAG 2.5.3) flagged an aria-label that
+        does not hold the badge's visible digit; the badge stays aria-hidden. */}
+      <span className="sr-only">{t("nav.cart_aria", { count })}</span>
       <span className="relative inline-flex">
         <ShoppingBag size={24} aria-hidden="true" />
         {count > 0 && (
