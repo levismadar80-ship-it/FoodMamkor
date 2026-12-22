@@ -1,3 +1,4 @@
+import type { Route } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 
 /**
@@ -29,10 +30,31 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 const ERROR_HEADING = "משהו השתבש";
 const CHAT_MARKER = '"chat-launcher"';
 
+/**
+ * page.route for every script of the page. A script still downloading when the
+ * test ends would throw «Response has been disposed» into a passed test, so
+ * each answer is kept here and `allChunksAnswered` waits for the open ones.
+ */
+const answering = new Set<Promise<void>>();
+async function routeChunks(page: Page, answer: (route: Route) => Promise<void>) {
+  await page.route(/\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/, async (route) => {
+    const done = answer(route);
+    answering.add(done);
+    try {
+      await done;
+    } finally {
+      answering.delete(done);
+    }
+  });
+}
+async function allChunksAnswered() {
+  while (answering.size) await Promise.allSettled(answering);
+}
+
 /** Aborts the JS chunk that holds the chat widget; counts the aborts. */
 async function blockChatChunk(page: Page) {
   const blocked = { count: 0 };
-  await page.route(/\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/, async (route) => {
+  await routeChunks(page, async (route) => {
     const res = await route.fetch();
     const body = await res.text();
     if (body.includes(CHAT_MARKER)) {
@@ -46,9 +68,7 @@ async function blockChatChunk(page: Page) {
 }
 
 test.describe("MEH-3946 a chat chunk that fails to load does not take the page down", () => {
-  // The handlers read every script of the page; one still downloading when the
-  // test ends would throw «Response has been disposed» into a passed test.
-  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+  test.afterEach(allChunksAnswered);
 
   test("chat chunk blocked: the page stays, with no launcher", async ({ page }) => {
     const blocked = await blockChatChunk(page);
@@ -77,7 +97,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     page.on("console", (m) => {
       if (m.text().includes("[optional-chunk] ChatWidget")) seen.gaveUp += 1;
     });
-    await page.route(/\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/, async (route) => {
+    await routeChunks(page, async (route) => {
       const res = await route.fetch();
       const body = await res.text();
       if (body.includes(CHAT_MARKER)) {
