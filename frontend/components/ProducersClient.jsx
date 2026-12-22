@@ -1289,7 +1289,6 @@ export default function ProducersClient({
               chips={categoryChips}
               activeKeys={activeCategoryKeys}
               onChipClick={handleCategorySelect}
-              className="max-lg:-mb-1"
             />
           </div>
         )}

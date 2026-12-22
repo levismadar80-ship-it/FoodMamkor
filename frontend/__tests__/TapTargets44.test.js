@@ -36,9 +36,9 @@ describe("filter chips are at least 44px tall", () => {
     expect(read(file)).toMatch(/className=(?:\{FILTER_TRIGGER_CLASS\}|\{`[^`]*\$\{(?:DISCOVERY_CHIP|FILTER_TRIGGER_CLASS)\})/);
   });
 
-  it("the «יום משלוח» chip in a row is 42px + a ::before over the wrapper's border", () => {
+  it("the «יום משלוח» chip in a row is 38px to see and 44px to tap", () => {
     const src = read("components/DeliveryDayRow.jsx");
-    expect(src).toMatch(/inRow\s*\?\s*"py-2\.5 min-h-\[42px\] relative before:absolute before:-inset-y-px/);
+    expect(src).toMatch(/inRow\s*\?\s*"py-1\.5 min-h-9 relative before:absolute before:-inset-y-1 /);
   });
 
   it("the ✕ that clears the days is at least 44px wide", () => {

@@ -52,7 +52,6 @@ frontend/components/AppleAuthButton.jsx:bg-gray-900
 frontend/components/AppleAuthButton.jsx:ring-black
 frontend/components/ChatWidget.jsx:bg-white
 frontend/components/ChatWidget.jsx:ring-white
-frontend/components/ChipScrollRow.jsx:hex:#fff
 frontend/components/ContactCtaVariants.jsx:hex:#0866ff
 frontend/components/ContactCtaVariants.jsx:hex:#4f5bd5
 frontend/components/ContactCtaVariants.jsx:hex:#962fbf
