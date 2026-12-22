@@ -18,6 +18,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 from app.schemas.password import PasswordField
 from app.services.push_endpoint import is_push_service
 from app.services.sanitization import sanitize_text
+from app.validation_messages import invalid_value
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
@@ -480,7 +481,7 @@ class WhatsAppClickIn(BaseModel):
         if v is None:
             return None
         if not isinstance(v, str):
-            raise ValueError("עיר חייבת להיות מחרוזת")
+            raise invalid_value("city must be a string")
         trimmed = v.strip()
         if not trimmed:
             return None

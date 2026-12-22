@@ -6,12 +6,14 @@ Purpose:  Hold MEH-1943 with a machine check: copy a person reads in an API
           raw Hebrew sentences still written in backend/app only go down.
 Touches:  nothing — reads backend/app/**/*.py and frontend/messages/{he,en}.json.
 Does NOT: check that a raw `detail=` in routers is Hebrew — that is R1 in
-          scripts/checks/lib/prose_rules.py. Does not read the Pydantic
-          ValueError messages in backend/app/schemas (a separate surface).
+          scripts/checks/lib/prose_rules.py. E5 finds a quoted label that is
+          nowhere on the site; it cannot tell that a label exists on another
+          screen than the one the error appears on.
 Related:  backend/app/api_errors.py (the helper), frontend/lib/errors.js
           `defaultCodeResolver` (the reader), scripts/checks/
           backend-error-copy-baseline.txt (the ratchet).
-History:  MEH-1943 (creation; 16/12 E2 checks arguments, not equality).
+History:  MEH-1943 (creation; 16/12 E2 checks arguments, not equality;
+          22/12 E4 validators, E5 quoted labels).
 
 THE RULES
   E1 no-leak — a raw Hebrew detail (a str literal, an f-string, or a module
@@ -35,6 +37,16 @@ THE RULES
   E3 ratchet — per file, the count of raw Hebrew details may not rise above
      backend-error-copy-baseline.txt; a file not listed may carry none. When a
      count falls, lower its line (printed as a NOTICE, not a failure).
+  E4 validator-leak — a Hebrew `ValueError("…")` (a Pydantic validator's
+     sentence, which the site prints as is) follows E1 (b) and (c): no internal
+     word, no list of enum keys. Use validation_messages.not_in_list /
+     invalid_value, which put those in `ctx`. Quoting a label is allowed there,
+     because E5 checks it.
+  E5 live-label — a «label» quoted by an error (he/en.json LABEL_TABLES, a
+     Hebrew ValueError, a fallback `message`) is the text of some he.json /
+     en.json key outside those tables. A renamed label turns this red instead
+     of leaving the error pointing at a button that is gone. Labels of other
+     products (Google Sheets, Excel) are in EXTERNAL_LABELS.
 
 USAGE
   python3 scripts/checks/lib/backend_error_copy.py              # check the repo
@@ -69,6 +81,18 @@ ALLOWED_WORDS = {
     "JPG", "JPEG", "PNG", "WebP", "GIF", "HEIC", "PDF", "CSV", "MB", "KB",
     "Excel", "URL", "SMS", "PayBox", "Bit", "Cloudinary",
 }
+# E4: a validator's example of what to type.
+VALIDATOR_WORDS = ALLOWED_WORDS | {"https", "http", "Place", "place_id"}
+LINK = re.compile(r"https?://[A-Za-z0-9./]*")
+# E5: the tables that hold error copy, and labels that are not ours.
+LABEL_TABLES = (("error", "api"), ("dashboard", "producer", "delivery", "errors"))
+EXTERNAL_LABELS = {
+    # Google Sheets, Excel and the header row of the owner's own file
+    "שיתוף", "כל מי שיש לו את הקישור", "שמירה בשם", "CSV UTF-8",
+    "שם", "מחיר", "יחידה", "במלאי", "תיאור", "מק״ט",
+    "Anyone with the link", "Save As", "name", "price", "unit", "in stock", "sku",
+}
+LABEL = re.compile(r"«([^»{}]+)»")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 ICU_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[0-9]+")
 ICU_BRANCHING = {"plural", "select", "selectordinal"}
@@ -301,6 +325,68 @@ def leaks(text: str, node: ast.AST) -> list[str]:
     return found
 
 
+def validator_sentences(source: str) -> list[tuple[int, ast.AST, str]]:
+    """Every Hebrew `ValueError(...)` as (line, node, text)."""
+    tree = ast.parse(source)
+    consts = _module_constants(tree)
+    out = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and node.args
+                and getattr(node.func, "id", "") == "ValueError"):
+            continue
+        arg = node.args[0]
+        if isinstance(arg, ast.Name) and arg.id in consts:
+            arg = consts[arg.id]
+        text = _text(arg)
+        # `"…: " + ", ".join(X)`: _text gives up on the call, the leak is there
+        if text is None:
+            text = " ".join(
+                c.value for c in ast.walk(arg)
+                if isinstance(c, ast.Constant) and isinstance(c.value, str)
+            )
+        if HEBREW.search(text):
+            out.append((node.lineno, arg, text))
+    return out
+
+
+def validator_leaks(text: str, node: ast.AST) -> list[str]:
+    """E4: E1 (b) and (c) for a validator's sentence."""
+    found = []
+    words = [w for w in ASCII_WORD.findall(LINK.sub("", text)) if w not in VALIDATOR_WORDS]
+    if words:
+        found.append(f"English/internal word {words[0]!r} in a validator's sentence")
+    joined = any(
+        isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "join"
+        for n in ast.walk(node)
+    )
+    leak = _leaky_interpolation(node) or ("{join(…)}" if joined else None)
+    if leak:
+        found.append(f"interpolates {leak} — use validation_messages.not_in_list / invalid_value")
+    return found
+
+
+def _walk_strings(node: object, path: tuple[str, ...] = ()):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield from _walk_strings(value, (*path, key))
+    elif isinstance(node, str):
+        yield path, node
+
+
+def dead_labels(messages: dict) -> tuple[list[tuple[str, str]], set[str]]:
+    """((key, label) quoted in LABEL_TABLES but on no screen, live labels)."""
+    strings = list(_walk_strings(messages))
+    def in_table(path: tuple[str, ...]) -> bool:
+        return any(path[: len(t)] == t for t in LABEL_TABLES)
+    live = {text.strip() for path, text in strings if not in_table(path)} | EXTERNAL_LABELS
+    dead = [
+        (".".join(path), label)
+        for path, text in strings if in_table(path)
+        for label in LABEL.findall(text) if label not in live
+    ]
+    return dead, live
+
+
 def load_baseline(text: str) -> dict[str, int]:
     out = {}
     for raw in text.splitlines():
@@ -317,8 +403,14 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
     notes: list[str] = []
     counts: dict[str, int] = {}
     emitted: dict[str, str] = {}
-    he_api = json.loads((root / HE_JSON).read_text())["error"].get("api", {})
-    en_api = json.loads((root / EN_JSON).read_text())["error"].get("api", {})
+    he_all = json.loads((root / HE_JSON).read_text())
+    en_all = json.loads((root / EN_JSON).read_text())
+    he_api = he_all["error"].get("api", {})
+    en_api = en_all["error"].get("api", {})
+    gone = "is the text of no key on the site — the label was renamed, or name it as the screen does"
+    he_dead, he_live = dead_labels(he_all)
+    for name, dead in ((HE_JSON, he_dead), (EN_JSON, dead_labels(en_all)[0])):
+        fails.extend(f"{name}:1: E5 {key} quotes «{label}», which {gone}" for key, label in dead)
     for path in sorted((root / BACKEND).rglob("*.py")):
         rel = path.relative_to(root).as_posix()
         source = path.read_text()
@@ -330,7 +422,14 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
                 continue
             for why in leaks(text, node):
                 fails.append(f"{rel}:{line}: E1 {why}")
+        for line, node, text in validator_sentences(source):
+            if not _suppressed(source, line):
+                fails.extend(f"{rel}:{line}: E4 {why}" for why in validator_leaks(text, node))
+            fails.extend(f"{rel}:{line}: E5 quotes «{label}», which {gone}"
+                         for label in LABEL.findall(text) if label not in he_live)
         for line, code, msg, params in coded:
+            fails.extend(f"{rel}:{line}: E5 quotes «{label}», which {gone}"
+                         for label in LABEL.findall(msg) if label not in he_live)
             fails.extend(f"{rel}:{line}: E2 {why}" for why in check_call(code, msg, params, he_api, en_api))
             if re.fullmatch(r"[a-z][a-z0-9_]*", code):
                 emitted[code] = rel
@@ -454,6 +553,22 @@ def self_test() -> int:
         "slot", "x", frozenset({"count"}), {"slot": "{count, plural, one {x}"}, plural_en)))
     expect("**splat skips the argument check",
            check_call("slot", "x", None, plural_he, plural_en) == [])
+    # E4 / E5 (22/12)
+    val = validator_sentences(
+        'raise ValueError(f"סוג חייב להיות: {\', \'.join(X)}")\n'
+        'raise ValueError("סוג חייב להיות: " + ", ".join(X))\n'
+        'raise ValueError("cert_url לא תקין")\n'
+        'raise ValueError("הקישור צריך להתחיל ב-https://")\n'
+        'raise ValueError("not for a person")\n'
+        'raise ValueError(f"אפשר עד {MAX} תווים")\n'
+    )
+    hit = {line: bool(validator_leaks(text, node)) for line, node, text in val}
+    expect("E4: f-string join, + join and a field name fail; https and a count pass",
+           hit == {1: True, 2: True, 3: True, 4: False, 6: False})
+    dead, _ = dead_labels({"error": {"api": {"a": "לחצו «שמירה»", "b": "לחצו «שמור»", "c": "«שמור»"}},
+                           "form": {"save": "שמירה"}})
+    expect("E5: a label on a screen passes, a renamed one fails, a label quoted by another error is no proof",
+           dead == [("error.api.b", "שמור"), ("error.api.c", "שמור")])
     # Anchored to real repo files (MEH-1909): the checker must see what is there.
     real = (ROOT / "backend/app/services/owner_products.py").read_text()
     _, real_coded = scan(real)

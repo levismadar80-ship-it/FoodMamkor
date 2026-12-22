@@ -66,6 +66,7 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
+from app.validation_messages import client_hint
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
@@ -169,7 +170,7 @@ def _page_validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
         first = exc.errors()[0]
         field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
         message = str(first.get("msg", "")).removeprefix("Value error, ")
-        raise ToolInputError(f"{field}: {message}") from None
+        raise ToolInputError(f"{field}: {message}{client_hint(first)}") from None
 
 
 def _http_message(exc: HTTPException) -> str:

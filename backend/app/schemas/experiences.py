@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
+from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
 from app.schemas.schemas import (
     _LETTER_REGEX,
@@ -328,7 +329,9 @@ class ExperienceUpdate(BaseModel):
         # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
         # Omit the field to leave it unchanged.
         if v is None:
-            raise ValueError("הערך חייב להיות true או false")
+            raise invalid_value(
+                "null is not allowed; omit the field to leave it unchanged"
+            )
         return v
 
     @field_validator("price_per_person")

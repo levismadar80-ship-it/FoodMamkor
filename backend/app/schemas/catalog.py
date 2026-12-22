@@ -18,7 +18,6 @@ from pydantic import (
     ConfigDict,
     Field,
     StrictInt,
-    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -43,6 +42,7 @@ from app.schemas.packaging_stamp import (  # MEH-4254
     PackagingSupervisorField,
 )
 from app.utils.clock import israel_today
+from app.validation_messages import invalid_value, not_in_list
 from app.utils.weekdays import weekdays_mask  # MEH-3618
 from app.schemas import order_cutoff  # MEH-3512
 from app.schemas import delivery_time  # MEH-3511
@@ -552,7 +552,7 @@ def _place_features(v: list[str] | None) -> list[str] | None:
         return None
     unknown = [f for f in v if f not in PLACE_FEATURES]
     if unknown:
-        raise ValueError(f"מאפיין לא מוכר: {unknown[0]}")
+        raise not_in_list(PLACE_FEATURES)
     return [f for f in PLACE_FEATURES if f in v]
 
 
@@ -708,10 +708,10 @@ class ProducerLocationUpdate(BaseModel):
     # for a request shape the server never accepted anyway.
     @field_validator("kind", "location_precision")
     @classmethod
-    def _reject_explicit_null(cls, v: str | None, info: ValidationInfo) -> str | None:
+    def _reject_explicit_null(cls, v: str | None) -> str | None:
         if v is None:
-            raise ValueError(
-                f"השדה «{info.field_name}» לא יכול להיות ריק — השמיטו אותו כדי להשאיר אותו כמו שהוא"
+            raise invalid_value(
+                "null is not allowed; omit the field to leave it unchanged"
             )
         return v
 
@@ -857,16 +857,14 @@ class ProducerOfferCreate(BaseModel):
     @classmethod
     def _validate_offer_type(cls, v: str) -> str:
         if v not in OFFER_TYPES:
-            raise ValueError(f"סוג הטבה חייב להיות אחד מ: {', '.join(OFFER_TYPES)}")
+            raise not_in_list(OFFER_TYPES)
         return v
 
     @field_validator("threshold_unit")
     @classmethod
     def _validate_threshold_unit(cls, v: str | None) -> str | None:
         if v is not None and v not in THRESHOLD_UNITS:
-            raise ValueError(
-                f"יחידת המידה חייבת להיות אחת מ: {', '.join(THRESHOLD_UNITS)}"
-            )
+            raise not_in_list(THRESHOLD_UNITS)
         return v
 
     @field_validator("threshold_value")
