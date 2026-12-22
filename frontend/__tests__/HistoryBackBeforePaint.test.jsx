@@ -17,7 +17,7 @@ import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 
-vi.mock("next-intl", () => ({ useTranslations: (ns) => (key) => `${ns}.${key}` }));
+vi.mock("next-intl", () => ({ useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key) }));
 
 import HistoryBackLink, { cameFromInsideSite } from "@/components/HistoryBackLink";
 
