@@ -13,7 +13,7 @@ import pytest
 
 from app import pricing
 from app.models.billing import BillableEvent
-from app.pricing import current_price_list
+from app.pricing import PRICE_LISTS, current_price_list
 from app.services import billing_summary
 from app.services.billing_summary import Month
 from conftest import make_producer
@@ -168,25 +168,29 @@ def test_the_percent_and_the_highest_alert_reached(db, monkeypatch):
     assert billing_summary.year_to_date(db, NOV)["alert_percent"] == 70
 
 
-def test_the_subscriber_fee_uses_the_list_the_summary_read(db, monkeypatch):
+def test_the_subscriber_fee_uses_the_list_each_row_was_recorded_under(db, monkeypatch):
     # Kills `subscriber_bag_fee_agorot(quantity, pl) → (quantity, None)` and
     # `subscriber_booking_fee_agorot(base, pl) → (base, None)` (and the dropped
     # argument). With None the fee comes from pricing's own current list; here
-    # the summary reads another list, so the two give different fees.
+    # the rows carry another list (MEH-3180), so the two give different fees.
+    # Its far date keeps it out of price_list_on() for the month itself.
     cur = current_price_list()
     other = replace(
         cur,
         version=cur.version + 1000,
+        effective_from="2099-01-01",
         subscriber_booking_percent=cur.subscriber_booking_percent + 7,
         subscriber_bag_fee_agorot=cur.subscriber_bag_fee_agorot + 111,
     )
-    monkeypatch.setattr(billing_summary, "current_price_list", lambda: other)
+    monkeypatch.setitem(PRICE_LISTS, other.version, other)
     producer = make_producer(db)
     _row(db, producer, NOV.start(), base=20000)
     _row(db, producer, NOV.start(), base=0, fee=0, kind="rescue_bag", quantity=3)
+    db.query(BillableEvent).update({"price_list_version": other.version})
+    db.commit()
     s = billing_summary.summarize(db, producer.id, NOV)
     want = (
-        other.subscription_monthly_agorot
+        cur.subscription_monthly_agorot
         + (20000 * other.subscriber_booking_percent + 50) // 100
         + 3 * other.subscriber_bag_fee_agorot
     )
