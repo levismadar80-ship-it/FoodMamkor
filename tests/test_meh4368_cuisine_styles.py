@@ -241,7 +241,7 @@ class TestOwnerWrite:
         assert self._put(client, user, {"cuisine_styles": [{}]}).status_code == 422
 
 
-class TestStylesGoWithPrepared:
+class TestStylesGoWithTheirCategories:
     """Fable review: the picker shows only for «מוצרים מוכנים», so a business
     that leaves that category loses its styles (no hidden ?cuisine= match)."""
 
