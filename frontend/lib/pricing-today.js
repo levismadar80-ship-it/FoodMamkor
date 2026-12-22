@@ -1,0 +1,27 @@
+// @ts-check
+/**
+ * Module:   pricing-today
+ * Purpose:  The price list's copy values for a page the server prerenders
+ *           (MEH-3180). Under cacheComponents a clock read while prerendering
+ *           must sit in "use cache", or the build fails on `new Date()`
+ *           (blocking-prerender-current-time). The build is therefore the
+ *           guard: a server page that calls pricingCopyValues() with no list
+ *           does not build.
+ * Does NOT: hold a number or choose the rule (lib/pricing.js does).
+ * Related:  lib/home-clock-ssr.js (the same pattern).
+ * History:  MEH-3180 (creation, 23/12/2026).
+ */
+import { cacheLife } from "next/cache";
+import { currentPriceList, pricingCopyValues } from "@/lib/pricing";
+
+/**
+ * The ICU values of the list in force today. Re-read every hour, so a new
+ * price list shows within about an hour of its first Israel midnight; a copy
+ * older than a day is never served.
+ * @returns {Promise<ReturnType<typeof pricingCopyValues>>}
+ */
+export async function pricingCopyValuesToday() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
+  return pricingCopyValues(currentPriceList());
+}

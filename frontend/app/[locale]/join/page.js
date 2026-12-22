@@ -13,7 +13,8 @@ import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -134,7 +135,7 @@ export default async function JoinPage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const faqQ = (key) => t(`faq.q_${key}`);
-  const pricingValues = pricingCopyValues();
+  const pricingValues = await pricingCopyValuesToday();
   const sample = t("features.sample_label");
 
   const steps = ["1", "2", "3", "4"].map((n) => ({

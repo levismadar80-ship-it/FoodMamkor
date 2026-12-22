@@ -5,7 +5,8 @@ import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { pageUpdated } from "@/lib/page-dates";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
@@ -66,7 +67,7 @@ function MailLink({ email }) {
   );
 }
 
-function renderBody(id, t) {
+function renderBody(id, t, pricingValues) {
   switch (id) {
     case "operator":
       return (
@@ -192,7 +193,7 @@ function renderBody(id, t) {
     case "pricing": {
       // MEH-3197: the same promises the price list makes, with the numbers
       // read from lib/pricing.js (never typed into the copy).
-      const v = pricingCopyValues();
+      const v = pricingValues;
       return (
         <>
           <p className="mb-3">
@@ -243,6 +244,7 @@ export default async function TermsPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms" });
+  const pricingValues = await pricingCopyValuesToday();
   return (
     <LegalPage
       testId="terms-page"
@@ -252,7 +254,7 @@ export default async function TermsPage({ params }) {
         // DOM ids use dashes, like /privacy («third-parties»); the copy key keeps the underscore.
         id: x.replace(/_/g, "-"),
         title: t(`sections.${x}.title`),
-        body: renderBody(x, t),
+        body: renderBody(x, t, pricingValues),
       }))}
     />
   );

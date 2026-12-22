@@ -20,7 +20,8 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import PageTitle from "@/components/ui/PageTitle";
@@ -126,7 +127,7 @@ export default async function PricingPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "pricing.page" });
   const tJoin = await getTranslations({ locale, namespace: "join" });
-  const v = pricingCopyValues();
+  const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 

@@ -173,15 +173,6 @@ def test_price_list_versions_are_contiguous_and_dated_in_order():
         assert 0 <= pl.subscriber_bag_fee_agorot < pl.rescue_bag_fee_agorot
 
 
-def test_no_second_price_list_until_the_site_follows_the_date():
-    """MEH-3180: the server switches lists by date, the site shows
-    SITE_PRICE_LIST_VERSION. With two lists the site could show one price while
-    the server counts another."""
-    assert pricing.SITE_PRICE_LIST_VERSION in pricing.PRICE_LISTS
-    if "site-price-list-by-date" in pricing.SWITCH_ON_BLOCKERS:
-        assert set(pricing.PRICE_LISTS) == {pricing.SITE_PRICE_LIST_VERSION}
-
-
 # ---------- the page stays free (terms §11 «free», «launch», «nochoice») ----------
 
 

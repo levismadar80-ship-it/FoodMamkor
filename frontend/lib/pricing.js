@@ -27,14 +27,13 @@
  * CHANGING A PRICE. Prices are set in backend/app/pricing.py, then
  * `python scripts/shared_constants.py` regenerates the copy this file reads.
  * Do not edit a version that businesses may already have agreed to. Add a new
- * entry to PRICE_LISTS with its own `version` and `effective_from`, and point
- * CURRENT_PRICE_LIST_VERSION at it — the Stripe
- * rule (a price is never edited, a new one is created), so an existing
- * business can stay on the list it joined under. Per-business storage of the
- * agreed version is not built yet (MEH-3165).
+ * entry to PRICE_LISTS with its own `version` and a future `effective_from`
+ * — the Stripe rule (a price is never edited, a new one is created). The site
+ * switches to it by itself on that Israel day (MEH-3180), like the server.
  */
 
 import SHARED from "@/lib/server-constants.json";
+import { israelToday } from "@/lib/israel-date";
 import { agorotToShekels as shekels } from "@/lib/money";
 import { MARKET } from "@/lib/site-region";  // MEH-4444
 import { numberFormat } from "@/lib/intl-cache";
@@ -82,17 +81,24 @@ function fromServer(pl) {
   });
 }
 
+// Oldest first.
 const PRICE_LISTS = Object.freeze(
-  Object.fromEntries(
-    Object.entries(SHARED.price_lists).map(([version, pl]) => [Number(version), fromServer(pl)]),
-  ),
+  Object.values(SHARED.price_lists)
+    .map(fromServer)
+    .sort((a, b) => a.version - b.version),
 );
 
-const CURRENT_PRICE_LIST_VERSION = SHARED.current_price_list_version;
+/**
+ * The newest list that has taken effect by `day` (`YYYY-MM-DD`, Israel); the
+ * first list for an earlier day. Same rule as the server's price_list_on().
+ */
+export function priceListOn(day, lists = PRICE_LISTS) {
+  return lists.filter((pl) => pl.effectiveFrom <= day).at(-1) ?? lists[0];
+}
 
 /** The price list in force today. */
 export function currentPriceList() {
-  return PRICE_LISTS[CURRENT_PRICE_LIST_VERSION];
+  return priceListOn(israelToday());
 }
 
 /**

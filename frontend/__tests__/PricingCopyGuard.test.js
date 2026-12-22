@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { PRICING_COPY_KEYS, currentPriceList, pricingCopyValues } from "../lib/pricing";
+import { PRICING_COPY_KEYS, priceListOn, pricingCopyValues } from "../lib/pricing";
 
 const VOCAB = {
   he: /עמלה|עמלות|עמלת|דמי מנוי|מנוי|לתמיד|לעולם|חינם,? תמיד|תמיד חינם|אחוז מ/,
@@ -54,6 +54,22 @@ function strayPricingKeys(messages, vocab) {
     .filter(([key, text]) => vocab.test(text) && !isPricingKey(key) && !(key in OTHER_MEANING))
     .map(([key]) => key);
 }
+
+describe("priceListOn: the list in force by date (MEH-3180)", () => {
+  const lists = [
+    { version: 1, effectiveFrom: "2026-11-14" },
+    { version: 2, effectiveFrom: "2027-03-15" },
+  ];
+  it.each([
+    ["2020-01-01", 1],
+    ["2026-11-14", 1],
+    ["2027-03-14", 1],
+    ["2027-03-15", 2],
+    ["2030-01-01", 2],
+  ])("%s uses version %i", (day, version) => {
+    expect(priceListOn(day, /** @type {any} */ (lists)).version).toBe(version);
+  });
+});
 
 describe("PricingCopyGuard (MEH-3166)", () => {
   it("self-test: the scanner flags a stray price sentence and passes an allowed one", () => {
@@ -140,13 +156,15 @@ describe("PricingCopyGuard (MEH-3166)", () => {
       expect(m, `docs/PRICING.md: ${label} not found`).not.toBeNull();
       return Number(m[1]);
     };
-    const list = currentPriceList();
+    // The document describes the NEWEST list: the PR that adds a version
+    // rewrites it, so nothing turns red on the day the version takes effect.
+    const list = priceListOn("9999-12-31");
     expect(pick(/\| חודשי \| (\d+) ₪ לחודש/, "monthly")).toBe(list.subscription.monthly);
     expect(pick(/\| שנתי \| (\d+) ₪ לשנה/, "yearly")).toBe(list.subscription.yearly);
-    expect(pick(/הרשמה לאירוע בתשלום \| (\d+)% /, "event percent")).toBe(list.commission.paidBookingPercent);
-    expect(pick(/קבוצת רכישה שנסגרה \| (\d+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
+    expect(pick(/הרשמה לאירוע בתשלום \| ([\d.]+)% /, "event percent")).toBe(list.commission.paidBookingPercent);
+    expect(pick(/קבוצת רכישה שנסגרה \| ([\d.]+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
     expect(pick(/שקית הצלה שנאספה \| (\d+) ₪ לשקית/, "bag fee")).toBe(list.commission.rescueBagFee);
-    expect(pick(/מנוי משלם עמלה מופחתת: (\d+)% /, "subscriber percent")).toBe(list.subscriberCommission.paidBookingPercent);
+    expect(pick(/מנוי משלם עמלה מופחתת: ([\d.]+)% /, "subscriber percent")).toBe(list.subscriberCommission.paidBookingPercent);
     expect(pick(/ו-(\d+) ₪ לשקית במקום/, "subscriber bag fee")).toBe(list.subscriberCommission.rescueBagFee);
     expect(pick(/הגיעו ל-(\d+) ₪ \(הרשמות בתשלום/, "threshold")).toBe(list.thresholdPaidBookingsPerMonth);
     expect(pricingCopyValues(list).threshold.replace(/,/g, "")).toBe(String(list.thresholdPaidBookingsPerMonth));
