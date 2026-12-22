@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
 
 /**
@@ -89,6 +90,34 @@ function PasskeyRow({ row, onRemove, busy }) {
         {t("remove")}
       </Button>
     </li>
+  );
+}
+
+/**
+ * MEH-4724: the card while its read is still out. The settings page waits for
+ * that read only up to SECTIONS_WAIT_MS; this used to be nothing, so a slower
+ * answer put the whole card in above the sections already on screen and pushed
+ * them down (0.53 layout shift, staging 18/12). The words are the card's own;
+ * the bars take the place of the empty line, the name field, the password
+ * field with its hint, and the button: an account with no passkey yet.
+ */
+function PasskeyCardLoading() {
+  const t = useTranslations("admin.passkeys");
+  return (
+    <section
+      className="bg-surface border border-border rounded-md p-5 space-y-4"
+      data-testid="passkey-settings-loading"
+      aria-busy="true"
+    >
+      <h2 className="font-semibold">{t("title")}</h2>
+      <p className="text-sm text-fg-muted">{t("subtitle")}</p>
+      <SkeletonBlock className="block h-5 w-40 rounded-md" />
+      <div className="grid gap-3 sm:max-w-md">
+        <SkeletonBlock className="block h-[72px] rounded-md" />
+        <SkeletonBlock className="block h-[96px] rounded-md" />
+        <SkeletonBlock className="block h-11 rounded-md" />
+      </div>
+    </section>
   );
 }
 
@@ -187,7 +216,7 @@ export default function PasskeySettings({ preload } = {}) {
         {codes && <CodesOnce codes={codes} onDone={() => setCodes(null)} />}
       </>
     );
-  if (!state) return null;
+  if (!state) return <PasskeyCardLoading />;
 
   const none = state.passkeys.length === 0;
   return (
