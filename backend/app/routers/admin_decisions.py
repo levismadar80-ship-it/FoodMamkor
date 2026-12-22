@@ -273,7 +273,7 @@ def reject_producer(
             status_code=400,
             detail=api_error_detail(  # MEH-1943: names the «אחר» preset label
                 "rejection_other_needs_reason",
-                "יש לפרט את סיבת הדחייה כשנבחר 'אחר'",
+                "יש לפרט את סיבת הדחייה כשנבחר «אחר»",
             ),
         )
 

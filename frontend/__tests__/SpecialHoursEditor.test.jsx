@@ -338,7 +338,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
             detail: [
               {
                 loc: ["body", "special_hours"],
-                msg: "Value error, התאריך 2026-08-05 כבר עבר — אפשר להגדיר שעות מיוחדות רק לתאריכים מה-30 הימים האחרונים ואילך",
+                msg: "Value error, התאריך 5.8.2026 ישן מדי. אפשר להגדיר שעות מיוחדות לתאריכים עתידיים או מ-30 הימים האחרונים",
                 type: "value_error",
               },
             ],
@@ -353,7 +353,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
     });
     expect(api.put).toHaveBeenCalledTimes(1);
     const alerts = screen.getAllByRole("alert").map((el) => el.textContent);
-    expect(alerts.some((t) => t.includes("התאריך 2026-08-05 כבר עבר"))).toBe(true);
+    expect(alerts.some((t) => t.includes("התאריך 5.8.2026 ישן מדי"))).toBe(true);
     expect(alerts.some((t) => t.startsWith("Value error"))).toBe(false);
     expect(screen.queryByTestId("special-hours-save-success")).toBeNull();
   });
