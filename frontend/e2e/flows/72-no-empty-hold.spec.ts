@@ -2,7 +2,8 @@ import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
-import { EMPTY_HOLD_PX, findEmptyHolds, quietPage } from "./_empty-hold";
+import { NO_FRAMES, onDrawnPage, openDrawn } from "./_drawn-page";
+import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hold";
 
 /**
  * No page holds space for content that never came (Sapir 13/12, «צריך לעשות
@@ -56,14 +57,7 @@ async function holdsOn(browser: Browser, path: string, phone: boolean) {
     expect(res?.ok(), `${path} must load 2xx`).toBeTruthy();
     expect(await quietPage(page), `${path}: the page never went quiet`).toBe(true);
     // Lazy parts mount when scrolled to; walk down once, then read.
-    await page.evaluate(async () => {
-      const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
-      // At most 40 screens: a list that loads more on scroll never ends.
-      for (let y = 0, step = 0; y < document.documentElement.scrollHeight && step < 40; y += innerHeight, step++) {
-        scrollTo({ top: y, behavior: "instant" });
-        for (let f = 0; f < 8; f++) await frame();
-      }
-    });
+    await walkPage(page);
     expect(await quietPage(page), `${path}: the page never went quiet after the walk`).toBe(true);
     return await findEmptyHolds(page);
   } finally {
@@ -73,7 +67,7 @@ async function holdsOn(browser: Browser, path: string, phone: boolean) {
 
 async function expectNoEmptyHold(browser: Browser, path: string, knownAs = path) {
   for (const phone of [true, false]) {
-    const holds = (await holdsOn(browser, path, phone)).filter(
+    const holds = (await onDrawnPage(() => holdsOn(browser, path, phone))).filter(
       (h) => !KNOWN.some((k) => k.page.test(knownAs) && k.where.test(h.where)),
     );
     expect(holds, `${path} at ${phone ? 390 : 1280}: space held for content that did not come`).toEqual([]);
@@ -118,6 +112,48 @@ test.describe("no page holds space for content that never came", () => {
     const found = (await findEmptyHolds(page)).map((h) => h.where).sort();
     expect(found).toEqual(["#empty", "#faded", "#footer-like", "#nothing"]);
     expect(EMPTY_HOLD_PX).toBe(24);
+  });
+
+  // A browser that stops drawing (seen once on CI, 22/12) must cost a few
+  // seconds and a fresh page, not the test timeout and not a false green.
+  test("self-test: a page that gets no frames is opened again, not read and not waited out", async ({ page }) => {
+    const open = async (frames: boolean) => {
+      await page.goto("about:blank");
+      await page.setContent('<div id="nothing" style="min-height:120px"></div><div style="height:1500px"></div>');
+      if (!frames) await page.evaluate(() => void (window.requestAnimationFrame = () => 0));
+    };
+    let opened = 0;
+    const holds = await onDrawnPage(async () => {
+      opened++;
+      await open(opened > 1);
+      await walkPage(page);
+      expect(await quietPage(page)).toBe(true);
+      return (await findEmptyHolds(page)).map((h) => h.where);
+    });
+    expect({ opened, holds }).toEqual({ opened: 2, holds: ["#nothing"] });
+
+    // Never drawn: fails by name. Any other error is not tried again.
+    await open(false);
+    await expect(onDrawnPage(() => walkPage(page), 2)).rejects.toThrow(NO_FRAMES);
+    let ran = 0;
+    await expect(
+      onDrawnPage(async () => {
+        ran++;
+        throw new Error("a real failure");
+      }),
+    ).rejects.toThrow("a real failure");
+    expect(ran).toBe(1);
+  });
+
+  test("self-test: openDrawn leaves a page that does not draw and lands on one that does", async ({ page }) => {
+    let served = 0;
+    await page.route("http://drawn.test/", (route) => {
+      served++;
+      const dead = served === 1 ? "<script>window.requestAnimationFrame = () => 0</script>" : "";
+      return route.fulfill({ contentType: "text/html", body: `${dead}<p>${served}</p>` });
+    });
+    await openDrawn(page, "http://drawn.test/");
+    await expect(page.locator("p")).toHaveText("2");
   });
 
   for (const path of PAGES) {
