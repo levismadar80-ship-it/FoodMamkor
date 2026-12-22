@@ -1235,3 +1235,61 @@ describe("ReviewsSection — review photos (MEH-3034)", () => {
     expect(screen.getAllByTestId("review-photos")).toHaveLength(1);
   });
 });
+
+// MEH-4242: a surprise-bag buyer never pressed a contact button in this browser;
+// the server's page 1 says her write would be accepted.
+describe("ReviewsSection — the server says she may write (MEH-4242)", () => {
+  beforeEach(() => {
+    localStorage.removeItem("wa_clicked_p-1");
+    localStorage.removeItem("contacted_p-1");
+    authState.user = { id: "u-1" };
+  });
+  const answer = (reviews, extra) =>
+    apiMock.get.mockResolvedValue({
+      data: { reviews, total: reviews.length, page: 1, pages: 1, ...extra },
+    });
+
+  it.each([
+    ["0 reviews", []],
+    ["1 review", [noReply]],
+    ["many reviews", [withReply, noReply, { ...noReply, id: "rev-3" }, { ...noReply, id: "rev-4" }]],
+  ])("%s: the write row, and a star opens the form with that rating", async (_name, reviews) => {
+    answer(reviews, { can_write_first: true });
+    render(<ReviewsSection producerId="p-1" reviewCount={reviews.length} />);
+    const row = await screen.findByTestId("reviews-write-row");
+    fireEvent.click(within(row).getByTestId("reviews-star-4"));
+    const form = await screen.findByTestId("reviews-form");
+    expect(within(form).getByTestId("reviews-star-4")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it.each([
+    ["the server says no", { can_write_first: false }],
+    ["an older API without the field", {}],
+  ])("%s: the contact row stays", async (_name, extra) => {
+    answer([noReply], extra);
+    render(<ReviewsSection producerId="p-1" reviewCount={1} />);
+    await screen.findByText("טעים");
+    expect(screen.getByTestId("reviews-write-hint")).toHaveAttribute("data-mode", "contact");
+    expect(screen.queryByTestId("reviews-write-row")).toBeNull();
+  });
+
+  it("a star tapped before the answer arrives is kept: the form opens with it", async () => {
+    let resolve;
+    apiMock.get.mockReturnValue(new Promise((r) => { resolve = r; }));
+    render(<ReviewsSection producerId="p-1" reviewCount={0} />);
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    await act(async () =>
+      resolve({ data: { reviews: [], total: 0, page: 1, pages: 1, can_write_first: true } }),
+    );
+    const form = await screen.findByTestId("reviews-form");
+    expect(within(form).getByTestId("reviews-star-5")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("the owner never gets the form, whatever the answer", async () => {
+    authState.user = { id: "u-1", producer_id: "p-1" };
+    answer([noReply], { can_write_first: true });
+    render(<ReviewsSection producerId="p-1" reviewCount={1} isOwner />);
+    await screen.findByText("טעים");
+    expect(screen.queryByTestId("reviews-write-row")).toBeNull();
+  });
+});

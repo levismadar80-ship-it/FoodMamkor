@@ -349,6 +349,8 @@ export function ReviewReply({ review, isOwner, onSaved }) {
  * MEH-1428 chunk 2: OR hold the owner's "request a review" token (`?rt=`,
  * kept per producer by lib/review-invite.js) — forwarded as `review_token`
  * and verified server-side (reviews.py `_invited_by_token`).
+ * MEH-4242: OR the server says so with page 1 (`can_write_first`) — a buyer who
+ * collected a surprise bag or received an order, on any device.
  */
 export default function ReviewsSection({
   producerId,
@@ -422,7 +424,11 @@ export default function ReviewsSection({
   const contactedHere = useSyncExternalStore(subscribeContacted, readContacted, () => false);
   // The reader's own review (prefill below) unlocks it too.
   const [unlockedByReview, setUnlockedByReview] = useState(false);
-  const hasClickedWa = contactedHere || unlockedByReview;
+  // MEH-4242: the server's own answer, for a buyer whose bag or order was
+  // handed over (or who contacted from another device): this browser has no
+  // contact flag, and the write would be accepted.
+  const [canWriteFirst, setCanWriteFirst] = useState(false);
+  const hasClickedWa = contactedHere || unlockedByReview || canWriteFirst;
   // MEH-1428 chunk 2: the invite token for THIS producer, if any. The effect
   // below stores `?rt=` for the login detour; this only reads.
   const readInvite = useCallback(() => peekReviewInvite(producerId, window.location.search), [producerId]);
@@ -540,6 +546,7 @@ export default function ReviewsSection({
         const rc = r.data?.rating_counts;
         if (rc && typeof rc === "object") setRatingCounts(rc);
         setPage(p);
+        if (p === 1) setCanWriteFirst(r.data?.can_write_first === true);
       })
       .catch(() => {})
       .finally(() => {

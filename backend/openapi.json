@@ -33906,6 +33906,11 @@
       },
       "ReviewsPage": {
         "properties": {
+          "can_write_first": {
+            "default": false,
+            "title": "Can Write First",
+            "type": "boolean"
+          },
           "page": {
             "title": "Page",
             "type": "integer"
