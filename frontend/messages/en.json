@@ -791,7 +791,7 @@
       "shipping_not_offered": "This business does not send orders by post or courier",
       "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup",
       "handover_link_not_found": "This list link is not active",
-      "handover_list_empty": "No orders on this list are waiting to be handed over"
+      "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed"
     }
   },
   "home": {
@@ -12464,6 +12464,6 @@
     "live_note": "An order that was cancelled, or that the business marked as handed over, leaves the list. The link works until {day} at {time}.",
     "dead_title": "The link to this list no longer works",
     "dead_body": "Ask the business to send you a new one.",
-    "failed": "The list did not load. Check your internet connection and try again."
+    "failed": "The list did not load. Try again in a moment."
   }
 }

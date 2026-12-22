@@ -32,13 +32,8 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.create_table(
         "order_handover_links",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column(
-            "producer_id",
-            postgresql.UUID(as_uuid=True),
-            sa.ForeignKey("producers.id", ondelete="CASCADE"),
-            nullable=False,
-        ),
+        sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("producer_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("day", sa.Date(), nullable=False),
         sa.Column("fulfilment", sa.String(10), nullable=False),
         sa.Column("place_label", sa.String(255), nullable=False),
@@ -46,6 +41,15 @@ def upgrade() -> None:
         sa.Column("expires_at", sa.DateTime(), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
+        # Named by hand: op.create_table gives an unnamed key Postgres's own
+        # name, not the model's (MEH-4443).
+        sa.PrimaryKeyConstraint("id", name="pk_order_handover_links"),
+        sa.ForeignKeyConstraint(
+            ["producer_id"],
+            ["producers.id"],
+            name="fk_order_handover_links_producer_id_producers",
+            ondelete="CASCADE",
+        ),
         sa.CheckConstraint(
             "fulfilment IN ('pickup', 'delivery')",
             name="order_handover_links_fulfilment_check",

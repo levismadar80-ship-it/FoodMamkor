@@ -44,12 +44,12 @@ router = APIRouter(
 
 LINK_NOT_FOUND = api_error_detail("handover_link_not_found", "הקישור לרשימה לא פעיל")
 LIST_EMPTY = api_error_detail(
-    "handover_list_empty", "אין ברשימה הזאת הזמנות שמחכות למסירה"
+    "handover_list_empty", "אין ברשימה הזאת הזמנות שמחכות למסירה, או שהיום שלה כבר עבר"
 )
 _ME = "/producers/me/orders/handover-link"
 
 
-def _owner_business(
+def _list_business(
     user: User = Depends(require_producer), db: Session = Depends(get_db)
 ) -> Producer:
     producer = db.get(Producer, user.producer_id) if user.producer_id else None
@@ -66,7 +66,7 @@ def get_handover_link_state(
     request: Request,
     response: Response,
     wanted: HandoverListIn = Query(),
-    producer: Producer = Depends(_owner_business),
+    producer: Producer = Depends(_list_business),
     db: Session = Depends(get_db),
 ) -> Any:
     """Whether this list has a live link, and until when. The link itself is
@@ -85,7 +85,7 @@ def create_handover_link(
     request: Request,
     response: Response,
     body: HandoverListIn,
-    producer: Producer = Depends(_owner_business),
+    producer: Producer = Depends(_list_business),
     db: Session = Depends(get_db),
 ) -> Any:
     """A new link to this list; the one before it stops working."""
@@ -105,7 +105,7 @@ def create_handover_link(
 def delete_handover_link(
     request: Request,
     wanted: HandoverListIn = Query(),
-    producer: Producer = Depends(_owner_business),
+    producer: Producer = Depends(_list_business),
     db: Session = Depends(get_db),
 ) -> Response:
     service.stop_link(db, producer, wanted)

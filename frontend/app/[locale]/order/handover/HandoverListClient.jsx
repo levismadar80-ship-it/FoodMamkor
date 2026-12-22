@@ -85,7 +85,7 @@ function Reach({ order }) {
 }
 
 /** @param {{ order: any, pickup: boolean }} props */
-function Row({ order, pickup }) {
+function HandoverRow({ order, pickup }) {
   const t = useTranslations("order_handover");
   return (
     <li className="py-4 space-y-2" data-testid="handover-row">
@@ -138,7 +138,7 @@ function HandoverList({ list, busy, onRefresh }) {
           <p className="text-sm text-text" data-testid="handover-count">{t("count", { count: orders.length })}</p>
           {pickup && orders.some((order) => order.pickup_code) && <p className="text-sm text-fg-muted">{t("code_hint")}</p>}
           <ul className="divide-y divide-border rounded-lg border border-border bg-surface px-4">
-            {orders.map((order, index) => <Row key={index} order={order} pickup={pickup} />)}
+            {orders.map((order, index) => <HandoverRow key={index} order={order} pickup={pickup} />)}
           </ul>
         </>
       )}
@@ -155,29 +155,40 @@ export default function HandoverListClient() {
   const token = useRef(/** @type {string | null} */ (null));
   const [state, setState] = useState(/** @type {{ list: any, dead: boolean, failed: boolean, busy: boolean }} */ ({ list: null, dead: false, failed: false, busy: true }));
 
+  // The newest read wins: a slow answer for an older link never lands on top.
+  const turn = useRef(0);
+
   const load = useCallback(() => {
     const raw = token.current;
-    if (!raw) return Promise.resolve().then(() => setState({ list: null, dead: true, failed: false, busy: false }));
+    const mine = ++turn.current;
+    /** @param {(was: any) => any} next */
+    const settle = (next) => { if (mine === turn.current) setState(next); };
+    if (!raw) return Promise.resolve().then(() => settle(() => ({ list: null, dead: true, failed: false, busy: false })));
     return readHandoverList(raw)
-      .then((list) => setState({ list, dead: false, failed: false, busy: false }))
+      .then((list) => settle(() => ({ list, dead: false, failed: false, busy: false })))
       .catch((err) => {
         const code = err?.response?.status;
         // 404: stopped, expired, replaced or never a link. A list already on
         // screen goes too: its link no longer opens it.
         const dead = Boolean(code && code < 500 && code !== 429);
-        setState((was) => ({ list: dead ? null : was.list, dead, failed: !dead, busy: false }));
+        settle((was) => ({ list: dead ? null : was.list, dead, failed: !dead, busy: false }));
       });
   }, []);
 
   useEffect(() => {
-    const open = () => {
-      token.current = tokenFromHash(window.location.hash);
+    token.current = tokenFromHash(window.location.hash);
+    load();
+    // A second link opened in the same tab changes only the hash. A hash with
+    // no token is the skip link (#main-content): the list stays.
+    const reopen = () => {
+      const next = tokenFromHash(window.location.hash);
+      if (!next || next === token.current) return;
+      token.current = next;
+      setState({ list: null, dead: false, failed: false, busy: true });
       load();
     };
-    open();
-    // A second link opened in the same tab changes only the hash.
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
+    window.addEventListener("hashchange", reopen);
+    return () => window.removeEventListener("hashchange", reopen);
   }, [load]);
 
   const refresh = () => {
@@ -186,17 +197,21 @@ export default function HandoverListClient() {
   };
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="handover-page" aria-busy={state.busy}>
+      {!state.list && <PageTitle kind="tool">{t("title")}</PageTitle>}
       {state.failed && (
         <div className="space-y-2" data-testid="handover-failed">
           <InlineMessage tone="error">{t("failed")}</InlineMessage>
           {!state.list && <Button variant="outlined" size="sm" onClick={refresh} disabled={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
         </div>
       )}
-      {state.dead && (
-        <div data-testid="handover-dead">
-          <EmptyState icon={LinkBreak} circle title={t("dead_title")} description={t("dead_body")} />
-        </div>
-      )}
+      {/* Always mounted, so a list that dies on refresh is read out. */}
+      <div role="status">
+        {state.dead && (
+          <div data-testid="handover-dead">
+            <EmptyState icon={LinkBreak} circle title={t("dead_title")} description={t("dead_body")} />
+          </div>
+        )}
+      </div>
       {state.list && <HandoverList list={state.list} busy={state.busy} onRefresh={refresh} />}
       {!state.list && !state.dead && !state.failed && (
         // data-route-loader: the footer waits while this shows (MEH-3878).

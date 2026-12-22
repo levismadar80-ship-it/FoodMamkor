@@ -38,7 +38,7 @@ from app.services.one_time_secret import new_token, token_hash
 
 # REUSES: services/order_date_filter.py _day_bounds_utc — the Israel day.
 from app.services.order_date_filter import _day_bounds_utc
-from app.services.product_order_feed import first_name
+from app.services.product_order_feed import first_name, order_window
 from app.services.product_order_paid import is_owed
 from app.services.product_order_payments import payments_by_order
 from app.utils.clock import utc_now
@@ -64,7 +64,7 @@ def _place_key(label: str | None, only: str | None) -> str:
     return "" if text == (only or "").strip() else text
 
 
-def list_orders(
+def orders_on_list(
     db: Session, producer: Producer, day: Any, fulfilment: str, place: str
 ) -> list[ProductOrder]:
     """The orders of one list and no other, soonest first. The driving order
@@ -92,23 +92,22 @@ def list_orders(
         == wanted
     ]
 
-    return sorted(found, key=lambda o: _window(o)[0])
+    return sorted(found, key=lambda o: _handover_hours(o)[0])
 
 
-def _window(order: ProductOrder) -> tuple[datetime, datetime]:
-    """The agreed hour of a day order (MEH-4012), else the slot."""
-    if order.time_coordinated and order.handover_start is not None:
-        end = order.handover_end or order.handover_start
-        return as_utc(order.handover_start), as_utc(end)  # type: ignore[arg-type]
-    return as_utc(order.slot_start), as_utc(order.slot_end)  # type: ignore[arg-type]
+def _handover_hours(order: ProductOrder) -> tuple[datetime, datetime]:
+    start, end = order_window(order)
+    return as_utc(start), as_utc(end)  # type: ignore[return-value]
 
 
 def _of_list(producer: Producer, wanted: HandoverListIn, place: str) -> list[Any]:
+    """The rows of one list. An unnamed list may sit under two labels: "" from
+    before the business had its first place, and that place's name since."""
     return [
         OrderHandoverLink.producer_id == producer.id,
         OrderHandoverLink.day == wanted.day,
         OrderHandoverLink.fulfilment == wanted.fulfilment,
-        OrderHandoverLink.place_label == place,
+        OrderHandoverLink.place_label.in_({place, wanted.place.strip()}),
     ]
 
 
@@ -138,15 +137,21 @@ def make_link(
     working. None when the list has no order or its time has passed. The raw
     token exists only in this answer."""
     place = _stored_place(db, producer, wanted)
-    orders = list_orders(db, producer, wanted.day, wanted.fulfilment, place)
+    orders = orders_on_list(db, producer, wanted.day, wanted.fulfilment, place)
     if not orders:
         return None
     now = utc_now()
-    expires_at = max(_window(o)[1] for o in orders) + LIVE_AFTER_LAST_HANDOVER
+    expires_at = max(_handover_hours(o)[1] for o in orders) + LIVE_AFTER_LAST_HANDOVER
     if expires_at <= as_utc(now):
         return None
     raw, stored = new_token()
     fresh = {"token_hash": stored, "expires_at": expires_at, "updated_at": now}
+    db.execute(
+        delete(OrderHandoverLink).where(
+            *_of_list(producer, wanted, place),
+            OrderHandoverLink.place_label != place,
+        )
+    )
     # One statement, so two taps at once leave one row and no error.
     db.execute(
         insert(OrderHandoverLink)
@@ -197,7 +202,7 @@ def _collect(
     return (left, estimate) if left > 0 else (None, False)
 
 
-def _order_view(
+def _holder_view(
     order: ProductOrder, logged: list[dict[str, Any]], *, pickup: bool
 ) -> dict[str, Any]:
     collect, estimate = _collect(order, logged)
@@ -230,7 +235,9 @@ def _order_view(
         return {
             **shared,
             "customer_name": first_name(order),
-            "pickup_code": order.pickup_code,
+            # The site sends no code to a buyer whose order the business typed
+            # in, so the host must not ask her for one.
+            "pickup_code": None if order.source == "owner" else order.pickup_code,
         }
     return {
         **shared,
@@ -254,7 +261,7 @@ def open_list(db: Session, raw: str) -> dict[str, Any] | None:
     if link is None or producer is None:
         return None
     kind = str(link.fulfilment)
-    orders = list_orders(db, producer, link.day, kind, str(link.place_label))
+    orders = orders_on_list(db, producer, link.day, kind, str(link.place_label))
     payments = payments_by_order(db, [o.id for o in orders])
     return {
         "business_name": producer.name,
@@ -263,7 +270,7 @@ def open_list(db: Session, raw: str) -> dict[str, Any] | None:
         "place_label": link.place_label or None,
         "expires_at": link.expires_at,
         "orders": [
-            _order_view(o, payments.get(str(o.id), []), pickup=kind == "pickup")
+            _holder_view(o, payments.get(str(o.id), []), pickup=kind == "pickup")
             for o in orders
         ],
     }

@@ -6,13 +6,16 @@
  * failed read (she can still make one). Rendered with the real he.json.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
+vi.mock("@/lib/clipboard", () => ({ copyText: vi.fn() }));
 import api from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
+import { showToast } from "@/lib/toast";
 import HandoverLinkCard from "@/components/dashboard/orders/HandoverLinkCard";
 import { dayPlace } from "@/lib/order-day";
 import { handoverListOf } from "@/lib/order-handover";
@@ -61,6 +64,21 @@ describe("HandoverLinkCard", () => {
     fireEvent.click(screen.getByTestId("handover-link-stop"));
     expect(await screen.findByTestId("handover-link-make")).toBeInTheDocument();
     expect(api.delete).toHaveBeenCalledWith("/producers/me/orders/handover-link", { params: PICKUP });
+  });
+
+  it("after make and after stop the focus stays on the card; a failed copy says what to do", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { active: false, expires_at: null } });
+    vi.mocked(copyText).mockResolvedValue(false);
+    const failed = vi.spyOn(showToast, "error").mockImplementation(() => "");
+    show();
+    fireEvent.click(await screen.findByTestId("handover-link-make"));
+    await waitFor(() => expect(screen.getByTestId("handover-link")).toHaveFocus());
+    fireEvent.click(screen.getByTestId("handover-link-copy"));
+    await waitFor(() => expect(failed).toHaveBeenCalledWith(he.dashboard.producer.share_message.copy_failed));
+    screen.getByTestId("handover-link-stop").focus();
+    fireEvent.click(screen.getByTestId("handover-link-stop"));
+    await waitFor(() => expect(screen.getByTestId("handover-link")).toHaveFocus());
+    failed.mockRestore();
   });
 
   it("a failed read still lets her make a link", async () => {

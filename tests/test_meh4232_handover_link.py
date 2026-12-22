@@ -190,6 +190,67 @@ def test_the_only_place_is_unnamed_on_the_sheet_and_still_found(client, db, flag
     assert len(_open(client, raw).json()["orders"]) == 1
 
 
+def test_a_first_place_added_later_leaves_one_live_link(client, db, flag_on):
+    """The unnamed list is stored under "" and then under the new place's name:
+    the card must still find, replace and stop the link made before."""
+    shop = Shop(db, home=False)
+    _order(db, shop, place_label=None)
+    old = _make(client, shop, place="")
+    db.add(
+        ProducerLocation(
+            producer_id=shop.producer.id, label="חצר", city="חיפה", kind="pickup"
+        )
+    )
+    db.commit()
+    state = client.get(ME, params=_list(place=""), headers=shop.headers).json()
+    assert state["active"] is True
+    new = _make(client, shop, place="")
+    assert _open(client, old).status_code == 404
+    assert _open(client, new).status_code == 200
+    client.delete(ME, params=_list(place=""), headers=shop.headers)
+    assert _open(client, new).status_code == 404
+    assert db.query(OrderHandoverLink).count() == 0
+
+
+def test_a_ready_order_is_listed_and_the_next_midnight_is_not(client, db, flag_on):
+    shop = Shop(db)
+    _order(db, shop, hour=11, customer_name="מאוחרת")
+    _order(db, shop, hour=9, status="ready", customer_name="מוכנה")
+    _order(db, shop, hour=0, day=DAY + timedelta(days=1), customer_name="מחר")
+    orders = _open(client, _make(client, shop)).json()["orders"]
+    assert [o["customer_name"] for o in orders] == ["מוכנה", "מאוחרת"]
+
+
+def test_a_parcel_goes_with_the_deliveries_of_its_place(client, db, flag_on):
+    shop = Shop(db)
+    _delivery(db, shop, fulfilment="shipping")
+    raw = _make(client, shop, place="גליל עליון", kind="delivery")
+    (order,) = _open(client, raw).json()["orders"]
+    assert order["fulfilment"] == "shipping"
+
+
+def test_an_order_the_business_added_shows_no_code(client, db, flag_on):
+    """Its buyer got no code from the site, so the host must not ask for one."""
+    shop = Shop(db)
+    _order(db, shop, pickup_code="4821", source="owner")
+    (order,) = _open(client, _make(client, shop)).json()["orders"]
+    assert order["pickup_code"] is None
+
+
+def test_an_agreed_hour_sets_when_the_link_dies(client, db, flag_on):
+    shop = Shop(db)
+    _order(
+        db,
+        shop,
+        time_coordinated=True,
+        handover_start=_at(19),
+        handover_end=_at(20),
+    )
+    _make(client, shop)
+    row = db.query(OrderHandoverLink).one()
+    assert row.expires_at == _at(20) + timedelta(hours=24)
+
+
 def test_a_cancelled_order_leaves_the_list_at_once(client, db, flag_on):
     shop = Shop(db)
     order = _order(db, shop)

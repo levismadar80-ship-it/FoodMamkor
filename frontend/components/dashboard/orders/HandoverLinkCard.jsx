@@ -15,7 +15,7 @@
  * History:  MEH-4232 (creation, 22/12/2026)
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Copy, WhatsappLogo } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
@@ -30,7 +30,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 /** @typedef {import("@/lib/order-handover").HandoverList} HandoverList */
 
 /** @param {{ url: string, list: HandoverList }} props */
-function FreshLink({ url, list }) {
+function NewHandoverLink({ url, list }) {
   const t = useTranslations("dashboard.producer.orders.day.handover");
   const tShare = useTranslations("dashboard.producer.share_message");
   const locale = useLocale();
@@ -39,6 +39,7 @@ function FreshLink({ url, list }) {
   const text = t(list.fulfilment === "pickup" ? "message_pickup" : "message_delivery", values);
   const copy = async () => {
     if (await copyText(url)) showToast.success(t("copied"));
+    else showToast.error(tShare("copy_failed"));
   };
   return (
     <div className="space-y-3" data-testid="handover-link-fresh">
@@ -69,6 +70,7 @@ export default function HandoverLinkCard({ list }) {
   const [url, setUrl] = useState(/** @type {string | null} */ (null));
   const [known, setKnown] = useState(false);
   const [busy, setBusy] = useState(false);
+  const card = useRef(/** @type {HTMLElement | null} */ (null));
   const { day, fulfilment, place } = list;
 
   useEffect(() => {
@@ -86,17 +88,18 @@ export default function HandoverLinkCard({ list }) {
   /** @param {Promise<void>} work */
   const settle = (work) => {
     setBusy(true);
-    work.catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
+    // The pressed button is gone once it worked: focus goes to the card, not to the page's top.
+    work.then(() => card.current?.focus()).catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
   };
   const make = () => settle(createHandoverLink(list).then((made) => { setUrl(made.url); setUntil(made.expires_at); }));
   const stop = () => settle(deleteHandoverLink(list).then(() => { setUrl(null); setUntil(null); }));
 
   if (!known) return null;
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
+    <section ref={card} tabIndex={-1} className="focus-ring rounded-lg border border-border bg-surface p-4 space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
       <Heading level={2} size={4} id="handover-link-title">{t(fulfilment === "pickup" ? "title_pickup" : "title_delivery")}</Heading>
       <p className="text-sm text-fg-muted">{t(fulfilment === "pickup" ? "body_pickup" : "body_delivery")}</p>
-      {url && <FreshLink url={url} list={list} />}
+      {url && <NewHandoverLink url={url} list={list} />}
       {until ? (
         <div className="space-y-2" data-testid="handover-link-active">
           <p className="text-sm text-text">{t("active", { day: dayLabel(until, locale), time: hhmm(until) })}</p>
