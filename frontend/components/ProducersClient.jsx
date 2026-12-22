@@ -1019,7 +1019,10 @@ export default function ProducersClient({
   const showReset = activeRefinements > 1;
   const categoryPill = activeCategoryLabels.length > 0 && { key: "category", label: activeCategoryLabels.join(" · "), onRemove: () => handleCategorySelect("all") };
   // Everything that narrows the list, by name: what an empty list offers to take off.
+  // The searched words join them only beside another filter; alone, the row above holds them.
+  const clearSearch = () => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); };
   const appliedFilters = [
+    searchQ && activeRefinements > 1 && { key: "search", label: searchQ, onRemove: clearSearch },
     cityFilter && { key: "city", label: cityFilter, onRemove: () => handleChipClick("city") },
     categoryPill,
     dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · "), onRemove: handleClearDays },
@@ -1027,7 +1030,7 @@ export default function ProducersClient({
     ...activeChipDefs.map((chip) => ({ ...chip, onRemove: () => toggleChip(chip.key) })),
   ].filter(Boolean);
   // An empty list names its filters itself, so the row above it does not repeat them.
-  const emptyNamesFilters = showFilterEmpty && !searchQ && appliedFilters.length > 0;
+  const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
   const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset);
 
   return (
@@ -1127,7 +1130,7 @@ export default function ProducersClient({
                   label={searchQ}
                   leading={<MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" />}
                   // MEH-1470: categoryFilter is threaded through, so the category stays
-                  onRemove={() => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); }}
+                  onRemove={clearSearch}
                 />
               )}
               {/* Never «clear all» with nothing named beside it (Sapir 22/12): the

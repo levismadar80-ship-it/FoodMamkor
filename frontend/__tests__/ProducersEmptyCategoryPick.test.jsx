@@ -254,6 +254,22 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     expect(within(screen.getByTestId("producers-empty-filters")).getAllByRole("button")).toHaveLength(1);
   });
 
+  it("a search with another filter: the words are one of the named filters, said once", async () => {
+    params = { q: "משק הכרמל", city: "תל אביב-יפו" };
+    window.history.replaceState(null, "", `/producers?q=x&city=${encodeURIComponent("תל אביב-יפו")}`);
+    stubApi(CATS);
+    render(<ProducersClient {...PROPS} />);
+    await flush();
+    const named = within(screen.getByTestId("producers-empty-filters")).getAllByRole("button").map((b) => b.textContent);
+    expect(named).toEqual(["משק הכרמל", "תל אביב-יפו"]);
+    expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("producers-empty-filter-search"));
+    await flush();
+    expect(producerCalls().at(-1).q).toBeUndefined();
+    expect(producerCalls().at(-1)).toMatchObject({ delivery_city: "תל אביב-יפו" });
+  });
+
   it("a date with no results is named and comes off", async () => {
     vi.setSystemTime(new Date("2026-12-20T10:00:00Z"));
     try {
