@@ -56,7 +56,7 @@ const ALLOWED = {
   "components/FilterSheet.jsx": 1, // sheet title
   "components/SupportContactSheet.jsx": 1, // sheet title (MEH-3720, moved out of dashboard/page.js)
   "components/FridayDeliveryStrip.jsx": 1, // banner strip
-  "components/LocationModalDialog.jsx": 1, // dialog title
+  "components/LocationModal.jsx": 1, // dialog title
   "components/PageFillPanel.jsx": 1, // card title; renders only on the edit hub and the admin edit page (MEH-3483)
   "components/LoginPromptModal.jsx": 1, // dialog title
   "components/ProfileCompletenessCard.jsx": 1, // owner card title
@@ -69,7 +69,6 @@ const ALLOWED = {
   "components/producer/WhatsNewCard.jsx": 1, // owner card title (MEH-3200, dashboard home)
   "components/producer/OrdersIntroCard.jsx": 1, // owner card title (MEH-3216, dashboard home)
   "components/producer/WeeklySummaryToggle.jsx": 1, // owner card title (MEH-3212, dashboard «תובנות»)
-  "components/ProducersClient.jsx": 1, // remaining empty-state title
   "components/RecipeForm.jsx": 1, // form title
   "components/RegistrationOverlays.jsx": 1, // sign-up sheet title (MEH-3043)
   "components/producer/RequestReviewCard.jsx": 1, // card title

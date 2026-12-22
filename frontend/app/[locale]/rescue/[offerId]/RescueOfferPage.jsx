@@ -8,7 +8,6 @@ import { Basket } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EntityCover from "@/components/EntityCover";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
@@ -139,7 +138,6 @@ export default function RescueOfferPage({ offerId }) {
       )}
       <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
-          <HistoryBackLink />
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
             <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
               <Basket size={12} weight="bold" aria-hidden="true" />

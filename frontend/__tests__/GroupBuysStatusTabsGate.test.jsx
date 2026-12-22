@@ -18,9 +18,17 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
+// MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
+// input that picks the city the way the dialog does (onSelectCity).
+vi.mock("@/components/LocationModal", () => ({
+  default: ({ currentCity, onSelectCity }) => (
+    <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
+  ),
+}));
 vi.mock("@/components/CitySearch", () => ({
-  default: ({ value, onChange }) => (
-    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)} />
+  default: ({ value, onChange, onSubmit }) => (
+    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === "Enter") onSubmit(e.currentTarget.value); }} />
   ),
 }));
 // per city: { [city|""]: {open, funded, fulfilled} | "fail" | () => Promise }, or "fail"
@@ -63,6 +71,7 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
     render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(tabs()).toEqual(["status_open"]));
     expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: { city: "חיפה" } });
   });
@@ -79,6 +88,7 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
     render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(tabs()).toEqual(["status_open"]));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]));
   });
 
@@ -88,6 +98,7 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
     counts = { "": () => old, "חיפה": { open: 1, funded: 0, fulfilled: 0 } };
     render(<GroupBuysClient />, { wrapper: FreshSwr });
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(tabs()).toEqual(["status_open"]));
     releaseOld();
     await old;

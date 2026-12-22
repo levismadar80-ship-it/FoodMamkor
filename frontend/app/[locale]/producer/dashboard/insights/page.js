@@ -45,6 +45,7 @@ import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
 import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
 import BusyTimesCard from "@/components/producer/BusyTimesCard";
+import ItemInterestCard from "@/components/producer/ItemInterestCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -220,6 +221,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
     busy_times,
     // AI-visibility test: null for every business not in the test → hidden.
     ai_visibility,
+    item_interest,
     // Absent on an older payload → the line stays hidden.
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
@@ -315,6 +317,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       <PagePayoffsCard payoffs={page_payoffs} />
       <SearchTermsCard terms={search_terms} />
       <BusyTimesCard busy={busy_times} />
+      <ItemInterestCard interest={item_interest} />
 
       {/* Row 2: static cards (followers, reviews) */}
       <div className={METRIC_GROUP + " grid-cols-2"} data-testid="insights-audience">

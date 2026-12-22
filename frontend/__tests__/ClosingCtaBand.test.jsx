@@ -160,10 +160,10 @@ describe("ClosingCtaBand — the one look", () => {
 describe("home: the closing business section is the shared band", () => {
   // The client message set the home page really gets (lib/client-messages.js,
   // MEH-4088: core + the home route's own): «מצטרפים» comes from `join`.
-  function renderHomeCta() {
+  function renderHomeCta(communityProducersCount = null) {
     return render(
       <NextIntlClientProvider locale="he" messages={clientMessagesFor("/", he)}>
-        <HomeCTA />
+        <HomeCTA communityProducersCount={communityProducersCount} />
       </NextIntlClientProvider>,
     );
   }
@@ -173,7 +173,7 @@ describe("home: the closing business section is the shared band", () => {
     const band = screen.getByTestId("home-cta");
     expect(classes(band)).toContain("bg-primary");
     expect(band.hasAttribute("data-meets-footer")).toBe(true);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("יש לכם עסק? בואו אלינו");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("יש לכם עסק?");
   });
 
   it("keeps its three body lines verbatim", () => {
@@ -182,6 +182,20 @@ describe("home: the closing business section is the shared band", () => {
     for (const line of [he.home.cta.body_l1, he.home.cta.body_l2, he.home.cta.body_l3]) {
       expect(band.textContent).toContain(line);
     }
+  });
+
+  it("uses the actual community count in a sentence above the action", () => {
+    renderHomeCta(33);
+    const line = screen.getByText("33 בתי עסק הצטרפו עד היום");
+    const cta = screen.getByRole("link", { name: J.cta });
+    expect(line.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("33 בתי עסק מקומיים באתר")).not.toBeInTheDocument();
+  });
+
+  it("never prints a zero count when the community count is unavailable", () => {
+    renderHomeCta(0);
+    expect(screen.getByText(he.home.cta.body_l1)).toBeInTheDocument();
+    expect(screen.queryByText(/^0 בתי עסק/)).not.toBeInTheDocument();
   });
 
   it("one band, one button: «מצטרפים» like /join (Sapir 08/11, decision 1)", () => {

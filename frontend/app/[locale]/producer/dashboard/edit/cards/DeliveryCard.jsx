@@ -36,6 +36,8 @@ import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import DeliveryFill from "./DeliveryFill"; // MEH-4057
+import OrderLeadField from "./OrderLeadField"; // MEH-4145
+import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
 import Select from "@/components/ui/Select";
 
@@ -70,7 +72,8 @@ function keepDays(stored, day) {
 // Exported for isolation tests (EditTabDeliveryCard.test.jsx).
 // MEH-3475: `saveUrl` lets the admin edit page mount this same card against
 // PUT /admin/producers/{id} (ProducerAdminUpdate ⊇ the owner's fields).
-export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
+// MEH-4590: `catalog` = delivery rows read from her catalog screenshots, or null.
+export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null }) {
   const t = useTranslations("dashboard.producer.delivery");
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
@@ -87,6 +90,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     partnerStores: profile?.partner_stores ?? [],
     // MEH-4423: «דוכן בשוק». The stands themselves are edited in «מיקומים».
     sellsAtMarkets: profile?.sells_at_markets ?? false,
+    // MEH-4145: days ahead to order, any channel. "" = not stated.
+    leadDays: profile?.order_lead_days ?? "",
     // MEH-1577: structured delivery cost. Held as STRINGS in form state (an
     // <input> value must be), with "" meaning "not stated" → null on save.
     // `?? ""` and not `|| ""`: a stored 0 is a real value ("משלוח חינם") and
@@ -161,7 +166,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     // permanently dirty (blocking the unsaved-changes guard from ever clearing).
     String(form.fee) !== String(baseline.fee) ||
     String(form.freeAbove) !== String(baseline.freeAbove) ||
-    ["minOrder", "dmin", "dmax"].some((k) => String(form[k]) !== String(baseline[k])) ||
+    ["minOrder", "dmin", "dmax", "leadDays"].some((k) => String(form[k]) !== String(baseline[k])) ||
     // MEH-1644: a day change on any currently-chosen city is a real edit.
     form.cities.some((c) => (form.days[c] || "") !== (baseline.days[c] || "")) ||
     // MEH-1772 chunk 3: same for a per-city fee. String() both sides for the
@@ -234,6 +239,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       excluded,
       partnerStores: form.partnerStores,
       sellsAtMarkets: form.sellsAtMarkets, // MEH-4423
+      leadDays: toNullableInt(form.leadDays), // MEH-4145: also without delivery
       // Cost is meaningless for a pickup-only business — cleared alongside
       // nationwide/cities above, same normalisation rule.
       fee: form.offersDelivery ? toNullableInt(form.fee) : null,
@@ -279,6 +285,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_excluded_cities: normalized.excluded,
         partner_stores: normalized.partnerStores,
         sells_at_markets: normalized.sellsAtMarkets,
+        order_lead_days: normalized.leadDays,
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -296,6 +303,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_excluded_cities: normalized.excluded,
         partner_stores: normalized.partnerStores,
         sells_at_markets: normalized.sellsAtMarkets,
+        order_lead_days: normalized.leadDays,
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -312,6 +320,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         minOrder: normalized.minOrder ?? "",
         dmin: normalized.dmin ?? "",
         dmax: normalized.dmax ?? "",
+        leadDays: normalized.leadDays ?? "",
         zones: zonesAfterSave(normalized.zones),
       };
       setBaseline(asFields);
@@ -362,6 +371,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
+      {/* Keyed by the read, so a second import opens a fresh box. */}
+      {catalog && <DeliveryFromCatalog key={catalog.id} rows={catalog.rows} form={form} set={set} />}
       {/* MEH-4057: the terms from a sentence. Owner only — the fill route
           reads the signed-in owner's business, not the one an admin edits. */}
       {saveUrl === "/producers/me" && (
@@ -703,6 +714,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             <p className="mt-1 ps-7 text-xs text-fg-muted">{tStands("field_hint")}</p>
           )}
         </div>
+        <OrderLeadField value={form.leadDays} onChange={(leadDays) => set({ leadDays })} />
         {neitherType && (
           <p className="text-xs text-danger-600">{t("type_validation")}</p>
         )}

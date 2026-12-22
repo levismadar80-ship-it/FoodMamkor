@@ -100,19 +100,16 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     expect(org.alternateName).toBe("Mehamakor");
   });
 
-  it("names both founders as Persons, spelled exactly as the /about signature", () => {
+  it("names the founder as a Person, spelled exactly as the /about signature", () => {
     const org = buildOrganizationNode();
-    // MEH-3323: two founders, Sapir first — derived from FOUNDERS, not restated.
+    // MEH-4779: one founder — derived from FOUNDERS, not restated.
     expect(org.founder).toEqual(
       FOUNDERS.map(({ name }) => ({ "@type": "Person", name })),
     );
-    expect(org.founder).toHaveLength(2);
-    expect(org.founder.map((p) => p.name)).toEqual(["ספיר שנפ", "טופז שנפ"]);
-    // The discriminating half: the entity must agree with the page. The
-    // signature joins the names with the Hebrew "ו" — a copy edit that drops
-    // a founder, or a constant edit that forgets the copy, reds here.
-    const [first, second] = org.founder.map((p) => p.name);
-    expect(he.about.signature.name).toBe(`${first} ו${second}`);
+    expect(org.founder.map((p) => p.name)).toEqual(["ספיר שנפ"]);
+    // The discriminating half: the entity must agree with the page. A constant
+    // edit that forgets the copy, or the reverse, reds here.
+    expect(he.about.signature.name).toBe(org.founder[0].name);
   });
 
   // MEH-2109 (ora phase 1): contactPoint names the contact page this app

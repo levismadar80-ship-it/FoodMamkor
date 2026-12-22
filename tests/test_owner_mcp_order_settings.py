@@ -204,3 +204,18 @@ def test_a_value_and_its_clear_together_are_refused(client, db, flag_on):  # noq
     )
     assert "not both" in message
     assert _row(db, shop).min_order_agorot == 5000
+
+
+def test_a_new_notice_shows_and_moves_the_days_on_the_page(client, db, flag_on):  # noqa: F811
+    """MEH-4145: she approves the public line's change, not only the hours."""
+    shop, token = _token(client, db, lead_time_hours=72)
+    shop.producer.order_lead_days = 3
+    db.commit()
+    args = {"lead_time_hours": 12}
+    preview = _ok(_call(client, token, "update_order_settings", args))
+    assert preview["page_change"] == {"order_days_ahead": {"before": 3, "after": None}}
+    _ok(_confirm(client, token, {"lead_time_hours": 48}))
+    db.expire_all()
+    assert shop.producer.order_lead_days == 2
+    same = _ok(_call(client, token, "update_order_settings", {"slot_minutes": 30}))
+    assert "page_change" not in same

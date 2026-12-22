@@ -79,3 +79,28 @@ test.describe("Calendar view on /events", () => {
     }
   });
 });
+
+// MEH-2400 — the breadcrumb's first crumb ("בית") is a real pointer target:
+// 24×24 CSS px minimum (WCAG 2.5.8). The vitest cell pins the Tailwind
+// utilities; this one measures the rendered box, so a purge or a config change
+// that stops producing the box goes red here. Before the fix the 27/10 sweep
+// measured this exact element at 20×20 on /events at 375 and 1440. Both
+// Playwright projects (desktop 1440, mobile Pixel 5 at 393) run this spec, so both
+// widths are measured on every CI run.
+// MEH-2668: #3973 (MEH-2653) removed the breadcrumb from the /events LIST on
+// purpose, so the guard moved off it. MEH-3080 (15/12): a page right under home
+// draws no trail, so it runs on a search of /producers («בית › כל בתי העסק»),
+// which needs no fixture data and no session. The trail is desktop only.
+test.describe("Breadcrumb target size (MEH-2400) — on a /producers search", () => {
+  test("the first crumb renders at least 24×24", async ({ page }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: the trail is lg-only (Breadcrumb.jsx)
+    test.skip(testInfo.project.name !== "desktop", "the breadcrumb is desktop only");
+    await page.goto("/producers?q=%D7%9C%D7%97%D7%9D");
+    const crumb = page.getByTestId("breadcrumb-nav").getByRole("link").first();
+    await expect(crumb).toBeVisible({ timeout: 20_000 });
+    const box = await crumb.boundingBox();
+    expect(box, "crumb has a box").not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(24);
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+  });
+});

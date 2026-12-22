@@ -98,10 +98,49 @@ describe("BackToTop", () => {
     act(() => window.dispatchEvent(new Event("scroll")));
     expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
 
-    // Past 2 viewports — now visible.
+    // Past 2 viewports, still reading downward — hidden (22/12/2026).
+    setViewport(667, 667 * 2 + 40);
+    act(() => window.dispatchEvent(new Event("scroll")));
+    expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
+
+    // A scroll back up, still past 2 viewports — now visible.
     setViewport(667, 667 * 2 + 10);
     act(() => window.dispatchEvent(new Event("scroll")));
     expect(screen.getByLabelText(LABEL)).toBeInTheDocument();
+  });
+
+  // 22/12/2026: on the home «היכרות» band the button sat on the end of a line
+  // she was reading. It goes away while she scrolls down, and comes back up.
+  it("hides while scrolling down and returns on the way up", () => {
+    setViewport(667, 3000);
+    render(<BackToTop />);
+    expect(screen.getByLabelText(LABEL), "deep on mount (Back restore)").toBeInTheDocument();
+    setViewport(667, 3200);
+    act(() => window.dispatchEvent(new Event("scroll")));
+    expect(screen.queryByLabelText(LABEL), "reading on downward").not.toBeInTheDocument();
+    setViewport(667, 3203);
+    act(() => window.dispatchEvent(new Event("scroll")));
+    expect(screen.queryByLabelText(LABEL), "a 3px jitter changes nothing").not.toBeInTheDocument();
+    setViewport(667, 3100);
+    act(() => window.dispatchEvent(new Event("scroll")));
+    expect(screen.getByLabelText(LABEL), "scrolling back up").toBeInTheDocument();
+  });
+
+  // PR 7174 review: a slow scroll moves under the slop every frame; the
+  // direction is measured from where it was last decided, so it still counts.
+  it("a slow scroll down hides it and a slow scroll up brings it back", () => {
+    setViewport(667, 3000);
+    render(<BackToTop />);
+    for (let y = 3004; y <= 3200; y += 4) {
+      setViewport(667, y);
+      act(() => window.dispatchEvent(new Event("scroll")));
+    }
+    expect(screen.queryByLabelText(LABEL), "4px a frame, downward").not.toBeInTheDocument();
+    for (let y = 3196; y >= 3100; y -= 4) {
+      setViewport(667, y);
+      act(() => window.dispatchEvent(new Event("scroll")));
+    }
+    expect(screen.getByLabelText(LABEL), "4px a frame, upward").toBeInTheDocument();
   });
 
   it("smooth-scrolls to the top on click (default motion)", () => {

@@ -118,7 +118,8 @@ export function resetCatalogSnapshotCache() {
  *   "pending" until it turns false, or until another reader (the home
  *   mini-map, fetchCatalogSnapshot) asks: the hook listens for that request
  *   and takes its answer. Home passes it while the server's counts stand in
- *   for the catalog (its page budget left the rows out).
+ *   for the catalog (its page budget left the rows out). /producers passes it
+ *   too, until its filter sheet opens (MEH-4519).
  */
 export function useCatalogSnapshot(seed = null, { defer = false } = {}) {
   const [state, setState] = useState({ catalog: null, status: "pending", complete: undefined });

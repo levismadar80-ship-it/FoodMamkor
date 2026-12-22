@@ -38,8 +38,8 @@ export const HOME_FILTER_READY_ATTR = "data-home-filter-ready";
 
 /** Params that filter the feed with any non-empty value. */
 const VALUE_PARAMS = ["category", "city"];
-/** Chip params: they filter only as `=1` (readHomeUrl's own test). */
-const FLAG_PARAMS = CHIPS_CONFIG.map((chip) => homeParamFor(chip.key));
+/** Chip params: accepted spellings match the shared URL reader. */
+const FLAG_PARAMS = [...new Set(CHIPS_CONFIG.flatMap(({ key }) => [key, homeParamFor(key)]))];
 
 /** Characters that could end the <script> tag or a JS string line, as escapes. */
 const SCRIPT_UNSAFE = new Map([
@@ -61,7 +61,7 @@ export function scriptJson(value) {
   return JSON.stringify(value).replaceAll(/[<>/\u2028\u2029]/g, (ch) => SCRIPT_UNSAFE.get(ch) ?? ch);
 }
 
-export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city"))d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
+export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1"||p.get(o[i])==="true")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city"))d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
 
 /** Called by the home hook once the filtered list is on screen (or it gave up). */
 export function releaseHomeFilterGate({ reserveResults = false } = {}) {

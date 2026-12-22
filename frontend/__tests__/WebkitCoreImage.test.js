@@ -19,13 +19,19 @@ const WORKFLOW =
   process.env.WEBKIT_CORE_WORKFLOW || path.join(FRONTEND, "..", ".github", "workflows", "e2e.yml");
 const LOCK = path.join(FRONTEND, "package-lock.json");
 
-/** The image tags named on the `container:` line of one job. */
-export function jobImageTags(yaml, jobId) {
+/** The text of one job, or null when the workflow has no such job. */
+function jobText(yaml, jobId) {
   const start = yaml.indexOf(`\n  ${jobId}:\n`);
   if (start < 0) return null;
   const rest = yaml.slice(start + 1);
   const next = rest.slice(1).search(/\n {2}[A-Za-z0-9_-]+:\n/);
-  const job = next < 0 ? rest : rest.slice(0, next + 1);
+  return next < 0 ? rest : rest.slice(0, next + 1);
+}
+
+/** The image tags named on the `container:` line of one job. */
+export function jobImageTags(yaml, jobId) {
+  const job = jobText(yaml, jobId);
+  if (job === null) return null;
   const line = job.split("\n").find((l) => /^ {4}container:/.test(l));
   if (!line) return [];
   return [...line.matchAll(/mcr\.microsoft\.com\/playwright:v([0-9][^'"\s-]*)-noble/g)].map((m) => m[1]);
@@ -38,6 +44,16 @@ describe("WebKit core image follows the lock (MEH-4716)", () => {
     const tags = jobImageTags(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
     expect(tags, "job e2e-webkit-core not found in e2e.yml").not.toBeNull();
     expect(tags).toEqual([locked]);
+  });
+
+  // MEH-3607: the image has no python3, and _redact-reporter.ts deletes the
+  // whole report when its Python script cannot start, so a run that passed
+  // failed on «No JSON report» (job 157668782376).
+  it("sets up Python before the specs run", () => {
+    const job = jobText(fs.readFileSync(WORKFLOW, "utf8"), "e2e-webkit-core");
+    const python = job.search(/^ {8}uses: actions\/setup-python@/m);
+    expect(python).toBeGreaterThan(-1);
+    expect(python).toBeLessThan(job.indexOf("id: e2e-webkit-core-run"));
   });
 
   it("reads the tag of the named job only (self-test)", () => {

@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -50,6 +51,10 @@ PLAYWRIGHT_PREFIX = "Playwright E2E (Vercel preview)"
 WEBKIT_CORE_PREFIX = "Playwright E2E (WebKit core"
 CONTEXT = "Staging health"
 FIX_LABEL = "fixes-staging-red"
+# The draft PR Mergify opens to test a batch. It carries no labels of its own,
+# so its members' labels are read instead (`effective_labels`).
+QUEUE_BRANCH = "mergify/merge-queue/"
+QUEUE_BOT = "mergify[bot]"
 RUN_WINDOW = 50  # one full window, never paged with varying sizes (CLAUDE.md)
 # MEH-4175: only runs of staging itself count. A release PR (staging → main)
 # also has head_branch=staging, so `?branch=staging` returns its pull_request
@@ -123,6 +128,53 @@ def status_for(verdict: Verdict, labels: list[str]) -> tuple[str, str]:
     return "failure", f"staging state unknown — {verdict.detail}. Not a green (rule 41)"
 
 
+def batch_members(body: str) -> list[int]:
+    """PR numbers in a queue draft's metadata block, [] when it is missing.
+
+    Only the YAML block's `pull_requests:` list is read. The prose above it also
+    links the PRs queued AHEAD of the batch, and those are not members.
+    Mergify drops the block on 2027-06-30 (then: the git note
+    `refs/notes/mergify/<branch>`). Without it the answer is [], so a fix PR
+    waits as it did before MEH-4440's 22/12 change; nothing passes by mistake.
+    """
+    block = re.search(r"^pull_requests:[ \t]*\n((?:[ \t]*-[ \t]+number:.*\n|[ \t]+.*\n)+)",
+                      (body or "").replace("\r\n", "\n"), re.M)
+    return [int(n) for n in re.findall(r"-[ \t]+number:[ \t]*(\d+)", block.group(1))] if block else []
+
+
+def effective_labels(pr: dict, labels_of) -> list[str]:
+    """The PR's own labels; on a Mergify batch draft, FIX_LABEL when EVERY member has it.
+
+    21/12: #7116, the fix for a red staging, was thrown out of the queue because
+    its draft (#7123) had no label and so read «staging is red». It got in only
+    after someone labelled the next draft (#7124) by hand. Every member, not any:
+    a batch that mixes the fix with ordinary PRs would carry them into a red
+    staging (rule 41); Mergify splits such a batch and the fix passes alone.
+    labels_of(number) -> label names. An unreadable member means no label.
+    """
+    own = [l["name"] for l in pr.get("labels") or []]
+    is_batch = ((pr.get("user") or {}).get("login") == QUEUE_BOT
+                and ((pr.get("head") or {}).get("ref") or "").startswith(QUEUE_BRANCH))
+    if not is_batch or FIX_LABEL in own:
+        return own
+    members = batch_members(pr.get("body") or "")
+    try:
+        inherits = bool(members) and all(FIX_LABEL in labels_of(n) for n in members)
+    except Exception as exc:  # noqa: BLE001 — unreadable is not a pass
+        print(f"batch members {members}: labels unreadable ({type(exc).__name__}), none inherited")
+        return own
+    return [*own, FIX_LABEL] if inherits else own
+
+
+def event_pr() -> dict | None:
+    """The pull_request of the event that started this run, if there is one."""
+    path = os.environ.get("GITHUB_EVENT_PATH", "")
+    if not path or not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f).get("pull_request")
+
+
 # ---------------------------------------------------------------- GitHub I/O
 def _req(method: str, path: str, body: dict | None = None):
     req = urllib.request.Request(
@@ -170,6 +222,10 @@ def live_verdict(repo: str) -> Verdict:
         "GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"])
 
 
+def pr_labels(repo: str, number: int) -> list[str]:
+    return [l["name"] for l in _req("GET", f"/repos/{repo}/issues/{number}/labels?per_page=100")]
+
+
 def post(repo: str, sha: str, verdict: Verdict, labels: list[str]) -> None:
     state, desc = status_for(verdict, labels)
     _req("POST", f"/repos/{repo}/statuses/{sha}", {
@@ -195,12 +251,22 @@ def main(argv: list[str]) -> int:
     if cmd == "post":
         sha = argv[argv.index("--sha") + 1]
         labels = argv[argv.index("--labels") + 1].split(",") if "--labels" in argv else []
-        post(repo, sha, verdict, [l.strip() for l in labels if l.strip()])
+        labels = [l.strip() for l in labels if l.strip()]
+        pr = event_pr()
+        if pr and (pr.get("head") or {}).get("sha") == sha:
+            if (pr["head"].get("ref") or "").startswith(QUEUE_BRANCH):
+                # The live body: the event may predate Mergify writing the block.
+                try:
+                    pr = _req("GET", f"/repos/{repo}/pulls/{pr['number']}")
+                except Exception as exc:  # noqa: BLE001 — keep the event's copy
+                    print(f"draft body unreadable ({type(exc).__name__}), using the event's")
+            labels = effective_labels(pr, lambda n: pr_labels(repo, n))
+        post(repo, sha, verdict, labels)
         return 0
     if cmd == "post-all":
         prs = _req("GET", f"/repos/{repo}/pulls?state=open&base={BASE}&per_page=100")
         for pr in prs:
-            post(repo, pr["head"]["sha"], verdict, [l["name"] for l in pr.get("labels") or []])
+            post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
         print(f"posted on {len(prs)} open PR(s)")
         return 0
     print(f"unknown command {cmd}", file=sys.stderr)
@@ -266,6 +332,7 @@ def self_test() -> int:
         ok = got == want
         status |= not ok
         print(f"  [{'ok' if ok else 'XX'}] status {state} labels={labels} → {got}")
+    status |= _batch_self_test()
     status |= _retry_self_test()
     # Anchor to the real workflow: the job-name prefix must exist in e2e.yml,
     # or every run would look like «nothing executed» and the gate reads unknown.
@@ -275,6 +342,40 @@ def self_test() -> int:
         anchored = prefix in text
         status |= not anchored
         print(f"  [{'ok' if anchored else 'XX'}] job-name prefix «{prefix}» present in .github/workflows/{E2E_WORKFLOW}")
+    return status
+
+
+def _batch_self_test() -> int:
+    """A queue draft inherits FIX_LABEL only when every member carries it."""
+    def draft(*numbers, login=QUEUE_BOT, ref=QUEUE_BRANCH + "a-1", labels=(), block=True):
+        # Shape copied from #7128: the PR queued ahead (#9) is only in the prose.
+        yaml = ("```yaml\n---\nprevious_failed_batches: []\npull_requests:\n"
+                + "".join(f"  - number: {n}\n    scopes: []\n" for n in numbers)
+                + "queue_base_sha: 16472d7\nscopes: []\n...\n\n```\n")
+        return {"user": {"login": login}, "head": {"ref": ref}, "labels": [{"name": l} for l in labels],
+                "body": "### Queued ahead of this batch\n- [#9](/o/r/pull/9)\n" + (yaml if block else "")}
+
+    def labels_of(n):
+        if n == 500:
+            raise urllib.error.URLError("down")
+        return {1: [FIX_LABEL, "merge-queue"], 2: ["merge-queue"], 3: [FIX_LABEL]}[n]
+
+    status = 0
+    for name, pr, want in [
+        ("batch of the fix alone (#7123)", draft(1), True),
+        ("batch of two fixes", draft(1, 3), True),
+        ("batch mixing a fix with an ordinary PR", draft(1, 2), False),
+        ("batch with no fix", draft(2), False),
+        ("draft with no metadata block", draft(1, block=False), False),
+        ("member labels unreadable", draft(1, 500), False),
+        ("label put on the draft by hand (#7124)", draft(2, labels=[FIX_LABEL]), True),
+        ("a person's PR that copies the metadata block", draft(1, login="someone"), False),
+        ("Mergify's own PR outside the queue", draft(1, ref="mergify/configuration"), False),
+        ("CRLF body", {**draft(1), "body": draft(1)["body"].replace("\n", "\r\n")}, True),
+    ]:
+        ok = (FIX_LABEL in effective_labels(pr, labels_of)) == want
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] batch: {name} → {'passes' if want else 'waits'}")
     return status
 
 

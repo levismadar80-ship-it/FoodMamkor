@@ -1,7 +1,7 @@
 # מהמקור — Design Principles & Review Checklist
 
 > Project: **מהמקור (MEHAMAKOR)** — Israeli directory of local food producers.
-> Language: **Hebrew**, direction: **RTL**, voice: **feminine** (-י verbs).
+> Language: **Hebrew**, direction: **RTL**, voice: **gender-neutral** (ADR-037).
 > Target: **mobile-first** (users are on phones in markets/kitchens).
 
 This checklist is the single source of truth for `/design-review`. It replaces the
@@ -9,12 +9,12 @@ generic SaaS checklist shipped with the workflow.
 
 ## I. Core Design Philosophy
 
-- [ ] **Users first.** Every decision serves a consumer discovering local food or a licensed business owner (בעלת עסק) — not a PM dashboard user. (Licensed businesses only per CONTEXT.md §2 — no home cooks.)
+- [ ] **Users first.** Every decision serves a consumer discovering local food or a business owner (בעלת עסק) — not a PM dashboard user.
 - [ ] **Warm, editorial feel.** Think cookbook or farmers-market newsletter, not SaaS admin panel.
 - [ ] **Meticulous craft.** Spacing, alignment, and typography are tight. No stray pixels.
 - [ ] **Fast on a 3G phone in a market.** Images lazy-load, interactions ≤ 100ms, no layout shift.
 - [ ] **Clarity before cleverness.** Labels unambiguous. Hebrew copy natural, never translated-sounding.
-- [ ] **Feminine voice.** `הצטרפי`, `גלי`, `חפשי` — never masculine or neutral forms.
+- [ ] **Gender-neutral address (ADR-037).** `הצטרפו`, `חפשו`, or a verbal noun. Admin screens stay feminine.
 - [ ] **Never say "יצרן/ית".** Always `בית עסק` / `בעלת עסק`.
 - [ ] **Consistency.** Components, spacing, and colors match across pages.
 - [ ] **WCAG 2.1 AA.** Contrast ≥ 4.5:1 body / 3:1 large text. Keyboard-navigable. Screen-reader labels.
@@ -95,8 +95,8 @@ One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings
 - [ ] Exception (ADR-023): the BottomNav active-indicator may use ONE restrained spring (≤~10% overshoot, ~200–260ms), and may include a subtle directional liquid-stretch during travel (ADR-023; no gooey/metaball filter); prefers-reduced-motion → instant. No other element may spring.
 - [ ] Destructive actions (delete account, reject report) require confirmation.
 - [ ] Loading states — skeleton for lists, spinner for single-component async actions.
-- [ ] Empty states — illustration or emoji + single-sentence feminine copy + primary CTA.
-- [ ] Error states — calm tone ("משהו השתבש, נסי שוב"), no scary red walls.
+- [ ] Empty states — illustration or line-art glyph (no emoji) + single-sentence copy + primary CTA.
+- [ ] Error states — calm tone ("משהו השתבש, נסו שוב"), no scary red walls.
 - [ ] Keyboard-operable (Enter/Space activate buttons, Esc closes modals, Tab order logical RTL).
 
 ## VI. Component-specific rules
@@ -184,7 +184,7 @@ prior "WhatsApp button green / Share button gray" rule.
 
 ## VII. Hebrew copy quality
 
-- [ ] Feminine verbs throughout (`הצטרפי`, `גלי`, `חפשי`, `עקבי`).
+- [ ] Plural or impersonal address throughout (`הצטרפו`, `חפשו`), per ADR-037.
 - [ ] Never `יצרן/ית`. Always `בית עסק` / `בעלת עסק`.
 - [ ] No translated-English phrasing. Natural Hebrew only.
 - [ ] Micro-copy table in `docs/DESIGN.md` is locked — do not invent new phrasings for existing actions.

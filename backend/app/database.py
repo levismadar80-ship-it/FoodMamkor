@@ -82,8 +82,8 @@ class _ObservableQueuePool(QueuePool):
 
 
 # MEH-4223: the longest a single SQL statement may run on the app's engine.
-# The slowest request path measured is GET /producers at ~2 s at peak
-# (MEH-3625); 15 s is the value GitLab runs its web nodes with. A code
+# The slowest request path measured was GET /producers at ~2 s at peak
+# (before MEH-3625); 15 s is the value GitLab runs its web nodes with. A code
 # constant, not an env var: changing it is a reviewed decision. A job that
 # genuinely needs longer runs `SET LOCAL statement_timeout = 0` in its own
 # transaction (backend/scripts/reset_staging.py `wipe`).

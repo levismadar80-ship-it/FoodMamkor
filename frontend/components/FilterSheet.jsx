@@ -1,8 +1,9 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
@@ -89,6 +90,7 @@ const GROUP_MEMBERS = { offers: ["offers", "happenings"] };
 // at all: their five subtexts were the same sentence with one word swapped, so the
 // group says it once (filters.sheet.diet_scope) and the pills carry none.
 function chipSubtext(chip, withBadgeCopy) {
+  if (chip.key === "pickup_points") return null;
   // MEH-2740: badge tooltips live in messages (`badges.<key>.tooltip`).
   const text = chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
   // MEH-4237: printed as lines one under another, the badge tooltips' closing
@@ -162,6 +164,9 @@ const DRAG_CLOSE_PX = 80;
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
 // controls/BottomNav (1000) and the cookie banner (1100), below chat (9999).
+// A stable default: a fresh [] per render would change on every render.
+const NO_RAIL_KEYS = [];
+
 export default function FilterSheet({
   open,
   onClose,
@@ -169,6 +174,24 @@ export default function FilterSheet({
   onToggleChip,
   resultCount,
   onClearAll,
+  beforeGroups = null,
+  // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
+  leading = null,
+  separatePhoneFulfillment = false,
+  // The width where the page's own phone row (and the header's city button)
+  // stops. /map keeps its phone layout up to lg, so it passes 1024 (MEH-3080).
+  phoneBelow = 768,
+  // Choices the page's phone row already shows (the service chips): below
+  // `phoneBelow` the sheet leaves them out, so no choice is offered twice
+  // (MEH-3080, Sapir 15/12). A lit one stays in the applied-filters row.
+  railKeys = NO_RAIL_KEYS,
+  // The page has its own city dialog that also picks delivery/pickup at
+  // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
+  areaPickerOutside = false,
+  onClearAllPhone = undefined,
+  serviceExtra = null,
+  title = undefined,
+  clearLabel = undefined,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the
   // existing call site (FilterChipsBar.jsx:96) is unchanged.
   chips = TOGGLE_CHIPS,
@@ -188,7 +211,7 @@ export default function FilterSheet({
   const focusables = () => {
     if (!panelRef.current) return [];
     const all = [
-      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'),
+      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'),
     ];
     // MEH-3271: the ✕ is phone-only (lg:hidden). On desktop it is
     // display:none, so as the first focusable it swallowed the initial focus
@@ -242,11 +265,39 @@ export default function FilterSheet({
   // restored on close. Desktop's anchored panel leaves the page alone.
   useEffect(() => {
     if (!open || window.matchMedia("(min-width: 1024px)").matches) return undefined;
-    const root = document.documentElement;
-    const prev = root.style.overflow;
-    root.style.overflow = "hidden";
+    return acquireScrollLock(document.documentElement);
+  }, [open]);
+
+  // History should restore the filters, not a temporary sheet that was open
+  // on the page we left. Keep the dismiss behavior identical on every route.
+  useEffect(() => {
+    if (!open) return undefined;
+    // Commit the dismissal before the router caches this page. Otherwise
+    // Forward can bring back the still-open sheet from the hidden tree.
+    const onHistory = () => flushSync(() => onClose());
+    window.addEventListener("popstate", onHistory, true);
+    return () => window.removeEventListener("popstate", onHistory, true);
+  }, [open, onClose]);
+
+  // The listener above can miss its popstate: the router may hide the page
+  // (React Activity) before the event reaches it, and hiding runs this
+  // component's effect cleanups, which removes the listener mid-dispatch.
+  // The sheet then stayed open in the hidden tree and came back on Forward.
+  // So a sheet that is open when its page is hidden closes itself. Keyed on
+  // [open] only: a caller that recreates onClose every render must not close
+  // the sheet by re-running this effect.
+  // Armed one frame after opening, so React's dev StrictMode re-run of the
+  // effect (cleanup + setup in the same commit) cannot close a sheet that
+  // just opened.
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    let armed = false;
+    const frame = requestAnimationFrame(() => { armed = true; });
     return () => {
-      root.style.overflow = prev;
+      cancelAnimationFrame(frame);
+      if (armed) closeRef.current?.();
     };
   }, [open]);
 
@@ -288,6 +339,8 @@ export default function FilterSheet({
     typeof window !== "undefined" &&
     window.matchMedia("(min-width: 1024px)").matches;
 
+  const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
+
   const onHandleTouchStart = (e) => {
     dragStartY.current = e.touches[0].clientY;
   };
@@ -328,6 +381,50 @@ export default function FilterSheet({
       >
         {icon && <span aria-hidden="true">{icon}</span>}
         {chip.label}
+      </Pressable>
+    );
+  };
+
+  // A lone diet option is a switch like delivery/pickup; multiple
+  // options keep the compact comparison grid. Both preserve aria-checked.
+  const renderSwitchRow = (chip, subtext = null, describedBy = undefined) => {
+    const active = !!chipState[chip.key];
+    const icon = chipIcon(chip.key);
+    return (
+      <Pressable
+        type="button"
+        role="switch"
+        aria-checked={active}
+        // MEH-4237: the name is the label alone; the explanation
+        // below is the description, not part of the name.
+        aria-label={chip.label}
+        aria-describedby={subtext ? `chip-subtext-${chip.key}` : describedBy}
+        // MEH-1862: same locator ChipScrollRow's consumers already
+        // query (docs/E2E-LOCATORS.md).
+        data-testid={`chip-${chip.key}`}
+        onClick={() => onToggleChip(chip.key)}
+        className="flex w-full items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
+            {icon && <span aria-hidden="true">{icon}</span>}
+            {chip.label}
+          </span>
+          {/* MEH-4237: the explanation is printed under the label
+              instead of behind an ⓘ (Booking, Airbnb and Wolt
+              show it in place). Same string chipSubtext() always
+              resolved (MEH-1507); has_delivery still has none. */}
+          {subtext && (
+            <span
+              id={`chip-subtext-${chip.key}`}
+              data-testid={`chip-subtext-${chip.key}`}
+              className="text-xs font-normal text-fg-muted"
+            >
+              {subtext}
+            </span>
+          )}
+        </span>
+        <SwitchTrack on={active} focusRing={false} />
       </Pressable>
     );
   };
@@ -388,18 +485,24 @@ export default function FilterSheet({
         </Pressable>
 
         <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
-          {t("filters.sheet.title")}
+          {title ?? t("filters.sheet.title")}
         </h2>
 
+        {leading}
+        {!phoneHasAreaPicker && beforeGroups}
+
         {GROUP_ORDER.map((group) => {
-          const groupChips = chipsForGroup(group, chips).map(withChipCopy);
+          const groupChips = chipsForGroup(group, chips)
+            .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
+            .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
+            .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
           // NOTHING — not a bare heading. This is reachable, not defensive
           // padding: /producers has no grass_fed, and its diet axes are
           // runtime-gated (DIET_CHIP_MIN, MEH-1934), so a group can empty out
           // on real data. On /map every group is populated, so this branch
           // never fires there and that surface is unchanged.
-          if (!groupChips.length) return null;
+          if (!groupChips.length && !(group === "service" && serviceExtra)) return null;
           // MEH-1508 chunk 3ב-2: the diet group splits on the contract scope —
           // the any-product pills sit under the group scope line, the
           // business-scope 100% pills after it (see the diet block below).
@@ -447,7 +550,7 @@ export default function FilterSheet({
                     never sit orphaned above the 100% pair alone. */}
                 {dietAnyProduct.length > 0 && (
                   <div>
-                    <p className="text-xs text-fg-muted m-0 mb-1 lg:mb-0.5">
+                    <p id="filter-diet-scope" className="text-xs text-fg-muted m-0 mb-1 lg:mb-0.5">
                       {t("filters.sheet.diet_scope")}
                     </p>
                     {/* MEH-2169 — the diet axes return to the MEH-1478 2-col pill GRID
@@ -465,9 +568,11 @@ export default function FilterSheet({
                        across the sheet; only the visual form differs between the two
                        groups. Icon (aria-hidden) + label centred, label stays the
                        accessible name; data-testid preserved per docs/E2E-LOCATORS.md. */}
-                    <div className="grid grid-cols-2 gap-1.5 lg:gap-1">
-                      {dietAnyProduct.map((chip) => renderDietPill(chip))}
-                    </div>
+                    {dietAnyProduct.length === 1
+                      ? renderSwitchRow(dietAnyProduct[0], null, "filter-diet-scope")
+                      : <div className="grid grid-cols-2 gap-1.5 lg:gap-1" data-testid="filter-diet-any-grid">
+                          {dietAnyProduct.map((chip) => renderDietPill(chip))}
+                        </div>}
                   </div>
                 )}
                 {dietDeclared.length > 0 && (
@@ -521,51 +626,10 @@ export default function FilterSheet({
             <div className="divide-y divide-border">
               {groupChips.map((chip) => {
                 const active = !!chipState[chip.key];
-                const icon = chipIcon(chip.key);
                 const subtext = chipSubtext(chip, withBadgeCopy);
                 return (
-                  // MEH-4237 (Sapir 3/12): the ⓘ beside each row (MEH-2169) is
-                  // gone. The explanation is printed under the label, inside the
-                  // one switch button, so the whole row is still one 44px target
-                  // and there is no second button to nest. aria-label keeps the
-                  // accessible name to the label; aria-describedby reads the
-                  // explanation after it.
                   <div key={chip.key}>
-                    <Pressable
-                      type="button"
-                      role="switch"
-                      aria-checked={active}
-                      // MEH-4237: the name is the label alone; the explanation
-                      // below is the description, not part of the name.
-                      aria-label={chip.label}
-                      aria-describedby={subtext ? `chip-subtext-${chip.key}` : undefined}
-                      // MEH-1862: same locator ChipScrollRow's consumers already
-                      // query (docs/E2E-LOCATORS.md).
-                      data-testid={`chip-${chip.key}`}
-                      onClick={() => onToggleChip(chip.key)}
-                      className="flex w-full items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
-                    >
-                      <span className="flex min-w-0 flex-col">
-                        <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
-                          {icon && <span aria-hidden="true">{icon}</span>}
-                          {chip.label}
-                        </span>
-                        {/* MEH-4237: the explanation is printed under the label
-                            instead of behind an ⓘ (Booking, Airbnb and Wolt
-                            show it in place). Same string chipSubtext() always
-                            resolved (MEH-1507); has_delivery still has none. */}
-                        {subtext && (
-                          <span
-                            id={`chip-subtext-${chip.key}`}
-                            data-testid={`chip-subtext-${chip.key}`}
-                            className="text-xs font-normal text-fg-muted"
-                          >
-                            {subtext}
-                          </span>
-                        )}
-                      </span>
-                      <SwitchTrack on={active} focusRing={false} />
-                    </Pressable>
+                    {renderSwitchRow(chip, subtext)}
                     {/* MEH-4379: the refinements of this row («מהדרין ומעלה»,
                         «חלבי · בשרי · פרווה» under «כשרות מאומתת»), shown only
                         while the row is on. Closed: nothing renders, so the
@@ -592,6 +656,7 @@ export default function FilterSheet({
                   </div>
                 );
               })}
+              {group === "service" && serviceExtra}
             </div>
             )}
           </div>
@@ -634,15 +699,15 @@ export default function FilterSheet({
                 region does not disturb the button's accessible name, which the
                 existing name-based queries and the footer guards rely on. */}
             <span aria-live="polite">
-              {t("filters.sheet.apply", { count: resultCount })}
+              {resultCount == null ? t("filters.sheet.apply_no_count") : t("filters.sheet.apply", { count: resultCount })}
             </span>
           </Button>
           <Pressable
             type="button"
-            onClick={onClearAll}
+            onClick={(phoneHasAreaPicker || areaPickerOutside) && onClearAllPhone ? onClearAllPhone : onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
-            {t("filters.sheet.clear")}
+            {clearLabel ?? t("filters.sheet.clear")}
           </Pressable>
         </div>
       </div>

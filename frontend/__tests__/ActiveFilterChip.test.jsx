@@ -31,6 +31,12 @@ describe("ActiveFilterChip (MEH-1269)", () => {
     ).toBeInTheDocument();
   });
 
+  it("a pickup-near city (cityIntent nearby) never reads as delivery (15/12)", () => {
+    render(<ActiveFilterChip geoActive={false} cityActive="חיפה" cityIntent="nearby" onClear={() => {}} />);
+    expect(screen.getByText('home.producers.city_chip_nearby:{"city":"חיפה"}')).toBeInTheDocument();
+    expect(screen.queryByText('home.producers.city_chip:{"city":"חיפה"}')).toBeNull();
+  });
+
   it("geo takes precedence when (defensively) both are set", () => {
     render(<ActiveFilterChip geoActive cityActive="חיפה" onClear={() => {}} />);
     expect(screen.getByText("home.producers.geo_chip")).toBeInTheDocument();

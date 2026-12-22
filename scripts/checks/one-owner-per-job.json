@@ -18,52 +18,14 @@
       "what": "ask the device for its location",
       "owner": "frontend/lib/locate-city.js",
       "signal": "navigator\\??\\.\\s*geolocation|\\[[\"']geolocation[\"']\\]|[\"']geolocation[\"']\\s+in\\s+(window\\.)?navigator|\\bgeolocation\\b[^=]*\\}\\s*=\\s*(window\\.)?navigator",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/map/MapClient.jsx"
-        },
-        {
-          "file": "frontend/components/MapComponent.jsx"
-        },
-        {
-          "file": "frontend/components/ProducersClient.jsx"
-        },
-        {
-          "file": "frontend/lib/use-home-page.js"
-        }
-      ]
+      "known": []
     },
     {
       "id": "scroll-lock",
       "what": "lock page scroll behind an overlay",
-      "owner": "frontend/components/ui/Dialog.jsx",
-      "signal": "(body|documentElement)\\.style\\.overflow|classList\\.(add|toggle)\\(\\s*[\"'`]overflow-hidden",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/map/MapClient.jsx"
-        },
-        {
-          "file": "frontend/components/ui/FullScreenSheet.jsx"
-        },
-        {
-          "file": "frontend/components/Lightbox.jsx"
-        },
-        {
-          "file": "frontend/components/LocationModalDialog.jsx"
-        },
-        {
-          "file": "frontend/components/LoginPromptModal.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/public/ProductSheet.jsx"
-        },
-        {
-          "file": "frontend/components/RegistrationOverlays.jsx"
-        }
-      ]
+      "owner": "frontend/lib/scroll-lock.js",
+      "signal": "(body|documentElement)\\.style\\.overflow|classList\\.(add|toggle)\\(\\s*[\"'`]overflow-hidden|style\\.setProperty\\(\\s*[\"'`]overflow[\"'`]\\s*,\\s*[\"'`]hidden",
+      "known": []
     },
     {
       "id": "modal-overlay",
@@ -81,13 +43,13 @@
           "file": "frontend/components/FilterSheet.jsx"
         },
         {
-          "file": "frontend/components/ui/FullScreenSheet.jsx"
+          "file": "frontend/components/HeaderSearchSheet.jsx"
         },
         {
           "file": "frontend/components/Lightbox.jsx"
         },
         {
-          "file": "frontend/components/LocationModalDialog.jsx"
+          "file": "frontend/components/LocationModal.jsx"
         },
         {
           "file": "frontend/components/LoginPromptModal.jsx"
@@ -180,7 +142,7 @@
           "file": "frontend/components/AlertPrefsPanel.jsx"
         },
         {
-          "file": "frontend/components/ProducerCard.jsx"
+          "file": "frontend/components/CardHeart.jsx"
         },
         {
           "file": "frontend/components/ProducerUpdatesButton.jsx"

@@ -156,6 +156,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "ready_email",  # to the buyer, by email: the business marked it ready (MEH-4113)
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
     "buyer_cant_come",  # to the business, by email: «לא מסתדר לי» (Sapir 16/12)
+    "day_of",  # to the buyer, on pickup day, only if she has not answered (MEH-4772)
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
@@ -462,6 +463,12 @@ class ProductOrder(OrderBuyerColumns, Base):
             "(delivery_zone_name IS NULL OR fulfilment = 'delivery')",
             name="product_orders_place_check",
         ),
+        # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
+        CheckConstraint("char_length(note) <= 500", name="ck_product_orders_note_len"),
+        CheckConstraint(
+            "char_length(proposal_note) <= 500",
+            name="ck_product_orders_proposal_note_len",
+        ),
         Index("ix_product_orders_pickup_location_id", "pickup_location_id"),
         CheckConstraint(
             _check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
@@ -756,6 +763,10 @@ class ProductOrderEvent(Base):
         CheckConstraint(
             _check_in("actor", PRODUCT_ORDER_ACTORS),
             name="product_order_events_actor_check",
+        ),
+        # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
+        CheckConstraint(
+            "char_length(note) <= 500", name="ck_product_order_events_note_len"
         ),
         Index("ix_product_order_events_order_id", "order_id"),
     )

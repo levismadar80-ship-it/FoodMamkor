@@ -41,7 +41,7 @@ vi.mock("@/components/CitySearch", () => ({
       data-testid="city-field"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => e.key === "Enter" && onSubmit()}
+      onKeyDown={(e) => e.key === "Enter" && onSubmit(e.currentTarget.value)}
     />
   ),
 }));
