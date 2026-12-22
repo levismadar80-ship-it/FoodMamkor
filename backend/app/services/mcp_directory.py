@@ -213,6 +213,7 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     for name, on in (
         ("kosher", kosher),
         ("open_saturday", _flag_arg(arguments, "open_saturday")),  # MEH-4475
+        ("free_delivery", _flag_arg(arguments, "free_delivery")),  # MEH-4074
         ("no_kashrut_certificate", none_said),
     ):
         if on:

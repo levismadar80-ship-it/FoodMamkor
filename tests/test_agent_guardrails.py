@@ -513,6 +513,18 @@ def test_cloudflare_dashboard_is_safe_but_lookalikes_are_not(guard: Path) -> Non
     assert gate(guard, TYPE, {"tabId": 6, "action": "type", "text": CLEAN}) == 2
 
 
+def test_apps_script_editor_is_safe_but_lookalikes_are_not(guard: Path) -> None:
+    # MEH-4776 (Sapir 22/12, decision card): the outreach-queue script is
+    # pasted into the leads sheet's Apps Script editor through Chrome. Only
+    # script.google.com is safe; a host that merely contains it is not.
+    open_tab(guard, 3, "https://script.google.com/u/0/home/projects/abc/edit")
+    assert gate(guard, TYPE, {"tabId": 3, "action": "type", "text": CLEAN}) == 0
+    open_tab(guard, 4, "https://script.google.com.evil.example/")
+    assert gate(guard, TYPE, {"tabId": 4, "action": "type", "text": CLEAN}) == 2
+    open_tab(guard, 5, "https://evilscript.google.com/")
+    assert gate(guard, TYPE, {"tabId": 5, "action": "type", "text": CLEAN}) == 2
+
+
 def test_javascript_english_text_into_the_editor_is_gated(guard: Path) -> None:
     open_tab(guard, 7, "https://web.whatsapp.com/")
     js = {

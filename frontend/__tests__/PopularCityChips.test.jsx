@@ -1,9 +1,9 @@
 /**
- * MEH-4467 — one popular-city chip set for both city pickers.
+ * MEH-4467 — one popular-city chip set for the city picker.
  *
- * The home LocationModal and the /map delivery CityPickerModal each kept their
- * own list and their own buttons (the /map ones 36px tall). Both now render
- * PopularCityChips; this pins that each picker shows the same four buttons, at
+ * The home LocationModal and a second /map dialog each kept their own list and
+ * buttons (the /map ones 36px tall). The second dialog is gone (MEH-3080);
+ * this pins that the one left shows the four buttons, at
  * the 44px tap size, and sends the canonical Hebrew name the API searches by.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -23,12 +23,10 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import LocationModal from "@/components/LocationModal";
-import CityPickerModal from "@/app/[locale]/map/components/CityPickerModal";
 import { POPULAR_CITIES } from "@/components/PopularCityChips";
 
 const PICKERS = [
   ["LocationModal", LocationModal],
-  ["CityPickerModal (/map)", CityPickerModal],
 ];
 
 describe.each(PICKERS)("%s popular cities", (_name, Picker) => {
@@ -49,7 +47,6 @@ describe.each(PICKERS)("%s popular cities", (_name, Picker) => {
 // one was 36px tall (py-2 text) while the home one had the 44px floor.
 describe.each([
   ["LocationModal", LocationModal, "modals.location.skip"],
-  ["CityPickerModal (/map)", CityPickerModal, "map.city_picker.skip"],
 ])("%s skip button", (_name, Picker, label) => {
   it("has the 44px tap floor", () => {
     render(<Picker open onClose={() => {}} onSelectCity={() => {}} />);
