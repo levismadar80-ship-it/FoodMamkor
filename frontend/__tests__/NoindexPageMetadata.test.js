@@ -34,6 +34,8 @@ for (const client of [
 
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { brandNameFor } from "../lib/constants";
+import { siteOgImageUrl } from "../lib/og-site-image";
 
 const PAGES = [
   ["/favorites", "favorites", () => import("../app/[locale]/favorites/page")],
@@ -61,8 +63,8 @@ describe.each(PAGES)("%s metadata", (path, key, load) => {
       type: "website",
       locale: ogLocale,
     });
-    expect(meta.openGraph.images).toHaveLength(1);
-    expect(meta.openGraph.siteName).toBeTruthy();
+    expect(meta.openGraph.images).toEqual([siteOgImageUrl(locale)]);
+    expect(meta.openGraph.siteName).toBe(brandNameFor(locale));
     expect(new URL(meta.alternates.canonical).pathname).toBe(
       locale === "en" ? `/en${path}` : path,
     );
