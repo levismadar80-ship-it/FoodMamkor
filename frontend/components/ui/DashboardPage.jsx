@@ -3,7 +3,7 @@
  * DashboardPage — the page template of the business dashboard (MEH-4480).
  *
  * Module:   DashboardPage
- * Purpose:  One shell for every dashboard page, in four templates. Each
+ * Purpose:  One shell for every dashboard page, in five templates. Each
  *           template fixes the width; all share the padding, the PageHeader
  *           and the gap between sections. Shopify Polaris `Page` is the model
  *           (title, back action, one primary action, narrow / full width).

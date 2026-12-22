@@ -221,7 +221,7 @@ const noRawColorStyle = {
 };
 
 // MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
-// four templates), not from PageHeader plus a hand-picked width. Codemod:
+// five templates), not from PageHeader plus a hand-picked width. Codemod:
 // scripts/codemods/dashboard-page.mjs. Only page files under
 // app/[locale]/producer/dashboard/ are checked; a component may still use
 // PageHeader (DashboardPage itself does).

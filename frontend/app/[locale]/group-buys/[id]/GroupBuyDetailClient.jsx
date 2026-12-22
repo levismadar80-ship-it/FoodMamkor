@@ -63,6 +63,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 const QTY_MIN = 1;
 import PageTitle from "@/components/ui/PageTitle";
 const QTY_MAX = 100;
+const HTTP_NOT_FOUND = 404;
 
 function clampQuantity(value) {
   const n = Math.floor(Number(value));
@@ -169,16 +170,19 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     api
       .get(`/group-buys/${id}`)
       .then(
-        (r) => setGb(r.data),
-        // A failed refresh never blanks a page the server already drew.
-        () => {
-          if (!initialGroupBuy) setGb(null);
+        (r) => {
+          setGb(r.data);
+          setReadAsVisitor(true);
+        },
+        // A failed refresh never blanks a page the server already drew, unless
+        // the answer is that the group is no longer public. A read that failed
+        // also says nothing about whether she joined, so the buttons keep
+        // waiting for the next refresh.
+        (error_) => {
+          if (!initialGroupBuy || error_.response?.status === HTTP_NOT_FOUND) setGb(null);
         },
       )
-      .finally(() => {
-        setLoading(false);
-        setReadAsVisitor(true);
-      });
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     load();
@@ -538,7 +542,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           </div>
         )}
         {joinable && full && !joinsClosed && !gb.user_committed && !isOwner && (
-          <GroupBuyWaitlistPanel gb={gb} user={user} onChanged={load} />
+          <GroupBuyWaitlistPanel gb={gb} user={user} waiting={settling} onChanged={load} />
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">

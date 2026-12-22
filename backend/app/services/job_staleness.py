@@ -197,7 +197,7 @@ def _alert(db: Any, slug: str, today: str, last_ok: str | None) -> None:
         "job-stale",
         slug,
         f"background job overdue: {slug}",
-        {"last_ok": last_ok or "none since boot"},
+        {"last_ok": last_ok or "none recorded"},
     ):
         _write(db, ALERTED_KEY.format(slug=slug), today)
         logger.warning("[JOB-STALENESS] %s overdue — sent to Sentry", slug)
@@ -211,7 +211,7 @@ def _alert(db: Any, slug: str, today: str, last_ok: str | None) -> None:
         settings.admin_email,
         f"מהמקור - משימת רקע לא רצה בזמן: {slug}",
         f"המשימה {slug} לא הסתיימה בהצלחה בזמן שנקבע לה.\n"
-        f"ריצה מוצלחת אחרונה: {last_ok or 'אין מאז העלייה האחרונה של השרת'}.\n\n"
+        f"ריצה מוצלחת אחרונה: {last_ok or 'לא נרשמה'}.\n\n"
         "כדאי לבדוק את הלוגים ב-Railway. המייל הזה נשלח פעם אחת ביום לכל משימה.",
     )
     _write(db, ALERTED_KEY.format(slug=slug), today)
