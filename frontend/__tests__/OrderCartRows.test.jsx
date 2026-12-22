@@ -148,50 +148,28 @@ function Page({ withMenu = true, autoConfirm = false, products = MENU_PRODUCTS, 
 }
 
 describe("product rows with ordering (MEH-3216 stage 5b)", () => {
-  it("a business without ordering shows no «הוספה» and no open line", () => {
+  it("a business without ordering shows no «הוספה»", () => {
     render(<Page withMenu={false} />);
     expect(screen.getAllByTestId("product-row")).toHaveLength(4);
     expect(screen.queryByTestId("order-add")).toBeNull();
     expect(screen.queryByTestId("order-open-line")).toBeNull();
   });
 
-  it("marks «אישור אוטומטי» on the open line only for a business that confirms by itself (MEH-4467)", () => {
-    const { unmount } = render(<Page />);
-    expect(screen.queryByTestId("order-auto-confirm-mark")).toBeNull();
-    unmount();
-    render(<Page autoConfirm />);
-    expect(within(screen.getByTestId("order-open-line")).getByTestId("order-auto-confirm-mark")).toHaveTextContent("order_sheet.auto_title");
-  });
-
+  // Sapir 22/12: «אפשר להזמין באתר» repeated what «להזמנה», «הוספה» and the
+  // order bar already say, so the page has no open line. «אישור אוטומטי» is
+  // told in the order sheet (AutoConfirmNote), before she sends.
   it.each([
-    ["day-only", { timeMode: "day" }],
-    ["no slots", { slots: [] }],
-    ["only expired slots", { slots: [{ ...OFFERED_SLOT, start: "2000-01-01T08:00:00Z" }] }],
-    ["all estimated", { products: [menuProduct(A, "חלה", { price_is_estimate: true })] }],
-    ["all sold out", { products: [menuProduct(A, "חלה", { in_stock: false })] }],
-    ["no alcohol-eligible slot", { products: [menuProduct(A, "חלה", { contains_alcohol: true })] }],
-  ])("never promises automatic confirmation with %s", (_name, extra) => {
-    render(<Page autoConfirm {...extra} />);
-    expect(screen.getByTestId("order-open-line")).toBeInTheDocument();
-    expect(screen.queryByTestId("order-auto-confirm-mark")).not.toBeInTheDocument();
-  });
-
-  it("does not show business A's badge on business B while B's menu is loading", () => {
-    const nextProducer = { ...producer, id: "7e57a6f0-0000-4000-8000-000000000008" };
-    const { rerender } = render(<Page autoConfirm />);
-    expect(screen.getByTestId("order-auto-confirm-mark")).toBeInTheDocument();
-
-    rerender(<Page autoConfirm pageProducer={nextProducer} />);
-    expect(screen.getByTestId("order-open-line")).toBeInTheDocument();
-    expect(screen.queryByTestId("order-auto-confirm-mark")).not.toBeInTheDocument();
-
-    rerender(<Page autoConfirm pageProducer={nextProducer} menuProducerId={nextProducer.id} />);
-    expect(screen.getByTestId("order-auto-confirm-mark")).toBeInTheDocument();
+    ["a business that confirms by itself", { autoConfirm: true }],
+    ["a business that confirms by hand", {}],
+  ])("no «אפשר להזמין באתר» line above the products for %s", (_name, extra) => {
+    render(<Page {...extra} />);
+    expect(screen.getAllByTestId("order-add").length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("order-open-line")).toBeNull();
+    expect(screen.queryByTestId("order-auto-confirm-mark")).toBeNull();
   });
 
   it("offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one", () => {
     render(<Page />);
-    expect(screen.getByTestId("order-open-line")).toBeTruthy();
     // חלה and יין are open; עוגה is sold out; the fourth is not on the menu.
     expect(screen.getAllByTestId("order-add")).toHaveLength(2);
     expect(screen.getAllByTestId("order-sold-out")).toHaveLength(1);

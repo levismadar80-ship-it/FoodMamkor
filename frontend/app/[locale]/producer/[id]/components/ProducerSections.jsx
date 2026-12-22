@@ -1,5 +1,4 @@
 // @ts-check
-import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
@@ -590,16 +589,12 @@ export default function ProducerSections({
               }}
             />
           )}
-          {/* MEH-3216 stage 5b: said once, above the rows that carry «הוספה».
-              MEH-4452: from the first frame for a business that takes orders
-              (the page payload says so); waiting for the menu read moved every
-              row under it 32px after the paint. A read that finds no menu
-              takes the line away again. */}
+          {/* Sapir 22/12: no «אפשר להזמין באתר» line here (it was MEH-3216
+              stage 5b, MEH-4467's auto-confirm mark): «להזמנה», «הוספה» and the
+              order bar already say it, as on Wolt and Etsy. «אישור אוטומטי» is
+              told in the order sheet (AutoConfirmNote). */}
           {searchFoundNothing && (
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
-          )}
-          {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
-            <OrderOpenLine menu={orderCart?.menu?.producer_id === producer.id ? orderCart?.menu : null} />
           )}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
