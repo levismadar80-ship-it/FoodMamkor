@@ -161,9 +161,11 @@ jobs:
           TOKEN: ${{ steps.token.outputs.token }}
           REPO: ${{ github.repository }}
         run: |
-          git config --local --unset-all http.https://github.com/.extraheader || true
+          # The empty extraheader drops the GITHUB_TOKEN header the checkout left
+          # (checkout v7 keeps it in an included file, so unsetting it in the
+          # local config does not reach it), as in vrt-update.yml.
           while read -r n ref; do
-            git -c core.hooksPath=/dev/null push "https://x-access-token:${TOKEN}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
+            git -c http.https://github.com/.extraheader= -c core.hooksPath=/dev/null push "https://x-access-token:${TOKEN}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
               && echo "pushed #$n" || echo "::warning::push to #$n failed (the branch moved meanwhile?)"
           done < "$RUNNER_TEMP/ready.txt"
 
