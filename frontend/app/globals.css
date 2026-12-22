@@ -1666,6 +1666,16 @@ body:has([aria-modal="true"]:not(
     visibility: hidden;
   }
 }
+/* Under reduced motion the rule at the top of this file gives every element a
+   0.01ms transition on `all`. `visibility` is inherited, so hiding this bar was
+   held a frame per nested level, and after Back the page showed two search
+   fields. No transition here means the bar and the search swap in one frame. */
+@media (prefers-reduced-motion: reduce) {
+  [data-home-search-header] > [data-chrome-track],
+  [data-home-search-header] > [data-chrome-track] * {
+    transition-property: none;
+  }
+}
 
 
 /* The directory's duplicate search is owned by the global Header at every
