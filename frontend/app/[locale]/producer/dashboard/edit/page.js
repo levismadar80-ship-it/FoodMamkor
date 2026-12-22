@@ -315,6 +315,7 @@ function EditPageInner() {
   const [dirtyMap, setDirtyMap] = useState({});
   // MEH-3483: bumped after «ספרו לנו על העסק» saves, so every card reseeds.
   const [fillKey, setFillKey] = useState(0);
+  const [productsKey, setProductsKey] = useState(0);
   const reportDirty = useCallback((key, isDirty) => {
     setDirtyMap((m) =>
       Boolean(m[key]) === Boolean(isDirty) ? m : { ...m, [key]: isDirty }
@@ -345,6 +346,15 @@ function EditPageInner() {
     },
     [group, enterGroup]
   );
+
+  // MEH-4590: delivery rows a catalog import read («משלוח לגדרה 35») wait in
+  // the delivery card, which fills its form from them; the owner saves there.
+  const [catalogDelivery, setCatalogDelivery] = useState(null);
+  const takeCatalogDelivery = useCallback(
+    (rows) => setCatalogDelivery((c) => ({ id: (c?.id ?? 0) + 1, rows })),
+    []
+  );
+  const openDelivery = useCallback(() => jumpToCard("delivery"), [jumpToCard]);
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
@@ -752,7 +762,10 @@ function EditPageInner() {
         <PageTitle kind="tool">{tAcc("hub_title")}</PageTitle>
         {/* Locations as the page shows them (an edit this session wins over the loaded profile). */}
         {showFill && (<PageFillPanel profile={{ ...profile, locations: currentLocations }} readUrl="/producers/me/page-fill/read" saveUrl="/producers/me" blocked={anyDirty}
-          onSaved={() => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); })} />)}
+          onDelivery={takeCatalogDelivery} onOpenDelivery={openDelivery}
+          // MEH-4590: a menu changes products only, so only their list remounts
+          // and the panel keeps the line that says what was published.
+          onSaved={(what) => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) (what === "menu" ? setProductsKey : setFillKey)((k) => k + 1); })} />)}
         {/* Dashboard redesign (MEH-4467): one card of rows (title, status,
             peek, chevron) instead of six bordered tiles: iOS Settings and
             Shopify's settings list. */}
@@ -956,12 +969,15 @@ function EditPageInner() {
               pricing completeness check (:627) and the accordion summary
               (:866) see the new value on the same tick. */}
           <ProductsSection
+            key={productsKey}
             embedded
             onCountChange={setProductsCount}
             topProductName={profile.top_product_name}
             topProductId={profile.top_product_id}
             onTopProductChange={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             takesOrders={Boolean(profile.takes_site_orders)}
+            onDelivery={takeCatalogDelivery}
+            onOpenDelivery={openDelivery}
           />
         </EditAccordionCard>
 
@@ -1094,6 +1110,7 @@ function EditPageInner() {
         >
           <DeliveryCard
             profile={profile}
+            catalog={catalogDelivery}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
           />

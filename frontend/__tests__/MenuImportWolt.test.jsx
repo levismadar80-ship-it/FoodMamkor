@@ -55,7 +55,7 @@ describe("«ייבוא מוולט» entry", () => {
     const panel = openWolt();
     expect(screen.getByRole("button", { name: M.wolt_button })).toHaveAttribute("aria-expanded", "true");
     expect(panel).toHaveTextContent(M.wolt_how);
-    expect(within(panel).getByRole("button", { name: M.wolt_pick })).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: M.pick_screenshots })).toBeInTheDocument();
     expect(screen.getByTestId("wolt-file-input")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
     // Our server never fetches Wolt: nothing on the screen takes a URL.
     expect(within(panel).queryByRole("textbox")).toBeNull();
@@ -81,7 +81,7 @@ describe("Wolt screenshots → review", () => {
     expect(fd.getAll("files")).toHaveLength(3);
     const notes = screen.getByTestId("wolt-notes");
     expect(notes).toHaveTextContent(M.wolt_prices);
-    expect(notes).toHaveTextContent(M.wolt_photos);
+    expect(notes).toHaveTextContent(M.photos_note);
     expect(screen.getAllByTestId("menu-row")).toHaveLength(1);
   });
 

@@ -4,18 +4,20 @@ Module:   menu_import
 Purpose:  The owner uploads a menu (photos or a PDF), gets product rows back to
           review, and publishes the rows she approved. MEH-3430.
 Touches:  Anthropic (read, via services/menu_reader.py); DB products (publish
-          inserts only).
+          inserts the new rows and updates the products she picked «update» for).
 Does NOT: save anything on read — the uploaded bytes live for the request
           only; fire "new product" alerts on publish (a whole menu would spam
           every follower, the same call MEH-2312 made for the admin import);
-          edit or delete existing products (routers/producer_me.py).
+          delete or rename existing products (routers/producer_me.py).
 Related:  app/schemas/menu_import.py · app/limits.py MAX_PRODUCTS ·
           app/routers/upload.py:_sniff_image_type ·
           app/services/approved_edit_moderation.py:check_product
 History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
           budget per business, moderation before the lock, limits that match
           the proxy in front) · MEH-3751 follow-up, 04/12 (read_upload, shared
-          with the form-fill photo)
+          with the form-fill photo) · MEH-4590 (Wolt and WhatsApp catalog
+          screenshots; read says what the page already has and returns
+          delivery rows apart; publish takes a photo, allergens and updates)
 """
 
 import asyncio
@@ -51,8 +53,12 @@ from app.schemas.menu_import import (
 )
 from app.services.product_organize import groups_of  # MEH-4242
 from app.services import approved_edit_moderation as approved_edit
+from app.services.image_ownership import assert_own_new_images
+from app.services.menu_match import mark_existing, split_delivery
 from app.services.menu_reader import read_menu
-from app.services.product_import import _Groups, _group_name  # MEH-3478
+from app.services.owner_products import apply_product_update, own_product_or_404
+from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
+from app.services.product_tags import sync_owner_tags
 
 router = APIRouter(prefix="/producers/me/menu-import", tags=["producer-management"])
 logger = logging.getLogger(__name__)
@@ -118,8 +124,9 @@ async def read_my_menu(
     request: Request,  # required by slowapi
     files: list[UploadFile] = File(...),
     # MEH-4590: a closed list, never a URL — the screenshots are the only input.
-    source: Literal["wolt"] | None = Form(None),
+    source: Literal["wolt", "whatsapp"] | None = Form(None),
     user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
 ) -> MenuReadOut:
     if not files or len(files) > MAX_FILES:
         raise HTTPException(status_code=413, detail=_TOO_BIG)
@@ -143,12 +150,10 @@ async def read_my_menu(
         len(payload),
         len(rows),
     )
-    return MenuReadOut(rows=rows)
-
-
-def _name_key(name: str) -> str:
-    # REUSES: backend/app/services/product_import.py:_name_key — same duplicate rule
-    return re.sub(r"\s+", " ", name).strip().casefold()
+    products, delivery = split_delivery(rows)
+    # MEH-4590: what publish would skip is said on the review screen, before.
+    await asyncio.to_thread(mark_existing, db, user.producer_id, products)
+    return MenuReadOut(rows=products, delivery=delivery)
 
 
 def _new_items(
@@ -205,6 +210,71 @@ def _section_groups(producer: Producer, items: list[MenuProductIn]) -> list[str 
     return ids
 
 
+def _add_products(
+    db: Session, user: User, producer: Producer, kept: list[MenuProductIn]
+) -> None:
+    """Insert the new rows. Call under the producer row lock."""
+    existing = db.query(Product.id).filter(Product.producer_id == producer.id).count()
+    # MEH-3022: enforce_cap refuses at count >= cap for ONE insert; for n
+    # inserts the last one lands at current + n - 1.
+    enforce_cap(existing + len(kept) - 1, "products")
+    group_ids = _section_groups(producer, kept)
+    products = [
+        Product(
+            producer_id=producer.id,
+            group_id=gid,
+            **p.model_dump(exclude={"section", "variants", "update_id"}),
+            # MEH-4554: each size of the menu row is a size the customer picks.
+            variants=[
+                ProductVariant(
+                    name=v.name,
+                    # decimal_places=2 on MenuSize.price: the product is exact.
+                    price_agorot=None if v.price is None else int(v.price * 100),
+                    position=i,
+                )
+                for i, v in enumerate(p.variants)
+            ],
+        )
+        for p, gid in zip(kept, group_ids)
+    ]
+    for product in products:
+        # MEH-4237: a diet label she ticked here is her declaration, as in the
+        # product form; without the row it later reads as «unknown».
+        sync_owner_tags(product, user.id)  # type: ignore[arg-type]
+    db.add_all(products)
+
+
+_SIZED = "המוצר «{name}» נמכר בכמה גדלים. מעדכנים את המחירים שלו ברשימת המוצרים."
+
+
+def _apply_updates(
+    db: Session, user: User, items: list[MenuProductIn]
+) -> list[Product]:
+    """MEH-4590: each picked product gets the row's price; a photo she attached
+    replaces the old one, and a description fills an empty one only — the text
+    she wrote on the page is not replaced by a cut-off catalog line. Call under
+    the producer row lock; the caller commits."""
+    done: list[Product] = []
+    for item in items:
+        product = own_product_or_404(db, user.producer_id, item.update_id)  # type: ignore[arg-type]
+        if product.variants or item.variants:
+            raise HTTPException(
+                status_code=409, detail=_SIZED.format(name=product.name)
+            )
+        payload: dict[str, object] = {
+            "price_min": item.price_min,
+            "price_max": item.price_max,
+            "price_unit": item.price_unit,
+        }
+        if item.image_url:
+            payload["image_url"] = item.image_url
+        if item.description and not product.description:
+            payload["description"] = item.description
+        apply_product_update(product, payload)
+        done.append(product)
+    return done
+
+
 @router.post("/publish", response_model=MenuPublishOut, status_code=201)
 @limiter.limit("10/hour")
 def publish_my_menu(
@@ -220,7 +290,12 @@ def publish_my_menu(
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if producer is None:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    candidates, _ = _new_items(db, producer.id, body.products)
+    for item in body.products:
+        assert_own_new_images(user, item.image_url)  # MEH-3247
+    updates = [p for p in body.products if p.update_id is not None]
+    additions = [p for p in body.products if p.update_id is None]
+    new, _ = _new_items(db, producer.id, additions)
+    candidates = [*new, *updates]
     if candidates:
         # One moderation call for the whole menu, not one per product
         # (MEH-3261): REJECTED refuses the publish, FLAGGED pings the admin once.
@@ -246,33 +321,20 @@ def publish_my_menu(
     # MEH-3478: refresh, not a bare query — the lock must also reload
     # product_groups, which _section_groups extends.
     db.refresh(producer, with_for_update=True)
-    kept, skipped = _new_items(db, producer.id, body.products)
-    if not kept:
+    kept, skipped = _new_items(db, producer.id, additions)
+    if not kept and not updates:
         db.rollback()
         return MenuPublishOut(created=0, skipped_duplicates=skipped)
-    existing = db.query(Product.id).filter(Product.producer_id == producer.id).count()
-    # MEH-3022: enforce_cap refuses at count >= cap for ONE insert; for n
-    # inserts the last one lands at current + n - 1.
-    enforce_cap(existing + len(kept) - 1, "products")
-    group_ids = _section_groups(producer, kept)
-    db.add_all(
-        Product(
-            producer_id=producer.id,
-            group_id=gid,
-            **p.model_dump(exclude={"section", "variants"}),
-            # MEH-4554: each size of the menu row is a size the customer picks.
-            variants=[
-                ProductVariant(
-                    name=v.name,
-                    # decimal_places=2 on MenuSize.price: the product is exact.
-                    price_agorot=None if v.price is None else int(v.price * 100),
-                    position=i,
-                )
-                for i, v in enumerate(p.variants)
-            ],
-        )
-        for p, gid in zip(kept, group_ids)
-    )
+    updated = _apply_updates(db, user, updates)
+    if kept:
+        _add_products(db, user, producer, kept)
     db.commit()
-    logger.info("menu published: producer=%s created=%s", producer.id, len(kept))
-    return MenuPublishOut(created=len(kept), skipped_duplicates=skipped)
+    logger.info(
+        "menu published: producer=%s created=%s updated=%s",
+        producer.id,
+        len(kept),
+        len(updated),
+    )
+    return MenuPublishOut(
+        created=len(kept), updated=len(updated), skipped_duplicates=skipped
+    )

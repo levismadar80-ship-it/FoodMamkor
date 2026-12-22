@@ -11,13 +11,15 @@ Related:  app/routers/menu_import.py · app/services/menu_reader.py ·
 History:  MEH-3430 (creation; review: publish accepts only the menu fields);
           MEH-3478 (a row's menu heading rides along as `section`);
           MEH-4554 (a product's sizes ride along as `variants`);
-          MEH-4590 (diet labels written on the menu)
+          MEH-4590 (diet labels written on the menu; a WhatsApp catalog:
+          `existing`, delivery rows apart, photo and allergens on publish)
 """
 
 from decimal import Decimal
 from typing import Literal
 
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -57,6 +59,21 @@ class MenuSize(BaseModel):
         return clean_variant_name(value)
 
 
+class MenuExisting(BaseModel):
+    """MEH-4590: the product of her page a read row looks like."""
+
+    id: UUID
+    name: str
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
+    # True: publish skips the row unless she picks «update». False: the names
+    # are only close, so the row is added unless she says it is the same one.
+    same_name: bool
+    # A product sold in sizes is updated in its own form: one read price
+    # cannot say which size it belongs to.
+    can_update: bool
+
+
 class MenuRow(BaseModel):
     """One product as read from the menu. Nothing is saved yet."""
 
@@ -73,16 +90,30 @@ class MenuRow(BaseModel):
     # מארז 8 יח' 60»). Empty = one price, as before.
     variants: list[MenuSize] = Field(default_factory=list)
     diet: list[DietLabel] = Field(default_factory=list)
+    existing: MenuExisting | None = None
+
+
+class MenuDeliveryRow(BaseModel):
+    """MEH-4590: a «משלוח לגדרה 35» / «איסוף עצמי» row of a catalog. Not a
+    product: the owner adds it on the delivery card. Nothing is saved here."""
+
+    name: str
+    fee: Decimal | None = None
+    pickup: bool = False
+    # The places in the name our city list knows; the rest she picks herself.
+    cities: list[str] = Field(default_factory=list)
 
 
 class MenuReadOut(BaseModel):
     rows: list[MenuRow]
+    delivery: list[MenuDeliveryRow] = Field(default_factory=list)
 
 
-# What the review screen sends. Everything else ProductCreate knows (photo,
-# ingredients, allergens, low-carb, the legacy price text) is refused, not
-# ignored: a photo would skip the MEH-3247 ownership check and ingredients
-# the batch text check, and a silent drop would hide that from the caller.
+# What the review screen sends. Everything else ProductCreate knows
+# (ingredients, low-carb, the legacy price text) is refused, not ignored:
+# ingredients would skip the batch text check, and a silent drop would hide
+# that from the caller. The photo passes the MEH-3247 ownership check in the
+# publish route.
 MENU_FIELDS = frozenset(
     {
         "name",
@@ -98,6 +129,11 @@ MENU_FIELDS = frozenset(
         "is_gluten_free",
         "is_lactose_free",
         "is_no_added_sugar",
+        # MEH-4590: her own photo, the allergens she ticked, and the product
+        # this row updates instead of adding.
+        "image_url",
+        "allergens",
+        "update_id",
     }
 )
 
@@ -116,6 +152,9 @@ class MenuProductIn(ProductCreate):
     variants: list[MenuSize] = Field(
         default_factory=list, max_length=MAX_VARIANTS_PER_PRODUCT
     )
+    # MEH-4590: not a product field — the id of her product to update with this
+    # row's price (and what is empty on it), instead of adding a new one.
+    update_id: UUID | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -139,7 +178,15 @@ class MenuPublishIn(BaseModel):
     # MEH-3022: bounded — a business never holds more than MAX_PRODUCTS.
     products: list[MenuProductIn] = Field(..., min_length=1, max_length=MAX_PRODUCTS)
 
+    @model_validator(mode="after")
+    def _one_update_each(self) -> "MenuPublishIn":
+        ids = [p.update_id for p in self.products if p.update_id is not None]
+        if len(set(ids)) != len(ids):
+            raise ValueError("שתי שורות מעדכנות את אותו מוצר. השאירו אחת מהן.")
+        return self
+
 
 class MenuPublishOut(BaseModel):
     created: int
+    updated: int = 0
     skipped_duplicates: list[str]
