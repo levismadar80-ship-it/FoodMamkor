@@ -34,7 +34,6 @@ const TOOLS = [
 export default function JoinFreeTools() {
   // Sync on purpose (next-intl's useTranslations works in a server component).
   const t = useTranslations("join.free_tools");
-  const tCheck = useTranslations("presence_check");
   return (
     <section className="max-w-3xl mx-auto mb-10" aria-labelledby="join-free-tools-heading" data-testid="join-free-tools">
       <p id="join-free-tools-heading" className="text-sm font-medium text-fg-muted text-center mb-4">
@@ -51,9 +50,7 @@ export default function JoinFreeTools() {
               <span className="font-semibold text-text mb-1">{t(`${key}_title`)}</span>
               <span className="text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
               <span className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:underline">
-                {/* The check's link is the check page's own start button, so the
-                    words she taps here greet her there. */}
-                {key === "check" ? tCheck("start") : t("calc_link")}
+                {t(`${key}_link`)}
                 <ArrowLeft size={16} aria-hidden="true" />
               </span>
             </Link>

@@ -569,9 +569,7 @@ unused	admin.reports.flagged.default_reason
 unused	admin.reports.flagged.removing
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
-unused	auth.register.producer.preflight.after_link
 unused	auth.register.producer.preflight.duration
-unused	auth.register.producer.preflight.join_link
 unused	auth.register.producer.success.dashboard_cta
 unused	auth.register.producer.success.next_heading
 unused	business_features.note_line

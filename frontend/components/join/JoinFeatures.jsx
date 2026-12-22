@@ -385,9 +385,9 @@ function guideLabel(tg, id) {
 /**
  * @param {{ headingAs?: "h1" | "h2", lead?: import("react").ReactNode }} props —
  *   headingAs: "h1" on /join/tools, where the list is the page (MEH-4024);
- *   "h2" anywhere it is one section of a page. lead: shown under the heading
- *   and its count line (one unit), above the list (the free tools on
- *   /join/tools, MEH-4619; their own label sets them apart from the list).
+ *   "h2" anywhere it is one section of a page. lead: shown under the heading,
+ *   above the count line, whose «לחצו על כרטיס» means the group cards right
+ *   under it (the free tools on /join/tools, MEH-4619).
  */
 export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
   const t = useTranslations("business_features");
@@ -539,10 +539,10 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
         <SectionHeading as={headingAs} className="mb-3 text-center">
           {tj("heading")}
         </SectionHeading>
+        {lead}
         <p data-testid="join-features-count" className="mb-10 text-center text-text/85">
           {t("total_line", { count })}
         </p>
-        {lead}
 
         <div className="min-[700px]:grid min-[700px]:grid-cols-[minmax(200px,260px)_minmax(0,1fr)] min-[700px]:items-start min-[700px]:gap-8">
           <div className="min-w-0 min-[700px]:sticky min-[700px]:top-24">
