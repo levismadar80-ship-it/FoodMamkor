@@ -25,6 +25,8 @@
 //           (MEH-3816, 21/12: #7046's admin and dashboard shots all ended on
 //           /login). Without the variable the page opens signed out and the
 //           verdict names the /login it ended on.
+//           The cookie banner is closed on every shot, except on a PR that
+//           changes the banner or its consent code.
 // Does NOT: compare against a baseline (the VRT specs do that), or open
 //           anything but BASE_URL.
 //
@@ -198,13 +200,18 @@ async function loginOnce(context, account) {
   return session;
 }
 
+const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.env.CHANGED_FILES || "");
+
 async function openPage(browser, contextOptions, account) {
   const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
   // The consent banner covered cards and prices on every public shot (22/12).
-  // It has its own specs; here it hides the change under review.
-  await context.addInitScript(() => {
-    if (window.top === window) localStorage.setItem("cookieConsent", "essential");
-  });
+  // It has its own specs; here it hides the change under review, unless the
+  // banner IS the change.
+  if (!CHANGES_COOKIE_BANNER) {
+    await context.addInitScript(() => {
+      if (window.top === window) localStorage.setItem("cookieConsent", "essential");
+    });
+  }
   const page = await context.newPage();
   if (!account) return page;
   const session = await loginOnce(context, account);
