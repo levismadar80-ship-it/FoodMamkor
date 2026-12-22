@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [].concat(params[k]) : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }) }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 // MEH-990: ProducersClient now renders MapPin/Plant/Leaf icons too (Emoji LOCK
 // swap of 📍🌱🌿) — mock all four so the partial mock doesn't throw on render.
@@ -43,7 +43,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap
@@ -279,12 +279,12 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
       stubApi(CATS);
       render(<ProducersClient {...PROPS} />);
       await flush();
-      expect(producerCalls()[0].order_date).toBe("2026-12-20");
+      expect(producerCalls()[0].available_on).toBe("2026-12-20");
       expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
-      expect(screen.getByTestId("producers-empty-filter-date")).toHaveTextContent("20.12");
+      expect(screen.getByTestId("producers-empty-filter-date")).toHaveTextContent("opening_hours.today");
       fireEvent.click(screen.getByTestId("producers-empty-filter-date"));
       await flush();
-      expect(producerCalls().at(-1)).not.toHaveProperty("order_date");
+      expect(producerCalls().at(-1)).not.toHaveProperty("available_on");
       expect(screen.getByText("producers.empty.no_match_filters")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();

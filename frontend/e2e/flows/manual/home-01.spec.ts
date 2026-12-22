@@ -680,7 +680,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await setPickupOnly(page, true);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(counter(page)).toHaveText(
-      PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
+      he.producers.discovery.showing_count.replace("{loaded}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
     );
     // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
     await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();

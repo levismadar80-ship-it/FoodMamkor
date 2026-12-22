@@ -18,6 +18,9 @@ import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import OrderDateRow from "@/components/OrderDateRow";
+import { ArrangementHeading, WhenPill } from "@/components/WhenFilter";
+import { startsArrangement } from "@/lib/date-match";
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
@@ -87,14 +90,7 @@ function deliveryDaysForCity(producer, city) {
         .filter(Boolean),
     ),
   ];
-  // The SORT KEY is shared, not copied: DELIVERY_DAYS is imported from
-  // lib/delivery-days.js, so a change to week order cannot make this and
-  // DeliveryDayRow disagree. What is duplicated is only the two-term
-  // comparator expression (DeliveryDayRow.jsx:20-21), which has nothing to
-  // drift into. Note that file's own comment at :18-19 — sortByWeek is not in
-  // a shared lib "because after that move exactly one component needs it".
-  // That premise now has a second consumer; hoisting it is a separate ticket,
-  // not a change to make from inside this one.
+  // The sort key is DELIVERY_DAYS from lib/delivery-days.js, the one week order.
   return days.sort((a, b) => DELIVERY_DAYS.indexOf(a) - DELIVERY_DAYS.indexOf(b));
 }
 
@@ -159,11 +155,10 @@ export function HomeProducersGrid({
   cityActive,
   // MEH-1645: active day refinement + its handler (day row + empty-state CTA).
   // MEH-2036: default to [] so a caller that has not yet been threaded the
-  // prop renders an empty day axis instead of throwing on .length. Mirrors the
-  // same tolerance in DeliveryDayRow.
+  // prop renders an empty day axis instead of throwing on .length.
   daysActive = [],
   onClearDays,
-  onSelectDay,
+  onWhen,
   onSelectDayCity,
   onNearMe,
   geoEmptyNotice,
@@ -310,11 +305,11 @@ export function HomeProducersGrid({
   // (MEH-2173): with a promoted chip lit beside it, «סינון · 1» read as one
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
-  const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length;
+  const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length + Number(Boolean(filters.available_on));
   const mobileScope = cityActive
     ? [cityActive, ...daysActive].join(" · ")
     : geoActive ? t("home.location.near_me") : undefined;
-  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, categoryIds: filters.category };
+  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, orderDate: filters.available_on, categoryIds: filters.category };
   const scopedListHref = discoveryListHref(transferableScope, chips);
   const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: [...categoryRow.activeKeys], scope: transferableScope,
@@ -325,7 +320,7 @@ export function HomeProducersGrid({
     locationLabel: cityActive || (geoActive ? t("home.location.near_me") : null),
     onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
-    count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
+    count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length + Number(Boolean(filters.available_on)),
     connectedOnServer: true, // as on /producers: the first frame already has «בחרו עיר», nothing swaps on hydration
   });
   // Home's own bar docks inside the header, so nothing else stands above the tiles.
@@ -355,9 +350,8 @@ export function HomeProducersGrid({
     return deliveryPanel ? deliveryChips : generalChips;
   }
   const panelChips = chipsForPanel();
-  const dayOptions = filterSheetOpen && deliveryPanel && !advanced && (
-    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
-      onSelectDay={onSelectDay} onClearDays={onClearDays} combined
+  const placeOptions = filterSheetOpen && deliveryPanel && !advanced && (
+    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} onSelectCity={onSelectDayCity}
       onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
       savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
   );
@@ -384,18 +378,10 @@ export function HomeProducersGrid({
       resultCount={producersLoading ? null : producersTotal}
       optionCounts={optionCounts}
       onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
-      // Delivery days live with the place, in the delivery panel behind
-      // the place pill (when goes with where, as Airbnb's search bar);
-      // the generic «סינון» holds no delivery. The header's advanced
-      // sheet keeps them beside its city (HomeDiscoverySeam). With no
-      // town yet the day chip still shows and asks for one in place
-      // (MEH-1771: the day axis is reachable before a city); a near-me
-      // fix or pickup-only has no delivery days, so it shows none.
-      beforeGroups={advanced && !geoActive && !chips.pickup_points ? (
-        <DiscoveryLocationFilters city={cityActive} days={daysActive} onSelectDay={onSelectDay} onClearDays={onClearDays}
-          onSelectCity={onSelectDayCity} />
-      ) : allFilters && dayOptions}
-      serviceExtra={!allFilters && dayOptions}
+      // «מתי?» leads the filter panel; the place panel holds only the place.
+      beforeGroups={allFilters && placeOptions}
+      serviceExtra={!allFilters && placeOptions}
+      whenExtra={deliveryPanel !== true && <OrderDateRow value={filters.available_on ?? ""} onChange={onWhen} showTitle={false} />}
       // Home's own bar ends with «סינון», so the panel opens at its end edge.
       align={unifiedMobile ? "end" : "start"}
     />
@@ -405,11 +391,8 @@ export function HomeProducersGrid({
   // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
   // its total is the number of businesses /producers lists.
   const unfiltered =
-    filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
+    filters.category.length === 0 && !filters.available_on && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
   const categoryMapAction = !showCategoryFallback && tiles.length > 0;
-  // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
-  // keeping the disclosure out of the toolbar layout. State, not a
-  // ref, so the chip re-renders with the node once it exists.
   // MEH-3821: the skeleton is for the first load only. A filter change (city,
   // day, category) keeps the current results on screen, dimmed, until the new
   // set arrives — as Nielsen Norman's faceted-search guidance does. Swapping
@@ -510,12 +493,13 @@ export function HomeProducersGrid({
           one summary. Each pill only clears the choice it represents. Keep
           the existing pre-hydration reserve for city-scoped deep links. */}
       <div data-home-filter-hide data-home-filter-reserve>
-        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0) && (
+        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
           <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="home-active-filter-summary" aria-live="polite">
             <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} cityIntent={filters.cityIntent} onClear={onClearLocation} />
             {/* Sapir 15/12: the day pill is the same AppliedFilterPill as every
                 other applied filter, and «נקו הכל» ends the row as on /producers
                 and /map (Airbnb, Etsy: one «clear all» beside the applied chips). */}
+            {filters.available_on && <WhenPill date={filters.available_on} onRemove={() => onWhen("")} testId="home-active-filter-when" />}
             {daysActive.length > 0 && (
               <AppliedFilterPill label={daysActive.join(" · ")} onRemove={onClearDays}
                 accessibleLabel={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
@@ -523,7 +507,7 @@ export function HomeProducersGrid({
             )}
             <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
-            {(tagChips.length > 0 || daysActive.length > 0) && (
+            {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
                 className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition">
                 {t("producers.filters.clear_all")}
@@ -539,7 +523,7 @@ export function HomeProducersGrid({
         activeKeys={categoryRow.activeKeys}
         onClear={(key) => onCategorySelect(categoryRow.nextSelection(key))}
         hrefFor={(key) => discoveryListHref({
-          city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive,
+          city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, orderDate: filters.available_on,
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
         }, chips)}
       />
@@ -585,7 +569,10 @@ export function HomeProducersGrid({
         <div>
           {holdResultCount && (
             <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
+              {/* The same sentence as /producers: the count alone once all are shown. */}
+              {visibleCount >= producersTotal
+                ? t("producers.discovery.result_count", { count: producersTotal })
+                : t("producers.discovery.showing_count", { loaded: visibleCount, total: producersTotal })}
             </p>
           )}
         </div>
@@ -645,6 +632,7 @@ export function HomeProducersGrid({
           <div key={shownSetKey} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
+                {startsArrangement(visibleProducers, idx) && <ArrangementHeading className="col-span-full mt-2" />}
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
                 {/* MEH-3080 (11/12): the trust band follows the first four
                     businesses: one row from lg, two rows of two on a phone.
@@ -772,15 +760,16 @@ export function HomeProducersGrid({
                   zero-result names the category as the cause and clears it in
                   place; only the geographic case escapes to /map. */}
               <h3 className="font-headline-md text-xl font-bold text-text mb-2">
-                {t(filters.category.length ? "home.producers.empty_heading_category" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
+                {t(filters.category.length ? "home.producers.empty_heading_category" : filters.available_on ? "producers.empty.no_open_on_date" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
               </h3>
-              <p className="text-fg-muted mb-5 max-w-md mx-auto">
+              {/* The date's heading already says what to do. */}
+              {(filters.category.length > 0 || !filters.available_on) && <p className="text-fg-muted mb-5 max-w-md mx-auto">
                 {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
-              </p>
-              {filters.category.length ? (
+              </p>}
+              {filters.category.length || filters.available_on ? (
                 <Button
                   type="button"
-                  onClick={onClearCategory}
+                  onClick={filters.category.length ? onClearCategory : () => onWhen("")}
                   variant="primary" size="lg"
                 >
                   {t("home.producers.clear_category_cta")}

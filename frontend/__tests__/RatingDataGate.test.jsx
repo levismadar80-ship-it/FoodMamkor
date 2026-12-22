@@ -40,7 +40,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({
+vi.mock("next-intl", () => ({ useLocale: () => "he",
   useTranslations: (s) => (k) => (s ? `${s}.${k}` : k),
 }));
 vi.mock("next/link", () => ({
@@ -48,6 +48,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
+  ShoppingBagOpen: () => null,
   Basket: () => null,
   MapTrifold: (p) => <span {...p} />,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
@@ -60,7 +61,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap

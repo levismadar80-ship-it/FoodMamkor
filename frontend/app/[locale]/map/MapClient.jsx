@@ -9,7 +9,9 @@ import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import { DeliveryDayRow } from "@/components/DeliveryDayRow";
+import OrderDateRow from "@/components/OrderDateRow";
+import { WhenPill } from "@/components/WhenFilter";
+import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModal";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
@@ -713,23 +715,12 @@ export default function MapPage({ initialChipGate = null }) {
     intent: scopedDelivery ? "delivery" : filters.urlCity ? "nearby" : "",
     categoryIds: matchingCategoryIds,
   }, listChips) : null;
-  const scopeDetails = (singleRow) => (
+  const scopeDetails = (
     <>
-      {!singleRow && filters.chipState.has_delivery && !filters.urlCity && (
-        <p className="text-sm text-muted" data-testid="map-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>
-      )}
-      {!singleRow && scopedDelivery && !discovery.orderDate && <DeliveryDayRow cityActive={filters.urlCity}
-        daysActive={discovery.days} onSelectDay={filters.selectDeliveryDay}
-        onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
       {discovery.text && (
         <AppliedFilterPill label={`${t("home.hero.search_area_label")}: ${discovery.text}`}
           onRemove={() => filters.updateDiscovery({ text: "" })} testId="map-clear-search-text" />
       )}
-      {discovery.orderDate && (
-        <AppliedFilterPill label={discovery.orderDate}
-          onRemove={() => filters.updateDiscovery({ orderDate: "" })} testId="map-clear-order-date" />
-      )}
-
     </>
   );
   const matchingListLink = listHref && <DiscoveryMapLink
@@ -744,7 +735,7 @@ export default function MapPage({ initialChipGate = null }) {
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
     {discovery.text && <AppliedFilterPill label={discovery.text}
       testId="map-active-text" onRemove={() => filters.updateDiscovery({ text: "" })} />}
-    {discovery.orderDate && <AppliedFilterPill label={discovery.orderDate}
+    {discovery.orderDate && <WhenPill date={discovery.orderDate}
       testId="map-active-order-date" onRemove={() => filters.updateDiscovery({ orderDate: "" })} />}
   </>;
   const renderFilterChipsBar = (originTag = null, singleRow = false) => (
@@ -770,7 +761,10 @@ export default function MapPage({ initialChipGate = null }) {
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
       scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
-      scopeDetails={scopeDetails(singleRow)}
+      scopeDetails={scopeDetails}
+      whenOn={Boolean(discovery.orderDate)}
+      whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
+        onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
       sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
       // MEH-3080: md..lg keeps the phone layout but not the header's city
@@ -780,12 +774,10 @@ export default function MapPage({ initialChipGate = null }) {
           onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
       ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
-        <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
-          city={filters.urlCity} days={discovery.days} savedCity={userCity}
+        <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
           onSelectCity={handleCitySearchSubmit}
           onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
-          onSelectDay={filters.selectDeliveryDay} onClearDays={() => filters.updateDiscovery({ days: [] })}
           onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
       ) : null}
     />
@@ -993,7 +985,7 @@ export default function MapPage({ initialChipGate = null }) {
   const listSource = cityZero ? feed.catalogSnapshot : filters.visibleProducers;
 
   const sortedProducers = useMemo(
-    () => sortProducers(listSource, effectiveSort, userLoc),
+    () => byDateMatch(sortProducers(listSource, effectiveSort, userLoc)),
     [listSource, effectiveSort, userLoc],
   );
 
@@ -1242,10 +1234,6 @@ export default function MapPage({ initialChipGate = null }) {
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}
         fulfillmentFrom={1024}
-        afterCityControls={scopedDelivery && !discovery.orderDate ? (
-          <DiscoveryLocationFilters city={filters.urlCity} days={discovery.days} onSelectDay={filters.selectDeliveryDay}
-            onClearDays={() => filters.updateDiscovery({ days: [] })} />
-        ) : undefined}
       />
     </>
   );

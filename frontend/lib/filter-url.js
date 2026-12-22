@@ -2,6 +2,8 @@
 import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
+import { israelToday } from "@/lib/israel-date";
+import { readOrderDate } from "@/lib/order-date";
 
 /**
  * Module:   filter-url
@@ -114,9 +116,12 @@ function normalizeCity(value) {
 
 const isCategoryId = (id) => /^\d{1,12}$/.test(id);
 const orderDateValue = (value) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return "";
-  const date = new Date(value + "T00:00:00Z");
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : ""; // guard-ok: validates that the URL date is a real calendar date; no "today" is read
+  if (!value) return ""; // the clock is read only for a date: a clock read while /map is prerendered fails the build
+  // eslint-disable-next-line no-restricted-syntax -- read only for a date in the link, never drawn: it decides which date is sent
+  const kept = readOrderDate(value, israelToday()); // a past or far date would get 422 and an empty list
+  if (!kept) return "";
+  const date = new Date(kept + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === kept ? kept : ""; // guard-ok: validates that the URL date is a real calendar date
 };
 
 /** Read and write the same fulfillment modes on home, list and map. */
@@ -132,7 +137,7 @@ export function readDiscoveryScope(query, { nearby = false } = {}) {
   const city = normalizeCity(get(CITY_PARAM));
   const marker = get("city_intent");
   const intent = city ? ((marker === "nearby" || (nearby && marker !== "delivery")) && !isOn(get("has_delivery")) && !isOn(get("delivery")) ? "nearby" : "delivery") : "";
-  const orderDate = orderDateValue(get("order_date"));
+  const orderDate = orderDateValue(get("available_on") || get("order_date")); // old links say order_date
   const canonicalDays = getAll(query, "delivery_days");
   const homeDays = getAll(query, "day");
   const rawDays = canonicalDays.length ? canonicalDays : homeDays.length ? homeDays : getAll(query, "delivery_day").slice(0, 1);
@@ -147,21 +152,21 @@ export function discoveryApiScope({ city, intent, days, orderDate, text, categor
   return {
     ...(city ? (intent === "nearby" ? { near_city: city } : { delivery_city: city }) : {}),
     ...(city && intent === "delivery" && days?.length && !orderDate ? { delivery_days: days } : {}),
-    ...(orderDate ? { order_date: orderDate } : {}),
+    ...(orderDate ? { available_on: orderDate } : {}),
     ...(text ? { q: text } : {}),
     ...(categoryIds?.length ? { category: categoryIds } : {}),
   };
 }
 
 export function writeDiscoveryScope(params, scope, { map = false } = {}) {
-  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "order_date", "q", "category"]) params.delete(key);
+  for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "available_on", "order_date", "q", "category"]) params.delete(key);
   if (scope.city) params.set("city", scope.city);
   if (!map && scope.intent === "nearby" && scope.city) params.set("city_intent", "nearby");
   if (map && scope.intent === "delivery" && scope.city && scope.explicitDelivery !== false) params.set("city_intent", "delivery");
   if (scope.intent === "delivery" && scope.city && !scope.orderDate) {
     for (const day of scope.days ?? []) params.append("delivery_days", day);
   }
-  if (scope.orderDate) params.set("order_date", scope.orderDate);
+  if (scope.orderDate) params.set("available_on", scope.orderDate);
   if (scope.text) params.set("q", scope.text);
   for (const id of scope.categoryIds ?? []) params.append("category", id);
   return params;

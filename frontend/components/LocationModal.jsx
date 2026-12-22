@@ -17,7 +17,7 @@ import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, afterCityControls = undefined, currentCity = "" }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "" }) {
   const t = useTranslations("modals.location");
   useBackCloses(open, onClose); // the phone's Back closes it (Sapir 22/12)
   const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
@@ -308,7 +308,6 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           </Button>
         )}
 
-        {afterCityControls}
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
           label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />

@@ -874,7 +874,6 @@
       "pickup_city_more": "איסוף מ{city} ומנקודות נוספות"
     },
     "producers": {
-      "day_choose_city": "כדי לבדוק יום משלוח, בחרו עיר",
       "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
@@ -896,10 +895,6 @@
       "city_chip_nearby": "עסקים באזור {city}",
       "delivery_any_destination": "עסקים שמציעים משלוח",
       "delivery_filter_clear": "ניקוי סינון משלוח",
-      "day_chip_idle": "יום משלוח",
-      "day_panel_hint": "משלוח ל{city} · אפשר לבחור כמה ימים",
-      "day_chip_clear_aria": "ניקוי סינון ימי משלוח",
-      "day_option_aria": "סינון משלוח ליום {day}",
       "days_chip_more": "{day} +{count}",
       "day_in": "ב{day}",
       "day_or": "או",
@@ -910,8 +905,7 @@
       "region_fallback_header": "אין עדיין משלוחים ל{city} — בתי עסק שמגיעים לאזור {region}:",
       "region_fallback_header_days": "בינתיים — בתי עסק שמגיעים לאזור {region}:",
       "fallback_day_caption": "משלוח ל{city}: {days}",
-      "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש",
-      "counter": "מציגים {shown} מתוך {total}"
+      "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
     },
     "location": {
       "choose_locality": "בחרו עיר",
@@ -5188,7 +5182,7 @@
       "search_hint": "נסו מילה אחרת, או בחרו קטגוריה:",
       "filters_hint": "נסו להסיר אחד מהסינונים",
       "clear_all_show_all": "נקו הכל והציגו הכל",
-      "no_open_on_date": "אין בתי עסק שמקבלים הזמנות לתאריך הזה. נסו תאריך אחר"
+      "no_open_on_date": "לא מצאנו בתי עסק ליום הזה. נסו יום אחר"
     },
     "catalog_empty": {
       "title": "הרשימה בדרך",
@@ -5211,11 +5205,12 @@
       "description_types": "כל בתי העסק המקומיים מתחום המזון במהמקור, מכל הארץ: {types} ועוד. מסננים לפי קטגוריה ואזור, ופונים ישירות לבית העסק."
     },
     "order_date": {
-      "title": "למתי?",
+      "title": "מתי?",
       "tomorrow": "מחר",
       "other": "תאריך אחר",
       "pick": "בחירת תאריך",
-      "clear": "ביטול התאריך"
+      "clear": "ביטול התאריך",
+      "by_arrangement": "בתיאום מראש"
     },
     "personal_match": {
       "entry": "התאמה אישית",

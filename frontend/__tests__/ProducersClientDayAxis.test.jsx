@@ -3,18 +3,13 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1825: the delivery-day axis on /producers — the surface MEH-1774 declared
-// canonical. Before this ticket DeliveryDayRow was mounted only by the home
+// canonical. Before this ticket the day axis was mounted only by the home
 // grid, so tapping "משלוח" on home deep-linked to the one page where the day
 // filter did not exist. These cases pin the four behaviours the ticket's
 // acceptance criteria name, all of which are about the CITY PRECONDITION:
 // delivery_day is meaningless without delivery_city (MEH-1645 same-row EXISTS),
 // so it must never be hydrated, written to the URL, or sent to the API alone.
 //
-// MEH-2186 — the row became ONE dropdown chip whose pills live in an inline
-// panel. Every behaviour below is unchanged; what changed is that reaching a
-// pill now costs one tap on the chip first, and the no-city tap lands on the
-// chip instead of on a ghost pill. The URL contract and the API params are
-// byte-identical, which is exactly what these cases keep measuring.
 
 const router = { replace: vi.fn(), push: vi.fn() };
 let params = {};
@@ -42,7 +37,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]].flat() : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 // Enumerated, not a Proxy: a Proxy's getter runs during ProducersClient's
 // import and dereferences the JSX runtime before vitest has initialised it.
@@ -72,7 +67,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Carrot: (p) => <span {...p} />,
   Cube: (p) => <span {...p} />,
   CaretDown: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow's chip glyphs. Same hand-enumeration rule as the
+  // Glyphs of the filter row (MEH-2186). Same hand-enumeration rule as the
   // comment above — a missing export kills the whole file at import time.
   CaretUp: (p) => <span {...p} />,
   CalendarBlank: (p) => <span {...p} />,
@@ -168,15 +163,6 @@ const PROPS = { initialItems: [], initialTotal: 0, initialPage: 1, totalPages: 1
 const listingCalls = () =>
   apiGet.mock.calls.filter(([url]) => url === "/producers").map(([, cfg]) => cfg?.params ?? {});
 
-/** MEH-2186: the pills live behind the chip. One tap, then the panel is open
- *  and STAYS open across selections — so this is called once per spec, not
- *  once per pill. Fails loudly rather than silently no-op'ing if the panel
- *  did not actually open. */
-const openDayPanel = () => {
-  fireEvent.click(screen.getByTestId("delivery-day-chip"));
-  expect(screen.getByTestId("delivery-day-panel")).toBeInTheDocument();
-};
-
 const urlParam = (k) => new URLSearchParams(window.location.search).get(k);
 /** MEH-2036: the day axis serializes as REPEATED ?delivery_days= keys. */
 const urlParams = (k) => new URLSearchParams(window.location.search).getAll(k);
@@ -187,205 +173,57 @@ beforeEach(() => {
   apiGet.mockClear();
 });
 
-describe("ProducersClient delivery-day axis (MEH-1825)", () => {
-  it("hydrates city + day from the URL and filters on load", () => {
-    params = { city: "חיפה", delivery_day: "שלישי" };
+// MEH-4074: the weekday picker is gone («מתי?» asks for a date). The weekdays
+// are read only from links shared before it, shown as one tag, and removable.
+const DAYS_TAG = "producers-active-days";
+describe("ProducersClient weekdays from an old link (MEH-1825)", () => {
+  it.each([
+    ["the legacy singular", { delivery_day: "שלישי" }, ["שלישי"]],
+    ["one day", { delivery_days: ["שישי"] }, ["שישי"]],
+    ["many, without invalid and duplicate members", { delivery_days: ["רביעי", "רביעי", "nope", "שישי"] }, ["רביעי", "שישי"]],
+    ["the plural wins over the singular", { delivery_day: "שלישי", delivery_days: ["שישי"] }, ["שישי"]],
+  ])("%s: filters on load and shows one tag", (_name, link, days) => {
+    params = { city: "חיפה", ...link };
     render(<ProducersClient {...PROPS} />);
-
-    // MEH-2186: the chip carries the value in the CLOSED state — a hydrated
-    // day is legible without opening anything.
-    expect(screen.getByTestId("delivery-day-chip")).toHaveTextContent("שלישי");
-    // Not a ghost: a city is present.
-    expect(screen.getByTestId("delivery-day-row")).toHaveAttribute("data-ghost", "false");
-
-    // The pill reads active — aria-pressed is the panel's own state contract.
-    openDayPanel();
-    expect(screen.getByTestId("delivery-day-pill-שלישי")).toHaveAttribute("aria-pressed", "true");
-    // And the mount fetch carried BOTH params.
-    // MEH-2036: the legacy SINGULAR ?delivery_day= is still accepted on
-    // hydration (back-compat for old shared links) — it just becomes a
-    // one-member set, and the fetch uses the plural param name.
-    expect(listingCalls()[0]).toMatchObject({ delivery_city: "חיפה", delivery_days: ["שלישי"] });
+    expect(listingCalls()[0]).toMatchObject({ delivery_city: "חיפה", delivery_days: days });
+    expect(screen.getByTestId(DAYS_TAG)).toHaveTextContent(days.join(" · "));
+    expect(screen.queryByTestId("delivery-day-chip")).toBeNull();
   });
 
-  it("tapping the active day clears it and removes the URL param", () => {
-    params = { city: "חיפה", delivery_day: "שלישי" };
-    render(<ProducersClient {...PROPS} />);
-    openDayPanel();
-    apiGet.mockClear();
-
-    fireEvent.click(screen.getByTestId("delivery-day-pill-שלישי"));
-
-    expect(screen.getByTestId("delivery-day-pill-שלישי")).toHaveAttribute("aria-pressed", "false");
-    expect(urlParams("delivery_days")).toEqual([]);
-    expect(urlParam("city")).toBe("חיפה");
-    // The refetch keeps the city and drops the day.
-    expect(listingCalls()[0]).toMatchObject({ delivery_city: "חיפה" });
-    expect(listingCalls()[0]).not.toHaveProperty("delivery_days");
-  });
-
-  it("tapping an inactive day sets it and writes it to the URL", () => {
-    params = { city: "חיפה" };
-    render(<ProducersClient {...PROPS} />);
-    openDayPanel();
-    apiGet.mockClear();
-
-    fireEvent.click(screen.getByTestId("delivery-day-pill-שישי"));
-
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
-    expect(urlParams("delivery_days")).toEqual(["שישי"]);
-    expect(listingCalls()[0]).toMatchObject({ delivery_city: "חיפה", delivery_days: ["שישי"] });
-  });
-
-  // ---- MEH-2036: multi-select on the canonical listing surface ----
-
-  it("tapping a SECOND day adds it — both pressed, both in URL and fetch", () => {
-    params = { city: "חיפה", delivery_day: "שלישי" };
-    render(<ProducersClient {...PROPS} />);
-    openDayPanel();
-    apiGet.mockClear();
-
-    fireEvent.click(screen.getByTestId("delivery-day-pill-שישי"));
-
-    // MEH-2186: the panel survives the tap, so both pills are still readable.
-    expect(screen.getByTestId("delivery-day-panel")).toBeInTheDocument();
-    expect(screen.getByTestId("delivery-day-pill-שלישי")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
-    expect(urlParams("delivery_days")).toEqual(["שלישי", "שישי"]);
-    expect(listingCalls()[0]).toMatchObject({
-      delivery_city: "חיפה",
-      delivery_days: ["שלישי", "שישי"],
-    });
-  });
-
-  it("un-toggling one of two days removes ONLY that day", () => {
-    params = { city: "חיפה" };
-    render(<ProducersClient {...PROPS} />);
-    openDayPanel();
-    fireEvent.click(screen.getByTestId("delivery-day-pill-שלישי"));
-    fireEvent.click(screen.getByTestId("delivery-day-pill-שישי"));
-    apiGet.mockClear();
-
-    fireEvent.click(screen.getByTestId("delivery-day-pill-שלישי"));
-
-    expect(screen.getByTestId("delivery-day-pill-שלישי")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
-    expect(urlParams("delivery_days")).toEqual(["שישי"]);
-  });
-
-  it("hydrates a repeated ?delivery_days=, dropping invalid and duplicate members", () => {
-    params = { city: "חיפה", delivery_days: ["רביעי", "רביעי", "nope", "שישי"] };
-    render(<ProducersClient {...PROPS} />);
-
-    // MEH-2186 DoD: two deep-linked days collapse on the chip to the first by
-    // WEEK ORDER plus a count — "רביעי +1", never "שישי +1".
-    expect(screen.getByTestId("delivery-day-chip")).toHaveTextContent(
-      "producers.days_chip_more",
-    );
-    openDayPanel();
-    expect(screen.getByTestId("delivery-day-pill-רביעי")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
-    expect(listingCalls()[0]).toMatchObject({
-      delivery_city: "חיפה",
-      delivery_days: ["רביעי", "שישי"],
-    });
-  });
-
-  it("the PLURAL wins over the legacy singular when a URL carries both", () => {
-    params = { city: "חיפה", delivery_day: "שלישי", delivery_days: ["שישי"] };
-    render(<ProducersClient {...PROPS} />);
-
-    openDayPanel();
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("delivery-day-pill-שלישי")).toHaveAttribute("aria-pressed", "false");
-    expect(listingCalls()[0]).toMatchObject({ delivery_days: ["שישי"] });
-  });
-
-  // The precondition, stated three ways. Each of these is a distinct route by
-  // which a day could otherwise reach the API without a city.
-  it("delivery_day in the URL WITHOUT a city is ignored — ghost row, no crash", () => {
+  it("days WITHOUT a city are ignored: no tag, no request", () => {
     params = { delivery_day: "שלישי" };
     render(<ProducersClient {...PROPS} />);
-
-    expect(screen.getByTestId("delivery-day-row")).toHaveAttribute("data-ghost", "true");
-    // MEH-2186: the chip stays IDLE — the leaked day is never shown as a
-    // value, and there are no pills at all until a city admits a panel.
-    expect(screen.getByTestId("delivery-day-chip")).toHaveTextContent(
-      "producers.day_chip_idle",
-    );
-    expect(
-      document.querySelectorAll('[data-testid^="delivery-day-pill-"]'),
-    ).toHaveLength(0);
-    // Nothing was fetched at all — a bare day is not an active filter.
+    expect(screen.queryByTestId(DAYS_TAG)).toBeNull();
     expect(listingCalls()).toHaveLength(0);
   });
 
   it("an invalid ?delivery_day= value is dropped client-side, never sent", () => {
     params = { city: "חיפה", delivery_day: "יום-שאינו-קיים" };
     render(<ProducersClient {...PROPS} />);
-
-    // The city still filters; the bogus day does not ride along (no 422).
     expect(listingCalls()[0]).toMatchObject({ delivery_city: "חיפה" });
     expect(listingCalls()[0]).not.toHaveProperty("delivery_days");
-    expect(urlParams("delivery_days")).toEqual([]);
+    expect(screen.queryByTestId(DAYS_TAG)).toBeNull();
   });
 
-  // MEH-2186: was "a ghost pill tap". The ghost pills are gone; the no-city
-  // affordance is the chip itself, and it routes through the SAME handler
-  // (MEH-1825's one-handler rule) with no argument at all.
-  it("a no-city chip tap opens the LocationModal instead of filtering", () => {
-    render(<ProducersClient {...PROPS} />);
-    expect(screen.queryByTestId("location-modal")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-
-    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
-    // No panel was opened, and nothing was filtered.
-    expect(screen.queryByTestId("delivery-day-panel")).toBeNull();
-    expect(urlParams("delivery_days")).toEqual([]);
-    expect(listingCalls()).toHaveLength(0);
-  });
-
-  // MEH-2186: the day chip's own ✕. The city axis has its own × on the city
-  // chip, and the two must not be the same button — that conflation is what
-  // this ticket split apart.
-  it("the day chip ✕ clears the whole day set and KEEPS the city", () => {
+  it("the tag's ✕ clears the whole day set and KEEPS the city", () => {
     params = { city: "חיפה", delivery_days: ["רביעי", "שישי"] };
     render(<ProducersClient {...PROPS} />);
     apiGet.mockClear();
-
-    fireEvent.click(screen.getByTestId("delivery-day-clear"));
-
+    fireEvent.click(screen.getByTestId(DAYS_TAG));
     expect(urlParams("delivery_days")).toEqual([]);
     expect(urlParam("city")).toBe("חיפה");
-    expect(screen.getByTestId("delivery-day-row")).toHaveAttribute("data-ghost", "false");
-    // The refetch keeps the city and drops the days.
     expect(listingCalls()[0]).toMatchObject({ delivery_city: "חיפה" });
     expect(listingCalls()[0]).not.toHaveProperty("delivery_days");
-    // ...and the ✕ is gone with the value it cleared.
-    expect(screen.queryByTestId("delivery-day-clear")).toBeNull();
+    expect(screen.queryByTestId(DAYS_TAG)).toBeNull();
   });
 
-  it("no ✕ renders when no day is selected", () => {
-    params = { city: "חיפה" };
-    render(<ProducersClient {...PROPS} />);
-    expect(screen.queryByTestId("delivery-day-clear")).toBeNull();
-  });
-
-  it("clearing the city drops the day with it", () => {
+  it("clearing the city drops the days with it", () => {
     params = { city: "חיפה", delivery_day: "שלישי" };
     render(<ProducersClient {...PROPS} />);
-
-    // The city chip × is the clear path (cityFilter active → toggle clears).
     fireEvent.click(screen.getByTestId("chip-city"));
-
     expect(urlParam("city")).toBeNull();
     expect(urlParams("delivery_days")).toEqual([]);
-    expect(screen.getByTestId("delivery-day-row")).toHaveAttribute("data-ghost", "true");
-    // MEH-2186: the chip falls back to idle with the city it depended on.
-    expect(screen.getByTestId("delivery-day-chip")).toHaveTextContent(
-      "producers.day_chip_idle",
-    );
+    expect(screen.queryByTestId(DAYS_TAG)).toBeNull();
   });
 });
 

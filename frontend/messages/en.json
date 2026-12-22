@@ -874,7 +874,6 @@
       "pickup_city_more": "Pickup in {city} and more pickup points"
     },
     "producers": {
-      "day_choose_city": "Choose a city to check delivery days",
       "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
@@ -896,10 +895,6 @@
       "city_chip_nearby": "Businesses in {city}",
       "delivery_any_destination": "Businesses that offer delivery",
       "delivery_filter_clear": "Clear delivery filter",
-      "day_chip_idle": "Delivery day",
-      "day_panel_hint": "Delivery to {city} · pick as many days as you like",
-      "day_chip_clear_aria": "Clear delivery-day filter",
-      "day_option_aria": "Filter deliveries on {day}",
       "days_chip_more": "{day} +{count}",
       "day_in": "on {day}",
       "day_or": "or",
@@ -910,8 +905,7 @@
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
-      "fallback_day_caption_flexible": "Delivers to {city} by arrangement",
-      "counter": "Showing {shown} of {total}"
+      "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
       "choose_locality": "Choose a town",
@@ -5191,7 +5185,7 @@
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
       "clear_all_show_all": "Clear all and show everything",
-      "no_open_on_date": "No businesses take orders for this date. Try another date"
+      "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
     "catalog_empty": {
       "title": "The list is on the way",
@@ -5218,7 +5212,8 @@
       "tomorrow": "Tomorrow",
       "other": "Another date",
       "pick": "Pick a date",
-      "clear": "Clear the date"
+      "clear": "Clear the date",
+      "by_arrangement": "By arrangement"
     },
     "personal_match": {
       "entry": "Personal match",

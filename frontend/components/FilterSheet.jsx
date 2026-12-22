@@ -201,10 +201,9 @@ export default function FilterSheet({
   // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
   areaPickerOutside = false,
   onClearAllPhone = undefined,
-  // The page's day or date choice: the first thing under «מתי?». Left out below
-  // `phoneBelow` when the page's own phone row already holds it.
+  // The page's date choice (OrderDateRow), the first thing under «מתי?».
   whenExtra = null,
-  // The city and day of home's place panel, under its delivery / pickup options.
+  // The city of home's place panel, under its delivery option.
   serviceExtra = null,
   title = undefined,
   clearLabel = undefined,
@@ -458,7 +457,7 @@ export default function FilterSheet({
           // runtime-gated (DIET_CHIP_MIN, MEH-1934), so a group can empty out
           // on real data. On /map every group is populated, so this branch
           // never fires there and that surface is unchanged.
-          const extra = group === "when" && !phoneHasAreaPicker ? whenExtra : null;
+          const extra = group === "when" ? whenExtra : null;
           if (!groupChips.length && !extra && !(group === "service" && serviceExtra)) return null;
           // MEH-1508 chunk 3ב-2: the diet group splits on the contract scope —
           // the any-product pills sit under the group scope line, the
