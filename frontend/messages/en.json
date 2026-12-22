@@ -894,7 +894,7 @@
     "cta": {
       "heading": "Have a business? Join us",
       "body_l1": "Customers find you and order directly from you.",
-      "body_l2": "You get your own page with photos and your story.",
+      "body_l2": "You get a page with your products and prices, orders through the site, reviews, workshops and more.",
       "body_l3": "We'd love to meet."
     },
     "whats_on": {
@@ -1050,7 +1050,7 @@
     },
     "join": {
       "title": "Join as a business",
-      "description": "Your own page with photos and a story, on the map and in search. Customers contact you directly on the channel you choose. Free to join.",
+      "description": "Your own page with products, prices and your story, orders through the site, and a place on the map and in search. Customers contact you directly on the channel you choose. Free to join.",
       "og_title": "Your business. A page of its own.",
       "og_description": "How local businesses get their own page on Mehamakor — about 3 minutes."
     },
@@ -5738,7 +5738,7 @@
   "join": {
     "eyebrow": "For local businesses",
     "h1": "People nearby are looking for food like yours. Here they can find you.",
-    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get a page with your photos and story, and people search the site by area and by type of food. Customers contact you directly, on the channel you choose. Free.",
+    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get a page with your story, products and prices, where you can also take orders, offer workshops and open group buys. People search the site by area and by type of food, and customers contact you directly, on the channel you choose. Free.",
     "cta": "Join",
     "trust_hint": "Free to join",
     "how": {
@@ -9677,7 +9677,7 @@
       "h2": "The \"Verified\" badge — what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted — <em>and we reviewed it.</em>",
       "absence_h3": "No verified badge? It doesn't mean less",
-      "absence_body": "A business without a badge was approved like everyone else, but we did not check its documents. A business that signed up itself, or connected the page to its own account, also signed a declaration that it operates lawfully.",
+      "absence_body": "A business without a badge was approved like everyone else, but we did not check its documents. A business that manages its own page also signed a declaration that it operates lawfully.",
       "absence_kicker": "The badge marks an extra document — not extra trust."
     },
     "matrix": {
