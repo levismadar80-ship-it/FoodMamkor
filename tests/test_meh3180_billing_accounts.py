@@ -235,6 +235,8 @@ def test_an_objection_to_the_whole_charge_needs_no_booking(db, producer):
             reason="לא הסכמתי למנוי",
         ),
     )
+    row = db.query(BillingAdjustment).one()
+    assert (row.kind, row.status, row.billable_event_id) == ("objection", "open", None)
 
 
 # ---------- the business moves to another page, or is deleted ----------

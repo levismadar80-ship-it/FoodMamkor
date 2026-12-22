@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_accounts
 Purpose:  What billing a business has to remember (MEH-3180 stage 2): the
@@ -25,6 +26,7 @@ same reason; its NULL after a delete never collides.
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
@@ -44,7 +46,7 @@ def _value_in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({','.join(repr(v) for v in values)})"
 
 
-def _producer_id() -> sa.Column:
+def _producer_id() -> sa.Column[Any]:
     return sa.Column(
         UUID(as_uuid=True),
         sa.ForeignKey("producers.id", ondelete="SET NULL"),
@@ -53,7 +55,7 @@ def _producer_id() -> sa.Column:
     )
 
 
-def _producer_ref() -> sa.Column:
+def _producer_ref() -> sa.Column[Any]:
     """The same id, kept after the business is gone. Not a foreign key."""
     return sa.Column(
         UUID(as_uuid=True),
@@ -62,7 +64,7 @@ def _producer_ref() -> sa.Column:
     )
 
 
-def _created_at() -> sa.Column:
+def _created_at() -> sa.Column[Any]:
     return sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,
@@ -71,7 +73,7 @@ def _created_at() -> sa.Column:
     )
 
 
-def _updated_at() -> sa.Column:
+def _updated_at() -> sa.Column[Any]:
     return sa.Column(
         sa.DateTime(timezone=True),
         nullable=False,

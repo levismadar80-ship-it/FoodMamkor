@@ -241,7 +241,7 @@ OWNED_TABLE_EXEMPT = {
     "billing_notices": "system-written: one row per business, kind and subject (uq_billing_notices_once, MEH-3180)",
     "billing_tracks": "one running row per business (uq_billing_tracks_one_open); a change closes it and opens one more. No route writes it yet; the one that will carries its own rate limit (MEH-3180)",
     "billing_statements": "system-written: one row per business and month (uq_billing_statements_month, MEH-3180)",
-    "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); the other kinds are written by an admin. No route writes it yet (MEH-3180)",
+    "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); a refund or a change is written by an admin. No route writes it yet; the one that takes a business's words will carry its own cap (MEH-3180)",
     "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
