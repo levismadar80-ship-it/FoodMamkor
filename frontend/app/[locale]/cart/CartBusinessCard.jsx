@@ -35,6 +35,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
 import Button, { buttonLook } from "@/components/ui/Button";
+import BusinessLogo from "@/components/BusinessLogo";
 import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -91,7 +92,11 @@ export default function CartBusinessCard({ producerId, picks }) {
   const usable = Boolean(priced && priced.lines.length > 0);
   const clear = () => {
     setAsking(false);
-    setStorageFailed(!clearSavedCart(producerId));
+    const cleared = clearSavedCart(producerId);
+    setStorageFailed(!cleared);
+    // The card, and the bin the dialog hands focus back to, leave with the
+    // cart: move focus to the page title after they are gone, not to <body>.
+    if (cleared) setTimeout(() => document.getElementById("cart-title")?.focus(), 0);
   };
 
   return (
@@ -150,15 +155,15 @@ export default function CartBusinessCard({ producerId, picks }) {
 }
 
 /**
- * The business's photo (its logo, else its first gallery photo, else its
- * initial) and its name, linked to its page with a chevron that says so.
+ * The business's photo (its logo, never cropped, MEH-3611; else its first
+ * gallery photo, else its initial) and its name, linked to its page with a chevron that says so.
  * @param {{ producer: any, href: string | null, name: string }} props
  */
 function BusinessName({ producer, href, name }) {
-  const photo = producer?.logo_url || producer?.images?.[0] || null;
+  const logo = producer?.logo_url || null;
   const face = (
     <>
-      <ProductThumb src={photo} name={name} px={BUSINESS_PHOTO_PX} className="w-10 h-10 rounded-full" initialClassName="text-lg" decorative />
+      {logo ? <BusinessLogo url={logo} size={BUSINESS_PHOTO_PX} className="shrink-0" /> : <ProductThumb src={producer?.images?.[0] || null} name={name} px={BUSINESS_PHOTO_PX} className="w-10 h-10 rounded-full" initialClassName="text-lg" decorative />}
       <span className="min-w-0 font-semibold text-lg">{name}</span>
     </>
   );

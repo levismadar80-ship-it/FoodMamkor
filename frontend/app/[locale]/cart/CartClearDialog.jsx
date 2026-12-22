@@ -8,7 +8,8 @@
  *           a cart (Sapir 22/12/2026, wording approved word for word).
  * Does NOT: empty anything itself: `onConfirm` does (CartBusinessCard,
  *           clearSavedCart). Focus starts on «ביטול» (Dialog contract), so
- *           Enter never empties a cart by accident.
+ *           Enter never empties a cart by accident. Where focus goes once
+ *           «לרוקן» removed the card: CartBusinessCard `clear`.
  * History:  22/12/2026 (the /cart design pass, Sapir «מאשרת»)
  */
 

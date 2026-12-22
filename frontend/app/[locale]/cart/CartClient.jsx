@@ -60,7 +60,7 @@ export default function CartClient() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8" data-testid="cart-page">
-      <PageTitle kind="tool" className="mb-2">{t("title")}</PageTitle>
+      <PageTitle kind="tool" className="mb-2" id="cart-title" tabIndex={-1}>{t("title")}</PageTitle>
       <p className="mb-6 text-base text-fg-muted">{t("intro")}</p>
       {body}
     </div>
