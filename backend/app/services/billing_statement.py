@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_statement
 Purpose:  What one business owes for one calendar month, by terms §11: the
@@ -145,7 +146,7 @@ def _day_in(month: Month, day: int) -> date:
     return date(month.year, month.month, min(day, last))
 
 
-def _check(account: Account, month: Month) -> None:
+def _refuse_double_payment(account: Account, month: Month) -> None:
     """Refuse an account that would charge twice, instead of guessing."""
     subs = sorted(account.subscriptions, key=lambda s: s.starts_on)
     for sub in subs:
@@ -191,7 +192,7 @@ def monthly_statement(
 ) -> Statement:
     """What `account` owes for `month`. Rows of other months and voided rows
     are ignored, so a caller may pass more than the month."""
-    _check(account, month)
+    _refuse_double_payment(account, month)
     rows = [
         b
         for b in bookings

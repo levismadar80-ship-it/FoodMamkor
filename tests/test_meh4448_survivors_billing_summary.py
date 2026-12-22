@@ -6,7 +6,7 @@ backend/mutation-survivors.txt.
 """
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -16,6 +16,7 @@ from app.models.billing import BillableEvent
 from app.pricing import PRICE_LISTS, current_price_list
 from app.services import billing_summary
 from app.services.billing_summary import Month
+from app.utils.clock import ISRAEL_TZ
 from conftest import make_producer
 
 THRESHOLD = current_price_list().threshold_paid_bookings_agorot
@@ -195,3 +196,49 @@ def test_the_subscriber_fee_uses_the_list_each_row_was_recorded_under(db, monkey
         + 3 * other.subscriber_bag_fee_agorot
     )
     assert s["fee_with_subscription_agorot"] == want
+
+
+# MEH-3180: a price change on 15/3/2027, with a fractional percent.
+@pytest.fixture
+def version_2(monkeypatch):
+    v2 = replace(
+        pricing.PRICE_LISTS[1],
+        version=2,
+        effective_from="2027-03-15",
+        paid_booking_percent=4.5,
+        threshold_paid_bookings_agorot=150000,
+    )
+    monkeypatch.setitem(pricing.PRICE_LISTS, 2, v2)
+    return v2
+
+
+def test_the_admin_view_judges_each_month_by_its_own_threshold(db, version_2):
+    # The threshold is 1,000 in March and 1,500 from April.
+    producer = make_producer(db, name="עסק שעבר את הסף")
+    for month, shekels in ((3, 1200), (4, 1600), (5, 1200)):
+        base = shekels * 100
+        db.add(
+            BillableEvent(
+                producer_id=producer.id,
+                source_id=uuid4(),
+                kind="event_registration",
+                occurred_at=datetime(2027, month, 10, 12, tzinfo=ISRAEL_TZ),
+                quantity=1,
+                base_amount_agorot=base,
+                fee_agorot=6000,
+                price_list_version=1 if month == 3 else 2,
+                status="counted",
+            )
+        )
+    db.commit()
+
+    april = billing_summary.overview(db, Month(2027, 4))
+    assert april["threshold_agorot"] == 150000
+    assert april["rows"][0]["months_over_in_a_row"] == 2
+    may = billing_summary.overview(db, Month(2027, 5))
+    assert may["rows"][0]["over_threshold"] is False
+    over = {h["month"]: h["businesses_over_threshold"] for h in may["history"]}
+    assert (over["2027-03"], over["2027-04"], over["2027-05"]) == (1, 1, 0)
+    pay = {h["month"]: h["would_pay_total_agorot"] for h in may["history"]}
+    assert (pay["2027-03"], pay["2027-05"]) == (6000, 0)
+    assert may["year"]["income_agorot"] == 12000

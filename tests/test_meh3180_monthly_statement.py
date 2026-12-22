@@ -1,19 +1,16 @@
 """MEH-3180 stage 1 — the monthly statement keeps terms §11 to the agora.
 
-A pure calculation, except one test of the admin view. Also here: the price list in force is chosen by
-its date, so a price change is one added version, and percents may be
-fractional. Nothing is charged; BILLING_PHASE stays "launch".
+A pure calculation, no database. Nothing is charged; BILLING_PHASE stays
+"launch". The list in force by date and fractional percents are tested in
+test_meh4448_survivors_pricing_limits.py, which the mutation run reads.
 """
 
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
-from uuid import uuid4
 
 import pytest
 
 from app import pricing
-from app.models.billing import BillableEvent
-from app.services import billing_summary
 from app.services.billing_statement import (
     Account,
     Booking,
@@ -25,7 +22,6 @@ from app.services.billing_statement import (
 )
 from app.services.billing_summary import Month
 from app.utils.clock import ISRAEL_TZ
-from conftest import make_producer
 
 V1 = pricing.PRICE_LISTS[1]
 MAR = Month(2027, 3)
@@ -77,48 +73,6 @@ def version_2(monkeypatch):
     )
     monkeypatch.setitem(pricing.PRICE_LISTS, 2, v2)
     return v2
-
-
-# ---------- the list in force is chosen by its date ----------
-
-
-@pytest.mark.parametrize(
-    ("day", "version"),
-    [
-        (date(2020, 1, 1), 1),  # before the first list
-        (date(2026, 11, 14), 1),
-        (date(2027, 3, 14), 1),
-        (date(2027, 3, 15), 2),
-        (date(2030, 1, 1), 2),
-    ],
-)
-def test_a_new_list_takes_over_on_its_own_day(version_2, day, version):
-    assert pricing.price_list_on(day).version == version
-
-
-def test_the_ledgers_default_rate_follows_the_israel_day(version_2, monkeypatch):
-    monkeypatch.setattr(pricing, "israel_today", lambda: date(2027, 3, 14))
-    assert pricing.booking_fee_agorot(10000) == 500
-    monkeypatch.setattr(pricing, "israel_today", lambda: date(2027, 3, 15))
-    assert pricing.booking_fee_agorot(10000) == 450
-
-
-@pytest.mark.parametrize(
-    ("base", "percent", "fee"),
-    [
-        (10000, 6.5, 650),
-        (1000, 4.5, 45),
-        (110, 4.5, 5),  # 4.95
-        (100, 4.5, 5),  # 4.5 exactly: half goes up
-        (99, 4.5, 4),  # 4.455
-        (1000, 1.15, 12),  # 11.5 exactly; 1.15 itself is not exact in binary
-        (10, 5, 1),  # 0.5 exactly, as before
-        (9, 5, 0),
-    ],
-)
-def test_a_fractional_percent_is_rounded_half_up(base, percent, fee):
-    pl = replace(V1, paid_booking_percent=percent)
-    assert pricing.booking_fee_agorot(base, pl) == fee
 
 
 # ---------- threshold ----------
@@ -389,38 +343,6 @@ def test_a_yearly_plan_keeps_its_price_and_rates_until_renewal(version_2):
     after = monthly_statement(Month(2028, 1), [paid(il(2028, 1, 20), 2000, 2)], account)
     assert after.commission_agorot == 5000
     assert after.subscription_fee_agorot == 59000
-
-
-def test_the_admin_view_judges_each_month_by_its_own_threshold(db, version_2):
-    # The threshold is 1,000 in March and 1,500 from April.
-    producer = make_producer(db, name="עסק שעבר את הסף")
-    for month, shekels in ((3, 1200), (4, 1600), (5, 1200)):
-        base = shekels * 100
-        db.add(
-            BillableEvent(
-                producer_id=producer.id,
-                source_id=uuid4(),
-                kind="event_registration",
-                occurred_at=il(2027, month, 10),
-                quantity=1,
-                base_amount_agorot=base,
-                fee_agorot=6000,
-                price_list_version=1 if month == 3 else 2,
-                status="counted",
-            )
-        )
-    db.commit()
-
-    april = billing_summary.overview(db, Month(2027, 4))
-    assert april["threshold_agorot"] == 150000
-    assert april["rows"][0]["months_over_in_a_row"] == 2
-    may = billing_summary.overview(db, Month(2027, 5))
-    assert may["rows"][0]["over_threshold"] is False
-    over = {h["month"]: h["businesses_over_threshold"] for h in may["history"]}
-    assert (over["2027-03"], over["2027-04"], over["2027-05"]) == (1, 1, 0)
-    pay = {h["month"]: h["would_pay_total_agorot"] for h in may["history"]}
-    assert (pay["2027-03"], pay["2027-05"]) == (6000, 0)
-    assert may["year"]["income_agorot"] == 12000
 
 
 # ---------- twelve invented businesses, six months ----------
