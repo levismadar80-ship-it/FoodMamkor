@@ -49,6 +49,7 @@ const EDIT_HUB = "/producer/dashboard/edit";
  *  each list in that order too, services/customer_questions.py). */
 export const QUESTION_TOPICS = [
   { id: "filters", questions: ["kosher", "allergens", "vegan"] },
+  { id: "when", questions: ["delivery_day", "pickup_day"] },
   { id: "price", questions: ["prices", "delivery_fee", "payment"] },
   { id: "product", questions: ["ingredients", "storage"] },
 ];
@@ -58,6 +59,10 @@ export const QUESTION_HREF = {
   kosher: `${EDIT_HUB}#kashrut`,
   prices: `${EDIT_HUB}#profile-products`,
   delivery_fee: `${EDIT_HUB}#delivery`,
+  // 22/12: a day per city sits in the delivery card, a pickup point's days in
+  // its location form (PickupScheduleField.jsx).
+  delivery_day: `${EDIT_HUB}#delivery`,
+  pickup_day: `${EDIT_HUB}#locations`,
   payment: `${EDIT_HUB}#payment-info`,
   allergens: `${EDIT_HUB}#profile-products`,
   // A product marked vegan or vegetarian is what puts the business in the

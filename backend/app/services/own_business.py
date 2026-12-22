@@ -47,6 +47,10 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
     # Her own buyer row in a group she joined elsewhere (no join, no row).
     ("PATCH", "/group-buys/{group_buy_id}/commit"): "edits an existing commit",
     # Signals and lists that sell nothing and count towards nothing public.
+    (
+        "POST",
+        "/producers/{producer_id}/item-click",
+    ): "analytics beacon; the owner's own opens are not counted",
     ("POST", "/producers/{producer_id}/delivery-waitlist"): "a notice to herself",
     ("PUT", "/products/{product_id}/restock-request"): "a notice to herself",
     ("PUT", "/producers/{producer_id}/slot-alert"): "a notice to herself",

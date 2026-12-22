@@ -17,7 +17,7 @@ vi.mock("@/components/DeliveryChecker", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
-    Truck: Stub, Clock: Stub, Package: Stub, WhatsappLogo: Stub, CaretDown: Stub,
+    Truck: Stub, Clock: Stub, Package: Stub, PersonSimpleWalk: Stub, Crosshair: Stub, WhatsappLogo: Stub, CaretDown: Stub,
     CaretUp: Stub, NavigationArrow: Stub, ChatCircle: Stub,
   };
 });

@@ -17,7 +17,9 @@ History:  MEH-3430 (creation; review 18/11: no retry, an inverted range is
           row with variants, not a price with the sizes left in the text);
           MEH-4590 (`source="wolt"`: screenshots of the owner's own Wolt
           store, read with the rules in _WOLT_RULES. Wolt itself is never
-          fetched — Wolt IL terms 12.3).
+          fetched — Wolt IL terms 12.3; `source="whatsapp"`: screenshots of
+          her WhatsApp Business catalog, _WHATSAPP_RULES; a product listed
+          twice in one read comes back once; «מארז» / «מגש» set the unit).
 
 Fail-open: returns None when ANTHROPIC_API_KEY is missing or the call fails,
 and the route answers 503. The owner can always add products by hand.
@@ -28,6 +30,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -39,6 +42,7 @@ from app.models.catalog import VARIANT_NAME_MAX
 from app.schemas.menu_import import MenuRow, MenuSize
 from app.schemas.schemas import strip_emoji_from_name
 from app.services import ai_budget
+from app.services.product_import import _name_key
 
 logger = logging.getLogger(__name__)
 
@@ -137,11 +141,23 @@ _WOLT_RULES = """- These images are screenshots, taken by the owner, of the busi
 - Add-ons and extras chosen on top of the product (תוספות, רטבים, "בחרו...") are not products and not sizes: leave them out. Use sizes only when the product itself is sold in sizes with their own price."""
 
 
+# MEH-4590: what a WhatsApp Business catalog screen adds.
+_WHATSAPP_RULES = """- These images are screenshots, taken by the owner, of the business's own catalog in WhatsApp Business. There may be many, scrolled down the catalog and overlapping.
+- The bold title above a group of products is the section (a WhatsApp "collection"). "כל הפריטים", "All items" and the business name are not sections.
+- Ignore what the app adds: "הצגת הכל", "See all", "הוספה לסל", "שליחת הודעה לעסק", cart and share buttons, the phone's status bar, and the business profile.
+- WhatsApp cuts long text with "…". Copy the part you can see without the dots, and add the cut field to uncertain_fields, unless another screenshot shows it in full.
+- List each product once, even when it appears in several screenshots or collections.
+- A row that is a delivery fee or pickup ("משלוח לגדרה", "איסוף עצמי") is listed like a product, with its name exactly as written and its price; the site separates it."""
+
+_SOURCE_RULES = {"wolt": _WOLT_RULES, "whatsapp": _WHATSAPP_RULES}
+
+
 def _prompt_for(source: str | None) -> str:
-    if source != "wolt":
+    rules = _SOURCE_RULES.get(source or "")
+    if rules is None:
         return _PROMPT
     head, last = _PROMPT.rsplit("\n", 1)
-    return f"{head}\n{_WOLT_RULES}\n{last}"
+    return f"{head}\n{rules}\n{last}"
 
 
 _client: Any = None
@@ -255,6 +271,51 @@ def _span(
     return min(prices), (max(prices) if max(prices) > min(prices) else None)
 
 
+# MEH-4590: a name that says it is a tray or a pack is priced per tray / pack.
+# Read from the name, not asked of the model: its unit answer was measured on
+# unit / kg / 100g only. «מגשי», «מארזי» and one-letter prefixes count; a pack
+# count («10 יחידות», «6 יח'») is a pack.
+_TRAY = re.compile(r"(?<![\u05d0-\u05ea])ה?מגש(?:י|ים)?(?![\u05d0-\u05ea])")
+_PACK = re.compile(
+    r"(?<![\u05d0-\u05ea])ה?(?:מארז|מארזי|מארזים|חבילת|שישיית|רביעיית)(?![\u05d0-\u05ea])"
+    r"|(?<!\d)(?:[2-9]|[1-9]\d+)\s*(?:יחידות|יח['׳]|יח(?![\u05d0-\u05ea]))"
+)
+
+
+def _row_unit(raw: object, name: str, sizes: list[MenuSize]) -> Any:
+    """The price unit. A product with sizes keeps «unit»: each size already
+    names its pack."""
+    unit = raw if raw in _UNITS else "unit"
+    if unit != "unit" or sizes:
+        return unit
+    if _TRAY.search(name):
+        return "tray"
+    return "pack" if _PACK.search(name) else "unit"
+
+
+def _fuller(row: MenuRow, kept: MenuRow) -> MenuRow:
+    """Of two rows with one name (a product in two sections, or cut off at a
+    screenshot's edge), the more complete; the first one's section is kept."""
+
+    # REUSES: frontend/lib/menu-batches.js:completeness — the same rule between
+    # reads, so one read and four reads settle a repeat the same way.
+    def score(r: MenuRow) -> int:
+        return (0 if r.price_min is None else 100) - len(r.uncertain)
+
+    best = row if score(row) > score(kept) else kept
+    diet = list(dict.fromkeys([*kept.diet, *row.diet]))
+    section = kept.section or row.section
+    return best.model_copy(update={"diet": diet, "section": section})
+
+
+def _once(rows: list[MenuRow]) -> list[MenuRow]:
+    by_name: dict[str, MenuRow] = {}
+    for row in rows:
+        key = _name_key(row.name)
+        by_name[key] = _fuller(row, by_name[key]) if key in by_name else row
+    return list(by_name.values())
+
+
 def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
     """Model output → rows the review screen can trust the shape of.
 
@@ -283,7 +344,7 @@ def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
         elif price_max is not None and price_max <= price_min:
             price_max = None
             uncertain.add("price")
-        unit = item.get("unit") if item.get("unit") in _UNITS else "unit"
+        unit = _row_unit(item.get("unit"), name, sizes)
         diet = list(dict.fromkeys(d for d in item.get("diet") or [] if d in _DIET))
         rows.append(
             MenuRow(
@@ -298,14 +359,15 @@ def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
                 diet=diet,
             )
         )
-    return rows
+    return _once(rows)
 
 
 def read_menu(
     files: list[tuple[str, bytes]], source: str | None = None
 ) -> list[MenuRow] | None:
     """`files` = (media_type, bytes), already sniffed by the route. `source`
-    = "wolt" for screenshots of the owner's Wolt store (MEH-4590).
+    = "wolt" / "whatsapp" for screenshots of the owner's Wolt store or
+    WhatsApp Business catalog (MEH-4590).
 
     None means "could not read" (no key, API error, refusal, cut-off answer);
     an empty list means the model read the files and found no products."""

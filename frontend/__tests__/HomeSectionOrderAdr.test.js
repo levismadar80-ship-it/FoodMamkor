@@ -163,18 +163,16 @@ describe("guard self-test", () => {
   const read = readHomeComponent;
 
   it("fails when two sections swap (the train 11 move: trust/location below the list)", () => {
-    // Since Sapir 13/12 the location rides in the hero's search, so the
-    // train-11 move is the hero (with it) going below the list.
-    const moved = clientSrc.replace("<HomeHero ", "<MovedAway ").replace(
+    const moved = clientSrc.replace("<HomeProducersGrid", "<MovedAway").replace(
       "<RescueHomeModule",
-      "<HomeHero /><RescueHomeModule",
+      "<HomeProducersGrid /><RescueHomeModule",
     );
     const problems = compare(adr, renderedOrder(moved), read);
     expect(problems.some((p) => /order differs/.test(p))).toBe(true);
   });
 
   it("fails when a new section appears that the ADR does not list", () => {
-    const added = clientSrc.replace("<HomeCTA />", "<HomeCTA /><HomeNewThing />");
+    const added = clientSrc.replace(/<HomeCTA[^>]*\/>/, "$&<HomeNewThing />");
     const problems = compare(adr, renderedOrder(added), read);
     expect(problems.some((p) => /HomeNewThing/.test(p))).toBe(true);
   });
@@ -186,7 +184,8 @@ describe("guard self-test", () => {
 
   it("reads conditional sections (the Friday strip's ternary) in source order", () => {
     const order = renderedOrder(clientSrc);
-    expect(order.indexOf("FridayDeliveryStrip")).toBeGreaterThan(order.indexOf("HomeRecentlyViewed"));
-    expect(order.indexOf("FridayDeliveryStrip")).toBeLessThan(order.indexOf("HomeProducersGrid"));
+    expect(order.indexOf("HomeRecentlyViewed")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
+    expect(order.indexOf("HomeFavoritesStrip")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
+    expect(order.indexOf("FridayDeliveryStrip")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
   });
 });

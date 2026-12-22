@@ -32,6 +32,7 @@ from app.schemas.schemas import (
 )
 from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
+from app.services import product_lead_days  # MEH-4145
 from app.services import retired_slugs  # MEH-2528
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
@@ -348,6 +349,14 @@ def admin_create_producer_row(
     return producer
 
 
+def _write_fields(db: Session, producer: Producer, payload: dict[str, object]) -> None:
+    """The plain columns, and the site-order notice that follows the days the
+    page states (MEH-4145)."""
+    for field, value in payload.items():
+        setattr(producer, field, value)
+    product_lead_days.order_settings_follow_page(db, producer)
+
+
 def admin_update_producer_row(
     db: Session,
     producer_id: UUID,
@@ -435,8 +444,7 @@ def admin_update_producer_row(
     old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
 
     reconcile_secondary_phone(producer, payload)  # MEH-3339
-    for field, value in payload.items():
-        setattr(producer, field, value)
+    _write_fields(db, producer, payload)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 

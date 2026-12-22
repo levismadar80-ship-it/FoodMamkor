@@ -18,6 +18,9 @@ import CategoryStep from "./steps/CategoryStep";
 import StoryStep from "./steps/StoryStep";
 import ConfirmUpgradedStep from "./steps/ConfirmUpgradedStep";
 import ConfirmInboxStep from "./steps/ConfirmInboxStep";
+import ImportOpener from "./steps/ImportOpener";
+import ImportEntry from "./steps/ImportEntry";
+import { claimPendingImport, clearPendingImport, formFromScan, importConsentFields, savePendingImport } from "@/lib/signup-import";
 import {
   STEP,
   fulfilmentBooleans,
@@ -55,6 +58,8 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+
+// MEH-297: set once the signup opener was answered in this tab.
 
 // MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
 
@@ -114,6 +119,11 @@ function RegisterProducerPageBody({ routeKind }) {
     return STEP.ACCOUNT;
   });
   const [prefillApplied, setPrefillApplied] = useState(false);
+  // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
+  // at the top of the first step (ImportEntry); `imported` hides that row
+  // once a read was applied.
+  const [showOpener, setShowOpener] = useState(false);
+  const [imported, setImported] = useState(false);
   // MEH-3656: the MEH-994 pre-flight screen («לפני שמתחילים») is gone. It
   // was a whole screen of things to prepare before the first field — the
   // first of the six screens Sapir named as too much (MEH-3653). Its organizer
@@ -497,6 +507,24 @@ function RegisterProducerPageBody({ routeKind }) {
     } catch {}
   };
 
+  // MEH-297 + MEH-3457: the opener is answered. A scan fills the fields it
+  // read (each one is still shown on its step); product rows wait in this
+  // browser for her review on the dashboard (lib/signup-import.js).
+  // The opener and the form swap in place, so she starts the form at its top.
+  const closeOpener = () => {
+    setShowOpener(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string }} */ result) => {
+    const { scan, rows, consentedAt } = result;
+    const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
+    setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt });
+    trackEvent("producer_register_import", { kind: scan ? "link" : "menu", products: rows.length });
+    setImported(true);
+    closeOpener();
+  };
+
   const clearContact = () => {
     try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
   };
@@ -565,6 +593,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // key that the next keystroke would immediately contradict.
   const dismissDraft = () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    clearPendingImport(); // the imported products go with the draft
     clearContact();
     setShowDraftBanner(false);
   };
@@ -692,7 +721,9 @@ function RegisterProducerPageBody({ routeKind }) {
         // story step left its path), so a value restored from an older draft
         // must not ride along unseen — a 2-letter tagline would 422 on a
         // field she cannot see. Organizers still fill them on STORY.
-        description: isOrganizer ? form.description : "",
+        // MEH-297: a business's description comes only from the opener's
+        // import, which she saw on the page preview before continuing.
+        description: isOrganizer ? form.description : form.import_description || "",
         short_description: isOrganizer ? form.short_description : "",
         phone: form.phone,
         // MEH-853: frame-01 (DETAILS) — sent on both registration + upgrade
@@ -719,6 +750,10 @@ function RegisterProducerPageBody({ routeKind }) {
         // server's scheme guard treats "" the same, this keeps the body clean).
         // MEH-3656: the field left DETAILS; the link is added in the dashboard.
         external_order_form: null,
+        // MEH-297: the website she imported from, and the Instagram it links.
+        // The link is also the record of what the ownership tick covered.
+        website: isOrganizer ? null : form.website || null,
+        instagram: isOrganizer ? null : form.instagram || null,
         // Sapir 22/11: no licence field at signup. A licence-required category
         // with no number (one can still arrive in a shared draft) registers as
         // pending; the number is added in the dashboard.
@@ -764,6 +799,8 @@ function RegisterProducerPageBody({ routeKind }) {
       // MEH-4423: the «דוכן בשוק» rows, only with the box ticked (the server
       // drops stands sent without it, and an unticked box posts none).
       if (body.sells_at_markets) body.market_stands = marketStandsForPayload(form.market_stands);
+      // MEH-3457: the ownership box, when she imported (also with no products).
+      Object.assign(body, importConsentFields(form.import_consent));
       // Sent only when non-empty: a physical-only registration posts no empty
       // array (the card's own acceptance criterion) and the server default is
       // `[]` regardless. The router folds a non-empty list into delivery_areas
@@ -790,6 +827,8 @@ function RegisterProducerPageBody({ routeKind }) {
       // the non-upgrade path).
       const isUpgradeResult = "access_token" in (res.data || {});
       setDidUpgrade(isUpgradeResult);
+      // Before the draft is cleared: the products wait for this account only.
+      claimPendingImport(isUpgrade ? user?.email : form.email);
       // MEH-1814: claim the render BEFORE the role can flip. Must stay above
       // the refreshUser() await below — moving it after reintroduces the
       // window where the gate outranks the success screen.
@@ -897,6 +936,16 @@ function RegisterProducerPageBody({ routeKind }) {
         <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate-admin">
           <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.admin_heading")}</PageTitle>
           <p className="text-fg-muted">{t("auth.register.producer.gate.admin_body")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (showOpener && !submitted) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="md:bg-surface md:rounded-md md:p-8">
+          <ImportOpener onApply={applyImport} onSkip={closeOpener} />
         </div>
       </div>
     );
@@ -1023,6 +1072,12 @@ function RegisterProducerPageBody({ routeKind }) {
             <Leaf size={16} aria-hidden="true" className="shrink-0" />
             {t("auth.register.producer.prefill_notice")}
           </div>
+        )}
+
+        {/* MEH-297: the way into the import opener, on the first step she sees */}
+        {!routeIsOrganizer && !prefillToken && !imported && !submitted
+          && (step === STEP.ACCOUNT || (isUpgrade && step === STEP.DETAILS)) && (
+          <ImportEntry onOpen={() => { setShowOpener(true); window.scrollTo({ top: 0, behavior: "instant" }); }} />
         )}
 
         {/* Step 1: Account */}

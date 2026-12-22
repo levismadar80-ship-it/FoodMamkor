@@ -34,11 +34,11 @@ NAMESPACE = "email_change_wrong_password"
 
 WRONG_PASSWORD_DETAIL = "הסיסמה הנוכחית שגויה"
 TOO_MANY_DETAIL = "היו יותר מדי ניסיונות עם סיסמה שגויה. אפשר לנסות שוב בעוד שעה."
-# MEH-1943: names the «שכחתי סיסמה» link, so the copy lives in he.json.
+# MEH-1943: names the «שכחת סיסמה?» link, so the copy lives in he.json.
 NO_PASSWORD_DETAIL = api_error_detail(
     "email_change_needs_password",
-    "לחשבון הזה אין עדיין סיסמה. כדי לשנות את המייל, קודם הגדירו סיסמה "
-    "דרך «שכחתי סיסמה» בדף ההתחברות.",
+    "לחשבון הזה אין עדיין סיסמה. כדי לשנות את המייל, צריך קודם להגדיר "
+    "סיסמה: מתנתקים, ובדף ההתחברות לוחצים על «שכחת סיסמה?».",
 )
 
 

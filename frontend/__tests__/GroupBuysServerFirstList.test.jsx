@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import GroupBuysClient, { showFewGroupBuysHint } from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";
 
@@ -18,9 +18,17 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
+// MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
+// input that picks the city the way the dialog does (onSelectCity).
+vi.mock("@/components/LocationModal", () => ({
+  default: ({ currentCity, onSelectCity }) => (
+    <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
+  ),
+}));
 vi.mock("@/components/CitySearch", () => ({
-  default: ({ value, onChange }) => (
-    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)} />
+  default: ({ value, onChange, onSubmit }) => (
+    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === "Enter") onSubmit(e.currentTarget.value); }} />
   ),
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -62,6 +70,20 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     const html = renderToString(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
     expect(html).toContain('data-testid="group-buy-card"');
     expect(html).toContain("קמח כוסמין");
+  });
+
+  it("one or two cards get the «how to hear about the next one» cell; three do not (review 15/12)", () => {
+    const one = renderToString(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
+    expect(one).toContain('data-testid="group-buys-few-hint"');
+    const three = renderToString(<GroupBuysClient initialItems={[GB, { ...GB, id: "b" }, { ...GB, id: "c" }]} initialCounts={COUNTS} />);
+    expect(three).not.toContain('data-testid="group-buys-few-hint"');
+  });
+
+  it("the hint is for open group buys only, and not under a search", () => {
+    expect(showFewGroupBuysHint({ status: "open", query: "", count: 2 })).toBe(true);
+    expect(showFewGroupBuysHint({ status: "open", query: "קמח", count: 2 })).toBe(false);
+    expect(showFewGroupBuysHint({ status: "funded", query: "", count: 1 })).toBe(false);
+    expect(showFewGroupBuysHint({ status: "open", query: "", count: 3 })).toBe(false);
   });
 
   it("without server data the server HTML is the skeleton, as before", () => {
@@ -117,10 +139,11 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     expect(await screen.findByTestId("group-buy-card")).toBeInTheDocument();
   });
 
-  it("a city typed after arrival fetches that city (the seed is used once)", async () => {
+  it("a city submitted after arrival fetches that city (the seed is used once)", async () => {
     render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />, { wrapper: FreshSwr });
     await waitFor(() => expect(listCalls()).toHaveLength(1)); // the quiet refresh
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(listCalls()).toHaveLength(2));
     expect(listCalls()[1][1]).toEqual({ params: { status: "open", city: "חיפה" } });
     await waitFor(() => expect(countCalls()).toHaveLength(2));

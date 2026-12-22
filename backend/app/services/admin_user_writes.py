@@ -78,7 +78,7 @@ def change_user_role(
             status_code=422,
             detail=api_error_detail(  # MEH-1943: names the «בעלת עסק» role label
                 "role_producer_by_hand_refused",
-                "לא ניתן להפוך משתמשת ל'בעלת עסק' ידנית — הרשמת עסק מתבצעת דרך טופס ההרשמה בלבד.",
+                "את התפקיד «בית עסק» מקבלים רק דרך טופס ההרשמה, ואי אפשר לבחור אותו ידנית.",
             ),
         )
     if is_super_admin(target):

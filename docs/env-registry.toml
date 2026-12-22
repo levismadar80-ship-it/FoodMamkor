@@ -70,6 +70,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Moderation and chat. Missing = AI fail-open."
 
+[vars.ANTHROPIC_API_KEY_CI]
+owner = "ci"
+integration = "anthropic"
+secret = true
+status = "active"
+set_in = []
+purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace. Not set until Sapir adds it."
+
 [vars.ANTHROPIC_MODEL]
 owner = "api"
 integration = "anthropic"
@@ -285,6 +293,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Injected by the Actions runner; distinguishes read-only dispatch from scheduled stale PR maintenance."
+
+[vars.GITHUB_EVENT_PATH]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; the event file staging_health.py reads the merge-queue draft's PR from."
 
 [vars.GITHUB_REF]
 owner = "platform"

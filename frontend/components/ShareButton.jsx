@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { ShareNetwork, Check } from "@phosphor-icons/react";
 import {
+  BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
@@ -35,7 +36,7 @@ const ARIA_LABEL_KEY = {
   rescue: "modal_title_rescue", // MEH-3586
 };
 
-/** @param {{ url?: string, title?: string, description?: string, city?: string, category?: string, variant?: "default"|"quiet"|"overlay"|"outline", subject?: "business"|"event"|"experience"|"recipe"|"organizer"|"product"|"rescue" }} props */
+/** @param {{ businessAction?: boolean, url?: string, title?: string, description?: string, city?: string, category?: string, variant?: "default"|"quiet"|"overlay"|"outline", subject?: "business"|"event"|"experience"|"recipe"|"organizer"|"product"|"rescue" }} props */
 export default function ShareButton({
   url,
   title,
@@ -43,6 +44,7 @@ export default function ShareButton({
   city,
   category,
   variant = "default",
+  businessAction = false,
   subject = "business",
 }) {
   const t = useTranslations("share");
@@ -78,6 +80,17 @@ export default function ShareButton({
     if (outcome === "copied") showToast.success(t("copied_toast"), { icon: <Check size={18} /> });
     else if (outcome === "failed") showToast.error(tPage("copy_failed_toast"));
   };
+
+  if (businessAction) {
+    const accessibleName = variant === "quiet" ? labelInName(t("quiet_label"), ariaLabel) : ariaLabel;
+    return (
+      <Pressable onClick={handleShare} className={BUSINESS_ACTION_BUTTON}
+        data-testid={variant === "overlay" ? "share-overlay" : undefined}
+        title={t("copy_link")} aria-label={accessibleName}>
+        <ShareNetwork size={BUSINESS_ACTION_SIZE} className={BUSINESS_ACTION_ICON} aria-hidden="true" />
+      </Pressable>
+    );
+  }
 
   if (variant === "overlay") {
     return (

@@ -43,14 +43,14 @@ vi.mock("next-intl", () => ({
       "report.cancel": "ביטול",
       "report.error_generic": "שגיאה בשליחה",
       "report.success_title": "תודה על הדיווח",
-      "report.success_message": "נבדוק ונטפל תוך 48 שעות.",
+      "report.success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
       "report.success_close": "סגור",
     };
     return flat[ns ? `${ns}.${key}` : key] ?? key;
   },
 }));
 
-import LocationModal from "@/components/LocationModalDialog"; // the dialog itself; LocationModal.jsx is its lazy door
+import LocationModal from "@/components/LocationModal";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import ReportButton from "@/components/ReportButton";
 

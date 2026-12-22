@@ -73,7 +73,7 @@ const ROUTES = ["/", "/producers", "/group-buys", "/events", "/about/process", "
 // fills from ?q=, so both requests are answered that way.
 const HOLIDAY_DAY = new Date("2026-12-08T10:00:00+02:00");
 
-type Probe = { rootPx: number; controls: number; offscreen: string[]; overflowX: number };
+type Probe = { rootPx: number; controls: number; offscreen: string[]; overflowX: number; wide: string[] };
 
 async function scale(page: Page, size: string): Promise<void> {
   await page.evaluate((s) => {
@@ -90,6 +90,7 @@ function probe(page: Page): Promise<Probe> {
       controls: 0,
       offscreen: [] as string[],
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      wide: [] as string[],
     };
     const inScroller = (el: Element) => {
       for (let a = el.parentElement; a; a = a.parentElement) {
@@ -98,6 +99,26 @@ function probe(page: Page): Promise<Probe> {
       }
       return false;
     };
+    // MEH-4800: when the page scrolls sideways with no control outside the
+    // viewport (run 50923838578: 11 px at 768px / 150%, «off-screen: []»), the
+    // failure named nothing. List what reaches past either edge and is not
+    // inside a clipping ancestor or a sideways scroller, so the log says who.
+    // Skipped for sr-only text, which is meant to sit off to the side.
+    if (out.overflowX > 0) {
+      for (const el of document.body.querySelectorAll("*")) {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0 || (r.right <= W + 0.5 && r.left >= -0.5)) continue;
+        if (el.closest(".sr-only")) continue;
+        let clipped = false;
+        for (let a = el.parentElement; a; a = a.parentElement) {
+          if (getComputedStyle(a).overflowX !== "visible") { clipped = true; break; }
+        }
+        if (clipped) continue;
+        const tid = el.closest("[data-testid]")?.getAttribute("data-testid") || "";
+        out.wide.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} [${Math.round(r.left)}, ${Math.round(r.right)}] @${tid}`);
+        if (out.wide.length >= 8) break;
+      }
+    }
     const sel = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab]";
     for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
@@ -203,7 +224,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           expect(second.offscreen, `control outside the viewport width (${tag})`).toEqual([]);
           expect(
             second.overflowX,
-            `horizontal page scroll (${tag}, px); off-screen: ${JSON.stringify(second.offscreen)}`,
+            `horizontal page scroll (${tag}, px); off-screen: ${JSON.stringify(second.offscreen)}; reaching past the edge: ${JSON.stringify(second.wide)}`,
           ).toBeLessThanOrEqual(0);
           expect(
             first.offscreen,
@@ -239,46 +260,49 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
 // city banner's «בחרו עיר» stayed beside its text at 200%, squeezed the text to
 // one word a line and was painted over it. Nothing went off-screen, so the
 // checks above passed. MEH-3080 (11/12) removed that banner; the home page asks
-// for a location in one row above the list (now HomeLocationChip in the search), and this
-// check moved to it: at 200% its label and its two buttons wrap, none covers
-// another.
+// for a location in one row above the list (HomeLocationControl), and this
+// check moved to it. Mobile preview (15/12): on the phone that row is the
+// hero's one search bar (the place button, then search and the filter icon); at
+// 200% none of them leaves the screen or covers another.
 const PLAIN_WEDNESDAY = new Date("2026-11-11T12:00:00+02:00");
 
-test.describe("text scale: the home location chip stays readable (MEH-3986, MEH-3080)", () => {
+test.describe("text scale: the home location control stays readable (MEH-3986, MEH-3080)", () => {
   // Same reason as above (MEH-3809): the root font changes after load by design.
   test.use({ loadGuard: "errors" });
 
-  // Sapir 13/12: «איפה אתם?» is a chip at the start of the hero's search, so
-  // the chip, the field and the submit share one row at 375px.
-  test("/ hero search: at 200% text the location chip, the field and the submit stay in the screen and apart", async ({ page }, info) => {
+  test("/ location control: at 200% text no button covers the label or the other button", async ({ page }, info) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project (phone vs desktop), which the product cannot move
     test.skip(!info.project.use.isMobile, "the 375px pass is the phone project's");
     await page.clock.setFixedTime(PLAIN_WEDNESDAY);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    const chip = page.locator("#main-content").getByTestId("home-location-chip");
-    await expect(chip).toBeVisible({ timeout: 20_000 });
+    const control = page.getByTestId("home-entry-location");
+    await expect(control).toBeVisible({ timeout: 20_000 });
     await scale(page, "200%");
     await expect(async () => {
       const r = await page.evaluate(() => {
-        const main = document.getElementById("main-content");
-        const pick = (id) => main?.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect() ?? null;
+        const W = window.innerWidth;
+        const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
+        const place = q("home-entry-location");
+        const items = [
+          place?.querySelector(":scope > span:not([data-testid])"),
+          q("home-search-entry"),
+          q("home-hero-filter-button"),
+        ].filter(Boolean) as Element[];
         return {
-          W: window.innerWidth,
+          W,
           rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize),
-          boxes: ["home-location-chip", "hero-search", "hero-search-submit"].map(pick),
+          boxes: items.map((c) => c.getBoundingClientRect()),
         };
       });
       expect(r.rootPx, "control: the root font size scaled").toBe(32);
-      expect(r.boxes.every(Boolean), "control: the chip, the field and the submit were measured").toBe(true);
-      const boxes = r.boxes as { left: number; right: number; top: number; bottom: number; width: number }[];
-      for (let i = 0; i < boxes.length; i += 1) {
-        const a = boxes[i];
-        expect(a.width, `item ${i} has a width`).toBeGreaterThan(0);
+      expect(r.boxes, "control: the place label, search and filters were measured").toHaveLength(3);
+      for (let i = 0; i < r.boxes.length; i += 1) {
+        const a = r.boxes[i];
         expect(a.left, `item ${i} starts inside the viewport`).toBeGreaterThanOrEqual(-0.5);
         expect(a.right, `item ${i} ends inside the viewport`).toBeLessThanOrEqual(r.W + 0.5);
-        for (let j = i + 1; j < boxes.length; j += 1) {
-          const b = boxes[j];
+        for (let j = i + 1; j < r.boxes.length; j += 1) {
+          const b = r.boxes[j];
           const overlap =
             Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
             Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;

@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PINNED = {
     "2026-12-footer-v1": "20a0d522904b2d8cd0309570dafd7902c2fc0f8a48279bd7f930220c8cdd06e4",
     "2026-12-footer-v2": "8f1e8d75a4eb6e7d994dceb023b2cdb5a8ab6a953ca40699ce856070c1dca101",
+    "2026-12-footer-v3": "b5e76a5e7455246dc3f7c6f4e946410f16bf55f72a34fc2ab178e100b234f616",
 }
 
 

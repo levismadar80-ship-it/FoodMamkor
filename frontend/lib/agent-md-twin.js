@@ -20,6 +20,10 @@ import { buildBusinessMd, buildListedPageMd, buildMcpMd, findBusiness } from "@/
 import { LISTED_PAGES } from "@/lib/md-twins";
 import { cachedCatalog } from "@/lib/llms-text";
 
+// This repo's own doc names. They are never a business, so they answer 404
+// even while the catalog is down (e2e flow 23 asserts it on the live site).
+const REPO_DOCS = new Set(["CLAUDE", "AGENTS", "HANDOFF", "ROADMAP"]);
+
 /** Thrown when a twin needs the catalog and the backend did not answer. */
 export const NO_CATALOG = Symbol("no-catalog");
 
@@ -64,7 +68,7 @@ export async function twin(locale, path) {
 async function otherTwin(locale, path) {
   const listed = LISTED_PAGES.get(path);
   if (listed) return buildListedPageMd(listed, path, locale, path === "producers" ? await catalog() : null);
-  if (!path || path.includes("/")) return null;
+  if (!path || path.includes("/") || REPO_DOCS.has(path)) return null;
   const business = findBusiness(await catalog(), path);
   return business ? buildBusinessMd(business, locale) : null;
 }

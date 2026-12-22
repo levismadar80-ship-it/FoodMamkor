@@ -2,7 +2,7 @@
 version: alpha
 name: Mehamakor
 description: >-
-  Mehamakor (מהמקור) — an editorial directory of licensed Israeli food
+  Mehamakor (מהמקור) — an editorial directory of local Israeli food
   businesses. The visual identity is warm, restrained, and magazine-like:
   cream over pure white, deep forest green as the single brand accent, and
   Hebrew-first RTL typography. Tokens are the normative source of truth;
@@ -221,8 +221,8 @@ components:
 
 ## Overview
 
-Mehamakor is a **magazine, not a marketplace** — an editorial directory of
-licensed Israeli food businesses (`בתי עסק`). The UI should feel like a
+Mehamakor is **edited like a magazine** (a marketplace is the goal, ADR-047) — an editorial directory of
+local Israeli food businesses (`בתי עסק`). The UI should feel like a
 warm print publication: generous whitespace, calm hierarchy, no SaaS-dashboard
 chrome. The emotional target is *trust and craft*, not *transact now*.
 
@@ -550,7 +550,34 @@ came in eight sizes (20–48px) and only some dashboard pages had a back link.
 Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
 `<Heading level={1}>`; the allowance list only shrinks).
 
-**No breadcrumb trail; «→ חזרה» on every width (13/12/2026).**
+**No «→ חזרה» button on any page (15/12/2026).** Sapir, from her mobile
+preview (MEH-3080): the generic back button is gone from every public page
+(business, event, workshop, group buy, recipe, organizer, surprise bag,
+listings). The browser's Back and the site navigation take the visitor back,
+and the scroll and filter return logic (`lib/use-list-return.js`,
+`lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
+and `components/Breadcrumb.jsx` draws no back button (its trail, desktop only,
+came back the same day: next paragraph). «חזרה למפה» on the business
+page stays: a distinct action, shown only on an arrival from the map. The second
+paragraph below describes 13–15/12.
+
+**Breadcrumb trail on a computer, nothing on a phone (MEH-3080, 15/12/2026).**
+Sapir approved the trail back from her preview branch, which reverses the
+13/12 decision («להוריד מכל הדפים») that removed it for repeating the header,
+the nav and the h1. `components/Breadcrumb.jsx` is the one owner, on every page
+type (business, event, experience, group buy, recipe, the `/producers` landing
+pages, search results), and it is built so it does not repeat what is on
+screen: «בית» always leads (one label, `common.breadcrumb.home`, added by the
+component); the current page is not drawn, because the h1 under it says it
+(Amazon, Etsy and eBay item pages show the path to the parent only), but stays
+in the markup for screen readers with `aria-current="page"` (NN/g); a page
+right under home (`/producers`, favorites) gets no trail, since «בית» alone says
+what the logo says. Desktop only (`hidden lg:block`): on a phone the trail
+repeats the logo, the bottom nav and the h1 (NN/g, Baymard). There is no
+«→ חזרה» button on any page (Sapir 15/12); the phone's own Back is the way
+back. The BreadcrumbList JSON-LD in `lib/seo.js` is unchanged.
+
+**No breadcrumb trail; «→ חזרה» on every width (13/12/2026, replaced 15/12).**
 Sapir's staging review: the «בית › … › page» trail on desktop repeated the
 header, the nav and the h1, so it is gone from every page (her decision
 «להוריד מכל הדפים»). `components/Breadcrumb.jsx` now renders only
@@ -682,8 +709,11 @@ each with a `100vh` fallback for browsers without svh (`globals.css` for
 Mehamakor is a **flat, tonal** system. Depth comes from the cream-vs-white
 tonal step and hairline borders — **not** from shadows. There is **no shadow
 lift on hover** (that is a SaaS pattern, off-brand). Cards are white surfaces on
-cream with a `border #E5DFD3` hairline; that tonal contrast is the entire
-elevation language.
+cream; that tonal contrast is the entire elevation language. The cards a
+visitor browses (a business, a group buy, an offer) carry no hairline since
+15/12/2026 (Sapir): the white box alone is the edge, and
+`components/ui/cardSurface.js` owns it. Other cards keep the `border #E5DFD3`
+hairline.
 
 **Three shadows, for things that float (MEH-3067, 13/11/2026).** `shadow-sm` =
 a resting float (sticky bar, toggle knob); `shadow-lg` = menus, popovers,
@@ -699,7 +729,7 @@ ring measured ~1.8:1 on cream, under WCAG 1.4.11's 3:1 — with
 `ring-offset-2` when the element itself is green; `gold-on-dark` on the green
 bands, `white/70` on photos, `black/40` on the Apple button, `danger-400/40` on
 a destructive action. `.focus-ring` is the same look as a class. Files other
-open PRs own on 13/11 (ProductSheet, ProducerSections, HistoryBackLink) are
+open PRs own on 13/11 (ProductSheet, ProducerSections) are
 exempt until those land.
 `StateTokensGuard.test.js` reds anything else.
 
@@ -742,8 +772,8 @@ icon buttons).
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row or chip is `rounded-md`; a field is `rounded-sm`; a dialog, a sheet and
 large media are `rounded-xl`, and a bottom sheet rounds its top only
-(`rounded-t-xl`). ProducerCard and the listing cards stay square (Assembly v2,
-`ui/Card.jsx`). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
+(`rounded-t-xl`). ProducerCard and the listing cards are `rounded-xl`
+(`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
 banned. `CardRadiusGuard.test.js` enforces both halves.
 
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
@@ -807,8 +837,11 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Buttons:** `button-primary` is forest green (`primary`) with white
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
   (`primary-dark`), never lighter and never with a shadow.
-- **Cards (ProducerCard et al.):** white `surface` on cream, `border` hairline,
-  16px radius, 24px desktop padding. Captions and metadata use the `muted`
+- **Cards (ProducerCard et al.):** white `surface` on cream, no hairline and no
+  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. Every text line
+  has a fixed place: the name (2 lines at most), category and city on one line
+  (the lead text truncates, the city keeps its room), how it is received, the
+  order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
   opacity-on-cream) — never a gray placeholder block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2
@@ -994,8 +1027,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 
 ### Home page — section rhythm (MEH-2441, Sapir 27/10)
 
-- **Order:** hero → category grid → businesses grid → mini-map → **היכרות** (featured
-  business) → seasonal → events → recently viewed → closing CTA. "איך זה עובד"
+- **Order:** hero → category grid → businesses grid → recently viewed → mini-map →
+  **היכרות** (featured business) → seasonal → events → closing CTA. "איך זה עובד"
   and the comparison teaser are **not** on home: `/about` carries the full
   comparison (MEH-841) and `/about/process` the real four steps.
 - **One order on every viewport (MEH-2747, Sapir 6/11).** Phone and desktop
@@ -1006,12 +1039,20 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
 - **Featured business ("היכרות")** = the page's one strong colour moment: a
   full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with a short
-  `gold-on-dark` rule above it; photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`);
+  `gold-on-dark` rule above it; photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
+  16:9 on a phone so the name, products and button share one screen with it;
+  the business's logo (`logo_url`) as a 64px round badge over the photo's
+  lower start corner, gone when there is none or it fails to load;
   then, in the 5/12 column: place line `city · category` in
   `text-background/90` 13px semibold (not gold: `gold-on-dark` on `primary` is
   4.04:1, under AA for small text) → the name in Frank Ruhl black 38/60px (`keep-all`) → the
   business's `short_description` as a quote with a `gold-on-dark`
-  `border-s-2` → "להכיר את {name}" as an underlined text link. No sub-heading,
+  `border-s-2` → three of its products with a photo (photo, name, price, each
+  opening the business page; `home/HomeFeaturedProducts.jsx`, read from
+  `GET /producers/{id}` when the band nears the screen; no row when none has a
+  photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
+  `onDark`), full width on a phone (Sapir 22/12/2026, after Etsy «Featured
+  shop» and Airbnb's host card; was an underlined text link). No sub-heading,
   no long description (the producer page owns the story). Missing photo or a
   failed load → a `primary-dark` tonal plate.
 - **Category grid:** layout A — 2 large + 8 small on desktop, the phone rail
@@ -1379,7 +1420,7 @@ crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
 bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162),
-and since MEH-4472 the map links on home and `/producers`, the
+`Breadcrumb`, and since MEH-4472 the map links on home and `/producers`, the
 mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1397,8 +1438,8 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip` and `BadgeRow` (business page only; not on cards, MEH-4162).
-It does not work inside a scroller with `overflow` (the pseudo
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
+`Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 

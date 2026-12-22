@@ -7,9 +7,12 @@
  * Cells: each of the three tabs selected → its own line, and only its own.
  */
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import { FreshSwr } from "./helpers/fresh-swr";
+
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
 
 const NS = "group_buys.list";
 vi.mock("next-intl", () => ({
@@ -24,10 +27,33 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data
 
 const hint = () => screen.getByTestId("group-buys-status-hint").textContent;
 
-describe("the status hint under the filter chips", () => {
+describe("the status hint in the hero disclosure", () => {
   it("explains the open tab by default", () => {
     render(<GroupBuysClient />, { wrapper: FreshSwr });
     expect(hint()).toBe(`${NS}.status_hint_open`);
+    expect(screen.getByTestId("group-buys-info")).not.toHaveAttribute("open");
+  });
+
+  it("puts the only help control directly after the subtitle", () => {
+    render(<GroupBuysClient />);
+    const hero = screen.getByTestId("hub-hero");
+    const disclosure = screen.getByTestId("group-buys-info");
+    expect(hero).toContainElement(disclosure);
+    const subtitle = screen.getByTestId("hub-hero-subtitle");
+    expect(subtitle).toHaveTextContent(`${NS}.hero_subtitle`);
+    expect(subtitle.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nothing with text sits between the subtitle and the disclosure.
+    expect(hero.textContent).toContain(`${NS}.hero_subtitle search.offer_scope.group_how_it_works`);
+    const summary = within(disclosure).getByTestId("group-buys-info-summary");
+    expect(summary).toHaveTextContent("search.offer_scope.group_how_it_works");
+    expect(summary).toContainElement(screen.getByTestId("group-buys-info-symbol"));
+    expect(screen.getByTestId("group-buys-info-symbol")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByTestId("group-buys-info")).toHaveLength(1);
+  });
+
+  it("uses a question, not warning copy, in both supported languages", () => {
+    expect(he.search.offer_scope.group_how_it_works).toBe("איך עובדת קבוצת רכישה?");
+    expect(en.search.offer_scope.group_how_it_works).toBe("How does a group buy work?");
   });
 
   it.each([

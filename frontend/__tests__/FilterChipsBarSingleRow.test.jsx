@@ -7,6 +7,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
+import CitySearch from "@/components/CitySearch";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import Pressable from "@/components/ui/Pressable";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 
@@ -38,11 +41,16 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   };
   const meatChip = () => screen.getByRole("button", { name: /בשר ודגים/ });
 
-  it("desktop (default): the category chips sit OUTSIDE the service rail", () => {
+  // MEH-3080: desktop is one row, «סינון» then the categories; delivery and
+  // pickup are picked in the city dialog, «הזמנה במהמקור» is in «סינון».
+  it("desktop (default): one row, «סינון» then the categories, no service rail", () => {
     render(<FilterChipsBar {...baseProps} />);
-    const rail = screen.getByTestId("map-service-row");
-    expect(rail).not.toContainElement(meatChip());
-    expect(rail.className).toContain("mt-1");
+    const row = screen.getByTestId("map-desktop-row");
+    expect(row).toContainElement(meatChip());
+    expect(row).toContainElement(screen.getByTestId("map-filters-button"));
+    expect(screen.getByTestId("map-filters-button").compareDocumentPosition(meatChip()) & 4).toBe(4);
+    expect(screen.queryByTestId("map-service-row")).toBeNull();
+    expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
   });
 
   it("phone (singleRow): ONE rail — «סינון» first, then the service chips, then the categories", () => {
@@ -64,6 +72,41 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     expect(screen.getAllByRole("button", { name: /בשר ודגים/ })).toHaveLength(1);
   });
 
+  it("registered header owns the open action; city search leads the sheet, not the rail", () => {
+    function TestHeader() {
+      const toolbar = useHeaderDiscoveryToolbar("/map");
+      return toolbar && (
+        <Pressable type="button" onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}
+          aria-expanded={toolbar.open}>
+          {toolbar.scopeLabel}
+        </Pressable>
+      );
+    }
+    render(
+      <>
+        <TestHeader />
+        <FilterChipsBar {...baseProps} singleRow scopeLabel="חיפה"
+          mobileCitySearch={<CitySearch id="map-city-search-mobile" label="יישוב" value="חיפה" onChange={vi.fn()} />}
+        />
+      </>,
+    );
+    const header = screen.getByRole("button", { name: "חיפה" });
+    const fallback = screen.getByTestId("map-filters-fallback");
+    expect(fallback).toHaveClass("hidden", "md:block");
+    expect(fallback).toContainElement(screen.getByTestId("map-filters-button"));
+    expect(screen.queryByRole("combobox", { name: "יישוב" })).not.toBeInTheDocument();
+    fireEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    const sheet = screen.getByRole("dialog");
+    const city = within(sheet).getByRole("combobox", { name: "יישוב" });
+    expect(city).toHaveValue("חיפה");
+    expect(screen.getByTestId("map-service-row")).not.toContainElement(city);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expect(header).toHaveFocus();
+  });
+
   it("phone (singleRow): the service chips are their own named group, not part of the category list", () => {
     render(<FilterChipsBar {...baseProps} singleRow />);
     const group = screen.getByRole("group", { name: "map.chip_scroll.attribute_aria" });
@@ -79,7 +122,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   });
 });
 
-describe("FilterChipsBar — a lit service chip is brought into view on the phone (MEH-3062)", () => {
+describe("FilterChipsBar — active services are visible above the mobile category rail", () => {
   beforeEach(() => {
     Element.prototype.scrollTo = vi.fn();
     Element.prototype.scrollIntoView = vi.fn();
@@ -99,31 +142,21 @@ describe("FilterChipsBar — a lit service chip is brought into view on the phon
     singleRow,
   });
 
-  it("משלוח on, phone: its chip is scrolled into view", () => {
+  it("shows a selected service once, above the category rail", () => {
     render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
-    const chip = screen.getByTestId("map-service-chip-has_delivery");
-    const calls = Element.prototype.scrollIntoView.mock.contexts;
-    expect(calls).toContain(chip);
+    const pill = screen.getByTestId("map-active-filter-tag");
+    expect(pill).toHaveAttribute("data-filter-key", "has_delivery");
+    expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
+    expect(pill.compareDocumentPosition(screen.getByTestId("map-service-row")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("phone: a re-render with the same lit set does not move the rail; a newly lit chip does", () => {
+  it("adds newly applied services to the header summary without scrolling the category rail", () => {
     const { rerender } = render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
     Element.prototype.scrollIntoView.mockClear();
-    // New chipState object, same lit set (e.g. a category toggle) → no scroll.
-    rerender(<FilterChipsBar {...props({ categoryKeys: ["meat"], has_delivery: true }, true)} />);
-    const delivery = screen.getByTestId("map-service-chip-has_delivery");
-    expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(delivery);
-    // איסוף lit on top → only that chip is brought into view.
     rerender(<FilterChipsBar {...props({ categoryKeys: ["meat"], has_delivery: true, pickup_points: true }, true)} />);
-    const pickup = screen.getByTestId("map-service-chip-pickup_points");
-    expect(Element.prototype.scrollIntoView.mock.contexts).toContain(pickup);
-    expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(delivery);
-  });
-
-  it("משלוח on, phone: the row's mount pin to the start does not undo that scroll", () => {
-    render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
-    const toolbar = screen.getByRole("toolbar");
-    expect(Element.prototype.scrollTo.mock.contexts).not.toContain(toolbar);
+    expect(screen.getAllByTestId("map-active-filter-tag").map((tag) => tag.dataset.filterKey)).toEqual(["has_delivery", "pickup_points"]);
+    expect(screen.queryByTestId("map-service-chip-pickup_points")).toBeNull();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("phone: no service chip in the gated list → no hairline", () => {
@@ -139,9 +172,9 @@ describe("FilterChipsBar — a lit service chip is brought into view on the phon
     expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(chip);
   });
 
-  it("משלוח on, desktop: unchanged — no scroll (the chips are already in view)", () => {
+  it("משלוח on, desktop: no service chip on the row (it is picked in the city dialog), nothing scrolls", () => {
     render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, false)} />);
-    const chip = screen.getByTestId("map-service-chip-has_delivery");
-    expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(chip);
+    expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 });
