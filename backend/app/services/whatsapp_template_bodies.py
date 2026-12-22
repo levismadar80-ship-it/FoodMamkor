@@ -126,6 +126,17 @@ _HE: dict[str, str] = {
         "לחצו על «לא מסתדר לי» ובית העסק יחזור אליכם.\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4772: on pickup day, only to a buyer who tapped neither of v4's
+    # buttons. Its own template, since v2–v4 say «מחר». Same {{n}} and buttons.
+    "product_order_today_v1": (
+        "שלום, היום האיסוף של ההזמנה שלכם מבית העסק {{1}}.\n"
+        "אופן קבלה: {{2}}\n"
+        "בין השעות {{3}} ל-{{4}}\n"
+        "לכל פרטי ההזמנה: {{5}}\n"
+        "מגיעים לאסוף? אשרו בכפתור «אני מגיע/ה לאסוף». אם לא מסתדר לכם, "
+        "לחצו על «לא מסתדר לי» ובית העסק יחזור אליכם.\n"
+        "תודה, צוות מהמקור"
+    ),
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
     # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".
     "rescue_codes_digest_v1": (
@@ -170,4 +181,5 @@ META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]
 META_BUTTONS: dict[str, tuple[str, ...]] = {
     "product_order_tomorrow_v3": ("אני מגיע/ה לאסוף",),
     "product_order_tomorrow_v4": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
+    "product_order_today_v1": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
 }

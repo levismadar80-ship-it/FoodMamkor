@@ -29,6 +29,7 @@ const ALL = [
   msg("received", "email"), // MEH-4066
   msg("confirmed"),
   msg("day_before"),
+  msg("day_of"), // MEH-4772
   msg("ready"), // MEH-4113
   msg("ready_email", "email"), // MEH-4113
   msg("change_proposed"),
@@ -66,10 +67,10 @@ describe("OrderCustomerMessagesCard", () => {
     expect(screen.queryByText(M.intro)).toBeNull();
   });
 
-  it("open with every message: 5 steps in order, then the side steps, each text closed", async () => {
+  it("open with every message: 6 steps in order, then the side steps, each text closed", async () => {
     const rows = await openWith(ALL);
     expect(screen.getByText(M.intro)).toBeTruthy();
-    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "ready", "review_request", "change_proposed", "closed"]);
+    expect(stepKeys(rows)).toEqual(["received", "confirmed", "day_before", "day_of", "ready", "review_request", "change_proposed", "closed"]);
     expect(screen.getByTestId("customer-messages-side").textContent).toBe(M.side_heading);
     expect(screen.getByText(M.footnote)).toBeTruthy();
     for (const m of ALL) expect(shown(`טקסט ${m.kind}`)).toBe(false);

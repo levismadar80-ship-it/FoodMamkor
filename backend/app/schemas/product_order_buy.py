@@ -434,6 +434,7 @@ class CustomerMessageOut(BaseModel):
     kind: Literal[
         "confirmed",
         "day_before",
+        "day_of",  # MEH-4772
         "change_proposed",
         "closed",
         "review_request",

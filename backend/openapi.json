@@ -5380,6 +5380,7 @@
             "enum": [
               "confirmed",
               "day_before",
+              "day_of",
               "change_proposed",
               "closed",
               "review_request",

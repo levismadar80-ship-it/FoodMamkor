@@ -20,6 +20,7 @@ const MESSAGE_STEPS = [
   { key: "received", side: false, kinds: ["received"] },
   { key: "confirmed", side: false, kinds: ["confirmed"] },
   { key: "day_before", side: false, kinds: ["day_before"] },
+  { key: "day_of", side: false, kinds: ["day_of"] }, // MEH-4772
   { key: "ready", side: false, kinds: ["ready", "ready_email"] },
   { key: "review_request", side: false, kinds: ["review_request"] },
   { key: "change_proposed", side: true, kinds: ["change_proposed"] },
