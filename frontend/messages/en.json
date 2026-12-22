@@ -6215,7 +6215,7 @@
           "cloudflare": "<b>Cloudflare</b> — an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it); (4) a menu a business uploads during signup: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it); (4) a menu or price list a business uploads during signup, or in the online-presence check: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b> — to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b> — an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
@@ -6269,7 +6269,7 @@
         "storage_intro": "What is saved in your browser so the site works, regardless of your choice in the banner:",
         "storage_1": "Your sign-in to the account.",
         "storage_2": "Your choice in the cookie banner.",
-        "storage_3": "Drafts not yet sent: a business registration, and an order basket.",
+        "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score is kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
@@ -12337,10 +12337,53 @@
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
     "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
-    "lead": "12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "lead": "Up to 12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
+    "link": {
+      "label": "You can paste the link to your website here",
+      "hint": "We'll mark some answers from what the site says, and you confirm or change them.",
+      "owner": "This is my business's website",
+      "scanning": "Checking the site...",
+      "suggested": "Marked from your website. You can pick another answer.",
+      "failed": "We couldn't read the site, so nothing was marked from it."
+    },
+    "where": {
+      "title": "Where do customers find you today?",
+      "hint": "You can pick more than one.",
+      "suggested": "Marked from what you picked at the start. You can pick another answer.",
+      "a": {
+        "site": "Our website",
+        "social": "Instagram or Facebook",
+        "whatsapp": "WhatsApp",
+        "maps": "Google Maps",
+        "ordering": "Wolt or another ordering site",
+        "none": "Not online yet"
+      }
+    },
+    "shot": {
+      "label": "Have you posted a menu or price list online?",
+      "hint": "You can upload a screenshot of the menu or price list, and we'll mark whether it shows prices. The image is sent to an AI service to be read and we do not keep it. Check that it has no customer names or phone numbers.",
+      "cta": "Upload a screenshot",
+      "replace": "Change the image",
+      "picked": "Image selected",
+      "owner": "This is my business's menu or price list",
+      "reading": "Reading the image...",
+      "suggested": "Marked from the image you uploaded. You can pick another answer.",
+      "failed": "We couldn't read the image, so nothing was marked from it."
+    },
+    "maps_search": {
+      "label": "Business name and city",
+      "cta": "Search on Google Maps"
+    },
+    "resume": {
+      "title": "You started the check and didn't finish",
+      "go": "Continue where you stopped",
+      "forget": "Start over"
+    },
     "progress": "Question {current} of {total}",
     "back": "Previous question",
+    "next": "Continue",
+    "owner_required": "To continue, tick that this belongs to your business.",
     "restart": "Check again",
     "q": {
       "type": {
@@ -12538,7 +12581,9 @@
       "og": {
         "title": "My presence check score: {score} out of 100"
       },
-      "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
+      "note": "The score comes only from your answers. We keep the score on this device only, to compare with your next check.",
+      "previous": "Last time you got {previous}, and now {score}.",
+      "previous_same": "You got {score} last time too."
     }
   },
   "social_consent": {
