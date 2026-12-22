@@ -977,12 +977,13 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 // MEH-2747: the rescue-bags module may sit between the grid and the map
 // (MEH-2648 puts it right after the grid); it renders null unless the pilot is
 // on for the visitor's town. ADR-046 rows 6a/6b (mobile preview, 15/12) put the
-// Friday strip and the personal shelves («המועדפים שלך», «צפית לאחרונה») after
+// Friday strip and the personal shelves («להזמין שוב», «המועדפים שלך», «צפית לאחרונה») after
 // the list too, with their same-height placeholders; each hides itself when
 // empty. Anything else between the two is still a stranger.
 const ALLOWED_BETWEEN = [
   "rescue-home-module",
   "friday-delivery-strip", "friday-delivery-strip-skeleton",
+  "home-order-again", "home-order-again-placeholder",
   "home-favorites-strip", "home-favorites-placeholder",
   "home-recently-viewed", "home-recent-placeholder",
 ];
