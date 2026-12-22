@@ -6,7 +6,8 @@
  * Does NOT: test each overlay: the unit test (__tests__/UseBackCloses.test.jsx)
  *           holds the stack, the dead entries and the nesting; this spec holds
  *           the hook inside the real Next router, on the two sheets every page
- *           has on a phone (the site search, the account sheet).
+ *           has on a phone (the site search, the account sheet), and that a
+ *           filter picked in the open filter sheet survives the Back.
  * History:  MEH-2857 follow-up (22/12/2026).
  */
 import { test, expect } from "./_cloudinary-stub";
@@ -67,4 +68,27 @@ test("a link inside the account sheet still opens its page, and Back returns onc
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.goBack();
   await expect.poll(() => path(page.url())).toBe(START);
+});
+
+// Review of PR 7207: a filter is written on the sheet's own history entry, so
+// Back returned to the address without it and the list lost the filter.
+test("a filter picked in the filter sheet: Back closes the sheet and keeps the filter", async ({ page }) => {
+  await page.goto("/producers");
+  const open = page.getByTestId("header-discovery-filters").filter({ visible: true });
+  await hydrated(open, "filter button");
+  await expect(open).toBeInViewport();
+  await open.click();
+  const sheet = page.locator("#filter-sheet-panel").filter({ visible: true });
+  await expect(sheet).toBeVisible();
+  const chip = sheet.getByRole("switch", { checked: false }).first();
+  await expect(chip).toBeInViewport();
+  await chip.click();
+  await expect.poll(() => new URL(page.url()).search).not.toBe("");
+  const filtered = new URL(page.url()).search;
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  expect(path(page.url())).toBe("/producers");
+  expect(new URL(page.url()).search).toBe(filtered);
+  await page.goBack();
+  await expect.poll(() => path(page.url())).toBe(PAGE);
 });

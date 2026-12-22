@@ -1,11 +1,21 @@
 // Sapir 22/12/2026: the phone's own Back closes an open sheet or dialog and
 // stays on the page (lib/use-back-closes.js). jsdom keeps a real session
 // history: pushState / back / popstate run as in a browser.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses, { resetBackClosesForTests } from "@/lib/use-back-closes";
+
+// Registered before the hook's own listener, as the header's is in the app: a
+// React commit in it lets Next rewrite the entry inside the same popstate.
+const early = vi.hoisted(() => {
+  const flags = { rewriteOnPop: false };
+  window.addEventListener("popstate", () => {
+    if (flags.rewriteOnPop) window.history.replaceState(window.history.state, "", window.location.href);
+  }, true);
+  return flags;
+});
 
 function Overlay({ name, onClose, children = null }) {
   useBackCloses(true, onClose);
@@ -39,6 +49,7 @@ const back = () => window.history.back();
 const settled = () => new Promise((r) => setTimeout(r, 30));
 
 afterEach(() => {
+  early.rewriteOnPop = false;
   resetBackClosesForTests();
   window.history.replaceState(null, "", "/");
 });
@@ -135,6 +146,117 @@ describe("useBackCloses: Back closes the overlay, not the page", () => {
     back();
     await settled();
     expect(window.location.pathname).toBe(PAGE);
+    back();
+    await waitFor(() => expect(window.location.pathname).toBe("/he"));
+  });
+
+  // Review of PR 7207 (22/12): all of the below failed on the first version.
+  it("after a sheet was closed, two more pages: Back returns one page at a time", async () => {
+    window.history.replaceState(null, "", "/he");
+    window.history.pushState(null, "", PAGE);
+    render(<Page />);
+    openSheet();
+    fireEvent.click(screen.getByText("close sheet"));
+    window.history.pushState(null, "", "/he/map");
+    window.history.pushState(null, "", "/he/events");
+    back();
+    await settled();
+    expect(window.location.pathname).toBe("/he/map");
+  });
+
+  it("a filter picked while the sheet is open: Back closes the sheet and keeps the filter in the address", async () => {
+    window.history.pushState(null, "", PAGE);
+    render(<Page />);
+    openSheet();
+    window.history.replaceState(null, "", `${PAGE}?city=haifa`);
+    /** @type {string[]} */
+    const seen = [];
+    const read = () => seen.push(window.location.search);
+    window.addEventListener("popstate", read);
+    back();
+    await waitFor(() => expect(screen.queryByTestId("sheet")).not.toBeInTheDocument());
+    window.removeEventListener("popstate", read);
+    expect(window.location.search).toBe("?city=haifa");
+    // The page's own listener already read the filtered address.
+    expect(seen).toEqual(["?city=haifa"]);
+  });
+
+  it("filter, close, open a card: Back returns to the filtered list, the next Back leaves it", async () => {
+    window.history.replaceState(null, "", "/he");
+    window.history.pushState(null, "", PAGE);
+    render(<Page />);
+    openSheet();
+    window.history.replaceState(null, "", `${PAGE}?city=haifa`);
+    fireEvent.click(screen.getByText("close sheet"));
+    window.history.pushState(null, "", "/he/card");
+    back();
+    await settled();
+    expect(window.location.pathname + window.location.search).toBe(`${PAGE}?city=haifa`);
+    back();
+    await waitFor(() => expect(window.location.pathname).toBe("/he"));
+  });
+
+  it("a dialog that goes back one step inside itself: a second Back closes it, on the same page", async () => {
+    function Steps() {
+      const [step, setStep] = useState(2);
+      return step > 0 ? <Overlay name={`step ${step}`} onClose={() => setStep(step - 1)} /> : <p>closed</p>;
+    }
+    window.history.replaceState(null, "", "/he");
+    window.history.pushState(null, "", PAGE);
+    render(<Steps />);
+    back();
+    expect(await screen.findByTestId("step 1")).toBeInTheDocument();
+    back();
+    expect(await screen.findByText("closed")).toBeInTheDocument();
+    expect(window.location.pathname).toBe(PAGE);
+  });
+
+  it("loaded again on the entry of an overlay: one Back leaves the page", async () => {
+    window.history.replaceState(null, "", "/he");
+    window.history.pushState(null, "", PAGE);
+    const { unmount } = render(<Page />);
+    openSheet();
+    // A reload keeps the entry and its state, and forgets the open overlay.
+    unmount();
+    resetBackClosesForTests();
+    render(<Page />);
+    back();
+    await waitFor(() => expect(window.location.pathname).toBe("/he"));
+  });
+
+  it("the page pushes an address of its own under an open sheet: Back undoes that, and the sheet stays", async () => {
+    window.history.pushState(null, "", PAGE);
+    render(<Page />);
+    openSheet();
+    window.history.pushState(null, "", `${PAGE}?category=honey`);
+    window.history.pushState(null, "", `${PAGE}?category=dairy`);
+    back();
+    await waitFor(() => expect(window.location.search).toBe("?category=honey"));
+    back();
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(screen.getByTestId("sheet")).toBeInTheDocument();
+    back();
+    await waitFor(() => expect(screen.queryByTestId("sheet")).not.toBeInTheDocument());
+    expect(window.location.pathname).toBe(PAGE);
+  });
+
+  it("a link in the page to one of its own sections, after a sheet was closed, is not undone", async () => {
+    window.history.pushState(null, "", PAGE);
+    render(<Page />);
+    openSheet();
+    fireEvent.click(screen.getByText("close sheet"));
+    window.location.hash = "#products";
+    await settled();
+    expect(window.location.hash).toBe("#products");
+  });
+
+  it("the router rewrites the entry before our listener runs: one Back still leaves a page whose sheet was closed", async () => {
+    window.history.replaceState(null, "", "/he");
+    window.history.pushState(null, "", PAGE);
+    render(<Page />);
+    openSheet();
+    fireEvent.click(screen.getByText("close sheet"));
+    early.rewriteOnPop = true;
     back();
     await waitFor(() => expect(window.location.pathname).toBe("/he"));
   });

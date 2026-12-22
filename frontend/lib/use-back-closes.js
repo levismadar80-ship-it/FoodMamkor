@@ -7,8 +7,9 @@
  *           leaving the page under it (Sapir 22/12). While an overlay is open
  *           it owns one history entry on the same address; Back pops it and
  *           the overlay closes.
- * Touches:  window.history (one entry per open overlay, same URL; marks in
- *           history.state: __mmOverlay, __mmSerial).
+ * Touches:  window.history: one entry per open overlay (same address), marks
+ *           in history.state (__mmOverlay, __mmSerial, __mmBelow), and a thin
+ *           wrap of pushState / replaceState that keeps those marks.
  * Does NOT: change the address, focus or scroll; the overlay keeps its own
  *           Escape and focus handling (hooks/useDialogFocus.js). Steps of one
  *           screen are `lib/use-history-step.js`.
@@ -20,96 +21,127 @@
  * choice: a link or router.push in the same click is still loading, and the
  * popstate of that back() makes Next drop it (app-router-instance.js: a
  * restore marks the pending navigation `discarded`). Instead the entry stays
- * and is "dead" (no open overlay owns it); a Back that stands on or lands on
- * a dead entry steps over it, so the visitor never presses Back for nothing.
+ * and is "dead" (no open overlay owns it); a Back that leaves a dead entry
+ * for the one right under it steps once more, so no press goes for nothing.
+ *
+ * Why the wrap: a filter picked in an open sheet is written with
+ * replaceState(null, …) on the sheet's own entry. That would erase the marks,
+ * and Back would then return to the address without the filter. The wrap keeps
+ * the marks, and Back carries the latest address down to the page's entry, so
+ * Back leaves the page exactly as the × does. It is the way Sentry and PostHog
+ * follow history too (no browser event tells of pushState / replaceState), and
+ * works outside or inside Next's own patch, which passes a given state through.
  *
  * React Aria, Radix and Headless UI leave history alone; Android's
  * CloseWatcher closes on Back only in Chromium, and the iPhone, where Sapir
  * tests, has neither, hence the history entry.
  */
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 
 /** @typedef {{ id: number, serial: number, close: () => void }} Open */
+/** @typedef {{ id?: number, serial?: number, below?: number }} Marks */
 /** @type {Open[]} */
 const stack = [];
-let nextId = 1;
-// Serials grow with time across reloads, so an older entry always has a
-// smaller one and the direction of a pop can be read from two of them.
+// Serials grow with time across reloads, so an entry made earlier always has
+// a smaller one. Overlay ids come from the same clock: an id left in the
+// history by an earlier load never matches an overlay of this one.
 let lastSerial = 0;
 const newSerial = () => {
   lastSerial = Math.max(lastSerial + 1, Date.now() * 1000);
   return lastSerial;
 };
-/** @type {{ id?: number, serial?: number }} the entry on screen, as we last saw it */
+/** @type {Marks} the entry on screen, as we last saw it */
 let cur = {};
-// history.back()/forward() calls of ours whose popstate has not come yet.
-let skipping = 0;
-let listening = false;
+let curHref = "";
 
-const marks = (state) => ({ id: state?.__mmOverlay, serial: state?.__mmSerial });
+/** @param {any} state @returns {Marks} */
+const marks = (state) => ({ id: state?.__mmOverlay, serial: state?.__mmSerial, below: state?.__mmBelow });
+/** @param {number | undefined} id */
 const isLive = (id) => id !== undefined && stack.some((o) => o.id === id);
-const isDead = (id) => id !== undefined && !isLive(id);
+/** @param {string} a @param {string} b */
+const samePage = (a, b) => new URL(a).pathname === new URL(b).pathname;
 
-/** Close every open overlay whose entry is above `serial` (all when unknown). */
-function closeAbove(serial) {
-  let closed = false;
-  for (let i = stack.length - 1; i >= 0; i -= 1) {
-    if (serial === undefined || stack[i].serial > serial) {
-      const [o] = stack.splice(i, 1);
-      o.close();
-      closed = true;
-    }
+function sync() {
+  cur = marks(window.history.state);
+  curHref = window.location.href;
+}
+
+/** Close the open overlays above `serial` (all when unknown), never `keep`'s. */
+function closeAbove(/** @type {number | undefined} */ serial, /** @type {number | undefined} */ keep) {
+  for (const o of [...stack].reverse()) {
+    if (o.id !== keep && (serial === undefined || o.serial > serial)) closeOne(o.id);
   }
-  return closed;
 }
 
-function closeOwner(id) {
-  const at = stack.findIndex((o) => o.id === id);
-  if (at === -1) return;
-  const [o] = stack.splice(at, 1);
-  o.close();
-}
-
-function step(dir) {
-  skipping += 1;
-  if (dir === "back") window.history.back();
-  else window.history.forward();
+/** @param {number | undefined} id */
+function closeOne(id) {
+  const i = stack.findIndex((o) => o.id === id);
+  if (i !== -1) stack.splice(i, 1)[0].close();
 }
 
 function onPop() {
   const prev = cur;
+  const prevHref = curHref;
   const arr = marks(window.history.state);
+  // Back from an overlay's entry to the one it was opened on.
+  const down =
+    prev.id !== undefined && prev.below !== undefined && prev.below === arr.serial && samePage(prevHref, window.location.href);
   cur = arr;
-  const forward =
-    prev.serial !== undefined && arr.serial !== undefined && arr.serial > prev.serial;
-  // The pop of our own step over a dead entry. Landing on another dead one
-  // needs nothing: the next Back steps over it (prev is dead, below).
-  if (skipping > 0) {
-    skipping -= 1;
+  if (down && prevHref !== window.location.href) {
+    // Before the page's own popstate listeners read the address. With no
+    // state of our own, so Next's patch moves its router to this address too
+    // when its listener ran first.
+    window.history.replaceState(null, "", prevHref);
+  }
+  sync();
+  if (down && !isLive(prev.id)) {
+    // The visitor stood on an entry whose overlay was already closed: this
+    // press is meant for what is under it.
+    if (isLive(arr.id)) closeOne(arr.id);
+    else window.history.back();
     return;
   }
-  if (forward) {
-    if (isDead(arr.id)) step("forward");
-    return;
-  }
-  const closed = closeAbove(arr.serial);
-  if (closed) {
-    if (isDead(arr.id)) step("back");
-    return;
-  }
-  // The visitor stood on an entry whose overlay was already closed: this
-  // press is meant for what is under it.
-  if (isLive(arr.id)) closeOwner(arr.id);
-  else if (isDead(prev.id) || isDead(arr.id)) step("back");
+  closeAbove(arr.serial, arr.id);
 }
 
-function listen() {
-  if (listening) return;
-  listening = true;
-  // Capture, so the overlay closes before the page's own listeners read
-  // the popstate (FilterSheet, kept-alive pages).
+/** @param {any} data */
+const asObject = (data) => (data && typeof data === "object" ? data : {});
+
+function install() {
+  const { history } = window;
+  const replace = history.replaceState.bind(history);
+  const push = history.pushState.bind(history);
+  history.replaceState = (data, unused, url) => {
+    // A listener that runs before ours can make React commit, and Next then
+    // rewrites the entry inside the same popstate (measured 22/12 in the
+    // build: the press was lost). onPop is still to come and needs the entry
+    // the visitor left, so this write must not look like a known one.
+    const popPending = marks(history.state).serial !== cur.serial;
+    const { __mmOverlay, __mmSerial, __mmBelow } = history.state ?? {};
+    const next = url ? new URL(url, window.location.href).href : window.location.href;
+    // Another page took the entry's place: it is no overlay's entry any more.
+    const kept = samePage(next, window.location.href) ? { __mmOverlay, __mmSerial, __mmBelow } : { __mmSerial };
+    const mine = Object.fromEntries(Object.entries(kept).filter(([, v]) => v !== undefined));
+    replace(Object.keys(mine).length ? { ...mine, ...asObject(data) } : data, unused, url);
+    if (!popPending) sync();
+  };
+  history.pushState = (data, unused, url) => {
+    const state = asObject(data);
+    const own = state.__mmSerial !== undefined && state.__mmSerial !== history.state?.__mmSerial;
+    // A state copied from the entry under it brings that entry's marks along.
+    const { __mmOverlay, __mmBelow, ...rest } = state;
+    push(own ? state : { ...rest, __mmSerial: newSerial() }, unused, url);
+    sync();
+  };
+  sync();
   window.addEventListener("popstate", onPop, true);
 }
+
+// When the module loads, not in an effect: Chrome runs the popstate listeners
+// of window in the order they were added, capture or not, and ours has to come
+// before Next's and the page's (a list that re-reads its filters from the
+// address). Header.jsx imports this file, so it loads with every page.
+if (typeof window !== "undefined") install();
 
 /**
  * @param {boolean} open
@@ -120,43 +152,49 @@ export default function useBackCloses(open, onClose) {
   useLayoutEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
+  // Back asked the overlay to close and it may stay open (a dialog that goes
+  // back one step inside itself): the effect runs again and, if it is still
+  // open, gives it a new entry for the next Back.
+  const [asked, ask] = useReducer((/** @type {number} */ n) => n + 1, 0);
 
   useEffect(() => {
-    if (!open || typeof window === "undefined") return undefined;
-    listen();
-    const id = nextId;
-    nextId += 1;
-    const state = window.history.state;
-    const here = marks(state);
+    if (!open) return undefined;
+    const id = newSerial();
+    const here = marks(window.history.state);
     let serial;
-    if (isDead(here.id) && here.serial !== undefined) {
+    if (here.id !== undefined && here.serial !== undefined && !isLive(here.id)) {
       // Standing on the entry of an overlay closed a moment ago (or React's
       // dev re-run of this effect): take it over instead of adding another.
       serial = here.serial;
-      window.history.replaceState({ ...state, __mmOverlay: id }, "", window.location.href);
+      window.history.replaceState({ ...window.history.state, __mmOverlay: id }, "", window.location.href);
     } else {
-      // Next copies its own state through; a state that carries __NA is
-      // written as is, with no router restore (app-router.js pushState patch).
+      // Next writes a state that carries its own __NA as is, with no router
+      // restore (app-router.js pushState patch).
+      const below = here.serial ?? newSerial();
       if (here.serial === undefined) {
-        window.history.replaceState({ ...state, __mmSerial: newSerial() }, "", window.location.href);
+        window.history.replaceState({ ...window.history.state, __mmSerial: below }, "", window.location.href);
       }
       serial = newSerial();
-      window.history.pushState({ ...window.history.state, __mmOverlay: id, __mmSerial: serial }, "", window.location.href);
+      window.history.pushState({ ...window.history.state, __mmOverlay: id, __mmSerial: serial, __mmBelow: below }, "", window.location.href);
     }
-    cur = { id, serial };
-    stack.push({ id, serial, close: () => closeRef.current() });
+    stack.push({
+      id,
+      serial,
+      close: () => {
+        closeRef.current();
+        ask();
+      },
+    });
     return () => {
       // Closed by Back: already off the stack. Otherwise its entry is now
       // dead, and the next Back steps over it (see the header).
       const at = stack.findIndex((o) => o.id === id);
       if (at !== -1) stack.splice(at, 1);
     };
-  }, [open]);
+  }, [open, asked]);
 }
 
 /** Test-only: forget every overlay. */
 export function resetBackClosesForTests() {
   stack.length = 0;
-  skipping = 0;
-  cur = {};
 }
