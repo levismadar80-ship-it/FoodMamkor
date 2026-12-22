@@ -10,7 +10,8 @@
  *           fetches the messages and the catalog.
  * Does NOT: decide who gets Markdown (lib/md-twins.js) or build the hand-made
  *           twins of /about, /map and /join/pricing (lib/page-md.js).
- * History:  MEH-2109 (creation, 09/12/2026).
+ * History:  MEH-2109 (creation, 09/12/2026); MEH-4735 (a business twin carries
+ *           the page's facts, lib/business-twin-facts.js).
  */
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
@@ -19,6 +20,7 @@ import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import { formatAiAssistants } from "./ai-assistants";
+import { businessSections, contactLines, statusLine } from "./business-twin-facts";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 
@@ -115,24 +117,28 @@ function businessRow(p) {
 }
 
 /**
- * The twin of a business page: what /llms.txt says about it, and where an
- * agent reads the rest (the page, and get_business on the MCP server).
- * @param {any} p one approved business from the catalog
+ * The twin of a business page: the facts the page shows (MEH-4735), its URL
+ * and the MCP tool that reads the rest. A catalog row has no products or
+ * payment, so those sections are left out there (/llms-full.txt).
+ * @param {any} p one approved business: a catalog row or the by-slug payload
  * @param {"he" | "en"} locale
+ * @param {Date} [now]
  */
-export function buildBusinessMd(p, locale) {
+export function buildBusinessMd(p, locale, now = new Date()) {
   const path = encodeURI(producerPath(p) || "");
   const url = locale === "he" ? `${SITE_URL}${path}` : `${SITE_URL}/${locale}${path}`;
   const names = CATEGORY_NAMES[locale];
   const cats = (p.categories || []).map((c) => names[c?.slug]).filter(Boolean);
+  const texts = [statusLine(p, locale, now), asText(p.short_description), asText(p.description)];
   return join([
     `# ${oneLine(p.name)}`,
     "",
-    asText(p.short_description),
-    "",
+    ...texts.filter(Boolean).flatMap((text) => [text, ""]),
     ...[oneLine(p.city), cats.join(", ")].filter(Boolean).map((s) => `- ${s}`),
+    ...contactLines(p, locale),
     `- ${url}`,
     `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`) — ${SITE_URL}/api/mcp`,
+    ...businessSections(p, locale, now),
   ]);
 }
 
