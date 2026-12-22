@@ -36,6 +36,7 @@ import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import DeliveryFill from "./DeliveryFill"; // MEH-4057
+import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
 import Select from "@/components/ui/Select";
 
@@ -70,7 +71,8 @@ function keepDays(stored, day) {
 // Exported for isolation tests (EditTabDeliveryCard.test.jsx).
 // MEH-3475: `saveUrl` lets the admin edit page mount this same card against
 // PUT /admin/producers/{id} (ProducerAdminUpdate ⊇ the owner's fields).
-export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
+// MEH-4590: `catalog` = delivery rows read from her catalog screenshots, or null.
+export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null }) {
   const t = useTranslations("dashboard.producer.delivery");
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
@@ -362,6 +364,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
+      {/* Keyed by the read, so a second import opens a fresh box. */}
+      {catalog && <DeliveryFromCatalog key={catalog.id} rows={catalog.rows} form={form} set={set} />}
       {/* MEH-4057: the terms from a sentence. Owner only — the fill route
           reads the signed-in owner's business, not the one an admin edits. */}
       {saveUrl === "/producers/me" && (

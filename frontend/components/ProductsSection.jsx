@@ -138,6 +138,8 @@ function clearFieldError(setErrors, field) {
  *   topProductId?: string | number | null,
  *   onTopProductChange?: ((change: { top_product_id: string | number | null, top_product_name: string | null }) => void) | null,
  *   takesOrders?: boolean,
+ *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
+ *   onOpenDelivery?: (() => void) | null,
  * }} [props]
  */
 export default function ProductsSection({
@@ -152,6 +154,9 @@ export default function ProductsSection({
   onTopProductChange = null,
   // MEH-4572: add-ons are picked only in a site order, so they show only then.
   takesOrders = false,
+  // MEH-4590: delivery rows found in a catalog go to the delivery card.
+  onDelivery = null,
+  onOpenDelivery = null,
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -586,7 +591,9 @@ export default function ProductsSection({
     return () => window.removeEventListener("keydown", onKey);
   }, [confirmDuplicate, saving]);
 
-  if (loading) return null;
+  // MEH-4590: only the first read draws nothing. A reload keeps the list, and
+  // the import with its result, on screen until the new rows arrive.
+  if (loading && !products) return null;
 
   return (
     <div
@@ -623,6 +630,8 @@ export default function ProductsSection({
           productCount={products.length}
           hidden={adding || editingId !== null}
           onPublished={() => setReloadKey((k) => k + 1)}
+          onDelivery={onDelivery}
+          onOpenDelivery={onOpenDelivery}
         />
       )}
 

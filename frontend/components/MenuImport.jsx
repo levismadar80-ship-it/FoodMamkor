@@ -13,13 +13,16 @@
  * Does NOT: keep the files (the read is stateless), save drafts (closing the
  *           review drops the rows), or fetch the product list — the parent
  *           reloads it through `onPublished` (ProductsSection's reloadKey).
- * Related:  backend/app/routers/menu_import.py · components/MenuReviewRow.jsx ·
- *           lib/menu-image.js.
+ * Related:  backend/app/routers/menu_import.py · components/MenuReview.jsx ·
+ *           components/MenuImportResult.jsx · lib/menu-image.js.
  * History:  MEH-3430 (creation); MEH-3902 (`initialRows`: the dashboard
  *           assistant hands rows it read from the owner's chat text straight
  *           to the same review); MEH-4590 (up to 20 files, read 5 at a time
  *           and merged by lib/menu-batches.js; «ייבוא מוולט» from the owner's
- *           own Wolt screenshots, MenuImportWolt.jsx).
+ *           own Wolt screenshots, MenuImportScreenshots.jsx; the WhatsApp
+ *           catalog beside it: products the page already has are left out or
+ *           updated, delivery rows go to the delivery card, a photo and
+ *           suggested allergens per row; the review moved to MenuReview.jsx).
  */
 
 import { useRef, useState } from "react";
@@ -31,20 +34,24 @@ import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import MenuReviewRow, { rowProblem, draftExtras, dietFlags } from "@/components/MenuReviewRow";
-import { WoltEntry, WoltReviewNotes } from "@/components/MenuImportWolt";
+import MenuReview from "@/components/MenuReview";
+import MenuImportResult from "@/components/MenuImportResult";
+import { draftExtras, dietFlags } from "@/components/MenuReviewRow";
+import { tickedAllergens } from "@/components/MenuRowAllergens";
+import { ScreenshotEntries } from "@/components/MenuImportScreenshots";
 import { readMenuInBatches } from "@/lib/menu-batches";
+import { uniqueDelivery } from "@/lib/menu-delivery";
 import {
   ReadMyMenuProducersMeMenuImportReadPostResponse as MenuReadOut,
   PublishMyMenuProducersMeMenuImportPublishPostResponse as MenuPublishOut,
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
-import SHARED from "@/lib/server-constants.json";
 
-const MAX_PRODUCTS = SHARED.max_products;
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
-const NO_READ = { source: "menu", merged: 0, failed: false, capped: false };
+/** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
+/** @type {ReadInfo} */
+const NO_READ = { source: "menu", merged: 0, failed: false, capped: false, delivery: [] };
 
 /** @param {any} r @param {number} i @returns {import("./MenuReviewRow").MenuDraftRow} */
 function toDraft(r, i) {
@@ -66,15 +73,27 @@ function toDraft(r, i) {
 
 /** @param {import("./MenuReviewRow").MenuDraftRow} r */
 function toPayload(r) {
-  return {
-    name: r.name.trim(),
-    description: r.description.trim() || null,
+  const price = {
     price_min: Number(r.price_min),
     price_max: r.price_max.trim() ? Number(r.price_max) : null,
     price_unit: r.price_unit,
+    ...(r.image_url ? { image_url: r.image_url } : {}),
+  };
+  const description = r.description.trim() || null;
+  // MEH-4590: an update sends what the row's screen showed; the server keeps
+  // the page's name, and its description unless it is empty.
+  if (r.action === "update" && r.existing) {
+    return { name: r.existing.name, description, ...price, update_id: r.existing.id };
+  }
+  const allergens = tickedAllergens(r);
+  return {
+    name: r.name.trim(),
+    description,
+    ...price,
     ...(r.section?.trim() ? { section: r.section.trim() } : {}),
     ...(r.variants?.length ? { variants: r.variants } : {}),
     ...dietFlags(r.diet ?? []),
+    ...(allergens.length ? { allergens } : {}),
   };
 }
 
@@ -90,11 +109,11 @@ function errorText(err, fallback) {
   return fallback;
 }
 
-/** @param {File[]} files one read's batch (lib/menu-batches.js) @param {"menu"|"wolt"} source */
+/** @param {File[]} files one read's batch (lib/menu-batches.js) @param {ReadInfo["source"]} source */
 async function buildForm(files, source) {
   const fd = new FormData();
-  // MEH-4590: the reader is told the files are Wolt screenshots.
-  if (source === "wolt") fd.append("source", "wolt");
+  // MEH-4590: the reader is told whose screenshots these are.
+  if (source !== "menu") fd.append("source", source);
   let total = 0;
   for (const f of files) {
     const blob = await shrinkMenuImage(f);
@@ -106,13 +125,32 @@ async function buildForm(files, source) {
 }
 
 /**
+ * One read of up to five files.
+ * @param {File[]} batch @param {ReadInfo["source"]} source @param {string} tooBig
+ */
+async function readBatch(batch, source, tooBig) {
+  const fd = await buildForm(batch, source);
+  if (!fd) throw { response: { status: 413, data: { detail: tooBig } } };
+  const res = await api.post("/producers/me/menu-import/read", fd);
+  // Rule 19: parse before use; a shape we don't know is a failed read.
+  const parsed = MenuReadOut.safeParse(res.data);
+  if (!parsed.success) throw new Error("shape");
+  return parsed.data;
+}
+
+/**
  * `hidden`: a product form is open. The entry point steps aside, but a read or
  * review in progress stays — closing it would drop rows the owner paid a read
  * for (review 18/11).
  * `initialRows`: rows already read (MenuRow shape) — open in review.
- * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null }} props
+ * `onDelivery` / `onOpenDelivery` (MEH-4590): the host's delivery card takes
+ * the catalog's delivery rows, and shows them; without them the result only
+ * says where delivery is set.
+ * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null,
+ *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
+ *   onOpenDelivery?: (() => void) | null }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, onDelivery = null, onOpenDelivery = null }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -124,46 +162,61 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   );
   const [error, setError] = useState("");
   // MEH-4590: what the review says about the read: its source, rows merged,
-  // a batch that failed, files past the cap.
+  // a batch that failed, files past the cap, delivery rows.
   const [read, setRead] = useState(NO_READ);
+  const [done, setDone] = useState(/** @type {import("./MenuImportResult").ImportDone | null} */ (null));
 
-  const readBatch = async (/** @type {File[]} */ batch, /** @type {"menu"|"wolt"} */ source) => {
-    const fd = await buildForm(batch, source);
-    if (!fd) throw { response: { status: 413, data: { detail: tp("errors.upload_size") } } };
-    const res = await api.post("/producers/me/menu-import/read", fd);
-    // Rule 19: parse before use; a shape we don't know is a failed read.
-    const parsed = MenuReadOut.safeParse(res.data);
-    if (!parsed.success) throw new Error("shape");
-    return parsed.data.rows;
+  /** Leave the review; `result` (when there is something to say) stays above the entry. */
+  const finish = (/** @type {import("./MenuImportResult").ImportDone | null} */ result) => {
+    if (result?.delivery.length) onDelivery?.(result.delivery);
+    setDone(result);
+    setRows([]);
+    setRead(NO_READ);
+    setError("");
+    setPhase("idle");
   };
 
-  const onFiles = async (/** @type {FileList | null} */ list, source = /** @type {"menu"|"wolt"} */ ("menu")) => {
+  const onFiles = async (/** @type {FileList | null} */ list, source = /** @type {ReadInfo["source"]} */ ("menu")) => {
     const files = Array.from(list ?? []);
     if (inputRef.current) inputRef.current.value = "";
     if (files.length === 0) return;
     setError("");
+    setDone(null);
     setPhase("reading");
-    const out = await readMenuInBatches(files, (batch) => readBatch(batch, source));
+    /** @type {import("@/lib/menu-delivery").DeliveryRow[]} */
+    const seen = [];
+    const out = await readMenuInBatches(files, async (batch) => {
+      const got = await readBatch(batch, source, tp("errors.upload_size"));
+      seen.push(...(got.delivery ?? []));
+      return got.rows;
+    });
+    const delivery = uniqueDelivery(seen);
     if (out.rows.length === 0) {
-      setError(errorText(out.lastError, t("failed")));
-      setPhase("idle");
+      // A catalog that is all delivery rows was read; it just has no products.
+      finish(delivery.length ? { created: 0, updated: 0, skipped: 0, delivery } : null);
+      if (delivery.length === 0 || out.failed) setError(errorText(out.lastError, t("failed")));
       return;
     }
     setRows(out.rows.map(toDraft));
-    setRead({ source, merged: out.merged, failed: out.failed, capped: out.capped });
+    setRead({ source, merged: out.merged, failed: out.failed, capped: out.capped, delivery });
     setPhase("review");
   };
 
   const publish = async () => {
     setError("");
     setPhase("publishing");
+    const sent = rows.filter((r) => r.action !== "skip");
     try {
-      const res = await api.post("/producers/me/menu-import/publish", { products: rows.map(toPayload) });
+      const res = await api.post("/producers/me/menu-import/publish", { products: sent.map(toPayload) });
       // The products exist once the server said 201; a body we can't parse
       // still reloads the list, which is the source of truth.
-      MenuPublishOut.safeParse(res.data);
-      setRows([]);
-      setPhase("idle");
+      const parsed = MenuPublishOut.safeParse(res.data);
+      finish(parsed.success ? {
+        created: parsed.data.created,
+        updated: parsed.data.updated ?? 0,
+        skipped: rows.length - sent.length + parsed.data.skipped_duplicates.length,
+        delivery: read.delivery,
+      } : null);
       onPublished();
     } catch (err) {
       // Not the read line: the rows are still here, the save is what failed.
@@ -172,78 +225,47 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     }
   };
 
-  const picker = (
-    <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
-      aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
-  );
-  const pickButton = (/** @type {string} */ variant) => (
-    <Button type="button" variant={variant} size="sm" loading={phase === "reading"}
-      leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-      onClick={() => inputRef.current?.click()} disabled={phase === "reading"}
-      // the shared loading label is generic; this one says what is happening
-      aria-label={phase === "reading" ? t("reading") : undefined}>
-      {phase === "reading" ? t("reading") : t("button")}
-    </Button>
-  );
-
-  const wolt = <WoltEntry busy={phase === "reading"} onFiles={(list) => onFiles(list, "wolt")} />;
-
   if (phase === "review" || phase === "publishing") {
-    const overCap = productCount + rows.length > MAX_PRODUCTS;
-    const missingPrice = rows.some((r) => rowProblem(r) !== null);
     return (
-      <section data-testid="menu-review" className="border border-primary/30 rounded-lg p-4 mb-4 space-y-3">
-        <p className="text-sm font-semibold text-text" role="status">{t("found", { count: rows.length })}</p>
-        {/* MEH-3478: a heading on the menu becomes a product group on publish. */}
-        {rows.some((r) => r.section?.trim()) && (
-          <p className="text-xs text-fg-muted" data-testid="menu-sections-hint">{t("sections_hint")}</p>
-        )}
-        {read.merged > 0 && (
-          <p className="text-xs text-fg-muted" data-testid="menu-merged">{t("merged", { count: read.merged })}</p>
-        )}
-        {read.failed && <InlineMessage tone="info" size="xs" data-testid="menu-partial">{t("partial")}</InlineMessage>}
-        {read.capped && <InlineMessage tone="info" size="xs" data-testid="menu-capped">{t("capped")}</InlineMessage>}
-        {read.source === "wolt" && <WoltReviewNotes />}
-        {overCap && <InlineMessage tone="info" size="xs" data-testid="menu-cap">{t("cap")}</InlineMessage>}
-        <ul className="space-y-3">
-          {rows.map((r) => (
-            <MenuReviewRow key={r.key} row={r}
-              onChange={(key, patch) => setRows((rs) => rs.map((x) => (x.key === key ? { ...x, ...patch } : x)))}
-              onRemove={(key) => setRows((rs) => rs.filter((x) => x.key !== key))} />
-          ))}
-        </ul>
-        {error && <InlineMessage size="sm">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={publish} loading={phase === "publishing"}
-            disabled={rows.length === 0 || overCap || missingPrice || phase === "publishing"}>
-            {t("publish", { count: rows.length })}
-          </Button>
-          <Button type="button" variant="ghost" onClick={() => { setRows([]); setError(""); setPhase("idle"); setRead(NO_READ); }}>
-            {tp("cancel_edit_cta")}
-          </Button>
-        </div>
-      </section>
+      <MenuReview rows={rows} read={read} productCount={productCount} publishing={phase === "publishing"} error={error}
+        onRow={(key, patch) => setRows((rs) => rs.map((x) => (x.key === key ? { ...x, ...patch } : x)))}
+        onRemove={(key) => setRows((rs) => rs.filter((x) => x.key !== key))}
+        onPublish={publish}
+        // Closing a review drops its rows, but delivery rows are still worth offering.
+        onClose={() => finish(rows.every((r) => r.action === "skip") && read.delivery.length
+          ? { created: 0, updated: 0, skipped: rows.length, delivery: read.delivery } : null)} />
     );
   }
-
   if (hidden && phase === "idle") return null;
-  if (productCount <= STRIP_UNTIL) {
-    return (
-      <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
-        <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
-        <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
-        <div className="flex flex-wrap items-center gap-2">{pickButton("outlined")}{wolt}</div>
-        {picker}
-        {error && <InlineMessage size="sm" className="mt-2">{error}</InlineMessage>}
-      </section>
-    );
-  }
-  return (
-    <div data-testid="menu-button" className="mb-4 flex flex-wrap items-center gap-2">
-      {pickButton("outlined")}
-      {wolt}
-      {picker}
+
+  const strip = productCount <= STRIP_UNTIL;
+  const entry = (
+    <>
+      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"}
+        leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
+        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}
+        // the shared loading label is generic; this one says what is happening
+        aria-label={phase === "reading" ? t("reading") : undefined}>
+        {phase === "reading" ? t("reading") : t("button")}
+      </Button>
+      <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
+      <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
+        aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
       {error && <InlineMessage size="sm" className="basis-full">{error}</InlineMessage>}
-    </div>
+    </>
+  );
+  return (
+    <>
+      {done && <MenuImportResult done={done} onOpenDelivery={onDelivery ? onOpenDelivery : null} />}
+      {strip ? (
+        <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
+          <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
+          <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
+          <div className="flex flex-wrap items-center gap-2">{entry}</div>
+        </section>
+      ) : (
+        <div data-testid="menu-button" className="mb-4 flex flex-wrap items-center gap-2">{entry}</div>
+      )}
+    </>
   );
 }
