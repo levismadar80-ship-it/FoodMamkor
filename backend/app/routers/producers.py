@@ -1,3 +1,5 @@
+import json
+
 from typing import Any, Literal
 from uuid import UUID
 
@@ -71,6 +73,7 @@ from app.services.producer_listing import (
     is_business_row,
 )
 from app.services.search_service import (  # MEH-4366
+    facet_counts,
     SearchFilters,
     search_result as search_businesses,  # MEH-4562: carries the correction
 )
@@ -333,6 +336,10 @@ def list_producers(
     # MEH-4562: «לחפש בכל זאת» — the query exactly as typed, with no spelling
     # correction (MEH-4562; unlike GET /search it does not skip the layout re-read).
     as_typed: bool = Query(False),
+    # MEH-4239: also count, for each filter option, how many businesses the list
+    # would show with it on. JSON in the X-Facet-Counts header, next to
+    # X-Total-Count, so the same parameters are read once, by one route.
+    facets: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),
 ) -> list[ProducerListOut] | list[Producer] | Response:
@@ -408,7 +415,9 @@ def list_producers(
     )
     # MEH-3625: identical anonymous reads share one computation for a few
     # seconds. A direct call (tests, no injected response) gets the rows.
-    if response is not None and listing_cache.cacheable(filters):
+    # The counts (MEH-4239) read the search result, not the cached body, so a
+    # request that asks for them is computed on its own.
+    if response is not None and not facets and listing_cache.cacheable(filters):
         page = listing_cache.shared_page(
             filters, lambda: _listing_page(db, filters, as_of=as_of)
         )
@@ -432,6 +441,12 @@ def list_producers(
         # the results page says «לא מצאנו» before it shows them.
         if found.related:
             response.headers["X-Search-Related"] = "1"
+        if facets:
+            counts = facet_counts(db, filters, found)
+            if counts is not None:
+                response.headers["X-Facet-Counts"] = json.dumps(
+                    counts, separators=(",", ":")
+                )
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(

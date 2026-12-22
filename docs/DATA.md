@@ -2216,6 +2216,12 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                so a producer in two selected categories appears once; X-Total-Count stays consistent.
                                                15/12: with ?q=, rows that came from the meaning or Haiku fallback (no word matched)
                                                carry the response header X-Search-Related: 1 (SearchResult.related); the page says «no match» first.
+                                               MEH-4239: ?facets=true adds X-Facet-Counts, compact JSON: for each filter option, the
+                                               total the same list returns with that option on too (keys: a boolean param's name, or
+                                               kosher_level:mehadrin / kashrut_dairy:<kind> / cuisine:<code>). Counted by the list's own
+                                               query. Absent when the rows came from the meaning-based or AI fallback. With ?q an option that
+                                               counts 0 is left out (the list would try those fallbacks, so 0 is not known). Send limit=1 when
+                                               only the numbers are needed. Code: services/search_service.py facet_counts.
                                                MEH-1282: ?require_physical (geo-only, default false). Geo results include
                                                delivery-only producers (has_physical_location=false) by default so the home
                                                "קרוב אליי" flow surfaces every nearby business; require_physical=true keeps
