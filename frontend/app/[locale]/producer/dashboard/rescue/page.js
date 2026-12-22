@@ -1,6 +1,6 @@
 // @ts-check
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import RescueTab from "@/components/dashboard/RescueTab";
 import { Link } from "@/i18n/navigation";
@@ -18,8 +18,11 @@ import PageHeader from "@/components/ui/PageHeader";
  *           screen opened from the tools tab — it was the only one without);
  *           MEH-3271 (the title is the h1); MEH-4316 («איך זה עובד»).
  */
-export default async function RescueDashboardPage() {
+/** @param {{ params: Promise<{ locale: string }> }} props */
+export default async function RescueDashboardPage({ params }) {
   if (!rescueBagsEnabled()) notFound();
+  // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
+  setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.dashboard");
   const tJoin = await getTranslations("join");
 

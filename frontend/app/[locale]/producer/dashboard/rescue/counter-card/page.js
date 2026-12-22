@@ -1,6 +1,6 @@
 // @ts-check
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Basket, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-icons/react/ssr";
 
 import { rescueBagsEnabled } from "@/lib/rescue";
@@ -68,8 +68,11 @@ function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
  *           as a secondary line, the payment line framed at the foot) · MEH-4314
  *           (the business's name on the brand row)
  */
-export default async function CounterCardPage() {
+/** @param {{ params: Promise<{ locale: string }> }} props */
+export default async function CounterCardPage({ params }) {
   if (!rescueBagsEnabled()) notFound();
+  // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
+  setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.counter_card");
 
   return (
