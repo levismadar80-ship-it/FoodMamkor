@@ -67,7 +67,11 @@ function previewBackground(src) {
 // to match this component's existing prop style (producerId / producerName /
 // verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
 // generic dateless sentence, which is still true, just less specific.
-export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null }) {
+// `backButton` (Sapir 22/12): the page's way back (a round arrow, or nothing on
+// a direct arrival) on the start corner of the photo or the masthead, opposite
+// the heart / share / bell. It replaced the «חזרה למפה» row above the
+// gallery. The photo counter (phone, 2+ photos) sits beside it in one row.
+export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
   const [heroActions, setHeroActions] = useState(/** @type {HTMLDivElement | null} */ (null));
   useLayoutEffect(() => {
     if (!heroActions) return;
@@ -312,6 +316,11 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             reads as one control group. Mutually exclusive with that branch
             (this arm returns early), so only ONE heart mounts per render.
             MEH-2671: top-end corner, order heart → share → bell. */}
+        {backButton && (
+          <div className="absolute top-3 start-3 z-10 flex items-center" data-testid="gallery-back-corner">
+            {backButton}
+          </div>
+        )}
         {producerId && (
           <div className="absolute top-2 md:top-3 end-3 z-10 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="plain">
             {/* MEH-2916: the phone's hero heart and share are the mobile twins
@@ -479,12 +488,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               cluster (MEH-2671: chip top-start, actions top-end); dark scrim
               keeps it legible over any photo.
               .numeric bidi-isolates the fraction so RTL can't flip "1/5". */}
-          <div
-            className="absolute top-3 start-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none"
-            data-testid="gallery-counter"
-          >
-            {current + 1}/{images.length}
-          </div>
           {/* MEH-1047 chunk 2: thin gold progress bar (replaces the dots).
               Fill width tracks the current slide; decorative — swipe drives
               navigation, tap opens the lightbox for full arrow-key nav. */}
@@ -514,6 +517,23 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         holds. All three circles (heart, share, bell) share one anatomy from
         components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
         so they match by construction rather than by copied class strings. */}
+    {/* Sapir 22/12: the start corner holds the way back and, on a phone
+        with 2+ photos, the counter chip beside it (it moved out of the
+        carousel to share the row, so it shifts aside instead of hiding under
+        the arrow). Both are absent on a direct arrival with one photo. */}
+    {(backButton || images.length > 1) && (
+      <div className="absolute top-2 md:top-3 start-3 z-20 flex items-center gap-1" data-testid="gallery-back-corner">
+        {backButton}
+        {images.length > 1 && (
+          <div
+            className="rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none md:hidden"
+            data-testid="gallery-counter"
+          >
+            {current + 1}/{images.length}
+          </div>
+        )}
+      </div>
+    )}
     {producerId && (
       <div className="absolute top-2 md:top-3 end-3 z-20 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="photo">
         {/* MEH-2964: the IMAGED arm's copy of the hero actions. The imageless
@@ -541,7 +561,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     <VideoChip
       video={video}
       producerName={producerName}
-      className="absolute bottom-4 end-4 md:bottom-auto md:end-auto md:top-5 md:start-5 z-20"
+      // Sapir 22/12: md+ below the back arrow, which took the top-start corner.
+      className={`absolute bottom-4 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem]" : "md:top-5"}`}
     />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
