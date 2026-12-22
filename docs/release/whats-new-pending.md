@@ -9,3 +9,4 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
+- delivery_areas: אפשר לציין בעמוד העסק כמה זמן מראש צריך להזמין מכם, גם אם מזמינים אצלכם בוואטסאפ.

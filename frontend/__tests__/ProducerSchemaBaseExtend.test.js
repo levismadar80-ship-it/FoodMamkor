@@ -56,6 +56,8 @@ const DETAIL_ONLY = [
   // MEH-4390: detail-only — the business page's «משהו שלא ברשימה?» row reads
   // it; the snapshot lists it on ProducerDetailOut and not on ProducerListOut.
   "custom_request_lead_days",
+  // MEH-4145: detail-only — the line in the business page header.
+  "order_lead_days",
   // MEH-4572: detail-only — «הכי מוזמנים» on the business page route; the
   // snapshot lists it on ProducerDetailOut and not on ProducerListOut.
   "popular_product_ids",

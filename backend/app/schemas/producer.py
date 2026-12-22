@@ -42,6 +42,7 @@ from app.limits import (
     MAX_SMALL_LIST,
     cap_list,
 )
+from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX  # MEH-4145
 from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
 from app.schemas.schemas import (
@@ -586,6 +587,8 @@ class ProducerUpdate(BaseModel):
     delivery_days_min: int | None = None
     delivery_days_max: int | None = None
     delivery_min_order: int | None = None
+    # MEH-4145: «מזמינים לפחות X ימים מראש», 1..30. Explicit null clears.
+    order_lead_days: int | None = None
 
     # MEH-1297: cap categories (admin/owner update); 5 since MEH-2925. None passes through.
     @field_validator("category_ids")
@@ -824,6 +827,15 @@ class ProducerUpdate(BaseModel):
             raise ValueError("מינימום הזמנה לא יכול להיות שלילי")
         if v > MAX_DELIVERY_MONEY:
             raise ValueError("מינימום הזמנה גבוה מדי")
+        return v
+
+    @field_validator("order_lead_days")
+    @classmethod
+    def _order_lead_days_meh4145(cls, v: int | None) -> int | None:
+        if v is not None and not 1 <= v <= PRODUCT_LEAD_DAYS_MAX:
+            raise ValueError(
+                f"מספר הימים להזמנה מראש צריך להיות בין 1 ל-{PRODUCT_LEAD_DAYS_MAX}"
+            )
         return v
 
     @model_validator(mode="after")

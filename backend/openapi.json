@@ -19442,6 +19442,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -20697,6 +20708,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -21821,6 +21843,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
           },
           "order_window": {
             "anyOf": [
@@ -25211,6 +25244,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -27214,6 +27258,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Lead Days"
           },
           "order_window": {
             "anyOf": [

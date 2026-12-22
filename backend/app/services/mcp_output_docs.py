@@ -437,6 +437,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "reservation_url": "Its table-booking page (Ontopo, Tabit…), outside Mehamakor; null when none.",
         "story": "The owner's story, shortened (Hebrew); null when none.",
         "established_year": "Year it was founded; null when not stated.",
+        "order_days_ahead": "How many days ahead it asks customers to order; null when not stated.",
         "video": "A video link about it; null when none.",
         "delivery.nationwide": "True when it says it delivers anywhere in Israel.",
         "delivery.areas": "Towns it says it delivers to (Hebrew, at most 50).",
@@ -863,6 +864,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "delivery_fee_ils": "Delivery fee, whole shekels. 0 = free; null = not stated.",
         "free_delivery_above_ils": "Free delivery from this order total; null = none.",
         "delivery_min_order_ils": "Minimum order for delivery; null = none.",
+        "order_days_ahead": "How many days ahead customers order; null = not stated.",
         "dashboard_url": "Where she edits the page herself.",
     },
     "list_my_products": {
@@ -886,6 +888,7 @@ _PAGE_STATE: Docs = {
         "delivery_fee_ils",
         "free_delivery_above_ils",
         "delivery_min_order_ils",
+        "order_days_ahead",
     }
 }
 _AVAILABILITY: Docs = {

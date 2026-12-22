@@ -3,7 +3,12 @@ Module:   product_lead_days
 Purpose:  Refuses an order whose pickup day, on the Israel clock, is sooner
           than a product's `products.lead_days` allows: the pickup's day must
           be at least today + lead_days (MEH-3932, Fischgrund bakery 27/11).
-Touches:  DB read only (products: name and lead_days of the ordered lines).
+          Also the business's own days ahead (MEH-4145): one fact held in
+          two places, producers.order_lead_days (the page, any channel) and
+          producer_order_settings.lead_time_hours (orders on the site). The
+          three functions at the end keep them saying the same thing.
+Touches:  DB read of products; writes producers.order_lead_days and
+          producer_order_settings.lead_time_hours (the caller commits).
 Does NOT: replace the business's `lead_time_hours` (product_order_slots
           drops the slots inside it, for every product); this rule is per
           product, in whole Israel days. Does NOT check a time the business
@@ -12,7 +17,7 @@ Does NOT: replace the business's `lead_time_hours` (product_order_slots
 Related:  backend/app/services/product_weekdays.py (the same shape, by day of
           week), frontend/lib/product-weekdays.js `slotsForProducts` (the same
           rule for the order sheet)
-History:  MEH-3932 (creation, 27/11/2026)
+History:  MEH-3932 (creation, 27/11/2026); MEH-4145 (the business's own days)
 """
 
 from __future__ import annotations
@@ -21,9 +26,15 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
-from app.models.models import Product
+from app.models.models import Producer, Product
+from app.models.product_orders import (
+    PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
+    PRODUCT_ORDER_MAX_LEAD_HOURS,
+    ProducerOrderSettings,
+)
 from app.services.product_daily_stock import israel_day
 
 
@@ -60,3 +71,48 @@ def refuse_too_soon(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=too_soon_detail(name, int(lead)),
             )
+
+
+# ------------------------------------------- the business's own days (MEH-4145)
+
+_DAY_HOURS = 24
+
+
+def _hours_of(days: int) -> int:
+    """Her days as the site's notice, which stops at a week."""
+    return min(days * _DAY_HOURS, PRODUCT_ORDER_MAX_LEAD_HOURS)
+
+
+def starting_lead_hours(db: Session, producer_id: Any) -> int:
+    """The notice a business starts with when it first opens site orders."""
+    days = (
+        db.query(Producer.order_lead_days).filter(Producer.id == producer_id).scalar()
+    )
+    return PRODUCT_ORDER_DEFAULT_LEAD_HOURS if days is None else _hours_of(int(days))
+
+
+def order_settings_follow_page(db: Session, producer: Producer) -> None:
+    """She changed the days on her page: site orders ask for the same. Nothing
+    to do when she cleared them, or never saved order settings. Called before
+    the flush: the change is read from the row's own history."""
+    days = producer.order_lead_days
+    changed = inspect(producer).attrs.order_lead_days.history.has_changes()
+    if days is None or not changed:
+        return
+    db.query(ProducerOrderSettings).filter(
+        ProducerOrderSettings.producer_id == producer.id
+    ).update({"lead_time_hours": _hours_of(int(days))}, synchronize_session="fetch")
+
+
+def page_follows_order_settings(db: Session, row: ProducerOrderSettings) -> None:
+    """She changed the notice for site orders: a page that states days states
+    the new number (rounded up; under a day, the page says nothing). A page
+    that states none stays silent."""
+    producer = db.get(Producer, row.producer_id)
+    if producer is None or producer.order_lead_days is None:
+        return
+    hours = int(row.lead_time_hours)
+    if hours == _hours_of(int(producer.order_lead_days)):
+        return  # also 14 days beside the one-week ceiling
+    whole = -(-hours // _DAY_HOURS)
+    producer.order_lead_days = whole if hours >= _DAY_HOURS else None  # type: ignore[assignment]

@@ -42,7 +42,7 @@ from app.schemas.product_orders import (
     MAX_MIN_ORDER_AGOROT,
     ProducerOrderSettingsIn,
 )
-from app.services import product_restock
+from app.services import product_lead_days, product_restock
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
@@ -105,7 +105,7 @@ def _stored_settings(db: Session, producer_id: Any) -> dict[str, Any]:
     from app.routers.product_orders import _defaults, _settings_row
 
     row = _settings_row(db, producer_id)
-    source = _defaults(producer_id)
+    source = _defaults(db, producer_id)
     if row is not None:
         source = {col: getattr(row, col) for col in _COLUMNS}
     return {col: source.get(col) for col in _COLUMNS}
@@ -225,6 +225,7 @@ def _save_settings(
     row = _settings_row_for_write(db, producer_id)
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(row, field, value)
+    product_lead_days.page_follows_order_settings(db, row)  # MEH-4145
     db.commit()
     # Ordering may have just reopened: requests kept while it was off go out.
     product_restock.take_due_for_producer(db, producer_id)

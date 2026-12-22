@@ -103,6 +103,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_excluded_cities: [],
         partner_stores: [], // MEH-3977
         sells_at_markets: false, // MEH-4423
+        order_lead_days: null, // MEH-4145
         // MEH-1577: the card always sends both cost fields; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -150,6 +151,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_excluded_cities: ["אילת"],
         partner_stores: [], // MEH-3977
         sells_at_markets: false, // MEH-4423
+        order_lead_days: null, // MEH-4145
         delivery_fee: null,
         free_delivery_above: null,
         delivery_min_order: null,
@@ -251,6 +253,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_excluded_cities: [],
         partner_stores: [], // MEH-3977
         sells_at_markets: false, // MEH-4423
+        order_lead_days: null, // MEH-4145
         // MEH-1577: every save now carries the cost pair; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -485,6 +488,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
         delivery_excluded_cities: [],
         partner_stores: [], // MEH-3977
         sells_at_markets: false, // MEH-4423
+        order_lead_days: null, // MEH-4145
         delivery_fee: 40,
         free_delivery_above: 250,
         delivery_min_order: null,
@@ -493,5 +497,42 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
         delivery_zones: [],
       }),
     );
+  });
+});
+
+describe("Edit-tab DeliveryCard — days ahead to order (MEH-4145)", () => {
+  // by_arrangement only: no delivery at all, the case the field was missing for.
+  const byArrangement = {
+    has_physical_location: true,
+    by_arrangement: true,
+    offers_delivery: false,
+    delivery_nationwide: false,
+    delivery_areas: [],
+  };
+  const field = () => screen.getByRole("combobox", { name: D.order_lead_label });
+  const saved = () => api.put.mock.calls.at(-1)[1].order_lead_days;
+
+  it("a business with no delivery states 3 days and saves them", async () => {
+    renderCard(DeliveryCard, { profile: byArrangement });
+    expect(field()).toHaveValue("");
+    fireEvent.change(field(), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(saved()).toBe(3);
+  });
+
+  it("clearing it back to «לא מציינים» saves null", async () => {
+    renderCard(DeliveryCard, { profile: { ...byArrangement, order_lead_days: 3 } });
+    expect(field()).toHaveValue("3");
+    fireEvent.change(field(), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(saved()).toBeNull();
+  });
+
+  it("a stored number outside the usual steps is still shown and does not mark the card dirty", () => {
+    renderCard(DeliveryCard, { profile: { ...byArrangement, order_lead_days: 9 } });
+    expect(field()).toHaveValue("9");
+    expect(screen.getByRole("button", { name: D.save_cta })).toBeDisabled();
   });
 });

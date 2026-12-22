@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-96 tables, 1183 columns.
+96 tables, 1184 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -82,7 +82,7 @@
 | `producer_search_terms_monthly` | 8 | producers |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 149 | products, users |
+| `producers` | 150 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -1621,6 +1621,7 @@
 | `delivery_days_min` | `SMALLINT` | yes |  |  | business |
 | `delivery_days_max` | `SMALLINT` | yes |  |  | business |
 | `delivery_min_order` | `INTEGER` | yes |  |  | business |
+| `order_lead_days` | `SMALLINT` | yes |  |  | business |
 | `special_hours` | `JSONB` | yes |  |  | business |
 | `extra_hours` | `JSONB` | yes |  |  | business |
 | `has_physical_location` | `BOOLEAN` | NOT NULL | app: `True` |  | business |
@@ -1692,6 +1693,7 @@
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
 - `producers_dismissed_hints_cap`: `cardinality(dismissed_hints) <= 40`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
+- `producers_order_lead_days_check`: `order_lead_days BETWEEN 1 AND 30`
 - `producers_social_consent_check`: `(social_consent_at IS NULL) = (social_consent_source IS NULL) AND (social_consent_source IS NULL OR social_consent_source IN ('register', 'claim', 'dashboard', 'whatsapp_admin'))`
 
 **UNIQUE**
