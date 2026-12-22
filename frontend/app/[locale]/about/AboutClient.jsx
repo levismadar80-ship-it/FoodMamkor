@@ -598,12 +598,12 @@ export default function AboutPage({ updated, faq }) {
               {tAbout("img.duo_caption")}{" "}
               {tAbout.rich("img.duo_credit", {
                 rear: (chunks) => (
-                  <Link href={`/${DUO_REAR.slug}`} className="underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <Link href={`/${DUO_REAR.slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     {chunks}
                   </Link>
                 ),
                 front: (chunks) => (
-                  <Link href={`/${DUO_FRONT.slug}`} className="underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <Link href={`/${DUO_FRONT.slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     {chunks}
                   </Link>
                 ),
