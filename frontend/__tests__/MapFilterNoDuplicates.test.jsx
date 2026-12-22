@@ -34,7 +34,7 @@ const hook = (loadProducers = vi.fn()) =>
       loadProducers,
       userCity: null,
       setUserCity: vi.fn(),
-      setShowCityPicker: vi.fn(),
+      onNeedCity: vi.fn(),
     }),
   ).result;
 

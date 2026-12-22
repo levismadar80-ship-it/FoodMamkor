@@ -76,7 +76,6 @@ vi.mock("@/app/[locale]/map/components/MapCardList", () => ({
     />
   ),
 }));
-vi.mock("@/app/[locale]/map/components/CityPickerModal", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/MapPane", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/MobileSheetSelectedCard", () => ({ default: () => null }));

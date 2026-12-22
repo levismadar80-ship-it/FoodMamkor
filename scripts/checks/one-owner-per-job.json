@@ -133,6 +133,25 @@
       "known": []
     },
     {
+      "id": "city-dialog",
+      "what": "ask a visitor for her city (popular-city buttons, and the city remembered for the next page). Open LocationModal; it saves the pick itself",
+      "owner": "frontend/components/LocationModal.jsx",
+      "signal": "<PopularCityChips\\b",
+      "known": [
+        {
+          "file": "frontend/components/LocationQuickActions.jsx",
+          "note": "the same buttons inside the filter panel, not a dialog"
+        }
+      ]
+    },
+    {
+      "id": "delivery-to-city-check",
+      "what": "answer «is there delivery to my city» for one business. Only the business page asks it: a group buy or an event has its own pickup and delivery notes",
+      "owner": "frontend/components/DeliveryBlock.jsx",
+      "signal": "<DeliveryChecker\\b",
+      "known": []
+    },
+    {
       "id": "favorite-toggle",
       "what": "save or unsave a business or item for the signed-in user",
       "owner": "frontend/components/FavoriteButton.jsx",

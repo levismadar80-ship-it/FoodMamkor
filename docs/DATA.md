@@ -1694,10 +1694,11 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > group link — a link, never contact details (privacy contract unchanged). The
 > public group page reads `GET /producers/{producer_id}` once (not on its
 > 30-second refresh), validates the delivery slice with
-> `GroupBuyProducerDeliverySchema`, then mounts the same «מגיעים אלייך?»
-> `DeliveryChecker` as the business page (the «מאת {name}» link beside it is
-> MEH-2472's). If that fetch fails (e.g. a business that is not public → 404),
-> no checker shows. No new route.
+> `GroupBuyProducerDeliverySchema`, and pins the business on the page's map (the
+> «מאת {name}» link is MEH-2472's). If that fetch fails (e.g. a business that is
+> not public → 404), no business map shows. No new route. Until 22/12/2026 the page
+> also mounted the business page's `DeliveryChecker`; removed (MEH-3080) because it
+> answered from the business's regular areas, not from the group.
 >
 > **MEH-2437 — the business's own group buys.** `GET /producers/me/group-buys`
 > (`require_producer`; a producer user with no business → 403 `לא נמצא עסק
@@ -2216,6 +2217,12 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                so a producer in two selected categories appears once; X-Total-Count stays consistent.
                                                15/12: with ?q=, rows that came from the meaning or Haiku fallback (no word matched)
                                                carry the response header X-Search-Related: 1 (SearchResult.related); the page says «no match» first.
+                                               MEH-4074: ?free_delivery=true → a delivery can cost nothing: a fee of 0, or free from an
+                                               order total the business states. With delivery_city / delivery_cities / near_city the
+                                               terms must hold for that city (its own row first, then the business's). AND with the rest;
+                                               only `true` filters. Code: services/listing_extra_filters.py free_delivery_condition.
+                                               Not read: a parcel's own free total (shipping_free_above_agorot). A total stated with no
+                                               fee under it counts; a day with no city may be another city's row than the free terms.
                                                MEH-4239: ?facets=true adds X-Facet-Counts, compact JSON: for each filter option, the
                                                total the same list returns with that option on too (keys: a boolean param's name, or
                                                kosher_level:mehadrin / kashrut_dairy:<kind> / cuisine:<code>). Counted by the list's own
@@ -3996,10 +4003,11 @@ POST   /register/producer/import/scan   public, 6/hour + 20/day per IP (MEH-297 
                                  (rows in the MenuImport shape). Nothing is saved. owner_confirmed false →
                                  422 `signup_import_not_confirmed`; the tick is logged (kind + link, no IP).
 
-POST   /register/producer/import/read   public, 4/hour + 8/day per IP, and 40 reads a day for the whole
+POST   /register/producer/import/read   public, 8/hour + 12/day per IP (MEH-4590: one Wolt store is up to 4 reads), and 40 reads a day for the whole
                                  site (`ai_budget` share «signup-menu») → 503 `signup_import_unavailable`
                                  when spent. Multipart `files` (the MenuImport rules: 1–5, magic bytes,
-                                 size caps → 413/415) + `owner_confirmed`. 200 → MenuReadOut {rows}.
+                                 size caps → 413/415) + `owner_confirmed` + optional `source` ("wolt" only,
+                                 else 422: screenshots of the owner's own Wolt store, MEH-4590). 200 → MenuReadOut {rows}.
                                  Nothing is saved, the files are not kept. The rows wait in the browser
                                  (`mehamakor.signup_import`) for the owner's review on the dashboard.
 

@@ -1,3 +1,4 @@
+import { WHATS_ON_ROW_TITLE, answerWithOneRow } from "./_whats-on-row";
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
 
@@ -225,18 +226,24 @@ test("mobile event and experience routes share one city filter and keep the view
   }
 });
 
-test("the phone's «סינון» on /events has no city field of its own", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openHub(page, "/events");
-  const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
-  await expect(trigger).toHaveCount(1);
-  await trigger.click();
-  const sheet = page.locator("#filter-sheet-panel");
-  await expect(sheet.getByTestId("events-sheet-refinements")).toBeVisible();
-  await expect(sheet.getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
-  await sheet.press("Escape");
-  await expect(sheet).toHaveCount(0);
-  await expect(trigger).toBeFocused();
+test.describe("/events with its one row fixed", () => {
+  test.use({ loadGuard: "errors" }); // see _whats-on-row
+
+  test("the phone's «סינון» on /events has no city field of its own", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await answerWithOneRow(page, "/events", true);
+    await openHub(page, "/events");
+    await expect(page.getByText(WHATS_ON_ROW_TITLE).filter({ visible: true }).first()).toBeVisible();
+    const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
+    await expect(trigger).toHaveCount(1);
+    await trigger.click();
+    const sheet = page.locator("#filter-sheet-panel");
+    await expect(sheet.getByTestId("events-sheet-refinements")).toBeVisible();
+    await expect(sheet.getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
+    await sheet.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
 });
 
 // Contract across public discovery pages. Keep this set in step when a new
