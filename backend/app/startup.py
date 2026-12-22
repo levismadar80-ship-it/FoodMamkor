@@ -1426,6 +1426,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from app.services import page_revalidate
 
     page_revalidate.install()
+    page_revalidate.report_missing_secret()
 
     # MEH-1319: single-replica invariant guard. Log-only (never crashes) —
     # Railway's worker/replica count is Sapir-domain. Logged among the boot
