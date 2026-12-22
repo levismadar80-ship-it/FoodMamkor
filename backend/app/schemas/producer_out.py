@@ -38,6 +38,7 @@ from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
 from app.schemas.producer_video import VideoOut
+from app.schemas.producer_faqs import ProducerFaqOut  # MEH-3506
 from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
@@ -630,6 +631,10 @@ class ProducerDetailOut(ProducerListOut):
     # MAX_LIVE_POSTS). Filled by services/producer_detail.detail_payload for
     # the public page; every other builder leaves it empty (no ORM attribute).
     posts: list[ProducerPostOut] = []
+    # MEH-3506: the questions and answers the business wrote, oldest first (at
+    # most MAX_FAQS). Filled for the public page (detail_payload) and for the
+    # owner's own profile (services/producer_faqs.attach_faqs).
+    faqs: list[ProducerFaqOut] = []
 
     model_config = {"from_attributes": True}
 

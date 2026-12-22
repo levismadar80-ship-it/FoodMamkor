@@ -50,6 +50,7 @@ from app.services import (
     chat_intent_router,
     chat_site_knowledge,
     order_places,  # MEH-4198: the pickup days the page shows
+    producer_faqs,  # MEH-3506
     product_order_menu,  # MEH-4000: the one takes_site_orders
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
@@ -448,6 +449,7 @@ def _business_context(
             takes_site_orders=takes,
             # MEH-4198: the page's pickup days, from the order hours.
             point_days=order_places.point_days(db, producer.id) if takes else None,
+            faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None

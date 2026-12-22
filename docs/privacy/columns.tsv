@@ -404,6 +404,12 @@ producer_contact_clicks.ip_hash	technical	hashed IP address
 producer_contact_clicks.method	cookies	a click to contact a business
 producer_contact_clicks.producer_id	cookies	a click to contact a business
 producer_contact_clicks.user_id	cookies	a click to contact a business
+producer_faqs.answer	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.created_at	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.id	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.producer_id	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.question	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
+producer_faqs.updated_at	business	a question and answer a business publishes on its page; deleted with the business (MEH-3506)
 producer_locations.address	business	a business's branch or pickup point
 producer_locations.city	business	a business's branch or pickup point
 producer_locations.created_at	business	a business's branch or pickup point

@@ -80,6 +80,8 @@ EXEMPT: dict[str, str] = {
     "home_products.location_notes": "public listing text",
     "producer_reviews.body": "published review text (hidden/flagged ones are cleared by the SQL's WHERE)",
     "producer_posts.body": "MEH-4569 update a business publishes on its own page, public content",
+    "producer_faqs.question": "MEH-3506 a question a business publishes on its own page, public content",
+    "producer_faqs.answer": "MEH-3506 the answer the business publishes to it, public content",
     "home_product_ratings.comment": "published rating text",
     "rescue_reviews.comment": "published review text",
     "static_pages.body": "site content",

@@ -499,6 +499,24 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d("not_content", "image_url", "the image URL"),
     ),
+    # MEH-3506: every business, approved or not, like an update; an edit sends
+    # both texts again.
+    "POST /producers/me/faqs": (
+        d(
+            "ai_text",
+            "question answer",
+            "a question and answer on the business page and in the chat",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+    ),
+    "PUT /producers/me/faqs/{faq_id}": (
+        d(
+            "ai_text",
+            "question answer",
+            "a question and answer on the business page and in the chat",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+    ),
     "POST /group-buys": (
         d(
             "ai_text",

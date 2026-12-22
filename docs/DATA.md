@@ -907,6 +907,19 @@ producer_posts (
 -- favorite_alerts.notify_new_post bool NOT NULL DEFAULT true (7th alert type).
 ```
 
+### Producer FAQs (questions the business answers itself — MEH-3506)
+
+```sql
+producer_faqs (
+  id uuid PK,
+  producer_id FK → producers.id ON DELETE CASCADE,
+  question varchar NOT NULL,         -- 1–120 chars (CHECK), markup stripped
+  answer text NOT NULL,              -- 1–500 chars (CHECK), markup stripped
+  created_at, updated_at
+  -- Index: producer_id. Cap: MAX_FAQS (10) per business, in the router.
+)
+```
+
 ### Business push subscriptions (new-order Web Push — MEH-4650)
 
 ```sql
@@ -3034,6 +3047,21 @@ POST   /producers/me/posts                       producer  — require_verified_
 DELETE /producers/me/posts/{post_id}             producer  — own post only, else 404
 GET    /admin/producers/{producer_id}/posts      admin     — the business's live posts (admin edit page)
 DELETE /admin/producers/{producer_id}/posts/{post_id}  admin  — a post of another business under the path → 404
+```
+
+### Producer FAQs — «שאלות ותשובות» (`app/routers/producer_faqs.py` — MEH-3506)
+
+Table `producer_faqs`: a question (1–120 chars) and the business's own answer (1–500 chars), at most `MAX_FAQS` (10) per business, oldest first, kept until the business or an admin deletes it. Read as `faqs` on `GET /producers/{id}` and `GET/PUT /producers/me`; the page shows them under «שאלות נפוצות», and the chat gets them as `questions_and_answers` inside the fenced business block (data, never instructions; `services/chat_business_context.py`).
+
+```
+POST   /producers/me/faqs                        producer  — require_verified_producer — 30/hr — body {question, answer}; 11th → 409;
+                                                             AI check kind "faq" on both texts for every business, approved or not
+                                                             (REJECTED → 422, FLAGGED → saved + admin digest line, AI down → saved);
+                                                             the cap is checked again under a row lock; organizer → 403
+PUT    /producers/me/faqs/{faq_id}               producer  — require_verified_producer — 60/hr — same body and check; unchanged → no write, no AI call; own only, else 404
+DELETE /producers/me/faqs/{faq_id}               producer  — own only, else 404
+GET    /admin/producers/{producer_id}/faqs       admin     — the business's questions (admin edit page)
+DELETE /admin/producers/{producer_id}/faqs/{faq_id}  admin — a question of another business under the path → 404
 ```
 
 ### Reviews (`app/routers/reviews.py`)

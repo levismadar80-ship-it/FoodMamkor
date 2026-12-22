@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-98 tables, 1202 columns.
+99 tables, 1208 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -67,6 +67,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
+| `producer_faqs` | 6 | producers |
 | `producer_item_clicks_daily` | 7 | producers |
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
@@ -1170,6 +1171,26 @@
 **UNIQUE**
 
 - `uq_producer_customer_notes_producer_phone`: (producer_id, phone)
+
+### `producer_faqs`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `question` | `TEXT` | NOT NULL |  |  | business |
+| `answer` | `TEXT` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `producer_faqs_answer_length_check`: `char_length(answer) BETWEEN 1 AND 500`
+- `producer_faqs_question_length_check`: `char_length(question) BETWEEN 1 AND 120`
+
+**Indexes**
+
+- `ix_producer_faqs_producer_id` (producer_id)
 
 ### `producer_item_clicks_daily`
 
