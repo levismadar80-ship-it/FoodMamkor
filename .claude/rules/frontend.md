@@ -285,6 +285,17 @@ component under `app/[locale]/**/page` must be right on that second run:
   by frame after Back. To measure by hand: `bash scripts/local-frontend.sh`
   (a fresh build on :3108; it fails loudly if an old server keeps the port).
 
+## A page that waits for data before its first line fails the build (MEH-4085)
+
+Next checks every route that has no `export const instant = false`. A new page
+passes when it calls `setRequestLocale(locale)` before its first translation
+and reads the query string, cookies or uncached data inside `<Suspense>`.
+Add the marker only when that is not possible, or when the page reads the API
+at build time (only a 200 is cached, so an API hiccup would break the deploy).
+A Client Component page cannot export it: put it in a `layout.js` beside it.
+
+---
+
 ## After UI changes
 
 - Cover the new behaviour with an automated test; only a real-device-only
