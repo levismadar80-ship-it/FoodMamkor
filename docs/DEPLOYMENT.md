@@ -209,6 +209,23 @@ Steps:
      `mehamakor.co.il`. Its CNAME goes in Cloudflare as «DNS only». Add both
      only after the code is on production; before that the host would show a
      second copy of the site. To undo: remove the DNS record.
+   - `admin.mehamakor.co.il` → **Production**, the same way (MEH-4467). It serves
+     `/admin`, the sign-in screens and the admin's previews; any other page goes to
+     the main domain (`frontend/lib/admin-host.js`). The order matters, because a
+     step skipped can lock the admin out:
+     1. The code is on production.
+     2. Cloudflare CNAME «DNS only» + the Vercel domain.
+     3. `https://admin.mehamakor.co.il` is added in the Google client («Authorized
+        JavaScript origins») and, if Apple sign-in is on, in the Apple Services ID.
+     4. `WEBAUTHN_ORIGIN` on Railway production lists both origins, comma-separated.
+        `WEBAUTHN_RP_ID` stays `mehamakor.co.il`, so an existing passkey keeps working.
+     5. The Chrome extension is updated to 1.3.2 or later.
+     6. Sign in on the new address, passkey included, and open one waiting business.
+     7. Only then a PR sets `ADMIN_MOVED = true`, and `/admin` on the main domain
+        sends to the new address. Links in admin emails follow that redirect.
+
+     Until step 7 both addresses work. To undo step 7: set it back to `false` (or
+     roll the frontend back). The sign-in is separate per address.
 4. **Settings → Environment Variables** — add a `staging` (Preview) scope
    for variables that differ from production:
 

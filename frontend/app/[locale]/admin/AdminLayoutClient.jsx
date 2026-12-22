@@ -31,6 +31,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
+import { onAdminHost, publicOrigin } from "@/lib/admin-host";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
@@ -238,7 +239,8 @@ function AdminShell({ children }) {
           title={tDenied("heading")}
           description={tDenied("message")}
           ctaLabel={tDenied("home")}
-          ctaHref="/"
+          // On the admin address "/" is the admin itself: go to the public site.
+          ctaHref={onAdminHost() ? publicOrigin() : "/"}
         />
       </div>
     );

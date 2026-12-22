@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminOutreachPage from "@/app/[locale]/admin/outreach/page";
+// MEH-4467: the page is open on the admin address, but the link goes to a
+// business, so it must carry the public site's origin.
+vi.mock("@/lib/admin-host", () => ({ publicOrigin: () => "https://public.example" }));
 import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("@/lib/auth-context", () => ({
@@ -265,7 +268,7 @@ describe("AdminOutreachPage", () => {
       setClipboard({ writeText });
       await mint();
       await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("admin.outreach.toasts.link_copied"));
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining("/register/producer?prefill="));
+      expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/public\.example\/register\/producer\?prefill=/));
       expect(showToast.error).not.toHaveBeenCalled();
     });
 

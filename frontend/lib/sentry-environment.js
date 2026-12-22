@@ -18,7 +18,7 @@
 
 import { MARKET } from "./site-region.js"; // MEH-4443
 
-const PRODUCTION_HOSTS = new Set([MARKET.siteDomain, `www.${MARKET.siteDomain}`]);
+const PRODUCTION_HOSTS = new Set([MARKET.siteDomain, `www.${MARKET.siteDomain}`, `admin.${MARKET.siteDomain}`]);
 // MEH-3405: staging moved to staging.mehamakor.co.il; the .online host stays
 // until it only redirects there.
 const STAGING_HOSTS = new Set([`staging.${MARKET.siteDomain}`, "staging.mehamakor.online"]);
