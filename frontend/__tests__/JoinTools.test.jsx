@@ -19,6 +19,9 @@ vi.mock("@/components/BusinessCtaLink", () => ({
 }));
 // JoinFeatures is a client island with its own suite (JoinFeatures.test.jsx);
 // the stub echoes the heading level the page asks for.
+// The sample product card is an async server island that reads the API;
+// JoinRecentAndDemo.test.jsx covers it (moved here from /join, 22/12).
+vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
 vi.mock("@/components/join/JoinFeatures", () => ({
   default: ({ headingAs = "h2" }) => {
     const H = headingAs;
@@ -76,5 +79,12 @@ describe("MEH-4024 · /join/tools", () => {
     expect(h1s[0].textContent).toBe("features.heading");
     expect(screen.getByTestId("join-tools-cta").getAttribute("href")).toBe("/register/producer");
     expect(screen.getByTestId("join-tools-back").getAttribute("href")).toBe("/join");
+  });
+
+  // Sapir 22/12 («לקצר ולאחד»): the full comparison and the sample card left /join for here.
+  it("shows all six comparison rows and the sample product card", async () => {
+    render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
+    expect(screen.getAllByTestId("join-compare-row")).toHaveLength(6);
+    expect(screen.getByTestId("join-live-demo")).toBeTruthy();
   });
 });
