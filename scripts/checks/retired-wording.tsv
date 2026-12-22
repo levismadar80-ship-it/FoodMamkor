@@ -1,0 +1,19 @@
+# Module:   retired-wording.tsv (MEH-4780, 22/12/2026)
+# Purpose:  Sentences the owner replaced. When a decision changes a sentence,
+#           its old form gets a row here, and retired-wording-guard.sh lists
+#           every living file that still carries it: the red list is the to-do
+#           list (docs/decisions/README.md «When a decision changes»).
+# Format:   id <TAB> old wording (POSIX ERE) <TAB> say instead <TAB> decided
+#           <TAB> an example the row must catch <TAB> same-line exception ERE or -
+#           No ? * + { on a bare Hebrew letter: it is two bytes; use a group.
+# Leaving:  a row may go once it has matched nothing for a few months.
+descriptor-near-home	קרוב לבית, במקום אחד|עסק מקומיים קרוב לבית	the definition in ADR-047	Sapir 22/12/2026, ADR-047	אוכל טוב קרוב לבית, במקום אחד	-
+buy-directly	קונים ישירות מהם	«ההזמנה והתשלום ישירות מול בית העסק»	Sapir 22/12/2026, ADR-047	מוצאים אוכל וקונים ישירות מהם	-
+descriptor-en	near you, all in one place	the English definition in seo.home.description	Sapir 22/12/2026, ADR-047	Good food near you, all in one place	-
+chosen-personally	שבחרנו אישית|נבדק(ו|ת|ים)?[[:space:]]+אישית|hand-picked by us|we personally chose	«שבחרנו», «אנחנו מאשרות כל בית עסק לפני שהוא עולה לאתר»	Sapir 22/12/2026, ADR-047	בתי עסק שבחרנו אישית	-
+two-founders	ספיר וטופז|המייסדות של מהמקור|ממייסדות מהמקור|אחותי טופז|two founders|Sapir (\+|and|&) Topaz	one founder: «ספיר», «המייסדת»	Sapir 22/12/2026	ספיר וטופז, המייסדות של מהמקור	-
+founder-surname	ספיר לוי|Sapir Levi	ספיר שנפ	Sapir 22/12/2026	ספיר לוי	-
+approval-deadline	עד (3|שלושה) ימי עסקים	«בדרך כלל תוך 3 ימי עסקים» (nothing in the code enforces a deadline)	Sapir 22/12/2026, MEH-4779	נאשר את העמוד עד 3 ימי עסקים	זמן מענה|משלוח|החזר|זיכוי
+every-business-checked	כל בית עסק נבדק|every business is checked	«אנחנו מאשרות כל בית עסק»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	כל בית עסק נבדק ידנית	-
+verified-review	ביקורת מאומתת|ביקורות מאומתות|verified reviews?	«ביקורת» (nobody verifies the purchase)	Sapir 22/12/2026, MEH-4779	12 ביקורות מאומתות	-
+home-hero-places	מהחווה, מהמאפייה|מזמינים ישירות מהמקור, במשלוח	עוגות, פירות, ירקות, שמנים ועוד, ישר מבתי העסק	Sapir 22/12/2026, MEH-4780	ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים	-

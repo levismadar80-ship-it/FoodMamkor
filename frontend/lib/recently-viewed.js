@@ -15,18 +15,18 @@ export const STORAGE_KEY = "recently_viewed";
 export const MAX_ENTRIES = 5;
 export const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-// MEH-3080 (Sapir 22/12): one or two recent views show as a short row under
-// the home search; three or more as the shelf after the businesses. Decided by
-// the STORED count, which an inline script can read before the first paint.
+// MEH-3080 (Sapir 22/12): the home shelf shows only with three or more recent
+// views; one or two show nothing (a lone card looked empty, and a small row
+// under the search was not clear, Sapir 22/12 evening). Decided by the STORED
+// count, which an inline script can read before the first paint.
 export const COMPACT_MAX = 2;
 
 /**
  * @param {number} count fresh stored views
- * @returns {"none" | "row" | "shelf"}
+ * @returns {"none" | "shelf"}
  */
 export function recentLayout(count) {
-  if (count <= 0) return "none";
-  return count <= COMPACT_MAX ? "row" : "shelf";
+  return count > COMPACT_MAX ? "shelf" : "none";
 }
 
 /**

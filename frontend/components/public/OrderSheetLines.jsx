@@ -14,7 +14,8 @@
  * Related:  components/public/OrderSheet.jsx, components/public/OrderStepper.jsx,
  *           components/ui/ProductThumb.jsx, lib/order-cart.js (pickedLine)
  * History:  MEH-4002 (creation: photo, unit price and stepper per line);
- *           MEH-4073 («+ הערה למנה» under each line, LineNote)
+ *           MEH-4073 («+ הערה למנה» under each line, LineNote);
+ *           `cartLook` for /cart (22/12)
  */
 
 import { useTranslations } from "next-intl";
@@ -25,6 +26,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { pickedLine } from "@/lib/order-cart";
+import { productUnitLabel } from "@/lib/product-price";
 import { variantCap } from "@/lib/daily-stock";
 import { shekelsText } from "@/lib/product-orders";
 import { optionsText, pickedOf, splitKey } from "@/lib/product-variants";
@@ -40,21 +42,24 @@ const LINE_NOTE_MAX = SHARED.order_line_note_max;
  *   onChange: (key: string, qty: number) => void,
  *   notes?: Record<string, string>,
  *   onNote?: (key: string, note: string) => void,
- * }} props
+ *   cartLook?: boolean,
+ * }} props `cartLook`: the /cart page's lines (22/12, Sapir): the price says
+ * what it is per (the price, then «ליחידה») and the stepper is outlined.
  */
-export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onNote }) {
+export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onNote, cartLook = false }) {
   return (
     <ul className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
-        <Line key={key} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} />
+        <Line key={key} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
       ))}
     </ul>
   );
 }
 
-/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void }} props */
-function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
+/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void, cartLook: boolean }} props */
+function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tUnit = useTranslations("price_unit");
   const line = pickedLine(byId, pickKey);
   const product = line?.product ?? byId.get(splitKey(pickKey).productId);
   // MEH-3617: «{product} · {variant}»
@@ -80,6 +85,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
           {!estimate && line && (
             <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-price">
               {t("line_price", { price: shekelsText(line.unitAgorot) })}
+              {cartLook && ` ${productUnitLabel(line.product, tUnit) ?? tUnit("unit")}`}
             </span>
           )}
           {onNote && !noteOpen && (
@@ -92,6 +98,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
           product={{ id: pickKey, name: fullName, in_stock: Boolean(line), left: leftFor(line, picks, pickKey) }}
           qty={qty}
           onChange={onChange}
+          outlined={cartLook}
         />
       </div>
       {onNote && noteOpen && <LineNote name={fullName} value={note} focus={asked} onChange={(v) => onNote(pickKey, v)} />}

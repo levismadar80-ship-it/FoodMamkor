@@ -4,7 +4,8 @@
  * OFFERED as the one option of the empty city field when it is focused; it is
  * no longer filled in after the load, which changed the field and the status
  * chips a moment after the first paint (staging, iPhone, 25/11).
- * Only an explicit submit applies the city; it never writes the saved city.
+ * Only an explicit submit applies the city; it never moves a saved city (with
+ * none saved, the city window remembers the first pick, MEH-3080).
  * The real CitySearch is rendered: the suggestion is its behaviour.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -15,6 +16,8 @@ import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
+// The list ends with «פתחו קבוצת רכישה» (HostAddCta), which reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
   useLocale: () => "he",

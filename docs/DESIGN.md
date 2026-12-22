@@ -1062,7 +1062,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   lower start corner, gone when there is none or it fails to load;
   then, in the 5/12 column: place line `city · category` in
   `text-background/90` 13px semibold (not gold: `gold-on-dark` on `primary` is
-  4.04:1, under AA for small text) → the name in Frank Ruhl black 38/60px (`keep-all`) → the
+  4.04:1, under AA for small text) → one 14px line on how to get the food
+  (delivery, the pickup city, or both; no line when the business set neither)
+  → the name in Frank Ruhl black 38/60px (`keep-all`) → the
   business's `short_description` as a quote with a `gold-on-dark`
   `border-s-2` → three of its products with a photo (photo, name, price, each
   opening the business page; `home/HomeFeaturedProducts.jsx`, read from

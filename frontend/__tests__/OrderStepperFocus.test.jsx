@@ -35,7 +35,7 @@ describe("OrderStepper focus", () => {
     plus.focus();
     fireEvent.click(plus);
     expect(screen.getByTestId("order-plus").disabled).toBe(true);
-    expect(document.activeElement).toBe(screen.getByTestId("order-minus"));
+    expect(screen.getByTestId("order-minus")).toHaveFocus();
   });
 
   it("a refused add leaves focus alone, also after a later change elsewhere", () => {
@@ -46,6 +46,6 @@ describe("OrderStepper focus", () => {
     elsewhere.focus();
     fireEvent.click(elsewhere);
     expect(screen.getByTestId("order-qty").textContent).toBe("1");
-    expect(document.activeElement).toBe(elsewhere);
+    expect(elsewhere).toHaveFocus();
   });
 });
