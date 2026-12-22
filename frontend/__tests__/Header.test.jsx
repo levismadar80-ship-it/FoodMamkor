@@ -40,9 +40,8 @@ vi.mock("next-intl", () => {
     "nav.search_label": "חיפוש",
     "filters.button": "סינון",
     "home.search.sr_label": "חיפוש בתי עסק וערים",
-    // he.json:search.offer_scope — the group-buys scope, long and short (15/12).
+    // he.json:search.offer_scope — the group-buys scope.
     "search.offer_scope.groups_label": "חיפוש בקבוצות רכישה",
-    "search.offer_scope.groups_short": "חיפוש בקבוצות",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
@@ -267,14 +266,13 @@ describe("Header", () => {
       expect(document.activeElement).toBe(buttons[1]);
     });
 
-    it("on /group-buys the phone pill shows the short scope; its name keeps the full one", () => {
-      // 15/12: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» at 390px.
+    it("on /group-buys the phone pill shows «חיפוש»; its name keeps the full scope", () => {
+      // 22/12: beside the city and «סינון», even «חיפוש בקבוצות» was cut at 390px.
       pathnameRef.current = "/group-buys";
       render(<Header />);
       // [desktop, phone], as in the first test of this block.
       const pill = screen.getAllByRole("button", { name: /^חיפוש בקבוצות רכישה/ })[1];
-      expect(pill).toHaveTextContent("חיפוש בקבוצות");
-      expect(pill).not.toHaveTextContent("חיפוש בקבוצות רכישה");
+      expect(pill).toHaveTextContent(/^חיפוש$/);
     });
 
     it('the "/" shortcut opens the search sheet', async () => {

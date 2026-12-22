@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [].concat(params[k]) : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
+vi.mock("next-intl", () => ({ useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 // MEH-990: ProducersClient now renders MapPin/Plant/Leaf icons too (Emoji LOCK
 // swap of 📍🌱🌿) — mock all four so the partial mock doesn't throw on render.
@@ -159,8 +159,8 @@ vi.mock("@/lib/api", () => ({ /* overridden below */
 
 const PROPS = { initialItems: [], initialTotal: 0, initialPage: 1, totalPages: 1, perPage: 12 };
 const CATS = [
-  { id: 2, name: "חלב וגבינות", requires_license: false },
-  { id: 7, name: "דבש", requires_license: false },
+  { id: 2, name: "חלב וגבינות", slug: "dairy", requires_license: false },
+  { id: 7, name: "דבש", slug: "oil", requires_license: false },
 ];
 
 function stubApi(cats) {
@@ -226,40 +226,48 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     expect(window.location.search).toBe("?category=7");
   });
 
-  it("a filter with no results and no search: the category chips are offered too (Baymard 20/12)", async () => {
-    params = { category: "2" };
-    window.history.replaceState(null, "", "/producers?category=2");
+  it("filters with no search: each one is named with its own way off, and no category list (Sapir 22/12)", async () => {
+    params = { category: "2", city: "תל אביב-יפו", delivery_days: ["שישי"] };
+    window.history.replaceState(null, "", `/producers?category=2&city=${encodeURIComponent("תל אביב-יפו")}`);
     stubApi(CATS);
     render(<ProducersClient {...PROPS} />);
     await flush();
-    expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
-    const chips = screen.getAllByTestId("producers-empty-category");
-    // Category 2 alone is the page she is on: its chip would lead back here.
-    expect(chips.map((c) => c.textContent)).toEqual(["דבש"]);
-    fireEvent.click(chips[0]);
+    const empty = within(screen.getByTestId("producers-empty-filters"));
+    const named = empty.getAllByRole("button").map((b) => b.textContent);
+    expect(named).toHaveLength(3);
+    expect(named[0]).toBe("תל אביב-יפו");
+    expect(named[2]).toBe("שישי");
+    expect(screen.queryAllByTestId("producers-empty-category")).toHaveLength(0);
+    // The empty list is the one place that names them: no second row above it,
+    // and no order to choose for a list of nothing.
+    expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("producers-sort")).not.toBeInTheDocument();
+
+    fireEvent.click(empty.getByTestId("producers-empty-filter-category"));
     await flush();
-    expect(producerCalls().at(-1).category).toEqual(["7"]);
-    expect(window.location.search).toBe("?category=7");
+    expect(producerCalls().at(-1)).toMatchObject({ delivery_city: "תל אביב-יפו", delivery_days: ["שישי"] });
+    expect(producerCalls().at(-1).category).toBeUndefined();
+    fireEvent.click(screen.getByTestId("producers-empty-filter-days"));
+    await flush();
+    expect(producerCalls().at(-1).delivery_days).toBeUndefined();
+    // One filter left: still named, still removable.
+    expect(within(screen.getByTestId("producers-empty-filters")).getAllByRole("button")).toHaveLength(1);
   });
 
-  it("a date-only empty state drops its date when escaping into a category", async () => {
-    const date = "2026-12-20";
+  it("a date with no results is named and comes off", async () => {
     vi.setSystemTime(new Date("2026-12-20T10:00:00Z"));
     try {
-      params = { order_date: date };
-      window.history.replaceState(null, "", `/producers?order_date=${date}`);
+      params = { order_date: "2026-12-20", category: "2" };
+      window.history.replaceState(null, "", "/producers?order_date=2026-12-20&category=2");
       stubApi(CATS);
       render(<ProducersClient {...PROPS} />);
       await flush();
-
-      expect(producerCalls()[0].order_date).toBe(date);
+      expect(producerCalls()[0].order_date).toBe("2026-12-20");
       expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
-      fireEvent.click(screen.getAllByTestId("producers-empty-category")[1]);
+      expect(screen.getByTestId("producers-empty-filter-date")).toHaveTextContent("20.12");
+      fireEvent.click(screen.getByTestId("producers-empty-filter-date"));
       await flush();
-
-      expect(producerCalls().at(-1)).toMatchObject({ category: ["7"] });
       expect(producerCalls().at(-1)).not.toHaveProperty("order_date");
-      expect(window.location.search).toBe("?category=7");
       expect(screen.getByText("producers.empty.no_match_filters")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();

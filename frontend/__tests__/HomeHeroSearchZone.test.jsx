@@ -365,8 +365,12 @@ it("the shared sheet prefills the listing query and can edit or clear it locally
 it("is the same search bar as the top row: city, then search, then filter, sticky (Sapir 15/12)", () => {
   const onPick = vi.fn();
   const { container } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
-  const bars = container.querySelectorAll("[data-mobile-discovery-cluster]");
-  expect(bars).toHaveLength(1);
+  // Sapir 22/12: one component at both widths, the phone's and (from md) the desktop's.
+  const bars = [...container.querySelectorAll("[data-mobile-discovery-cluster]")];
+  expect(bars.map((bar) => [...bar.querySelectorAll("button")].map((el) => el.dataset.testid))).toEqual([
+    ["home-entry-location", "home-search-entry"],
+    ["home-bar-location", "home-search-entry-desktop"],
+  ]);
   const place = screen.getByTestId("home-entry-location");
   const search = screen.getByTestId("home-search-entry");
   expect(place.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

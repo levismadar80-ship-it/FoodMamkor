@@ -8,17 +8,21 @@ import { ArrowLeft, MagnifyingGlass, Plant } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { popularSearchCategories } from "@/lib/home-categories";
+import { useChipCopy } from "@/lib/use-chip-copy";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ onClear: () => void, onPickCategory?: (id: string | number) => void,
- *   searchQ?: string, orderDate?: string,
+ *   searchQ?: string, orderDate?: string, filters?: Array<{key: string, label: string, onRemove: () => void}>,
  *   categories?: Array<{id: string | number, name?: string|null, slug?: string|null}> }} props
  */
-export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {
+export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "", filters = [] }) {
   const t = useTranslations("producers");
+  const withChipCopy = useChipCopy();
   // MEH-2827 PR 4: a search that found nothing is the moment someone knows a
   // business we don't — the footer link was the only way to /recommend.
   const tRoot = useTranslations(); // nav.footer.recommend + category_names (MEH-3076)
@@ -29,9 +33,11 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
   // empty too and the escape hatch would offer nothing at all. Measured: 0
   // chips rendered before this was changed. The gate is right for a chip row
   // that filters the results in place; it is wrong for a way out of them.
-  const escapeChips = categories;
+  // Sapir 22/12: the site's main categories only, as in the home search. All
+  // of them were five rows of chips, under the chat button on a phone.
+  const escapeChips = searchQ ? popularSearchCategories(categories) : [];
   return (
-    <div className="text-center py-16" data-testid="producers-filter-empty">
+    <div className="text-center pt-6 pb-16" data-testid="producers-filter-empty">
       <div
         className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4"
         aria-hidden="true"
@@ -52,8 +58,16 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
         </p>
       </div>
-      {/* Baymard 20/12: a filter-only dead end gets the same way out as a
-          search, not only «clear all». */}
+      {/* Sapir 22/12: «remove one of the filters» names each one and removes
+          it here. The chosen category could be scrolled out of its row, so an
+          empty list never said what emptied it (Baymard, applied filters). */}
+      {filters.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-x-2 mb-4" data-testid="producers-empty-filters">
+          {filters.map(withChipCopy).map(({ key, label, onRemove }) => (
+            <AppliedFilterPill key={key} label={label} onRemove={onRemove} testId={`producers-empty-filter-${key}`} />
+          ))}
+        </div>
+      )}
       {onPickCategory && escapeChips.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {escapeChips.map((c) => (
@@ -62,7 +76,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
               type="button"
               onClick={() => onPickCategory(c.id)}
               data-testid="producers-empty-category"
-              className="bg-surface border border-border text-text rounded-full px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
+              className="bg-surface border border-border text-text rounded-full inline-flex items-center min-h-11 px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
             >
               {categoryLabel(tRoot, c)}
             </Pressable>

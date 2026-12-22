@@ -544,8 +544,10 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(vegChip).toHaveCount(1);
     await expect(line.getByTestId("active-search-chip")).toContainText(q);
     await expect(line.getByTestId("producers-clear-all")).toHaveText(P_HE.filters.clear_all);
-    // Exactly the stated controls — counter, one filter ×, one search ×, clear.
-    await expect(line.getByRole("button")).toHaveCount(3);
+    // Exactly the stated controls: one filter ×, one search ×, the category ×
+    // (22/12: «נקו הכל» never stands beside an unnamed filter), clear.
+    await expect(line.getByTestId("producers-active-category")).toHaveCount(1);
+    await expect(line.getByRole("button")).toHaveCount(4);
 
     await line.getByTestId("producers-clear-all").click();
     await expect.poll(() => query(page).toString()).toBe("");
@@ -562,9 +564,10 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "true");
   });
 
-  // MT:MEH-1186:4 — zero results still offers a way out: the removable chips +
-  //   «נקו הכל» stay, alongside the empty state's own «נקו הכל והציגו הכל».
-  test("zero-result state keeps the removable chip + «נקו הכל», and the empty-state button clears the filters", async ({
+  // MT:MEH-1186:4 — zero results still offers a way out. 22/12: the empty list
+  //   itself names every filter with its ×, beside «נקו הכל והציגו הכל», so the
+  //   row above the list does not say the same thing twice.
+  test("zero-result state names each filter once, with its ×, and the empty-state button clears the filters", async ({
     page,
   }) => {
     await mockCatalog(page, () => []);
@@ -574,9 +577,9 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(empty.getByRole("heading", { level: 2 })).toHaveText(P_HE.empty.no_match_filters);
     await expect(empty).toContainText(P_HE.empty.filters_hint);
     await expect(scope(page).getByTestId("producers-grid")).toHaveCount(0);
-    const line = scope(page).getByTestId("producers-active-refinements");
-    await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
-    await expect(line.getByTestId("producers-clear-all")).toHaveCount(1);
+    await expect(scope(page).getByTestId("producers-active-refinements")).toHaveCount(0);
+    await expect(empty.getByTestId("producers-empty-filters").getByRole("button")).toHaveCount(2);
+    await expect(empty.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
 
     await empty.getByTestId("producers-empty-clear").click();
     await expect.poll(() => query(page).toString()).toBe("");
@@ -595,9 +598,9 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     const empty = scope(page).getByTestId("producers-filter-empty");
     await expect(empty).toBeVisible(FIRST_PAINT);
     const chips = empty.getByTestId("producers-empty-category");
-    // Every category the page was given is an escape chip: the seed's list in
-    // CI, the fixture where no backend answers (MEH-4365).
-    await expect(chips).toHaveCount(await servedCategories);
+    // The main categories only, never the whole list (Sapir 22/12).
+    await expect(chips.first()).toBeVisible();
+    expect(await chips.count()).toBeLessThanOrEqual(Math.min(5, await servedCategories));
 
     await chips.filter({ hasText: CAT_DAIRY.name }).click();
     await expect.poll(() => query(page).toString()).toBe(`category=${CAT_DAIRY.id}`);

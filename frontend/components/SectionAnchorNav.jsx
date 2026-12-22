@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 // MEH-2836: the same overflow signal ChipScrollRow uses for its edge fades.
-import useScrollAffordance from "@/hooks/useScrollAffordance";
+import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useLocale } from "next-intl";
 
 // MEH-2836: ChipScrollRow's mask depths (MEH-1572), same approach — a CSS
@@ -43,7 +43,8 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   const navRef = useRef(null);
   // MEH-2836: the hook owns the row ref (rowRef is the same object) and
   // reports whether tabs are hidden past either edge.
-  const { scrollRef: rowRef, canScrollStart, canScrollEnd } = useScrollAffordance();
+  const affordance = useScrollAffordance();
+  const { scrollRef: rowRef, canScrollStart, canScrollEnd } = affordance;
   // .chip-scroll-fade-mask's gradient runs `to left`: its --chip-fade-start
   // stop is the physical RIGHT edge. ChipScrollRow pins dir="rtl", so right is
   // always its start; this row follows the page's direction instead (/en is
@@ -148,6 +149,8 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       // Opaque: at /95 the text scrolling underneath showed through.
       className={`sticky z-30 bg-background border-b border-primary/15 ${className}`}
     >
+      {/* A mouse cannot swipe the row: the same arrows as the chip rows. */}
+      <ScrollArrows affordance={affordance} />
       <div
         ref={rowRef}
         data-testid="section-nav-row"

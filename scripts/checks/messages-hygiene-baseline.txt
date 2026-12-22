@@ -104,7 +104,6 @@ duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	היי! אני רוצה להירשם ל-"{title}"
-duplicate	2	הכי מדורגים
 duplicate	2	הכנו לכם עמוד במהמקור
 duplicate	2	הכתובת אינה תקינה — התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
@@ -130,7 +129,6 @@ duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
 duplicate	2	הצגה במפה
 duplicate	2	הצגת תוצאות
-duplicate	2	הצטרפו לאחרונה
 duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
@@ -258,8 +256,6 @@ duplicate	2	מחקו
 duplicate	2	מחקי
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
-duplicate	2	מיון בתי עסק
-duplicate	2	מיון:
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
 duplicate	2	ממתינים
@@ -272,7 +268,6 @@ duplicate	2	מפעילת האתר:
 duplicate	2	מפת בתי עסק מקומיים
 duplicate	2	מפתח גישה
 duplicate	2	מקום איסוף
-duplicate	2	מרחק
 duplicate	2	משלוח חינם מעל (₪)
 duplicate	2	משלוח ל{city}
 duplicate	2	משלוח לכל הארץ: החבילה יוצאת ב{day}

@@ -518,11 +518,10 @@ describe("diet filters with gated options", () => {
     expect(screen.queryByText("filters.sheet.group_diet")).not.toBeInTheDocument();
   });
 
-  it("uses a neutral switch row, not a second primary button, for one option", () => {
+  it("one option alone is the same selection button, filled when on", () => {
     const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan).toHaveClass("w-full");
-    expect(vegan).not.toHaveClass("bg-primary");
+    expect(vegan).toHaveClass("w-full", "bg-primary");
     expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
     expect(vegan).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vegan);

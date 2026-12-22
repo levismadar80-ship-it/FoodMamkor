@@ -2323,11 +2323,6 @@
       "business_count": "{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}",
       "subhead": "{region}",
       "sort": {
-        "aria_label": "מיון בתי עסק",
-        "label": "מיון:",
-        "nearest": "מרחק",
-        "top_rated": "הכי מדורגים",
-        "newest": "הצטרפו לאחרונה",
         "locating": "מאתרים את המיקום שלכם…",
         "geo_denied": "לא ניתן גישה למיקום. אפשר לבחור עיר כדי למיין לפי מרחק.",
         "geo_unavailable": "המיקום לא זמין כרגע. אפשר לבחור עיר כדי למיין לפי מרחק.",
@@ -5470,10 +5465,8 @@
   "search": {
     "offer_scope": {
       "groups_label": "חיפוש בקבוצות רכישה",
-      "groups_short": "חיפוש בקבוצות",
       "groups_placeholder": "שם מוצר, בית עסק או עיר",
       "bags_label": "חיפוש בסלי הפתעה",
-      "bags_short": "חיפוש סלים",
       "bags_placeholder": "שם סל, פריט, בית עסק או עיר",
       "scope_hint": "החיפוש מתבצע רק בתוצאות שמוצגות עכשיו.",
       "submit": "הצגת תוצאות",
@@ -9999,7 +9992,6 @@
     "error_generic": "משהו השתבש — נסו שוב בעוד רגע",
     "launcher_close_label": "סגרו את הצ׳אט",
     "launcher_open_label": "שאלו אותנו",
-    "launcher_pill": "שאלה? שאלו אותי",
     "panel_label": "עוזרת מהמקור",
     "panel_title": "שאלו אותנו",
     "panel_close_label": "סגרו את חלון העוזרת",
@@ -10283,9 +10275,7 @@
       "count": "{count, plural, one {סל אחד} two {שני סלים} other {# סלים}}",
       "sort_label": "מיון",
       "sort_time": "לפי שעת האיסוף",
-      "sort_near": "הכי קרוב",
       "sort_cheap": "הכי זול",
-      "sort_rating": "הדירוג הכי גבוה",
       "filters": {
         "all": "הכל",
         "kosher": "כשר",

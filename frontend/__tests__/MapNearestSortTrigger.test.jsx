@@ -37,10 +37,10 @@ import he from "../messages/he.json";
 import { STORAGE_KEY } from "@/lib/user-location";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => {
+  useTranslations: (ns) => {
     const get = (path) => path.split(".").reduce((o, k) => o?.[k], he);
     const t = (key, vals) => {
-      const raw = get(key);
+      const raw = get(ns ? `${ns}.${key}` : key);
       if (typeof raw !== "string") return key;
       return vals
         ? raw.replace(/\{(\w+)\}/g, (_, k) => (vals[k] ?? `{${k}}`))
@@ -51,6 +51,7 @@ vi.mock("next-intl", () => ({
 }));
 
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
+const bar = vi.hoisted(() => ({ sortControl: null }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
 
 vi.mock("@/lib/use-user-city", () => ({
@@ -70,7 +71,7 @@ vi.mock("@/components/MapBottomSheet", () => ({ default: () => null, PEEK: 14, H
 vi.mock("@/app/[locale]/map/components/CityPickerModal", () => ({ default: () => null }));
 // MEH-2506: the mobile origin tag is handed to FilterChipsBar, so the stub
 // renders it — otherwise the mobile shell's ✕ would vanish from this test.
-vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({ default: ({ originTag }) => originTag ?? null }));
+vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({ default: ({ originTag, sortControl }) => { if (sortControl) bar.sortControl = sortControl; return originTag ?? null; } }));
 vi.mock("@/app/[locale]/map/components/MapCardList", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/MapPane", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/map/components/MobileSheetSelectedCard", () => ({ default: () => null }));
@@ -173,7 +174,7 @@ async function renderMap() {
   return render(<MapPage />);
 }
 
-const sortSelect = () => screen.getByLabelText(T.aria_label);
+const sortSelect = () => screen.getByLabelText(he.producers.sort.aria_label);
 const nearestOption = () =>
   [...sortSelect().querySelectorAll("option")].find((o) => o.value === "nearest");
 
@@ -239,6 +240,21 @@ describe("MEH-2014 — the nearest option is a trigger", () => {
     expect(T.geo_denied).toMatch(/עיר/);
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(sortSelect().value).not.toBe("nearest");
+  });
+
+  it("denied from inside «סינון» → the sheet closes before the location dialog opens", async () => {
+    // Two open dialogs would each pull Tab back into themselves.
+    mockGeolocation((_ok, fail) => fail({ code: 1 }));
+    await renderMap();
+    const closeSheet = vi.fn();
+    const { container } = render(bar.sortControl(closeSheet));
+
+    await act(async () => {
+      fireEvent.click(container.querySelector('[role="radio"][data-value="nearest"]'));
+    });
+
+    expect(toast.info).toHaveBeenCalledWith(T.geo_denied);
+    expect(closeSheet).toHaveBeenCalledTimes(1);
   });
 
   it("timeout and unavailable get their own strings, never the browser's", async () => {

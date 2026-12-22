@@ -1,7 +1,8 @@
 /**
  * MEH-3062: on the phone shell the category chips join the «סינון» / service
  * rail — one chip row over the map instead of two. The desktop panel keeps
- * them on a row of their own. Order: «סינון», service chips, categories.
+ * them on a row of their own. Order: «סינון», categories, service chips
+ * (Sapir 13/11, the /producers rail's order).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
@@ -53,7 +54,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
   });
 
-  it("phone (singleRow): ONE rail — «סינון» first, then the service chips, then the categories", () => {
+  it("phone (singleRow): ONE rail — «סינון» first, then the categories, then the service chips, as on /producers", () => {
     render(<FilterChipsBar {...baseProps} singleRow />);
     const rail = screen.getByTestId("map-service-row");
     expect(rail).toContainElement(meatChip());
@@ -61,8 +62,8 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     // Order inside the rail, in DOM (= reading) order.
     const order = [
       screen.getByTestId("map-filters-button"),
-      within(rail).getByTestId("map-service-chip-has_delivery"),
       meatChip(),
+      within(rail).getByTestId("map-service-chip-has_delivery"),
     ];
     for (let i = 1; i < order.length; i += 1) {
       // DOCUMENT_POSITION_FOLLOWING = 4: order[i] comes after order[i - 1].
@@ -112,6 +113,15 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     const group = screen.getByRole("group", { name: "map.chip_scroll.attribute_aria" });
     expect(group).toContainElement(screen.getByTestId("map-service-chip-has_delivery"));
     expect(group).not.toContainElement(meatChip());
+  });
+
+  it("phone (singleRow): the sort is the first control inside «סינון», not on the page (MEH-3080)", () => {
+    render(<FilterChipsBar {...baseProps} singleRow sortControl={<span data-testid="the-sort" />} />);
+    expect(screen.queryByTestId("the-sort")).toBeNull();
+    fireEvent.click(screen.getByTestId("map-filters-button"));
+    const sheet = screen.getByRole("dialog");
+    const sort = within(sheet).getByTestId("the-sort");
+    expect(sort.compareDocumentPosition(within(sheet).getByText("filters.sheet.clear")) & 4).toBe(4);
   });
 
   it("phone (singleRow): a category chip still calls its handler", () => {

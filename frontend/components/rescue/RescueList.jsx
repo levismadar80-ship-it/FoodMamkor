@@ -14,7 +14,9 @@ import BagRow from "@/components/rescue/BagRow";
 import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import Select from "@/components/ui/Select";
+import FilterSheetSection from "@/components/FilterSheetSection";
+import PillChoice from "@/components/ui/PillChoice";
+import SortSelect from "@/components/ui/SortSelect";
 import Button from "@/components/ui/Button";
 import RescueFilterSheet, { useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { filterBags, filterCounts } from "@/lib/rescue-filters";
@@ -42,6 +44,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   const tSearch = useTranslations("search.offer_scope");
+  const tSort = useTranslations("producers.sort");
   const [searchQuery, setSearchQuery] = useState("");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
@@ -185,19 +188,23 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       className="md:max-w-xs"
     />
   );
-  const sortField = (panel = false) => (
-    <Select
-      label={t("list.sort_label")}
-      id={panel ? "rescue-sort-mobile" : "rescue-sort"}
-      value={order}
-      onChange={(e) => setSort(e.target.value)}
-      data-testid={panel ? "rescue-mobile-sort" : "rescue-list-sort"}
-    >
-      <option value="time">{t("list.sort_time")}</option>
-      {hasDistance && <option value="near">{t("list.sort_near")}</option>}
-      <option value="cheap">{t("list.sort_cheap")}</option>
-      <option value="rating">{t("list.sort_rating")}</option>
-    </Select>
+  // The same «מיון» face and words as the business lists (MEH-3080); the two
+  // orders only bags have (pickup hour, price) keep their own words.
+  const sortLabels = { time: t("list.sort_time"), near: tSort("distance"), cheap: t("list.sort_cheap"), rating: tSort("top_rated") };
+  const sortKeys = ["time", ...(hasDistance ? ["near"] : []), "cheap", "rating"];
+  const sortField = () => (
+    <SortSelect label={tSort("label")} aria-label={t("list.sort_label")} value={order}
+      onChange={(e) => setSort(e.target.value)} data-testid="rescue-list-sort">
+      {sortKeys.map((key) => <option key={key} value={key}>{sortLabels[key]}</option>)}
+    </SortSelect>
+  );
+  // In the panel the orders stand in the open, as on the business lists.
+  const sortChoice = () => (
+    <FilterSheetSection title={tSort("short_label")}>
+      <PillChoice hideLabel label={t("list.sort_label")} value={order} testId="rescue-mobile-sort"
+        options={sortKeys.map((key) => ({ value: key, label: sortLabels[key] }))}
+        onChange={(next) => setSort(/** @type {import("@/lib/rescue-sort").RescueSort} */ (next))} />
+    </FilterSheetSection>
   );
 
   return (
@@ -227,7 +234,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             open: mobileOpen,
             onClose: closeMobile,
             city: null, // The route's shared Area picker owns mobile city selection.
-            sort: sortable ? sortField(true) : null,
+            sort: sortable ? sortChoice() : null,
             dirty: selectedCount > 0,
             loading: offers === null,
             failed,
@@ -252,7 +259,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
               return next;
             })} testId={`rescue-active-${key}`} />
           ))}
-          {order !== "time" && <AppliedFilterPill label={t(`list.sort_${order}`)} onRemove={() => setSort("time")} testId="rescue-active-sort" />}
+          {order !== "time" && <AppliedFilterPill label={sortLabels[order]} onRemove={() => setSort("time")} testId="rescue-active-sort" />}
         </div>
       )}
 
@@ -302,12 +309,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         // The «סינון» button beside «מיון» (Sapir 04/12/2026, like Too Good To
         // Go): the list's two controls on one line. Drawn from the loaded
         // list, not the filtered one, so a choice that empties it keeps both.
-        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-end gap-2`}>
+        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-center gap-2`}>
           {/* MEH-3704: one bag has nothing to sort, so the control appears
               from two. The same «מיון» a buyer knows from Too Good To Go and
               Wolt: a short list, the server's order first. */}
           {sortable && (
-            <div className="flex-1 md:flex-none md:w-56">
+            <div className="flex-1 md:flex-none">
               {sortField()}
             </div>
           )}
