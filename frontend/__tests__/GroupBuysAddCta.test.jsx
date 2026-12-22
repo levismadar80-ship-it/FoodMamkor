@@ -5,11 +5,13 @@
  * guide (/join/group-buys), a page, not the sign-up dialog; admin → nothing.
  *
  * Cells: 0 groups · 1 group · many groups (the line shows under each),
- * while loading (no line), and the three roles.
+ * while loading or after a failed read (no line), the three roles, a market
+ * organizer (no line) and a session that is still resolving.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("next-intl", () => ({
@@ -55,6 +57,7 @@ const COUNTS = { open: 1, funded: 0, fulfilled: 0 };
 beforeEach(() => {
   authState.user = null;
   authState.loading = false;
+  api.get.mockImplementation(() => new Promise(() => {}));
 });
 
 function renderWith(items) {
@@ -91,6 +94,25 @@ describe("«פתחו קבוצת רכישה» at the end of /group-buys", () => {
     authState.user = { role: "admin" };
     renderWith([GB]);
     expect(screen.queryByTestId("group-buys-add-cta")).toBeNull();
+  });
+
+  it("a market organizer gets no line: the server refuses its group buy", () => {
+    authState.user = { role: "producer", producer_kind: "organizer" };
+    renderWith([GB]);
+    expect(screen.queryByTestId("group-buys-add-cta")).toBeNull();
+  });
+
+  it("while the session resolves the line leads to the guide", () => {
+    authState.loading = true;
+    renderWith([GB]);
+    expect(screen.getByTestId("group-buys-add-cta")).toHaveAttribute("href", "/join/group-buys");
+  });
+
+  it("not drawn after a failed read", async () => {
+    api.get.mockRejectedValue(new Error("down"));
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
+    expect(await screen.findByTestId("group-buys-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("group-buys-add-footer")).toBeNull();
   });
 
   it("not drawn while the list loads", () => {

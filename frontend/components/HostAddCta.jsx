@@ -54,6 +54,10 @@ export default function HostAddCta({ href, kind = "events", guestHref, variant =
   // Admin: no add CTA — admins work from a separate account (BusinessCtaLink).
   if (!loading && user?.role === "admin") return null;
 
+  // A market organizer is a «producer» too, but the server refuses its group buy
+  // (group_buy_organizer_not_allowed), so the business-only line is not drawn.
+  if (guestHref && !loading && user?.producer_kind === "organizer") return null;
+
   // A business owner goes straight to the form, as before. While the session
   // is still resolving the dialog button renders (review of MEH-3969): a guest
   // who taps in that window must not be sent to the old /login dead end, and

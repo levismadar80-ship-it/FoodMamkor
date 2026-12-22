@@ -5,7 +5,7 @@
  * Module:   ContactChannelFields
  * Purpose:  The value fields of a business's contact channels (Instagram,
  *           site, WhatsApp updates, email, Facebook, order form), one look and
- *           one set of labels for every form that asks for them.
+ *           one set of labels; a form can reword some with `labels`.
  * Does NOT: hold state, save, or choose the primary channel: the caller owns
  *           the values and any error («ערוצי קשר» in the dashboard keeps its
  *           primary-method radio and phone fields). Validation is the server's.
