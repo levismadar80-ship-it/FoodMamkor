@@ -24,8 +24,9 @@ It posts a commit status named `Staging health` on every open PR into staging:
 _(22/12: the same label also gives queue priority and reaches Mergify's draft;
 `staging-fix` is retired. docs/DEPLOYMENT.md «only the merge queue writes to
 `staging`».)_ The PR that fixes the red carries the `fixes-staging-red` label and gets a
-green status with that reason. **Only Sapir applies that label** — it lifts a
-gate, and rule 30 makes every gate marker hers; CC never adds it. This is the industry «stop merging when main is
+green status with that reason. Until 22/12 only Sapir applied that label;
+since then a thread applies it without asking, only to a PR that fixes the red
+(Sapir's card, rule 41). This is the industry «stop merging when main is
 red» gate (Uber's Submit Queue, the stop-merging GitHub Action), built on what
 the repo already has.
 

@@ -227,8 +227,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (Sapir 11/11).** The only PR that may merge into a red staging is the one
     that fixes the red, and its body says so. Its label is `fixes-staging-red`:
     first in the queue, and `Staging health` passes it and its Mergify draft
-    (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). It lifts a
-    gate, so it goes on with Sapir's word (rule 30).
+    (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
+    puts it on without asking, only on a PR that fixes the red, and reports it
+    (Sapir 22/12, card «כן, מעכשיו בלי לשאול»).
     **Deciding whether staging is red is the hard half, and the obvious test
     is wrong.** "The latest staging run passed" is not it: a run that SKIPPED
     Playwright reports `E2E gate: success`, so the newest green can mean
