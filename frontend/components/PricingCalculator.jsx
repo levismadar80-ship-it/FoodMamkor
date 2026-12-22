@@ -172,7 +172,7 @@ export default function PricingCalculator({ copy }) {
 
   return (
     <section aria-labelledby="pricing-calculator-title" data-testid="pricing-calculator" className="my-6 border border-border bg-surface-card p-4 sm:p-6">
-      <Heading level={3} variant="editorial" className="text-primary-dark" id="pricing-calculator-title">{t("title")}</Heading>
+      <Heading level={3} variant="editorial" className="text-primary-dark scroll-mt-24" id="pricing-calculator-title">{t("title")}</Heading>
       <p className="mt-1 mb-4 text-base text-text/90">{t("intro")}</p>
       <PillChoice
         label={t("mode.label")}

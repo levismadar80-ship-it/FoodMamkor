@@ -1,6 +1,6 @@
 """Producer reviews (1-5 stars + optional body, 10-500 chars).
 
-MEH-103 verified reviews system:
+MEH-103 reviews system:
   - Contact gate: only users who have clicked this specific producer's
     primary CTA may submit a first review. MEH-2204 widened it from
     WhatsApp-only to ANY channel, so it is enforced via
