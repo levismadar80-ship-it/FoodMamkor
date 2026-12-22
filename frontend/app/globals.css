@@ -131,8 +131,12 @@
    The site-wide kill for CSS-driven motion: every transition + animation
    collapses to ~instant and smooth scrolling is disabled. Complements the
    <MotionConfig reducedMotion="user"> at the layout root, which handles the
-   JS layer (framer-motion / FadeInSection reveals). Near-zero (not 0) keeps
-   transition/animation -end events firing so JS state machines don't stall.
+   JS layer (framer-motion / FadeInSection reveals). Animations stay near-zero
+   (not 0) so animationend still fires. Transitions are 0 (MEH-3080, 15/12): a
+   0.01ms transition still runs, and until its first frame the old value is
+   what is drawn and measured, so every change of a padding or a margin showed
+   for two frames (36px on /producers after Back, spec 58). With 0 no
+   transition starts; nothing here listens for transitionend (grep 15/12).
    Kenburns keeps its own `animation: none` rule below; this is
    the catch-all for everything else (hover transitions, fades, etc.). */
 @media (prefers-reduced-motion: reduce) {
@@ -141,7 +145,8 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -600,8 +605,15 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   body:has(footer[data-site-footer]) {
     padding-bottom: 0;
   }
+  /* Below md the launcher's 64px is fixed here too, for the reason of the
+     MEH-4300 rule below: the widget remounts on a route change and published
+     --chat-fab-clearance a frame or more after the page was shown, so the
+     footer grew 64px after Back from a business page (spec 58, staging and
+     preview 15/12). The live var is taken out and the same 64px put back as a
+     constant, so the first frame of every page already has it. Pages with the
+     site footer but no launcher keep it too, as green inside the footer. */
   footer[data-site-footer] {
-    padding-bottom: var(--bottom-inset);
+    padding-bottom: calc(var(--bottom-inset) - var(--chat-fab-clearance, 0px) + 64px);
     /* MEH-3080: the reserve is a layout, never an animation. The reduced-motion
        rule above gives every element a 0.01ms transition on `all`, which holds
        the OLD padding for one frame whenever --bottom-inset changes with the
@@ -1657,9 +1669,11 @@ body:has([aria-modal="true"]:not(
   body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
     display: none;
   }
-  /* App Router may keep a prior route mounted in a hidden Activity subtree.
-     Its saved hero state must not hide the active route's header on Back. */
-  body:has([data-home-search-entry][data-search-in-view="true"]:not(
+  /* On home the search bar lives in the page (HomeHero, sticky) and docks
+     where this row is, so the row stays hidden there (Sapir 15/12).
+     App Router may keep a prior route mounted in a hidden Activity subtree.
+     A hidden home must not hide the active route's header on Back. */
+  body:has([data-home-search-entry]:not(
     [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
   )) [data-home-search-header]
     > [data-chrome-track]:not(:has(:focus-visible)) {
@@ -1677,6 +1691,26 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+
+/* Home search band (Sapir 15/12): the phone search bar opens as a floating
+   card over the photo's edge, with nothing behind it. Once it docks at the
+   top (--home-dock, set by HomeHero), the page colour and the header's
+   hairline fade in behind it over the last 24px, so the list never shows
+   through. Paint only, no layout; without scroll timelines the docked card
+   simply keeps floating. */
+@keyframes home-search-band {
+  from { background-color: transparent; border-bottom-color: transparent; }
+  to { background-color: theme("colors.background"); border-bottom-color: theme("colors.border"); }
+}
+@media (max-width: 767px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-search-entry] {
+      animation: home-search-band linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
+    }
+  }
+}
 
 /* The directory's duplicate search is owned by the global Header at every
    breakpoint. Keep native GET search when Javascript never starts. */

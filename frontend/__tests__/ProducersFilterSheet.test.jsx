@@ -530,8 +530,10 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(sp.get("city")).toBe("חדרה");
     expect(sp.get("city_intent")).toBe("delivery");
     expect(sp.getAll("category")).toEqual(["7"]);
+    // Sapir 15/12: the map floats at the bottom centre, not in the results row.
     const results = screen.getByTestId("producers-control-line");
-    expect(results).toContainElement(screen.getByTestId("producers-map-link"));
+    expect(results).not.toContainElement(screen.getByTestId("producers-map-link"));
+    expect(screen.getByTestId("producers-map-link")).toHaveAttribute("data-floating-map");
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-md:sr-only");
   });
 
@@ -544,7 +546,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(stack).toHaveClass("max-md:sticky");
     expect(stack).toContainElement(toolbar);
     expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
-    expect(toolbar).toContainElement(screen.getByTestId("producers-map-link"));
+    expect(toolbar).not.toContainElement(screen.getByTestId("producers-map-link"));
     expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();

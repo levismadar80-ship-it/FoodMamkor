@@ -50,50 +50,48 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await page.goto("/group-buys");
     await settledField(page, "group-buys-info");
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
-    /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
+    /* eslint-disable playwright/no-conditional-in-test -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
+    // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city
+    // button; desktop: the page's city row. Both open the location dialog,
+    // and «סינון» holds no city field.
     const trigger = page.getByTestId("header-discovery-filters");
-    if (mobile) {
-      await expect(page.locator("#group-buys-city")).toBeHidden();
-      await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
-      await expect(page.locator("#group-buys-city-mobile")).toHaveCount(0);
-      await trigger.click();
-    }
-    const field = page.locator(mobile ? "#group-buys-city-mobile" : "#group-buys-city");
+    const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "group-buys-bar-location").filter({ visible: true });
+    await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
+    if (mobile) await trigger.click();
     const statusRow = mobile
       ? page.getByRole("dialog").getByRole("toolbar")
       : page.getByTestId("group-buys-desktop-status");
-    await expect(field).toBeVisible();
     const chips = statusRow.locator("[aria-pressed]");
     const chipsAtLoad = await chips.count();
     expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
+    if (mobile) await expect(page.getByRole("dialog").getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
     const late = await page.waitForRequest(isCityRead, { timeout: WAIT_MS }).catch((e: Error) => e);
     expect(late, "no read for the saved city may leave on its own").toBeInstanceOf(Error);
     expect(requests.filter(isCityRead).map((r) => r.url()), "no read for the saved city may have left during the load").toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("user_city")), "the saved city must be in storage").toBe(city);
-    await expect(field).toHaveValue("");
     await expect(chips).toHaveCount(chipsAtLoad);
+    if (mobile) {
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+    }
+    /* eslint-enable playwright/no-conditional-in-test */
 
-    // Focusing offers the city, and selecting it is the first operation
-    // allowed to send the scoped list/count requests.
-    await field.focus();
-    const savedOption = page.getByRole("option", { name: city });
-    await expect(savedOption).toBeVisible();
-    await savedOption.click();
-    await expect(field).toHaveValue(city);
+    // The city dialog offers the saved city, and picking it is the first
+    // operation allowed to send the scoped list/count requests.
+    await cityControl.click();
+    await expect(page.locator("#location-modal-city")).toHaveValue("");
+    const offer = page.getByRole("dialog").getByRole("button", { name: new RegExp(city) });
+    await expect(offer).toBeVisible();
+    await offer.click();
     await expect.poll(() =>
       requests.filter(isCityRead).some((request) => {
         const url = new URL(request.url());
         return url.pathname.endsWith("/group-buys") && url.searchParams.get("city") === city;
       }),
     ).toBe(true);
-    if (mobile) {
-      await field.press("Escape");
-      await expect(trigger).toBeFocused();
-      await expect(page.getByTestId("group-buys-applied-scope")).toContainText(city);
-    }
-    /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
+    await expect(cityControl).toContainText(city);
   });
 
   test("business page: the delivery checker stays empty, with no verdict, after the load", async ({ page }) => {

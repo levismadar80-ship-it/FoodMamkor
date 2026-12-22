@@ -9,7 +9,9 @@ import Pressable from "@/components/ui/Pressable";
 
 /** The chrome and the mobile home search expose the same route-owned sheet. */
 export default function DiscoveryFilterButton({ toolbar, testId = "header-discovery-filters", embedded = false, reserve = false, className = "" }) {
-  if (!toolbar?.onOpen) return reserve ? (
+  // The slot is held only until the page registers; a page that registers with
+  // no filters (MEH-3080) gets no empty slot.
+  if (!toolbar?.onOpen) return reserve && !toolbar ? (
     <span aria-hidden="true" data-filter-slot-pending="" className="block h-11 w-touch shrink-0 pointer-events-none" />
   ) : null;
   return (

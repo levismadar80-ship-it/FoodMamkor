@@ -167,7 +167,7 @@ function FilterChipsBarLayout({
           data-testid="map-clear-all"
           className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
         >
-          {t("map.filter.clear_all")}
+          {t("producers.filters.clear_all")}
         </Pressable>}
       </div>
     );
@@ -259,10 +259,16 @@ function FilterChipsBarLayout({
           {originTag && <div className="min-w-0 max-w-full">{originTag}</div>}
           {committedScopePills}
           {tagStrip(true)}
+          {/* Sapir 15/12: the «רשימה» link joins the applied-filters row
+              instead of taking a row of its own above the map. */}
+          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
         </div>
-      ) : (
-        tagStrip(false)
-      )}
+      ) : activeTags.length > 0 ? (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+          {tagStrip(true)}
+          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+        </div>
+      ) : null}
       {/* MEH-1368: consolidated to ONE row — the scrollable category chips
           (flex-1) share the line with the "סינון" button (pinned inline-end).
           The old second row (inline quick-chip toggles [מאומתים] [משלוח]) is
@@ -313,7 +319,7 @@ function FilterChipsBarLayout({
       {showDeliveryContextBanner && (
         <DeliveryContextBanner key={cityFilter} city={cityFilter} />
       )}
-      {matchingListLink && <div className="mt-1">{matchingListLink}</div>}
+      {matchingListLink && !(originTag || committedScopePills || activeTags.length > 0) && <div className="mt-1">{matchingListLink}</div>}
     </div>
   );
 }

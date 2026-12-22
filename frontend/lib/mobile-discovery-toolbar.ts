@@ -55,7 +55,12 @@ function subscribeToToolbar(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
+/** `connectedOnServer`: the route's header always mounts the toolbar (the
+ * Header registers it for every pathname), so the server HTML can already
+ * have the connected layout. Without it the first frame shows the fallback
+ * row and hydration removes it, which shifts the page (MEH-3080, CLS 0.12
+ * on /producers desktop). */
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const place = useRef(onLocation);
@@ -95,7 +100,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
       }
     };
   }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
-  return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => false);
+  return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => enabled && connectedOnServer);
 }
 
 /** Read the route's controls without claiming to be global chrome. */
@@ -122,13 +127,15 @@ export function useHeaderDiscoveryToolbar(route: string) {
 
 /** Open a registered filter panel for the current route only. A desktop
  * resize dismisses the mobile sheet so its focus trap cannot outlive it. */
-export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen">) {
+// `filters: false` registers the city control without a «סינון» button: a page
+// whose sheet would be empty (MEH-3080, /experiences once its city field left).
+export function useMobileDiscoveryPanel({ filters = true, ...options }: Omit<Toolbar, "open" | "onOpen"> & { filters?: boolean }) {
   const { route, enabled = true } = options;
   const [openRoute, setOpenRoute] = useState<string | null>(null);
   const open = enabled && openRoute === route;
   const onOpen = useCallback(() => setOpenRoute(route), [route]);
   const onClose = useCallback(() => setOpenRoute(null), []);
-  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
+  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen: filters ? onOpen : undefined });
   const desktop = useMediaQuery("(min-width: 768px)");
   // Forget a mobile sheet on navigation or resize. A standalone panel
   // without connected header controls is also used on desktop.

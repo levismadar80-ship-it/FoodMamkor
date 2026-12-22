@@ -99,10 +99,12 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByRole("search")).toBeNull();
     expect(screen.queryByTestId("hero-search")).toBeNull();
+    // Sapir 15/12: home uses the header's own search bar (DiscoverySearchBar),
+    // so the hero has no second, bigger pill with its own filled button.
     const entry = screen.getByTestId("home-search-entry");
-    expect(filledPrimaryControls(container)).toEqual([entry.querySelector(".bg-action-primary")]);
-    expect(screen.getByTestId("home-search-example")).toHaveTextContent("לחם מחמצת");
-    expect(screen.getByTestId("home-search-example")).toHaveAttribute("aria-hidden", "true");
+    expect(entry.closest("[data-mobile-discovery-cluster]")).not.toBeNull();
+    expect(filledPrimaryControls(container)).toEqual([]);
+    expect(screen.queryByTestId("home-search-example")).toBeNull();
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {
@@ -355,22 +357,20 @@ it("the shared sheet prefills the listing query and can edit or clear it locally
   expect(onSearch).toHaveBeenLastCalledWith("");
 });
 
-it("opens the place and fulfillment dialog from a single summary before search", () => {
+it("is the same search bar as the top row: city, then search, then filter, sticky (Sapir 15/12)", () => {
   const onPick = vi.fn();
-  const { rerender } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
-  const place = screen.getByRole("button", { name: /בחרו עיר/ });
+  const { container } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
+  const bars = container.querySelectorAll("[data-mobile-discovery-cluster]");
+  expect(bars).toHaveLength(1);
+  const place = screen.getByTestId("home-entry-location");
   const search = screen.getByTestId("home-search-entry");
-  const summary = screen.getByTestId("home-entry-fulfillment-summary");
-  expect(place).toContainElement(summary);
   expect(place.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(place).toHaveAttribute("aria-haspopup", "dialog");
-  expect(place.querySelector("input,select")).toBeNull();
+  // The slot docks into the top row on scroll: sticky at 0, above the header.
+  expect(container.querySelector("[data-home-search-entry]")).toHaveClass("sticky", "top-0", "z-header");
   expect(onPick).not.toHaveBeenCalled();
-  fireEvent.click(summary);
+  fireEvent.click(place);
   expect(onPick).toHaveBeenCalledTimes(1);
-  rerender(<HomeHero discoveryEntry={{ city: "חיפה", fulfillment: "pickup", onPick }} />);
-  expect(screen.getByRole("button", { name: /חיפה/ })).toContainElement(summary);
-  expect(summary.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 });
 
 it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {

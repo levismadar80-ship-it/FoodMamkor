@@ -18,6 +18,13 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
+// MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
+// input that picks the city the way the dialog does (onSelectCity).
+vi.mock("@/components/LocationModal", () => ({
+  default: ({ currentCity, onSelectCity }) => (
+    <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
+  ),
+}));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ value, onChange, onSubmit }) => (
     <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)}

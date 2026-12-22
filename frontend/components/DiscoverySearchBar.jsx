@@ -1,0 +1,102 @@
+"use client";
+
+import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import Pressable from "@/components/ui/Pressable";
+
+/**
+ * The phone search bar: city · search · filter, in one pill (MEH-3080).
+ *
+ * ONE component on every page (Sapir 15/12, «למה יש 2 בכלל?»). The header
+ * renders it on every discovery page; on home, HomeHero renders it under the
+ * title in a sticky slot, so the same bar rises with the page and docks into
+ * the top row (the iOS search-in-navigation-bar pattern, Airbnb's docking
+ * search). Before this, home had a second, bigger search built separately,
+ * and the header's copy stayed hidden until it scrolled away.
+ *
+ * At 200% text (MEH-2522) rem widths double: the city part is capped in vw
+ * and the filter keeps a 44px box in px, so the bar fits 375px.
+ */
+export const COMPACT_SEARCH_CLASS =
+  "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
+  "ps-4 pe-3 focus-ring text-text";
+
+/**
+ * @param {{
+ *   className?: string, showLocation?: boolean, locationTestId: string,
+ *   locationLabel: string, locationAriaName: string, onLocation: () => void,
+ *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
+ *   searchContext?: string, onSearch: (target: HTMLElement) => void,
+ *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
+ *   searchDisabled?: boolean,
+ * }} props
+ */
+export default function DiscoverySearchBar({
+  className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
+  searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
+  toolbar, reserveFilter = false, filterTestId, searchDisabled = false,
+}) {
+  return (
+    <div className={`flex min-w-0 items-center h-11 rounded-full border border-border bg-surface ${className}`}
+      data-mobile-discovery-cluster="">
+      {showLocation && (
+        <Pressable type="button" aria-haspopup="dialog" data-testid={locationTestId}
+          aria-label={`${locationAriaName} · ${locationLabel}`}
+          onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
+          className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+          <MapPin size={16} aria-hidden="true" className="shrink-0" />
+          <span className="min-w-0 truncate">{locationLabel}</span>
+        </Pressable>
+      )}
+      <Pressable
+        onClick={(event) => onSearch(event.currentTarget)}
+        aria-label={searchAriaLabel || undefined}
+        aria-haspopup="dialog"
+        className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
+        data-testid={searchTestId}
+        // MEH-4710: the server draws the button before its handler exists;
+        // a tap then would do nothing, so it stays disabled until hydration.
+        disabled={searchDisabled}
+      >
+        <SearchPillContent label={searchLabel} quiet context={searchContext} />
+      </Pressable>
+      <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId} />
+    </div>
+  );
+}
+
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
+export function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
+  if (quiet) return <>
+    <span className="min-w-0 text-start leading-tight">
+      <span className="block truncate text-base font-medium">{label}</span>
+      {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
+    </span>
+    <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
+  </>;
+  const icon = (
+    <span
+      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
+      aria-hidden="true"
+    >
+      <MagnifyingGlass size={18} weight="bold" />
+    </span>
+  );
+  // MEH-3080: the desktop field reads like a text box (label at the start,
+  // quiet), with the green magnifier at its end; the phone pill keeps its
+  // icon-first, bold label.
+  if (iconEnd) {
+    return (
+      <>
+        <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>
+        {icon}
+      </>
+    );
+  }
+  return (
+    <>
+      {icon}
+      <span className={`truncate text-base font-semibold ${labelClassName}`}>{label}</span>
+    </>
+  );
+}

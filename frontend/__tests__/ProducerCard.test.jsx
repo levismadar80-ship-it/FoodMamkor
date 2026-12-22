@@ -1498,3 +1498,14 @@ describe("Hebrew mobile producer-card edge cases", () => {
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
   });
 });
+
+describe("ProducerCard — every card in a row keeps the row's size", () => {
+  // Sapir 15/12: a card scaled to 98% on :active, and iOS holds :active while
+  // a finger scrolls the grid, so one card looked smaller than its neighbour.
+  it("does not scale on press, and fills its grid cell", () => {
+    render(<ProducerCard producer={minimalProducer} />);
+    const card = screen.getByTestId("producer-card");
+    expect(card.className).not.toMatch(/(^|\s)active:scale-/);
+    expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
+  });
+});

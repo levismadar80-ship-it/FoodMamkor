@@ -812,13 +812,12 @@
       },
       "main_label": "דף הבית — גלו בתי עסק מקומיים",
       "search_area_label": "חיפוש בתי עסק",
-      "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית",
-      "search_entry_label": "חפשו מוצר או בית עסק"
+      "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית"
     },
     "search": {
       "delivery_scope": "משלוח ל{city}",
       "placeholder": "לחם מחמצת",
-      "sr_label": "חיפוש בתי עסק וערים",
+      "sr_label": "חפשו מוצר או בית עסק",
       "submit": "חיפוש",
       "placeholders": {
         "q1": "לחם מחמצת",
@@ -863,8 +862,10 @@
       "day_chip_clear_aria": "ניקוי סינון ימי משלוח",
       "day_option_aria": "סינון משלוח ליום {day}",
       "days_chip_more": "{day} +{count}",
-      "day_empty_suggestion": "אין כרגע משלוח ל{city} ב{day}",
-      "day_empty_clear_cta": "הסרת סינון היום",
+      "day_in": "ב{day}",
+      "day_or": "או",
+      "day_empty_suggestion": "אין כרגע משלוח ל{city} {day}",
+      "day_empty_clear_cta": "הציגו את כל הימים",
       "clear_location_filter": "הסרת סינון מיקום",
       "geo_empty": "לא מצאנו בתי עסק קרובים, אז מציגים את כולם",
       "region_fallback_header": "אין עדיין משלוחים ל{city} — בתי עסק שמגיעים לאזור {region}:",
@@ -2267,8 +2268,7 @@
   "map": {
     "applied": {
       "list_view": "רשימה",
-      "open_matching_list": "הצגת התוצאות ברשימה",
-      "near_city": "בסביבת {city}"
+      "open_matching_list": "הצגת התוצאות ברשימה"
     },
     "client": {
       "loading_map": "טעינת מפה…",
@@ -2284,10 +2284,6 @@
         "split_50_50": "תצוגה 50/50",
         "split_25_75": "תצוגה 25/75",
         "my_location": "קרוב אליי"
-      },
-      "city_search": {
-        "label": "סננו לפי עיר",
-        "placeholder": "חפשו עיר…"
       },
       "business_count": "{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}",
       "subhead": "{region}",
@@ -2331,7 +2327,6 @@
       "aria": {
         "remove": "הסירו סינון {label}"
       },
-      "clear_all": "× נקו הכל",
       "delivery_context_banner": "בתי עסק שמחלקים ל{city}. הסימון במפה הוא מקום העסק — לא אזור המשלוח",
       "banner_dismiss_aria": "סגירת ההסבר",
       "day_bridge_cta": "לסינון לפי יום משלוח בכל בתי העסק"
@@ -5134,6 +5129,9 @@
       "label": "חיפוש בתי עסק",
       "placeholder": "מאפיית המחמצת",
       "submit": "חיפוש"
+    },
+    "few_results": {
+      "hint": "רוצים לראות עוד? אפשר להסיר את הסינון."
     },
     "discovery": {
       "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",
@@ -9860,7 +9858,7 @@
       "group_quality": "מקור ואיכות",
       "group_service": "איך מקבלים",
       "group_ordering": "איך מזמינים",
-      "apply": "הצגת {count} בתי עסק",
+      "apply": "{count, plural, one {הצגת בית עסק אחד} other {הצגת # בתי עסק}}",
       "apply_no_count": "הצגת תוצאות",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"

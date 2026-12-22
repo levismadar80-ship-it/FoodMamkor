@@ -1,12 +1,9 @@
 // @ts-check
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { CaretDown, MagnifyingGlass, MapPin, Package, Truck } from "@phosphor-icons/react";
-import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
-import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
-import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
-import Pressable from "@/components/ui/Pressable";
+import { useEffect, useRef } from "react";
+import DiscoverySearchBar from "@/components/DiscoverySearchBar";
+import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
@@ -177,72 +174,21 @@ export const HERO_END_ID = "home-hero-end";
 /** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
-  const searchEntryLabel = t("home.hero.search_entry_label");
-  const heroSearchRef = useRef(null);
-  const [inView, setInView] = useState(true);
-  const [searchFocused, setSearchFocused] = useState(false);
   const toolbar = useDiscoveryToolbarState("/");
-  const examples = useSearchExamples(t);
-  const example = useRotatingSearchExample(examples, { paused: !inView || searchFocused || toolbar?.open });
+  const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
 
-  useLayoutEffect(() => {
-    const node = heroSearchRef.current;
-    const header = document.querySelector("[data-home-search-header] [data-chrome-track]");
-    if (!node || !header || typeof IntersectionObserver === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    let observers = [];
-    let frame = 0;
-    let known = false;
-    const hold = 8;
-    const sync = () => {
-      if (!media.matches) { setInView(false); return; }
-      if (!node.getClientRects().length) return;
-      const height = Math.round(header.getBoundingClientRect().height);
-      const bottom = node.getBoundingClientRect().bottom;
-      if (!known) {
-        known = true;
-        setInView(bottom > height);
-      } else if (bottom <= height - hold) setInView(false);
-      else if (bottom >= height + hold) setInView(true);
-    };
-    const afterRestore = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        sync();
-      });
-    };
-    const measure = () => {
-      for (const observer of observers) observer.disconnect();
-      observers = [];
-      sync();
-      if (!media.matches) return;
-      const height = Math.round(header.getBoundingClientRect().height);
-      for (const inset of [height - hold, height + hold]) {
-        // Read current geometry, not the entry from a prior history view.
-        const observer = new IntersectionObserver(afterRestore, { rootMargin: `-${Math.max(0, inset)}px 0px 0px 0px` });
-        observer.observe(node);
-        observers.push(observer);
-      }
-    };
-    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    resize?.observe(header);
-    media.addEventListener?.("change", measure);
-    // WebKit can restore scroll after the route commits and skip across both
-    // intersection thresholds in one frame, including on a cached pageshow.
-    window.addEventListener("scroll", afterRestore, { passive: true });
-    window.addEventListener("popstate", afterRestore);
-    window.addEventListener("pageshow", afterRestore);
-    measure();
-    return () => {
-      for (const observer of observers) observer.disconnect();
-      resize?.disconnect();
-      media.removeEventListener?.("change", measure);
-      window.removeEventListener("scroll", afterRestore);
-      window.removeEventListener("popstate", afterRestore);
-      window.removeEventListener("pageshow", afterRestore);
-      if (frame) cancelAnimationFrame(frame);
-    };
+  // Where the search bar docks: the scroll offset at which its slot (28px
+  // above the photo's lower edge) reaches the top. Only the band behind the
+  // docked bar reads it, so a first paint without it moves nothing.
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof ResizeObserver === "undefined") return undefined;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
+    const observer = new ResizeObserver(set);
+    observer.observe(hero);
+    set();
+    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
   }, []);
 
   return (
@@ -250,6 +196,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
        WITHOUT z-index/isolate — see the component docblock. */
     <>
     <section
+      ref={heroRef}
       className="relative w-full"
       aria-label={t("home.hero.main_label")}
       data-testid="home-hero"
@@ -323,52 +270,30 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         <span id={HERO_END_ID} hidden />
       </div>
     </section>
-    <div ref={heroSearchRef} data-home-search-entry data-search-in-view={String(inView)}
-      className="relative z-decor mx-auto mb-3 w-full max-w-md px-4 pt-1.5 md:hidden">
-      <div className="flex flex-col gap-1">
-      {discoveryEntry && (
-        <div data-testid="home-discovery-entry-scope">
-          <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
-            className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
-            <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
-              <CaretDown size={12} aria-hidden="true" className="shrink-0 text-primary" />
-            </span>
-            <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-fg-muted">
-              {discoveryEntry.fulfillment === "delivery" && <Truck size={16} aria-hidden="true" />}
-              {discoveryEntry.fulfillment === "pickup" && <Package size={16} aria-hidden="true" />}
-              {discoveryEntry.fulfillment === "delivery" ? t("home.location.fulfillment_delivery")
-                : discoveryEntry.fulfillment === "pickup" ? t("home.location.fulfillment_pickup")
-                : discoveryEntry.fulfillment === "both" ? [t("home.location.fulfillment_delivery"), t("home.location.fulfillment_pickup")].join(" + ")
-                : t("home.location.fulfillment_all")}
-            </span>
-          </Pressable>
-        </div>
-      )}
-      <div className="flex items-center gap-1.5">
-      <Pressable
-        type="button"
-        aria-haspopup="dialog"
-        // No aria-label: the name comes from the visible label below (the
-        // example line is aria-hidden). An aria-label that left out visible
-        // text failed WCAG 2.5.3 «label in name» (axe, serious).
-        onFocus={() => setSearchFocused(true)}
-        onBlur={() => setSearchFocused(false)}
-        data-testid="home-search-entry"
-        onClick={(event) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: event.currentTarget }))}
-        className="focus-ring flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-border bg-surface py-1 ps-4 pe-1.5 text-start text-sm font-medium text-text shadow-sm"
-      >
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate">{searchEntryLabel}</span>
-          <span aria-hidden="true" className="truncate text-xs font-normal text-fg-muted" data-testid="home-search-example">{example}</span>
-        </span>
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-action-primary text-white">
-          <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />
-        </span>
-      </Pressable>
-      <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" reserve />
-      </div>
+    {/* The phone search bar (Sapir 15/12): the SAME component the header
+        renders on every other page. It starts here, under the title, and its
+        slot is sticky, so it rises with the page and docks at the top, where
+        the header row is (the iOS search-in-navigation-bar pattern). CSS
+        only: no scroll listener, nothing moves in layout. The header leaves
+        its own copy out on home. py-2 + h-11 + 1px hairline = the header's
+        61px row. */}
+    <div data-home-search-entry
+      // Sapir 15/12: it opens half over the photo's lower edge (Booking,
+      // Expedia), a floating card; the page band behind it appears only once
+      // it has docked (globals.css «home search band», scroll-driven).
+      className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
+      <div className="mx-auto max-w-md">
+        <DiscoverySearchBar
+          showLocation={Boolean(discoveryEntry)}
+          locationTestId="home-entry-location"
+          locationLabel={toolbar?.locationLabel || t("home.location.compact_area")}
+          locationAriaName={t("home.location.fulfillment_and_area")}
+          onLocation={() => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"))}
+          searchTestId="home-search-entry"
+          searchLabel={t("home.search.sr_label")}
+          onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
+          toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
+          className="shadow-md" />
       </div>
     </div>
     </>
