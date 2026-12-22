@@ -19,6 +19,7 @@
  *           the footer).
  */
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
@@ -144,8 +145,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireScrollLock(document.body);
     const onKey = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -172,7 +172,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
     };
     document.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = overflow;
+      releaseScroll();
       document.removeEventListener("keydown", onKey);
     };
   }, [onClose]);

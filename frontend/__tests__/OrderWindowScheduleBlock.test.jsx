@@ -288,7 +288,11 @@ describe("OrderWindowScheduleBlock — full-week disclosure (MEH-1917)", () => {
     expect(weekPanel()).toBeNull();
   });
 
-  it("a split day stacks its ranges instead of comma-joining them", () => {
+  it("a split day stacks its ranges instead of comma-joining them", ({ onTestFinished }) => {
+    // Sunday also carries the Hebrew today chip. Only the LTR column holds ranges.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => vi.useRealTimers());
+    vi.setSystemTime(new Date("2026-08-02T12:00:00Z"));
     renderBlock({
       sunday: [
         { open: "09:00", close: "13:00" },
@@ -301,7 +305,7 @@ describe("OrderWindowScheduleBlock — full-week disclosure (MEH-1917)", () => {
     });
     fireEvent.click(toggle());
 
-    const spans = [...weekRows()[0].querySelectorAll("span.whitespace-nowrap")];
+    const spans = [...weekRows()[0].querySelectorAll('span[dir="ltr"] > span.whitespace-nowrap')];
     expect(spans.map((s) => s.textContent)).toEqual(["9:00–13:00", "16:00–19:00"]);
     // Stacked, not run together: no comma separator in the expanded view.
     expect(weekRows()[0].textContent).not.toContain(",");

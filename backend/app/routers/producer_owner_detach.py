@@ -34,6 +34,7 @@ from app.models.events import Experience
 from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
 from app.services.account_guards import is_super_admin
+from app.services.order_handover import forget_links  # MEH-4232
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
@@ -149,6 +150,8 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # MEH-3962: her private orders-calendar link would keep showing the next
     # owner's orders (first names, items) in her phone. It dies with her access.
     forget_feed(db, producer.id)
+    # MEH-4232: the same for the list links she sent to a host or a driver.
+    forget_links(db, producer.id)
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)

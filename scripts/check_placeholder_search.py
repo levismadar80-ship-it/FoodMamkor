@@ -84,6 +84,17 @@ def lookup(messages: dict, dotted_key: str):
     return node
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: urllib copies the bypass header onto the next
+    hop, which can be another host (vercel.com/sso-api). MEH-3607."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def search_counts(base: str, query: str) -> dict[str, int]:
     """GET <base>/api/search?q=… and return per-scope hit counts."""
     url = f"{base.rstrip('/')}/api/search?q={urllib.parse.quote(query)}"
@@ -93,7 +104,7 @@ def search_counts(base: str, query: str) -> dict[str, int]:
         request.add_header("x-vercel-protection-bypass", secret)
         request.add_header("x-vercel-set-bypass-cookie", "false")
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        with _OPENER.open(request, timeout=TIMEOUT) as response:
             if response.status != 200:
                 raise Unreachable(f"HTTP {response.status}")
             payload = json.loads(response.read().decode("utf-8"))

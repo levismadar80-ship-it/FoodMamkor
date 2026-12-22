@@ -18,6 +18,8 @@ export const ORDERS_GUIDE_NUMBERS = Object.freeze({
   remindHours: SHARED.order_remind_business_after_hours,
   // backend/app/services/product_order_outbox.py ANSWER_HOURS
   answerHours: SHARED.order_answer_hours,
+  // backend/app/services/product_order_custom.py CUSTOM_ANSWER_WINDOW (MEH-4574)
+  customAnswerHours: SHARED.order_custom_answer_hours,
   // backend/app/limits.py MAX_STAFF
   maxStaff: SHARED.max_staff,
   // MEH-4320 — product_order_outbox.py DAY_BEFORE_MIN_NOTICE (in hours)

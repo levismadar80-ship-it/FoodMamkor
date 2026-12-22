@@ -190,4 +190,13 @@ describe("when the catalog API is down", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
+
+  // The leak probe (e2e flow 23) got 503 for these on 22/12, when staging's
+  // catalog was slow: a repo file name was looked up as a business.
+  it.each(["CLAUDE", "AGENTS", "HANDOFF", "ROADMAP"])("/%s.md is a 404 without asking for the catalog", async (name) => {
+    catalogDown = true;
+    const { res } = await twin(name);
+    catalogDown = false;
+    expect(res.status).toBe(404);
+  });
 });

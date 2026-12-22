@@ -92,8 +92,8 @@ jobs:
           FILTER: ${{ steps.mode.outputs.filter }}
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086 — FILTER is a deliberate word list of
-          # `--issue MEH-N` pairs, validated token-by-token in the step above.
+          # shellcheck disable=SC2086
+          # FILTER is a deliberate word list of `--issue MEH-N` pairs, validated token-by-token in the step above.
           node scripts/oneoff/pr-reconcile.mjs "$MODE_FLAG" $FILTER \
             | tee reconcile-table.md
 

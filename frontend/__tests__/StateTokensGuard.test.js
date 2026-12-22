@@ -35,7 +35,6 @@ const EXEMPT = {
   "components/CookieBanner.jsx": "the bottom banner casts its shadow upward — no scale step points up",
   "components/public/ProductSheet.jsx": "owned by the products PRs (#4417/#4421) tonight; normalised after they land",
   "app/[locale]/producer/[id]/components/ProducerSections.jsx": "owned by the products PRs (#4417/#4421) tonight; normalised after they land",
-  "components/HistoryBackLink.jsx": "owned by #4422 (event back row) tonight; normalised after it lands",
 };
 
 /** @returns {string[]} the off-scale tokens in one class string */

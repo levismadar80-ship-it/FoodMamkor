@@ -14,6 +14,7 @@ import {
   FIRST_PAINT,
   scope,
   isDesktop,
+  HERO,
   HERO_SEARCH,
   CATS_COPY,
   CTA,
@@ -121,20 +122,20 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   //   AND as painted order on both projects — MEH-2635 had moved it with CSS
   //   `order-last` on phones only, which this row could not see in the DOM
   //   while the painted half of it disagreed.
-  test("the mini-map comes right after the businesses grid, in the DOM and on screen", async ({ page }) => {
+  test("the mini-map follows the businesses grid and the ADR-046 shelves only, in the DOM and on screen", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    for (const id of ["home-hero", "home-minimap", "trust-lead"]) {
+    for (const id of ["home-hero", "home-minimap"]) {
       await expect(scope(page).getByTestId(id), `${id} renders exactly once`).toHaveCount(1, FIRST_PAINT);
     }
     expect(
       (await strangersBetweenGridAndMap(page)).join(" | "),
       "the mini-map is the businesses grid's next block; these sat between them",
     ).toBe("");
-    // …and on screen the trust line (in the hero since ADR-046, 12/12) is
-    // above it, not below.
+    // …and on screen the hero is above it, not below (the hero's trust line
+    // left with ADR-046's short hero: title and one value sentence).
     // `home-minimap` is a `dynamic({ ssr:false, loading })` slot: the skeleton is
     // REPLACED by the live map, which detaches the node a boundingBox() read was
     // about to measure (observed on the mobile project: "element has no box").
@@ -144,10 +145,10 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         const el = document.querySelector(`[data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : NaN;
       };
-      return { map: y("home-minimap"), trust: y("trust-lead") };
+      return { map: y("home-minimap"), hero: y("home-hero") };
     });
-    expect(Number.isNaN(tops.map) || Number.isNaN(tops.trust), "both blocks are in the document").toBe(false);
-    expect(tops.trust, "the trust line is above the mini-map").toBeLessThan(tops.map);
+    expect(Number.isNaN(tops.map) || Number.isNaN(tops.hero), "both blocks are in the document").toBe(false);
+    expect(tops.hero, "the hero is above the mini-map").toBeLessThan(tops.map);
   });
 
   // MEH-2747 — one page order, phone and desktop. The same homepage at 375
@@ -371,25 +372,22 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect(hrefs.filter((h) => /openstreetmap\.org/.test(h))).toEqual([]);
   });
 
-  // ADR-046 (Sapir 12/12) retired MT:607:2 and the MEH-2804 count line: the
-  //   one trust line is the locked he.json sentence, in the hero under the
-  //   value line, with no data behind it, so it is in the first frame and
-  //   nothing replaces it later. The band in the grid and its business count
-  //   are gone (the doc allows one trust line). Checked from the count
-  //   threshold up, so a count line could not pass by being below it.
-  test("the one trust line is in the hero under the value line on the first frame, with no band and no count", async ({ page }) => {
+  // ADR-046 row 2 (mobile preview, 15/12): the hero is the title and ONE value
+  //   sentence. The trust line that sat under the value line since 12/12 left
+  //   with the greeting, the band in the grid and its business count stay
+  //   gone, and the joined-businesses count lives only in the join CTA.
+  //   Checked with /stats counted, so a count line could not pass by being
+  //   below its threshold.
+  test("the hero is the title and one value line on the first frame, with no trust line, band or count", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
     await gotoHome(page);
     const hero = scope(page).getByTestId("home-hero");
-    const lead = hero.getByTestId("trust-lead");
-    await expect(lead).toHaveText(TRUST.lead, FIRST_PAINT);
-    const follows = await page.evaluate(() => {
-      const value = document.querySelector('[data-testid="hero-value-line"]');
-      return value?.nextElementSibling?.getAttribute("data-testid") ?? null;
-    });
-    expect(follows, "the trust line is the value line's next element").toBe("trust-lead");
+    await expect(hero.getByTestId("hero-value-line")).toHaveText(HERO.subtitle, FIRST_PAINT);
+    await expect(hero.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(scope(page).getByTestId("trust-lead")).toHaveCount(0);
+    await expect(hero).not.toContainText(TRUST.lead);
     await expect(scope(page).getByTestId("home-trust-band")).toHaveCount(0);
     await expect(scope(page).getByTestId("trust-count")).toHaveCount(0);
     const body = await page.locator("body").innerText();
@@ -397,13 +395,14 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   });
 
   // MEH-2488: Hebrew is never letter-spaced (DESIGN.md) — tracking pulls the
-  // letters of a word apart. The band used to carry `tracking-wide`.
-  test("the trust line's Hebrew is not letter-spaced", async ({ page }) => {
+  // letters of a word apart. The band used to carry `tracking-wide`; the
+  // hero's value line is the sentence that replaced it above the fold.
+  test("the hero value line's Hebrew is not letter-spaced", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
     await gotoHome(page);
-    const line = scope(page).getByTestId("trust-lead");
+    const line = scope(page).getByTestId("hero-value-line");
     await expect(line).toBeVisible(FIRST_PAINT);
     expect(await line.textContent()).toMatch(/[\u0590-\u05FF]/);
     const spacing = await line.evaluate((el) => getComputedStyle(el).letterSpacing);
@@ -420,8 +419,16 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
     await gotoHome(page);
     const cta = scope(page).getByTestId("home-cta");
     await expect(cta).toHaveCount(1, FIRST_PAINT);
-    await expect(cta.getByRole("heading", { level: 2, name: CTA.heading })).toBeVisible();
-    for (const line of [CTA.body_l1, CTA.body_l2, CTA.body_l3]) await expect(cta).toContainText(line);
+    // Mobile preview (15/12): the band's heading is the header's own question
+    // («יש לכם עסק?», nav.business_question), so the site asks it in one wording.
+    await expect(cta.getByRole("heading", { level: 2, name: he.nav.business_question, exact: true })).toBeVisible();
+    // Line 1 is the joined-businesses count when /stats has one, else the
+    // generic line; no API mock here, so either may render, never both.
+    const first = await cta.innerText();
+    const counted = /\d+ בתי עסק הצטרפו עד היום|בית עסק אחד הצטרף עד היום|שני בתי עסק הצטרפו עד היום/.test(first);
+    expect(counted || first.includes(CTA.body_l1), "line 1 is the count or the generic line").toBe(true);
+    expect(counted && first.includes(CTA.body_l1), "never both").toBe(false);
+    for (const line of [CTA.body_l2, CTA.body_l3]) await expect(cta).toContainText(line);
     // MEH-2824: the band's one button is «מצטרפים», like /join (home.cta.button retired).
     // MEH-2983: the home band leads to /join, the main door for businesses.
     await expect(cta.getByRole("link", { name: he.join.cta })).toHaveAttribute("href", /\/join$/);
@@ -487,29 +494,22 @@ test.describe("manual › recently viewed (task 13)", () => {
 
   // MT:T13:5 + MT:T13:6 + MT:T13:9 — the band renders from storage as a
   //   horizontal row of image+name+city cards, and a card navigates.
-  //   DRIFT, recorded: the row says the section appears ABOVE the main producer
-  //   grid and calls it «ביקרת לאחרונה». MEH-912 demoted it to a band just above
-  //   the closing CTA (BELOW the grid), and the live heading is
-  //   `home.recent.heading`. Both are asserted as they live.
-  test("the recently-viewed band renders from storage, above the grid, and its cards navigate", async ({ page }) => {
-    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
+  test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id, P5.id])); // three: one or two are the row (MEH-3080)
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
     await expect(band.getByRole("heading", { level: 2, name: RECENT.heading })).toBeVisible();
     const items = band.getByTestId("home-recent-card");
-    await expect(items).toHaveCount(2);
+    await expect(items).toHaveCount(3);
     await expect(items.first()).toContainText(P1.name);
     await expect(items.first()).toContainText(String(P1.city));
-    // Position (MEH-3080, 11/12): right under the hero, ABOVE the categories
-    // and the producer grid (MEH-912 had it at the foot).
-    const [b, k, g] = [
+    // Keep the discovery list before remembered businesses, even on return.
+    const [b, g] = [
       await box(band),
-      await box(scope(page).getByTestId("home-category-grid")),
       await box(scope(page).getByTestId("home-producers-grid")),
     ];
-    expect(b.y + b.height, "the band ends above the categories").toBeLessThanOrEqual(k.y + 1);
-    expect(b.y, "…and so above the producer grid").toBeLessThan(g.y);
+    expect(b.y, "the band starts below the producer grid").toBeGreaterThanOrEqual(g.y + g.height - 1);
     // MEH-3486 (WebKit, 20/11, passed on retry): the click left the page on «/».
     // The card can move between mousedown and mouseup while the page settles,
     // and the click is lost with no error (MEH-3449). Scroll it in and wait
@@ -520,6 +520,59 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });
 
+  // MEH-3080 (Sapir 22/12): one or two recent views are a short row of links
+  //   under the search, above the grid, and no shelf.
+  test("one or two recent views are a row above the grid, and a link navigates", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
+    await gotoWithFeed(page);
+    const row = scope(page).getByTestId("home-recent-row");
+    const links = row.getByTestId("home-recent-row-link");
+    await expect(links).toHaveCount(2, FIRST_PAINT);
+    await expect(links.first()).toContainText(P1.name);
+    await expect(scope(page).getByTestId("home-recently-viewed")).toHaveCount(0);
+    const [r, g, pill] = [
+      await box(row),
+      await box(scope(page).getByTestId("home-producers-grid")),
+      await box(links.first()),
+    ];
+    expect(r.y + r.height, "the row ends above the producer grid").toBeLessThanOrEqual(g.y + 1);
+    expect(pill.height, "a full tap target").toBeGreaterThanOrEqual(44);
+    await layoutSettled(links.first());
+    await links.first().click();
+    await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
+  });
+
+  // The server HTML holds the row's frame hidden. A display class that beats
+  //   `hidden` painted it for every visitor and moved the page at mount.
+  test("before the page's code runs, the row's frame shows only with one or two views", async ({ page }) => {
+    await page.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
+    await page.goto("/");
+    const row = page.getByTestId("home-recent-row");
+    await expect(row).toBeAttached();
+    await expect(row).toBeHidden();
+    await seedStorage(page, "recently_viewed", stamped([P1.id]));
+    await page.goto("/");
+    await expect(row).toBeVisible();
+  });
+
+  // MEH-3080: Back after opening a third business keeps the row.
+  test("Back from a third business keeps the row, so the list does not move", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
+    await gotoWithFeed(page);
+    const row = scope(page).getByTestId("home-recent-row");
+    const links = row.getByTestId("home-recent-row-link");
+    await expect(links).toHaveCount(2, FIRST_PAINT);
+    await layoutSettled(links.first());
+    await links.first().click();
+    await expect(page).not.toHaveURL(/\/$/);
+    // The business page records its view here; written by hand because P1 lives only in the stub.
+    await page.evaluate((v) => localStorage.setItem("recently_viewed", v), stamped([P5.id, P1.id, P2.id]));
+    await page.goBack();
+    await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
+    await expect(row).toBeVisible();
+    await expect(scope(page).getByTestId("home-recently-viewed")).toHaveCount(0);
+  });
+
   // MT:T13:7 + MT:T13:10 — 160px-wide cards with 100px-tall images, in a row
   //   that scrolls horizontally.
   test("the cards are 160px wide with 100px images and the row scrolls horizontally", async ({ page }, info) => {
@@ -528,7 +581,9 @@ test.describe("manual › recently viewed (task 13)", () => {
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
     const card = band.getByTestId("home-recent-card").first();
-    const cardBox = await box(card);
+    // The link sits inside the bordered card surface since the heart moved
+    // onto the card (15/12), so the 160px is the surface's, border included.
+    const cardBox = await box(card.locator(".."));
     expect(Math.round(cardBox.width), "w-[160px]").toBe(160);
     const imgBox = await box(card.getByTestId("home-recent-card-image"));
     expect(Math.round(imgBox.height), "h-[100px]").toBe(100);
@@ -545,9 +600,26 @@ test.describe("manual › recently viewed (task 13)", () => {
     }
   });
 
-  // MT:T13:8 — a long name is clipped rather than wrapping the card open.
-  test("a long business name truncates inside the card", async ({ page }) => {
-    await seedStorage(page, "recently_viewed", stamped([P5.id]));
+  test("recent photo cards use the same white heart and fall back to brand ink when the image fails", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P5.id, P1.id, P2.id]));
+    await gotoWithFeed(page);
+    const card = scope(page).getByTestId("home-recent-card").first();
+    const surface = card.locator("..");
+    const photo = card.getByTestId("home-recent-card-image");
+    const heart = surface.getByTestId("card-heart").locator("[data-ink]");
+    await expect(surface).toHaveAttribute("data-card-photo", "");
+    await expect(heart).toHaveCSS("stroke", "rgb(255, 255, 255)");
+    await photo.locator("img").dispatchEvent("error");
+    await expect(surface).not.toHaveAttribute("data-card-photo", "");
+    await expect(heart).toHaveCSS("stroke", "rgb(46, 104, 83)");
+    await expect(heart).toHaveCount(1);
+  });
+
+  // MT:T13:8 — a long name never opens the card wider. Since the 15/12 review
+  //   it takes up to two lines like ProducerCard's name (a one-line cut split
+  //   «בדיקת הזמנות AI 13/12» in its Latin run), then clamps.
+  test("a long business name clamps at two lines inside the card", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P5.id, P1.id, P2.id]));
     await gotoWithFeed(page);
     const name = scope(page)
       .getByTestId("home-recently-viewed")
@@ -556,9 +628,15 @@ test.describe("manual › recently viewed (task 13)", () => {
       .locator("p")
       .first();
     await expect(name).toBeVisible(FIRST_PAINT);
-    await expect(name).toHaveCSS("text-overflow", "ellipsis");
-    const [scrollW, clientW] = await name.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
-    expect(scrollW, "the long name is genuinely clipped").toBeGreaterThan(clientW);
+    await expect(name).toHaveCSS("-webkit-line-clamp", "2");
+    await expect(name).toHaveCSS("overflow-wrap", "anywhere");
+    const m = await name.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { h: el.clientHeight, sh: el.scrollHeight, sw: el.scrollWidth, cw: (el as HTMLElement).clientWidth, lh: parseFloat(cs.lineHeight) };
+    });
+    expect(m.sw, "no line runs wider than the card").toBeLessThanOrEqual(m.cw + 1);
+    expect(m.h, "at most two lines are shown").toBeLessThanOrEqual(m.lh * 2 + 1);
+    expect(m.sh, "the long name is genuinely clamped, not short").toBeGreaterThan(m.h);
   });
 
   // MT:T13:11 + MT:T13:12 — with nothing stored the band renders NOTHING (no
@@ -643,19 +721,15 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const history = searchSheet(page).getByTestId("hero-search-history");
     await expect(history).toBeVisible(FIRST_PAINT);
     await expect(history).toContainText(HERO_SEARCH.recent_heading);
-    // Sapir 13/12: popular categories follow the recent ones in the same list.
-    const recent = history.getByRole("option").filter({ hasNot: page.getByTestId("hero-search-popular") });
-    await expect(recent, "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
-    await recent.first().click();
+    await expect(history.getByRole("option"), "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
+    await history.getByRole("option").first().click();
     await expect(page).toHaveURL(new RegExp(`/producers\\?q=${encodeURIComponent(stored[0])}`));
   });
 
   // MT:MEH-99:2 — MEH-3257 (Sapir 14/11): «חיפושים פופולריים» is gone.
-  //   With no recent searches, focusing the empty field shows no recent rows
-  //   and asks the server for no trending searches. The stub still answers
-  //   /search/trending with rows, so a fetch that came back would render them.
-  //   Sapir 13/12: the list may hold popular categories (from /categories).
-  test("with no recent searches the empty field shows no recent or trending rows", async ({ page }) => {
+  //   With no recent searches, the field offers approved static categories,
+  //   not search-log trends. The trending stub catches unexpected fetches.
+  test("with no recent searches the empty field offers categories but never trends", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { trending: ["מחמצת", "עיזים"] });
@@ -666,9 +740,12 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await openSearch(page);
     await heroSearch(page).click();
     expect(await trendingCall, "no /search/trending request after focus").toBe("none");
-    const options = searchSheet(page).getByTestId("hero-search-history").getByRole("option");
-    await expect(options.filter({ hasNot: page.getByTestId("hero-search-popular") })).toHaveCount(0);
-    await expect(searchSheet(page).getByText(HERO_SEARCH.recent_heading)).toHaveCount(0);
+    const sheet = searchSheet(page);
+    await expect(sheet.getByTestId("hero-search-history")).toHaveCount(0);
+    const categoryOptions = sheet.getByTestId("hero-search-categories").getByRole("option");
+    await expect(categoryOptions).toHaveText(CATEGORIES.filter((c) => "slug" in c).map((c) => c.name));
+    await expect(sheet.getByText("מחמצת", { exact: true })).toHaveCount(0);
+    await expect(sheet.getByText("עיזים", { exact: true })).toHaveCount(0);
   });
 
   // MT:MEH-99:3 + MT:MEH-99:8 — one character fires NOTHING; two characters fire
@@ -742,6 +819,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     });
     await gotoHome(page);
     await openSearch(page);
+    // A keyboard walk: park the pointer off the list first. The tap that opened
+    // the phone sheet leaves the (emulated) mouse where the second row then
+    // renders, and a row under the pointer takes the highlight on hover.
+    await page.mouse.move(1, 1);
     await heroSearch(page).fill("לחם");
     const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
@@ -813,4 +894,46 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       .catch(() => false);
     expect(stale, "the abandoned request's results must not appear").toBe(false);
   });
+});
+
+test("neighboring business cards keep descriptions with their titles and align their details rows", async ({ page }) => {
+  await consent(page);
+  await gotoWithFeed(page);
+  const grid = scope(page).getByTestId("home-producers-grid");
+  const firstCard = grid.getByTestId("producer-card").first();
+  await expect(firstCard).toBeVisible(FIRST_PAINT);
+  await layoutSettled(firstCard);
+  await page.evaluate(() => document.fonts.ready);
+  const layout = await grid.evaluate((el) => {
+    const cards = [...el.querySelectorAll('[data-testid="producer-card"]')].map((card) => {
+      const context = card.querySelector('[data-testid="card-context-zone"]')!;
+      const details = card.querySelector('[data-testid="card-logistics"]')!;
+      const media = card.querySelector('[data-testid="producer-card-media"]')!;
+      return {
+        top: Math.round(card.getBoundingClientRect().top),
+        divider: details.getBoundingClientRect().top,
+        contextGap: context.getBoundingClientRect().top - context.previousElementSibling!.getBoundingClientRect().bottom,
+        stroke: getComputedStyle(details).borderBlockStartWidth,
+        detailsOverflow: details.scrollWidth - details.clientWidth,
+        mediaHeight: media.getBoundingClientRect().height,
+      };
+    });
+    const namePlates = [...el.querySelectorAll('[data-testid="card-name-plate"]')].map((name) => {
+      const style = getComputedStyle(name);
+      return style.display === "none"
+        || Math.abs(name.getBoundingClientRect().height - parseFloat(style.lineHeight)) <= 1;
+    });
+    return { cards, namePlates, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+  });
+  const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
+  expect(firstRow.length).toBeGreaterThanOrEqual(2);
+  expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
+  // No divider line any more (Sapir 15/12: a flat white card with no rules
+  // inside); the details row still never spills sideways.
+  expect(firstRow.every((card) => card.stroke === "0px" && card.detailsOverflow <= 1)).toBe(true);
+  expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
+  expect(firstRow.every((card) => card.contextGap >= 0 && card.contextGap <= 8),
+    "one- and two-line titles should not reserve a blank title row in their neighbors").toBe(true);
+  const dividers = firstRow.map((card) => card.divider);
+  expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
 });

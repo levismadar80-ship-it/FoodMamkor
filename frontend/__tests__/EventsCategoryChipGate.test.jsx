@@ -47,8 +47,9 @@ vi.mock("@phosphor-icons/react", () => {
   return Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
-      "CalendarX", "CookingPot", "ForkKnife", "MapTrifold", "Path", "Plant",
-      "Plus", "Rows", "Storefront",
+      "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
+      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
+      "X",
     ].map((name) => [name, Stub]),
   );
 });
@@ -73,6 +74,13 @@ vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "" }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/CalendarView", () => ({ default: () => null }));
+// MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
+// input that picks the city the way the dialog does (onSelectCity).
+vi.mock("@/components/LocationModal", () => ({
+  default: ({ currentCity, onSelectCity }) => (
+    <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
+  ),
+}));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ value, onChange, id }) => (
     <input data-testid="city-input" id={id} value={value} onChange={(e) => onChange(e.target.value)} />
@@ -120,7 +128,7 @@ const setUrl = (url) => window.history.replaceState(null, "", url);
 // date shortcuts (MEH-3118, `when:*`) are not categories — EventsDateChips
 // pins them — so they are left out here.
 const drawn = () =>
-  [...(screen.queryByTestId("chip-row")?.querySelectorAll("[data-key]") ?? [])]
+  screen.queryAllByTestId("chip-row").flatMap((row) => [...row.querySelectorAll("[data-key]")])
     .map((el) => el.dataset.key)
     .filter((k) => !k.startsWith("when:"));
 const settle = () => waitFor(() => expect(screen.queryByRole("status")).toBeNull());
@@ -152,7 +160,7 @@ describe("category chips show only categories with results (MEH-3124)", () => {
     db = [row(MARKET), row(MARKET)];
     render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
-    await waitFor(() => expect(screen.queryByTestId("chip-row")).toBeNull());
+    await waitFor(() => expect(screen.queryAllByTestId("chip-row")).toHaveLength(0));
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2); // the list stays
   });
 

@@ -21,9 +21,17 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
+// MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
+// input that picks the city the way the dialog does (onSelectCity).
+vi.mock("@/components/LocationModal", () => ({
+  default: ({ currentCity, onSelectCity }) => (
+    <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
+  ),
+}));
 vi.mock("@/components/CitySearch", () => ({
-  default: ({ value, onChange }) => (
-    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)} />
+  default: ({ value, onChange, onSubmit }) => (
+    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === "Enter") onSubmit(e.currentTarget.value); }} />
   ),
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -78,6 +86,7 @@ describe("/group-buys shown again (Back)", () => {
     const { rerender } = render(<Page mode="visible" />);
     // a city filter: a non-seeded list, the case that used to flash the skeleton
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(listCalls().at(-1)[1].params.city).toBe("זכרון יעקב"));
     await waitFor(() => expect(screen.getAllByTestId("group-buy-card")).toHaveLength(1));
     const before = listCalls().length;
@@ -99,6 +108,7 @@ describe("/group-buys shown again (Back)", () => {
       url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
     );
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     expect(await screen.findByTestId("group-buys-error")).toBeTruthy();
 
     // the reload on reshow fails too: the page must still say it failed

@@ -10,16 +10,14 @@ on:
   pull_request:
     branches: [staging]
     types: [opened, synchronize, reopened, labeled, unlabeled]
-  workflow_run:
+  # MEH-4765: workflow_run is safe here: the job checks out staging (never the
+  # E2E run's head) and posts statuses from staging's own script.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: ["E2E Tests"]
     types: [completed]
     branches: [staging]
 
-permissions:
-  actions: read
-  contents: read
-  pull-requests: read
-  statuses: write
+permissions: {}
 
 concurrency:
   group: staging-health-${{ github.event.pull_request.number || 'all' }}
@@ -31,17 +29,23 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: staging   # the script comes from staging, never from the PR head
+          persist-credentials: false
       - name: Post Staging health
         env:
           GITHUB_TOKEN: ${{ github.token }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             python3 scripts/ci/staging_health.py post --sha "$SHA" --labels "$LABELS"
           else
             python3 scripts/ci/staging_health.py post-all

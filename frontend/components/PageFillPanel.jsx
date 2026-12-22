@@ -37,13 +37,15 @@ import SHARED from "@/lib/server-constants.json";
 
 /**
  * @param {{ profile: any, readUrl: string, saveUrl: string, owner?: boolean,
- *   blocked?: boolean, onSaved: () => void }} props
+ *   blocked?: boolean, onSaved: (what?: "menu") => void,
+ *   onDelivery?: import("react").ComponentProps<typeof MenuImport>["onDelivery"],
+ *   onOpenDelivery?: import("react").ComponentProps<typeof MenuImport>["onOpenDelivery"] }} props
  *   blocked: another card on the page holds unsaved edits; saving here would
  *   reload the page's cards and drop them, so the save waits.
  *   owner: the owner's own page — hours go to her primary location and menu
  *   photos can be read here; false on the admin page.
  */
-export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true, blocked = false, onSaved }) {
+export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true, blocked = false, onSaved, onDelivery = null, onOpenDelivery = null }) {
   const t = useTranslations("page_fill");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -122,7 +124,8 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
         <div className="border-t border-border pt-3 space-y-1" data-testid="page-fill-menu">
           <h3 className="font-bold text-text text-sm">{t("menu_title")}</h3>
           <p className="text-xs text-fg-muted">{t("menu_hint")}</p>
-          <MenuImport productCount={profile?.products?.length ?? 0} onPublished={onSaved} />
+          <MenuImport productCount={profile?.products?.length ?? 0} onPublished={() => onSaved("menu")}
+            onDelivery={onDelivery} onOpenDelivery={onOpenDelivery} />
         </div>
       )}
     </section>

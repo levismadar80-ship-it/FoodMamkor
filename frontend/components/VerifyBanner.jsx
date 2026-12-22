@@ -72,7 +72,7 @@ export default function VerifyBanner() {
     // MEH-1071: on-brand surface (background-alt + border-border) replaces the
     // amber-50/amber-200 treatment. Relative so the end-side dismiss button can
     // pin; pe-11 reserves room for it so the centered content never overlaps.
-    <div className="relative bg-background-alt border-b border-border px-4 py-2.5">
+    <div data-verify-banner="" className="relative bg-background-alt border-b border-border px-4 py-2.5">
       <div className="flex items-center justify-center gap-3 text-sm flex-wrap pe-11">
         <span className="text-text inline-flex items-center gap-1"><EnvelopeSimple size={16} className="text-accent" />{t("auth.verify.banner")}</span>
         {resendError ? (

@@ -45,6 +45,7 @@ const ALLOWED = {
   "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": { count: 1, why: "sidebar card, DOM order kept (MEH-3586, the event page layout)" },
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
+  "app/[locale]/events/EventsClient.jsx": { count: 2, why: "phone toolbar grid: the list/calendar switch sits on the hub tab row, the city field on the row under it; controls inside one toolbar, not a section (15/12)" },
 };
 
 function walk(dir) {

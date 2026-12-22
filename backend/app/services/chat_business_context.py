@@ -359,7 +359,7 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
 
 def store_hours(producer: Any) -> str | None:
     """hours.js resolveStoreHours: the primary location's hours, then the
-    legacy business column (LEGACY(2026-12-31, MEH-4083))."""
+    legacy business column (LEGACY(2027-03-31, MEH-4083))."""
     primary = next((loc for loc in producer.locations if loc.is_primary), None)
     for raw in (getattr(primary, "opening_hours", None), producer.opening_hours):
         if isinstance(raw, str) and raw.strip():
@@ -543,6 +543,8 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
                 producer, "external_order"
             ),  # MEH-4147
             "orders_on_the_site": takes_site_orders,
+            # MEH-4145: the page's «מזמינים לפחות X ימים מראש»; None = not stated.
+            "days_ahead_to_order": getattr(producer, "order_lead_days", None),
         },
         "payment": (producer.payment_info or {}).get("methods") or None,
         "whole_kitchen": {

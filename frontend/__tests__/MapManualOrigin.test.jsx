@@ -144,6 +144,7 @@ vi.mock("@/app/[locale]/map/state/useMapSync", () => ({
 }));
 
 const setCityFilter = vi.fn();
+const handleCityFilter = vi.fn();
 vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
   const actual = await vi.importActual("@/app/[locale]/map/state/useMapFilters");
   return {
@@ -159,7 +160,7 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       cityFilter: "",
       clearSheetFilters: vi.fn(),
       filteredByCategory: [],
-      handleCityFilter: vi.fn(),
+      handleCityFilter: (...a) => handleCityFilter(...a),
       handleCityPickerSelect: vi.fn(),
       hoveredProducerId: null,
       isCategoryActive: () => false,
@@ -270,9 +271,12 @@ describe("MEH-2014 PR 2 — a picked city becomes the sort origin", () => {
     const chips = within(bar).getByTestId("filter-chips-bar");
     const origin = within(bar).getByTestId("sort-origin");
     expect(chips).toContainElement(origin);
-    const tag = within(origin).getByTestId("sort-origin-label").parentElement;
-    expect(tag.className).toContain("bg-green-50");
-    expect(tag.className).not.toContain("min-h-touch");
+    // 15/12: the origin is the shared applied-filter pill (components/
+    // AppliedFilterPill.jsx), the same look and 44px tap as every other
+    // active filter; one tap on it clears the origin.
+    const pill = within(origin).getByTestId("clear-user-location");
+    expect(pill).toContainElement(within(origin).getByTestId("sort-origin-label"));
+    expect(pill).toHaveAccessibleName(T.clear_location);
   });
 
   it("still applies the city FILTER when the geocode fails", async () => {
@@ -283,7 +287,8 @@ describe("MEH-2014 PR 2 — a picked city becomes the sort origin", () => {
 
     await pickCity();
 
-    expect(setCityFilter).toHaveBeenCalledWith("חיפה");
+    // The modal pick runs the same city filter as the search box (15/12).
+    expect(handleCityFilter).toHaveBeenCalledWith("חיפה");
     expect(stored()).toBe(null);
     expect(toast.info).toHaveBeenCalledWith(T.city_origin_failed);
   });
@@ -414,8 +419,7 @@ describe("MEH-2525 — the origin is announced, and the desktop chip keeps its t
     expect(desktopChips).toHaveLength(1);
     expect(desktopChips[0]).toContainElement(desktop[0]);
     const chip = within(desktop[0]).getByTestId("sort-origin-chip");
-    expect(chip.className).toContain("bg-green-50");
-    expect(chip.className).not.toContain("min-h-touch");
+    expect(within(chip).getByTestId("clear-user-location")).toHaveAccessibleName(T.clear_location);
     expect(chip.className).not.toMatch(/(^|\s)border(\s|$)/);
   });
 });

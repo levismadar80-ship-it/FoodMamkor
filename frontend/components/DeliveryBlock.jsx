@@ -2,7 +2,8 @@
 "use client";
 
 import { useState } from "react";
-import { Truck, Package, Phone, Clock } from "@phosphor-icons/react";
+import { Truck, Phone, Clock } from "@phosphor-icons/react";
+import { PickupIcon } from "@/lib/fulfillment-icons";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
@@ -452,7 +453,7 @@ function PickupRows({ locations, t, tMap, producer = null }) {
     <div className="mb-4">
       {/* MEH-2592 C: «חינם» once, as a tag beside the heading, instead of on
           every row (MEH-1646 (b) still holds: every pickup shape says it). */}
-      <FactLine icon={Package} className="text-base font-bold text-text mb-2" data-testid="pickup-heading">
+      <FactLine icon={PickupIcon} className="text-base font-bold text-text mb-2" data-testid="pickup-heading">
         {t("pickup")}
         <span className="ms-1.5 rounded-full bg-green-50 px-2 py-0.5 text-xs font-bold text-primary">
           {t("free")}
@@ -927,7 +928,7 @@ export default function DeliveryBlock({
         <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} />
       ) : (
         pickup && (
-          <FactLine icon={Package} className="text-base font-bold text-text mb-4" data-testid="pickup-heading">
+          <FactLine icon={PickupIcon} className="text-base font-bold text-text mb-4" data-testid="pickup-heading">
             {t("pickup")}
             {/* MEH-1646 (b): the generic fallback line carries the same tag
                 as the location rows — no producer shape misses it. */}

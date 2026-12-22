@@ -20,13 +20,13 @@
  *           (staging, 25/11, 3 of 3 runs).
  */
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { consumeHistoryReturn } from "@/lib/route-memory";
+import { consumeHistoryReturn, isListDepartureClick } from "@/lib/route-memory";
 import { restoreScrollTo } from "@/lib/restore-scroll";
 
 const PREFIX = "list-return:";
 /** Above this many loaded rows nothing is saved: the list starts over. */
 export const MAX_RESTORED_ITEMS = 240;
-const RESTORE_TOLERANCE_PX = 100;
+const RESTORE_TOLERANCE_PX = 2;
 /** A stash older than this is another visit: the list starts over (the same
  *  bound as `meh_order_again`, docs/SYSTEM_MAP.md). */
 const MAX_AGE_MS = 30 * 60 * 1000;
@@ -41,16 +41,17 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  *   key: string,
  *   enabled: boolean,
  *   pages: ListPages,
+ *   rememberFirstPage?: boolean,
  *   restore: (saved: ListPages) => void,
  * }} opts
  *  `enabled` false (a filter or a non-default sort is on) clears the stash, so
  *  a filtered list is never restored as the plain one.
  */
-export function useListReturn({ key, enabled, pages, restore }) {
-  const latest = useRef({ enabled, pages, restore });
+export function useListReturn({ key, enabled, pages, restore, rememberFirstPage = false }) {
+  const latest = useRef({ enabled, pages, restore, rememberFirstPage, href: "" });
   // Read by the click stash, which runs after every render that matters.
   useEffect(() => {
-    latest.current = { enabled, pages, restore };
+    latest.current = { enabled, pages, restore, rememberFirstPage, href: window.location.pathname + window.location.search };
   });
   const ran = useRef(false);
   /** The offset to restore, set on a history return until the commit that
@@ -100,9 +101,7 @@ export function useListReturn({ key, enabled, pages, restore }) {
     // A client-side navigation never fires pagehide: stash on the link click
     // itself, capture phase, before the router moves anything (use-home-page.js).
     const onClick = (/** @type {MouseEvent} */ e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (a && /** @type {HTMLAnchorElement} */ (a).target !== "_blank") stash();
+      if (isListDepartureClick(e)) stash();
     };
     // popstate: Back/Forward away from the list fires before the router
     // renders the next route, so the offset is still the list's.
@@ -117,14 +116,14 @@ export function useListReturn({ key, enabled, pages, restore }) {
   }, [key]);
 }
 
-/** @param {string} key @param {{ enabled: boolean, pages: ListPages }} cur */
-function writeSaved(key, { enabled, pages }) {
+/** @param {string} key @param {{ enabled: boolean, pages: ListPages, rememberFirstPage?: boolean, href: string }} cur */
+function writeSaved(key, { enabled, pages, rememberFirstPage, href }) {
   try {
-    if (!enabled || pages.items.length === 0 || pages.items.length > MAX_RESTORED_ITEMS) {
+    if (!enabled || (!rememberFirstPage && pages.items.length === 0) || pages.items.length > MAX_RESTORED_ITEMS) {
       window.sessionStorage.removeItem(PREFIX + key);
       return;
     }
-    const entry = { search: window.location.search, y: window.scrollY, at: Date.now(), pages };
+    const entry = { href, search: href.slice(href.indexOf("?") < 0 ? href.length : href.indexOf("?")), y: window.scrollY, at: Date.now(), pages };
     window.sessionStorage.setItem(PREFIX + key, JSON.stringify(entry));
   } catch {
     // private mode or a full quota — Back then starts the list over, as before.
@@ -138,7 +137,7 @@ function readSaved(key) {
     const raw = window.sessionStorage.getItem(PREFIX + key);
     const e = raw ? JSON.parse(raw) : null;
     // Another query (a filter, ?page=N) is another list.
-    if (!e || e.search !== window.location.search) return null;
+    if (!e || (e.href ? e.href !== window.location.pathname + window.location.search : e.search !== window.location.search)) return null;
     if (!Number.isFinite(e.at) || Date.now() - e.at > MAX_AGE_MS) return null;
     const p = e.pages;
     const ok =
@@ -159,23 +158,25 @@ function reachable(y) {
  *  native restore alone (overriding it moved the card, MEH-2714). Gives up
  *  when the reader scrolls or taps herself, or the list unmounts.
  *  @returns {() => void} cancel */
-function scrollWhenReachable(/** @type {string} */ key, /** @type {number} */ y) {
+function scrollWhenReachable(/** @type {string} */ key, /** @type {number} */ y, /** @type {() => void} */ done = () => {}) {
   let frames = 0;
   let raf = 0;
   const INPUT = ["wheel", "touchstart", "keydown", "pointerdown"];
   const cancel = () => {
     cancelAnimationFrame(raf);
-    for (const ev of INPUT) window.removeEventListener(ev, cancel, true);
+    for (const ev of INPUT) window.removeEventListener(ev, userInput, true);
   };
+  const userInput = () => { cancel(); done(); };
   const tick = () => {
     if (reachable(y) || frames++ >= REACH_WAIT_FRAMES) {
       cancel();
       if (Math.abs(window.scrollY - y) > RESTORE_TOLERANCE_PX) restoreScrollTo(key, y);
+      done();
       return;
     }
     raf = requestAnimationFrame(tick);
   };
-  for (const ev of INPUT) window.addEventListener(ev, cancel, { capture: true, passive: true });
+  for (const ev of INPUT) window.addEventListener(ev, userInput, { capture: true, passive: true });
   raf = requestAnimationFrame(tick);
   return cancel;
 }

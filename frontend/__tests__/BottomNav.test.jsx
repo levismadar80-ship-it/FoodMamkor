@@ -58,7 +58,9 @@ vi.mock("@phosphor-icons/react", () => ({
   MapTrifold: (props) => <span data-testid="icon-map" {...props} />,
   Flower: (props) => <span data-testid="icon-flower" {...props} />,
   CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
-  Basket: (props) => <span data-testid="icon-basket" {...props} />,
+  UsersThree: (props) => <span data-testid="icon-group-buy" {...props} />,
+  ShoppingBagOpen: (props) => <span data-testid="icon-rescue-bag" {...props} />,
+  Tag: (props) => <span data-testid="icon-opportunities" {...props} />,
   User: (props) => <span data-testid="icon-user" {...props} />,
 }));
 
@@ -89,16 +91,16 @@ describe("BottomNav", () => {
 
   // MEH-789: 3 destination links (discover/map/about) + an account *button*
   // (toggles the sheet, not a route). The component is the source of truth.
-  it("renders exactly 3 destination links in order: Discover / Map / About", () => {
+  it("renders only Discover and Map routes when the hubs have no supply", () => {
     render(<BottomNav />);
     const labels = screen.getAllByRole("link").map((a) => a.textContent);
-    expect(labels).toEqual(["גלו", "מפה", "אודות"]);
+    expect(labels).toEqual(["גלו", "מפה"]);
   });
 
-  it("links point to /, /map, /about", () => {
+  it("keeps About out of the main tab bar", () => {
     render(<BottomNav />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/map", "/about"]);
+    expect(hrefs).toEqual(["/", "/map"]);
   });
 
   // MEH-2965 (Sapir 12/11) reverses the events half of this case: with no
@@ -124,22 +126,31 @@ describe("BottomNav", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אירועים"]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
-    expect(screen.getByTestId("icon-calendar")).toBeInTheDocument();
+    expect(screen.getAllByTestId("icon-calendar")).toHaveLength(2);
     expect(screen.queryByTestId("icon-flower")).toBeNull();
-    expect(screen.queryByTestId("icon-basket")).toBeNull();
+    expect(screen.queryByTestId("icon-opportunities")).toBeNull();
   });
 
   it.each([
     ["groupBuys", "/group-buys"],
     ["rescue", "/rescue"],
-  ])("%s alone adds «הזדמנויות» → %s and keeps «אודות»", (hub, href) => {
+  ])("%s alone adds «הזדמנויות» → %s without reserving a slot for About", (hub, href) => {
     gates[hub] = true;
     render(<BottomNav />);
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אודות", "הזדמנויות"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", "/about", href]);
-    expect(screen.getByTestId("icon-basket")).toBeInTheDocument();
+    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "הזדמנויות"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
+    expect(screen.getAllByTestId(hub === "groupBuys" ? "icon-group-buy" : "icon-rescue-bag")).toHaveLength(2);
     expect(screen.queryByTestId("icon-calendar")).toBeNull();
+  });
+
+  it("keeps one Opportunities tab and a neutral icon when both destinations are available", () => {
+    gates.rescue = true;
+    gates.groupBuys = true;
+    render(<BottomNav />);
+    expect(screen.getAllByRole("link", { name: "הזדמנויות" })).toHaveLength(1);
+    expect(screen.getAllByTestId("icon-opportunities")).toHaveLength(2);
+    expect(screen.queryByTestId("icon-rescue-bag")).toBeNull();
   });
 
   it("both groups in supply: five tabs, גלו · מפה · אירועים · הזדמנויות · חשבון", () => {
@@ -155,13 +166,13 @@ describe("BottomNav", () => {
 
   // The gates start closed and open in an effect, so on a real page the slot
   // swaps AFTER mount. Same pathname, same slot index, different tenant.
-  it("swaps the slot when a gate opens after mount, and moves the current tab with it", () => {
+  it("adds the available hub after mount without making About active", () => {
     pathnameRef.current = "/about";
     const { rerender } = render(<BottomNav />);
     const current = () =>
       screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")
         .map((a) => a.getAttribute("href"));
-    expect(current()).toEqual(["/about"]);
+    expect(current()).toEqual([]);
 
     gates.experiences = true;
     rerender(<BottomNav />);
@@ -171,8 +182,8 @@ describe("BottomNav", () => {
 
     gates.experiences = false;
     rerender(<BottomNav />);
-    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["גלו", "מפה", "אודות"]);
-    expect(current()).toEqual(["/about"]);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["גלו", "מפה"]);
+    expect(current()).toEqual([]);
   });
 
   // MEH-2975: within a group, tab order decides — the first one with supply
@@ -180,7 +191,7 @@ describe("BottomNav", () => {
   it.each([
     [["events", "rescue"], ["/", "/map", "/events", "/rescue"]],
     [["experiences", "groupBuys", "rescue"], ["/", "/map", "/experiences", "/group-buys"]],
-    [["groupBuys", "rescue"], ["/", "/map", "/about", "/group-buys"]],
+    [["groupBuys", "rescue"], ["/", "/map", "/group-buys"]],
   ])("with %j open the tabs land on %j", (open, hrefs) => {
     for (const hub of open) gates[hub] = true;
     render(<BottomNav />);
@@ -265,6 +276,9 @@ describe("BottomNav", () => {
       expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
       const labelWrap = screen.getByText("מפה").parentElement;
       expect(labelWrap.className).toBe(before.label);
+      // MEH-4059: the label is shown, not screen-reader-only.
+      expect(labelWrap).not.toHaveClass("sr-only");
+      expect(screen.getByRole("link", { name: "מפה" })).toBeInTheDocument();
       expect(labelWrap.className).not.toMatch(/opacity-0|max-h-0/);
     } finally {
       raf.mockRestore();
@@ -335,7 +349,7 @@ describe("BottomNav", () => {
   it.each(["/", "/map", "/favorites", "/producer/dashboardx/foo", "/registerx/foo"])("still renders on %s", (path) => {
     pathnameRef.current = path;
     render(<BottomNav />);
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
   it("account tab is a dialog-toggle button, not a route", () => {
@@ -361,6 +375,54 @@ describe("BottomNav", () => {
     render(<BottomNav />);
     const active = screen.getByRole("link", { name: /מפה/ });
     expect(active).toHaveAttribute("aria-current", "page");
+  });
+
+  it("slides one persistent indicator while glyphs keep their geometry", () => {
+    pathnameRef.current = "/map";
+    const { rerender } = render(<BottomNav />);
+    const map = screen.getByRole("link", { name: /מפה/ });
+    const home = screen.getByRole("link", { name: /גלו/ });
+    const icon = map.querySelector("[data-bottom-nav-route-icon]");
+    const outline = icon.querySelector("[data-nav-outline]");
+    const fill = icon.querySelector("[data-nav-fill]");
+    expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
+    expect(fill).toHaveClass("opacity-100", "motion-safe:transition-opacity");
+    const nav = screen.getByTestId("bottom-nav");
+    const indicator = nav.querySelector("[data-bottom-nav-indicator]");
+    expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
+    expect(indicator).toHaveClass("motion-safe:transition-transform");
+    expect(indicator.style.insetInlineStart).toBe("");
+    expect(indicator).toHaveAttribute("data-selected-index", "1");
+    expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
+    pathnameRef.current = "/";
+    rerender(<BottomNav />);
+    expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
+    expect(nav.querySelector("[data-bottom-nav-indicator]")).toBe(indicator);
+    expect(indicator).toHaveAttribute("data-selected-index", "0");
+    expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
+    expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
+    expect(outline).toHaveClass("opacity-100");
+    expect(fill).toHaveClass("opacity-0");
+    expect(map).not.toHaveAttribute("aria-current");
+    expect(home).toHaveAttribute("aria-current", "page");
+  });
+
+  it("targets the account affordance without changing the route selection", () => {
+    gates.events = true;
+    gates.groupBuys = true;
+    render(<BottomNav />);
+    const indicator = screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
+    fireEvent.click(screen.getByRole("button"));
+    expect(indicator).toHaveAttribute("data-selected-index", "4");
+    expect(screen.getByRole("link", { name: /גלו/ })).toHaveAttribute("aria-current", "page");
+    fireEvent.click(screen.getByRole("button"));
+    expect(indicator).toHaveAttribute("data-selected-index", "0");
+  });
+
+  it("does not point at a route when none is current", () => {
+    pathnameRef.current = "/producers";
+    render(<BottomNav />);
+    expect(screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]")).toBeNull();
   });
 
   it("shows the user's initial on the account tab when logged in", () => {
@@ -447,9 +509,15 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     },
   );
 
-  it("a consumer page's server HTML sets no clearance (the pill publishes its own)", () => {
+  // The flat bar replaced the floating pill: the consumers' 4.5rem fallback is
+  // the old pill + gutter, so the server HTML now carries the bar's own height
+  // on phones and nothing moves when the measured value lands (MEH-3820).
+  it("a consumer page's server HTML carries the flat bar's height, on phones only", () => {
     pathnameRef.current = "/";
-    expect(renderToString(<BottomNav />)).not.toContain("--bottom-nav-clearance");
+    const html = renderToString(<BottomNav />);
+    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.5rem + env(safe-area-inset-bottom, 0px))}}");
+    // …and that height is the bar's: h-14 = 3.5rem.
+    expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-14\b/);
   });
 
   // The StickyContactBar sits at the bottom of a business page; the fallback is

@@ -23,12 +23,9 @@ on:
         required: true
         default: weekly
 
-permissions:
-  contents: read
-  issues: write
-  pull-requests: read
-  checks: read
-  statuses: read
+# MEH-4765: nothing at the workflow level; each job opens or closes its issue
+# and gets the same read set plus issues: write.
+permissions: {}
 
 # A dispatch and a cron of the same job never run side by side, so two runs
 # cannot both miss the open issue and open two.
@@ -41,6 +38,12 @@ jobs:
   # label sits forever (6737). Mergify does not queue unlabeled PRs on
   # purpose (do-not-merge, held work), so this only LISTS them once a day.
   ready_not_queued:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
     name: Green PRs not in the merge queue
     if: github.event.schedule == '17 5 * * *' || inputs.job == 'ready_not_queued'
     runs-on: ubuntu-latest
@@ -73,6 +76,12 @@ jobs:
             else await github.rest.issues.create({ owner, repo, title, body });
 
   weekly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
     name: Weekly maintenance
     if: github.event.schedule == '40 4 * * 1' || inputs.job == 'weekly'
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
@@ -119,6 +128,12 @@ jobs:
             }
 
   monthly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
     name: Monthly MCP version + reminder
     if: github.event.schedule == '23 6 1 * *' || inputs.job == 'monthly'
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
@@ -166,6 +181,12 @@ jobs:
             }
 
   quarterly:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
     name: Quarterly reminder
     if: github.event.schedule == '23 7 2 1,4,7,10 *' || inputs.job == 'quarterly'
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
@@ -191,6 +212,12 @@ jobs:
             });
 
   ai_golden:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
     name: AI readers golden set (staging)
     # Real owner texts through staging's own AI routes, as the demo owner
     # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
