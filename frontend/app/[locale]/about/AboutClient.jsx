@@ -55,13 +55,13 @@ const DUO_REAR = {
   slug: "meshek-24",
 };
 const DUO_FRONT = {
-  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797957641/about/business-dvash-harama.jpg",
-  slug: "dvash-harama",
+  src: "https://res.cloudinary.com/dfzpscjks/image/upload/v1797961164/about/business-meshek-dvir.jpg",
+  slug: "meshek-dvir-kfar-netter",
 };
 
 // Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
 // below its source width — feature-produce 3732px · business-meshek-24 1200x781
-// (its 4:3 crop is ~1041 wide) · business-dvash-harama 749x1000 (all measured
+// (its 4:3 crop is ~1041 wide) · business-meshek-dvir 1200x1600 (all measured
 // via the Admin API). The bread entry went
 // with the band it fed (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
@@ -581,7 +581,7 @@ export default function AboutPage({ updated, faq }) {
                 priority={false}
               />
             </div>
-            <div className="relative w-[46%] md:w-[34%] aspect-[3/4] -mt-[14%] ms-auto me-0 rounded-md overflow-hidden border-[5px] border-background bg-background">
+            <div className="relative w-[46%] md:w-[28%] aspect-[3/4] -mt-[14%] md:-mt-[30%] ms-auto me-0 md:me-[8%] rounded-md overflow-hidden border-[5px] border-background bg-background">
               <Image
                 src={optimizeCloudinary(DUO_FRONT.src, {
                   aspectRatio: "3:4",
@@ -589,7 +589,7 @@ export default function AboutPage({ updated, faq }) {
                 })}
                 alt={tAbout("img.duo_front_alt")}
                 fill
-                sizes="(min-width: 1024px) 315px, 46vw"
+                sizes="(min-width: 1024px) 260px, 46vw"
                 className="object-cover"
                 priority={false}
               />
@@ -598,12 +598,12 @@ export default function AboutPage({ updated, faq }) {
               {tAbout("img.duo_caption")}{" "}
               {tAbout.rich("img.duo_credit", {
                 rear: (chunks) => (
-                  <Link href={`/${DUO_REAR.slug}`} className="underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <Link href={`/${DUO_REAR.slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     {chunks}
                   </Link>
                 ),
                 front: (chunks) => (
-                  <Link href={`/${DUO_FRONT.slug}`} className="underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <Link href={`/${DUO_FRONT.slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     {chunks}
                   </Link>
                 ),
