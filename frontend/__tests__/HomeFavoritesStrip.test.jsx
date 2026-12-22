@@ -53,7 +53,7 @@ import {
 // contract-valid and ids are real UUIDs; `P(i)` maps the short test names.
 const P = (i) => uuidFor(`p${i}`);
 // MEH-3080 (22/12): the recent shelf shows only with three or more stored
-// views (one or two are HomeRecentRow), so its cases store three.
+// views (one or two show nothing), so its cases store three.
 const storeRecent = (n = 3) => localStorage.setItem("recently_viewed",
   JSON.stringify(Array.from({ length: n }, (_, i) => ({ id: i + 1, viewedAt: Date.now() - i }))));
 const producer = (i) =>

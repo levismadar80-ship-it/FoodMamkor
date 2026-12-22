@@ -107,6 +107,21 @@ export default function OwnBusinessRequestClient() {
               required
             />
             <div className="mt-4">
+              {/* Required: the link goes to this number, and the /v/ page
+                  claims with a code sent to it (MEH-4370). The server holds
+                  the same rule (422). Right under the name (Sapir 22/12): the
+                  two required fields come first, not after the optional ones. */}
+              <Input
+                id="own-phone"
+                type="tel"
+                autoComplete="tel"
+                label={t("own.field_phone_label")}
+                value={form.phone}
+                onChange={set("phone")}
+                required
+              />
+            </div>
+            <div className="mt-4">
               {/* Sapir 13/12 (MEH-4399): not required; the admin finds the
                   city from the links when it is missing. */}
               <CitySearch
@@ -121,7 +136,20 @@ export default function OwnBusinessRequestClient() {
               {/* Sapir 07/12: the same contact fields as the dashboard's
                   «ערוצי קשר», none of them required. Their helpers speak to a
                   business that already has a page, so they are left out. */}
-              <ContactChannelFields values={form} onChange={setField} fields={CHANNELS} helpers={false} />
+              {/* Sapir 22/12: every optional field says «(לא חובה)», so only
+                  the starred name and WhatsApp read as required. */}
+              <ContactChannelFields
+                values={form}
+                onChange={setField}
+                fields={CHANNELS}
+                helpers={false}
+                labels={{
+                  instagram: t("own.field_instagram_label"),
+                  website: t("own.field_website_label"),
+                  contact_email: t("own.field_email_label"),
+                  facebook: t("own.field_facebook_label"),
+                }}
+              />
             </div>
             <div className="mt-4">
               {/* Sapir 07/12: a business may show itself in several places
@@ -152,20 +180,6 @@ export default function OwnBusinessRequestClient() {
                 max={MAX_REQUEST_PHOTOS}
                 hint={t("own.field_photos_hint")}
                 labelledBy="own-photos-label"
-              />
-            </div>
-            <div className="mt-4">
-              {/* Required: the link goes to this number, and the /v/ page
-                  claims with a code sent to it (MEH-4370). The server holds
-                  the same rule (422). */}
-              <Input
-                id="own-phone"
-                type="tel"
-                autoComplete="tel"
-                label={t("own.field_phone_label")}
-                value={form.phone}
-                onChange={set("phone")}
-                required
               />
             </div>
 
