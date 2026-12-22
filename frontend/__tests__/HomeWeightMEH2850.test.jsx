@@ -1,11 +1,9 @@
 /**
  * MEH-2850 (Sapir 08/11: shrink the home page under the 1.30MB Lighthouse
  * budget, nothing visible may change).
- *  A) The hero photo: on /he below 640px an image-set gives every device at
- *     least the pixels it displays (1x w_828 · 1.75x w_1320 · 2x w_1600 ·
- *     3x w_1920 — the 1.75x step is MEH-3748); 640px
- *     and up, and /en everywhere (taller band), keep the w_1920 url. Same
- *     Cloudinary transform (c_fill,g_auto,ar_16:9).
+ *  A) The hero photo: on /he below 640px every phone gets the w1200 R2 copy
+ *     (MEH-4519: 2x and 3x phones downloaded w1920, twice the bytes); 640px and
+ *     up, and /en everywhere (taller band), keep the w1920 url.
  *  B) Heebo-latin is no longer preloaded; every other face keeps next/font's
  *     default preload.
  *  B2) Option א (Sapir 14/11): Cormorant Garamond is not preloaded either. It
@@ -31,7 +29,7 @@ vi.mock("framer-motion", () => {
 });
 vi.mock("@/components/HeroSearch", () => ({ default: () => <div data-testid="hero-search" /> }));
 
-import { HomeHero, HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/app/[locale]/home/HomeHero";
+import { HomeHero, HERO_IMAGE, HERO_PHONE_IMAGE } from "@/app/[locale]/home/HomeHero";
 
 const TRANSFORM = "f_auto,q_auto,c_fill,g_auto,ar_16:9";
 
@@ -45,26 +43,17 @@ describe("MEH-2850 A — hero photo sized to the phone, unchanged from 640px", (
     expect(HERO_IMAGE).toBe(`${R2_HERO}1920${HERO_PATH}`);
   });
 
-  it("the phone set: 1x and 1.75x w1200, 2x and 3x w1920 — same image, same 16:9 crop, all from R2", () => {
-    // Prefixed: inside a custom property an unsupported value computes to none.
-    expect(HERO_IMAGE_SET_PHONE.startsWith("-webkit-image-set(")).toBe(true);
-    const pairs = [...HERO_IMAGE_SET_PHONE.matchAll(/url\("([^"]+)"\)\s+([\d.]+)x/g)].map((m) => [m[2], m[1]]);
-    expect(pairs.map(([x]) => x)).toEqual(["1", "1.75", "2", "3"]);
-    const width = Object.fromEntries(pairs.map(([x, u]) => [x, Number(/\/w(\d+)\//.exec(u)[1])]));
-    expect(width).toEqual({ 1: 1200, "1.75": 1200, 2: 1920, 3: 1920 });
-    for (const [, u] of pairs) expect(u.startsWith(R2_HERO)).toBe(true);
-    for (const [, u] of pairs) expect(u.endsWith(HERO_PATH)).toBe(true);
-    // Why: on /he below 640px the photo is shown ≤746 CSS px (704 cover width
-    // × 1.06 Ken Burns), measured 08/11 at 320–639px; R2 holds 1200 and 1920.
+  it("phones get the w1200 copy of the same image, whatever their pixel density", () => {
+    expect(HERO_PHONE_IMAGE).toBe(`${R2_HERO}1200${HERO_PATH}`);
   });
 
-  it("the layer reads both through CSS variables; the class picks the phone set below 640px, /he only", () => {
+  it("the layer reads both through CSS variables; the class picks the phone copy below 640px, /he only", () => {
     render(<HomeHero onSubmit={() => {}} onNearMe={() => {}} />);
     const layer = screen.getByTestId("hero-image-layer");
     // No inline background-image: it would outrank the phone class.
     expect(layer.style.backgroundImage).toBe("");
     expect(layer.style.getPropertyValue("--hero-bg")).toBe(`url(${HERO_IMAGE})`);
-    expect(layer.style.getPropertyValue("--hero-phone")).toBe(HERO_IMAGE_SET_PHONE);
+    expect(layer.style.getPropertyValue("--hero-phone")).toBe(`url(${HERO_PHONE_IMAGE})`);
     const cls = layer.className.split(/\s+/);
     expect(cls).toEqual(
       expect.arrayContaining([

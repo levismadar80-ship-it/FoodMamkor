@@ -9,7 +9,7 @@
  *           the retry; register-producer.spec.ts:142 failed on PR #6070 with a
  *           20 s hang and no trace of the failing attempt.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import config from "../playwright.config";
 
 /** Modes that record the first attempt and keep it when it fails. */
@@ -36,5 +36,16 @@ describe("Playwright trace (MEH-4450)", () => {
       .filter((project) => !KEEPS_FIRST_FAILURE.includes(modeOf(project.use.trace)))
       .map((project) => project.name);
     expect(overridden).toEqual([]);
+  });
+
+  // MEH-3607: a trace holds every header, cookie and body, and the repo is
+  // public. Reporter order matters: html and blob copy the trace, so the
+  // redactor must come before them.
+  it("cleans secrets out of traces before any other CI reporter sees them", async () => {
+    vi.stubEnv("CI", "1");
+    vi.resetModules();
+    const { default: ciConfig } = await import("../playwright.config");
+    vi.unstubAllEnvs();
+    expect(ciConfig.reporter[0][0]).toBe("./e2e/_redact-reporter.ts");
   });
 });

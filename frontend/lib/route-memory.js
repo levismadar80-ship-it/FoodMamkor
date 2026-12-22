@@ -78,6 +78,16 @@ export function useRevealSkip() {
   return skip;
 }
 
+/** A producer-card background tap uses router.push; its buttons are local. */
+export function isListDepartureClick(/** @type {MouseEvent} */ event) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+  const target = event.target;
+  if (!(target instanceof Element)) return false;
+  const link = target.closest("a[href]");
+  if (link) return /** @type {HTMLAnchorElement} */ (link).target !== "_blank";
+  return !target.closest("button") && !!target.closest('[data-testid="producer-card"]');
+}
+
 const entryPath = typeof window !== "undefined" ? window.location.pathname : null;
 
 if (typeof window !== "undefined") {

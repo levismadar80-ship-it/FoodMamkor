@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
@@ -146,12 +147,11 @@ export default function LoginPromptModal({
     primaryRef.current?.focus();
 
     // Body scroll lock — restore on close.
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireScrollLock(document.body);
 
     return () => {
       window.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
     };
   }, [open, onClose]); // onClose is stable (dismissRef) — runs once per open
 

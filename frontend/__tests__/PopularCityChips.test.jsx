@@ -22,7 +22,7 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => Promise.resolve({ data: [] })) },
 }));
 
-import LocationModal from "@/components/LocationModalDialog"; // the dialog itself; LocationModal.jsx is its lazy door
+import LocationModal from "@/components/LocationModal";
 import CityPickerModal from "@/app/[locale]/map/components/CityPickerModal";
 import { POPULAR_CITIES } from "@/components/PopularCityChips";
 

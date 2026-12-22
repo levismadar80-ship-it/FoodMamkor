@@ -155,8 +155,12 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-/** @param {{ updated?: string }} props  updated: the «עודכן» month, from lib/page-dates (MEH-4459) */
-export default function AboutPage({ updated }) {
+/**
+ * @param {{ updated?: string, faq?: import("react").ReactNode }} props
+ *   updated: the «עודכן» month, from lib/page-dates (MEH-4459).
+ *   faq: the shopper FAQ (server HubFaq, MEH-4406), shown before the close.
+ */
+export default function AboutPage({ updated, faq }) {
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
@@ -165,6 +169,7 @@ export default function AboutPage({ updated }) {
   // MEH-2192: honest freshness stamp. Literal month/year from he.json — NOT a
   // build-time date, which would re-stamp on every deploy and signal a review
   // that never happened.
+  const tMainNav = useTranslations("nav");
   const tAbout = useTranslations("about");
   // MEH-2827: the trust group's chapter mark and the real badge labels.
   const tBadges = useTranslations("about_badges");
@@ -362,7 +367,7 @@ export default function AboutPage({ updated }) {
               id="about-biz-lead"
               className="font-body-md text-base text-fg-muted leading-snug"
             >
-              {tAbout("biz_strip_lead")}
+              {tMainNav("business_question")}
             </p>
             {/* aria-labelledby, and it is load-bearing rather than belt-and-braces.
                 The copy used to be ONE string inside the anchor, so the link's
@@ -709,6 +714,11 @@ export default function AboutPage({ updated }) {
           </div>
         </FadeInSection>
       )}
+
+      {/* ======== 06b — Shopper FAQ (MEH-4406) ======== */}
+      {/* The questions a shopper asks before buying (Edentory's home FAQ, 14/12).
+          A server slot, so its FAQPage JSON-LD is in the first HTML. */}
+      {faq && <div className="bg-background pt-9 md:pt-14">{faq}</div>}
 
       {/* ======== 07 — Close (consumer-primary CTA · business demoted) ======== */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-primary text-background py-12 md:py-20 scroll-mt-24">

@@ -68,7 +68,7 @@ describe("AlertPrefsPanel — group buy row (MEH-2828)", () => {
 describe("/join tool list (launch tier ב׳)", () => {
   it("follower_updates label is row D", () => {
     expect(he.business_features.items.follower_updates.label).toBe(
-      "עדכון ללקוחות ששמרו אתכם על מוצר, אירוע, מתכון או קבוצת רכישה חדשים",
+      "עדכון על מוצר, אירוע, מתכון או קבוצת רכישה חדשים, למי ששמר אתכם והפעיל התראות",
     );
   });
 });

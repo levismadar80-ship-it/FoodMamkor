@@ -14,7 +14,7 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-import JoinCompare, { COMPARE_ROWS } from "@/components/join/JoinCompare";
+import JoinCompare, { COMPARE_ROWS, SHORT_ROWS } from "@/components/join/JoinCompare";
 
 describe("JoinCompare", () => {
   it("renders one row per comparison topic, each with both sides", () => {
@@ -27,6 +27,14 @@ describe("JoinCompare", () => {
       expect(row.getByText(he.join.compare.rows[key].social)).toBeTruthy();
       expect(row.getByText(he.join.compare.rows[key].page)).toBeTruthy();
     });
+  });
+
+  // Sapir 22/12 («לקצר ולאחד»): /join shows three rows; /join/tools all six.
+  it("shows only the rows it is given, in their order", () => {
+    render(<JoinCompare rows={SHORT_ROWS} />);
+    const rows = screen.getAllByTestId("join-compare-row");
+    expect(rows.map((r) => r.querySelector("p").textContent)).toEqual(SHORT_ROWS.map((k) => he.join.compare.rows[k].topic));
+    expect(rows.length).toBeLessThan(COMPARE_ROWS.length);
   });
 
   it("ends by saying the page link goes in the Instagram bio", () => {

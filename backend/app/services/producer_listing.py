@@ -44,6 +44,7 @@ from app.services.availability_validation import ON_VACATION
 from app.services.cert_badges import attach_page_badges, in_season_now_clause
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
+    card_products,
     attach_badge_fields,
     attach_favorites_counts,
     attach_rescue_today,
@@ -361,8 +362,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
             db.query(Producer, distance_expr)
             .options(
                 joinedload(Producer.categories),
-                # MEH-18 — batch-load the two collections the badge system counts.
-                selectinload(Producer.products),
+                card_products(),  # MEH-18: the badges count this and the next
                 selectinload(Producer.delivery_areas),
                 # MEH-1402 — serialize locations[] on ProducerListOut w/o N+1.
                 selectinload(Producer.locations),
@@ -486,7 +486,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
         db.query(*select_entities)
         .options(
             joinedload(Producer.categories),
-            selectinload(Producer.products),
+            card_products(),
             selectinload(Producer.delivery_areas),
             # MEH-1402 — locations[] on ProducerListOut (LIST/DETAIL shape parity).
             selectinload(Producer.locations),
@@ -1333,10 +1333,10 @@ def _finalize_results(
     distance_km)` rather than a bare `Producer`: the geo path, and since
     MEH-1829 the non-geo `sort=distance` path, which has the same two-entity
     shape. Unlike geo mode the distance there CAN be NULL (a coordinate-less
-    producer is sorted last, not filtered out), hence the None guard on the
-    round(). (This parameter was `geo_search` before MEH-1829 — renamed
-    because the branch is about the row shape, not about geo mode.)
+    producer is sorted last, not filtered out), hence the guard on round().
     """
+    if limit == 0:  # MEH-4239: a caller that asks only for the total
+        return []
     if with_distance:
         # A multi-entity query combined with joinedload on a collection
         # relationship (categories) can emit duplicate rows — the legacy

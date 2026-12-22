@@ -7,7 +7,12 @@
 #
 #         1. frontend/eslint.config.mjs reaches an ASK decision instead of a
 #            block in protect-lint-config.sh  (unblocks MEH-1767)
-#         2. .github/workflows/** is denied for Edit + Write + MultiEdit
+#         2. workflow changes are gated at merge time: CODEOWNERS owns
+#            /.github/, the `Workflow lint` job runs on .github/workflows/**,
+#            and Mergify requires it. Until 22/12/2026 this check demanded a
+#            write-time deny for Edit / Write / MultiEdit; Sapir removed those
+#            entries (PR 7098) and approved moving this check to the
+#            protection that replaced them (22/12, MEH-4766).
 #         3. five documentation hosts are allowlisted for WebFetch
 #
 # WHY A GUARD AND NOT A DOC: CC cannot make these edits — .claude/settings.json
@@ -26,8 +31,9 @@
 #       Both carry a NEGATIVE CONTROL, which is the half that actually
 #       discriminates: a hook that has been globally weakened would satisfy the
 #       positive assertion alone and fail the control.
-#       Check 2 is textual — a script cannot invoke the permission layer to
-#       observe a deny — and is the weaker of the three. Stated, not hidden.
+#       Check 2 is textual — a script cannot observe GitHub enforcing a review
+#       or Mergify holding a merge — and is the weaker of the three. Stated,
+#       not hidden.
 #
 # WARN-ONLY, WITH A DATE THAT ENDS IT
 #       Arming this as a hard failure today would red every PR until Sapir
@@ -70,7 +76,6 @@ cd "$REPO_ROOT" || exit 1
 # runs never set these.
 PLC_HOOK="${MEH1779_PLC_HOOK:-.claude/hooks/protect-lint-config.sh}"
 WFA_HOOK="${MEH1779_WFA_HOOK:-.claude/hooks/check-webfetch-allowlist.sh}"
-SETTINGS="${MEH1779_SETTINGS:-.claude/settings.json}"
 
 DOC_HOSTS=(
   developers.google.com
@@ -152,33 +157,27 @@ check_eslint_blocked() {
   fi
 }
 
-# --- check 2: .github/workflows/** denied for all three write tools --------
-check_workflow_deny() {
-  if ! command -v jq >/dev/null 2>&1; then
-    report "jq not available — cannot verify item 2 (deny entries)."
-    return
-  fi
-  if [ ! -r "$SETTINGS" ]; then
-    report "$SETTINGS: not readable — cannot verify item 2."
-    return
-  fi
+# --- check 2: workflow changes are gated at merge time (MEH-4766) ----------
+# $1 = repo root to read (the self-test passes fixtures).
+check_workflow_merge_gate() {
+  local root="$1" owners lint mergify missing=()
+  owners="$root/.github/CODEOWNERS"
+  lint="$root/.github/workflows/workflow-lint.yml"
+  mergify="$root/.mergify.yml"
 
-  local missing=()
-  local tool
-  for tool in Edit Write MultiEdit; do
-    if ! jq -e --arg e "$tool(.github/workflows/**)" \
-         '.permissions.deny | index($e)' "$SETTINGS" >/dev/null 2>&1; then
-      missing+=("$tool(.github/workflows/**)")
-    fi
-  done
+  grep -qE '^/\.github/[[:space:]]+@[A-Za-z0-9-]+' "$owners" 2>/dev/null \
+    || missing+=("$owners: no owner on /.github/")
+  grep -qE '^[[:space:]]*-[[:space:]]*"\.github/workflows/\*\*"' "$lint" 2>/dev/null \
+    || missing+=("$lint: does not run on .github/workflows/**")
+  grep -qE '^[^#]*run:.*scripts/ci/workflow-lint\.sh' "$lint" 2>/dev/null \
+    || missing+=("$lint: does not run scripts/ci/workflow-lint.sh")
+  grep -qE '^[^#]*check-success[[:space:]]*=[[:space:]]*Workflow lint' "$mergify" 2>/dev/null \
+    || missing+=("$mergify: does not require \`Workflow lint\`")
 
   if [ "${#missing[@]}" -gt 0 ]; then
-    report "$SETTINGS: missing ${#missing[@]} deny entr(y/ies) for .github/workflows/** — item 2 not applied." \
+    report "workflow changes: ${#missing[@]} part(s) of the merge-time protection missing — item 2." \
       "${missing[@]}" \
-      "All three are required — write-deny-parity-guard reds on Edit() without its Write()/MultiEdit() siblings." \
-      "NOTE: this check is TEXTUAL. It proves the strings are present, not that the" \
-      "permission layer honours them, and it cannot see the credential-scope change" \
-      "(Sapir, manually in GitHub) which is the actual primary control."
+      "It replaced the write-time deny on .github/workflows/** (Sapir 22/12/2026, MEH-4766)."
   fi
 }
 
@@ -304,6 +303,35 @@ self_test() {
     fi
   done
 
+  # gated — all three parts present; the others each lose one.
+  echo "  -- check 2 (MEH-4766): the merge-time gate on workflow changes --"
+  for name in gated:0 noowner:1 nolint:1 notrequired:1 empty:1; do
+    expected="${name##*:}"
+    name="${name%%:*}"
+    mkdir -p "$tmp/$name/.github/workflows"
+    if [ "$name" != empty ]; then
+      echo '/.github/ @owner' > "$tmp/$name/.github/CODEOWNERS"
+      printf '      - ".github/workflows/**"\n        run: bash scripts/ci/workflow-lint.sh x\n' \
+        > "$tmp/$name/.github/workflows/workflow-lint.yml"
+      echo '  - check-success = Workflow lint' > "$tmp/$name/.mergify.yml"
+    fi
+    case "$name" in
+      noowner) echo '# /.github/ @owner' > "$tmp/$name/.github/CODEOWNERS" ;;
+      nolint) echo '#  run: bash scripts/ci/workflow-lint.sh' > "$tmp/$name/.github/workflows/workflow-lint.yml" ;;
+      notrequired) echo '  # - check-success = Workflow lint' > "$tmp/$name/.mergify.yml" ;;
+    esac
+    problems=0
+    enforcing=1
+    check_workflow_merge_gate "$tmp/$name" >/dev/null 2>&1
+    rc=$([ "$problems" -eq 0 ] && echo 0 || echo 1)
+    if [ "$rc" = "$expected" ]; then
+      echo "  OK   $name -> $([ "$rc" = 0 ] && echo clean || echo flagged)"
+    else
+      echo "  FAIL $name -> expected $([ "$expected" = 0 ] && echo clean || echo flagged), got the other"
+      fails=$(( fails + 1 ))
+    fi
+  done
+
   echo
   if [ "$fails" -eq 0 ]; then
     echo "self-test OK — webfetch: applied/unapplied/over-permissive separated;"
@@ -351,7 +379,7 @@ echo
 
 # Invariant first, then the two items still awaiting a manual paste.
 check_eslint_blocked
-check_workflow_deny
+check_workflow_merge_gate "$REPO_ROOT"
 check_webfetch_allowlist
 
 echo

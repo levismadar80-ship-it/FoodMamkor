@@ -248,6 +248,8 @@ _EXEMPT = {
     # MEH-4422: the address of a business's outside catalog (a sheet, a store).
     ("catalog_connections", "source_url"): "outside catalog address, never a Cloudinary asset",
     # MEH-3325: the link to the published Instagram / Facebook post.
+    # MEH-3457: the website the owner imported from at sign-up.
+    ("producers", "import_source_url"): "the owner's own website, never a Cloudinary asset",
     ("social_posts", "post_url"): "published post link on Meta, not Cloudinary",
 }
 

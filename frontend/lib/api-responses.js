@@ -244,6 +244,8 @@ export const GroupBuyProducerDeliverySchema = GetProducerProducersProducerIdGetR
 // MEH-3755: the buyer's order page reads the business's name, slug and contact
 // fields for its link and contact button.
 export const OrderBusinessSchema = GetProducerProducersProducerIdGetResponse;
+// 22/12/2026: the home «היכרות» band reads three of the business's products.
+export const FeaturedBusinessSchema = GetProducerProducersProducerIdGetResponse;
 
 // --- sign-up --------------------------------------------------------------
 export const NameCheckResponseSchema = ProducerNameCheckProducerNameCheckGetResponse;

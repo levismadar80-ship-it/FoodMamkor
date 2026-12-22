@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const fetchMock = vi.fn();
@@ -399,44 +399,19 @@ describe("MEH-2461 organizer page", () => {
     expect(screen.getByTestId("organizer-since").textContent).toContain("2015");
   });
 
-  // MEH-3005: «חזרה» as on the event / workshop pages (HistoryBackLink). The
-  // page has no breadcrumb, so this is its only way back. Both cells of the
-  // link's one condition: a page of ours behind this one, or not.
-  describe("MEH-3005 back link", () => {
-    const setCanGoBack = (value) =>
-      Object.defineProperty(window, "navigation", { value: { canGoBack: value }, configurable: true });
-    // jsdom has no Navigation API: drop the stub so no later test inherits it.
-    afterEach(() => {
-      delete window.navigation;
-    });
-
-    it("arrival from inside the site → the back link sits above the name", async () => {
-      setCanGoBack(true);
-      respond(200, ORG);
-      await renderPage();
-      const back = screen.getByTestId("history-back");
-      const h1 = screen.getByRole("heading", { level: 1 });
-      expect(back.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(screen.getByTestId("organizer-cover-band").compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it("with a cover photo → the back link still sits between the cover and the name", async () => {
-      setCanGoBack(true);
-      respond(200, { ...ORG, images: ["https://res.cloudinary.com/x/image/upload/org.jpg"] });
-      await renderPage();
-      const back = screen.getByTestId("history-back");
-      expect(screen.getByTestId("organizer-cover").compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(back.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it("direct arrival (WhatsApp, Google) → no back link", async () => {
-      setCanGoBack(false);
+  // Sapir 15/12 (MEH-3080): no «→ חזרה» button on any page (MEH-3005 had
+  // put one here); the browser's Back and the site navigation do that.
+  it("no back button, also after an arrival from inside the site", async () => {
+    Object.defineProperty(window, "navigation", { value: { canGoBack: true }, configurable: true });
+    try {
       respond(200, ORG);
       await renderPage();
       expect(screen.queryByTestId("history-back")).toBeNull();
       // control: the page did render
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("שוק גלם");
-    });
+    } finally {
+      delete window.navigation;
+    }
   });
 
   // MEH-3018: the organizer page had no share button. It now carries the

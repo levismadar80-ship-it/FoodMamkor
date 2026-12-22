@@ -14,6 +14,7 @@ on:
       - ".github/workflows/**"
       - ".github/actions/**"
       - "scripts/ci/workflow-lint.sh"
+      - ".mergify.yml"
 
 permissions:
   contents: read
@@ -40,3 +41,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: bash scripts/ci/workflow-lint.sh "origin/$BASE_REF"
+      - name: .mergify.yml against Mergify's published schema
+        # Mergify also reports config errors in its own check, but that check
+        # is not required; this one is (MEH-4766).
+        run: uvx -q check-jsonschema==0.33.0 --schemafile https://docs.mergify.com/mergify-configuration-schema.json .mergify.yml

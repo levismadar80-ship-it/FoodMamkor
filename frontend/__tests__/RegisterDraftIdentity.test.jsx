@@ -58,6 +58,10 @@ const EMPTY_FORM = {
   fulfilment: "",
   market_stands: [], // MEH-4423
   external_order_form: "",
+  import_description: "", // MEH-297
+  import_consent: null, // MEH-3457
+  website: "",
+  instagram: "",
 };
 
 const FILLED = {
@@ -196,6 +200,13 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     // MEH-2938: the business's own shop link — shown publicly on its page,
     // so it is the business, not the person.
     "external_order_form",
+    // MEH-297 / MEH-3457: read from the business's own site by the signup
+    // import, all of it public on the page; the consent record says when and
+    // from which address, and covers those details.
+    "import_description",
+    "import_consent",
+    "website",
+    "instagram",
     // Set by the route, never typed — see NON_CONTENT_FIELDS.
     "kind",
   ];

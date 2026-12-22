@@ -13,7 +13,9 @@ import { usePathname } from "next/navigation";
 // MEH-3896: /c/<code>, the short claim link, is the same credential.
 // MEH-3975: /verify-email holds the verify token and ?claim=<code> in its
 // query; the path is all this sees, so the whole page is off.
-const CLAIM_TOKEN_PATH = /\/(claim|owner-invite|staff-invite|c)\/[^/]|\/verify-email(?:$|[/?])/;
+// MEH-4232: /order/<id> and /order/handover carry the token after `#`, and a
+// recorder keeps the whole address, the hash included.
+const CLAIM_TOKEN_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|\/verify-email(?:$|[/?])/;
 
 export default function ClarityScript({ projectId }) {
   const [consented, setConsented] = useState(false);

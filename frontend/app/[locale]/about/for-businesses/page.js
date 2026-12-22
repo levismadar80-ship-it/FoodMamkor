@@ -182,7 +182,7 @@ export default async function FaqForBusinessesPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "about_business" });
-  const tHome = await getTranslations({ locale, namespace: "home" });
+  const tNav = await getTranslations({ locale, namespace: "nav" });
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
@@ -406,7 +406,7 @@ export default async function FaqForBusinessesPage({ params }) {
         «מצטרפים» like /join, no body (Sapir 08/11, decision 3). */}
     <ClosingCtaBand
       data-testid="for-businesses-closing"
-      title={tHome("cta.heading")}
+      title={tNav("business_question")}
       ctaHref="/register/producer"
       ctaLabel={tJoin("cta")}
     />

@@ -37,12 +37,12 @@ import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";
 const params = { params: Promise.resolve({ locale: "he" }) };
 
 describe("/about/for-businesses ends on the shared band (decision 3)", () => {
-  it("the band is the page's last block, titled with the home heading key, no body", async () => {
+  it("the band is the page's last block, titled with the shared «יש לכם עסק?» key, no body", async () => {
     const { container } = render(await ForBusinessesPage(params));
     const bands = container.querySelectorAll("[data-meets-footer]");
     expect(bands).toHaveLength(1);
     const band = bands[0];
-    expect(band.querySelector("h2").textContent).toBe(he.home.cta.heading);
+    expect(band.querySelector("h2").textContent).toBe(he.nav.business_question);
     expect(band.querySelectorAll("p")).toHaveLength(0);
     // Nothing renders after the band: it runs straight into the site footer.
     const all = [...container.querySelectorAll("*")];

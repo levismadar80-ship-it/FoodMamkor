@@ -243,6 +243,8 @@ jobs:
         with:
           app-id: ${{ secrets.VRT_BOT_APP_ID }}
           private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
+          # Only what the push needs, not the installation's whole grant (MEH-4765).
+          permission-contents: write
 
       - name: Commit updated baselines
         # MEH-1295: run even if the Regenerate step "failed" on an unrelated,

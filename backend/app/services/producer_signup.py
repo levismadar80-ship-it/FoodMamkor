@@ -14,12 +14,14 @@ from sqlalchemy.orm import Session
 from app.constants import DECLARATION_VERSION
 from app.models import Category, Producer, ProducerCategory
 from app.schemas.schemas import DeliveryAreaCreate
+from app.services.import_consent import import_consent_columns
 from app.services.producer_queries import (
     create_market_stand_locations,
     create_primary_branch_location,
     persist_registration_delivery_areas,
 )
 from app.services.social_consent import consent_columns
+from app.utils.clock import utc_now
 
 
 def create_registered_producer(
@@ -66,6 +68,10 @@ def create_registered_producer(
         **farmer_stamp,  # MEH-2923: grower declaration, its own record
         # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
         **consent_columns(data.social_consent, "register"),
+        # MEH-3457: the ownership box of an import made before signup.
+        **import_consent_columns(
+            data.import_consented_at, data.import_source_url, utc_now()
+        ),
         status="draft",  # MEH-2100, see the docstring
         # MEH-1838 chunk A / MEH-2460: delivery shape and organizer vs business
         # (ADR-036). delivery_cities is not a column: it is folded into the

@@ -44,6 +44,21 @@ const TYPE_ICONS = {
 const DAY_KEYS = ["today", "tomorrow"];
 const DIET_KEYS = ["kosher", "vegan"];
 
+/** One name for each option, both inside the sheet and on applied tags. */
+export function useRescueFilterLabel() {
+  const t = useTranslations("rescue.list.filters");
+  const tDay = useTranslations("events.list");
+  const tAxes = useTranslations("filter_axes");
+  const tChips = useTranslations("map_category_chips");
+  return (/** @type {string} */ key) => {
+    if (key === "today") return tDay("when_today");
+    if (key === "tomorrow") return tDay("when_tomorrow");
+    if (key === "vegan") return tAxes("vegan_all.label");
+    if (key === "produce") return tChips("produce");
+    return t(key);
+  };
+}
+
 /** @param {{ keys: string[], counts: Record<string, number>, active: Set<string> }} args */
 function shownKeys({ keys, counts, active }) {
   return dropZeroChips({
@@ -55,30 +70,25 @@ function shownKeys({ keys, counts, active }) {
 
 /**
  * @param {{ counts: Record<string, number>, active: Set<string>, resultCount: number,
- *   onChange: (next: Set<string>) => void }} props
+ *   onChange: (next: Set<string>) => void,
+ *   mobile?: { open: boolean, onClose: () => void, id: string,
+ *     city: import("react").ReactNode, sort: import("react").ReactNode,
+ *     onClear: () => void, dirty: boolean, loading: boolean, failed: boolean } }} props
  */
 export default function RescueFilterSheet({
   counts,
   active,
   resultCount,
   onChange,
+  mobile,
 }) {
   const t = useTranslations("rescue.list.filters");
+  const tList = useTranslations("rescue.list");
   // Labels another screen already owns are read from there, not copied
   // (messages-hygiene-guard): the shared filter sheet, the day chips of the
   // events list, the vegan axis and the produce category chip.
   const tSheet = useTranslations("filters.sheet");
-  const tDay = useTranslations("events.list");
-  const tAxes = useTranslations("filter_axes");
-  const tChips = useTranslations("map_category_chips");
-  /** @param {string} key */
-  const label = (key) => {
-    if (key === "today") return tDay("when_today");
-    if (key === "tomorrow") return tDay("when_tomorrow");
-    if (key === "vegan") return tAxes("vegan_all.label");
-    if (key === "produce") return tChips("produce");
-    return t(key);
-  };
+  const label = useRescueFilterLabel();
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const dayKeys = shownKeys({ keys: DAY_KEYS, counts, active });
@@ -94,7 +104,7 @@ export default function RescueFilterSheet({
     active,
   });
   // A panel with one lonely option says nothing: below two, no button at all.
-  if (days.length + diets.length + types.length < 2 && active.size === 0)
+  if (!mobile && days.length + diets.length + types.length < 2 && active.size === 0)
     return null;
   const toggle = (/** @type {string} */ key) => {
     const next = new Set(active);
@@ -103,10 +113,11 @@ export default function RescueFilterSheet({
     onChange(next);
   };
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
+  const close = mobile ? mobile.onClose : () => setOpen(false);
 
   return (
     <>
-      <Button
+      {!mobile && <Button
         variant={active.size ? "secondary" : "outlined"}
         size="sm"
         leadingIcon={<Funnel aria-hidden="true" size={16} />}
@@ -123,14 +134,16 @@ export default function RescueFilterSheet({
             {active.size}
           </span>
         )}
-      </Button>
+      </Button>}
 
       <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
+        id={mobile?.id}
+        mobileSheet={Boolean(mobile)}
+        open={mobile?.open ?? open}
+        onClose={close}
         labelledBy={titleId}
         size="md"
-        testId="rescue-filters-sheet"
+        testId={mobile ? "rescue-mobile-filters-sheet" : "rescue-filters-sheet"}
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
           <Heading level={2} id={titleId} className="text-xl">
@@ -138,14 +151,16 @@ export default function RescueFilterSheet({
           </Heading>
           <IconButton
             label={tSheet("close_aria")}
-            onClick={() => setOpen(false)}
-            className="w-9 h-9 rounded-full grid place-items-center hover:bg-primary/5"
+            onClick={close}
+            className="w-11 h-11 rounded-full grid place-items-center hover:bg-primary/5"
           >
             <X size={20} aria-hidden="true" />
           </IconButton>
         </div>
 
-        <div className="space-y-5 py-4 max-h-[60vh] overflow-y-auto">
+        <div className={mobile ? "space-y-5 py-4" : "space-y-5 py-4 max-h-[60vh] overflow-y-auto"}>
+          {mobile?.city}
+          {mobile?.failed && <p role="status" className="text-sm text-error">{tList("failed")}</p>}
           {days.length > 0 && (
             <PillChoice
               label={t("group_day")}
@@ -234,14 +249,15 @@ export default function RescueFilterSheet({
               </div>
             </section>
           )}
+          {mobile?.sort}
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
           <Button
             variant="text"
             size="sm"
-            onClick={() => onChange(new Set())}
-            disabled={!active.size}
+            onClick={mobile ? mobile.onClear : () => onChange(new Set())}
+            disabled={mobile ? !mobile.dirty : !active.size}
             data-testid="rescue-filters-clear"
           >
             {tSheet("clear")}
@@ -249,10 +265,11 @@ export default function RescueFilterSheet({
           <Button
             variant="primary"
             size="md"
-            onClick={() => setOpen(false)}
+            onClick={close}
+            disabled={mobile?.loading}
             data-testid="rescue-filters-apply"
           >
-            {t("apply", { count: resultCount })}
+            {mobile?.loading ? tList("loading") : mobile?.failed ? tSheet("close_aria") : t("apply", { count: resultCount })}
           </Button>
         </div>
       </Dialog>

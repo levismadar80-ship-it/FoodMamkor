@@ -103,6 +103,7 @@ def get_my_page(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "delivery_fee_ils": p.delivery_fee,
         "free_delivery_above_ils": p.free_delivery_above,
         "delivery_min_order_ils": p.delivery_min_order,
+        "order_days_ahead": p.order_lead_days,  # MEH-4145
         "dashboard_url": site_url(_EDIT_URL),
     }
 

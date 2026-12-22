@@ -14,6 +14,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-03" }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) })); // MEH-4232
 const accepted = vi.fn();
 const prep = vi.fn();
 vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAcceptedOrders: () => accepted() }));

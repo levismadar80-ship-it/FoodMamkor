@@ -1,0 +1,63 @@
+// MEH-3457: the signup request carries the ownership box only when she imported.
+import { afterEach, describe, expect, it } from "vitest";
+import { renderHook } from "@testing-library/react";
+import {
+  PENDING_KEY, claimPendingImport, clearPendingImport, formFromScan, importConsentFields,
+  readPendingImport, savePendingImport, usePendingImportRows,
+} from "@/lib/signup-import";
+
+const AT = "2026-12-21T09:00:00.000Z";
+
+afterEach(() => clearPendingImport());
+
+describe("importConsentFields", () => {
+  it("sends nothing when she imported nothing", () => {
+    expect(importConsentFields()).toEqual({});
+  });
+
+  it("sends the tick time and the link the page holds", () => {
+    expect(importConsentFields({ consentedAt: AT, sourceUrl: "https://nuna-rest.co.il/" })).toEqual({
+      import_consented_at: AT,
+      import_source_url: "https://nuna-rest.co.il/",
+    });
+  });
+
+  it("sends the time alone for a menu file", () => {
+    expect(importConsentFields({ consentedAt: AT, sourceUrl: null })).toEqual({ import_consented_at: AT });
+  });
+
+  it("never takes the record of an earlier import left on this browser", () => {
+    savePendingImport({ rows: [{ name: "פוקאצ׳ה" }], sourceUrl: "https://example.com/", consentedAt: AT });
+    expect(importConsentFields()).toEqual({});
+    expect(importConsentFields(null)).toEqual({});
+  });
+});
+
+describe("whose rows they are", () => {
+  const rows = [{ name: "פוקאצ׳ה" }];
+  const shown = (email) => renderHook(() => usePendingImportRows(email)).result.current;
+
+  it("shows the rows to the account that signed up with them, and to no other", () => {
+    savePendingImport({ rows, consentedAt: AT });
+    expect(shown("owner@example.com")).toBeNull(); // the signup was not sent yet
+    claimPendingImport("Owner@example.com ");
+    expect(shown("owner@example.com")).toEqual(rows);
+    expect(shown("someone.else@example.com")).toBeNull();
+    expect(shown(null)).toBeNull();
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the helper stored, nothing on screen
+    expect(localStorage.getItem(PENDING_KEY)).not.toMatch(/owner@/i);
+  });
+
+  it("a new import without products drops the rows of the one before", () => {
+    savePendingImport({ rows, consentedAt: AT });
+    savePendingImport({ rows: [], consentedAt: AT });
+    expect(readPendingImport()).toBeNull();
+  });
+});
+
+describe("formFromScan", () => {
+  it("a link too long for the signup is kept without its tracking part", () => {
+    const url = `https://a.example.com/shop?utm=${"x".repeat(300)}`;
+    expect(formFromScan({}, { url }).website).toBe("https://a.example.com/shop");
+  });
+});

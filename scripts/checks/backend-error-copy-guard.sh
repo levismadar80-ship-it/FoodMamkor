@@ -3,7 +3,7 @@
 # Module:   backend-error-copy-guard.sh
 # Purpose:  MEH-1943 — API error copy a person reads lives in
 #           frontend/messages/*.json (`error.api.<code>`), not in a Hebrew
-#           sentence written in backend/app. Rules E1–E3 and their reasons live
+#           sentence written in backend/app. Rules E1–E5 and their reasons live
 #           in scripts/checks/lib/backend_error_copy.py.
 # Touches:  nothing — reads the repo and prints file:line.
 # Related:  scripts/checks/backend-error-copy-baseline.txt (E3 ratchet),

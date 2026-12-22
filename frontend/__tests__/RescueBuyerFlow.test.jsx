@@ -707,7 +707,7 @@ describe("the confirmation past the free-cancel cutoff (MEH-2737)", () => {
   it("the confirmation keeps the no-show rule and drops the time", () => {
     render(<RescueConfirmation order={order({ cancel_until: past() })} onCancel={() => {}} />);
     expect(screen.getByTestId("rescue-confirmation-terms").textContent).toBe(
-      "אי אפשר לבטל · אחרי שני סלים שלא נאספו, אי אפשר לשריין סלים חדשים",
+      "אי אפשר לבטל · מי שלא הגיע פעמיים בתוך 30 יום לא יכול לשריין סלים חדשים לזמן מה",
     );
   });
 });

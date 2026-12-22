@@ -10,7 +10,10 @@ name: Scheduled failure alert
 # always runs from there, never from a PR head. The watched runs themselves
 # can be on any branch, which is why the job checks event and head_branch.
 "on":
-  workflow_run:
+  # MEH-4765: workflow_run is safe here: the job checks out only scripts/ci
+  # from the default branch (never the watched run's head) and reads the run's
+  # name, conclusion, URL and event as data through env.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows:
       - "Backup restore drill"
       - "Dependency Audit"
@@ -22,9 +25,7 @@ name: Scheduled failure alert
       - "Golden path"
     types: [completed]
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 concurrency:
   group: scheduled-failure-alert-${{ github.event.workflow_run.workflow_id }}
@@ -42,6 +43,9 @@ jobs:
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
