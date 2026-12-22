@@ -343,7 +343,7 @@ def list_producers(
             site_orders=site_orders,  # MEH-4000
             allergen_free=allergen_free,  # MEH-4360
             order_date=order_date,  # MEH-4074
-        available_on=available_on,
+            available_on=available_on,
             city=city,
             cities=cities,  # MEH-2790
             near_city=near_city,  # MEH-2602
