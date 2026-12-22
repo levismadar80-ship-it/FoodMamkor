@@ -2,7 +2,8 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { CheckCircle, Crosshair, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { INERT_PRESENT } from "@/lib/inert-attr";
@@ -17,7 +18,6 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { locateCity, useCanLocate } from "@/lib/locate-city";
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
-import { useUserCity } from "@/lib/use-user-city";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
 
 /**
@@ -146,12 +146,6 @@ export default function DeliveryChecker({
   // between buttons still hears which city they are about.
   const verdictId = useId();
 
-  // MEH-1675 → MEH-3857: the saved user_city is offered as the first option
-  // of the empty field; picking it gives the answer at once (onSubmit). It is
-  // no longer filled in and checked after the load, which changed the field
-  // and added the verdict under the visitor's eyes.
-  const { city: userCity } = useUserCity();
-
   // MEH-4017 (Sapir 29/11, «כפתור מיקום + הקלדה»): «המיקום שלי» fills the
   // field from the device location and commits it like a picked suggestion;
   // typing another city still works. Rendered only where the browser can be
@@ -217,7 +211,7 @@ export default function DeliveryChecker({
           labelVisible
           pill
           placeholder={t("checker.placeholder")}
-          suggestion={userCity}
+          suggestSavedCity
         />
         {/* MEH-4452: the server cannot know whether the browser can locate, so
             the button's place is held, unseen, until it can tell. Mounted only
@@ -228,7 +222,7 @@ export default function DeliveryChecker({
             size="sm"
             onClick={locateMe}
             loading={locating}
-            leadingIcon={<Crosshair size={16} weight="bold" />}
+            leadingIcon={<LocateMeIcon size={16} weight="bold" />}
             className="mt-1 -ms-3"
             data-testid="delivery-checker-locate"
           >

@@ -16,7 +16,12 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import ExternalLink from "@/components/ui/ExternalLink";
-import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
+import CardHeart from "@/components/CardHeart";
+import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+import { buttonLook } from "@/components/ui/Button";
+import HomeFeaturedProducts from "./HomeFeaturedProducts";
+import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
+import { CARD_SURFACE } from "@/components/ui/cardSurface";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -24,34 +29,29 @@ import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECE
  * when the list is empty. MEH-1391: desktop scroll arrows via the
  * shared useScrollAffordance hook.
  *
- * MEH-3080 (11/12): back near the top, under «המועדפים שלך», so a returning
- * visitor picks up where they were (Etsy, Wolt). MEH-912 had moved it to the
- * foot to keep it off the categories → businesses path; it now sits above
- * that path instead of inside it. Up here a late strip would push the page
- * down, so it holds its height like the favorites strip (MEH-2743): hidden in
- * the server HTML, shown before the first paint by an inline script when
- * storage holds a view from the last 7 days, and kept as empty frames until
- * the businesses load (`settled`).
+ * ADR-046: after discovery, so even a previously visited test or pending
+ * placeholder cannot push the business list down. The strip still reserves
+ * its own height for an expected result to avoid moving content after it.
  */
 // Server render has no layout effects; this only flips `mounted` on the client.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const RECENT_PLACEHOLDER_CARDS = 3;
 // Reads the same key and the same TTL as lib/recently-viewed.js (tested).
-export const RECENT_PREPAINT_SCRIPT =
-  `(function(s){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(RECENT_STORAGE_KEY)})||"[]"),t=Date.now()-${RECENT_TTL_MS};` +
-  'if(Array.isArray(a)&&a.some(function(e){return e&&typeof e==="object"&&e.viewedAt>t}))s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)';
+// MEH-3080 (22/12): only for three or more; one or two go to HomeRecentRow.
+export const RECENT_PREPAINT_SCRIPT = recentPrepaintScript(COMPACT_MAX + 1, MAX_ENTRIES);
 
 export function HomeRecentlyViewed({ items, settled = true }) {
   const t = useTranslations();
   const [mounted, setMounted] = useState(false);
-  const [expected, setExpected] = useState(false);
+  const [expected, setExpected] = useState(/** @type {boolean | null} */ (null));
   useIsomorphicLayoutEffect(() => {
-    setExpected(getRecentlyViewedIds().length > 0);
+    // Once, like HomeRecentRow: a Back must not swap the row for the shelf.
+    setExpected((known) => known ?? recentLayout(getRecentlyViewedIds().length) === "shelf");
     setMounted(true);
   }, []);
   return (
     <HomeProducerStrip
-      items={items}
+      items={mounted && expected ? items : []}
       heading={t("home.recent.heading")}
       className="pt-6 pb-2"
       placeholderCount={!mounted || (expected && !settled) ? RECENT_PLACEHOLDER_CARDS : 0}
@@ -68,8 +68,8 @@ export function HomeRecentlyViewed({ items, settled = true }) {
 }
 
 /**
- * MEH-2724 — «המועדפים שלך»: the signed-in user's saved businesses, right
- * under the hero. Same card as «צפית לאחרונה». A separate row only — the main
+ * MEH-2724 — «המועדפים שלך»: the signed-in user's saved businesses.
+ * Same card as «צפית לאחרונה». A separate row only — the main
  * grid keeps one order for everyone (LOCK: nothing personal touches ranking).
  * Hidden when signed out / 0 favorites. While loading it is hidden too,
  * except when `reserve` (MEH-2743: this browser's user had favorites last
@@ -123,9 +123,13 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
 
 // MEH-2743: the sizing classes the real card and the loading frame SHARE, so
 // a card restyle cannot change one height without the other.
-const STRIP_CARD = "shrink-0 w-[160px] bg-background border border-border rounded-md overflow-hidden";
+const STRIP_CARD = `shrink-0 w-[160px] ${CARD_SURFACE}`;
 const STRIP_CARD_IMAGE = "w-full h-[100px] bg-green-50";
-const STRIP_CARD_NAME = "font-headline-md font-bold text-sm truncate";
+// Two lines like ProducerCard's name (line-clamp-2 + overflow-wrap:anywhere +
+// dir="auto"), not one: a 160px card cut «בדיקת הזמנות AI 13/12» in the middle
+// of the Latin run (15/12 review). min-h-10 = two text-sm lines, so every card
+// in the strip keeps one height whether its name takes one line or two.
+const STRIP_CARD_NAME = "font-headline-md font-bold text-sm leading-5 line-clamp-2 min-h-10 [overflow-wrap:anywhere]";
 const STRIP_CARD_CITY = "text-xs truncate";
 
 function HomeProducerStrip({
@@ -187,34 +191,37 @@ function HomeProducerStrip({
             {items.map((p) => {
             const href = producerPath(p);
             const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS.strip, width: 320 });
+            const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
-              <Link
-                key={p.id}
-                href={href}
-                data-testid={testIds.card}
-                className={`${STRIP_CARD} transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}
-              >
-                <div className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
-                  {imgSrc && failedImgs[p.id] !== imgSrc ? (
-                    <Image
-                      src={imgSrc}
-                      alt={p.name}
-                      fill
-                      sizes="160px"
-                      className="object-cover group-hover:scale-105 transition duration-300"
-                      onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-primary">
-                      <Leaf size={32} aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-2.5">
-                  <p className={`${STRIP_CARD_NAME} text-text`}>{p.name}</p>
-                  <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
-                </div>
-              </Link>
+              <BusinessCardActionSurface key={p.id} className={`relative ${STRIP_CARD}`} hasPhoto={onPhoto}>
+                <Link
+                  href={href}
+                  data-testid={testIds.card}
+                  className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                >
+                  <BusinessCardPhoto className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
+                    {imgSrc && onPhoto ? (
+                      <Image
+                        src={imgSrc}
+                        alt={p.name}
+                        fill
+                        sizes="160px"
+                        className="object-cover group-hover:scale-105 transition duration-300"
+                        onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
+                      />
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-primary">
+                        <Leaf size={32} aria-hidden="true" />
+                      </div>
+                    )}
+                  </BusinessCardPhoto>
+                  <div className="p-2.5">
+                    <p className={`${STRIP_CARD_NAME} text-text`} dir="auto">{p.name}</p>
+                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
+                  </div>
+                </Link>
+                <CardHeart producer={p} />
+              </BusinessCardActionSurface>
             );
             })}
           </div>
@@ -247,6 +254,8 @@ function HomeProducerStrip({
  *   photo?: string,       // Cloudinary URL — helper applies f_auto,q_auto
  *   href?: string,        // producer-page target; meet-CTA hidden without it
  *   writeHref?: string,   // WhatsApp target; write-CTA hidden without it
+ *   id?: string,          // business id — its products row reads it (22/12/2026)
+ *   logo?: string | null, // logo URL — the round badge over the photo
  * }} props.featured
  */
 export function HomeFeaturedProducer({ featured }) {
@@ -255,6 +264,7 @@ export function HomeFeaturedProducer({ featured }) {
   // MEH-1976: above the `if (!featured)` early return — hooks cannot be
   // conditional. Holds the src that failed so a new photo clears it on render.
   const [failedSrc, setFailedSrc] = useState(null);
+  const [failedLogo, setFailedLogo] = useState(null);
   if (!featured) return null;
   const photo = featured.photo
     ? optimizeCloudinary(featured.photo, { aspectRatio: IMAGE_RATIOS.featured, width: 900 })
@@ -263,6 +273,11 @@ export function HomeFeaturedProducer({ featured }) {
   // held only for a MISSING url. A url that 401s (MEH-1925) reached the <Image>
   // and rendered the broken glyph on the homepage. Now it falls through here.
   const photoFailed = failedSrc !== null && failedSrc === photo;
+  // 22/12/2026 (Sapir's decision card): the business's logo, round, over the
+  // photo's lower corner, the way Airbnb puts the host beside the listing.
+  const logo = featured.logo
+    ? optimizeCloudinary(featured.logo, { aspectRatio: IMAGE_RATIOS.square, width: 160 })
+    : null;
   // MEH-2441 (Sapir 27/10, design-distinct): the feature sits on a full-bleed
   // brand-green band below the businesses grid, so the home page has one
   // strong colour moment instead of cream all the way down. The place leads
@@ -287,7 +302,7 @@ export function HomeFeaturedProducer({ featured }) {
             (150% text at 768px made the row 792px wide). 48px = gap-12 at the
             default size, so nothing moves there. */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-y-12 md:gap-x-[48px] items-end">
-          <FadeInSection className="md:col-span-7">
+          <FadeInSection className="md:col-span-7 relative">
             {photo && !photoFailed ? (
               <Image
                 src={photo}
@@ -295,15 +310,35 @@ export function HomeFeaturedProducer({ featured }) {
                 width={900}
                 height={675}
                 sizes="(max-width: 768px) 100vw, 58vw"
-                className="aspect-[4/3] w-full object-cover"
+                // 22/12/2026: wide on a phone, so the name, the products and the
+                // button share one screen with the photo; 4:3 from md as before.
+                className="aspect-video md:aspect-[4/3] w-full object-cover"
                 onError={() => setFailedSrc(photo)}
               />
             ) : (
               // tonal plate fallback — never a broken <img> (IMG-01 pattern)
-              <div className="aspect-[4/3] bg-primary-dark" aria-hidden="true" data-testid="home-featured-plate" />
+              <div className="aspect-video md:aspect-[4/3] bg-primary-dark" aria-hidden="true" data-testid="home-featured-plate" />
+            )}
+            {logo && failedLogo !== logo && (
+              <Image
+                src={logo}
+                alt=""
+                width={64}
+                height={64}
+                className="absolute -bottom-8 start-4 w-16 h-16 rounded-full object-cover bg-background border-[3px] border-primary"
+                data-testid="home-featured-logo"
+                // A logo that fails to load leaves no broken glyph on the photo.
+                onError={() => setFailedLogo(logo)}
+              />
             )}
           </FadeInSection>
-          <FadeInSection className="md:col-span-5 flex flex-col gap-4" delay={0.1}>
+          {/* overflow-wrap is inherited by every line here: the business writes
+              the text, and one long word («טבעוניים/צמחוניים») at 150% text was
+              wider than the column and scrolled the whole page sideways. */}
+          <FadeInSection
+            className={`md:col-span-5 flex flex-col gap-4 [overflow-wrap:anywhere] ${logo ? "pt-6 md:pt-0" : ""}`}
+            delay={0.1}
+          >
             {place && (
               // Cream, not gold: gold-on-dark on bg-primary is 4.04:1, under AA
               // for 13px text. The gold stays on the rule, quote border and link.
@@ -315,17 +350,21 @@ export function HomeFeaturedProducer({ featured }) {
             <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
               {featured.name}
             </h3>
-            <p className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">
+            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">
               {featured.quote}
             </p>
             {featured.attribution && (
               <p className="text-sm text-background/90">{featured.attribution}</p>
             )}
+            <HomeFeaturedProducts id={featured.id} href={featured.href} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {featured.href && (
+                // 22/12/2026: a filled pill, the band's one clear action (was a
+                // gold-underlined text link); full width on a phone.
                 <Link
                   href={featured.href}
-                  className="font-semibold text-background underline decoration-gold-on-dark underline-offset-4 hover:text-gold-on-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+                  className={`${buttonLook("onDark", "lg")} w-full md:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark`}
+                  data-testid="home-featured-cta"
                 >
                   {t("cta_meet", { name: featured.name })}
                 </Link>
@@ -348,20 +387,27 @@ export function HomeFeaturedProducer({ featured }) {
 }
 
 /**
- * CTA — the closing business band. Static, prop-free.
+ * CTA — the closing business band.
  * MEH-2824: the shared full-green ClosingCtaBand (was MEH-1041's cream surface
  * + green pill). It is the last section before the footer (HomeClient.jsx), so
  * it ends the page on the brand green like /join. Copy unchanged except the
  * heading, now neutral plural, and the button, now «מצטרפים» like /join — one
  * band, one button site-wide (Sapir 08/11; home.cta.button retired).
  */
-export function HomeCTA() {
+/** @param {{ communityProducersCount?: number | null }} props */
+export function HomeCTA({ communityProducersCount = null }) {
   const t = useTranslations();
   return (
     <ClosingCtaBand
       data-testid="home-cta"
-      title={t("home.cta.heading")}
-      body={[t("home.cta.body_l1"), t("home.cta.body_l2"), t("home.cta.body_l3")]}
+      title={t("nav.business_question")}
+      body={[
+        communityProducersCount != null && communityProducersCount > 0
+          ? t("home.cta.body_with_count", { count: communityProducersCount })
+          : t("home.cta.body_l1"),
+        t("home.cta.body_l2"),
+        t("home.cta.body_l3"),
+      ]}
       ctaHref="/join"
       ctaLabel={t("join.cta")}
     />

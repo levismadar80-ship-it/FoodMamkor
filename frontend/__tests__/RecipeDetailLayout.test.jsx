@@ -13,6 +13,8 @@ vi.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
+  // The shared Breadcrumb (MEH-3080) prefetches a crumb's page on intent.
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? ` ${Object.values(v).join(" ")}` : ""}`,
@@ -190,7 +192,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
     const links = screen.getAllByTestId("recipe-product-link");
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("/ruach-hasadeh?product=p-1");
-    expect(links[0].textContent).toContain("32₪");
+    expect(links[0].textContent).toContain("32\u00A0₪");
   });
 
   it("many products: each row links to its own product; legacy price_range still shows", () => {
@@ -205,7 +207,39 @@ describe("RecipeDetail related products (MEH-2654)", () => {
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",
     ]);
-    expect(screen.getByText("38₪–45₪")).toBeTruthy();
+    expect(screen.getByText("38 ₪–45 ₪")).toBeTruthy();
     expect(screen.getByText("מ-40₪ למארז")).toBeTruthy();
+  });
+});
+
+// MEH-4692 (Sapir 21/12): «להזמנה» leads only for a business that takes
+// orders on the site and has products; every other business keeps its
+// contact button (SiteOrderLeadsEverywhere.test.jsx checks the leading case).
+describe("RecipeDetail business box", () => {
+  it("a business without site orders keeps its contact button, no «להזמנה»", () => {
+    renderRecipe();
+    expect(screen.queryByTestId("recipe-site-order-cta")).toBeNull();
+  });
+  it("site orders but no products: nothing to order, no «להזמנה»", () => {
+    render(
+      <RecipeDetail
+        recipe={base}
+        producer={{ ...producer, takes_site_orders: true, products: [] }}
+        relatedProducts={[]}
+      />,
+    );
+    expect(screen.queryByTestId("recipe-site-order-cta")).toBeNull();
+  });
+  it("site orders with products: «להזמנה» opens the business's products", () => {
+    render(
+      <RecipeDetail
+        recipe={base}
+        producer={{ ...producer, takes_site_orders: true, products: [{ id: 1 }] }}
+        relatedProducts={[]}
+      />,
+    );
+    expect(screen.getByTestId("recipe-site-order-cta").getAttribute("href")).toBe(
+      "/ruach-hasadeh#section-products",
+    );
   });
 });

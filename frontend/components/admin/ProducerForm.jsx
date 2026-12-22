@@ -236,10 +236,10 @@ function Section({ title, children, testId }) {
   );
 }
 
-// MEH-2274: mirrors ProducerUpdate.recommended_note's `max_length=500`
-// (schemas.py). The server is the enforcer — this only stops the admin from
+// MEH-2274: ProducerUpdate.recommended_note's limit, read from the server
+// (MEH-4443). The server is the enforcer — this only stops the admin from
 // typing past the limit and getting a 422 after she has written the note.
-const RECOMMENDED_NOTE_MAX = 500;
+const RECOMMENDED_NOTE_MAX = SHARED.field_max.ProducerUpdate.recommended_note;
 
 function Field({ label, children, full = false }) {
   return (
@@ -1266,6 +1266,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           onChange={(e) => update("opening_hours", e.target.value)}
           placeholder={t("producers.form.fields.opening_hours_placeholder")}
           dir="ltr"
+          // Design sweep 21/12: the format example sat inside the Hebrew label,
+          // where bidi scrambled it. It is a data format the parser reads
+          // (lib/hours-serialize.js), so it stays English, isolated LTR.
+          helperText={
+            <>
+              {t("producers.form.fields.opening_hours_format")}{" "}
+              <bdi dir="ltr">{t("producers.form.fields.opening_hours_placeholder")}</bdi>
+            </>
+          }
         />
       </Section>
 

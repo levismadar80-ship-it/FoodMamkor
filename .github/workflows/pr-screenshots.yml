@@ -18,7 +18,7 @@
 #
 # Visual review (MEH-3816 follow-up): PR #6413 merged a broken map card whose phone
 # shot only its author had looked at. After the capture, a Claude that did
-# not write the code (claude-code-action, Sonnet) reads every shot with the
+# not write the code (Sonnet, over the API) reads every shot with the
 # brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
 # screen in the shots at all. Its open findings fail the status
 # `Visual review`. A finding that is the design is answered with a
@@ -38,7 +38,7 @@
 #   prints the verdict and the manifest and posts nothing.
 #
 # Two checkouts (review on #6820): the capture and verdict scripts come from
-# this workflow's own revision (`ci/`), the build from the exact PR head
+# this workflow's own revision (workspace root), the build from the exact PR head
 # (`app/`), so a PR head older than these scripts can still be captured. A
 # green status needs an explicit result: route detection ran and found no UI
 # file, or the capture passed the verdict. Anything else posts `failure`.
@@ -50,6 +50,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   workflow_dispatch:
     inputs:
+      reviewer_probe:
+        type: boolean
+        description: "Test the reviewer only, without capturing or posting PR statuses"
+        default: false
       pr:
         description: "Backfill: the number of an open PR to staging"
         required: false
@@ -61,23 +65,50 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  statuses: write
-  id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
 
 concurrency:
-  group: pr-screenshots-${{ github.event.pull_request.number || inputs.pr || github.run_id }}
+  group: pr-screenshots-${{ (inputs.reviewer_probe && github.run_id) || github.event.pull_request.number || inputs.pr || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  reviewer-probe:
+    name: Check visual reviewer connection
+    if: github.event_name == 'workflow_dispatch' && inputs.reviewer_probe && !inputs.pr
+    permissions:
+      contents: read
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: /scripts/ci/reviewer_failure.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Request one response without PR context or tools
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: '--model sonnet --max-turns 1 --tools Read --disallowed-tools Read'
+          prompt: 'Reply with exactly OK. Do not use any tools.'
+      - name: Report only a fixed failure category
+        if: always()
+        run: python3 -I scripts/ci/reviewer_failure.py "$RUNNER_TEMP/claude-execution-output.json" --probe
+
   capture:
     name: Capture PR screenshots
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' ||
-          (!github.event.pull_request.draft &&
+      ${{ (github.event_name == 'workflow_dispatch' && !inputs.reviewer_probe) ||
+          (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
            !startsWith(github.head_ref, 'mergify/merge-queue/') &&
            github.actor != 'dependabot[bot]' &&
            (github.event.action != 'labeled' || github.event.label.name == 'merge-queue')) }}
+    # Writes stay on this job: the reviewer probe above needs none of them.
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+      id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 25
     env:
@@ -138,8 +169,11 @@ jobs:
         if: steps.pr.outputs.mode != 'skip'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ci
-          sparse-checkout: scripts/ci
+          # claude-code-action runs Git in GITHUB_WORKSPACE. Keep that root
+          # on the workflow revision and exclude top-level agent instructions.
+          sparse-checkout: /scripts/ci/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Check out the PR head to build
         if: steps.pr.outputs.mode != 'skip'
@@ -147,6 +181,7 @@ jobs:
         with:
           ref: ${{ steps.pr.outputs.sha }}
           path: app
+          persist-credentials: false
 
       - name: Pages to capture
         id: pages
@@ -154,9 +189,9 @@ jobs:
         run: |
           set -euo pipefail
           out=$(CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" \
-            PR_SCREENSHOTS_DRY_RUN=1 node ci/scripts/ci/pr-screenshots.mjs)
+            PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
           echo "$out"
-          if printf '%s\n' "$out" | grep -qE '^(/|unresolved )'; then ui=true; else ui=false; fi
+          if grep -qE '^(/|unresolved )' <<<"$out"; then ui=true; else ui=false; fi
           { echo "ui=$ui"; echo "detected=true"; } >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
@@ -186,7 +221,7 @@ jobs:
           npx playwright install --with-deps chromium webkit || echo "::warning::browser install failed — a missing WebKit fails the status"
           npm run build
           nohup npm run start > /tmp/next-start.log 2>&1 &
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)" = "200" ] && exit 0
             sleep 3
           done
@@ -197,23 +232,56 @@ jobs:
         if: steps.pages.outputs.ui == 'true'
         env:
           FRONTEND_DIR: ${{ github.workspace }}/app/frontend
+          # MEH-3816 (21/12): pages behind login are shot as the staging demo
+          # accounts (the same secrets e2e.yml passes); step-scoped, so the
+          # visual reviewer step never sees them.
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
         run: |
           set -euo pipefail
-          CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node ci/scripts/ci/pr-screenshots.mjs
+          CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node scripts/ci/pr-screenshots.mjs
 
       # MEH-3816 follow-up: a Claude that did not write the code reads the shots.
       - name: Write the visual review brief
         id: vr_brief
         if: steps.shots.outcome == 'success' && steps.pr.outputs.mode == 'pr'
+        env:
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
           set -euo pipefail
-          python3 -I ci/scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$OUT_DIR/visual-review.json" \
+          if [ -n "$API_KEY" ]; then echo "api=true" >> "$GITHUB_OUTPUT"; out=-; else out="$OUT_DIR/visual-review.json"; fi
+          python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$out" \
             > "$OUT_DIR/visual-review-brief.md"
 
-      - name: Visual review (a fresh Claude reads the screenshots)
-        if: steps.vr_brief.outcome == 'success'
+      # MEH-3816 (Sapir 22/12): one API request with the CI key, which has its own
+      # monthly cap in the Console. The subscription token below shares one
+      # person's usage limit, and once that ran out no UI PR could merge. It
+      # stays as the reviewer only while the secret is not set.
+      - name: Install the API reviewer (this step does not hold the key)
+        id: vr_install
+        if: steps.vr_brief.outputs.api == 'true'
+        continue-on-error: true  # the reviewer step is then skipped = a red `Visual review`
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/vr"
+          "$RUNNER_TEMP/vr/bin/pip" install -q --only-binary :all: anthropic==2.20.0 pillow==13.0.0
+
+      - name: Visual review over the API (a fresh Claude reads the screenshots)
+        id: visual_reviewer_api
+        if: steps.vr_install.outcome == 'success'
         continue-on-error: true  # no answer file = a red `Visual review`, posted below
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
+        run: |
+          "$RUNNER_TEMP/vr/bin/python" -I scripts/ci/visual_review_api.py \
+            "$OUT_DIR" "$OUT_DIR/visual-review-brief.md" "$OUT_DIR/visual-review.json"
+
+      - name: Visual review (a fresh Claude reads the screenshots)
+        id: visual_reviewer
+        if: steps.vr_brief.outcome == 'success' && steps.vr_brief.outputs.api != 'true'
+        continue-on-error: true  # no answer file = a red `Visual review`, posted below
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -224,7 +292,7 @@ jobs:
           # the scripts the next step runs (rule-5a review on this PR).
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 40
-            --allowed-tools "Read(./pr-screenshots/**),Write(./pr-screenshots/visual-review.json)"
+            --allowed-tools "Read(./pr-screenshots/**),Edit(./pr-screenshots/visual-review.json)"
             --disallowed-tools "Bash,Edit,MultiEdit,Glob,Grep,WebFetch,WebSearch,NotebookEdit"
           prompt: |
             Read ${{ env.OUT_DIR }}/visual-review-brief.md and do exactly what it says.
@@ -262,7 +330,7 @@ jobs:
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="the capture did not finish (${SHOTS_OUTCOME:-not run})"
           else
-            IFS='|' read -r state desc < <(python3 -I ci/scripts/ci/pr-screenshots-verdict.py "$OUT_DIR")
+            IFS='|' read -r state desc < <(python3 -I scripts/ci/pr-screenshots-verdict.py "$OUT_DIR")
             if [ "$state" = "success" ] && [ -z "$ARTIFACT_URL" ]; then
               state=failure; desc="the upload returned no artifact URL"
             fi
@@ -300,6 +368,7 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
+          REVIEW_OUTCOME: ${{ steps.vr_brief.outputs.api == 'true' && steps.visual_reviewer_api.outcome || steps.visual_reviewer.outcome }}
         run: |
           set -euo pipefail
           comment=""
@@ -307,8 +376,14 @@ jobs:
             state=success; desc="no UI file in the diff, no visual review needed"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="no screenshots were captured, so nothing was reviewed"
+          elif [ "$REVIEW_OUTCOME" != "success" ]; then
+            # Never print the execution log or reflect model text in a status.
+            state=failure
+            desc="visual reviewer execution failed"
+            reason=$(python3 -I scripts/ci/reviewer_failure.py "$RUNNER_TEMP/claude-execution-output.json") || reason="diagnostic unavailable"
+            desc="$desc ($reason)"
           else
-            out=$(python3 -I ci/scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
+            out=$(python3 -I scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
             IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"
             comment=$(tail -n +2 <<<"$out")
           fi

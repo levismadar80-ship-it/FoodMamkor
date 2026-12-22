@@ -5,12 +5,12 @@ import { ArrowLeft, ArrowRight, CaretDown, ListChecks, PencilSimple } from "@pho
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
-import FeatureTip from "@/components/join/FeatureTip";
-import { guidePath } from "@/lib/owner-guides";
-import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
-import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
+import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
+import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
+import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
@@ -27,8 +27,8 @@ export const instant = false;
  *
  * Purpose:  The canonical door for recruiting business owners. Order (SPEC §1):
  *           hero → photo → three benefits (MEH-4024; the full tool list moved to
- *           /join/tools) → draft card → page video → four steps → what to
- *           prepare → FAQ → closing band (full brand
+ *           /join/tools) → comparison (3 rows) → draft card → page video →
+ *           four steps (step 1 holds «what to prepare») → FAQ → closing band (full brand
  *           green, meets the footer). A sticky «מצטרפים» bar covers the middle,
  *           and only the middle — never two «מצטרפים» on screen at once.
  * Does NOT: own the tool list (lib/business-features.js does — JoinFeatures
@@ -40,7 +40,14 @@ export const instant = false;
  *           docs/COPY_BANK.md § /join v2 (the strings) · docs/BRAND.md §6 (the
  *           pattern row) · RegisterPreflight.jsx (sister surface, MEH-994; removed in MEH-3656).
  * History:  MEH-995 (creation) · MEH-2564 (step badges) · MEH-2597 (photo) ·
- *           MEH-2799 (v2 rebuild) · MEH-4024 (shortened: benefits, no signup video).
+ *           MEH-2799 (v2 rebuild) · MEH-4024 (shortened: benefits, no signup video) ·
+ *           MEH-4574 (Instagram / WhatsApp vs a page here, under the benefits) ·
+ *           MEH-4619 (newest businesses under the photo, a live product card
+ *           before the video; the page now reads the API, revalidated hourly) ·
+ *           MEH-4619 22/12 (Sapir «לקצר ולאחד»: 9.4 phone screens → 6.8;
+ *           the live card left, the compare block shows 3 rows, «what to
+ *           prepare» sits in step 1, the FAQ keeps 5 questions; the length
+ *           budget is e2e/flows/77-join-length.spec.ts).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -112,39 +119,21 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // Sapir 13/12 («מאשרת הכל»): the questions that stop a signup, money first and
 // the exit question near it (Wolt). price, updates, home, branches and revenue
 // moved to the full FAQ, which «לכל השאלות» links to.
-const FAQ_KEYS = ["cost", "license", "no_time", "integrations", "new_site", "orders", "customers", "leave", "google"];
-// MEH-3869: a question whose copy is the same word for word on the full FAQ
-// (/about/for-businesses) is read from there, so the text has one owner
-// (messages-hygiene-guard fails on a value held by two keys).
-const SHARED_FAQ = new Set(["new_site", "license"]);
+// Sapir 22/12 («לקצר ולאחד», the page was 9.4 phone screens): five questions.
+// license and new_site are on the full FAQ word for word; no_time is the draft
+// card and the hero's «תכינו לי טיוטה»; google is on the full FAQ.
+const FAQ_KEYS = ["cost", "integrations", "orders", "customers", "leave"];
 // MEH-2799 (Sapir, 07/11): the site's FAQ pattern — a <details> accordion
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
 const FAQ_OPEN = new Set();
-// MEH-4459 (Sapir 08/12): answers that end with the link to the full tool list.
-const FAQ_TOOLS_LINK = new Set(["google", "new_site"]);
-function withTip(text, anchor, tip) {
-  const split = splitAfter(text, anchor);
-  return split ? (
-    <>
-      {split[0]}
-      {tip}
-      {split[1]}
-    </>
-  ) : (
-    text
-  );
-}
 
 export default async function JoinPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
-  const tFullFaq = await getTranslations({ locale, namespace: "about_business.faq" });
-  const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
-  const tA11y = await getTranslations({ locale, namespace: "a11y" });
-  const faqQ = (key) => (SHARED_FAQ.has(key) ? tFullFaq(`${key}.q`) : t(`faq.q_${key}`));
+  const faqQ = (key) => t(`faq.q_${key}`);
   const pricingValues = pricingCopyValues();
   const sample = t("features.sample_label");
 
@@ -206,9 +195,15 @@ export default async function JoinPage({ params }) {
           className="mb-10 sm:mb-14"
         />
 
+        {/* MEH-4619: the newest businesses, each a link to its live page (proof the site is alive). */}
+        <RecentBusinesses />
+
         {/* ── What you get: three benefits + a link to the full tool list on
                /join/tools (MEH-4024 — the list used to sit here, 1,587px at 390). ── */}
         <JoinBenefits />
+
+        {/* MEH-4574: «I already have Instagram» — what a page here adds, row by row. */}
+        <JoinCompare rows={SHORT_ROWS} />
 
         {/* ── Draft card: "no time for forms? we'll draft it" ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-draft">
@@ -247,6 +242,21 @@ export default async function JoinPage({ params }) {
                 <StepNumeral>{step.numeral}</StepNumeral>
                 <h3 className="font-headline-md text-xl font-bold mb-2">{step.title}</h3>
                 <p className="text-text/85 leading-relaxed">{step.text}</p>
+                {/* Sapir 22/12: «what to prepare» is part of signing up, so it
+                    sits in step 1 instead of a card of its own. */}
+                {step.numeral === "1" && (
+                  <div className="mt-3" data-testid="join-prepare">
+                    <p className="font-medium text-text flex items-center gap-2 mb-2">
+                      <ListChecks size={20} className="text-primary shrink-0" aria-hidden="true" />
+                      {t("prepare.title")}
+                    </p>
+                    <ul className="space-y-1 text-text/85 list-disc ps-5">
+                      <li>{t("prepare.item_story")}</li>
+                      <li>{t("prepare.item_photos")}</li>
+                      <li>{t("prepare.item_license")}</li>
+                    </ul>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -256,21 +266,6 @@ export default async function JoinPage({ params }) {
               <ArrowLeft size={16} aria-hidden="true" />
             </Link>
           </p>
-        </section>
-
-        {/* ── What to prepare — mirrors the MEH-994 pre-flight checklist ── */}
-        <section className="mb-14 sm:mb-20" data-testid="join-prepare">
-          <div className={CARD_CLASS}>
-            <p className="font-medium text-text flex items-center gap-2 mb-3">
-              <ListChecks size={20} className="text-primary shrink-0" aria-hidden="true" />
-              {t("prepare.title")}
-            </p>
-            <ul className="space-y-2 text-text list-disc ps-5">
-              <li>{t("prepare.item_story")}</li>
-              <li>{t("prepare.item_photos")}</li>
-              <li>{t("prepare.item_license")}</li>
-            </ul>
-          </div>
         </section>
 
         {/* ── FAQ — the price answer lives here (Etsy pattern), not in the
@@ -301,33 +296,7 @@ export default async function JoinPage({ params }) {
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
                 <p className="relative px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
-                  {key === "google"
-                    ? // MEH-4459: the «?» sits right after the sentence it explains.
-                      t.rich("faq.a_google", {
-                        tip: () => (
-                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")}
-                            source={{ href: GOOGLE_TIMING_SOURCE, label: tFullFaq("google_how_source"), newWindow: tA11y("new_window") }}
-                          />
-                        ),
-                      })
-                    : key === "new_site"
-                      ? // MEH-4459: the «?» on «ChatGPT» says what we do so it can find the page.
-                        withTip(
-                          tFullFaq("new_site.a"),
-                          tFullFaq("chatgpt_tip_after"),
-                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: tFullFaq("chatgpt_how_link") }} />,
-                        )
-                      : SHARED_FAQ.has(key)
-                        ? tFullFaq(`${key}.a`)
-                        : t(`faq.a_${key}`, pricingValues)}
-                  {FAQ_TOOLS_LINK.has(key) && (
-                    <>
-                      {" "}
-                      <Link href={JOIN_TOOLS_PATH} className={LINK_CLASS} data-testid={`join-faq-tools-${key}`}>
-                        {tPricing("page.tools_link")}
-                      </Link>
-                    </>
-                  )}
+                  {t(`faq.a_${key}`, pricingValues)}
                   {key === "cost" && (
                     <>
                       {" "}
@@ -347,6 +316,8 @@ export default async function JoinPage({ params }) {
             </Link>
           </p>
         </section>
+        {/* MEH-4619: the six /join/for/<type> pages */}
+        <JoinTypeLinks />
       </div>
 
       {/* ── Closing band: full brand green, runs into the footer (MEH-2487 marker) ── */}

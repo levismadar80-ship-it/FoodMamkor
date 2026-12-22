@@ -93,8 +93,8 @@ describe("MEH-1814 — locked post-submit success copy", () => {
   it("keeps the MEH-1347 approval-time phrase verbatim, on its new surfaces", () => {
     const D_HE = he.dashboard.producer.draft;
     const D_EN = en.dashboard.producer.draft;
-    expect(D_HE.body).toContain("עד 3 ימי עסקים");
-    expect(D_HE.toast_submitted).toContain("עד 3 ימי עסקים");
+    expect(D_HE.body).toContain("תוך 3 ימי עסקים");
+    expect(D_HE.toast_submitted).toContain("תוך 3 ימי עסקים");
     expect(D_EN.body).toContain("3 business days");
     expect(D_EN.toast_submitted).toContain("3 business days");
   });
@@ -102,7 +102,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
   // And it must be GONE from the registration success screen, which is the
   // half that makes the move real rather than additive.
   it("no longer promises approval at registration time (MEH-2100)", () => {
-    expect(S_HE.body).not.toContain("עד 3 ימי עסקים");
+    expect(S_HE.body).not.toContain("3 ימי עסקים");
     expect(S_EN.body).not.toContain("3 business days");
   });
 

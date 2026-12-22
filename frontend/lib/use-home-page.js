@@ -8,16 +8,18 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
-import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
+import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
-import { applyAxisToggle, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
+import { applyAxisToggle, homeParamFor } from "@/lib/filter-taxonomy";
+import { chipsFromQuery, discoveryFulfillmentChips, readDiscoveryScope } from "@/lib/filter-url";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -39,13 +41,14 @@ import { useRouter as useLocaleRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
-import { consumeHistoryReturn, useShownAgain } from "@/lib/route-memory";
+import { consumeHistoryReturn, isListDepartureClick, useShownAgain } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
 import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 import { restoreScrollTo } from "@/lib/restore-scroll";
+import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // MEH-3080: the grid's sizes live with the server's page budget, in a module a
 // Server Component can import (constants of this "use client" file reach the
 // server only as client references).
@@ -70,7 +73,7 @@ let statsMemo = null;
 export const LOAD_MORE_CAP = PAGE_SIZE * 2;
 // MEH-2714: how far the native back-restore may sit from the stash before the
 // hook corrects it (a sub-card drift is the browser's own scroll anchoring).
-const RESTORE_TOLERANCE_PX = 120;
+const RESTORE_TOLERANCE_PX = 2;
 // MEH-521: minimum approved count before showing numeric stats.
 const STATS_DISPLAY_THRESHOLD = 5;
 // MEH-1269: "קרוב אליי" geo radius (km). First pass at 15; the empty-guard
@@ -137,41 +140,37 @@ function keptTotal(response, rows) {
   return Math.max(rows.length, total - (sent - rows.length));
 }
 
+/** @param {{ delivery_city: string, delivery_days?: string[], cityIntent?: string }} filters */
+function homeLocationParams(filters) {
+  if (!filters.delivery_city) return {};
+  if (filters.cityIntent === "nearby") return { near_city: filters.delivery_city };
+  return {
+    delivery_city: filters.delivery_city,
+    ...(filters.delivery_days?.length ? { delivery_days: filters.delivery_days } : {}),
+  };
+}
+
 function readHomeUrl(search) {
   const p = new URLSearchParams(search);
+  // Map and directory write the canonical key; old home links still use
+  // its short alias. Never display or fetch only half of an applied scope.
+  /** @type {Record<string, boolean>} */
+  const initChips = { ...CHIPS_DEFAULT, ...chipsFromQuery(p, HOME_CHIP_KEYS) };
   const initFilters = {
     // MEH-3080: a LIST of category ids — a chip of the sticky category row
     // is a group of several (lib/use-category-chips.js). An old single
     // ?category=<id> link reads as a list of one.
     category: p.getAll("category").filter(Boolean),
     delivery_city: p.get("city") || "",
-    has_delivery: p.get("delivery") === "1",
-    // MEH-1645 (MEH-1083 pattern): ?day= survives refresh/share — but only
-    // beside a city (a day-only URL would be an invisible filter, the
-    // MEH-1269 lesson) AND only a canonical value: a crafted ?day= would
-    // 422 on the backend, which loadProducers swallows into a silently
-    // stale grid. Same whitelist the API validates against.
-    // MEH-2036: ?day= is now REPEATABLE (getAll). Unknown/duplicate members
-    // are dropped rather than 422'd — the URL bar is a recoverable typo on
-    // this side, while the API rejects the whole request (producers.py). The
-    // asymmetry is deliberate and inherited from MEH-1645.
-    delivery_days: p.get("city") ? normalizeDays(p.getAll("day")) : [],
+    has_delivery: initChips.has_delivery,
+    cityIntent: readDiscoveryScope(p).intent || "delivery",
+    // Shared reader accepts both canonical delivery_days and home's day.
+    delivery_days: readDiscoveryScope(p).days,
   };
-  // MEH-1083: hydrate EVERY key the home row renders — gluten_free/vegan/
-  // lactose_free filtered results without surviving refresh/share
-  // (MEH-1077 DISC-02).
-  // MEH-2130: iterate the row's own key list instead of restating it. The
-  // hand-written version had fallen one key behind the row (no_added_sugar),
-  // and would have fallen a second behind the moment pickup_points joined.
-  // MEH-1259: organic no longer hydrated — chip + filter removed.
-  const initChips = normalizeAxisState( // MEH-4379
-    Object.fromEntries(HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"])),
-  );
   const initParams = {};
   Object.assign(initParams, categoryParams(initFilters));
-  if (initFilters.delivery_city) initParams.delivery_city = initFilters.delivery_city;
+  Object.assign(initParams, homeLocationParams(initFilters));
   // MEH-2036: repeated bare keys via api.js's paramsSerializer.
-  if (initFilters.delivery_days.length) initParams.delivery_days = initFilters.delivery_days;
   Object.assign(initParams, buildChipParams(initChips));
   return { initFilters, initChips, initParams };
 }
@@ -239,7 +238,6 @@ export function useHomePage({
   // MEH-3139: the old flat-key remap is gone; callers pass next-intl keys.
   const t = useTranslations();
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
-  const historyReturnRef = useRef(null);
   // MEH-2863: home is kept alive on Back (React Activity), so the mount effect
   // below runs again when it is shown again. Train 11 (v1.5.47) caught one
   // step of it that must not run then: see «recently viewed» in that effect.
@@ -273,7 +271,7 @@ export function useHomePage({
   // MEH-2036: now `delivery_days`, an ARRAY (multi-select OR). Every invariant
   // above is unchanged — the set still cannot exist without a city and still
   // falls with it; only its cardinality widened.
-  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [] });
+  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [], cityIntent: "delivery" });
   // MEH-23 — persist visibleCount + scrollY across navigations so the
   // "Load more" expansion isn't lost when a user opens a producer and
   // returns via the back button. Read on mount only; subsequent changes
@@ -327,7 +325,8 @@ export function useHomePage({
   // this is true, so the page below does not move when the cards arrive.
   const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
-  const { city: userCity, setCity: setUserCity } = useUserCity();
+  const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   // MEH-3860: null = not known yet (server HTML and hydration); CSS on
   // data-friday-mode shows the right hero line and strip slot meanwhile. It is
@@ -390,9 +389,9 @@ export function useHomePage({
     // fetch that the server never made, so the skip is conditional on there
     // being no params — not merely on initialProducers being present.
     const serverCoversThisLoad = Boolean(initialProducers) && Object.keys(initParams).length === 0;
-    // Sapir 13/12: a visitor who left the page on «קרוב אליי» comes back to
-    // the businesses near her, from the fix she already gave (no prompt). Only
-    // with no filter in the URL. The server cannot know where she is, so the
+    // Sapir 13/12 (#6455, kept on the 6576 design 19/12): a visitor who left
+    // the page on «קרוב אליי» comes back to the businesses near her, from the
+    // fix she already gave (no prompt), only with no filter in the URL. The
     // near list replaces the default one after load, in the same slot.
     const nearMe = Object.keys(initParams).length === 0 ? rememberedNearMe() : null;
     if (nearMe) {
@@ -429,12 +428,13 @@ export function useHomePage({
     const ids = getRecentlyViewedIds();
     if (ids.length > 0) {
       // MEH-3080: ids the server answers 404 for are forgotten, so the
-      // strip above the categories reserves room for them once at most.
+      // strip reserves room for them once at most. Use the public UUID
+      // view even in an admin/owner session: previews are not discovery.
       const gone = [];
       Promise.all(
         ids.map((id) =>
           api
-            .get(`/producers/${id}`)
+            .get(`/producers/${id}`, /** @type {any} */ ({ _noAuth: true, skipAuthRefresh: true }))
             // Rule-19: a malformed producer is dropped (null), then
             // filtered out by `.filter(Boolean)` below — never rendered.
             .then((r) => {
@@ -487,14 +487,13 @@ export function useHomePage({
   // DO NOT move these back to useEffect / requestAnimationFrame (MEH-3983).
   const pendingRestoreRef = useRef(/** @type {{ y: number, count: number } | null} */ (null));
   useIsomorphicLayoutEffect(() => {
-    // Guarded: consumeHistoryReturn() consumes module state, and StrictMode
-    // runs this effect twice in dev — the second call would read `false`.
-    // The stash is read once too: between the two runs the write effect below
-    // has already stored the first page (8), which would overwrite the target.
-    if (historyReturnRef.current !== null) return;
-    historyReturnRef.current = consumeHistoryReturn();
-    if (!historyReturnRef.current) return;
-    // eslint-disable-next-line no-restricted-syntax -- restores the grid and scroll on Back only, the state the visitor left (MEH-1387)
+    // This runs on a kept-alive page being shown again too; consume the new
+    // history step each time instead of only on the first mount.
+    if (!consumeHistoryReturn()) return;
+    // eslint-disable-next-line no-restricted-syntax -- a different URL has a different history offset
+    const savedUrl = window.sessionStorage?.getItem("home_return_url");
+    if (savedUrl && savedUrl !== window.location.pathname + window.location.search) return;
+    // eslint-disable-next-line no-restricted-syntax -- restore the visible cards only on history return
     const savedCount = Number(window.sessionStorage?.getItem("home_visible_count"));
     // eslint-disable-next-line no-restricted-syntax -- restores the grid and scroll on Back only, the state the visitor left (MEH-1387)
     const savedY = Number(window.sessionStorage?.getItem("home_scroll_y"));
@@ -529,25 +528,19 @@ export function useHomePage({
   // Stash scrollY just before the user navigates away (pagehide fires
   // on both bfcache + hard unload). Read-back happens on next mount.
   useEffect(() => {
-    const stash = () => {
-      try {
-        window.sessionStorage.setItem("home_scroll_y", String(window.scrollY));
-      } catch {
-        // ignore
-      }
-    };
+    const stash = () => stashHomeReturnPosition();
     window.addEventListener("pagehide", stash);
     // MEH-2714: a client-side navigation (a card or nav link) never fires
     // pagehide, so the stash was stale on every back step. Stash on the click
     // itself, capture phase, before the router moves anything. Not on unmount:
     // by then the router may already have scrolled for the next page (measured
     // 645 written for a reader who left at 1145).
-    // Links only: a chip, menu or load-more click is not a position the reader
-    // leaves from.
+    // Bare business-card taps also navigate; chips, save and load-more do not.
     const stashOnLink = (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (a && a.target !== "_blank") stash();
+      if (!isListDepartureClick(e)) return;
+      const link = e.target instanceof Element ? e.target.closest('[data-testid="home-minimap"] a[href]') : null;
+      const opensMap = link instanceof HTMLAnchorElement && /^\/(?:en\/)?map\/?$/.test(link.pathname);
+      stashHomeReturnPosition(opensMap ? "map" : null);
     };
     document.addEventListener("click", stashOnLink, true);
     return () => {
@@ -565,6 +558,7 @@ export function useHomePage({
     const p = new URLSearchParams();
     f.category.forEach((id) => p.append("category", id)); // MEH-3080: repeated keys
     if (f.delivery_city) p.set("city", f.delivery_city);
+    if (f.delivery_city && f.cityIntent === "nearby") p.set("city_intent", "nearby");
     // MEH-1645: day serialized only beside its city (never a day-only URL).
     // MEH-2036: append (not set) so the set round-trips as repeated ?day= keys
     // — the same shape the hydration above reads with getAll.
@@ -660,7 +654,7 @@ export function useHomePage({
   useEffect(() => {
     const city = filters.delivery_city;
     if (producersLoading) return;
-    if (!city || producers.length > 0) {
+    if (!city || filters.cityIntent === "nearby" || producers.length > 0) {
       setRegionFallback(null);
       return;
     }
@@ -676,7 +670,7 @@ export function useHomePage({
     return () => {
       cancelled = true;
     };
-  }, [producers, producersLoading, filters.delivery_city]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producers, producersLoading, filters.delivery_city, filters.cityIntent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sapir 11/12: the home category tiles filter in place again, through
   // handleCategorySelect (HomeCategoryGrid.jsx, inside HomeProducersGrid). The
@@ -809,14 +803,13 @@ export function useHomePage({
           return;
         }
         // Empty even at the widened radius → abandon geo, show everything.
-        rememberNearMe(false);
         setGeoFilter(null);
+        rememberNearMe(false);
         // Sapir 13/12 (Wolt / Airbnb never leave an empty page): «כולם», but
         // the nearest first (sort=distance has no radius, MEH-1829), so the
         // top of the list is still the best answer to «קרוב אליי».
         loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
-        // On a remembered «קרוב אליי» (mount, quiet) no toast pops on load:
-        // the inline notice below says the same thing without a tap to cause it.
+        // A remembered «קרוב אליי» (mount, quiet) pops no toast on load.
         if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
@@ -833,89 +826,94 @@ export function useHomePage({
   // exclusive) city filter, stash {lat,lng} for the chip, refresh the URL
   // (lat/lng are intentionally NOT persisted — over-engineering guard), and
   // scroll to the grid.
-  const applyGeoFilter = ({ lat, lng }) => {
-    rememberNearMe(true);
+  const applyGeoFilter = ({ lat, lng }, scroll = true) => {
     // MEH-1645: the day rides the city filter — geo mode clears both.
     const newFilters = { ...filters, delivery_city: "", delivery_days: [] };
     setFilters(newFilters);
     setGeoFilter({ lat, lng });
+    rememberNearMe(true);
     updateURL(newFilters);
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // MEH-1269: "קרוב אליי" is real geolocation now (was an invisible
-  // delivery_city localStorage filter). A cached sessionStorage fix filters
-  // immediately; otherwise the click IS explicit consent, so we prompt the
-  // browser directly. PERMISSION_DENIED (code 1) falls back to the existing
-  // city modal; technical failures (codes 2/3) toast and stay put.
-  // Sapir 14/12: the location screen stays open while the browser looks, and
-  // shows a denial in place. So the press reports how it ended: "ok", or
-  // "denied" / "failed". With `{ inPlace: true }` the caller shows the
-  // failure itself, and no second dialog or toast opens over it.
-  /** @param {{ inPlace?: boolean }} [opts] @returns {Promise<"ok" | "denied" | "failed">} */
-  const handleNearMe = async ({ inPlace = false } = {}) => {
-    // MEH-1293: idempotence guard — if a geo filter is already active, another
-    // near-me click must NOT re-fetch or re-write history (that was the
-    // multi-click storm). Just re-scroll to the already-filtered grid. The
-    // chip ✕ (handleClearLocation) stays the only reset path.
-    if (geoFilter) {
+  // A fresh, explicit near-me choice is not a saved delivery destination.
+  // The dialog owns cancellation: late GPS callbacks must not override a city
+  // chosen while waiting or change filters after the user dismisses the sheet.
+  /** @param {{ signal?: AbortSignal, scroll?: boolean }} [options] */
+  const handleNearMe = ({ signal, scroll = true } = {}) => {
+    if (signal?.aborted) return Promise.resolve("cancelled");
+    // Preserve the legacy behavior for entry points without an inline picker.
+    if (!signal && geoFilter) {
       scrollToProducers();
       return Promise.resolve("ok");
     }
-    const cached = getUserLocation();
+    const cached = !signal && getUserLocation();
     if (cached) {
-      applyGeoFilter(cached);
+      applyGeoFilter(cached, scroll);
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
       return Promise.resolve("ok");
     }
     if (!canLocate()) {
-      if (!inPlace) setLocationModalOpen(true);
-      return "failed";
+      if (!signal) setLocationModalOpen(true);
+      return Promise.resolve("failed");
     }
     setGeoLoading(true);
-    // getDeviceFix keeps the (rounded) fix, so card distance labels light up
-    // (ProducerCard.jsx reads it via useUserLocation), same as LocationModal.
-    const fix = await getDeviceFix();
-    if ("error" in fix) {
-      setGeoLoading(false);
-      const denied = fix.error === "denied";
-      if (!inPlace) {
-        if (denied) setLocationModalOpen(true);
-        else showToast.info(t("home.hero.geo_failure"));
-      }
-      return denied ? "denied" : "failed";
-    }
-    // MEH-3219 (B17): round before it is sent to the API.
-    const latitude = roundCoord(fix.lat);
-    const longitude = roundCoord(fix.lng);
-    applyGeoFilter({ lat: latitude, lng: longitude });
-    loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
-    return "ok";
+    return new Promise((resolve) => {
+      let settled = false;
+      const cancel = () => {
+        if (settled) return;
+        settled = true;
+        setGeoLoading(false);
+        resolve("cancelled");
+      };
+      signal?.addEventListener("abort", cancel, { once: true });
+      const done = (fix) => {
+        signal?.removeEventListener("abort", cancel);
+        if (settled || signal?.aborted) return;
+        settled = true;
+        if (!fix || "error" in fix) {
+          setGeoLoading(false);
+          const denied = fix?.error === "denied";
+          if (!signal) {
+            if (denied) setLocationModalOpen(true);
+            else showToast.info(t("home.hero.geo_failure"));
+          }
+          resolve(denied ? "denied" : "failed");
+          return;
+        }
+        // MEH-3219 (B17): round before it is sent to the API. getDeviceFix
+        // keeps the (rounded) fix, so card distance labels light up
+        // (ProducerCard.jsx reads it via useUserLocation), unless the user
+        // dismissed the sheet while waiting (shouldKeep).
+        const lat = roundCoord(fix.lat);
+        const lng = roundCoord(fix.lng);
+        applyGeoFilter({ lat, lng }, scroll);
+        loadProducersGeo(lat, lng, chips, { allowExpansion: true });
+        resolve("ok");
+      };
+      getDeviceFix({ maximumAge: 0, timeout: 10000 }, { shouldKeep: () => !signal?.aborted })
+        .then(done, () => done(null));
+    });
   };
 
-  const handleCitySelected = (city) => {
+  const handleCitySelected = (city, { scroll = true, intent = "delivery" } = {}) => {
     setUserCity(city);
     // MEH-1269: an explicit city choice exits geo mode (chip swaps geo → city).
-    rememberNearMe(false);
     setGeoFilter(null);
+    rememberNearMe(false);
     // MEH-1282: a city choice supersedes the empty-near-me notice.
     setGeoEmptyNotice(false);
-    const newFilters = { ...filters, delivery_city: city };
+    const newFilters = { ...filters, delivery_city: city, cityIntent: intent, delivery_days: intent === "nearby" ? [] : filters.delivery_days };
     setFilters(newFilters);
     updateURL(newFilters);
     // MEH-1645: an active day refinement survives a city switch — it is an
     // explicit choice, visible in the chip, and re-applies to the new city.
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080: a city keeps the category
-      delivery_city: city,
-      // MEH-2036: axios serializes an array as repeated bare keys
-      // (api.js:11 paramsSerializer indexes:null) — the shape FastAPI's list
-      // Query needs. Omitted entirely when empty so no `?delivery_days=` with
-      // no value ever reaches the API.
-      ...(newFilters.delivery_days.length ? { delivery_days: newFilters.delivery_days } : {}),
+      ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
   // MEH-1645: set / toggle-off the delivery-day refinement. Selecting the
@@ -941,14 +939,13 @@ export function useHomePage({
     const next = current.includes(day)
       ? current.filter((d) => d !== day)
       : normalizeDays([...current, day]);
-    const newFilters = { ...filters, delivery_days: next };
+    const newFilters = { ...filters, delivery_days: next, cityIntent: "delivery" };
     setFilters(newFilters);
     updateURL(newFilters);
     trackEvent("delivery_days_filter", { count: next.length });
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080
-      delivery_city: newFilters.delivery_city,
-      ...(next.length ? { delivery_days: next } : {}),
+      ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
   };
@@ -972,7 +969,7 @@ export function useHomePage({
     // wondering which sibling is right.
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080
-      delivery_city: newFilters.delivery_city,
+      ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
   };
@@ -996,8 +993,8 @@ export function useHomePage({
   // ✕. Clears both modes (mutually exclusive, so at most one is set) and
   // reloads keeping any category + chip filters intact.
   const handleClearLocation = () => {
-    rememberNearMe(false);
     setGeoFilter(null);
+    rememberNearMe(false);
     // MEH-1282: clearing the location filter also clears the empty-near-me notice.
     setGeoEmptyNotice(false);
     // MEH-1645: the day refinement falls with its city.
@@ -1061,23 +1058,18 @@ export function useHomePage({
   // toast that the whole near-me flow depends on. MEH-2180 answered the product
   // question that gated it (Sapir, 26/08): that sequence stays EXCLUSIVE to an
   // explicit "קרוב אליי" press, which is what `allowExpansion` now expresses.
-  const applyChips = (next) => {
+  const applyChips = (next, activeFilters = filters) => {
     // MEH-1282: a filter action clears the geo-empty notice, so a later
     // back-navigation doesn't land on a stale near-me message.
     setGeoEmptyNotice(false);
     setChips(next);
-    updateURL(filters, next);
+    updateURL(activeFilters, next);
     // Same param assembly handleCitySelected uses — the category / city / day
     // context survives changing an attribute (MEH-1470's lesson on /producers:
     // touching one axis must not silently drop the others).
     const params = buildChipParams(next);
-    Object.assign(params, categoryParams(filters));
-    if (filters.delivery_city) {
-      params.delivery_city = filters.delivery_city;
-      // MEH-2036: repeated bare keys via api.js's paramsSerializer; omitted
-      // entirely when empty so no valueless `?delivery_days=` reaches the API.
-      if (filters.delivery_days?.length) params.delivery_days = filters.delivery_days;
-    }
+    Object.assign(params, categoryParams(activeFilters));
+    Object.assign(params, homeLocationParams(activeFilters));
     // MEH-2180: the gap the comment above describes, closed. An active geo
     // filter is carried through the geo fetch instead of being dropped on the
     // floor — `next` goes in as an argument because `setChips(next)` above has
@@ -1088,6 +1080,15 @@ export function useHomePage({
       return;
     }
     loadProducers(params);
+  };
+
+  /** @param {"all" | "delivery" | "pickup" | "both"} mode */
+  const handleFulfillmentChange = (mode) => {
+    const fulfillment = discoveryFulfillmentChips(mode);
+    const delivery = fulfillment.has_delivery;
+    const nextFilters = { ...filters, cityIntent: delivery ? "delivery" : "nearby", delivery_days: delivery ? filters.delivery_days : [] };
+    setFilters(nextFilters);
+    applyChips({ ...chips, ...fulfillment }, nextFilters);
   };
 
   // MEH-4379: through applyAxisToggle, so × on «כשרות מאומתת» also clears
@@ -1112,7 +1113,23 @@ export function useHomePage({
   // wiping them from a panel that does not show them would be a destructive
   // surprise. Mirrors ProducersClient.clearAttributeChips (:427) and
   // useMapFilters.js:234, both of which reset their toggles and nothing else.
-  const handleClearChips = () => applyChips(CHIPS_DEFAULT);
+  /** @param {boolean | "other" | "advanced"} [resetDays] */
+  const handleClearChips = (resetDays = false) => {
+    const nextFilters = resetDays === true || resetDays === "advanced" ? { ...filters, delivery_days: [] } : filters;
+    if (nextFilters !== filters) setFilters(nextFilters);
+    const nextChips = resetDays === "advanced"
+      ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery, pickup_points: chips.pickup_points }
+      : resetDays === "other"
+      ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery }
+      : CHIPS_DEFAULT;
+    applyChips(nextChips, nextFilters);
+  };
+
+  const handleClearDelivery = () => {
+    const nextFilters = { ...filters, delivery_days: [] };
+    setFilters(nextFilters);
+    applyChips({ ...chips, has_delivery: false }, nextFilters);
+  };
 
   // MEH-2173: STABLE identity on purpose, carried over from /map and
   // /producers (ProducersClient.jsx:157-161 records the reasoning): an inline
@@ -1141,10 +1158,7 @@ export function useHomePage({
     }
     /** @type {Record<string, any>} */
     const params = { ...buildChipParams(chips), ...categoryParams(newFilters) };
-    if (newFilters.delivery_city) {
-      params.delivery_city = newFilters.delivery_city;
-      if (newFilters.delivery_days?.length) params.delivery_days = newFilters.delivery_days;
-    }
+    Object.assign(params, homeLocationParams(newFilters));
     loadProducers(params);
   };
   /** @param {string[]} ids the selection after the tap (lib/use-category-chips.js nextSelection) */
@@ -1190,6 +1204,8 @@ export function useHomePage({
   // (optional chaining + `|| fallback`).
   const statsLoaded = stats !== null;
   const statsProducersCount = stats?.producers_count || totalCount;
+  const count = stats?.producers_count;
+  const communityProducersCount = typeof count === "number" && Number.isSafeInteger(count) && count >= STATS_DISPLAY_THRESHOLD ? count : null;
   const statsCategoriesCount = stats?.categories_count || categories.length || 6;
   const showStatsCounter = statsLoaded && statsProducersCount >= STATS_DISPLAY_THRESHOLD;
 
@@ -1239,6 +1255,7 @@ export function useHomePage({
     hasMore,
     producersTotal: totalCount, // MEH-3080
     statsProducersCount,
+    communityProducersCount,
     statsCategoriesCount,
     statsLoaded,
     showStatsCounter,
@@ -1266,7 +1283,9 @@ export function useHomePage({
     navigateToChip,
     handleRemoveChip,
     handleToggleChip,
+    handleFulfillmentChange,
     handleClearChips,
+    handleClearDelivery,
     closeFilterSheet,
     toggleFilterSheet,
     handleClearCategory,

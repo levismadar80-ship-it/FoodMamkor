@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { CARD_SURFACE, CARD_SURFACE_HOVER } from "./cardSurface";
 import { Link } from "@/i18n/navigation";
 import StruckPrice from "@/components/ui/StruckPrice";
 
@@ -41,7 +42,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
  */
 export default function OfferCard(props) {
   const { href, testId, children } = props;
-  const cls = "flex flex-col gap-3 rounded-lg border border-border bg-surface-card p-4";
+  const cls = `${CARD_SURFACE} flex flex-col gap-3 p-4`;
   const body = (
     <>
       <OfferHead {...props} />
@@ -51,7 +52,7 @@ export default function OfferCard(props) {
     </>
   );
   return href ? (
-    <Link href={href} data-testid={testId} className={`${cls} hover:border-primary transition focus-ring`}>
+    <Link href={href} data-testid={testId} className={`${cls} ${CARD_SURFACE_HOVER} focus-ring`}>
       {body}
     </Link>
   ) : (

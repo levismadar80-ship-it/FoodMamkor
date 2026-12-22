@@ -26,6 +26,11 @@ vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, href, cla
 // stays a test of the server page's structure.
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+// MEH-4619: two async server islands that read the API; their own suite
+// (JoinRecentAndDemo.test.jsx) covers them.
+vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
+vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
+vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-testid="join-type-links" /> }));
 
 import JoinPage from "@/app/[locale]/join/page";
 
@@ -57,7 +62,7 @@ describe("MEH-2799 · /join v2 structure", () => {
     "join-draft",
     "join-video",
     "join-how",
-    "join-prepare",
+    "join-prepare", // Sapir 22/12: inside step 1 of «join-how», no card of its own
     "join-faq",
     "join-closing",
     "join-sticky-bar",
@@ -102,7 +107,7 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(container.querySelectorAll("[data-join-hero-cta]")).toHaveLength(1);
   });
 
-  it("the FAQ has nine questions, the first one the locked cost answer", async () => {
+  it("the FAQ has five questions, the first one the locked cost answer", async () => {
     render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const items = screen.getAllByTestId("join-faq-item");
     // MEH-2841 (08/11) added q_price and q_updates — 4 → 6; MEH-3869 q_new_site — 7.
@@ -110,7 +115,9 @@ describe("MEH-2799 · /join v2 structure", () => {
     // 08/12: q_integrations (an existing site or shop) — 10.
     // Sapir 13/12: licence, no time, orders, leaving added; price, updates,
     // home, branches, revenue moved to the full FAQ — 9.
-    expect(items).toHaveLength(9);
+    // Sapir 22/12 («לקצר ולאחד»): licence, no time, new site and Google moved
+    // off /join (the full FAQ, the draft card, the compare block) — 5.
+    expect(items).toHaveLength(5);
     // getTranslations is mocked to echo the key, so this pins WHICH key renders.
     expect(items[0].textContent).toContain("faq.a_cost");
   });
@@ -130,7 +137,8 @@ describe("MEH-2799 · /join v2 structure", () => {
     // Ten entries since 08/12 (q_integrations) (seven since MEH-3869, six since MEH-2841). Written as an array rather than
     // `.every(...)` on purpose: it pins the COUNT as well as the state, so
     // a dropped question cannot pass as "all closed".
-    expect(items.map((d) => d.open)).toEqual(Array(9).fill(false));
+    // Five since 22/12 (Sapir «לקצר ולאחד»).
+    expect(items.map((d) => d.open)).toEqual(Array(5).fill(false));
     expect(items[0].querySelector("summary").textContent).toContain("faq.q_cost");
   });
 

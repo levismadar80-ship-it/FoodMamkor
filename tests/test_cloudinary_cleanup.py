@@ -12,6 +12,7 @@ import logging
 import pytest
 
 from app.cloudinary_utils import (
+    CLOUDINARY_TIMEOUT_S,
     destroy_image,
     destroy_removed_images,
     extract_public_id,
@@ -227,7 +228,11 @@ class TestDestroyImage:
         assert destroy_image(url) is True
         assert len(calls) == 1
         assert calls[0]["args"] == ("mehamakor/avatars/user_abc",)
-        assert calls[0]["kwargs"] == {"invalidate": True, "resource_type": "image"}
+        assert calls[0]["kwargs"] == {
+            "invalidate": True,
+            "resource_type": "image",
+            "timeout": CLOUDINARY_TIMEOUT_S,  # MEH-4443
+        }
 
     def test_destroy_returns_not_found_yields_true_idempotent(
         self, monkeypatch, cloudinary_configured
@@ -349,7 +354,11 @@ class TestBypassReserved:
         assert destroy_image(self._STORY_CARD_URL, bypass_reserved=True) is True
         assert len(calls) == 1
         assert calls[0]["args"] == (self._STORY_CARD_PUBLIC_ID,)
-        assert calls[0]["kwargs"] == {"invalidate": True, "resource_type": "image"}
+        assert calls[0]["kwargs"] == {
+            "invalidate": True,
+            "resource_type": "image",
+            "timeout": CLOUDINARY_TIMEOUT_S,  # MEH-4443
+        }
 
 
 # ---------- MEH-512: context= observability ----------

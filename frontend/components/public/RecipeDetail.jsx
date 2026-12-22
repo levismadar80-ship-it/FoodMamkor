@@ -8,7 +8,7 @@
  * Sections (top → bottom):
  *   1. Hero image — edge to edge on a phone, framed on desktop; share +
  *      save circles in its corner, as on the business page (MEH-2558)
- *   2. «→ חזרה» when the visitor came from a page of the site
+ *   2. Breadcrumb: «בית › business» on a computer (the recipe itself for screen readers), nothing on a phone
  *   3. Eyebrow + title + description, then the business as an OwnerRow
  *   4. Prep / cook / servings as icon tiles
  *   5. Ingredients (tap to cross off) beside the steps from lg — the
@@ -37,10 +37,12 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import OwnerRow from "@/components/OwnerRow";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
+import { ContactCircle, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4692
+import { buttonLook } from "@/components/ui/Button";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
 import Seed from "@/components/brand/Seed"; // MEH-2844
-import HistoryBackLink from "@/components/HistoryBackLink"; // MEH-2857
+import Breadcrumb from "@/components/Breadcrumb"; // MEH-3080: one trail owner
 import { seedColorFor } from "@/lib/brand-seeds";
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
@@ -117,6 +119,7 @@ function ServingsStepper({ value, onChange, t }) {
 
 export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const t = useTranslations("recipes.detail");
+  const tRoot = useTranslations(); // MEH-4692: the business page's «להזמנה» label
   const ingredients = splitRecipeLines(recipe.ingredients);
   const steps = splitRecipeLines(recipe.instructions);
 
@@ -224,11 +227,12 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
       </div>
 
       <div className="px-4">
-        {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there is
-            one inside the site. 13/12: no «בית עסק › מתכונים» trail (Sapir's
-            staging review, trails removed site-wide); the OwnerRow below links
-            to the business. */}
-        <HistoryBackLink className="mt-2" />
+        {/* MEH-3080 (15/12): the shared trail «בית › business», on a computer
+            only — the same component as every other page. */}
+        <Breadcrumb
+          className="mt-4"
+          items={[{ href: `/${producer.slug}`, label: producer.name }, { label: recipe.title }]}
+        />
 
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
@@ -393,9 +397,26 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                 {t("producer_cta_heading", { name: producer.name })}
               </SectionHeading>
               <div className="flex flex-col items-start gap-2 w-full sm:max-w-xs">
-                <div className="w-full">
-                  <PrimaryContactButton producer={producer} />
-                </div>
+                {/* MEH-4692 (Sapir 21/12): a business that takes orders on the
+                    site leads with «להזמנה», which opens its products; the
+                    contact steps into the round icon beside it, as on the
+                    business page (MEH-4001). */}
+                {takesSiteOrdersFirst(producer) ? (
+                  <div className="flex items-center gap-3 w-full" data-testid="recipe-site-order-row">
+                    <ContactCircle producer={producer} testId="recipe-site-order-contact" />
+                    <Link
+                      href={`/${producer.slug}#section-products`}
+                      className={`${buttonLook("primary", "lg")} flex-1`}
+                      data-testid="recipe-site-order-cta"
+                    >
+                      {tRoot("producer.detail.order_cart.cta")}
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="w-full">
+                    <PrimaryContactButton producer={producer} />
+                  </div>
+                )}
                 <Link
                   href={`/${producer.slug}`}
                   className={`text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}

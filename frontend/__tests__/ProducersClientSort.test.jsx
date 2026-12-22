@@ -52,6 +52,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -123,7 +124,9 @@ vi.mock("@/lib/producer-filters", () => ({
   openNowChipVisible: () => false,
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn(), clearCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn(), clearCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));

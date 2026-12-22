@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import hmac
 import logging
-from datetime import timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy.orm import Session
@@ -26,6 +25,7 @@ from app.rate_limit import limiter
 from app.schemas.leads_sync import LeadsSyncOut
 from app.services.leads_sync import leads_list, leads_snapshot
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ def leads_sync(
     rows = leads_snapshot(db)
     leads = leads_list(db)
     return LeadsSyncOut(
-        generated_at=utc_now().replace(tzinfo=timezone.utc).isoformat(),
+        generated_at=as_utc(utc_now()).isoformat(),
         count=len(rows),
         businesses=rows,
         leads_count=len(leads),

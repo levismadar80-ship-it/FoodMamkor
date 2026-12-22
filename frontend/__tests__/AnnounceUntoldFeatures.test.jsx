@@ -69,7 +69,7 @@ describe("draft preview price line", () => {
     const line = await screen.findByTestId("draft-preview-price");
     expect(line).not.toHaveTextContent(he.pricing.preview.launch.split("{")[0]);
     expect(line.textContent).not.toContain("{threshold}");
-    expect(line.textContent).toMatch(/\d ₪/);
+    expect(line.textContent).toMatch(/\d\u00A0₪/);
   });
 });
 

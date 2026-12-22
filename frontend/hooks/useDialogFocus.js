@@ -60,10 +60,6 @@ export default function useDialogFocus(ref, open, fallback) {
       const first = els[0];
       const last = els.at(-1);
       const inside = ref.current?.contains(document.activeElement);
-      // A modal opened on top of this one (a sheet from inside a sheet, both
-      // portalled to <body>, the newer later) holds focus: leave Tab to it.
-      const other = inside ? null : document.activeElement?.closest('[aria-modal="true"]');
-      if (other && ref.current && ref.current.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) return;
       if (e.shiftKey && (document.activeElement === first || !inside)) {
         e.preventDefault();
         last.focus();

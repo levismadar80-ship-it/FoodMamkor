@@ -56,6 +56,12 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
+      # MEH-4467 (Sapir 21/12/2026): a PR that changes a workflow or a local
+      # action needs `Workflow lint` (actionlint + zizmor, new findings only).
+      # Agents push those changes as ordinary PRs; this is their gate.
+      - or:
+          - '-files~=^(\.github/(workflows|actions)/|\.mergify\.yml$)'
+          - check-success=Workflow lint
       # MEH-3816 follow-up (20/12/2026, Sapir «מאשרת הכל»): PR #6413 merged a broken map
       # card that only its author had looked at. Both statuses come from
       # .github/workflows/pr-screenshots.yml (piloted on every ready PR since
@@ -115,7 +121,6 @@ merge_queue:
   # longer holds the next. One batch = one full E2E run and the account has a
   # 20-job cap (one self-hosted runner once the repo is private): past the cap
   # the extra batches wait for runners, they do not fail.
-  mode: serial
   max_parallel_checks: 3
   # Suppress queue-control and status-comment churn; queue checks and the
   # dashboard still expose batch membership, checks and outcomes (MEH-4467).
@@ -143,10 +148,13 @@ merge_protections_settings:
 # STAGING FIXES FIRST (18/12, Topaz: «תמנע מראש»). When staging itself is red,
 # every batch fails on the same test until the fix lands, and a fix that waits
 # behind those batches costs hours (#6826 waited behind #6838 on 18/12). A PR
-# with the label `staging-fix` goes to the front of the queue; it still needs
-# every queue and merge condition above, so nothing skips a check.
+# with the label `fixes-staging-red` goes to the front of the queue; it still
+# needs every queue and merge condition above, so nothing skips a check. The
+# same label is what `Staging health` passes on a red staging
+# (scripts/ci/staging_health.py). Until 22/12 the priority had its own label,
+# `staging-fix`, and a fix needed both to get in.
 priority_rules:
   - name: staging fixes jump the queue
     conditions:
-      - label=staging-fix
+      - label=fixes-staging-red
     priority: high

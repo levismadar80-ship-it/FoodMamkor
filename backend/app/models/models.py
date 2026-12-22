@@ -78,7 +78,7 @@ class Producer(ProducerNotificationColumns, Base):
     short_description = Column(Text, nullable=True)
     city = Column(String(100))
     address = Column(String(255), nullable=True)
-    # LEGACY(2026-12-31, MEH-4083) — `lat` / `lng` are the business-level mirror
+    # LEGACY(2027-03-31, MEH-4083) — `lat` / `lng` are the business-level mirror
     # of the primary `producer_locations` row. Since chunk 5a (02/09) no
     # CONSUMER SURFACE reads them (geo, submit gate, admin map, producerPoints,
     # JSON-LD all read the rows, with no fallback) and the owner PUT ignores
@@ -316,7 +316,7 @@ class Producer(ProducerNotificationColumns, Base):
     # ≥10 reviews. Written admin-only (excluded from _PRODUCER_WRITABLE_FIELDS
     # in producer_me.py). Migration: a9f2c7d41b6e.
     google_place_id = Column(String(300), nullable=True)
-    # LEGACY(2026-12-31, MEH-4083) — superseded by top_product_id below as of
+    # LEGACY(2027-03-31, MEH-4083) — superseded by top_product_id below as of
     # the switch step. Still WRITTEN (producer_me.py syncs it from the chosen
     # product) and still SERVED (ProducerListOut), so cards/map need no change;
     # it is not dead and must not be dropped here. The drop is its own ticket in
@@ -460,6 +460,13 @@ class Producer(ProducerNotificationColumns, Base):
     # above. NULL = not a grower category, or a row from before the revision.
     farmer_declared_at = Column(DateTime(timezone=True), nullable=True)
     farmer_declaration_version = Column(String(10), nullable=True)
+    # MEH-3457 (Sapir 21/12/2026): the signup opener's ownership box. When the
+    # owner confirmed the business and the content she imported are hers, and
+    # the link she imported from (NULL for a menu file). Both NULL = she did
+    # not import. Admin-only exposure (ProducerAdminOut), never public.
+    # Paired migration: f3a8c1d5e7b9. Stamped by services/import_consent.py.
+    import_consented_at = Column(DateTime(timezone=True), nullable=True)
+    import_source_url = Column(String(500), nullable=True)
     # MEH-762 (ADR-022 public tier contract, Chunk 1): tier-1 "מאומת"
     # verification trail. Both nullable, Expand-only (ADR-007, no backfill).
     # `verified_at` = when the admin checked the qualifying document
@@ -551,6 +558,10 @@ class Producer(ProducerNotificationColumns, Base):
     delivery_days_min = Column(SmallInteger, nullable=True)
     delivery_days_max = Column(SmallInteger, nullable=True)
     delivery_min_order = Column(Integer, nullable=True)
+    # MEH-4145: how many days ahead customers order, on any channel (WhatsApp
+    # too). NULL = not stated, the page says nothing. One fact with
+    # producer_order_settings.lead_time_hours (services/product_lead_days.py).
+    order_lead_days = Column(SmallInteger, nullable=True)
     # MEH-1889 chunk A: per-DATE overrides above the weekly axes, shape
     # {"2026-09-22": {"ranges": [{"open": "09:00", "close": "13:00"}],
     #                 "note": "ערב ראש השנה"}} — keys ISO YYYY-MM-DD,
@@ -1033,6 +1044,11 @@ class Producer(ProducerNotificationColumns, Base):
         CheckConstraint(
             "cardinality(cuisine_styles) <= 3",
             name="producer_cuisine_styles_cap",
+        ),
+        # MEH-4145: migration a7c3e9d1f5b8.
+        CheckConstraint(
+            "order_lead_days BETWEEN 1 AND 30",
+            name="producers_order_lead_days_check",
         ),
         # MEH-4463: dismissed dashboard tips. Migration 9b2bfd743731.
         CheckConstraint(

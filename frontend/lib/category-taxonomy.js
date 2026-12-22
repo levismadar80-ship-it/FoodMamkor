@@ -3,8 +3,9 @@
  * Module:   category-taxonomy
  * Purpose:  The ONE list of product categories the frontend knows: each
  *           category's stable slug and its department
- *           group (the 6 groups of the /map and /producers chip row). Every
- *           other category list in the frontend derives from this one.
+ *           group (the 6 groups of the /map and /producers chip row), read
+ *           from the backend's own table through lib/server-constants.json.
+ *           Every other category list in the frontend derives from this one.
  * Touches:  nothing — React-free data (map-chips.js and pure-logic tests import
  *           it without a renderer).
  * Does NOT: own glyphs or colours (lib/category-registry.js, keyed by these
@@ -13,54 +14,33 @@
  *           A new admin category that is missing here still works everywhere:
  *           it gets the fallback glyph and its own chip (map-chips
  *           categoryGroupRow), it just has no group, glyph or English name.
- * Related:  backend/app/services/category_slug.py NAME_TO_SLUG (the 18 seeded
- *           slugs) · the RENAMES of revision b3d5f7a9c1e2 (the English
- *           slugs of the admin-created rows, MEH-3911) ·
- *           __tests__/CategoryTaxonomyGuard.test.js (holds this list equal to
- *           the backend table and complete in every registry).
+ * Related:  backend/app/services/category_slug.py CATEGORY_GROUPS (the source) ·
+ *           scripts/shared_constants.py (writes the JSON) ·
+ *           __tests__/CategoryTaxonomyGuard.test.js (every category is
+ *           complete in every registry).
  * History:  MEH-3076 (creation, Sapir 21/11: «הכל לתקן ולעשות לפני השקה» —
  *           one record per category, keyed by slug, the Shopify / Etsy / Yelp
  *           taxonomy shape; replaces six hand-kept lists keyed by Hebrew name).
+ *           MEH-3531 (generated from the backend; was a hand copy).
  */
+
+import SHARED from "@/lib/server-constants.json";
 
 /** @typedef {"meat" | "produce" | "dairy" | "bread" | "pantry" | "care"} CategoryGroup */
 
 /**
- * Order = the order of NAME_TO_SLUG, then categories created from the admin.
+ * Generated: backend/app/services/category_slug.py CATEGORY_GROUPS, in its order.
+ * To add a category, add it there and run `python scripts/shared_constants.py`;
+ * CategoryTaxonomyGuard then names the glyph and the two names still missing.
  * MEH-4467: no Hebrew name here. `categories.slug` is NOT NULL in the DB, so
  * every row the API sends carries one; the shown name is messages
  * `category_names.<slug>` (lib/category-label.js).
  *
  * @type {ReadonlyArray<{ slug: string, group: CategoryGroup }>}
  */
-export const CATEGORY_TAXONOMY = Object.freeze([
-  { slug: "meat", group: "meat" },
-  { slug: "dairy", group: "dairy" },
-  { slug: "eggs", group: "dairy" },
-  { slug: "bread", group: "bread" },
-  { slug: "oil", group: "pantry" },
-  { slug: "veg", group: "produce" },
-  { slug: "fruit", group: "produce" },
-  { slug: "ferments", group: "pantry" },
-  { slug: "prepared", group: "pantry" },
-  { slug: "herbs", group: "care" },
-  { slug: "care", group: "care" },
-  { slug: "cosmetics", group: "care" },
-  { slug: "candles", group: "care" },
-  { slug: "drinks", group: "pantry" },
-  { slug: "spices", group: "pantry" },
-  { slug: "chocolate", group: "pantry" },
-  { slug: "honey", group: "pantry" },
-  { slug: "fish", group: "meat" },
-  // MEH-3401 / MEH-3738 / MEH-3911: created from the admin. Their slugs were
-  // transliterations until MEH-3911 renamed them to English (revision
-  // b3d5f7a9c1e2, which __tests__/CategoryTaxonomyGuard.test.js reads).
-  { slug: "coffee", group: "pantry" },
-  // MEH-3738: cooked to order (platters, salads, small catering).
-  { slug: "cooked-to-order", group: "pantry" },
-  // MEH-3911: cakes, cookies, tarts, desserts. Baked goods, so the bread group.
-  { slug: "cakes-desserts", group: "bread" },
-]);
+export const CATEGORY_TAXONOMY = Object.freeze(
+  SHARED.category_taxonomy.map(([slug, group]) => ({ slug, group: /** @type {CategoryGroup} */ (group) })),
+);
 
 /** @param {CategoryGroup} group @returns {string[]} the slugs in that group. */
 export function slugsInGroup(group) {

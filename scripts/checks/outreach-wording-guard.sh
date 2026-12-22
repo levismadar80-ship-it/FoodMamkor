@@ -41,7 +41,22 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BANNED='וכך יישאר|אם לא מתאים|בתקופת ההשקה|לא צריך לעשות כלום|לא מחייב|פרסומת|מחקתי|מחקנו|אמחק|אמחוק|נמחוק'
+# The phrases live in one file that the send gate reads too (MEH-4377
+# follow-up, 20/12/2026): every id there except the fee- ones.
+PHRASES="$ROOT/scripts/checks/outreach-banned-phrases.txt"
+BANNED="$(awk -F'\t' '{ sub(/\r$/, "") } /^[[:space:]]*#/ || NF < 2 { next } { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2) } $1 !~ /^fee-/ && $2 != "" { print $2 }' "$PHRASES" 2>/dev/null | paste -sd'|' -)"
+if [ -z "$BANNED" ]; then
+  echo "::error::outreach-wording-guard: no phrases read from $PHRASES; a scan for nothing is not a pass."
+  exit 1
+fi
+# A pattern grep -E cannot compile exits 2, which `if grep -q` reads as
+# "no match": the scan would pass on nothing. The send gate fails closed
+# on the same row (re.error), so this guard does too.
+printf '' | grep -E -- "$BANNED" >/dev/null 2>&1
+if [ $? -eq 2 ]; then
+  echo "::error::outreach-wording-guard: a row in $PHRASES is not a valid ERE; fix it before scanning."
+  exit 1
+fi
 
 scan() {
   local found=0 f n line

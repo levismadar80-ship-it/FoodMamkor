@@ -39,6 +39,28 @@ from app.config import settings
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
+# MEH-4443: the Cloudinary SDK sets no request timeout of its own (1.47.0:
+# `uploader.call_api` passes one only when the call names it, and the admin
+# API reads `config().timeout`, None unless set). An upload runs inside the
+# request's open transaction, so a hung Cloudinary held a DB connection with
+# no end. Every config goes through here, and every uploader call passes
+# `timeout=CLOUDINARY_TIMEOUT_S`; tests/test_meh4443_outside_call_timeouts.py
+# holds both.
+CLOUDINARY_TIMEOUT_S = 60
+
+
+def configure_cloudinary() -> None:
+    """Credentials + the request timeout, for the uploader and the admin API."""
+    import cloudinary
+
+    cloudinary.config(
+        cloud_name=settings.cloudinary_cloud_name,
+        api_key=settings.cloudinary_api_key,
+        api_secret=settings.cloudinary_api_secret,
+        timeout=CLOUDINARY_TIMEOUT_S,
+    )
+
+
 log = logging.getLogger("app.upload")
 
 _UPLOAD_MARKER = "/image/upload/"
@@ -259,13 +281,10 @@ def destroy_image(
         import cloudinary
         import cloudinary.uploader
 
-        cloudinary.config(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
+        configure_cloudinary()
         result = cloudinary.uploader.destroy(
             public_id,
+            timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
             invalidate=True,
             resource_type="image",
         )

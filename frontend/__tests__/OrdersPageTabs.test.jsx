@@ -9,7 +9,7 @@
  * REUSES: __tests__/OrderSettingsSetupSteps.test.jsx (page mocks and reads).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -172,6 +172,14 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(shown()).toEqual(["messages"]);
   });
 
+  it("MEH-3816 (#27): the owner's sound and push switches are in «הגדרות», not above the tabs", async () => {
+    await renderPage();
+    const ring = screen.getByTestId("orders-ring-row");
+    expect(panel("settings").contains(ring)).toBe(true);
+    expect(within(panel("settings")).getByTestId("orders-push-row")).toBeInTheDocument();
+    expect(panel("orders").contains(ring)).toBe(false);
+  });
+
   it("staff see the orders and no tab row", async () => {
     auth.user = { role: "consumer", producer_id: null, staff_of: { producer_id: "p-1", name: "מאפיית הגבעה" } };
     window.history.replaceState(null, "", "/he/producer/dashboard/orders");
@@ -180,5 +188,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/me/product-orders/board")); // MEH-4518: one read
     expect(screen.queryByRole("tablist", { name: O.sections.aria })).toBeNull();
     expect(screen.queryByTestId("orders-panel-orders")).toBeNull();
+    // MEH-3816 (#27): staff have no «הגדרות» tab, so their switches stay on the page.
+    expect(screen.getByTestId("orders-ring-row")).toBeInTheDocument();
   });
 });

@@ -382,7 +382,7 @@ async function expectCopy(page: Page, key: string): Promise<void> {
     throw new Error(`[copy-gate] cannot assert "${key}" — ${target.reason}`);
   }
   await expect(
-    page.locator("main").getByText(target.value, { exact: false }).first(),
+    page.locator("main").getByText(target.value, { exact: false }).locator("visible=true").first(),
     `[copy-gate] he.json "${key}" = «${target.value}» is not rendered on this page. ` +
       `A green VRT shot does NOT rule this out: the pixel budget (0.02) is wider ` +
       `than the ink of a full copy line — that is MEH-1765.`,
@@ -672,9 +672,13 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // Sapir 13/12: the one location ask is the chip at the start of the
-    // hero's search, server-rendered with the hero.
-    await expect(page.locator("#main-content").getByTestId("home-location-chip")).toBeVisible({ timeout: 20_000 });
+    // MEH-3080: the hero has no chips any more; the one location control
+    // above the business list is the first block the server renders after it.
+    // Below md the hero's city row is that one control (MEH-3080, 15/12): the
+    // in-page row is hidden by design, and the header's city button stays
+    // invisible until the hero scrolls away.
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    await expect(page.getByTestId(phone ? "home-entry-location" : "home-bar-location")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -684,11 +688,11 @@ test.describe("Visual parity — MEH-991", () => {
     // moved to `near_me` — the first chip in the same row, still rendered, so
     // the row keeps a named copy assertion rather than losing one.
     // MEH-3080 (first screen): the hero chips were removed; the near-me button
-    // now lives in the one location control, so the guard follows it there.
-    // Sapir 14/12: «קרוב אליי» is inside the one location window now, so the
-    // guard names what the page itself draws: the location chip's label.
+    // now lives in the one location control. 15/12: «קרוב אליי» moved into the
+    // location dialog, so the guard reads the control's own visible title.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.location.label");
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the viewport is the project's constant, not page state
+    if (!phone) await expectCopy(page, "home.location.choose_locality");
     // The hero photo reached the page through the cache (image-cache.ts).
     const images = imageRouteStats(page);
     expect(

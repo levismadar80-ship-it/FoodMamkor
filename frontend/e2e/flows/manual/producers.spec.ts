@@ -1,6 +1,7 @@
 import type { Locator, Route } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { detailPath } from "../_producer-fixture";
+import { createTranslator } from "next-intl";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The four app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e
@@ -184,7 +185,8 @@ function icu(msg: string, count: number): string {
   while ((b = re.exec(m[1])) !== null) branches[b[1]] = b[2];
   const key =
     branches[`=${count}`] !== undefined ? `=${count}` : count === 1 ? "one" : count === 2 ? "two" : "other";
-  return (branches[key] ?? branches.other).replace("{count}", String(count));
+  // ICU: `#` in a plural branch is the number, like `{count}`.
+  return (branches[key] ?? branches.other).replace("{count}", String(count)).replace("#", String(count));
 }
 
 // ── fixtures ────────────────────────────────────────────────────────────────
@@ -407,10 +409,23 @@ async function mockCatalog(page: Page, list: Producer[] | ((u: URL) => Producer[
 async function gotoProducers(page: Page, path: string): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
   await page.goto(path);
-  // Count gate first (retries; the strict checks below would throw instead of
-  // waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("producers-search-form")).toHaveCount(1, FIRST_PAINT);
-  await expect(scope(page).getByTestId("producers-search-form")).toBeVisible(FIRST_PAINT);
+  await expect(headerSearch(page)).toBeVisible(FIRST_PAINT);
+  await expect(scope(page).getByTestId("producers-search-form")).toHaveCount(0, FIRST_PAINT);
+}
+
+function listingFilters(page: Page): Locator {
+  return page.locator(':is([data-testid="header-discovery-filters"],[data-testid="producers-filters-button"]):visible');
+}
+
+function headerSearch(page: Page): Locator {
+  return page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible');
+}
+
+async function expectSearchValue(page: Page, value: string) {
+  await headerSearch(page).click();
+  const sheet = page.getByTestId("header-search-sheet");
+  await expect(sheet.getByRole("combobox")).toHaveValue(value);
+  await sheet.getByTestId("header-search-sheet-close").click();
 }
 
 /** Deep-link a filter so the client fetch runs, then wait for the fixture grid. */
@@ -462,28 +477,24 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   //   comment "The MEH-1186 micro-label is retired here") — the attribute row
   //   moved into a FilterSheet behind a button whose label IS «סינון». Asserted
   //   as the page renders today: the category label + the filters button.
-  // MT:MEH-1186:5 — the search box spans the full width of the chip rows.
-  test("category micro-label + the «סינון» button (he and en), and the search box is as wide as the chip row", async ({
-    page,
-  }) => {
+  test("uses one header search and the localized filter controls in both locales", async ({ page }) => {
     await gotoFiltered(page);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_HE.filters.category_label);
-    await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_HE.filters.filter_label);
-    // Width parity: the form and the category row share the container's inline
-    // extent — a narrower search box is exactly what MEH-1186 row 5 forbids.
-    // MEH-3075: the categories now share the filter rail with «סינון» (the
-    // block is only as wide as its chips), so the chip line to match is the
-    // filter bar's content box — below lg it bleeds to the glass by its own px-4.
-    const form = await box(scope(page).getByTestId("producers-search-form"));
-    const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
-    const row = await box(scope(page).getByTestId("producers-filter-bar"));
-    const rowWidth = desktop ? row.width : row.width - 32;
-    expect(Math.abs(form.width - rowWidth), "search form width vs chip line width").toBeLessThanOrEqual(2);
+    await expect(listingFilters(page)).toHaveCount(1);
+    await expect(listingFilters(page)).toHaveAccessibleName(new RegExp(P_HE.filters.filter_label, "i"));
+    await expect(scope(page).getByTestId("history-back")).toHaveCount(0);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
+    if ((page.viewportSize()?.width ?? 1024) < 768) {
+      // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
+      await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
+    }
+    await expect(headerSearch(page)).toHaveCount(1);
+    await expectSearchValue(page, "");
 
     // The ids were resolved by the gotoFiltered above (MEH-4408: never the seed's numbers).
     await gotoProducers(page, `/en/producers?${catQuery(CAT_MEAT)}`);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_EN.filters.category_label);
-    await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_EN.filters.filter_label);
+    await expect(listingFilters(page)).toHaveAccessibleName(new RegExp(P_EN.filters.filter_label, "i"));
   });
 
   // MT:MEH-1186:2 — no «צפית לאחרונה» strip on /producers (MEH-450): the
@@ -512,17 +523,23 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   //   removable chips (filter ×, search ×) + «נקו הכל» in the same row.
   //   A category is NOT a removable tag (MEH-1465 rule) — asserted in the
   //   MEH-1465 block below.
-  test("one control line: counter · removable filter × · search × · «נקו הכל» share a row, and «נקו הכל» resets everything", async ({
+  test("results toolbar and refinement row separate view controls from reset", async ({
     page,
   }) => {
     const q = P_BADGES.name;
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1&q=${encodeURIComponent(q)}`);
-    const line = scope(page).getByTestId("producers-control-line");
-    await expect(line).toHaveCount(1);
-    await expect(line.getByTestId("producers-results-counter")).toHaveText(
-      icu(P_HE.discovery.found_count, PRODUCERS.length),
+    // Mobile preview (15/12): the results toolbar carries the count, the map
+    // link and sort only; what clears (the × chips and «נקו הכל») is its own
+    // refinements row above the list, as Airbnb and Etsy split them.
+    const toolbar = scope(page).getByTestId("producers-results-toolbar");
+    await expect(toolbar).toHaveCount(1);
+    // 15/12: a chosen category heads the count («בשר ודגים · N בתי עסק»).
+    await expect(toolbar.getByTestId("producers-results-counter")).toContainText(
+      icu(P_HE.discovery.result_count, PRODUCERS.length),
     );
-    // The removable chips are descendants of the SAME line as the counter.
+    await expect(toolbar.getByTestId("producers-clear-all")).toHaveCount(0);
+    const line = scope(page).getByTestId("producers-active-refinements");
+    await expect(line).toHaveCount(1);
     const vegChip = line.getByRole("button", { name: AXES.vegetarian.label });
     await expect(vegChip).toHaveCount(1);
     await expect(line.getByTestId("active-search-chip")).toContainText(q);
@@ -541,7 +558,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     // removable chip, no search chip, no clear button survive the click.
     await expect(scope(page).getByTestId("producers-clear-all")).toHaveCount(0);
     await expect(scope(page).getByTestId("active-search-chip")).toHaveCount(0);
-    await expect(scope(page).getByTestId("producers-control-line").getByRole("button")).toHaveCount(0);
+    await expect(scope(page).getByTestId("producers-active-refinements").getByRole("button")).toHaveCount(0);
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -557,7 +574,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(empty.getByRole("heading", { level: 2 })).toHaveText(P_HE.empty.no_match_filters);
     await expect(empty).toContainText(P_HE.empty.filters_hint);
     await expect(scope(page).getByTestId("producers-grid")).toHaveCount(0);
-    const line = scope(page).getByTestId("producers-control-line");
+    const line = scope(page).getByTestId("producers-active-refinements");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByTestId("producers-clear-all")).toHaveCount(1);
 
@@ -586,7 +603,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect.poll(() => query(page).toString()).toBe(`category=${CAT_DAIRY.id}`);
     await expect(scope(page).getByTestId("producers-filter-empty")).toHaveCount(0);
     await expect(scope(page).getByTestId("producers-grid")).toBeVisible();
-    await expect(scope(page).getByTestId("producers-search-form").getByRole("searchbox")).toHaveValue("");
+    await expectSearchValue(page, "");
     const last = seen.at(-1)!;
     expect(last.searchParams.get("q")).toBeNull();
     expect(last.searchParams.getAll("category")).toEqual([String(CAT_DAIRY.id)]);
@@ -596,37 +613,50 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await page.goBack();
     await expect.poll(() => query(page).get("q")).toBe("משק הכרמל");
     await expect(scope(page).getByTestId("producers-filter-empty")).toBeVisible();
-    await expect(scope(page).getByTestId("producers-search-form").getByRole("searchbox")).toHaveValue("משק הכרמל");
+    await expectSearchValue(page, "משק הכרמל");
   });
 
-  // MEH-2987: the header search pushes /producers?focus=1 even on /producers;
-  //   that wiped the live search from the URL while the page still showed it.
-  test("header search on /producers focuses the box and keeps the active search in the URL", async ({ page }) => {
+  test("header search in a category keeps the scope and edits the current query", async ({ page }) => {
     await mockCatalog(page);
-    await gotoProducers(page, `/producers?q=${encodeURIComponent("גבינה")}`);
-    await page.locator("header").getByRole("button", { name: he.nav.search_label }).filter({ visible: true }).first().click();
-    await expect(scope(page).getByTestId("producers-search-form").getByRole("searchbox")).toBeFocused();
-    await expect.poll(() => query(page).get("q")).toBe("גבינה");
+    const id = CAT_DAIRY.id;
+    const city = "חיפה";
+    await gotoProducers(page, `/producers?category=${id}&city=${encodeURIComponent(city)}&q=${encodeURIComponent("גבינה")}`);
+    await headerSearch(page).click();
+    const sheet = page.getByTestId("header-search-sheet");
+    const input = sheet.getByRole("combobox");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("גבינה");
+    await input.fill("דבש");
+    await sheet.getByTestId("hero-search-submit").click();
+    await expect(sheet).toHaveCount(0);
+    await expect.poll(() => query(page).get("q")).toBe("דבש");
+    expect(query(page).getAll("category")).toEqual([String(id)]);
+    expect(query(page).get("city")).toBe(city);
     expect(query(page).has("focus")).toBe(false);
   });
 
-  // MEH-2428: a filtered city shows ONCE — on its own lit chip. The control
+  // MEH-2428: a filtered city shows ONCE — on its one city control (MEH-3080). The control
   //   line used to repeat it as «× 📍 עיר», and that tag cleared the city
   //   without the delivery day (MEH-1825: the day cannot outlive its city).
-  test("a city filter lives on its lit chip only — no city × on the control line; the chip clears it", async ({ page }) => {
+  test("a city filter lives on the city control only — no city × on the control line; the dialog clears it", async ({ page }, info) => {
     const city = "חיפה";
     await gotoFiltered(page, `/producers?city=${encodeURIComponent(city)}&vegetarian=1`);
-    const cityChip = scope(page).getByRole("button", { name: city, exact: true });
-    await expect(cityChip).toHaveAttribute("aria-pressed", "true");
-    const line = scope(page).getByTestId("producers-control-line");
+    // One city control at every width (MEH-3080): the bar's on desktop, the
+    // header's on a phone.
+    const control = page.getByTestId(info.project.name === "desktop" ? "producers-bar-location" : "header-discovery-location").filter({ visible: true });
+    await expect(control).toContainText(city);
+    const line = scope(page).getByTestId("producers-active-refinements");
     // Control: the line IS rendered with its other removable tag, so a zero
     // below is not an unmounted line.
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByRole("button", { name: new RegExp(city) })).toHaveCount(0);
     await expect(line.getByRole("button")).toHaveCount(2); // the × chip + «נקו הכל»
 
-    await cityChip.click();
+    await control.click();
+    const dialog = page.getByRole("dialog", { name: he.modals.location.title });
+    await dialog.getByRole("button", { name: he.modals.location.clear_location }).click();
     await expect.poll(() => query(page).has("city")).toBe(false);
+    await expect(control).not.toContainText(city);
     expect(query(page).get("vegetarian")).toBe("1");
   });
 });
@@ -681,7 +711,7 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   //   the exit is «הכל» or a re-tap. «נקו הכל» resets categories AND attributes.
   test("a selected category is not a × tag; «נקו הכל» resets category and attribute together", async ({ page }) => {
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
-    const line = scope(page).getByTestId("producers-control-line");
+    const line = scope(page).getByTestId("producers-active-refinements");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByRole("button", { name: G_HE.meat })).toHaveCount(0);
     await expect(line.getByRole("button")).toHaveCount(2); // the × chip + «נקו הכל»
@@ -729,7 +759,16 @@ test.describe("manual › category glyph tint (MEH-1452)", () => {
     await expect(dairy.locator("span[aria-hidden]")).toHaveCount(1);
     await expect(scope(page).getByTestId("producers-category-row").getByRole("button", { name: CAT_EGGS.name, exact: true })).toHaveCount(0);
 
-    await expect(allChip(page).locator("span")).toHaveCount(0);
+    // The preview wraps every category label in a truncating span (a long
+    // name ellipsizes instead of widening the chip), so "no glyph" is the
+    // aria-hidden glyph slot, not any span.
+    await expect(allChip(page).locator("span[aria-hidden]")).toHaveCount(0);
+    // The ellipsis is for an unusually long name only: «כל הקטגוריות» is
+    // never cut (a %-based cap once resolved against the content-sized row
+    // on phones and showed «כל …»).
+    const allLabel = allChip(page).getByTitle(P_HE.filters.category_all);
+    await expect(allLabel).toHaveCount(1);
+    expect(await allLabel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 });
 
@@ -745,8 +784,8 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
   //   row), so its absence here is a real assertion, not an empty catalog.
   test("the filter sheet's diet group offers «מתאים לצמחונים» second, in the locked order, and no whole-business pill", async ({ page }) => {
     await gotoFiltered(page);
-    await expect(scope(page).getByTestId("producers-filters-button")).toBeInViewport();
-    await scope(page).getByTestId("producers-filters-button").click();
+    await expect(listingFilters(page)).toBeInViewport();
+    await listingFilters(page).click();
     const panel = page.locator("#filter-sheet-panel");
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("heading", { level: 3, name: SHEET_HE.group_diet })).toHaveCount(1);
@@ -770,8 +809,8 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
     page,
   }) => {
     const { seen } = await gotoFiltered(page);
-    await expect(scope(page).getByTestId("producers-filters-button")).toBeInViewport();
-    await scope(page).getByTestId("producers-filters-button").click();
+    await expect(listingFilters(page)).toBeInViewport();
+    await listingFilters(page).click();
     const panel = page.locator("#filter-sheet-panel");
     await panel.getByTestId("chip-vegetarian").click();
     await expect(panel.getByTestId("chip-vegetarian")).toHaveAttribute("aria-checked", "true");
@@ -786,14 +825,14 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
     await page.reload();
     await expect(scope(page).getByTestId("producers-grid")).toBeVisible(FIRST_PAINT);
     expect(query(page).get("vegetarian")).toBe("1");
-    await expect(scope(page).getByTestId("producers-filters-button")).toContainText("1");
+    await expect(listingFilters(page)).toContainText("1");
     await expect
       .poll(() => seen.some((u) => u.searchParams.get("vegetarian") === "true"), {
         message: "the mount fetch after reload must carry vegetarian=true",
       })
       .toBe(true);
-    await expect(scope(page).getByTestId("producers-filters-button")).toBeInViewport();
-    await scope(page).getByTestId("producers-filters-button").click();
+    await expect(listingFilters(page)).toBeInViewport();
+    await listingFilters(page).click();
     await expect(page.locator("#filter-sheet-panel").getByTestId("chip-vegetarian")).toHaveAttribute(
       "aria-checked",
       "true",
@@ -828,7 +867,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     const hidden = CARD_BADGES.length - shown;
     const more = card.getByTestId("badge-overflow");
     await expect(more).toHaveText(`+${hidden}`);
-    await expect(more).toHaveAttribute("aria-label", OVERFLOW_HE.overflow_aria.replace("{count}", String(hidden)));
+    await expect(more).toHaveAttribute("aria-label", (`+${hidden} · ${createTranslator({ locale: "he", messages: OVERFLOW_HE })("overflow_aria", { count: hidden })}`));
     // One line: every pill's vertical centre within 4px of the «+N» chip's.
     const centre = (b: { y: number; height: number }) => b.y + b.height / 2;
     const chip = centre(await box(more.locator("span").first()));
@@ -847,7 +886,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     const hidden = CARD_BADGES.length - (await visibleBadgeCount(card));
     await expect(card.getByTestId("badge-overflow")).toHaveAttribute(
       "aria-label",
-      OVERFLOW_EN.overflow_aria.replace("{count}", String(hidden)),
+      (`+${hidden} · ${createTranslator({ locale: "en", messages: OVERFLOW_EN })("overflow_aria", { count: hidden })}`),
     );
   });
 

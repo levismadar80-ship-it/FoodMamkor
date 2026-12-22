@@ -25,13 +25,17 @@ describe("ClarityScript on the claim link", () => {
     // MEH-3975: the verify page carries the token and ?claim=<code>.
     ["/verify-email"],
     ["/en/verify-email"],
+    // MEH-4232: the token rides after `#`, and Clarity keeps the hash too.
+    ["/order/handover"],
+    ["/en/order/handover"],
+    ["/order/0b6c1c1e-0000-4000-8000-000000000000"],
   ])("%s: not loaded", (path) => {
     pathname = path;
     render(<ClarityScript projectId="p1" />);
     expect(screen.queryByTestId("ms-clarity")).not.toBeInTheDocument();
   });
 
-  it.each([["/claim"], ["/owner-invite"], ["/"], ["/producer/dashboard"]])("%s: loaded", (path) => {
+  it.each([["/claim"], ["/owner-invite"], ["/"], ["/producer/dashboard"], ["/producer/dashboard/orders/day"]])("%s: loaded", (path) => {
     pathname = path;
     render(<ClarityScript projectId="p1" />);
     expect(screen.getByTestId("ms-clarity")).toBeInTheDocument();

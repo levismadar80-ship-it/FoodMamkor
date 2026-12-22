@@ -19,7 +19,10 @@ from typing import Any
 from fastapi import HTTPException
 
 from app.models.models import Producer
-from app.schemas.partner_stores import LOCATION_MODE_MESSAGE
+from app.schemas.partner_stores import (
+    LOCATION_MODE_MESSAGE,
+    NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
+)
 
 # MEH-1943 chunk 3: `{code, message, params}` (the MEH-1164 / MEH-1940 /
 # chunk-1 ONE_PRIMARY_REQUIRED_DETAIL shape). `message` is the existing Hebrew
@@ -35,7 +38,7 @@ EXCLUDED_REQUIRES_NATIONWIDE_DETAIL = {
 }
 NATIONWIDE_REQUIRES_DELIVERY_DETAIL = {
     "code": "nationwide_requires_delivery",
-    "message": '"לכל הארץ" מסומן, אבל "משלוחים" לא. סמנו "משלוחים", או בטלו את "לכל הארץ".',
+    "message": NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
     "params": {},
 }
 

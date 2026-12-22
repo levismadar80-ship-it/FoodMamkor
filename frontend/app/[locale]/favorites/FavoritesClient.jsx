@@ -501,7 +501,7 @@ export default function FavoritesClient() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <Breadcrumb
-        items={[{ href: "/", label: t("breadcrumb_home") }, { label: t("breadcrumb_favorites") }]}
+        items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
       <PageTitle kind="page" className="mb-8 inline-flex items-center gap-2">

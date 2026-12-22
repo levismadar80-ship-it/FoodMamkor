@@ -4,15 +4,12 @@
 import { createContext, useContext, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PaperPlaneTilt, Sparkle } from "@phosphor-icons/react";
-import { openBusinessChat } from "@/lib/business-chat";
+import { CHAT_INPUT_MAX, openBusinessChat } from "@/lib/business-chat";
 import { businessChatPrompts } from "@/lib/business-chat-prompts";
 import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
-
-// The panel's own field has the same cap (components/ChatWidget.jsx input).
-const CHAT_MAX_CHARS = 500;
 
 const BusinessChatDraftContext = createContext(
   /** @type {[string, (draft: string) => void] | null} */ (null),
@@ -60,8 +57,8 @@ export function BusinessChatDraftProvider({ producerId, children }) {
  */
 export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8" }) {
   const t = useTranslations("chat.business");
-  const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
+  const { prompts, open } = useBusinessChatEntry(producer, signatureProduct);
   const sharedDraft = useContext(BusinessChatDraftContext);
   const localDraft = useState("");
   const [draft, setDraft] = sharedDraft ?? localDraft;
@@ -70,15 +67,6 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   const titleId = useId();
   if (!producer?.id || preview || producer.status !== "approved") return null;
   const name = producer.name || "";
-  const prompts = businessChatPrompts(producer, signatureProduct);
-  /** @param {string} [ask] a question to send as the panel opens */
-  // MEH-3513: «ask the business» under each answer — the same greeting and
-  // source line as the page's WhatsApp question chips.
-  const handoff = businessChatHandoff(producer, {
-    greeting: (q) => tWa("greeting_template", { name, q }),
-    sourceLine: tWa("source_line"),
-  });
-  const open = (ask) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff });
   return (
     <section
       data-testid="business-chat-prompt"
@@ -143,7 +131,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           placeholder={t("page_other")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          maxLength={CHAT_MAX_CHARS}
+          maxLength={CHAT_INPUT_MAX}
           enterKeyHint="send"
           className="min-w-0 flex-1 bg-transparent py-2 text-base text-text placeholder:text-fg-muted focus:outline-none"
         />
@@ -159,4 +147,20 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
       </form>
     </section>
   );
+}
+
+
+// The header shortcut and the search fallback open the same scoped assistant.
+export function useBusinessChatEntry(producer, signatureProduct) {
+  const tWa = useTranslations("whatsapp.question_chips");
+  const name = producer.name || "";
+  const prompts = businessChatPrompts(producer, signatureProduct);
+  const handoff = businessChatHandoff(producer, {
+    greeting: (q) => tWa("greeting_template", { name, q }),
+    sourceLine: tWa("source_line"),
+  });
+  return {
+    prompts,
+    open: (/** @type {string | undefined} */ ask = undefined) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }),
+  };
 }

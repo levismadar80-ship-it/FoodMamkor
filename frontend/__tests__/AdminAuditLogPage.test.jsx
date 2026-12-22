@@ -79,6 +79,13 @@ describe("admin audit log screen", () => {
     expect(screen.getByRole("table")).not.toHaveClass("table-keep");
   });
 
+  it("a row on a business shows the business name above its id (MEH-3816)", async () => {
+    apiMock.pages = [[row({ target_type: "producer", target_id: "p-1", target_name: "מאפיית הבדיקה" })]];
+    renderPage();
+    expect(await screen.findByText("מאפיית הבדיקה")).toBeTruthy();
+    expect(screen.getByText("producer p-1")).toBeTruthy();
+  });
+
   it("an actor whose account is gone reads as deleted, not as null", async () => {
     apiMock.pages = [[row({ actor_email: null })]];
     renderPage();

@@ -1,23 +1,21 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useRef } from "react";
+import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
+import Pressable from "@/components/ui/Pressable";
+import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
+import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
-import HeroSearch from "@/components/HeroSearch";
-import HomeLocationChip from "./HomeLocationChip";
-import EnSearchNotice from "@/components/EnSearchNotice";
-import { useScrolledPast } from "@/lib/use-scrolled-past";
-import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
+import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
-// Sapir 13/12: holidays only; the morning/afternoon/evening line was dropped
-// with the other duplicates above the businesses.
-export const GREETING_KEYS = ["shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];
+export const GREETING_KEYS = ["morning", "afternoon", "evening", "shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];
 
 // MEH-4519: the URLs live in lib/home-hero-image.js (the server page preloads them).
-export { HERO_IMAGE, HERO_IMAGE_SET_PHONE };
+export { HERO_IMAGE, HERO_PHONE_IMAGE };
 
 // MEH-643: ease-quart curve mirrored for Framer (JS) — same as the .ease-quart
 // CSS utility (MEH-136, globals.css). Reduced-motion honored globally via
@@ -74,16 +72,12 @@ const HEADLINE_SCRIM =
  */
 export const HERO_END_ID = "home-hero-end";
 
-/** Set on <html> while the hero search is scrolled up out of view (Header reads it). */
-const HERO_SEARCH_PAST_ATTR = "data-hero-search-past";
-
 // MEH-3080 (11/12): the greeting is a small tag after the value line now, not
 // words in front of it: a small line in light green over the photo's scrim.
 // No fill (a dark fill is a new dark surface on the light site) and no gold
 // (MEH-1690 keeps the gold out of the hero).
 // No display class here: globals.css decides which one shows (a display
 // utility would tie with [data-greeting-word] and could show them all).
-const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -121,10 +115,9 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * Ken Burns = the kenburns-right layer (globals.css), opposite direction to the
  * kenburns-left dividers below; honors prefers-reduced-motion (animation:none).
  *
- * Does NOT: own search routing (HeroSearch routes to /producers?q=), own the
- * location state (the `location` prop is drawn by HomeLocationChip at the
- * start of the search, Sapir 13/12; the state lives in lib/use-home-page.js),
- * or restyle the navbar (parallel track).
+ * Does NOT: own search routing (HeaderSearchSheet), ask for a location (the
+ * one location control sits above the businesses list since MEH-3080:
+ * HomeLocationControl.jsx), or restyle the navbar (parallel track).
  *
  * MEH-3080 (11/12, first screen): on a 390×844 phone the hero used to fill
  * the screen down to the trust band, so no business showed before scrolling.
@@ -167,10 +160,9 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  *     It duplicated the claim the social-proof bar made immediately below,
  *     and under a search field the eye is looking for a hint about SEARCH, not
  *     a claim about the directory. Its gold seal was also the only
- *     accent-coloured mark above the fold. (ADR-046, 12/12: the band's own
- *     sentence, `home.trust.lead`, now sits in the hero under the value line
- *     as plain text with no seal, and the band below is gone, so nothing is
- *     said twice.)
+ *     accent-coloured mark above the fold. (ADR-046, 12/12, put the band's own
+ *     sentence in the hero as plain text; MEH-3080, 15/12, took it out again:
+ *     the hero is the title and one value sentence, ADR-046 row 2.)
  *   · the how-it-works text link. The block it pointed at (`#how-it-works`)
  *     was itself removed from home in MEH-2441, so there is no anchor left.
  * Neither the removed copy nor its message keys are quoted anywhere in this
@@ -180,34 +172,32 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-/**
- * @param {{ location?: import("@/lib/home-location-store").HomeLocation | null }} props
- *   location — the page's location and its two choices (HomeClient); drawn
- *   at the start of the search (Sapir 13/12, option א). Absent → no segment.
- */
-export function HomeHero({ location = null } = {}) {
+/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
+export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
-  // MEH-1684: the rotating examples. Memoised so HeroSearch's rotation timer
-  // is not reset on every render.
-  const searchPlaceholders = useMemo(
-    () => ["q1", "q2", "q3", "q4"].map((k) => t(`home.search.placeholders.${k}`)),
-    [t],
-  );
-  // Sapir 13/12 (Fiverr): the header's search shows on home only once this
-  // one has scrolled up under the header. <html data-hero-search-past> is the
-  // signal Header's CSS reads; it is set only after a scroll, so the first
-  // frame (server and client) has the header search hidden and nothing moves.
-  const [searchZoneRef, searchPast] = useScrolledPast();
+  const toolbar = useDiscoveryToolbarState("/");
+  const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
+
+  // Where the search bar docks: the scroll offset at which its slot (28px
+  // above the photo's lower edge) reaches the top. Only the band behind the
+  // docked bar reads it, so a first paint without it moves nothing.
   useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof ResizeObserver === "undefined") return undefined;
     const root = document.documentElement;
-    if (searchPast) root.setAttribute(HERO_SEARCH_PAST_ATTR, "");
-    else root.removeAttribute(HERO_SEARCH_PAST_ATTR);
-    return () => root.removeAttribute(HERO_SEARCH_PAST_ATTR);
-  }, [searchPast]);
+    const set = () => root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
+    const observer = new ResizeObserver(set);
+    observer.observe(hero);
+    set();
+    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
+  }, []);
+
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
+    <>
     <section
+      ref={heroRef}
       className="relative w-full"
       aria-label={t("home.hero.main_label")}
       data-testid="home-hero"
@@ -219,7 +209,7 @@ export function HomeHero({ location = null } = {}) {
         <div
           // MEH-2850: both images are CSS variables and the classes pick one —
           // an inline background-image would outrank any class, so the phone
-          // set could never apply. ≥640px: the same w_1920 url as before.
+          // copy could never apply. ≥640px: the same w_1920 url as before.
           // The phone class is gated on <html lang="he"> (layout.js sets it per
           // locale), so /en never matches it and keeps --hero-bg.
           className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)]"
@@ -228,7 +218,7 @@ export function HomeHero({ location = null } = {}) {
           style={/** @type {import("react").CSSProperties} */ ({
             inset: "-5%",
             "--hero-bg": `url(${HERO_IMAGE})`,
-            "--hero-phone": HERO_IMAGE_SET_PHONE,
+            "--hero-phone": `url(${HERO_PHONE_IMAGE})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
@@ -247,83 +237,33 @@ export function HomeHero({ location = null } = {}) {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col justify-end min-h-[clamp(156px,20svh,184px)] md:min-h-[clamp(300px,34svh,360px)] pt-5 pb-5 md:pt-14 md:pb-10">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
+        <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
+          <span aria-hidden="true" data-testid="home-hero-brand-mark" data-logo-he-seed="" data-logo-on-photo=""
+            className="block h-9 w-[26px] shrink-0" />
+        </div>
+
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
-          <div className="max-w-2xl mx-auto text-center">
-            {/* MEH-788: above-the-fold hero content must NOT gate visibility on
-                a JS opacity reveal — SSR renders it visible; the y-slide is a
-                pure enhancement (if the enter anim never runs, text still shows).
-                Desktop H1 capped at 60px inline (the token pipeline is generated
-                from docs/DESIGN.md and can't carry a clamp()). */}
-            <FadeInSection
-              as="h1"
-              immediate
-              fade={false}
-              y={40}
-              duration={0.64}
-              ease={EASE_QUART}
-              className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
-              style={{ lineHeight: 1.12 }}
-            >
+          {/* Move the two lines together. A separate title translation crossed
+              the subtitle on WebKit. Both stay visible before hydration. */}
+          <FadeInSection
+            immediate
+            fade={false}
+            y={0}
+            duration={0.64}
+            ease={EASE_QUART}
+            className="max-w-2xl mx-auto text-center"
+          >
+            <PageTitle kind="hero" tone="onDark" className="max-w-[18ch] mx-auto">
               {t("home.hero.title")}
-            </FadeInSection>
+            </PageTitle>
             {/* MEH-3080 (11/12): the line that says what the site is comes
                 right under the title, at every hour, Friday too. */}
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
             </p>
-            {/* ADR-046 row 2: the one trust line sits right under the value
-                line, because trust works next to the promise it backs, not in
-                the middle of a list (Sapir 12/12). It needs no data, so it is
-                in the first HTML. */}
-            <p className="mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-white text-balance" data-testid="trust-lead">
-              {t("home.trust.lead")}
-            </p>
-            {/* The greeting (small delight 7) or, in Friday mode, the Friday
-                line, as a small tag AFTER the value line. Every word is in the
-                server HTML; the flags script sets data-greeting and
-                data-friday-mode on <html> before the first paint and CSS shows
-                one (globals.css), or hides the whole line at night, so nothing
-                here changes after load (MEH-3860). */}
-            <p className="mt-2 md:mt-3" data-hero-tag="" data-testid="hero-greeting">
-              <span className={TAG_CLASS} data-friday-only="">{t("home.hero.friday_subtitle")}</span>
-              <span data-friday-off="">
-                {GREETING_KEYS.map((key) => (
-                  <span key={key} data-greeting-word={key} className={TAG_CLASS}>
-                    {t(`home.hero.greeting.${key}`)}
-                  </span>
-                ))}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        {/* The big search (Sapir 13/12, Fiverr; production 1.5.46, MEH-1684 /
-            MEH-1690): a white pill inside the photo, under the text, with the
-            rotating examples and the one filled submit. HeroSearch routes to
-            /producers?q= and owns its dropdown; `z-10` keeps that dropdown
-            above the sections below (the section opens no stacking context).
-            Padding is symmetric (px-1.5): the dropdown is `inset-x-0` against
-            this box, so any asymmetry shows in its alignment. */}
-        <div ref={searchZoneRef} className="relative z-10 mt-4 md:mt-6 px-4">
-          <div
-            role="search"
-            aria-label={t("home.hero.search_area_label")}
-            className="mx-auto bg-surface border border-border shadow-lg rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary"
-            style={{ width: "min(580px, 100%)" }}
-          >
-            <HeroSearch
-              placeholder={t("home.search.placeholder")}
-              placeholders={searchPlaceholders}
-              srLabel={t("home.search.sr_label")}
-              className="w-full"
-              leading={location ? <HomeLocationChip {...location} /> : null}
-            />
-          </div>
-          {/* MEH-1812: /en visitors learn before typing that listings are in
-              Hebrew. Renders nothing on /he. */}
-          <EnSearchNotice className="mt-3 text-green-50" />
+          </FadeInSection>
         </div>
 
         {/* The render-blocking target (HERO_END_ID above): the last thing
@@ -331,5 +271,54 @@ export function HomeHero({ location = null } = {}) {
         <span id={HERO_END_ID} hidden />
       </div>
     </section>
+    {/* The phone search bar (Sapir 15/12): the SAME component the header
+        renders on every other page. It starts here, under the title, and its
+        slot is sticky, so it rises with the page and docks at the top, where
+        the header row is (the iOS search-in-navigation-bar pattern). CSS
+        only: no scroll listener, nothing moves in layout. The header leaves
+        its own copy out on home. py-2 + h-11 + 1px hairline = the header's
+        61px row. */}
+    <div data-home-search-entry
+      // Sapir 15/12: it opens half over the photo's lower edge (Booking,
+      // Expedia), a floating card; the page band behind it appears only once
+      // it has docked (globals.css «home search band», scroll-driven).
+      className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
+      <div className="mx-auto max-w-md">
+        <DiscoverySearchBar
+          showLocation={Boolean(discoveryEntry)}
+          locationTestId="home-entry-location"
+          locationLabel={toolbar?.locationLabel}
+          locationAriaName={t("home.location.fulfillment_and_area")}
+          onLocation={() => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"))}
+          searchTestId="home-search-entry"
+          searchLabel={t("nav.search_label")}
+          searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
+          onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
+          toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
+          className="shadow-sm" />
+      </div>
+    </div>
+    {/* The desktop search bar (Sapir 15/12, «כמו Airbnb»): the same place and
+        the same behaviour as the phone's. It opens centred, half over the
+        photo's lower edge, and its slot is sticky: it rises with the page and
+        docks in the header's centre column, where every other page has its
+        search. Its width is the header grid's centre column: at most 34rem,
+        and the row minus its padding, two gaps and two 8rem sides (24rem,
+        26rem from lg; Header.jsx), so the docked pill lands on it. */}
+    <div data-home-search-entry-desktop
+      className="pointer-events-none sticky top-3 z-header -mt-6 mb-0 hidden w-full md:block">
+      <div className="pointer-events-auto mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
+        <Pressable
+          onClick={(e) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: e.currentTarget }))}
+          aria-label={t("home.search.sr_label")}
+          aria-haspopup="dialog"
+          className="flex w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart"
+          data-testid="home-search-entry-desktop"
+        >
+          <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+        </Pressable>
+      </div>
+    </div>
+    </>
   );
 }

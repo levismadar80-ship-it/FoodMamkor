@@ -27,19 +27,20 @@ import {
   Storefront,
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { WorkshopIcon } from "@/lib/fulfillment-icons";
 import SaveButton from "./SaveButton";
 import useImageLoads from "@/lib/use-image-loads";
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
-// MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
+// MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 
 // Category glyph per wire value (Phosphor only — ADR-013). Falls back to
 // CalendarBlank for any unmapped/free-text category.
 export const CATEGORY_ICON = {
-  "סדנה": CookingPot,
+  "סדנה": WorkshopIcon,
   "סיור": Path,
   "שוק": Storefront,
   "קטיף": Basket,
@@ -228,7 +229,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2">{meta}</p>}
+          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{meta}</p>}
           {entry.description && (
             <p className="text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed">{entry.description}</p>
           )}

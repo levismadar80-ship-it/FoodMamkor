@@ -49,8 +49,6 @@ frontend/e2e/flows/43-site-sanity.spec.ts	playwright/no-skipped-test	3
 frontend/e2e/flows/44-text-scale.spec.ts	playwright/no-conditional-in-test	1
 frontend/e2e/flows/45-card-grid-equal-height.spec.ts	playwright/no-skipped-test	1
 frontend/e2e/flows/46-owner-invite.spec.ts	playwright/no-skipped-test	1
-frontend/e2e/flows/47-item-back-row.spec.ts	playwright/no-conditional-in-test	1
-frontend/e2e/flows/47-item-back-row.spec.ts	playwright/no-skipped-test	1
 frontend/e2e/flows/manual/about.spec.ts	playwright/no-conditional-expect	11
 frontend/e2e/flows/manual/about.spec.ts	playwright/no-conditional-in-test	3
 frontend/e2e/flows/manual/admin-producers-decisions.spec.ts	playwright/no-conditional-expect	6

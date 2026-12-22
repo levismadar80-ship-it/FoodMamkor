@@ -21,6 +21,7 @@ import DateField from "@/components/ui/DateField";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
+import SHARED from "@/lib/server-constants.json"; // MEH-4443
 
 // ============================================================
 // MEH-1823 chunk 3 — OffersCard: the owner's single typed offer.
@@ -80,7 +81,8 @@ function availableOfferTypes(profile, current = "") {
   });
 }
 const THRESHOLD_UNITS = ["ils", "units", "liters", "kg"];
-const MAX_OFFER_HEADLINE = 60;
+// The server's MAX_OFFER_HEADLINE (schemas/catalog.py), generated (MEH-4443).
+const MAX_OFFER_HEADLINE = SHARED.offer_headline_max;
 
 // Exported for isolation tests (OfferBadge.test.jsx renders it directly).
 export function OffersCard({ profile, onSave, reportDirty = () => {} }) {

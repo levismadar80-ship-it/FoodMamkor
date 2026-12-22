@@ -8,6 +8,7 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { COLOR } from "@/lib/color-tokens";
 import Pressable from "@/components/ui/Pressable";
+import { DISCOVERY_CHIP } from "@/components/ui/discovery-chip";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -139,7 +140,7 @@ function chipPastEndEdge(chip) {
  * which is the bug class MEH-1545 hit on the arrow side; sharing the hook's
  * filler-discounted math fixes both at once.
  *
- * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, trailing?: import("react").ReactNode, trailingActive?: boolean, ariaLabel?: string }} props
+ * @param {{ chips: object[], variant?: string, activeKey?: string, activeKeys?: Set<string> | Record<string, boolean>, onChipClick?: (key: string) => void, className?: string, leading?: import("react").ReactNode, leadingActive?: boolean, trailing?: import("react").ReactNode, trailingActive?: boolean, ariaLabel?: string }} props
  */
 export default function ChipScrollRow({
   chips,
@@ -152,6 +153,8 @@ export default function ChipScrollRow({
   // /map phone row puts the promoted service chips here). They scroll, fade and
   // take the arrows / wheel with the row, but they are NOT part of the roving
   // tab stop below — only this component's own chips rove (data-roving-chip).
+  leading = null,
+  leadingActive = false,
   trailing = null,
   // MEH-3062: true while a control inside `trailing` is lit. The mount pin to
   // the inline-start would otherwise undo the caller's scroll to that control
@@ -312,7 +315,7 @@ export default function ChipScrollRow({
       variant === "category"
         ? categorySet.size > 0
         : Object.values(activeKeys).some(Boolean);
-    if (hasActiveFilter || trailingActive || userMovedRowRef.current) return undefined;
+    if (hasActiveFilter || leadingActive || trailingActive || userMovedRowRef.current) return undefined;
     // Re-checks the touch flag: the deferred pin fires one frame later, and a
     // touch can land inside that frame on a slow device.
     const pinStart = () => {
@@ -342,6 +345,28 @@ export default function ChipScrollRow({
     if (keyToScroll) scrollChipIntoView(keyToScroll);
     prevCategorySetRef.current = categorySet;
   }, [variant, categorySet]);
+
+  // On WebKit, adding the overflow spacer can re-snap an RTL row after
+  // the initial active chip was scrolled into view. Re-align the URL-seeded
+  // category once after that layout, but never override an interacted row.
+  const initialCategoryOverflowAlignedRef = useRef(false);
+  useEffect(() => {
+    if (variant !== "category" || !hasOverflow || initialCategoryOverflowAlignedRef.current || categorySet.size === 0) return undefined;
+    const key = categorySet.values().next().value;
+    const frame = requestAnimationFrame(() => {
+      if (userMovedRowRef.current) return;
+      const chip = chipRefs.current.get(key);
+      const row = scrollRef.current;
+      if (!chip || !row) return;
+      initialCategoryOverflowAlignedRef.current = true;
+      const bounds = chip.getBoundingClientRect();
+      const rail = row.getBoundingClientRect();
+      const rtl = getComputedStyle(row).direction === "rtl";
+      const delta = rtl ? bounds.right - rail.right : bounds.left - rail.left;
+      if (Math.abs(delta) > 1) scrollRowTo(row, row.scrollLeft + delta);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [variant, categorySet, hasOverflow, scrollRef]);
 
   // Toggle: scroll the newly activated chip into view. On mount, scroll to
   // the first already-active chip (e.g. pre-set from URL state).
@@ -389,6 +414,7 @@ export default function ChipScrollRow({
   // fade at all, exactly as the MEH-1340 conditional divs did.
   /** @type {import("react").CSSProperties & Record<`--${string}`, string>} */
   const fadeVars = {
+    "--chip-category-clearance": `${END_FADE_PX}px`,
     "--chip-fade-start": `${canScrollStart ? START_FADE_PX : 0}px`,
     "--chip-fade-end": `${canScrollEnd ? END_FADE_PX : 0}px`,
   };
@@ -427,6 +453,7 @@ export default function ChipScrollRow({
         // MEH-2199 chunk 1: the keyboard the role above has always declared.
         onKeyDown={onToolbarKeyDown}
       >
+        {leading}
         {chips.map(withChipCopy).map((chip) => {
           const active = isActive(chip);
           // MEH-1465 + MEH-1181-A "Direction A": a SELECTED category chip carries
@@ -482,7 +509,7 @@ export default function ChipScrollRow({
               tabIndex={chip.key === tabStopKey ? 0 : -1}
               // MEH-764: chips are rounded-md on ALL surfaces (/home, /producers,
               // /map) per DESIGN §Shapes / BRAND §3 (no pill on rectangles).
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${stateClass}`}
+              className={`${DISCOVERY_CHIP} shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${stateClass}`}
               style={stateStyle}
             >
               {/* MEH-2500: a SELECTED category chip swaps its glyph for a ✓.
@@ -493,12 +520,13 @@ export default function ChipScrollRow({
                   1.4.1); the check is the Material filter-chip pattern. It
                   keeps the tint, so the chip still says which category. */}
               {isCategorySelected ? (
-                <span aria-hidden="true" style={{ color: catRing }}>
+                <span className="shrink-0" aria-hidden="true" style={{ color: catRing }}>
                   <Check size={16} weight="bold" />
                 </span>
               ) : (
                 chip.icon && (
                   <span
+                    className="shrink-0"
                     aria-hidden="true"
                     style={!glyphSolidWhite && chip.iconColor ? { color: chip.iconColor } : undefined}
                   >
@@ -506,7 +534,15 @@ export default function ChipScrollRow({
                   </span>
                 )
               )}
-              {chip.label}
+              {variant === "category" ? (
+                // Keep the full label in the accessibility tree. An unusually
+                // long name may ellipsize, but never makes a chip wider than
+                // the screen's usable width (page gutter + the 48px end fade).
+                // The cap is in vw, not %: on a phone the row is content-sized
+                // (shrink-0 inside the rail), so a % cap resolved against the
+                // chips themselves and cut «כל הקטגוריות» to «כל …».
+                <span className="min-w-0 truncate" title={chip.label}>{chip.label}</span>
+              ) : chip.label}
             </Pressable>
           );
         })}

@@ -210,14 +210,14 @@ test.describe("manual › /join (MEH-995)", () => {
 
   // MT:MEH-995:3 — FAQ at the end: "כמה זה עולה?" with the ADR-042 answer (MEH-3166), link "לכל השאלות" → /about/for-businesses.
   // MEH-2799: the section now has its own h2 and its questions are h3.
-  test("FAQ: heading, four questions, the locked cost answer, link to the full FAQ", async ({ page }) => {
+  test("FAQ: heading, five questions, the locked cost answer, link to the full FAQ", async ({ page }) => {
     await gotoJoin(page);
     const faq = scope(page).getByTestId("join-faq");
     await faq.scrollIntoViewIfNeeded();
     await expect(faq).toContainText(COPY.faq.eyebrow);
     await expect(faq.getByRole("heading", { level: 2 })).toHaveText(COPY.faq.heading);
     const questions = faq.getByRole("heading", { level: 3 });
-    await expect(questions).toHaveCount(9); // Sapir 13/12: the questions that stop a signup; price/updates/home/branches/revenue moved to the full FAQ
+    await expect(questions).toHaveCount(5); // Sapir 22/12 («לקצר ולאחד»): five questions; licence, new site, Google and no-time are on the full FAQ or elsewhere on /join
     await expect(questions.first()).toHaveText(COPY.faq.q_cost);
     // Accordion (Sapir, 07/11): every answer closed on load; a tap on a
     // question opens its answer.
@@ -225,10 +225,10 @@ test.describe("manual › /join (MEH-995)", () => {
     const first = items.nth(0);
     await expect(first.getByText(COST_ANSWER)).toBeHidden();
     // The ticket named only the count; this positional assertion is the
-    // other half, and it would have gone red on the wrong text. Sapir 13/12:
-    // FAQ_KEYS starts [cost, license, …], so index 1 is the licence answer
-    // (read from the full FAQ).
-    await expect(items.nth(1).getByText(he.about_business.faq.license.a)).toBeHidden();
+    // other half, and it would have gone red on the wrong text. Sapir 22/12:
+    // FAQ_KEYS starts [cost, integrations, …], so index 1 is the
+    // existing-site answer.
+    await expect(items.nth(1).getByText(COPY.faq.a_integrations)).toBeHidden();
     await first.locator("summary").click();
     await expect(first.getByText(COST_ANSWER)).toBeVisible();
     // MEH-3166: the cost answer carries the one link to the price list.

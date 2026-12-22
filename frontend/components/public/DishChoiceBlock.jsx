@@ -90,7 +90,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
     const have = picks[key] ?? 0;
     // The cart refuses a line past MAX_LINES and a quantity past the per-line
     // cap (lib/order-cart.js::setQty); say so instead of «נוסף».
-    if (!have && Object.keys(picks).length >= MAX_LINES) return setAdded(t("cart_full"));
+    if (!have && Object.keys(picks).length >= MAX_LINES) return setAdded(t("cart_full", { max: MAX_LINES }));
     const n = Math.min(qty, maxQty, MAX_QTY_PER_ITEM - have);
     if (n <= 0) return setAdded(t("line_full"));
     onChange(key, have + n);
@@ -307,7 +307,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  */
 function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
-  const priceText = priceIsTotal ? `${shekelsText(price)} ${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)} ${MARKET.currencySymbol}` : "";
+  const priceText = priceIsTotal ? `${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : "";
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}

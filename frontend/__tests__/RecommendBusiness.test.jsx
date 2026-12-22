@@ -38,7 +38,7 @@ vi.mock("next-intl", () => {
   const flat = {
     "recommend.title": "מכירים בית עסק שצריך להיות כאן?",
     "recommend.subtitle":
-      "ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שפועלים כדין.",
+      "ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שאישרנו.",
     "recommend.field_name_label": "שם בית העסק",
     "recommend.field_city_label": "עיר",
     "recommend.field_contact_label": "אינסטגרם, טלפון או אתר",
@@ -50,9 +50,9 @@ vi.mock("next-intl", () => {
     "recommend.field_suggester_name_label": "השם שלכם (לא חובה)",
     "recommend.wants_update_label": "עדכנו אותי כשבית העסק עולה לאתר",
     "recommend.submit": "שליחת ההמלצה",
-    "recommend.success": "תודה! קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
+    "recommend.success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
     "recommend.success_wants_update":
-      "תודה! קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
+      "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -258,7 +258,7 @@ describe("RecommendClient", () => {
       "/business-suggestions",
       expect.objectContaining({ name: "מעדניית הזיתים", city: "חיפה", instagram: "hazeitim" })
     );
-    expect(screen.getByText("תודה! קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
+    expect(screen.getByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
     expect(screen.queryByTestId("recommend-form")).toBeNull();
   });
 
@@ -282,7 +282,7 @@ describe("RecommendClient", () => {
     const panel = await screen.findByTestId("recommend-success");
     expect(panel.querySelectorAll("svg")).toHaveLength(0);
     expect(screen.getAllByTestId("seed-burst")).toHaveLength(1);
-    expect(screen.getByText("תודה! קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
+    expect(screen.getByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
   });
 
   it("opting in swaps the success copy for the email promise", async () => {
@@ -294,11 +294,11 @@ describe("RecommendClient", () => {
 
     await screen.findByTestId("recommend-success");
     expect(
-      screen.getByText("תודה! קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.")
+      screen.getByText("תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.")
     ).toBeInTheDocument();
     // Discriminates the two success strings: a single hard-coded panel would
     // pass the test above and fail here.
-    expect(screen.queryByText("תודה! קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeNull();
+    expect(screen.queryByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeNull();
   });
 
   // ---------- state 5: rate limited, distinct from state 4 ----------

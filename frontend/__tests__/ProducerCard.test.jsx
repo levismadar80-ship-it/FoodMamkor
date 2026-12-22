@@ -1,7 +1,7 @@
 import { heBadgeCopy } from "./helpers/he-badge-copy";
 import heMessages from "../messages/he.json";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from "@testing-library/react";
 import ProducerCard from "@/components/ProducerCard";
 import { slimCardList } from "@/lib/delivery-fee";
 // MEH-1847: the overflow explanation lines are asserted against the config
@@ -109,7 +109,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 // ---- Heart / auth wiring: mock-all-the-things so each test can set state ----
-const { authState, apiMock, toastSpy, enqueueSpy, favCache } = vi.hoisted(() => ({
+const { authState, apiMock, toastSpy, enqueueSpy, cancelSpy, favCache } = vi.hoisted(() => ({
   authState: { user: null },
   apiMock: {
     post: vi.fn(),
@@ -117,6 +117,7 @@ const { authState, apiMock, toastSpy, enqueueSpy, favCache } = vi.hoisted(() => 
   },
   toastSpy: vi.fn(),
   enqueueSpy: vi.fn(),
+  cancelSpy: vi.fn(),
   favCache: { ids: new Set() },
 }));
 
@@ -139,7 +140,15 @@ vi.mock("@/lib/toast", () => ({
 
 vi.mock("@/lib/post-login-action", () => ({
   enqueueFavoriteOnLogin: (...args) => enqueueSpy(...args),
+  cancelFavoriteOnLogin: (...args) => cancelSpy(...args),
 }));
+
+vi.mock("@/components/LoginPromptModal", async () => {
+  const { default: Pressable } = await import("@/components/ui/Pressable");
+  return {
+    default: ({ onClose }) => <div role="dialog" aria-label="התחברות"><Pressable onClick={onClose}>סגירה</Pressable></div>,
+  };
+});
 
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),
@@ -158,44 +167,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 // Phosphor icons — render as identifiable spans
-vi.mock("@phosphor-icons/react", () => ({
-  // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
-  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
-  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
-  UsersThree: () => null,
-  CalendarBlank: () => null,
-  CookingPot: () => null,
-  Leaf: (props) => <span data-testid="leaf-icon" {...props} />,
-  HeartStraight: ({ weight, ...props }) => (
-    <span data-testid="icon-heart" data-weight={weight} {...props} />
-  ),
-  WhatsappLogo: (props) => <span data-testid="icon-whatsapp" {...props} />,
-  Phone: (props) => <span data-testid="icon-phone" {...props} />,
-  Globe: (props) => <span data-testid="icon-globe" {...props} />,
-  EnvelopeSimple: (props) => <span data-testid="icon-email" {...props} />,
-  // MEH-990: rating ★ glyph → Phosphor Star (Emoji LOCK).
-  Star: (props) => <span data-testid="icon-star" {...props} />,
-  // MEH-76 chunk 4 — S12 tier badge glyphs rendered by BadgeRow.
-  SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
-  Note: (props) => <span data-testid="icon-note" {...props} />,
-  // MEH-1459: Truck glyph in the "משלוחים בלבד" card badge (replaces 🚚).
-  Truck: (props) => <span data-testid="icon-truck" {...props} />,
-  // MEH-2676: OfferBadge chip glyph, asserted when the chip must stay.
-  Gift: (props) => <span data-testid="icon-gift" {...props} />,
-  // MEH-2584: BadgeRow now imports lib/chip-icons.js (badge glyphs).
-  Package: () => null,
-  Storefront: () => null, // MEH-2598: chip-icons on_site
-  Certificate: () => null,
-  Carrot: () => null,
-  GrainsSlash: () => null,
-  Barn: () => null,
-  Medal: () => null,
-  HandHeart: () => null,
-  DropSlash: () => null,
-  Cube: () => null,
-  Clock: () => null,
-}));
+vi.mock("@phosphor-icons/react", async () => (await import("./helpers/phosphor-card-icons")).phosphorCardIcons);
 
 const fullProducer = {
   id: "producer-1",
@@ -207,7 +179,7 @@ const fullProducer = {
   availability_state: "available_today",
   reviews_count: 12,
   avg_rating: 4.5,
-  short_description: "גבינות עיזים וכבשים, כולן מחלב טרי.",
+  short_description: "גבינות עיזים וכבשים מחלב טרי",
   top_product_name: "גבינת עיזים מיושנת",
   organic_certified: true,
   grass_fed: true,
@@ -247,10 +219,13 @@ beforeEach(() => {
 });
 
 describe("ProducerCard — Phase B anatomy", () => {
-  it("renders the producer image with 4:3 / 1:1 responsive wrapper", () => {
-    const { container } = render(<ProducerCard producer={fullProducer} />);
-    const imageWrapper = container.querySelector(".aspect-square.lg\\:aspect-\\[4\\/3\\]");
-    expect(imageWrapper).toBeTruthy();
+  it("uses the same 4:3 slot for a photo and a no-photo card on every width", () => {
+    const { rerender } = render(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("producer-card-media")).not.toHaveClass("aspect-square");
+    rerender(<ProducerCard producer={minimalProducer} />);
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("card-name-plate")).toBeVisible();
   });
 
   // MEH-2440: the no-photo state is a typographic name plate (the business's
@@ -281,7 +256,8 @@ describe("ProducerCard — Phase B anatomy", () => {
     const plain = screen.getByTestId("card-name-plate").parentElement.className;
     expect(plain).toMatch(/\bpt-12\b/);
     expect(plain).toMatch(/\bsm:pt-16\b/);
-    expect(plain).toMatch(/\bpb-12\b.*\bsm:pb-14\b|\bsm:pb-14\b.*\bpb-12\b/);
+    expect(plain).not.toContain("pb-12");
+    expect(screen.getByTestId("card-name-plate")).toHaveClass("line-clamp-1", "shrink-0");
     unmount();
     render(<ProducerCard producer={{ ...minimalProducer, logo_url: "https://res.cloudinary.com/x/logo.png" }} />);
     const withLogo = screen.getByTestId("card-name-plate").parentElement.className;
@@ -478,12 +454,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(container.textContent).not.toMatch(/5\.0/);
   });
 
-  it("0 reviews: no count, the invisible slot holds the row; 3+: stars, no count line", () => {
+  it("0 reviews: no count or reserved row; 3+: stars, no count line", () => {
     const { unmount } = render(
       <ProducerCard producer={{ ...fullProducer, reviews_count: 0, avg_rating: 0 }} />,
     );
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
-    expect(screen.getByTestId("card-rating-slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
     unmount();
     render(<ProducerCard producer={fullProducer} />);
     expect(screen.getByTestId("card-rating")).toBeInTheDocument();
@@ -531,18 +507,20 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByText(/רחובות/)).toBeInTheDocument();
   });
 
-  // MEH-2440: the PLACE leads — city above the name; the category moves down
-  // to the line under the name.
-  it("puts the city above the name and the category in the line below it", () => {
+  it("puts the name first, then the city and category, in the shared card", () => {
     render(<ProducerCard producer={fullProducer} />);
     const place = screen.getByTestId("card-place");
     expect(place.textContent).toBe("רחובות");
     const heading = screen.getByRole("heading", { level: 3, name: "חוות השקמה" });
-    // DOCUMENT_POSITION_FOLLOWING (4): the heading comes after the place line.
-    expect(place.compareDocumentPosition(heading) & 4).toBe(4);
+    expect(heading.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const line = screen.getByTestId("location-line");
     expect(line.textContent).toContain("חלב וגבינות");
     expect(line.textContent).not.toContain("רחובות");
+    // One row holds both: the lead text truncates, the place keeps its room.
+    const row = screen.getByTestId("card-context");
+    expect(row).toContainElement(line);
+    expect(row).toContainElement(place);
+    expect(place.className.split(/\s+/)).toContain("shrink-0");
   });
 
   it("keeps the distance in the line under the name when there is no city", () => {
@@ -653,6 +631,28 @@ describe("ProducerCard — Phase B anatomy", () => {
     const desc = screen.getByTestId("card-description");
     expect(desc.textContent).toMatch(/גבינות עיזים/);
   });
+
+  it("reuses the existing mobile context row for the short description and keeps the place", () => {
+    render(<ProducerCard producer={fullProducer} />);
+    const context = screen.getByTestId("card-context");
+    const tagline = screen.getByTestId("card-mobile-tagline");
+    expect(context).toContainElement(tagline);
+    expect(tagline).toHaveTextContent(fullProducer.short_description);
+    expect(tagline).toHaveClass("sm:hidden");
+    expect(tagline).not.toHaveClass("truncate");
+    expect(screen.getByTestId("location-line")).toHaveClass("max-sm:hidden");
+    expect(context).toContainElement(screen.getByTestId("card-place"));
+  });
+
+  it.each([null, "   ", "חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!", "לחמי מחמצת מקמח מקומי וסדנאות אפייה למשפחות"])(
+    "keeps the category and place when the short description is absent or repeats %s",
+    (short_description) => {
+      render(<ProducerCard producer={{ ...fullProducer, short_description }} />);
+      expect(screen.queryByTestId("card-mobile-tagline")).not.toBeInTheDocument();
+      expect(screen.getByTestId("location-line")).not.toHaveClass("max-sm:hidden");
+      expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+    },
+  );
 
   it("falls back to top_product_name when short_description is null", () => {
     render(
@@ -776,7 +776,7 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, has_physical_location: false, offers_delivery: true, delivers: true, delivery_fee: 35 }}
       />,
     );
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35₪");
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35 ₪");
   });
 
   it("joins every service with « · », and «הזמנה במהמקור» gets its own green line", () => {
@@ -785,7 +785,7 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29₪ · איסוף עצמי · חנות");
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29 ₪ · איסוף עצמי · חנות");
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
@@ -847,7 +847,23 @@ describe("ProducerCard — Phase B anatomy", () => {
     const { container } = render(<ProducerCard producer={fullProducer} active={true} />);
     const article = container.querySelector("article");
     expect(article.className).toMatch(/ring-primary/);
-    expect(article.className).toMatch(/border-primary/);
+  });
+
+  // Sapir 15/12: a white box with no border line. The surface, not a rule
+  // or a shadow (DESIGN.md: cards stay flat), draws the card on the cream page.
+  it("draws the card as a flat white surface with no border line", () => {
+    render(<ProducerCard producer={fullProducer} />);
+    const classes = screen.getByRole("article").className.split(/\s+/);
+    expect(classes).not.toContain("border");
+    expect(classes).toContain("bg-surface-card");
+    expect(classes.filter((name) => /^shadow(-|$)/.test(name))).toEqual([]);
+  });
+
+  it("keeps the dot with the fact before it, so a wrapped line never starts with one", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, delivers: true, delivery_nationwide: true, offers_pickup: true }} />);
+    const facts = within(screen.getByTestId("card-fulfillment")).getAllByTestId(/^card-fulfillment-/);
+    expect(facts.length).toBeGreaterThan(1);
+    for (const fact of facts) expect(fact.textContent.trim().startsWith("·")).toBe(false);
   });
 });
 
@@ -860,7 +876,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
   it("renders the fee amount when delivery_fee is a positive number", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 15 }} />);
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח: 15₪");
+    expect(row).toHaveTextContent("משלוח: 15 ₪");
   });
 
   it("renders 'free delivery' — not '0₪' — when delivery_fee is exactly 0", () => {
@@ -885,7 +901,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
       />,
     );
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח מ-20₪");
+    expect(row).toHaveTextContent("משלוח מ-20 ₪");
     expect(row).not.toHaveTextContent("25");
   });
 
@@ -921,7 +937,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
       />,
     );
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח לכל הארץ: 30₪");
+    expect(row).toHaveTextContent("משלוח לכל הארץ: 30 ₪");
     expect(row).not.toHaveTextContent("חינם");
   });
 
@@ -938,18 +954,15 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
 });
 
 describe("ProducerCard — state that follows props and auth (MEH-4467)", () => {
-  it("a guest-saved heart clears on login and stays clear after a logout in place", () => {
-    const view = render(<ProducerCard producer={fullProducer} />);
-    fireEvent.click(screen.getByTestId("card-heart"));
-    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true");
+  it("signing out never leaves the visually saved heart from the former account", async () => {
     authState.user = { id: "u1", producer_id: null };
-    view.rerender(<ProducerCard producer={fullProducer} />);
+    favCache.ids.add("producer-1");
+    const view = render(<ProducerCard producer={fullProducer} />);
+    await waitFor(() => expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true"));
     authState.user = null;
     view.rerender(<ProducerCard producer={fullProducer} />);
-    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
-    enqueueSpy.mockClear();
-    fireEvent.click(screen.getByTestId("card-heart"));
-    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+    expect(screen.getByTestId("card-heart")).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByTestId("card-heart-glyph").querySelector("[data-ink]")).toHaveAttribute("fill", "none");
   });
 
   it("the saved count follows every new server count, also back to the one before an own tap", async () => {
@@ -970,29 +983,55 @@ describe("ProducerCard — heart (Phase C)", () => {
   it("renders an unfilled heart for guests", () => {
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
-    expect(heart).toHaveAttribute("aria-pressed", "false");
+    expect(heart).not.toHaveAttribute("aria-pressed");
+    expect(heart).toHaveAttribute("aria-haspopup", "dialog");
     // MEH-2671: the inline-END corner (top-left in RTL), both densities.
     expect(heart.className).toMatch(/\bend-2\b/);
     expect(heart.className).toMatch(/\bsm:end-3\b/);
+    expect(heart).toHaveClass("size-touch", "bg-transparent");
+    expect(heart).not.toHaveClass("rounded-full");
     expect(heart.className).not.toMatch(/\bstart-[23]\b/);
-    const icon = heart.querySelector('[data-testid="icon-heart"]');
-    expect(icon).toHaveAttribute("data-weight", "regular");
+    const glyph = screen.getByTestId("card-heart-glyph");
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "none");
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "currentColor");
+    expect(glyph.querySelectorAll("path")).toHaveLength(1);
   });
 
-  it("guest tap: fills heart, enqueues favorite, shows snackbar with התחברי link", () => {
+  it("does not draw white ink on a card with no photo and fills visibly when selected", () => {
+    authState.user = { id: "u1", producer_id: null };
+    render(<ProducerCard producer={{ ...fullProducer, images: [], cover_image_url: null }} />);
+    const glyph = screen.getByTestId("card-heart-glyph");
+    expect(glyph.querySelectorAll("path")).toHaveLength(1);
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "currentColor");
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "currentColor");
+  });
+
+  it("guest tap opens sign-in without filling; dismissal cancels the intended save", () => {
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
-    expect(heart).toHaveAttribute("aria-pressed", "true");
+    expect(heart).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByRole("dialog", { name: "התחברות" })).toBeVisible();
     expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
-    expect(toastSpy).toHaveBeenCalled();
-    // MEH-685: spy receives ("info", message, { duration, action }).
-    const [type, msg, opts] = toastSpy.mock.calls[0];
-    expect(type).toBe("info");
-    expect(msg).toMatch(/שמרתי/);
-    expect(opts.duration).toBe(5000);
-    expect(opts.action.label).toBe("התחברי");
-    expect(opts.action.href).toMatch(/^\/login\?redirect=/);
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(cancelSpy).toHaveBeenCalledWith("producer-1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("ignores a second toggle while the first request is pending", async () => {
+    authState.user = { id: "u1", producer_id: null };
+    let done;
+    apiMock.post.mockImplementationOnce(() => new Promise((resolve) => { done = resolve; }));
+    render(<ProducerCard producer={fullProducer} />);
+    const heart = screen.getByTestId("card-heart");
+    fireEvent.click(heart);
+    fireEvent.click(heart);
+    expect(heart).toHaveAttribute("aria-busy", "true");
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    expect(apiMock.delete).not.toHaveBeenCalled();
+    await act(async () => { done({ data: {} }); });
+    expect(heart).not.toHaveAttribute("aria-busy");
   });
 
   it("guest tap does NOT hit the API", () => {
@@ -1107,7 +1146,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
     expect(chip.tagName).toBe("BUTTON");
     expect(chip).toHaveAttribute("aria-haspopup");
     expect(chip).toHaveAttribute("aria-expanded", "false");
-    expect(chip).toHaveAttribute("aria-label", "הצגת עוד 2 תגיות");
+    expect(chip).toHaveAttribute("aria-label", "+2 · הצגת עוד 2 תגיות");
   });
 
   // MEH-4300: the +N's hit area is its own 24×24 box (WCAG 2.5.8 AA), with no
@@ -1238,7 +1277,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   it("shows only «חינם מעל 150₪» when there is also a fee, and drops the chip", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: freeOffer }} />);
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח חינם מעל 150₪");
+    expect(row).toHaveTextContent("משלוח חינם מעל 150 ₪");
     expect(row).not.toHaveTextContent("20₪");
     expect(row).not.toHaveTextContent("·");
     expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
@@ -1246,7 +1285,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   it("shows «חינם מעל 150₪» when no fee is stated", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null, active_offer: freeOffer }} />);
-    expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 150₪$/);
+    expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 150 ₪$/);
     expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
   });
 
@@ -1255,14 +1294,14 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
     // MEH-4222: visible again — the shared line has no truck to stand for it.
     const row = screen.getByTestId("card-delivery-fee");
     expect(row.querySelector(".sr-only")).toBeNull();
-    expect(row).toHaveTextContent(/^משלוח חינם מעל 150₪$/);
+    expect(row).toHaveTextContent(/^משלוח חינם מעל 150 ₪$/);
     expect(screen.getByTestId("card-free-above")).not.toHaveTextContent("משלוח");
   });
 
   // MEH-4222 review: «חינם» wins over the nationwide wording.
   it("a nationwide shipper keeps its free-above threshold", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 30, active_offer: freeOffer }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150₪$/);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150 ₪$/);
   });
 
   it("a nationwide shipper with a free delivery says «משלוח חינם»", () => {
@@ -1272,7 +1311,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   it("still states the fee when there is no threshold", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: null }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20₪");
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20 ₪");
     expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
   });
 
@@ -1293,6 +1332,14 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
     );
     expect(screen.getByTestId("offer-chip")).toBeInTheDocument();
     expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
+  });
+
+  it("leaves first-order promos to the business page without hiding delivery", () => {
+    render(
+      <ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: { ...freeOffer, offer_type: "first_order" } }} />,
+    );
+    expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("20");
   });
 
   it("keeps the chip for other offer types", () => {
@@ -1398,5 +1445,30 @@ describe("ProducerCard — the slim server row draws the same card (MEH-4088)", 
   it("a row with one photo, none, or no locations keeps what it has", () => {
     const rows = slimCardList([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
     expect(rows).toEqual([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
+  });
+});
+
+describe("Hebrew mobile producer-card edge cases", () => {
+  it("keeps a long unbroken full name accessible even without a photo or rating", () => {
+    const name = "מחלבהמקומית".repeat(9);
+    render(<div lang="he" dir="rtl"><ProducerCard producer={{ ...minimalProducer, name }} /></div>);
+    const title = screen.getByRole("heading", { name });
+    expect(title).toHaveAttribute("dir", "auto");
+    expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
+    expect(screen.getByRole("img", { name: `${name} — תמונה חסרה` })).toBeInTheDocument();
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProducerCard — every card in a row keeps the row's size", () => {
+  // Sapir 15/12: a card scaled to 98% on :active, and iOS holds :active while
+  // a finger scrolls the grid, so one card looked smaller than its neighbour.
+  it("does not scale on press, and fills its grid cell", () => {
+    render(<ProducerCard producer={minimalProducer} />);
+    const card = screen.getByTestId("producer-card");
+    expect(card.className).not.toMatch(/(^|\s)active:scale-/);
+    expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
   });
 });

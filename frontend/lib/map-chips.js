@@ -41,7 +41,7 @@ import { COLOR } from "./color-tokens";
 import { slugsInGroup } from "./category-taxonomy";
 
 // MEH-4467: a category chip is defined by `slugs` — the DB categories it
-// covers, by their STABLE slug (backend category_slug.NAME_TO_SLUG, serialized
+// covers, by their STABLE slug (backend category_slug.CATEGORY_GROUPS, serialized
 // on CategoryOut since MEH-2139; `categories.slug` is NOT NULL). The group
 // membership comes from lib/category-taxonomy.js. The legacy Hebrew-name
 // `matches` lists are gone: prod GET /categories (21 rows, 09/12) carried none
@@ -326,7 +326,9 @@ export function categoryGroupRow(dbCategories = [], visibleCategories = dbCatego
   }
   for (const c of visibleCategories) {
     const id = String(c.id);
-    if (!claimed.has(id)) rows.push({ key: id, ids: [id], dbCategory: c });
+    if (claimed.has(id)) continue;
+    claimed.add(id);
+    rows.push({ key: id, ids: [id], dbCategory: c });
   }
   return rows;
 }

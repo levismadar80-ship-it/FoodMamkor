@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import api from "@/lib/api";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-2987: the «לא מצאנו» empty state offers category chips as a way out of a
 // search that found nothing. They were same-route Links (`/producers?category=X`),
@@ -51,6 +53,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -142,7 +145,9 @@ vi.mock("@/lib/producer-filters", () => ({
   openNowChipVisible: () => false,
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn(), clearCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn(), clearCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -221,13 +226,60 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     expect(window.location.search).toBe("?category=7");
   });
 
+  it("a filter with no results and no search: the category chips are offered too (Baymard 20/12)", async () => {
+    params = { category: "2" };
+    window.history.replaceState(null, "", "/producers?category=2");
+    stubApi(CATS);
+    render(<ProducersClient {...PROPS} />);
+    await flush();
+    expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
+    const chips = screen.getAllByTestId("producers-empty-category");
+    // Category 2 alone is the page she is on: its chip would lead back here.
+    expect(chips.map((c) => c.textContent)).toEqual(["דבש"]);
+    fireEvent.click(chips[0]);
+    await flush();
+    expect(producerCalls().at(-1).category).toEqual(["7"]);
+    expect(window.location.search).toBe("?category=7");
+  });
+
+  it("a date-only empty state drops its date when escaping into a category", async () => {
+    const date = "2026-12-20";
+    vi.setSystemTime(new Date("2026-12-20T10:00:00Z"));
+    try {
+      params = { order_date: date };
+      window.history.replaceState(null, "", `/producers?order_date=${date}`);
+      stubApi(CATS);
+      render(<ProducersClient {...PROPS} />);
+      await flush();
+
+      expect(producerCalls()[0].order_date).toBe(date);
+      expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
+      fireEvent.click(screen.getAllByTestId("producers-empty-category")[1]);
+      await flush();
+
+      expect(producerCalls().at(-1)).toMatchObject({ category: ["7"] });
+      expect(producerCalls().at(-1)).not.toHaveProperty("order_date");
+      expect(window.location.search).toBe("?category=7");
+      expect(screen.getByText("producers.empty.no_match_filters")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("zero categories: no chip row, the clear-all button is still there", async () => {
     stubApi([]);
     render(<ProducersClient {...PROPS} />);
     await flush();
     expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
     expect(screen.queryAllByTestId("producers-empty-category")).toHaveLength(0);
-    expect(screen.getByTestId("producers-empty-clear")).toBeInTheDocument();
+    const empty = within(screen.getByTestId("producers-filter-empty"));
+    expect(within(empty.getByRole("status")).getByRole("heading")).toBeInTheDocument();
+    const clear = empty.getByRole("button", { name: "producers.empty.clear_all_show_all" });
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    await flush();
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("searchbox")).toHaveValue("");
   });
 });
 
@@ -243,6 +295,29 @@ describe("MEH-2987 — header search on /producers keeps the active filter in th
     expect(screen.getByRole("searchbox")).toHaveFocus();
     expect(window.location.search).toBe(`?q=${encodeURIComponent("לחם")}`);
   });
+});
+
+it("uses only the Header search when mounted, retaining city, categories and day", async () => {
+  stubApi(CATS);
+  const daysParam = "delivery_days=" + encodeURIComponent("שישי");
+  const cityParam = "city=" + encodeURIComponent("חיפה");
+  window.history.replaceState(null, "", "/producers?category=2&category=7&" + cityParam + "&" + daysParam + "&q=old");
+  params = { category: ["2", "7"], city: "חיפה", delivery_days: ["שישי"], q: "old" };
+  function Chrome() {
+    const toolbar = useHeaderDiscoveryToolbar("/producers");
+    return <Pressable type="button" onClick={() => toolbar?.onSearch?.("דבש")}>חיפוש מרכזי</Pressable>;
+  }
+  render(<><Chrome /><ProducersClient {...PROPS} /></>);
+  await flush();
+  expect(screen.queryByTestId("producers-search-form")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "חיפוש מרכזי" }));
+  await flush();
+  const updated = new URLSearchParams(window.location.search);
+  expect(updated.get("q")).toBe("דבש");
+  expect(updated.getAll("category")).toEqual(["2", "7"]);
+  expect(updated.get("city")).toBe("חיפה");
+  expect(updated.getAll("delivery_days")).toEqual(["שישי"]);
+  expect(producerCalls().at(-1)?.q).toBe("דבש");
 });
 
 describe("MEH-2987 — Back re-reads the filters from the URL", () => {

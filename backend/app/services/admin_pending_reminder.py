@@ -3,7 +3,7 @@ Module:   admin_pending_reminder
 Purpose:  The businesses that have waited for approval 2 business days or
           more, for the admin's morning digest (MEH-4148; one email of its
           own until then). The owner was told
-          «תשובה עד 3 ימי עסקים»; this is the nudge before that promise breaks.
+          «תשובה בדרך כלל תוך 3 ימי עסקים»; this is the nudge before that promise breaks.
 Touches:  reads producers + users; sends one email via
           app.services.email.send_email (Resend, fail-open). Writes nothing.
 Does NOT: decide aging (that is app.utils.clock.business_days_waiting, the same

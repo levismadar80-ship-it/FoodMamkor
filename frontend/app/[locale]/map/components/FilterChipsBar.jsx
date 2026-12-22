@@ -1,17 +1,19 @@
 // @ts-check
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Faders } from "@phosphor-icons/react";
 
+import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import FilterSheet from "@/components/FilterSheet";
 import DeliveryContextBanner from "./DeliveryContextBanner";
-import ServiceChipRow from "./ServiceChipRow";
+import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
-import { useChipCopy } from "@/lib/use-chip-copy";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
 /**
  * The /map filter bar: one category chip row + a "סינון" button + a
@@ -28,7 +30,46 @@ import Pressable from "@/components/ui/Pressable";
  * retained for the active-attribute tag row's per-tag removal (no longer
  * for an inline quick-chip row).
  */
-export default function FilterChipsBar({
+export default function FilterChipsBar(props) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const openSheet = useCallback(() => setSheetOpen(true), []);
+  const toggleSheet = useCallback(() => setSheetOpen((open) => !open), []);
+  // Stable ref: a rerender with new facet values must not reset sheet focus.
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const sheetProps = { sheetOpen, openSheet, toggleSheet, closeSheet };
+  return props.singleRow
+    ? <RegisteredMobileBar {...props} {...sheetProps} />
+    : <FilterChipsBarLayout {...props} {...sheetProps} />;
+}
+
+/** @param {any} allProps — useMapFilters state and handlers, passed through to the layout. */
+function RegisteredMobileBar(allProps) {
+  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, ...props } = allProps;
+  const tFilters = useTranslations("filters");
+  const connected = useMobileDiscoveryToolbar({
+    route: "/map",
+    filterLabel: tFilters("button"),
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
+    open: props.sheetOpen,
+    onOpen: openSheet,
+    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)),
+  });
+  const { closeSheet, sheetOpen } = props;
+  // FilterSheet is portaled on phone; don't leave it open on a resize to the
+  // desktop map, which has its own separately anchored filter panel.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const desktop = window.matchMedia?.("(min-width: 1024px)");
+    if (!desktop) return;
+    const closeOnDesktop = (event) => { if (event.matches) closeSheet(); };
+    if (desktop.matches) closeSheet();
+    desktop.addEventListener?.("change", closeOnDesktop);
+    return () => desktop.removeEventListener?.("change", closeOnDesktop);
+  }, [closeSheet, sheetOpen]);
+  return <FilterChipsBarLayout {...props} connected={connected} />;
+}
+
+function FilterChipsBarLayout({
   visibleCategoryChips,
   chipState,
   // MEH-2170: the toggle chips FilterSheet offers on this mount — the diet
@@ -51,16 +92,22 @@ export default function FilterChipsBar({
   // of it, instead of opening a row of its own. It is not a filter: it stays
   // outside the strip (its testid, its live region, «נקו הכל»).
   originTag = null,
-  // MEH-3062: the phone shell passes true — the category chips join the
-  // «סינון» / service rail as ONE scrolling row instead of a row of their own
-  // (Google Maps / Airbnb keep one chip row over the map). Order: «סינון»,
-  // categories, service chips (Sapir 13/11, option ב). Desktop (lg+) keeps
-  // the two rows.
+  committedScopePills = null,
+  // Phone: category + service chips keep one scrolling rail. The legacy
+  // trigger remains only where the shared Header does not supply it.
   singleRow = false,
+  connected = false,
+  mobileCitySearch = null,
+  // MEH-3080: the city line for md..lg, where the header's city button is
+  // gone and the phone layout stays (the desktop shell starts at lg).
+  tabletCity = null,
+  scopeDetails = null,
+  matchingListLink = null,
+  sheetOpen,
+  toggleSheet,
+  closeSheet,
 }) {
   const t = useTranslations();
-  const withChipCopy = useChipCopy(); // MEH-2748: tag words from messages
-  const [sheetOpen, setSheetOpen] = useState(false);
   // MEH-1441: attach a 16px category glyph (via the chip's `glyphSlug`) to
   // each category chip at the render site — map-chips.js stays React-free (only
   // the string key lives there). "all" has no glyphSlug → text-only (reset). Memo
@@ -77,206 +124,188 @@ export default function FilterChipsBar({
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
+        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all") };
         if (!chip.glyphSlug) return chip;
         const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.glyphSlug);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };
       }),
-    [visibleCategoryChips],
+    [visibleCategoryChips, t],
   );
-  // Stable ref (PR #1565 review): an inline arrow would retrigger the sheet's
-  // [open, onClose] keydown effect on every chipState re-render.
-  const closeSheet = useCallback(() => setSheetOpen(false), []);
   // MEH-2046 PR-6: Option C's REFINED state — the משלוח chip is on AND a city
   // was set (the optional refinement, MEH-2046 decision 1). Unscoped delivery
   // (chip on, no city) gets no banner — there is no single city to caption.
   const showDeliveryContextBanner = !!chipState.has_delivery && !!cityFilter;
   // MEH-2506: the strip renders either alone (mt-2 under the chips) or inside
   // the origin row, which owns the spacing — so `inRow` drops the margin.
-  // MEH-3062: one builder for both placements (own row on desktop, tail of the
-  // service rail on the phone) so the two cannot drift (frontend.md MEH-2776).
-  const categoryRow = (className, trailing = null) => (
+  // MEH-3062: one builder for both placements (own row on desktop, after the
+  // service chips on the phone) so the two cannot drift (frontend.md MEH-2776).
+  const categoryRow = (className, leading = null) => (
     <ChipScrollRow
       variant="category"
-      data-chip-gate="visibleCategoryChips"
-      chips={categoryChipsWithIcons}
+      data-chip-gate="visibleCategoryChips" chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
       // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
       activeKeys={new Set(chipState.categoryKeys)}
       onChipClick={onCategoryChipClick}
       className={className}
-      trailing={trailing}
-      trailingActive={!!trailing && !!litServiceKey}
+      leading={leading}
     />
   );
+  // MEH-3080: desktop has no service chips on the row any more, so a lit
+  // «הזמנה במהמקור» (now in «סינון») gets its tag and its count there.
+  // משלוח / איסוף show on the city line, which names the fulfilment.
+  const deskSheetServices = singleRow ? [] : ["site_orders"].filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" }));
+  const activeTags = singleRow
+    ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
+    : [...deskSheetServices, ...activeFilterTags];
+  const sheetCount = activeFilterTags.length + deskSheetServices.length;
   const tagStrip = (inRow) =>
-    activeFilterTags.length > 0 && (
+    activeTags.length > 0 && (
       <div
         dir="rtl"
         data-testid="map-active-filter-tags"
-        className={`${inRow ? "" : "mt-2 "}flex flex-wrap items-center gap-1.5`}
+        className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
       >
-        {activeFilterTags.map(withChipCopy).map((tag) => (
-          // MEH-825: ≥44px hit area via the transparent button (min-h-touch
-          // + -my-2.5 keeps the visible row compact); the visible pill is the
-          // inner span (~24px, AA floor).
-          <Pressable
-            key={`${tag.kind}:${tag.key}`}
-            type="button"
-            // MEH-1368: the tag strip is attributes-only now (a category
-            // selection is exited via the "כל" chip, never shown as a tag),
-            // so every removable tag is a toggle-off.
-            onClick={() => onToggleChipClick(tag.key)}
-            data-testid="map-active-filter-tag"
-            aria-label={t("map.filter.aria.remove", { label: tag.label })}
-            className="group inline-flex items-center min-h-touch -my-2.5"
-          >
-            <span className="inline-flex items-center gap-1 rounded-md bg-green-50 text-primary px-2 py-1 text-2xs group-hover:bg-green-50/80 transition">
-              <span aria-hidden="true">×</span>
-              {tag.label}
-            </span>
-          </Pressable>
-        ))}
-        <Pressable
+        <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={activeTags} onRemove={onToggleChipClick}
+          pillTestId={() => "map-active-filter-tag"} />
+        {activeTags.length > 0 && <Pressable
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch -my-2.5 text-primary text-2xs no-underline hover:opacity-80 transition"
+          className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
         >
-          {t("map.filter.clear_all")}
-        </Pressable>
+          {t("producers.filters.clear_all")}
+        </Pressable>}
       </div>
     );
 
-  // MEH-3062: one «סינון» trigger + its sheet, placed by either layout below.
-  const filtersControl = (
-    <>
-            <Pressable
-              type="button"
-              onClick={() => setSheetOpen((v) => !v)}
-              data-testid="map-filters-button"
-              aria-expanded={sheetOpen}
-              aria-controls="filter-sheet-panel"
-              // REUSES: frontend/components/ChipScrollRow.jsx:118-122 — chip
-              // visuals, inactive variant (the button itself is not a filter).
-              // MEH-2514: `max-[374px]:px-3` + the sr-only word below — at 320 the
-              // row's three buttons are 320px wide in a 296px row and this one
-              // sat 12px off the left edge (ServiceChipRow.jsx has the rest).
-              // `min-h-11` (MEH-3195): every filter chip is now a 44px touch
-              // target; it also keeps this button from shrinking to 38px when
-              // the word is hidden and there is no count (was max-[359px]:42px).
-              className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 max-[374px]:px-3 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary"
-            >
-              <Faders size={16} aria-hidden="true" />
-              {/* MEH-2514: under 360px the word is for screen readers only — the
-                  Faders glyph + the count carry it visually, and the button's
-                  accessible name stays «סינון» at every width. */}
-              <span className="max-[359px]:sr-only">{t("filters.button")}</span>
-              {/* MEH-1368: inline "· N" count, replacing the old corner badge.
-                  MEH-2500: N counts only what is NOT already on the bar — the
-                  sheet-only toggles, i.e. exactly the tag strip below. With both
-                  service chips lit it used to read «סינון · 2», which looked like
-                  two hidden filters (Sapir 28/10). `.numeric` = tabular/LTR digit
-                  in the RTL button, matching the corner badge's prior treatment. */}
-              {activeFilterTags.length > 0 && (
-                <span className="numeric">
-                  <span className="max-[359px]:sr-only">{" · "}</span>
-                  {activeFilterTags.length}
-                </span>
-              )}
-            </Pressable>
-            <FilterSheet
-              open={sheetOpen}
-              onClose={closeSheet}
-              chipState={chipState}
-              data-chip-gate="visibleToggleChips"
-              chips={visibleToggleChips}
-              onToggleChip={onSheetToggleChip}
-              resultCount={resultCount}
-              onClearAll={clearSheetFilters}
-              // MEH-2598: the trigger now sits at the inline-START, as on home
-              // and /producers, so the anchored panel opens from that edge.
-              align="start"
-            />
-    </>
+  const filtersButton = (
+    <Pressable
+      type="button"
+      onClick={toggleSheet}
+      data-testid="map-filters-button"
+      aria-expanded={sheetOpen}
+      aria-controls="filter-sheet-panel"
+      // REUSES: frontend/components/ChipScrollRow.jsx:118-122 — chip
+      // visuals, inactive variant (the button itself is not a filter).
+      // MEH-2514: `max-[374px]:px-3` + the sr-only word below — at 320 the
+      // row's three buttons are 320px wide in a 296px row and this one
+      // sat 12px off the left edge (ServiceChipRow.jsx has the rest).
+      // `min-h-11` (MEH-3195): every filter chip is now a 44px touch
+      // target; it also keeps this button from shrinking to 38px when
+      // the word is hidden and there is no count (was max-[359px]:42px).
+      className={`${FILTER_TRIGGER_CLASS} max-[374px]:px-3`}
+    >
+      <Faders size={16} aria-hidden="true" />
+      {/* MEH-2514: under 360px the word is for screen readers only — the
+          Faders glyph + the count carry it visually, and the button's
+          accessible name stays «סינון» at every width. */}
+      <span className="max-[359px]:sr-only">{t("filters.button")}</span>
+      {/* MEH-1368: inline "· N" count, replacing the old corner badge.
+          MEH-2500: N counts only what is NOT already on the bar — the
+          sheet-only toggles, i.e. exactly the tag strip below. With both
+          service chips lit it used to read «סינון · 2», which looked like
+          two hidden filters (Sapir 28/10). `.numeric` = tabular/LTR digit
+          in the RTL button, matching the corner badge's prior treatment. */}
+      {sheetCount > 0 && (
+        <span className="numeric">
+          <span className="max-[359px]:sr-only">{" · "}</span>
+          {sheetCount}
+        </span>
+      )}
+    </Pressable>
   );
-  // MEH-3062: on the phone the service chips sit past the categories, often
-  // off screen. A chip that is NEWLY lit (sheet, tag strip, URL) scrolls into
-  // view so the change is visible; a re-render with the same lit set never
-  // moves the rail (the previous set lives in a ref, not in the deps).
-  const rowRef = useRef(null);
-  const litServiceKey = SERVICE_CHIP_KEYS.filter((k) => !!chipState[k]).join(",");
-  // "" at mount: a chip already lit from the URL counts as newly lit once.
-  const prevLitRef = useRef("");
-  useEffect(() => {
-    const prev = new Set(prevLitRef.current ? prevLitRef.current.split(",") : []);
-    prevLitRef.current = litServiceKey;
-    if (!singleRow || !litServiceKey) return;
-    const fresh = litServiceKey.split(",").find((k) => !prev.has(k));
-    if (!fresh) return;
-    const el = rowRef.current?.querySelector(`[data-testid="map-service-chip-${fresh}"]`);
-    el?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
-  }, [litServiceKey, singleRow]);
-  // MEH-3062: the service chips at the END of the phone row's scroller, after a
-  // hairline that separates the two kinds of filter. No hairline when the gated
+  const filterSheet = (
+    <FilterSheet
+      open={sheetOpen}
+      onClose={closeSheet}
+      chipState={chipState}
+      data-chip-gate="visibleToggleChips" chips={visibleToggleChips}
+      onToggleChip={onSheetToggleChip}
+      resultCount={resultCount}
+      onClearAll={() => clearSheetFilters()}
+      onClearAllPhone={() => clearSheetFilters(true)}
+      separatePhoneFulfillment={singleRow && connected}
+      phoneBelow={1024}
+      railKeys={SERVICE_CHIP_KEYS}
+      areaPickerOutside={!singleRow}
+      beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
+      // MEH-2598: the trigger now sits at the inline-START, as on home
+      // and /producers, so the anchored panel opens from that edge.
+      align="start"
+    />
+  );
+  // MEH-3062: the service chips LEAD the phone row's scroller, as on home, then
+  // a hairline that separates the two kinds of filter. No hairline when the gated
   // list carries no service chip.
-  const hasServiceChips = (visibleToggleChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
-  const serviceTrail = hasServiceChips ? (
+  const serviceRailChips = singleRow ? (visibleToggleChips ?? []).filter((chip) => !chipState[chip.key]) : visibleToggleChips;
+  const hasServiceChips = (serviceRailChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
+  const serviceLead = hasServiceChips ? (
     <>
-      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
       {/* Named as its own group inside the category toolbar, so a screen
           reader does not announce משלוח / איסוף as categories (existing copy,
           the attribute rows' name). */}
       <div role="group" aria-label={t("map.chip_scroll.attribute_aria")} className="flex shrink-0 gap-2">
         <PromotedServiceChips
-          data-chip-gate="visibleToggleChips"
-          chips={visibleToggleChips}
+          data-chip-gate="visibleToggleChips" chips={serviceRailChips}
           chipState={chipState}
           onToggle={onToggleChipClick}
           testIdPrefix="map-service-chip"
         />
       </div>
+      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
     </>
   ) : null;
 
   return (
     <div dir="rtl" className="min-w-0">
+      {originTag || committedScopePills ? (
+        // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
+        // past the tag on both sides — clear of the buttons above, and inside
+        // the bar's measured height below (else the map takes those pixels).
+        // min-w-0 max-w-full: a long city truncates instead of pushing the ✕
+        // off-screen in this flex-wrap row (320px, «מודיעין-מכבים-רעות»).
+        <div data-testid="map-origin-row" className="mb-2 flex flex-wrap items-center gap-1.5">
+          {originTag && <div className="min-w-0 max-w-full">{originTag}</div>}
+          {committedScopePills}
+          {tagStrip(true)}
+          {/* Sapir 15/12: the «רשימה» link joins the applied-filters row
+              instead of taking a row of its own above the map. */}
+          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+        </div>
+      ) : activeTags.length > 0 ? (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+          {tagStrip(true)}
+          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+        </div>
+      ) : null}
       {/* MEH-1368: consolidated to ONE row — the scrollable category chips
           (flex-1) share the line with the "סינון" button (pinned inline-end).
           The old second row (inline quick-chip toggles [מאומתים] [משלוח]) is
           gone; every attribute filter now lives only in FilterSheet. */}
       {singleRow ? (
-        // MEH-3062 (phone): ONE row — «סינון», then the category toolbar, whose
-        // scroller also carries the service chips after the categories (Sapir
-        // 13/11, option ב). «סינון» sits OUTSIDE the scroller, so nothing slides
-        // under it, and the row keeps ChipScrollRow's fades, arrows, wheel and
-        // roving focus. map-service-row names this row so the service-chip
-        // specs keep one anchor on both shells.
-        <div ref={rowRef} data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
-          <div className="relative shrink-0">{filtersControl}</div>
-          {categoryRow("flex-1", serviceTrail)}
-        </div>
-      ) : (
         <>
-          {/* MEH-1368: the scrollable category chips on a row of their own. */}
-          <div className="flex items-center gap-2 min-w-0">{categoryRow("flex-1")}</div>
-          {/* MEH-2046 row 2: the two promoted service chips. The "סינון" trigger
-              moves down onto this line with them — it is passed as children rather
-              than rebuilt inside ServiceChipRow so the `relative` anchor below stays
-              the element FilterSheet's md+ panel positions against. */}
-          <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} data-chip-gate="visibleToggleChips" chips={visibleToggleChips}>
-            {/* Anchor wrapper — FilterSheet's lg+ panel positions off this
-                wrapper (sticky is positioned, so it anchors like `relative`).
-                MEH-2598: it LEADS the row now (inline-start, the RIGHT in RTL), as
-                on home and /producers, and stays put while the rail scrolls under
-                it below lg. -start-3/-ms-3/ps-3 paint the gutter beside it so chips
-                pass under it; z-10 so no later chip paints over it; lg+ is plain
-                `relative` again so the anchored panel leaves no stacking context. */}
-            <div className="sticky z-10 -start-3 -ms-3 ps-3 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
-              {filtersControl}
+          {connected && tabletCity && <div className="hidden md:block mb-2">{tabletCity}</div>}
+          <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
+            <div data-discovery-fallback="map" data-testid="map-filters-fallback" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
+              {filtersButton}
             </div>
-          </ServiceChipRow>
+            {categoryRow("flex-1", serviceLead)}
+          </div>
+          {filterSheet}
         </>
+      ) : (
+        // MEH-3080 (Sapir 15/12, «האם בכוונה יש 2 שורות במחשב במפה»): the
+        // shared DiscoveryBar, one row: «סינון» then the categories, as on
+        // /producers. משלוח / איסוף עצמי are picked in the city dialog (the
+        // city line above opens it) and «הזמנה במהמקור» is in «סינון», the
+        // /producers desktop split. The city line stays above the row: the
+        // list pane is 320–640px wide, a phone's width, so the row keeps the
+        // phone's shape there.
+        <DiscoveryBar testId="map-desktop-row"
+          filter={<>{filtersButton}{filterSheet}</>}
+          chipRow={categoryRow("")} />
       )}
       {/* MEH-2425: the MEH-2046 decision-8 line ("בתי עסק בתיאום אישי לא
           מוצגים בסינון הזה") was removed — on a phone it read as an unexplained
@@ -291,19 +320,7 @@ export default function FilterChipsBar({
       {showDeliveryContextBanner && (
         <DeliveryContextBanner key={cityFilter} city={cityFilter} />
       )}
-      {originTag ? (
-        // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
-        // past the tag on both sides — clear of the buttons above, and inside
-        // the bar's measured height below (else the map takes those pixels).
-        // min-w-0 max-w-full: a long city truncates instead of pushing the ✕
-        // off-screen in this flex-wrap row (320px, «מודיעין-מכבים-רעות»).
-        <div data-testid="map-origin-row" className="mt-3 mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-          <div className="min-w-0 max-w-full">{originTag}</div>
-          {tagStrip(true)}
-        </div>
-      ) : (
-        tagStrip(false)
-      )}
+      {matchingListLink && !(originTag || committedScopePills || activeTags.length > 0) && <div className="mt-1">{matchingListLink}</div>}
     </div>
   );
 }

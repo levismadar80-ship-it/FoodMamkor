@@ -1,23 +1,30 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
+import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
-import CitySearch from "@/components/CitySearch";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import DiscoveryMapLink from "@/components/DiscoveryMapLink";
+import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
+import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import LocationModal from "@/components/LocationModal";
+import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
-import { chipsFromQuery } from "@/lib/filter-url";
+import { chipsFromQuery, discoveryFulfillmentMode, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
 import { geocodeCity } from "@/lib/places";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { isRatingSortEnabled, mapRatingGateSource } from "@/lib/rating-gate";
 import { showToast } from "@/lib/toast";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- the map is client-only, so no server-drawn frame changes
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import {
   useUserLocationOrigin,
   setUserLocation,
@@ -39,6 +46,9 @@ import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
 import SortSelect from "@/components/ui/SortSelect";
 import IconButton from "@/components/ui/IconButton";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
+
+const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -112,7 +122,8 @@ export default function MapPage({ initialChipGate = null }) {
 
   // Shell-level state lifted out of useFirstVisitHints to break
   // the cycle described in commit 11a:
-  const userCityCtx = useUserCity();
+  const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [showCityPicker, setShowCityPicker] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -135,7 +146,7 @@ export default function MapPage({ initialChipGate = null }) {
   // Separate from geoSortPending: a city lookup is a network round-trip on a
   // path where the previous origin must keep working until the new one lands.
   const [cityOriginPending, setCityOriginPending] = useState(false);
-  // Monotonic id of the newest city lookup — see handleMapCitySelected.
+  // Monotonic id of the newest city lookup — see applyCityOrigin.
   const cityOriginRequestRef = useRef(0);
   // MEH-2639: "near me found nothing within 25km" is a STATE, not an event —
   // it stays true until the visitor does something that could change it, so
@@ -199,22 +210,16 @@ export default function MapPage({ initialChipGate = null }) {
   // document behind the sheet. That is the left-hand RTL scrollbar and the
   // clipped chip row in the 21/08 captures.
   //
-  // Saves and restores the EXACT prior inline values rather than assuming they
-  // were empty — another effect or a future modal may own them, and clearing to
-  // "" would silently take that ownership away on unmount. Empty string is the
-  // correct restore for "there was no inline value", which is what
-  // `style.overflow` reads as when unset, so the round-trip is faithful either
-  // way.
+  // Ownership is shared with dialogs: leaving the map releases only its
+  // own locks, even when the browser tears down the filter sheet separately.
   useEffect(() => {
     const root = document.documentElement;
     const { body } = document;
-    const prevRoot = root.style.overflow;
-    const prevBody = body.style.overflow;
-    root.style.overflow = "hidden";
-    body.style.overflow = "hidden";
+    const releaseRoot = acquireScrollLock(root);
+    const releaseBody = acquireScrollLock(body);
     return () => {
-      root.style.overflow = prevRoot;
-      body.style.overflow = prevBody;
+      releaseBody();
+      releaseRoot();
     };
   }, []);
 
@@ -333,8 +338,8 @@ export default function MapPage({ initialChipGate = null }) {
     pendingCounts: initialChipGate,
     categories: feed.categories,
     loadProducers: feed.loadProducers,
-    userCity: userCityCtx.city,
-    setUserCity: userCityCtx.setCity,
+    userCity,
+    setUserCity,
     setShowCityPicker,
   });
   const sync = useMapSync({
@@ -363,7 +368,7 @@ export default function MapPage({ initialChipGate = null }) {
   // ============================================================
 
   // MEH-2639: ONE geocode for every path that establishes a city, extracted
-  // from handleMapCitySelected so the search box and the LocationModal share
+  // from the city selection handler so the search box and the LocationModal share
   // it (the AC's "reuse the geocode") and so the flyTo decision lives in one
   // place rather than two that can drift apart.
   //
@@ -424,28 +429,13 @@ export default function MapPage({ initialChipGate = null }) {
     [mapApiRef, t]
   );
 
-  // Was MapClient.jsx:171-180 — handleMapCitySelected
-  const handleMapCitySelected = useCallback(
-    (city) => {
-      userCityCtx.setCity(city);
-      filters.setCityFilter(city);
-      // MEH-2602: same city semantics as the city search (useMapFilters
-      // buildParams) — near_city, or delivery_city when the משלוח chip is on.
-      feed.loadProducers(filters.buildParams(undefined, {}, city));
-      // The filter above is deliberately NOT awaited on this: a geocode
-      // failure must leave the city filter working exactly as it did before.
-      applyCityOrigin(city);
-    },
-    [userCityCtx, filters, feed, applyCityOrigin]
-  );
-
   // MEH-2639: the city SEARCH box. `handleCityFilter` keeps doing exactly what
   // it did (reload the list, drop the stale committed bounds) — list filtering
   // behaviour is unchanged by this ticket — and the geocode/origin/pan rides
   // alongside it, on the same shared helper the modal uses.
-  const handleCitySearchSubmit = useCallback(() => {
-    const city = filters.cityFilter.trim();
-    filters.handleCityFilter();
+  const handleCitySearchSubmit = useCallback((submittedCity = filters.cityFilter) => {
+    const city = submittedCity.trim();
+    filters.handleCityFilter(city);
     if (city) applyCityOrigin(city);
   }, [filters, applyCityOrigin]);
   const handleGpsClick = useCallback(async () => {
@@ -547,7 +537,7 @@ export default function MapPage({ initialChipGate = null }) {
           {ratingSortEnabled && (
             <option value="rating">{t("map.client.sort.top_rated")}</option>
           )}
-          <option value="newest">{t("map.client.sort.newest")}</option>
+          <option value="newest">{t("producers.sort.newest")}</option>
       </SortSelect>
   );
 
@@ -685,24 +675,11 @@ export default function MapPage({ initialChipGate = null }) {
           // copy. MEH-2506: the ✕ alone keeps 44px via -my-3, and
           // FilterChipsBar's origin row (mt-3 mb-1) is what keeps that hit area
           // clear.
-          <span
-            data-testid="sort-origin-chip"
-            className="inline-flex items-center gap-1 max-w-full rounded-md bg-green-50 text-primary ps-2 text-2xs"
-          >
-            <MapPin size={12} weight="fill" aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 truncate" data-testid="sort-origin-label">
-              {originLabel}
-            </span>
-            <IconButton
-              type="button"
-              onClick={handleClearLocation}
-              data-testid="clear-user-location"
-              label={t("map.client.sort.clear_location")}
-              title={t("map.client.sort.clear_location")}
-              className="inline-flex shrink-0 items-center justify-center w-11 h-11 -my-3 rounded-full hover:opacity-80 focus-ring"
-            >
-              <X size={12} weight="bold" aria-hidden="true" />
-            </IconButton>
+          <span data-testid="sort-origin-chip" className="inline-flex max-w-full min-w-0">
+            <AppliedFilterPill label={originLabel} onRemove={handleClearLocation}
+              testId="clear-user-location" labelTestId="sort-origin-label"
+              accessibleLabel={t("map.client.sort.clear_location")}
+              leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />
           </span>
         )}
       </div>
@@ -725,12 +702,71 @@ export default function MapPage({ initialChipGate = null }) {
     filters.setActiveCategoryNames(null);
     filters.setCommittedBounds(null);
     filters.setCityFilter("");
-    feed.loadProducers();
+    filters.updateDiscovery({ city: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
   };
 
   // MEH-2506 / MEH-2769: each shell passes its origin tag in, so it shares one row
   // with the active-filter tags instead of opening a row of its own.
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
+  const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
+  const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
+  const canSearchMapArea = !scopedDelivery && discoveryFulfillmentMode(filters.chipState) !== "delivery";
+  const categoryIds = discovery.categoryIds.length
+    ? discovery.categoryIds
+    : chipStateToParams(filters.chipState, feed.categories).category ?? [];
+  const matchingCategoryIds = Array.isArray(categoryIds) ? categoryIds : [categoryIds];
+  // Don't label a link "matching results" when the list cannot represent
+  // a map-only layer, an area search, or a device location.
+  const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
+    filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
+    && !FILTER_AXES[key]?.surfaces?.includes("producers"));
+  const scopedList = !hasMapOnlyAxis && !filters.committedBounds
+    && (filters.urlCity || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
+  // A hand-drawn map area or map-only layer cannot be copied to the
+  // directory. Keep the text anyway and label the link as a plain list.
+  const listChips = Object.fromEntries(Object.entries(filters.chipState).filter(
+    ([key, active]) => active === true && FILTER_AXES[key]?.surfaces?.includes("producers"),
+  ));
+  const listHref = scopedList || discovery.text ? discoveryListHref({
+    ...discovery,
+    city: filters.urlCity,
+    intent: scopedDelivery ? "delivery" : filters.urlCity ? "nearby" : "",
+    categoryIds: matchingCategoryIds,
+  }, listChips) : null;
+  const scopeDetails = (singleRow) => (
+    <>
+      {!singleRow && filters.chipState.has_delivery && !filters.urlCity && (
+        <p className="text-sm text-muted" data-testid="map-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>
+      )}
+      {!singleRow && scopedDelivery && !discovery.orderDate && <DeliveryDayRow cityActive={filters.urlCity}
+        daysActive={discovery.days} onSelectDay={filters.selectDeliveryDay}
+        onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
+      {discovery.text && (
+        <AppliedFilterPill label={`${t("home.hero.search_area_label")}: ${discovery.text}`}
+          onRemove={() => filters.updateDiscovery({ text: "" })} testId="map-clear-search-text" />
+      )}
+      {discovery.orderDate && (
+        <AppliedFilterPill label={discovery.orderDate}
+          onRemove={() => filters.updateDiscovery({ orderDate: "" })} testId="map-clear-order-date" />
+      )}
+
+    </>
+  );
+  const matchingListLink = listHref && <DiscoveryMapLink
+    href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
+  const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
+    {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
+        header), which also clears it; only a delivery scope adds information. */}
+    {filters.urlCity && scopedDelivery && <AppliedFilterPill
+      label={t("home.search.delivery_scope", { city: filters.urlCity })}
+      testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
+    {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
+      testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
+    {discovery.text && <AppliedFilterPill label={discovery.text}
+      testId="map-active-text" onRemove={() => filters.updateDiscovery({ text: "" })} />}
+    {discovery.orderDate && <AppliedFilterPill label={discovery.orderDate}
+      testId="map-active-order-date" onRemove={() => filters.updateDiscovery({ orderDate: "" })} />}
+  </>;
   const renderFilterChipsBar = (originTag = null, singleRow = false) => (
     <FilterChipsBar
       visibleCategoryChips={filters.visibleCategoryChips}
@@ -745,7 +781,30 @@ export default function MapPage({ initialChipGate = null }) {
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}
       originTag={originTag}
+      committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
+      locationLabel={singleRow ? filters.urlCity || null : undefined}
+      onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
+      searchQuery={singleRow ? discovery.text : undefined}
+      onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
+      scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
+      scopeDetails={scopeDetails(singleRow)}
+      matchingListLink={matchingListLink}
+      // MEH-3080: md..lg keeps the phone layout but not the header's city
+      // button, so the city line of the desktop shell sits above the row.
+      tabletCity={singleRow ? (
+        <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
+      ) : null}
+      mobileCitySearch={singleRow ? (closeSheet) => (
+        <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
+          city={filters.urlCity} days={discovery.days} savedCity={userCity}
+          cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
+          onSelectCity={handleCitySearchSubmit}
+          onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
+          onSelectDay={filters.selectDeliveryDay} onClearDays={() => filters.updateDiscovery({ days: [] })}
+          onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
+      ) : null}
     />
   );
 
@@ -902,8 +961,8 @@ export default function MapPage({ initialChipGate = null }) {
       focusedProducerId={focusedProducerId}
       showAllPickupPoints={filters.showAllPickupPoints}
       offerMarks={filters.offerMarks}
-      mapMoved={filters.mapMoved}
-      onSearchThisArea={sync.handleSearchThisArea}
+      mapMoved={canSearchMapArea && filters.mapMoved}
+      onSearchThisArea={canSearchMapArea ? sync.handleSearchThisArea : undefined}
       visibleProducers={filters.visibleProducers}
       allProducers={feed.allProducers}
       filtered={filters.hasActiveFilters}
@@ -982,7 +1041,7 @@ export default function MapPage({ initialChipGate = null }) {
 
   // MEH-826: "near you · {region}" subhead — prefer the user's city, fall back
   // to the active city filter. Empty → subhead hidden (no dangling separator).
-  const mapRegion = userCityCtx.city || filters.cityFilter;
+  const mapRegion = userCity || filters.cityFilter;
 
   return (
     <>
@@ -995,17 +1054,21 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="p-4 pb-2 flex items-center justify-between shrink-0">
             <h1 className="font-headline-md text-xl font-bold text-text">{t("map.client.title")}</h1>
             <div className="flex gap-1">
-              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`grid size-8 place-items-center rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <Rows size={18} weight="bold" />
               </IconButton>
-              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`grid size-8 place-items-center rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <MapPinLine size={18} weight="bold" />
               </IconButton>
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
+              {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
+                  left the desktop row for this dialog. */}
+              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" chip />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
@@ -1074,68 +1137,10 @@ export default function MapPage({ initialChipGate = null }) {
 
       {/* =================== MOBILE (below lg) — full map + sheet =================== */}
       <div ref={mobileShellRef} data-testid="map-mobile-shell" data-chat-hide="" data-map-shell="mobile" data-pick={showPickCard ? "on" : undefined} className="group/mapshell lg:hidden flex flex-col" style={{ height: `calc(100dvh - ${mobileTopOffset}px)`, position: "relative" }}>
-        {/* Sticky filter bar — MEH-933 R2: sits at top-0 of the mobile shell.
-            The shell is in normal flow AFTER the sticky <Header> (layout.js:221),
-            so it already begins below the header band — the bar needs NO header
-            offset of its own. The prior `top-16` (64px) double-counted the header
-            offset (the shell already clears it), opening a ~64px dead gap between
-            the header and the city-search input (Sapir 12/07 QA). MEH-3820: the
-            bar is in flow and the map takes the rest of the column; before, the
-            map wrapper reserved this bar's MEASURED height, and before that the
-            old hardcoded `pt-[174px]` (a wrong 110px bar + a redundant 64px
-            header), which is why the real 171px bar overlapped the map canvas +
-            search-this-area pill + zoom control.
-            MEH-1133: surface was `bg-background/95 backdrop-blur` — the 5% map
-            bleed-through behind the category chips read as the chips "floating"
-            over the tiles. Now fully-opaque cream (`bg-background`, F5F0E8), so
-            the bar is a solid band the map starts cleanly below (the blur becomes
-            moot once nothing shows through).
-
-            MEH-2115: this bar deliberately does NOT create a stacking context.
-            It carried a z-50 token, and `position:absolute` + an integer z-index is
-            exactly the pair that opens one — which imprisoned everything inside
-            it. CitySearch renders here (:777), so its suggestion list resolved
-            only against its siblings in this bar while the bar as a whole was
-            painted at 50 against the page. The Leaflet controls (1000) therefore
-            won, and MEASURED 3 of 3 contested elements painted over the open
-            list. No z-index on the LIST could ever have fixed that; MEH-2108's
-            z-1010 was capped at 50 here and changed nothing (3/3 before and
-            after). Dropping the token is the fix, verified 3/3 -> 0/3.
-
-            (Token names appear here WITHOUT brackets on purpose. The guard in
-            __tests__/ZTokenLedgerSync.test.js treats a bracketed token as a live
-            usage unless the line starts with `*`, `//` or `{/*` — and a
-            continuation line of this block does not. Writing the bracket form in
-            this prose silently adds a phantom owner to that token's ledger row.)
-
-            ⚠️ THE CONSEQUENCE, because it is not obvious from the diff: anything
-            added inside this bar that expects to be capped by it must now create
-            its own stacking context (`isolation: isolate`, or its own positioned
-            + z-index wrapper). At the time of the change the bar contained
-            exactly two z-carrying elements, measured in the browser with the
-            list open — the CitySearch suggestion list (z-1010) and a round
-            h-8/w-8 scroll-arrow button in the filter-chips row (z-20) — and
-            NOTHING outside the bar with a z-index overlapped the bar's box
-            (0 of 24, measured at 375px). That is why removing it was safe; it is
-            not a standing guarantee.
-
-            On that z-20 button, because a wrong attribution here would send the
-            next reader to the wrong file: it is NOT CitySearch's `×` clear
-            control, which carries no z-index at all (CitySearch.jsx:181-188).
-            Its class string does not appear in any source file under app/ or
-            components/ — it is composed at runtime — so it is described here by
-            what was measured rather than by a file:line that could not be
-            confirmed. (An earlier revision of this comment did attribute it to
-            the `×` button; the CI reviewer on PR #3002 caught that.) */}
+        {/* In-flow category/service rail and active tags. The shared Header
+            owns the phone filter trigger; city search opens within its sheet.
+            This cream bar is opaque and adds no extra Header offset. */}
         <div data-testid="map-mobile-bar" className="relative shrink-0 px-3 py-2 bg-background border-b border-border">
-          {/* MEH-970 chunk 2-lite: the icon-only crosshair near-me button was
-              removed here — the labeled "קרוב אליי" NearMePill (floating on the
-              map below) is now the SINGLE mobile near-me control. City search
-              reflows to full width. goToMyLocation wiring + empty-near-me
-              fallback live on the pill via handleGoToMyLocation. */}
-          <div className="mb-2">
-            <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
-          </div>
           {/* MEH-2014: the mobile half of the clear affordance. The sort
               <select> sits in the sheet's count row (MEH-4547), and the NearMePill writes a location here,
               and a persisted fix with no way out is the failure this ticket's
@@ -1255,7 +1260,15 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={handleMapCitySelected}
+        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
+        savedCity={userCity}
+        currentCity={filters.urlCity}
+        onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
+        fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}
+        afterCityControls={scopedDelivery && !discovery.orderDate ? (
+          <DiscoveryLocationFilters city={filters.urlCity} days={discovery.days} onSelectDay={filters.selectDeliveryDay}
+            onClearDays={() => filters.updateDiscovery({ days: [] })} />
+        ) : undefined}
       />
     </>
   );

@@ -24,3 +24,14 @@ export function readCorrectedQuery(headers) {
     return null;
   }
 }
+
+/**
+ * True when GET /producers found nothing for the words and the rows are a
+ * guess by meaning (X-Search-Related: 1, 15/12). The page then says «לא מצאנו»
+ * before it shows them, instead of «תוצאות» over unrelated businesses.
+ * @param {{ [name: string]: unknown } | undefined} headers
+ * @returns {boolean}
+ */
+export function readSearchRelated(headers) {
+  return headers?.["x-search-related"] === "1";
+}

@@ -307,6 +307,19 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     expect(screen.queryByText(`${K}.preflight.organizer_entry`)).toBeNull();
   });
 
+  it("MEH-3816 (#59): the account frame links to sign-in, back to this route, on both doors", async () => {
+    const { unmount } = render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    await screen.findByTestId("register-frame-account");
+    let link = screen.getByTestId("register-producer-login-link");
+    expect(link.tagName).toBe("A");
+    expect(link.getAttribute("href")).toBe(`/login?redirect=${encodeURIComponent("/register/producer")}`);
+    unmount();
+    render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
+    await screen.findByTestId("register-frame-account");
+    link = screen.getByTestId("register-producer-login-link");
+    expect(link.getAttribute("href")).toBe(`/login?redirect=${encodeURIComponent("/register/organizer")}`);
+  });
+
   it("MEH-2773: the organizer route shows the organizer heading, line and step caption", async () => {
     render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     const h = await screen.findByTestId("register-hero-heading");

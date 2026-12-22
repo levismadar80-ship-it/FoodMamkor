@@ -36,6 +36,11 @@ vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
   default: ({ fill, priority, ...props }) => <img data-priority={String(!!priority)} {...props} />,
 }));
+// MEH-4619: two async server islands that read the API; their own suite
+// (JoinRecentAndDemo.test.jsx) covers them.
+vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
+vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
+vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-testid="join-type-links" /> }));
 
 import JoinPage from "@/app/[locale]/join/page";
 import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";

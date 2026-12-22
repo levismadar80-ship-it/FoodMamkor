@@ -59,17 +59,29 @@ concurrency:
   # Each action class cancels only its own kind, so a label toggle can never
   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
   # Mergify batch metadata for the same tested merge SHA waits in GitHub's queue.
-  # Keep the original per-event lanes for ordinary PRs. On a batch, a newer
-  # pending snapshot can replace an older one only for the same merge SHA.
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
+  # On a batch, a newer pending snapshot can replace an older one only for
+  # the same merge SHA. (The per-event lanes above were merged on 21/12, below.)
+  #
+  # Sapir 21/12/2026: ONE lane per PR. A label, unlabel, body edit or
+  # ready_for_review run joins the code lane and, with cancel-in-progress off,
+  # waits there as a pending run, which holds no runner, until the run in
+  # front ends. It then starts with a finished run of its commit to reuse
+  # (MEH-4173), so it runs the light jobs only. Before, it started at once in
+  # its own lane and its Paths filter job held a runner up to 35 minutes
+  # waiting for that run (MEH-4226). A newer pending run replaces an older
+  # one that never started and so posts nothing; when a label run replaces a
+  # pending code run of the same head, it finds nothing to reuse and runs
+  # every leg itself, so no verdict is lost. A push still cancels the running
+  # and pending runs of its PR: they test a head nobody will merge.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With
   # cancel-in-progress off, GitHub keeps one running + one pending per bucket
   # and a newer pending run replaces the older pending one, which never started
-  # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
-  # still cancel their older run, as before.
-  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
+  # and so posts nothing. Since 21/12 ready_for_review waits the same way;
+  # only a code event (opened, synchronize, reopened) cancels.
+  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
 
 jobs:
   branch-name-gate:
@@ -84,7 +96,7 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref }}
         run: |
-          if ! printf '%s' "$BRANCH" | grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*'; then
+          if ! grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*' <<<"$BRANCH"; then
             echo "::error::Branch '$BRANCH' violates the locked naming convention (workflow rule 3, MEH-1141)."
             echo "Allowed: feature/meh-{N}-{slug} | levismadar80/meh-{N}-{slug} | dependabot/*"
             exit 1
@@ -155,7 +167,7 @@ jobs:
             [ -n "$name" ] || continue
             norm="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')"
             [ -n "$norm" ] || continue
-            if printf '%s' "$norm" | grep -Eq "$DNM_LABEL_RE"; then hit="$name"; break; fi
+            if grep -Eq "$DNM_LABEL_RE" <<<"$norm"; then hit="$name"; break; fi
           done <<< "$names"
           if [ -n "$hit" ]; then
             echo "::error::This PR carries the '$hit' label. Per ADR-016 (amendment, MEH-1155) auto-merge authority is VOID regardless of risk tier. Only Sapir may remove the label."
@@ -245,6 +257,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
       deps: ${{ steps.filter.outputs.deps }}
+      npm_deps: ${{ steps.filter.outputs.npm_deps }}
       reuse: ${{ steps.reuse.outputs.reuse }}
       prior: ${{ steps.reuse.outputs.prior }}
     steps:
@@ -292,6 +305,10 @@ jobs:
             deps:
               - 'backend/pyproject.toml'
               - 'backend/uv.lock'
+            # npm audit leg: the frontend manifests, as dependency-audit.yml's npm job.
+            npm_deps:
+              - 'frontend/package.json'
+              - 'frontend/package-lock.json'
       # MEH-4173: a label, unlabel or body edit does not change the code. If an
       # earlier run of this workflow on the same head commit already measured
       # the heavy legs against the same base tip, reuse its results: the heavy
@@ -309,6 +326,7 @@ jobs:
           BE: ${{ steps.filter.outputs.backend }}
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
+          NPM_DEPS: ${{ steps.filter.outputs.npm_deps }}
           EVENT_ACTION: ${{ github.event.action }}
           MERGIFY_BATCH: ${{ github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -353,14 +371,16 @@ jobs:
                 R_SEED_COVERAGE: leg("Seed coverage contract (MEH-1706)"),
                 R_BACKEND_MYPY: leg("Backend mypy (ratchet)"),
                 R_FRONTEND_KNIP: leg("Frontend Knip (dead-code ratchet)"),
-                R_FRONTEND_TSC: leg("Frontend tsc strict (warn-only)"),
+                R_FRONTEND_TSC: leg("Frontend tsc strict (ratchet)"),
                 R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
-                R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)") }' <<<"$jobs"
+                R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)"),
+                R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)") }' <<<"$jobs"
           }
           need=()
           if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY); fi
           if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need+=(R_BUILD R_AI_SCAN R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
+          if [ "$NPM_DEPS" = "true" ]; then need+=(R_NPM_AUDIT); fi
           first_missing() {
             for k in "${need[@]}"; do
               [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && { echo "$k"; return; }
@@ -449,6 +469,17 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
+
+      # MEH-4764: Next.js build cache (nextjs.org/docs «Continuous Integration
+      # Build Caching»). Exact key on lockfile + sources; falls back to the
+      # lockfile prefix, so an unchanged module is not recompiled.
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: nextjs-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ hashFiles('frontend/package-lock.json') }}-
 
       - name: Build
         run: npm run build
@@ -1050,24 +1081,36 @@ jobs:
       - name: Ratchet self-test (the comparator must still discriminate)
         run: node ../scripts/checks/lint-ratchet.mjs --self-test
 
+      # MEH-4764: ESLint results cached by file content, on PR runs only
+      # (measured locally: 292 s cold, 4 s warm). A merge-queue batch and a
+      # staging push lint everything from scratch.
+      - name: Restore ESLint cache (PR runs only)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.eslintcache
+          key: eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**') }}-
+
       - name: Knip ratchet (baseline frozen; only NEW findings fail)
+        env:
+          ESLINT_CACHE_LOCATION: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && format('{0}/frontend/.eslintcache', github.workspace) || '' }}
         run: npm run lint:ratchet
 
   # ─────────────────────────────────────────────
   # JOB 7: frontend-tsc-strict (MEH-562 Layer 2)
   # TypeScript strict on e2e/*.ts files via
-  # tsconfig.e2e.json. Baseline: 24 errors in
-  # e2e/rtl.spec.ts (JSDoc `left-*/right-*` comment
-  # terminates block early — pre-existing, TS6 bug).
-  # Two-layer warn-only — see backend-mypy comment above.
+  # tsconfig.e2e.json. Ratcheted (Sapir 20/12): the 96 errors measured that
+  # day are frozen per file and error code in
+  # frontend/scripts/tsc-ratchet-baseline.tsv; only a new one fails.
   # ─────────────────────────────────────────────
   frontend-tsc-strict:
-    name: Frontend tsc strict (warn-only)
+    name: Frontend tsc strict (ratchet)
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && needs.changes.outputs.reuse != 'true' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
-    continue-on-error: true
     defaults:
       run:
         working-directory: frontend
@@ -1085,8 +1128,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
 
-      - name: Run tsc strict (e2e files, warn-only — errors logged, check passes)
-        run: npx tsc --project tsconfig.e2e.json --noEmit || true
+      - name: Ratchet self-test (the comparator must still discriminate)
+        run: node scripts/tsc-ratchet.mjs --self-test
+
+      - name: tsc ratchet (baseline frozen; only NEW errors fail)
+        run: node scripts/tsc-ratchet.mjs
 
   # MEH-2779: 3 parallel shards (`vitest --shard`, blob reporter); the
   # `frontend-vitest` job below merges them (`--merge-reports --coverage`)
@@ -1117,8 +1163,15 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
+      # MEH-4763 (Sapir 21/12): in a merge-queue batch a failed test gets ONE
+      # more attempt, so one slow run does not drop five PRs; a test that
+      # needed it is written to .vitest-flaky/ and gets a Linear card below.
+      # A PR run keeps retry 0: the author still sees the flake red.
       - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} (with coverage — merged below)
-        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} --reporter=blob --reporter=default
+        env:
+          VITEST_RETRY: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') && '1' || '0' }}
+          VITEST_FLAKY_OUT: .vitest-flaky/flaky-${{ matrix.shard }}.json
+        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
       - name: Upload blob report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1126,6 +1179,15 @@ jobs:
           path: frontend/.vitest-reports/
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 1
+      - name: Upload flaky list (merge-queue batch)
+        if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-flaky-${{ matrix.shard }}
+          path: frontend/.vitest-flaky/
+          include-hidden-files: true
+          if-no-files-found: ignore
           retention-days: 1
 
   # MEH-2779: same id and name as the single job it replaces — the CI gate
@@ -1180,6 +1242,30 @@ jobs:
 
       - name: Coverage ratchet (baseline frozen; only a DROP fails)
         run: node ../scripts/checks/coverage-ratchet.mjs
+
+      # MEH-4763: a test that passed only on the batch's retry gets a Linear
+      # card (or a comment on its open card), like an E2E flake (MEH-4374).
+      - name: Download flaky lists (merge-queue batch)
+        if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-flaky-*
+          path: frontend/.vitest-flaky
+          merge-multiple: true
+      - name: Open a card per flaky unit test (merge-queue batch)
+        if: ${{ !cancelled() && startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        # A Linear outage prints ::error:: but must not drop the whole batch.
+        continue-on-error: true
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          LINEAR_TEAM_ID: 58671ff4-d808-45a2-a09c-ccbd4a151cee
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --test ../scripts/ci/__tests__/flaky-to-linear.test.mjs
+          shopt -s nullglob
+          files=(.vitest-flaky/*.json)
+          if [ "${#files[@]}" -eq 0 ]; then echo "no flaky list (no retry was needed)"; exit 0; fi
+          node ../scripts/ci/flaky-to-linear.mjs --entries "${files[@]}"
 
   # ─────────────────────────────────────────────
   # JOB: linear-mentions — workflow.md rule 29 (Linear auto-reopen guard)
@@ -1257,8 +1343,30 @@ jobs:
         run: uv sync --frozen
         working-directory: backend
       - name: pip-audit
-        run: uv run --with pip-audit pip-audit
+        # One dated exception: CVE-2026-137940 (Pillow ImageMath divide crash) has no
+        # fixed release yet, and nothing in backend/ or its installed packages uses
+        # ImageMath. It lapses by itself on 2027-01-05; every other finding still fails.
+        run: |
+          args=()
+          if [[ "$(date -u +%F)" < "2027-01-05" ]]; then args+=(--ignore-vuln CVE-2026-137940); fi
+          uv run --with pip-audit pip-audit "${args[@]}"
         working-directory: backend
+
+  # Frontend CVE gate, the npm twin of pip-audit above (Sapir 20/12). Reads
+  # the lockfile only, so no install. Blocks on high or critical advisories.
+  npm-audit:
+    name: Frontend dependency audit (npm audit)
+    needs: changes
+    if: ${{ needs.changes.outputs.npm_deps == 'true' && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: npm audit (high and above)
+        run: npm audit --package-lock-only --audit-level=high
+        working-directory: frontend
 
   ci-gate:
     name: CI gate (required)
@@ -1279,6 +1387,7 @@ jobs:
       - frontend-tsc-strict
       - frontend-vitest
       - pip-audit
+      - npm-audit
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -1373,6 +1482,8 @@ jobs:
           R_FRONTEND_VITEST: ${{ needs.frontend-vitest.result }}
           R_PIP_AUDIT: ${{ needs.pip-audit.result }}
           DEPS_TOUCHED: ${{ needs.changes.outputs.deps }}
+          R_NPM_AUDIT: ${{ needs.npm-audit.result }}
+          NPM_DEPS_TOUCHED: ${{ needs.changes.outputs.npm_deps }}
           # MEH-4173: set by the Paths filter job on a label / body event whose
           # commit and base were already measured by an earlier run.
           REUSE: ${{ needs.changes.outputs.reuse }}
@@ -1451,7 +1562,7 @@ jobs:
           # Only success / failure was carried over; `missing` fails check_ran.
           if [ "$REUSE" = "true" ]; then
             echo "Label / body event — heavy legs read from the earlier run of this commit: $PRIOR"
-            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT; do
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT; do
               printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
             done
           fi
@@ -1489,12 +1600,21 @@ jobs:
             echo "No dependency manifest touched — pip-audit not enforced."
           fi
 
+          # Same shape for the frontend manifests: the leg runs only when they
+          # changed, so it is enforced only then.
+          if [ "$NPM_DEPS_TOUCHED" = "true" ]; then
+            echo "Frontend manifest touched — enforcing npm audit:"
+            check_ran "Frontend dependency audit (npm audit)" "$R_NPM_AUDIT"
+          else
+            echo "No frontend manifest touched — npm audit not enforced."
+          fi
+
           if [ "$FRONTEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then
             echo "Frontend stack touched (or workflows changed) — enforcing frontend checks:"
             check_ran "Frontend build (Next.js)" "$R_BUILD"
             check_ran "AI artifact scan (MEH-449)" "$R_AI_SCAN"
             check_ran "Frontend Knip (ratchet)" "$R_FRONTEND_KNIP"
-            check "Frontend tsc strict (warn-only)" "$R_FRONTEND_TSC"
+            check_ran "Frontend tsc strict (ratchet)" "$R_FRONTEND_TSC"
             check_ran "Frontend unit tests (vitest)" "$R_FRONTEND_VITEST"
           else
             echo "Frontend stack not touched — frontend checks not enforced."

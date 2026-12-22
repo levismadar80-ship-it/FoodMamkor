@@ -1,6 +1,7 @@
 # מהמקור — COPY BANK
-> Single source of truth for all copy decisions.
-> Last updated: 2026-11-07
+> A record of past copy decisions, up to 2026-11-07. It is not updated any more.
+> The live wording is `frontend/messages/he.json`; the definition of the site and the words we use are in
+> [ADR-047](./decisions/ADR-047-what-mehamakor-is.md) (22/12/2026). Where a row here differs, they win.
 > **Status key:** ✅ Merged to staging · ⏳ PR open · 🕐 Pending
 >
 > Rule: document only **merged** copy. Pending entries show the MEH ticket to watch.
@@ -48,7 +49,7 @@
 |---|---|
 | **Current** | `קרוב אליי` |
 | **i18n key** | `home.location.near_me` |
-| **Status** | ✅ (MEH-41; MEH-3080 moved it into the hero search as its first segment, HomeLocationChip.jsx, Sapir 13/12) |
+| **Status** | ✅ (MEH-41; MEH-3080 moved it from the hero to the one location row above the businesses list, HomeLocationControl.jsx) |
 | **Why** | Short, location-action verb. |
 | **MEH** | MEH-41 (location feature) |
 
@@ -1390,3 +1391,14 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 | `seo.join_tools.og_description` | `מה בית עסק מקבל במהמקור, כלי אחר כלי.` |
 
 Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing.page.tools_link` (the link to /join/tools), `pricing.page.back_link`, `join.cta`, `join.trust_hint`.
+
+## Section — /mcp «חיבור בלחיצה אחת» (MEH-3200, approved by Sapir verbatim 13/12 and 21/12)
+
+| Key | Text |
+|---|---|
+| `mcp_docs.install.title` | `חיבור בלחיצה אחת` |
+| `mcp_docs.install.cursor` | `הוספה ל-Cursor` |
+| `mcp_docs.install.vscode` | `הוספה ל-VS Code` |
+| `mcp_docs.install.note` | `העורך נפתח עם הכתובת של השרת, ומבקש לאשר לפני שהוא מוסיף אותו.` |
+| `mcp_docs.install.open` | `פתיחה ב-{name}` (one button per assistant in `lib/ai-assistants.json` that has a connectors screen: today Claude, ChatGPT) |
+| `mcp_docs.install.chat_note` | `הכתובת מועתקת. במסך שנפתח לוחצים הוספה ומדביקים אותה.` |

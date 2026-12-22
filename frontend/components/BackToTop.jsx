@@ -12,7 +12,9 @@ import IconButton from "@/components/ui/IconButton";
  * Module:   BackToTop
  * Purpose:  Floating "back to top" button for long scrolling pages (home +
  *           /producers). Hidden on load; appears once the user has scrolled
- *           past two viewport heights; a tap smooth-scrolls back to the top.
+ *           past two viewport heights and is scrolling back up (hidden while
+ *           she reads on downward, so it never sits on the text she reads);
+ *           a tap smooth-scrolls back to the top.
  * Touches:  window scroll position only — no API, no storage, no analytics.
  * Does NOT: mount globally. It is opted in per-page (page.js, ProducersClient)
  *           so it never appears on /map or short routes. There is no "scroll
@@ -20,12 +22,19 @@ import IconButton from "@/components/ui/IconButton";
  * Related:  frontend/components/ChatWidget.jsx (the bottom-END chat FAB this
  *           button stacks ABOVE — same `--cookie-banner-h` clearance pattern,
  *           MEH-850); .claude/rules/rtl.md "Floating-elements corner ownership".
- * History:  MEH-1309 (creation).
+ * History:  MEH-1309 (creation); 22/12/2026 (shown on the way up only, Sapir's
+ *           decision card on the home «היכרות» band, where it covered a line).
  */
 
 // Appear only after the user has scrolled past this many viewport heights — deep
 // enough that a jump-to-top is genuinely useful, not on a casual first scroll.
 const REVEAL_VIEWPORTS = 2;
+// 22/12/2026: scrolling down hides it, scrolling up shows it (Chrome's and
+// Safari's own toolbars on a phone do the same). A move smaller than this is
+// jitter and changes nothing. A jump of a whole screen or more in one frame
+// is the browser restoring a page on Back (MEH-3983), not a reader moving
+// down, so it does not hide the button.
+const DIRECTION_SLOP_PX = 6;
 
 // Vertical clearance so the button stacks ABOVE the chat FAB rather than
 // contending for the same bottom-END corner (rtl.md corner-ownership rule).
@@ -41,8 +50,11 @@ const REVEAL_VIEWPORTS = 2;
 // When the launcher is away (desktop-only pages, an open panel, a form page),
 // the var is absent → 0, and this button takes the launcher's own slot instead
 // of floating 60px above nothing. max(... − 4px, 0px) turns 64 → 60, 0 → 0.
+// MEH-4697: the home page's «הזמנה פעילה» bar publishes
+// --active-order-bar-clearance (its height + 12px) while shown; on a phone the
+// button stacks above it rather than covering its «לפרטים». Absent → 0.
 const BOTTOM_MOBILE =
-  `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px))`;
+  `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px) + var(--active-order-bar-clearance, 0px))`;
 const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 
 export default function BackToTop() {
@@ -67,9 +79,22 @@ export default function BackToTop() {
     let ticking = false;
     let frame = 0;
     let shown = false;
+    let lastY = window.scrollY;
+    let goingUp = true;
+    const readDirection = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      // Measured from the last place a direction was decided, not the last
+      // frame: a slow scroll moves under the slop every frame (PR 7174 review).
+      if (Math.abs(delta) <= DIRECTION_SLOP_PX) return;
+      lastY = y;
+      if (delta < -DIRECTION_SLOP_PX) goingUp = true;
+      else if (delta > DIRECTION_SLOP_PX && delta < window.innerHeight) goingUp = false;
+    };
     // `inFrame`: flushSync only from the animation frame, never inside this effect.
     const apply = (inFrame) => {
-      const next = window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
+      if (inFrame) readDirection();
+      const next = goingUp && window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
       if (inFrame && next === shown) return;
       shown = next;
       if (inFrame) flushSync(() => setVisible(next));

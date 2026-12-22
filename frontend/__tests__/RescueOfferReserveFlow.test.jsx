@@ -80,7 +80,6 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="mini-map" /> }));
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
-vi.mock("@/components/HistoryBackLink", () => ({ default: () => null }));
 vi.mock("@/components/RegistrationOverlays", () => ({
   useInView: () => true,
   StickyRegistrationBar: () => null,
@@ -217,7 +216,7 @@ describe("the bag page — the reserve button and the confirmation", () => {
     expect(screen.getByTestId("rescue-confirmation-price").textContent).toContain("15");
     const terms = screen.getByTestId("rescue-confirmation-terms");
     expect(terms.textContent).toContain("ביטול חינם עד");
-    expect(terms.textContent).toContain("אחרי שני סלים שלא נאספו, אי אפשר לשריין סלים חדשים");
+    expect(terms.textContent).toContain("מי שלא הגיע פעמיים בתוך 30 יום לא יכול לשריין סלים חדשים");
   });
 
   it("a guest's tap opens the login prompt, which comes back to this bag", async () => {

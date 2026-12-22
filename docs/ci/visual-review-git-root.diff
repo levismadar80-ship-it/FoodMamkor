@@ -1,0 +1,22 @@
+--- a/.github/workflows/pr-screenshots.yml
++++ b/.github/workflows/pr-screenshots.yml
+@@ -134,6 +134,19 @@
+           done
+           { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+ 
++      # MEH-3816 fix (21/12): claude-code-action runs git in the workspace root
++      # (its auth setup, the PR's base config restore, `git diff HEAD`). With
++      # only ci/ and app/ checked out, the root was no repo: «fatal: not in a
++      # git directory», no visual-review.json, a red «Visual review» on every UI
++      # PR (#7041, run 50756676345). First, because checkout cleans a non-empty
++      # directory; the two checkouts below nest inside it.
++      - name: Check out the PR head at the workspace root (for the visual reviewer)
++        if: steps.pr.outputs.mode != 'skip'
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          ref: ${{ steps.pr.outputs.sha }}
++          persist-credentials: false
++
+       - name: Check out the capture scripts (this workflow's revision)
+         if: steps.pr.outputs.mode != 'skip'
+         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

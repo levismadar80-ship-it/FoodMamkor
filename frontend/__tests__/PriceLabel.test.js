@@ -33,10 +33,10 @@ describe("products tab visibility", () => {
 import { priceLabelText } from "@/lib/utils";
 describe("priceLabelText", () => {
   it.each([
-    ["380", "380₪"],
-    [" 380 ", "380₪"],
-    ["30-45", "30₪–45₪"],
-    ["30 – 45", "30₪–45₪"],
+    ["380", "380\u00A0₪"],
+    [" 380 ", "380\u00A0₪"],
+    ["30-45", "30\u00A0₪–45\u00A0₪"],
+    ["30 – 45", "30\u00A0₪–45\u00A0₪"],
   ])("bare number %s → %s", (input, out) => {
     expect(priceLabelText(input)).toBe(out);
   });

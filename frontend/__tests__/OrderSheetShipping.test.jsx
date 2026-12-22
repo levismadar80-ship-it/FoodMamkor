@@ -1,7 +1,7 @@
 // MEH-4293 — «משלוח לכל הארץ»: the buyer's sheet, the owner's settings body,
 // and the order status wording for a parcel.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -38,7 +38,8 @@ const menu = (over = {}) => ({
   shipping: { fee_agorot: 3500, free_above_agorot: 20000, transit_days: 3 },
   ...over,
 });
-const ways = () => [...screen.getByTestId("order-sheet-fulfilment").querySelectorAll("[role=radio]")].map((b) => b.getAttribute("data-value"));
+const choices = () => within(screen.getByTestId("order-sheet-fulfilment"));
+const ways = () => choices().getAllByRole("radio").map((b) => b.getAttribute("data-value"));
 
 function renderSheet(picks, m = menu()) {
   return render(
@@ -85,7 +86,7 @@ describe("OrderSheet with nationwide shipping", () => {
 
   it("picks the first dispatch day for her, asks the address, and shows no hours", () => {
     renderSheet({ [OIL]: 1 });
-    fireEvent.click(screen.getByTestId("order-sheet-fulfilment").querySelector('[data-value="shipping"]'));
+    fireEvent.click(choices().getByRole("radio", { name: /משלוח לכל הארץ/ }));
     expect(screen.getByTestId("order-sheet-city")).toBeTruthy();
     expect(screen.getByTestId("order-sheet-address")).toBeTruthy();
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
@@ -101,7 +102,7 @@ describe("OrderSheet with nationwide shipping", () => {
       return { data: { id: "0c000000-0000-4000-8000-00000000000c", status_token: "t".repeat(43) } };
     });
     renderSheet({ [OIL]: 1 });
-    fireEvent.click(screen.getByTestId("order-sheet-fulfilment").querySelector('[data-value="shipping"]'));
+    fireEvent.click(choices().getByRole("radio", { name: /משלוח לכל הארץ/ }));
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "אילת" } });
     fireEvent.change(screen.getByTestId("order-sheet-address"), { target: { value: "הדקל 4" } });
     fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });

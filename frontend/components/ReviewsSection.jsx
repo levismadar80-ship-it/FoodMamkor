@@ -23,6 +23,8 @@ import { INERT_PRESENT } from "@/lib/inert-attr";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
 import { showToast } from "@/lib/toast";
 import { formatEventDate } from "@/lib/format-date";
+import { parseNaiveUtc } from "@/lib/dates";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";
 import EmptyState from "@/components/ui/EmptyState";
 import Badge from "@/components/ui/Badge";
 import { SkeletonReviewRows } from "@/components/Skeleton";
@@ -79,7 +81,18 @@ export function ReviewInitial({ seedKey, letter }) {
 // `toLocaleDateString` default while routing through the Invalid-Date-guarded,
 // locale-aware helper so /en no longer renders Hebrew review dates.
 /** @type {Intl.DateTimeFormatOptions} */
-export const REVIEW_DATE_OPTIONS = { year: "numeric", month: "numeric", day: "numeric" };
+export const REVIEW_DATE_OPTIONS = {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  // guard-ok: fixed display zone for review instants; not a clock read.
+  timeZone: MARKET_TIME_ZONE,
+};
+
+/** @param {string | null | undefined} value @param {string} locale */
+function formatReviewDate(value, locale) {
+  return formatEventDate(parseNaiveUtc(value) ?? "", locale, REVIEW_DATE_OPTIONS);
+}
 
 // "Sapir L." — first name + last initial (privacy)
 // MEH-2705: the initial is the first LETTER of the last word that has one.
@@ -298,9 +311,9 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           <p className="text-sm text-text/85 leading-relaxed whitespace-pre-line mt-0.5">
             {reply}
           </p>
-          {review.reply_at && formatEventDate(review.reply_at, locale, REVIEW_DATE_OPTIONS) && (
+          {review.reply_at && formatReviewDate(review.reply_at, locale) && (
             <p className="text-xs text-fg-muted mt-1" dir="ltr">
-              {formatEventDate(review.reply_at, locale, REVIEW_DATE_OPTIONS)}
+              {formatReviewDate(review.reply_at, locale)}
             </p>
           )}
         </div>
@@ -758,12 +771,12 @@ export default function ReviewsSection({
                   <div className="min-w-0">
                     <p className="font-body-md font-semibold text-base text-text leading-snug [overflow-wrap:anywhere]">
                       {formatName(review.user_name, anonymousFallback)}
-                      {formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS) && (
+                      {formatReviewDate(review.created_at, locale) && (
                         <span className="ms-2 text-sm font-normal text-fg-muted">
                           {/* dir="ltr" on the date alone: on this span it made ms-2 a
                               left margin, and the date touched the name (MEH-4605).
                               The test id sits on the bdi, which carries the dir. */}
-                          <bdi dir="ltr" data-testid="review-date">{formatEventDate(review.created_at, locale, REVIEW_DATE_OPTIONS)}</bdi>
+                          <bdi dir="ltr" data-testid="review-date">{formatReviewDate(review.created_at, locale)}</bdi>
                         </span>
                       )}
                     </p>

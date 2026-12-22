@@ -89,7 +89,7 @@ export default async function CounterCardPage() {
       <div className="print:hidden px-4 py-3 border-b border-border bg-surface">
         {/* MEH-2733: a way back to the rescue screen; screen-only like the hint. */}
         <BackLink href="/producer/dashboard/rescue" label={t("back")} />
-        <p className="font-body-sm text-sm text-fg-muted mt-1">{t("print_hint")}</p>
+        <p className="hidden md:block font-body-sm text-sm text-fg-muted mt-1">{t("print_hint")}</p>
       </div>
 
       {/* A5 is 148×210mm. The card is sized in mm so what prints matches what

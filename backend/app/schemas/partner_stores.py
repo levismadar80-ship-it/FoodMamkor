@@ -30,6 +30,12 @@ LOCATION_MODE_MESSAGE = (
     "חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, משלוחים, "
     "חנויות אחרות שמוכרות את המוצרים, או דוכן בשוק"
 )
+# MEH-1943: names the two checkboxes as DeliveryCard and the admin form label
+# them (dashboard.producer.delivery.{delivery_nationwide,offers_delivery}).
+NATIONWIDE_REQUIRES_DELIVERY_MESSAGE = (
+    "«משלוחים לכל הארץ» מסומן, אבל «משלוחים» לא. "
+    "סמנו «משלוחים», או בטלו את «משלוחים לכל הארץ»."
+)
 PARTNER_STORES_DETAIL = f"אפשר לרשום עד {MAX_PARTNER_STORES} חנויות"
 # MEH-555 pattern (letters counted after strip), at 2 not 3: «AM» is a store.
 _LETTER = re.compile(r"[א-תa-zA-Z]")

@@ -64,6 +64,39 @@ describe("structural/producer-path-owner", () => {
   });
 });
 
+describe("structural/saved-city-render", () => {
+  const R = "saved-city-render";
+  const I = 'import { readUserCity } from "@/lib/use-user-city";\n';
+  it.each([
+    ['import { useUserCityInRender } from "@/lib/use-user-city";', "render"],
+    ['import { useUserCityInRender as useCity } from "../lib/use-user-city.js";', "render"],
+    ['import * as city from "@/lib/use-user-city";', "render"],
+    ['export { useUserCityInRender } from "@/lib/use-user-city";', "render"],
+    ['export * from "@/lib/use-user-city";', "render"],
+    [I + "export default function Page() { return <p>{readUserCity()}</p>; }", "readInRender"],
+    [I + "const Row = () => { const c = readUserCity(); return <p>{c}</p>; };", "readInRender"],
+    [I + "export const Row = memo(() => <p>{readUserCity()}</p>);", "readInRender"],
+    [I + "function List({ rows }) { return rows.map((r) => <p>{readUserCity()}</p>); }", "readInRender"],
+    [I + "function useThing() { return readUserCity(); }", "readInRender"],
+    [I + "function Box() { const [c] = useState(() => readUserCity()); return c; }", "readInRender"],
+    [I + "function Box() { const [c] = useState(readUserCity); return c; }", "readInRender"],
+    [I + "function Box() { useEffect(() => { setCity(readUserCity()); }, []); }", "readInRender"],
+  ])("reports %s", (code, id) => {
+    expect(ids(R, code)).toEqual([id]);
+  });
+
+  it.each([
+    'import { useUserCity, seedCityFromProfile } from "@/lib/use-user-city";',
+    I + "function Box() { return <button onClick={() => pick(readUserCity())} />; }",
+    I + "function Box() { const onTap = () => { if (readUserCity()) go(); }; return <b onClick={onTap} />; }",
+    I + "function Box() { const onTap = useCallback(() => go(readUserCity()), []); return <b onClick={onTap} />; }",
+    I + 'function Box() { useEffect(() => { const on = () => save(readUserCity()); addEventListener("x", on); }, []); }',
+    "function Box() { return readUserCity(); }", // not the saved-city module
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("structural/kept-page-motion", () => {
   const R = "kept-page-motion";
   const withMotion = (jsx) => `import { motion } from "framer-motion";\nconst A = () => ${jsx};`;
@@ -326,14 +359,36 @@ describe("additive structural coverage for existing source guards", () => {
 });
 
 describe("wired through the repo's eslint.config.mjs", () => {
-  const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
+  // Only the structural rules run (ESLint's `ruleFilter`): the repo config,
+  // its globs and plugins still load, which is the wiring these cases check,
+  // but the ~200 other rules no longer run on every file. Linting
+  // ProducersClient.jsx with every rule took 2 s idle and 5.5 s on a loaded
+  // runner, past the 5 s test budget (PR #6960 CI, 21/12).
+  const eslint = new ESLint({
+    cwd: path.resolve(__dirname, ".."),
+    ruleFilter: ({ ruleId }) => ruleId.startsWith("structural/"),
+  });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
 
-  // The first lint through the repo config loads every plugin (~5 s on a cold
-  // CI runner), which is the config's cost, not the case's. Pay it once here,
-  // so each case below runs inside the default per-test budget.
+  // Load the config and lint all chip hosts once in the existing setup budget.
+  // Keep a result per path so a missing, ignored or unparseable host fails.
+  const chipHosts = [
+    "app/[locale]/group-buys/GroupBuysClient.jsx",
+    "app/[locale]/events/EventsClient.jsx",
+    "app/[locale]/home/HomeClient.jsx",
+    "app/[locale]/home/HomeProducersGrid.jsx",
+    "app/[locale]/map/components/FilterChipsBar.jsx",
+    // Map service chips now live in FilterChipsBar above. Also scan the extracted producer rail.
+    "components/ProducersServiceRail.jsx",
+    "app/[locale]/favorites/FavoritesClient.jsx",
+    "components/ProducersClient.jsx",
+  ];
+  const chipResults = new Map();
   beforeAll(async () => {
-    await eslint.lintText("export const x = 1;\n", { filePath: path.resolve(__dirname, "../components/__warm__.js") });
+    const paths = chipHosts.map((rel) => path.resolve(__dirname, "..", rel));
+    for (const result of await eslint.lintFiles(paths)) {
+      chipResults.set(path.normalize(result.filePath), result);
+    }
   }, 60_000);
 
   it("a probe under components/ is reported by both rules", async () => {
@@ -369,6 +424,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["app/__structural_probe__.tsx", 'const date = new Date(); date.toLocaleDateString();', "date-format-owner"],
     ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
     ["app/__structural_probe__.jsx", "<ChipScrollRow chips={[]} />;", "chip-row-gate"],
+    ["hooks/__structural_probe__.ts", 'import { useUserCityInRender } from "@/lib/use-user-city";', "saved-city-render"],
   ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
     const results = await eslint.lintText(source, { filePath, warnIgnored: true });
     expect(results).toHaveLength(1);
@@ -378,22 +434,13 @@ describe("wired through the repo's eslint.config.mjs", () => {
       : ["structural/" + rule]);
   });
 
-  // The rows the deleted ChipRowGateGuard registry listed: every one declares
-  // its gate and is clean, and the scan reached them (a dead glob would pass).
-  it.each([
-    "app/[locale]/group-buys/GroupBuysClient.jsx",
-    "app/[locale]/events/EventsClient.jsx",
-    "app/[locale]/home/HomeClient.jsx",
-    "app/[locale]/home/HomeProducersGrid.jsx",
-    "app/[locale]/map/components/FilterChipsBar.jsx",
-    "app/[locale]/map/components/ServiceChipRow.jsx",
-    "app/[locale]/favorites/FavoritesClient.jsx",
-    "components/ProducersClient.jsx",
-  ])("chip rows in %s declare their gate", async (rel) => {
+  it.each(chipHosts)("chip rows in %s declare their gate", (rel) => {
     const file = path.resolve(__dirname, "..", rel);
     expect(readFileSync(file, "utf8")).toMatch(/data-chip-gate="/);
-    const results = await eslint.lintFiles([file]);
-    expect(structural(results).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
+    const result = chipResults.get(file);
+    expect(result).toBeDefined();
+    expect(result.messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
+    expect(structural([result]).filter((m) => m.ruleId === "structural/chip-row-gate")).toEqual([]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {

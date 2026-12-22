@@ -97,12 +97,12 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
   it("a price sent and not yet accepted shows that price, not «מחכה למחיר»", () => {
     const sent = order({ status: "change_proposed", proposal: { slot_start: null, slot_end: null, total_agorot: 45000, note: "עוגה" } });
     render(wrap(<ul><OrderCard order={sent} onChanged={() => {}} /></ul>));
-    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 450 ₪");
+    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 450\u00A0₪");
   });
 
   it("an accepted price shows the total", () => {
     render(wrap(<ul><OrderCard order={order({ status: "confirmed", final_total_agorot: 45000 })} onChanged={() => {}} /></ul>));
-    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 450 ₪");
+    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 450\u00A0₪");
   });
 
   it("a guest count of one and two reads as Hebrew does", () => {
@@ -121,7 +121,7 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
     render(wrap(<ul><OrderCard order={regular} onChanged={() => {}} /></ul>));
     expect(screen.queryByTestId("order-custom-badge")).toBeNull();
     expect(screen.getByTestId("order-lines")).toBeTruthy();
-    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 28 ₪");
+    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 28\u00A0₪");
   });
 });
 

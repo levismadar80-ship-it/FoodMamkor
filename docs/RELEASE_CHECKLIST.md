@@ -7,6 +7,8 @@
 > ([ארכיון](./archive/MANUAL_TESTING-until-2026-11-07.md)) ואת הסעיף «Sanity checks before
 > promoting» שהיה ב-[DEPLOYMENT.md](./DEPLOYMENT.md).
 
+> **פתיחת הגרסה (MEH-4762, 21/12):** `python scripts/release/release.py prepare` פותח את ה-PR של `staging → main` כטיוטה, עם מספר הגרסה, רשימת השינויים לפי סוג, ונקודת החזרה (ה-deployments של production ב-Vercel וב-Railway לפני הגרסה). אחרי שספיר ממזגת: `python scripts/release/release.py finish <PR number>` מוסיף tag, מפרסם GitHub Release עם אותן הערות, ופותח את ה-back-merge. המיזוג ל-main נשאר שלה.
+
 ## איך הקובץ הזה נשאר קצר
 
 - **התנהגות חדשה מקבלת טסט אוטומטי, לא שורה כאן** (workflow.md כלל 10).

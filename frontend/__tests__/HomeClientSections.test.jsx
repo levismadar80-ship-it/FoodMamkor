@@ -41,12 +41,13 @@ vi.mock("@/app/[locale]/home/HomeStaticBlocks", () => ({
 // MEH-2724: the favorites strip reads useAuth; this file renders HomeClient
 // without an AuthProvider, so the hook is stubbed like useHomePage below.
 vi.mock("@/lib/use-favorite-producers", () => ({ useFavoriteProducers: () => ({ items: [], reserve: false }) }));
+vi.mock("@/lib/use-home-orders", () => ({ useHomeOrders: () => ({ active: [], again: [], reserve: false }) }));
 vi.mock("@/app/[locale]/home/HomeCategoryGrid", () => ({ HomeCategoryGrid: () => null }));
 vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
   // The stub renders the grid's old slots too, so a band or a location row
   // handed back into the grid would show up here and fail the tests below.
-  HomeProducersGrid: ({ afterFirstRow = null, locationControl = null }) => (
-    <div data-testid="grid-stub">{locationControl}{afterFirstRow}</div>
+  HomeProducersGrid: ({ afterFirstRow = null, locationControlProps = null }) => (
+    <div data-testid="grid-stub">{locationControlProps && <div data-testid="home-location-control" />}{afterFirstRow}</div>
   ),
 }));
 // MEH-1287 chunk B added a child to HomeClient. It is stubbed for the same
@@ -66,18 +67,10 @@ vi.mock("@/lib/seo", () => ({ buildHomeJsonLd: () => ({}), serializeJsonLd: () =
 // positive guard below needs to observe. Mocking it away would make the
 // "renders exactly once, byte-identical" assertion vacuous.
 vi.mock("@/app/[locale]/home/HomeHero", () => ({
-  // Sapir 13/12: the hero draws the page's location inside its search (the
-  // real drawing is held in HomeHeroSearchZone.test.jsx); here the stub only
-  // shows whether HomeClient handed it one.
-  HomeHero: ({ location }) => {
+  HomeHero: () => {
     const { useTranslations } = require("next-intl");
     const t = useTranslations();
-    return (
-      <>
-        <p>{t("home.hero.subtitle")}</p>
-        <div role="search">{location && typeof location.onNearMe === "function" && <span data-testid="home-location-chip" />}</div>
-      </>
-    );
+    return <p>{t("home.hero.subtitle")}</p>;
   },
 }));
 
@@ -149,15 +142,14 @@ describe("ADR-046 — the trust line left the businesses grid", () => {
     }
   });
 
-  // Sapir 13/12 (option א): the location is asked inside the hero's search,
-  // not in a row of its own under the hero (ADR-046 row 3).
-  it("asks for the location once, inside the hero's search, and not as a row of its own", () => {
+  it("puts the one location control after the hero and inside the discovery grid", () => {
     renderAt(30);
-    expect(screen.queryByTestId("home-location-control")).toBeNull();
-    const chips = screen.getAllByTestId("home-location-chip");
-    expect(chips).toHaveLength(1);
-    expect(screen.getByRole("search").contains(chips[0])).toBe(true);
-    expect(screen.getByTestId("grid-stub").contains(chips[0])).toBe(false);
+    const hero = screen.getByText(he.home.hero.subtitle);
+    const control = screen.getByTestId("home-location-control");
+    const grid = screen.getByTestId("grid-stub");
+    expect(screen.getAllByTestId("home-location-control")).toHaveLength(1);
+    expect(grid.contains(control)).toBe(true);
+    expect(hero.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

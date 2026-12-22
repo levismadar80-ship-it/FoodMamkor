@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from sqlalchemy import cast, func
@@ -36,6 +36,7 @@ from app.market import MARKET
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
 from app.utils.clock import ISRAEL_TZ, israel_today
+from app.models.utc_datetime import as_utc
 
 log = logging.getLogger(__name__)
 
@@ -291,7 +292,7 @@ def israel_date_of(now: datetime | None) -> date:
     """Israel calendar day of a tz-naive UTC `now` (the jobs' shape), or today."""
     if now is None:
         return israel_today()
-    aware = now if now.tzinfo else now.replace(tzinfo=timezone.utc)
+    aware = as_utc(now)
     return aware.astimezone(ISRAEL_TZ).date()
 
 

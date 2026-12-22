@@ -26,13 +26,17 @@ import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
+  BUSINESS_ACTION_BUTTON,
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
-  ACTION_ICON_BUTTON,
+  ACTION_TILE,
+  ACTION_TILE_FACE,
+  ACTION_TILE_LABEL,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
+import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -72,12 +76,13 @@ export default function FavoriteButton(props) {
   return <ProducerFavoriteButton key={props.producerId} {...props} />;
 }
 
-/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "action" | "inline" | "quiet", onFavorited?: () => void }} props */
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "action" | "inline" | "quiet", onFavorited?: () => void, businessAction?: boolean }} props */
 function ProducerFavoriteButton({
   producerId,
   producerName = "",
   variant = "default",
   onFavorited,
+  businessAction = false,
 }) {
   const t = useTranslations("favorites.button");
   // MEH-848: shared generic error copy (collapsed from favorites.button.error_generic).
@@ -199,7 +204,15 @@ function ProducerFavoriteButton({
       : "/";
 
   let button;
-  if (variant === "gallery") {
+  if (businessAction) {
+    const accessibleName = variant === "quiet" ? labelInName(t("quiet_label"), label) : label;
+    button = (
+      <Pressable type="submit" {...commonProps} aria-label={accessibleName}
+        title={accessibleName} className={BUSINESS_ACTION_BUTTON}>
+        <BusinessHeartGlyph filled={favorited} />
+      </Pressable>
+    );
+  } else if (variant === "gallery") {
     button = (
       <Pressable type="submit"
         {...commonProps}
@@ -217,15 +230,25 @@ function ProducerFavoriteButton({
       </Pressable>
     );
   } else if (variant === "action") {
-    // Map picked card (Sapir 20/12): the heart in the one action row, the same
-    // circle as Waze / Google Maps / WhatsApp beside it, not a photo overlay.
+    // Map picked card (Sapir 20/12 + 21/12): the heart in the one action row,
+    // the same green circle as Waze / Google Maps / WhatsApp beside it, with
+    // «שמירה» under it as the quiet variant has. Saved = filled heart +
+    // aria-pressed. WCAG 2.5.3: the name starts with the visible word.
     button = (
-      <Pressable type="submit" {...commonProps} className={ACTION_ICON_BUTTON}>
-        <HeartStraight
-          size={OVERLAY_ICON_SIZE}
-          weight={favorited ? "fill" : "regular"}
-          aria-hidden="true"
-        />
+      <Pressable
+        type="submit"
+        {...commonProps}
+        aria-label={labelInName(t("quiet_label"), label)}
+        className={ACTION_TILE}
+      >
+        <span className={ACTION_TILE_FACE}>
+          <HeartStraight
+            size={OVERLAY_ICON_SIZE}
+            weight={favorited ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+        </span>
+        <span className={ACTION_TILE_LABEL}>{t("quiet_label")}</span>
       </Pressable>
     );
   } else if (variant === "quiet") {

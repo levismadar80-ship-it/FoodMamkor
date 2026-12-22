@@ -3,10 +3,10 @@ import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
-import { useCallback, useRef, useState } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
-import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
+import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -18,10 +18,13 @@ import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import { badgeIcon } from "@/lib/chip-icons";
-import { formatEventDate } from "@/lib/format-date";
+import { formatDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
 import PartnerStoresLine from "@/components/PartnerStoresLine";
+import { useBusinessChatEntry } from "./BusinessChatPrompt";
+import BusinessQuickFind from "./BusinessQuickFind";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import BusinessQuestions from "./BusinessQuestions";
 import { signatureProductOf } from "@/lib/signature-product";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
@@ -57,6 +60,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
+import { usePreviewMode } from "@/lib/preview-mode";
 import { POPULAR_MIN, SEARCH_FROM, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
@@ -82,6 +86,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 // flows/68-minimap-reserves-its-box holds it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -191,6 +196,8 @@ export default function ProducerSections({
   const productsSectionRef = useRef(/** @type {HTMLElement | null} */ (null));
   const t = useTranslations();
   const locale = useLocale();
+  const route = usePathname();
+  const finderEnabled = !usePreviewMode() && producer.status === "approved";
   // MEH-1938 chunk 5a: the one point that stands for "where the business is"
   // (the is_primary row or null) — gates the location section and centres the
   // MiniMap. Computed once so both read the same answer.
@@ -278,7 +285,7 @@ export default function ProducerSections({
   const popular = popularProducts(gridAll, producer.popular_product_ids);
   const showPopular = popular.length >= POPULAR_MIN;
   const showChips = showGroupChips || showPopular;
-  const showSearch = gridAll.length >= SEARCH_FROM;
+  const showSearch = !finderEnabled && gridAll.length >= SEARCH_FROM;
   const gridProducts = visibleProducts(gridAll, {
     active: showChips ? activeGroup : null,
     popular,
@@ -320,16 +327,59 @@ export default function ProducerSections({
     // beats silently showing whatever now sits at position 0.
     setOpenIndex(i >= 0 ? i : null);
   };
+  const openFoundProduct = (product) => {
+    const catalogue = signatureProduct ? [signatureProduct, ...gridAll] : gridAll;
+    const index = catalogue.findIndex((item) => item.id === product.id);
+    if (index < 0) return;
+    setActiveGroup(null);
+    setProductQuery("");
+    setOpenIndex(index);
+  };
+  const assistant = useBusinessChatEntry(producer, finderEnabled ? signatureProduct : null);
+  useMobileDiscoveryToolbar({
+    route: route ?? "/",
+    enabled: Boolean(route && finderEnabled),
+    searchLabel: finderEnabled ? t("chat.business.find_label") : undefined,
+    askBusiness: () => assistant.open(),
+    scopedSearch: ({ close, searchSite }) => {
+      const afterClose = (action) => {
+        close();
+        // Let the first focus trap release before opening a product/chat dialog.
+        requestAnimationFrame(action);
+      };
+      return <BusinessQuickFind key={producer.id} producer={producer}
+        onProduct={(item) => afterClose(() => openFoundProduct(item))}
+        onAsk={(question) => afterClose(() => assistant.open(question))}
+        onSection={(id) => afterClose(() => document.getElementById(id)?.scrollIntoView({ block: "start" }))}
+        searchSite={searchSite} prompts={[]}
+        flags={{
+          delivery: hasDeliverySection(producer) || hasPartnerStores(producer),
+          location: hasLocation,
+          hours: Boolean(storeHours),
+          products: (producer.products?.length ?? 0) > 0 || hasSignature,
+          about: !!producer.description,
+        }} />;
+    },
+  });
+  // MEH-4623: the owner's «מה מעניין אצלכם» counts every product whose sheet
+  // the visitor sees: opened from the list, paged to with prev/next, or
+  // opened by a `?product=` link. lib/item-clicks sends each once per load.
+  const openProductId = openIndex === null ? null : sheetProducts[openIndex]?.id ?? null;
+  useEffect(() => {
+    if (openProductId) trackItemClick(producer?.id, { kind: "product", item: openProductId });
+  }, [openProductId, producer?.id]);
   // Stable identities on purpose: ProductSheet's modal effect depends on
   // `onClose`, and that effect moves focus and re-captures the
   // previously-focused element every time it runs. An inline arrow would hand
   // it a fresh identity on every parent render, so paging would re-run it and
   // pull focus off the chevron the reader is clicking.
-  const closeSheet = useCallback(() => setOpenIndex(null), []);
-  const goPrevProduct = useCallback(() => setOpenIndex((i) => (i > 0 ? i - 1 : i)), []);
+  // The setter is listed so the React Compiler keeps this memoization (it is
+  // stable, so the identities do not change).
+  const closeSheet = useCallback(() => setOpenIndex(null), [setOpenIndex]);
+  const goPrevProduct = useCallback(() => setOpenIndex((i) => (i > 0 ? i - 1 : i)), [setOpenIndex]);
   const goNextProduct = useCallback(
     () => setOpenIndex((i) => (i < sheetTotal - 1 ? i + 1 : i)),
-    [sheetTotal],
+    [setOpenIndex, sheetTotal],
   );
 
   // PR #3972: a deep link `?product=<id>` (the recipe page's product rows)
@@ -991,10 +1041,7 @@ export default function ProducerSections({
           {producer.updated_at && (
             <span className="whitespace-nowrap">
               {t("producer.detail.last_updated", {
-                date: formatEventDate(producer.updated_at, locale, {
-                  month: "long",
-                  year: "numeric",
-                }),
+                date: formatDate(producer.updated_at, locale, "monthYear"),
               })}
               {/* the dot rides with its item, so a wrap never strands it */}
               <span aria-hidden="true" className="ms-2">·</span>

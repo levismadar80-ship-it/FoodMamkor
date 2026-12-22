@@ -27,7 +27,6 @@
 
 /** The shared module(s) that count as "using" each part. */
 export const PARTS = {
-  back: ["@/components/HistoryBackLink"],
   share: ["@/components/ShareButton"],
   save: ["@/components/SaveButton", "@/components/FavoriteButton"],
   owner: ["@/components/OwnerRow"],
@@ -41,7 +40,7 @@ export const ENTITIES = [
     routes: ["app/[locale]/producer/[id]", "app/[locale]/[slug]"],
     files: ["app/[locale]/producer/[id]"],
     // MEH-3019: «→ חזרה» on a phone, where the breadcrumb no longer shows.
-    uses: ["back", "share", "save", "contact"],
+    uses: ["share", "save", "contact"],
     missing: {},
     na: {
       owner: "the business is the owner",
@@ -52,7 +51,7 @@ export const ENTITIES = [
     key: "organizer",
     routes: ["app/[locale]/organizers/[slug]"],
     files: ["app/[locale]/organizers/[slug]"],
-    uses: ["back", "contact", "share"],
+    uses: ["contact", "share"],
     missing: {},
     na: {
       cover: "a profile masthead by design (photo + round initial, MEH-2547), not a copy of the item cover",
@@ -64,7 +63,7 @@ export const ENTITIES = [
     key: "event",
     routes: ["app/[locale]/events/[id]"],
     files: ["app/[locale]/events/[id]"],
-    uses: ["back", "share", "save", "cover"],
+    uses: ["share", "save", "cover"],
     missing: {},
     na: {
       // MEH-2989 (#4361): the bottom OwnerRow card repeated the byline, so it was removed on purpose.
@@ -76,7 +75,7 @@ export const ENTITIES = [
     key: "experience",
     routes: ["app/[locale]/experiences/[id]"],
     files: ["app/[locale]/experiences/[id]"],
-    uses: ["back", "share", "save", "cover", "contact"],
+    uses: ["share", "save", "cover", "contact"],
     missing: {},
     na: {
       // MEH-2989 (#4361): same decision as the event page.
@@ -87,7 +86,7 @@ export const ENTITIES = [
     key: "group_buy",
     routes: ["app/[locale]/group-buys/[id]"],
     files: ["app/[locale]/group-buys/[id]"],
-    uses: ["back", "owner"],
+    uses: ["owner"],
     missing: {
       share: "own share button (MEH-2827); it runs the shared sequence in lib/share-link.js (MEH-2996) but is not the ShareButton component",
       save: "no save heart — MEH-2993 scan",
@@ -101,7 +100,7 @@ export const ENTITIES = [
     key: "recipe",
     routes: ["app/[locale]/[slug]/recipes/[recipe_id]"],
     files: ["app/[locale]/[slug]/recipes/[recipe_id]", "components/public/RecipeDetail.jsx"],
-    uses: ["back", "share", "save", "owner"],
+    uses: ["share", "save", "owner"],
     missing: {},
     na: {
       cover: "the recipe photo is the content, laid out by RecipeDetail",
@@ -113,7 +112,7 @@ export const ENTITIES = [
     // MEH-3586: the bag's own page.
     routes: ["app/[locale]/rescue/[offerId]"],
     files: ["app/[locale]/rescue/[offerId]"],
-    uses: ["back", "share", "owner", "cover"],
+    uses: ["share", "owner", "cover"],
     missing: {},
     na: {
       save: "a bag lasts one day; saving the business is on its page",
@@ -130,6 +129,7 @@ export const NON_ENTITY_ROUTES = {
   "app/[locale]/claim/[token]": "one-time claim link",
   // MEH-4407 v2. A shared presence-check score: the check itself plus a
   // preview image of the number, noindex. No backend row behind it.
+  "app/[locale]/join/for/[type]": "one page per kind of food business (lib/join-types.js), not a backend entity",
   "app/[locale]/join/check/s/[score]": "shared presence-check score (noindex), not a backend entity",
   "app/[locale]/registration/[token]": "one-time registration-management link",
   // MEH-2974. Same shape as the claim link above: a credential in the path,
