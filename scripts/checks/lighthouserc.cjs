@@ -119,7 +119,8 @@ function eventsInSitemap(origin) {
  * MEH-4519 (22/12): both lines re-set from a build of staging 663106a55 with
  * Sentry and PostHog on, Lighthouse 12, 3 runs: / 1,250,785 B, /producers
  * 1,228,582 B. Home gets 76 KB on top: six photos the sandbox could not load,
- * at their production size. Then 5% each, rounded to 10 KiB. v1.5.48 on production was 1,738,447 and 1,777,308 B, red on both lines.
+ * at their production size. Then 5% each, rounded to 10 KiB. v1.5.48 on
+ * production was 1,738,447 and 1,777,308 B, red on both lines.
  */
 const SITE_BYTE_BUDGET = 1300 * 1024;
 const PAGE_BYTE_BUDGETS = { "/": 1360 * 1024, "/producers": 1260 * 1024 };
