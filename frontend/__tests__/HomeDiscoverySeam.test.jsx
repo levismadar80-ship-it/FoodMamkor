@@ -286,17 +286,18 @@ it("passes the active home selection to the full list without copying a device l
   expect(url.searchParams.has("lat")).toBe(false);
 });
 
-// MEH-4615: «כל הקטגוריות» sits beside the category row, and only with it.
-describe("HomeProducersGrid «כל הקטגוריות» link (MEH-4615)", () => {
-  it("links to /categories when the category row has tiles", () => {
+// MEH-4615 + MEH-3080: one «כל הקטגוריות» on home, beside the category row and
+// only with it. A merge once left a second one, a bare link above the filters.
+describe("HomeProducersGrid «כל הקטגוריות» (MEH-4615, MEH-3080)", () => {
+  it("is drawn exactly once when the category row has tiles", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     expect(screen.getByTestId("home-category-grid")).toBeInTheDocument();
-    expect(screen.getByTestId("home-all-categories-link")).toHaveAttribute("href", "/categories");
+    expect(screen.getAllByText("producers.filters.category_all")).toHaveLength(1);
   });
 
   it("is not drawn when there is no category row (no categories)", () => {
     render(<HomeProducersGrid {...baseProps} categories={[]} filters={noCategory} />);
     expect(screen.queryByTestId("home-category-grid")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-all-categories-link")).not.toBeInTheDocument();
+    expect(screen.queryByText("producers.filters.category_all")).not.toBeInTheDocument();
   });
 });
