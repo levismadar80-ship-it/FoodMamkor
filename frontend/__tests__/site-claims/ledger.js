@@ -286,7 +286,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about_business.faq.cost.a": {
-    sha: "553c430fa538",
+    sha: "97ce59c944ff",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
@@ -421,7 +421,7 @@ export const SITE_CLAIMS = {
   },
   "orders_guide.customer_title": { sha: "e9bb669c58ff", noClaim: "a heading over the customer's steps" },
   "orders_guide.customer_1": {
-    sha: "3ab1bbe7da63",
+    sha: "edc9f7349bac",
     claims: [{ says: "the customer adds products from the business's page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" }],
   },
   "orders_guide.customer_2": {
@@ -444,19 +444,21 @@ export const SITE_CLAIMS = {
     ],
   },
   "orders_guide.faq_missed_a": {
-    sha: "8c811538c948",
+    sha: "80f6a759770e",
     claims: [
       { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
       { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
+      { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
       { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
     ],
   },
   "orders_guide.late_body": {
-    sha: "ac4c267dff2f",
+    sha: "bbf4a11d217b",
     claims: [
       { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
       { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
+      { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
       { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
     ],
   },
@@ -480,7 +482,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "orders_guide.more_staff_body": {
-    sha: "2c6e446ede09",
+    sha: "d6ab979009f5",
     claims: [
       { says: "up to {maxStaff} people, and the number is the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::names three ways to share the orders, at #more" },
       { says: "a member joins with an account of her own", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
@@ -508,7 +510,7 @@ export const SITE_CLAIMS = {
 
   // the price list
   "pricing.page.fee_note": {
-    sha: "4f735048bb02",
+    sha: "5c3984c2eed8",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "a month over it pays its own fees, a month under pays nothing", check: "pytest:tests/test_meh3181_billing_summary.py::TestAdminOverview::test_a_month_over_the_threshold_would_pay_its_stored_fees" },
@@ -579,7 +581,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about.consumer.can_do.items.orders": {
-    sha: "af733f1b5d46",
+    sha: "c751b744ddf9",
     claims: [
       { says: "businesses that take orders on the site can be ordered from", check: () => hasFeature("product_orders") },
       { says: "an order can be repeated every week", check: () => hasFeature("standing_orders") },
@@ -617,7 +619,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.billing": {
-    sha: "8a406208aafb",
+    sha: "771ae97779e3",
     claims: [
       { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -650,11 +652,12 @@ export const SITE_CLAIMS = {
   // «לא» (no other system needed) states an absence, and «נעזור להעביר» is our
   // practice; no code holds either (reported).
   "join.faq.a_integrations": {
-    sha: "7f0fa3f0116c",
+    sha: "026d29006fbd",
     claims: [
       { says: "products come in from Google Sheets", check: "pytest:tests/test_catalog_sheet_door.py::test_a_share_link_becomes_the_csv_export_of_its_tab" },
       { says: "or from an Excel file", check: "pytest:tests/test_catalog_sheet_door.py::test_an_excel_hebrew_file_with_semicolons_is_read" },
       { says: "or from a photo of the menu", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
+      { says: "or from screenshots of the WhatsApp catalog", check: "pytest:tests/test_meh4590_whatsapp_catalog.py::test_a_repeat_cut_off_at_a_screenshots_edge_loses_to_the_whole_one" },
       { says: "a price changed in the sheet reaches the page on the next run", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
       { says: "the run is the dashboard's «עדכון עכשיו»", check: () => he.settings.products.catalog_sync.run === "עדכון עכשיו" },
     ],
@@ -663,9 +666,9 @@ export const SITE_CLAIMS = {
   // the presence check
   // «בלי הרשמה ובלי מייל» states an absence; nothing to run (reported).
   "presence_check.lead": {
-    sha: "9997583476ad",
+    sha: "7688825339e7",
     claims: [
-      { says: "ten short questions", check: () => PRESENCE_QUESTIONS.length === 10 },
+      { says: "twelve short questions", check: () => PRESENCE_QUESTIONS.length === 12 },
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },

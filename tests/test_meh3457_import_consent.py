@@ -19,7 +19,6 @@ from conftest import auth_header, make_user, valid_producer_register_payload
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=timezone.utc)
 SITE = "https://nuna-rest.co.il/"
-SAFE_PASSWORD = "Zx7Yp9Mq2Lr4"
 
 
 def test_no_import_writes_nothing():
@@ -102,7 +101,7 @@ def test_a_new_account_keeps_the_record(client, db):
 
 
 def test_a_signed_in_upgrade_keeps_the_record(client, db):
-    user = make_user(db, email="upgrader@example.com", password=SAFE_PASSWORD)
+    user = make_user(db, email="upgrader@example.com")
     ticked = datetime.now(timezone.utc) - timedelta(minutes=1)
     body = valid_producer_register_payload() | {
         "phone": "0501234567",
