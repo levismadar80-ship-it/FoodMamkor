@@ -247,7 +247,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
       <OnlyFilters picks={picks} only={only} onOnly={onOnly} />
       {only ? (
         <div className="space-y-3" data-testid={`orders-${only}-list`}>
-          {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint")}</p>}
+          {only === "past" && <p className="text-sm text-fg-muted">{t("past_due.hint", { count: picks.past.length })}</p>}
           <OrderList orders={picks[only]} onChanged={onChanged} payLink={payLink} />
         </div>
       ) : (

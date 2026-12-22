@@ -16,6 +16,7 @@ import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import { pastDueOrders } from "@/lib/product-orders";
 
 const T = he.dashboard.producer.orders.past_due;
+const HINT = /סמנו «נמסרה ללקוח» או «הלקוח לא הגיע»/;
 const NOW = new Date("2026-12-22T10:00:00Z");
 const PAST = { slot_start: "2026-12-22T07:00:00Z", slot_end: "2026-12-22T10:00:00Z" };
 const LATER = { slot_start: "2026-12-22T09:00:00Z", slot_end: "2026-12-22T10:01:00Z" };
@@ -77,12 +78,12 @@ describe("the «עבר המועד» filter", () => {
     render(board([order({ customer_name: "רות כהן" }), order(LATER)]));
     expect(filter().textContent).toBe(T.filter.replace("{count}", "1"));
     expect(filter().getAttribute("aria-pressed")).toBe("false");
-    expect(screen.queryByText(T.hint)).toBeNull();
+    expect(screen.queryByText(HINT)).toBeNull();
     fireEvent.click(filter());
     const list = screen.getByTestId("orders-past-list");
     expect(within(list).getAllByTestId("order-card")).toHaveLength(1);
     expect(within(list).getByText("רות כהן")).toBeTruthy();
-    expect(within(list).getByText(T.hint)).toBeTruthy();
+    expect(within(list).getByText(HINT).textContent).toContain("ההזמנה הזאת");
     expect(filter().getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("tablist")).toBeNull();
     fireEvent.click(filter());
@@ -98,7 +99,7 @@ describe("the «עבר המועד» filter", () => {
     expect(screen.queryByTestId("orders-past-list")).toBeNull();
     const owed = within(screen.getByTestId("orders-owed-list"));
     expect(owed.getAllByTestId("order-card")).toHaveLength(1);
-    expect(owed.queryByText(T.hint)).toBeNull();
+    expect(owed.queryByText(HINT)).toBeNull();
   });
 
   it("the last one closed ends the filter", () => {

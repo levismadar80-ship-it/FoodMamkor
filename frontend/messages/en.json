@@ -8777,7 +8777,7 @@
         },
         "past_due": {
           "filter": "Past due ({count})",
-          "hint": "The time of these orders has passed and they are still open. On each one, mark whether it was handed over or the customer didn't come."
+          "hint": "{count, plural, one {The time of this order has passed and it is still open.} other {The time of these orders has passed and they are still open.}} Mark each one as handed over or as a customer who didn't come."
         },
         "paid": {
           "mark": "Mark as paid",
