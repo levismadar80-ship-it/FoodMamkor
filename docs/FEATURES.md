@@ -42,7 +42,7 @@ left in v1" vs "what's planned for v2".
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
 | `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
 | `/producers/season` | «מה בעונה עכשיו»: in-season businesses, recipes, every holiday page, the owners' guide (MEH-4406) |
-| `/[slug]` | Business page (canonical vanity URL): about, products, order/contact, delivery checker, reviews, events, recipes, mini-map |
+| `/[slug]` | Business page (canonical vanity URL): products, about, order/contact, delivery checker, reviews, events, recipes, mini-map |
 | `/[slug]/recipes/[recipe_id]` | A business's recipe, with servings scaler and ingredient checklist |
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
 | `/p/[slug]` | Redirect stub to `/[slug]`, noindex |
