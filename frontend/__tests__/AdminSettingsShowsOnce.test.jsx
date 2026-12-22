@@ -26,6 +26,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const HOLIDAY = he.admin.settings.sections.holiday;
+const isAbove = (first, second) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 const CHECKLIST_TITLE = he.admin.settings.checklist.title;
 const CARD_LOADING = he.admin.settings.checklist.loading;
 const ITEMS = [{ id: "11111111-1111-1111-1111-111111111111", label: "פרטים בסיסיים", hint: null, active: true }];
@@ -81,8 +83,7 @@ describe("MEH-3818 — the settings page shows once", () => {
     expect(screen.getByText(HOLIDAY)).toBeInTheDocument();
     // MEH-4724: the card holds the list's place, not one line. One line here is
     // what pushed the cards below it down when the list came (0.53, staging).
-    const rows = screen.getByTestId("checklist-settings-loading");
-    expect(rows.children.length).toBeGreaterThanOrEqual(7);
+    expect(screen.getAllByTestId("checklist-loading-row")).toHaveLength(7);
     expect(screen.getByText(CHECKLIST_TITLE)).toBeInTheDocument();
     // …and the late list still lands in the card.
     await act(async () => releaseChecklist());
@@ -105,14 +106,13 @@ describe("MEH-3818 — the settings page shows once", () => {
 
     const held = screen.getByTestId("passkey-settings-loading");
     expect(held).toHaveTextContent(he.admin.passkeys.title);
-    const place = [...held.parentElement.children].indexOf(held);
-    expect(place).toBeLessThan(
-      [...held.parentElement.children].findIndex((el) => el.contains(screen.getByText(HOLIDAY))),
-    );
+    expect(isAbove(held, screen.getByText(HOLIDAY))).toBe(true);
+    const aboveChecklist = isAbove(held, screen.getByText(CHECKLIST_TITLE));
 
     await act(async () => releasePasskeys());
     const card = screen.getByTestId("passkey-settings");
-    expect([...card.parentElement.children].indexOf(card)).toBe(place);
+    expect(isAbove(card, screen.getByText(HOLIDAY))).toBe(true);
+    expect(isAbove(card, screen.getByText(CHECKLIST_TITLE))).toBe(aboveChecklist);
     expect(screen.queryByTestId("passkey-settings-loading")).toBeNull();
   });
 
