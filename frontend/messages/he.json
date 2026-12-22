@@ -10884,7 +10884,17 @@
       "no_show": "לא הגיעו",
       "attendance_error": "לא הצלחנו לשמור. נסו שוב.",
       "session_group": "{date}, {time} · {count, plural, one {רשום אחד} two {שני רשומים} other {# רשומים}}",
-      "interested": "מתעניינים, עוד בלי מועד ({count})"
+      "interested": "מתעניינים, עוד בלי מועד ({count})",
+      "csv": {
+        "button": "ייצוא CSV",
+        "time": "שעה",
+        "status": "מצב ההרשמה",
+        "statuses": {
+          "registered": "פעילה",
+          "waitlisted": "ברשימת ההמתנה",
+          "interested": "התעניינות, עוד בלי מועד"
+        }
+      }
     },
     "cta": {
       "signup_experience": "הרשמה לסדנה",
