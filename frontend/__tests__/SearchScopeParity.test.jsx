@@ -61,6 +61,7 @@ const group = (id, title) => ({
   producer_name: `משק ${id}`, min_quantity: 5, current_quantity: 1, price: 20, regular_price: 30, unit: "ק\"ג",
 });
 const bag = (id, title) => ({
+  // eslint-disable-next-line no-restricted-syntax -- a test fixture on the page's own clock; nothing is hydrated here
   id, date: israelToday(), item_name: title, qty_left: 2, qty_total: 4, price_agorot: 1500, typical_items: [],
   pickup_start: new Date(Date.now() + 3_600_000).toISOString(), pickup_end: new Date(Date.now() + 7_200_000).toISOString(),
   cancel_until: new Date(Date.now() + 1_800_000).toISOString(), distance_km: null,
