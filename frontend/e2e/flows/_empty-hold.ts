@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installFrame } from "./_drawn-page";
 
 /**
  * Module:   _empty-hold
@@ -93,17 +94,31 @@ export async function findEmptyHolds(page: Page): Promise<EmptyHold[]> {
   }, EMPTY_HOLD_PX);
 }
 
+/** Lazy parts mount when scrolled to: walk down the page once. */
+export async function walkPage(page: Page): Promise<void> {
+  await installFrame(page);
+  await page.evaluate(async () => {
+    const frame = (window as unknown as { __drawnFrame: () => Promise<void> }).__drawnFrame;
+    // At most 40 screens: a list that loads more on scroll never ends.
+    for (let y = 0, step = 0; y < document.documentElement.scrollHeight && step < 40; y += innerHeight, step++) {
+      scrollTo({ top: y, behavior: "instant" });
+      for (let f = 0; f < 8; f++) await frame();
+    }
+  });
+}
+
 /**
  * Waits until no streamed boundary is left and the page height has not
  * changed for 60 frames (counted, not timed: a loaded runner is slow, not
- * different), up to 900 frames.
+ * different), up to `maxFrames` frames. False: it never went quiet.
  */
-export async function quietPage(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+export async function quietPage(page: Page, maxFrames = 900): Promise<boolean> {
+  await installFrame(page);
+  return page.evaluate(async (max) => {
+    const frame = (window as unknown as { __drawnFrame: () => Promise<void> }).__drawnFrame;
     let last = -1;
     let still = 0;
-    for (let f = 0; f < 900; f++) {
+    for (let f = 0; f < max; f++) {
       await frame();
       const h = document.documentElement.scrollHeight;
       const streaming = !!document.querySelector('template[id^="B:"], div[hidden][id^="S:"]');
@@ -112,5 +127,5 @@ export async function quietPage(page: Page): Promise<boolean> {
       if (still >= 60) return true;
     }
     return false;
-  });
+  }, maxFrames);
 }

@@ -669,13 +669,19 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   test.setTimeout(90_000);
   await stubExternal(page);
   const catalog = await mockCatalog(page);
-  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category: String(CAT_MEAT.id) });
+  // /producers drops a category its server does not know (lib/category-param.js),
+  // and page mocks do not reach that server. So the id comes from the server the
+  // run is on: staging has no category 1, the PR run's own database has.
+  const served = await page.request.get("/api/categories");
+  expect(served.ok(), "the server lists its categories").toBe(true);
+  const category = String((await served.json())[0].id);
+  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category });
   query.append("delivery_days", "חמישי");
   query.append("delivery_days", "שישי");
   const matches = (u: URL) => [
     u.searchParams.get("delivery_city") === "חיפה",
     u.searchParams.get("q") === "לחם מחמצת",
-    u.searchParams.getAll("category").includes(String(CAT_MEAT.id)),
+    u.searchParams.getAll("category").includes(category),
     ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
     !u.searchParams.has("near_city"),
   ].every(Boolean);
