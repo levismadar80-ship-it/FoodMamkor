@@ -24,6 +24,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
+// eslint-disable-next-line structural/saved-city-render -- painted only inside the city window, which a tap opens
 import { useUserCityInRender } from "@/lib/use-user-city";
 
 /**

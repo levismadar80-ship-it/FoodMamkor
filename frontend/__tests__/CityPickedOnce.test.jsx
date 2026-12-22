@@ -23,8 +23,8 @@ import { readUserCity, USER_CITY_CHANGED_EVENT, useUserCity } from "@/lib/use-us
 
 const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>);
 const field = () => screen.getByRole("combobox");
-const type = (value) => act(async () => { fireEvent.change(field(), { target: { value } }); });
-const enter = () => act(async () => { fireEvent.keyDown(field(), { key: "Enter" }); });
+const type = (value) => { fireEvent.change(field(), { target: { value } }); };
+const enter = () => { fireEvent.keyDown(field(), { key: "Enter" }); };
 const realMatchMedia = window.matchMedia;
 /** Answers `max-width` queries for a screen this wide. */
 const screenWidth = (px) => {
@@ -32,7 +32,7 @@ const screenWidth = (px) => {
 };
 
 beforeEach(() => {
-  renderHook(() => useUserCity()).result.current.clearCity();
+  localStorage.removeItem("user_city");
   window.history.replaceState(null, "", "/map");
 });
 afterEach(() => { window.matchMedia = realMatchMedia; });
@@ -56,11 +56,11 @@ describe("the location dialog remembers the city itself", () => {
     expect(saves).toHaveBeenCalledTimes(1);
   });
 
-  it.each([["זזזז", null], ["חיפה", "חיפה"]])("typed «%s» and Enter: the page gets it, saved city is %s", async (typed, saved) => {
+  it.each([["זזזז", null], ["חיפה", "חיפה"]])("typed «%s» and Enter: the page gets it, saved city is %s", (typed, saved) => {
     const onSelectCity = vi.fn();
     show(<LocationModal open onClose={() => {}} onSelectCity={onSelectCity} />);
-    await type(typed);
-    await enter();
+    type(typed);
+    enter();
     expect(onSelectCity).toHaveBeenCalledWith(typed);
     expect(readUserCity()).toBe(saved);
   });
@@ -85,8 +85,8 @@ describe("rescue offers the saved city", () => {
     show(<RescueList />);
     const input = document.getElementById("rescue-city");
     expect(input).toHaveValue("");
-    await act(async () => { fireEvent.focus(input); });
-    expect(document.body.textContent).toContain("חיפה");
+    fireEvent.focus(input);
+    expect(await screen.findByRole("option", { name: /חיפה/ })).toBeInTheDocument();
   });
 });
 
@@ -107,24 +107,24 @@ describe("the dialog asks delivery or pickup only where the page does not", () =
 
 describe("the business page's checker keeps a first city only", () => {
   const checker = () => show(<DeliveryChecker offersDelivery areas={[{ id: 1, city: "חיפה" }]} />);
-  it("no saved city: the city she checked is saved", async () => {
+  it("no saved city: the city she checked is saved", () => {
     checker();
-    await type("עכו");
-    await enter();
+    type("עכו");
+    enter();
     expect(screen.getByTestId("delivery-checker-result")).toHaveAttribute("data-result", "no");
     expect(readUserCity()).toBe("עכו");
   });
-  it("a saved city is not replaced by the one she checks", async () => {
+  it("a saved city is not replaced by the one she checks", () => {
     renderHook(() => useUserCity()).result.current.setCity("חיפה");
     checker();
-    await type("עכו");
-    await enter();
+    type("עכו");
+    enter();
     expect(readUserCity()).toBe("חיפה");
   });
-  it("text that is no city is answered and not saved", async () => {
+  it("text that is no city is answered and not saved", () => {
     checker();
-    await type("זזזז");
-    await enter();
+    type("זזזז");
+    enter();
     expect(screen.getByTestId("delivery-checker-result")).toHaveAttribute("data-result", "no");
     expect(readUserCity()).toBeNull();
   });
@@ -160,7 +160,7 @@ describe("the match quiz offers the saved city", () => {
     renderHook(() => useUserCity()).result.current.setCity("חיפה");
     show(<PersonalMatchSheet open profile={null} onApply={() => {}} onClear={() => {}} onClose={() => {}} />);
     expect(field()).toHaveValue("");
-    await act(async () => { fireEvent.focus(field()); });
-    expect(screen.getByRole("option", { name: /חיפה/ })).toBeInTheDocument();
+    fireEvent.focus(field());
+    expect(await screen.findByRole("option", { name: /חיפה/ })).toBeInTheDocument();
   });
 });

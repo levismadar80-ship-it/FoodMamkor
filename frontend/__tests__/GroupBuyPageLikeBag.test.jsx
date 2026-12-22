@@ -4,7 +4,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
@@ -142,7 +142,6 @@ describe("MEH-3597 — where and when, like the bag page", () => {
     fixture.producer = producer({ lat: null, lng: null });
     await renderPage();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
-    await act(async () => {});
     expect(screen.queryByTestId("mini-map")).toBeNull();
   });
 
