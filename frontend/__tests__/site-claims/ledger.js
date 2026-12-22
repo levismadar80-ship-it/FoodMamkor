@@ -671,6 +671,21 @@ export const SITE_CLAIMS = {
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
+  "home.hero.search_area_label": { sha: "cd547ee1df4d", noClaim: "the name of the search landmark" },
+  "home.hero.subtitle": {
+    sha: "bbb44b0edaf9",
+    claims: [
+      // «עוגות וקינוחים» is a category added in the admin (id 1523), so no code
+      // lists it; the names that follow are the built-in categories.
+      {
+        says: "fruit, vegetables and oils are kinds of food the site sorts by",
+        check: () => {
+          const src = readFileSync(path.join(REPO, "backend/app/services/category_slug.py"), "utf8");
+          return ["פירות", "ירקות", "שמנים"].every((name) => src.includes(`"${name}":`));
+        },
+      },
+    ],
+  },
   // the free tools on /join/tools (PR 7180). «בלי הרשמה» states an absence, as
   // in presence_check.lead: neither page asks for an account.
   "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },

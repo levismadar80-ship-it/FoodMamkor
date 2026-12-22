@@ -155,7 +155,6 @@ duplicate	2	חזרה ללוח הבקרה
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
-duplicate	2	חיפוש בתי עסק
 duplicate	2	חלב וגבינות
 duplicate	2	חנוכה
 duplicate	2	חנות או טופס הזמנות
@@ -503,7 +502,6 @@ duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חזרו לדף הבית
-duplicate	4	חיפוש
 duplicate	4	טבעוני
 duplicate	4	טוען…
 duplicate	4	טופס הזמנות
@@ -533,6 +531,7 @@ duplicate	5	גראס פד
 duplicate	5	הוסיפו את העסק שלכם
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
+duplicate	5	חיפוש
 duplicate	5	כותרת
 duplicate	5	נדחה
 duplicate	5	נסו שוב

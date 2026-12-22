@@ -834,8 +834,6 @@ home.hero.greeting.purim c054c1be482b
 home.hero.greeting.shana_tova 57c48febae3f
 home.hero.greeting.tu_bishvat 17c23b8201a8
 home.hero.main_label 7a1393292a06
-home.hero.search_area_label 686b6afa85a1
-home.hero.subtitle 080940928499
 home.hero.title 4885153131e9
 home.location.choose_locality db8e3d1d897e
 home.location.city 25b98aea4ab6

@@ -833,7 +833,7 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "Order directly from local businesses, for delivery or pickup.",
+      "subtitle": "Cakes, fruit, vegetables, oils and more, straight from the businesses",
       "greeting": {
         "shana_tova": "Shana tova",
         "chag": "Happy holiday",
@@ -845,7 +845,7 @@
         "evening": "Good evening"
       },
       "main_label": "Home — discover local businesses",
-      "search_area_label": "Search businesses",
+      "search_area_label": "Search",
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
