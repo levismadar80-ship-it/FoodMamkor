@@ -7083,7 +7083,10 @@
             "i6": "You can select several orders in the orders tab and confirm them all, or mark them ready for pickup, in one tap.",
             "i7": "Out of a product? Tap «Sold out» on the «What to prepare» screen, and it comes off all of that day's orders. Each order's total updates.",
             "i8": "You can ship orders anywhere in the country by post or courier: set a shipping price and mark which products can be shipped (in the order settings).",
-            "i9": "Have a shop on Wolt? Upload screenshots of it, and we’ll fill in the products on your page."
+            "i9": "Have a shop on Wolt? Upload screenshots of it, and we’ll fill in the products on your page.",
+            "i10": "You can say on your business page how far in advance people should order, even if they order from you on WhatsApp.",
+            "i11": "Have a catalog on WhatsApp? Upload screenshots of it, check the product list and publish. A product that is already on your page is not added twice, and delivery prices go to your delivery settings.",
+            "i12": "Someone else hands over your orders? When a day has several pickup points or delivery areas, you can send the host of a point or the courier a link to their own list only. They open it on their phone without signing in to your account, and the link stops working 24 hours after the last handover."
           },
           "v1_5_47": {
             "i0": "A dish can now have add-ons to choose from (bread, sauces, «no onion»), each with its own price, and customers pick them when they order on the site.",

@@ -14,7 +14,7 @@
  */
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import RecipeCard from "@/components/public/RecipeCard";
 import { HomeRecentlyViewed } from "@/app/[locale]/home/HomeStaticBlocks";
 import { STORAGE_KEY } from "@/lib/recently-viewed";
@@ -92,8 +92,10 @@ describe("MEH-1976 — a failed image must not blank its siblings", () => {
 
   // MEH-3080: the shelf is drawn from three stored views up; fewer are a row of links.
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T10:00:00Z") });
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...items, { id: "another" }].map(({ id }) => ({ id, viewedAt: Date.now() }))));
   });
+  afterEach(() => vi.useRealTimers());
 
   it("falls back only for the item whose image failed", () => {
     render(<HomeRecentlyViewed items={items} />);
