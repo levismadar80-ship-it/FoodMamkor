@@ -260,4 +260,19 @@ describe("useBackCloses: Back closes the overlay, not the page", () => {
     back();
     await waitFor(() => expect(window.location.pathname).toBe("/he"));
   });
+
+  // Next reloads the page on a Back to an entry whose state has no __NA.
+  it("a sheet opened after a #section link: every entry it writes carries the router's state", async () => {
+    window.history.pushState({ __NA: true, tree: "t" }, "", PAGE);
+    render(<Page />);
+    window.location.hash = "#reviews";
+    await settled();
+    expect(window.history.state?.__NA).toBeUndefined();
+    openSheet();
+    expect(window.history.state).toMatchObject({ __NA: true, tree: "t" });
+    back();
+    await waitFor(() => expect(screen.queryByTestId("sheet")).not.toBeInTheDocument());
+    expect(window.location.hash).toBe("#reviews");
+    expect(window.history.state).toMatchObject({ __NA: true, tree: "t" });
+  });
 });

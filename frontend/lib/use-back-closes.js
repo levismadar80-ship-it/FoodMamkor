@@ -53,6 +53,8 @@ const newSerial = () => {
 /** @type {Marks} the entry on screen, as we last saw it */
 let cur = {};
 let curHref = "";
+/** @type {Record<string, any>} what Next's router last wrote on an entry of this page */
+let routerState = {};
 
 /** @param {any} state @returns {Marks} */
 const marks = (state) => ({ id: state?.__mmOverlay, serial: state?.__mmSerial, below: state?.__mmBelow });
@@ -62,9 +64,19 @@ const isLive = (id) => id !== undefined && stack.some((o) => o.id === id);
 const samePage = (a, b) => new URL(a).pathname === new URL(b).pathname;
 
 function sync() {
-  cur = marks(window.history.state);
+  const { __mmOverlay, __mmSerial, __mmBelow, ...rest } = window.history.state ?? {};
+  if (rest.__NA) routerState = rest;
+  cur = { id: __mmOverlay, serial: __mmSerial, below: __mmBelow };
   curHref = window.location.href;
 }
+
+/**
+ * The entry's state, with Next's part. A plain #section link makes an entry
+ * with no state, which Next leaves alone on Back; a state without its __NA
+ * makes it reload the page. The section is on the same page, so the router
+ * state of the page is the right one for it.
+ */
+const entryState = () => (window.history.state?.__NA ? window.history.state : { ...routerState, ...window.history.state });
 
 /** Close the open overlays above `serial` (all when unknown), never `keep`'s. */
 function closeAbove(/** @type {number | undefined} */ serial, /** @type {number | undefined} */ keep) {
@@ -166,16 +178,16 @@ export default function useBackCloses(open, onClose) {
       // Standing on the entry of an overlay closed a moment ago (or React's
       // dev re-run of this effect): take it over instead of adding another.
       serial = here.serial;
-      window.history.replaceState({ ...window.history.state, __mmOverlay: id }, "", window.location.href);
+      window.history.replaceState({ ...entryState(), __mmOverlay: id }, "", window.location.href);
     } else {
       // Next writes a state that carries its own __NA as is, with no router
       // restore (app-router.js pushState patch).
       const below = here.serial ?? newSerial();
       if (here.serial === undefined) {
-        window.history.replaceState({ ...window.history.state, __mmSerial: below }, "", window.location.href);
+        window.history.replaceState({ ...entryState(), __mmSerial: below }, "", window.location.href);
       }
       serial = newSerial();
-      window.history.pushState({ ...window.history.state, __mmOverlay: id, __mmSerial: serial, __mmBelow: below }, "", window.location.href);
+      window.history.pushState({ ...entryState(), __mmOverlay: id, __mmSerial: serial, __mmBelow: below }, "", window.location.href);
     }
     stack.push({
       id,
