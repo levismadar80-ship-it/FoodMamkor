@@ -161,7 +161,7 @@ def test_retention_rejects_today_minus_31_with_the_approved_copy(
         headers=auth_header(user),
     )
     assert resp.status_code == 422, resp.text
-    assert "התאריך 2026-08-31 כבר עבר" in resp.text
+    assert "התאריך 31.8.2026 ישן מדי" in resp.text
     assert "30 הימים האחרונים" in resp.text
     db.refresh(producer)
     assert producer.special_hours is None, "a rejected body must write nothing"
@@ -174,8 +174,8 @@ def test_malformed_key_still_gets_the_format_message_not_retention(monkeypatch):
     try:
         schemas._special_hours_validator({"2026-13-01": {"ranges": []}})
     except ValueError as exc:
-        assert "הפורמט חייב להיות YYYY-MM-DD" in str(exc)
-        assert "כבר עבר" not in str(exc)
+        assert "התאריך לא תקין" in str(exc)
+        assert "ישן מדי" not in str(exc)
     else:  # pragma: no cover
         raise AssertionError("a non-existent date must be rejected")
 

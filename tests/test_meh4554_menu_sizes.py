@@ -189,7 +189,7 @@ def _variants_error(r):
     assert r.status_code == 422, r.text
     # Not the «field the menu never sends» refusal: the size itself was read
     # and refused (before MEH-4554 every `variants` body failed that way).
-    assert "שדות שלא נשלחים" not in str(r.json())
+    assert "fields the menu never sends" not in str(r.json())
     return [
         e
         for e in r.json()["detail"]

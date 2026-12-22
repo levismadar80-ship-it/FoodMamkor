@@ -5,14 +5,19 @@
 // @ts-check
 "use client";
 
-import { useMemo } from "react";
+import { acquireScrollLock } from "@/lib/scroll-lock";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
-import FullScreenSheet from "@/components/ui/FullScreenSheet";
+import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import { chipsFromQuery, discoveryListHref, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
+import { useSearchExamples } from "@/lib/use-search-examples";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
-import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
@@ -31,63 +36,95 @@ import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
  *           Header closes the sheet when the path changes.
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
+ *
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
  */
-/**
- * @param {{ open: boolean, onClose: () => void, location?: import("@/lib/home-location-store").HomeLocation | null }} props
- */
-export default function HeaderSearchSheet({ open, onClose, location = null }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch }) {
   const t = useTranslations();
-  // Memoised so HeroSearch's placeholder rotation is not re-armed every render.
-  const placeholders = useMemo(
-    () => [
-      t("home.search.placeholders.q1"),
-      t("home.search.placeholders.q2"),
-      t("home.search.placeholders.q3"),
-      t("home.search.placeholders.q4"),
-    ],
-    [t]
-  );
-  return (
-    <FullScreenSheet
-      open={open}
-      onClose={onClose}
-      label={t("home.hero.search_area_label")}
-      testId="header-search-sheet"
-      className="md:overflow-visible md:max-w-xl md:p-4"
+  const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
+  const businessMode = Boolean(scopedSearch && siteQuery === null);
+  const ref = useRef(null);
+  useDialogFocus(ref, open);
+  useDialogEscape(open, onClose);
+  // The page behind a modal does not scroll (same as ui/Dialog.jsx).
+  useEffect(() => {
+    if (!open) return undefined;
+    return acquireScrollLock(document.body);
+  }, [open]);
+  const placeholders = useSearchExamples(t);
+  if (!open) return null;
+  const search = new URLSearchParams(window.location.search);
+  const mapScope = fromMap ? readDiscoveryScope(search, { nearby: true }) : null;
+  const homeScope = fromHome ? readHomeSearchScope(search) : null;
+  const scope = homeScope ?? mapScope;
+  const urlQuery = (fromMap || fromProducers) ? readDiscoveryScope(search).text : undefined;
+  const resultsHref = fromProducers ? (query) => {
+    const params = new URLSearchParams(search);
+    params.delete("focus");
+    params.delete("page");
+    if (query) params.set("q", query);
+    else params.delete("q");
+    return params.size ? `/producers?${params}` : "/producers";
+  } : mapScope
+    ? (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
+    : homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length)
+      ? (query) => scopedHomeSearchHref(query, homeScope)
+      : undefined;
+  const scopeLabel = scope?.city
+    ? (scope.intent === "nearby" ? scope.city : t("home.search.delivery_scope", { city: scope.city })) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
+    : homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
+
+  return createPortal(
+    <div
+      role="presentation"
+      className="fixed inset-0 z-modal md:bg-black/40"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-        {/* Sapir 14/12 (Airbnb): on a phone, «where» comes first, on its own
-            line above the field, so the field's dropdown never covers it.
-            From md the location stays in the header. DOM order is the order
-            on screen at every width (VisualOrderGuard). */}
-        {location && (
-          <div className="mb-3 md:hidden">
-            <HomeLocationChip {...location} look="row" />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={businessMode ? scopeSearchLabel ?? t("chat.business.find_label") : t("home.hero.search_area_label")}
+        data-testid="header-search-sheet"
+        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
+      >
+        <div className="flex items-start gap-2">
+          <div className="relative flex-1 min-w-0" role={businessMode ? undefined : "search"}>
+            {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
+              <HeroSearch
+                placeholder={t("home.search.placeholder")}
+                placeholders={placeholders}
+                srLabel={t("home.search.sr_label")}
+                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
+                takeFocus
+                showEmptyGuide
+                initialValue={siteQuery ?? initialQuery ?? urlQuery}
+                onDraftChange={onDraftChange}
+                onSearch={onSearch}
+                resultsHref={resultsHref}
+              />
+            )}
           </div>
-        )}
-        <div className="flex items-center gap-2">
-          <div
-            role="search"
-            className="relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary"
-          >
-            <HeroSearch
-              placeholder={t("home.search.placeholder")}
-              placeholders={placeholders}
-              srLabel={t("home.search.sr_label")}
-              className="w-full"
-              takeFocus
-            />
-          </div>
-          <IconButton
-            onClick={onClose}
-            label={t("common.aria.close")}
-            className="shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
-            data-testid="header-search-sheet-close"
-          >
+          <IconButton onClick={onClose} label={t("common.aria.close")}
+            className="mt-1 shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
+            data-testid="header-search-sheet-close">
             <X size={24} weight="regular" aria-hidden="true" />
           </IconButton>
         </div>
+        {!businessMode && scopedSearch && <Pressable type="button" onClick={() => {
+          setSiteQuery(null);
+          requestAnimationFrame(() => ref.current?.querySelector("[data-autofocus]")?.focus());
+        }}
+          className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="header-search-business-again">
+          {scopeSearchLabel ?? t("chat.business.find_label")}
+        </Pressable>}
+        {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
-        <EnSearchNotice className="mt-3 px-2 text-fg-muted" />
-    </FullScreenSheet>
+        {!businessMode && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
+      </div>
+    </div>,
+    document.body
   );
 }

@@ -101,7 +101,7 @@ async function writeBypassState(baseURL: string): Promise<Cookie[]> {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   let cookies: Cookie[] = [];
   const remote = !/\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(baseURL);
-  // The WebKit TLS proxy browses a local origin; it keeps the config header.
+  // The WebKit TLS proxy browses a local origin; it needs no bypass.
   if (remote && !webkitTlsEnabled()) {
     const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET || process.env.VERCEL_BYPASS_SECRET || "";
     if (!secret) {

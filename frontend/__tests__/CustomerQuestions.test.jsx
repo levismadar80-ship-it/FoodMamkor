@@ -169,6 +169,18 @@ describe("CustomerQuestions", () => {
     expect(link.getAttribute("href")).toBe("/producer/dashboard/edit#profile-products");
   });
 
+  it("the day questions (22/12) sit under their own topic, each linking to the card that holds the days", () => {
+    for (const [id, href] of [["delivery_day", "#delivery"], ["pickup_day", "#locations"]]) {
+      const { unmount } = render(<Card producer={producer([id], [], ["kosher", id])} />);
+      const topic = screen.getByTestId("customer-questions-topic-when");
+      expect(topic.textContent).toContain(Q.topics.when);
+      expect(within(topic).getByText(Q.items[id].hint)).toBeTruthy();
+      expect(within(topic).getByText(Q.why[id])).toBeTruthy();
+      expect(within(topic).getByRole("link", { name: new RegExp(Q.answer) }).getAttribute("href")).toBe(`/producer/dashboard/edit${href}`);
+      unmount();
+    }
+  });
+
   it("an unknown id from a newer server is skipped, not shown as a key", () => {
     render(<Card producer={producer(["future_q", "payment"])} />);
     // Rows only: the Google details line under the list has its own link.

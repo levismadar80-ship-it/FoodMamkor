@@ -200,6 +200,7 @@ export default async function HomePage({ params }) {
       {/* MEH-4088: the home page's own message namespaces (lib/client-messages.js). */}
       <RouteMessagesProvider pick={routeMessages("/")}>
         <HomeClient
+          locale={locale}
           initialProducers={producers}
           initialProducersTotal={producersTotal}
           initialFeatured={featured}

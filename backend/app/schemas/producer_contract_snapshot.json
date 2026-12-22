@@ -190,6 +190,7 @@
     "open_saturday",
     "opening_date",
     "opening_hours",
+    "order_lead_days",
     "order_window",
     "organic_certified",
     "owner_bio",

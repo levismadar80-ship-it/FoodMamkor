@@ -27,7 +27,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]; // as errors.upload_type says
 const SUPERVISOR_MAX = SHARED.field_max.ProductCreate.packaging_supervisor;
 
 /**
@@ -40,6 +40,30 @@ export function stampPayload(f) {
     packaging_supervisor: (f.packaging_supervisor || "").trim() || null,
     packaging_stamp_url: f.packaging_stamp_url || null,
   };
+}
+
+/**
+ * One owner photo to Cloudinary; its URL. Throws `{ key }` (a
+ * `settings.products.errors` key) for a file the server would refuse, before
+ * it is sent. MEH-4590: the menu import's row photo uses it too.
+ * @param {File} picked @returns {Promise<string>}
+ */
+export async function uploadPhoto(picked) {
+  const file = await prepareUpload(picked); // MEH-3400: shrink a camera photo first
+  if (!ALLOWED_TYPES.includes(file.type)) throw { key: "upload_type" };
+  if (file.size > MAX_UPLOAD_BYTES) throw { key: "upload_size" };
+  const fd = new FormData();
+  fd.append("file", file);
+  const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
+  return r.data.url;
+}
+
+/**
+ * What to tell the owner when `uploadPhoto` failed.
+ * @param {any} err @param {(k: string) => string} tErr
+ */
+export function uploadPhotoError(err, tErr) {
+  return (!err?.key && detailToMessage(err?.response?.data?.detail)) || tErr(err?.key ?? "upload_failed_fallback");
 }
 
 /** @param {Record<string, any>} f */
@@ -64,18 +88,12 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
     const picked = e.target.files?.[0];
     e.target.value = "";
     if (!picked) return;
-    const file = await prepareUpload(picked); // MEH-3400: shrink a camera photo first
-    if (!ALLOWED_TYPES.includes(file.type)) return setError(tErr("upload_type"));
-    if (file.size > MAX_UPLOAD_BYTES) return setError(tErr("upload_size"));
     setUploading(true);
     setError("");
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      set({ packaging_stamp_url: r.data.url, packaging_stamp_status: null });
+      set({ packaging_stamp_url: await uploadPhoto(picked), packaging_stamp_status: null });
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
+      setError(uploadPhotoError(err, tErr));
     } finally {
       setUploading(false);
     }

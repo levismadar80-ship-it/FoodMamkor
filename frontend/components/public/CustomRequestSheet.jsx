@@ -155,6 +155,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
         <FormPart n={3} title={t("section_contact")} testId="custom-request-section-contact">
           <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
           <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
+          {/* MEH-4232: whoever hands the order over may be someone else. */}
+          <p className="text-xs text-fg-muted" data-testid="custom-request-handover-line">{ts("handover_line")}</p>
         </FormPart>
       </div>
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}

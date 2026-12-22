@@ -669,3 +669,12 @@ def test_the_product_cap_is_checked_at_the_preview(client, db, monkeypatch):
     monkeypatch.setitem(limits.CAPS, "products", 1)
     message = _error(_call(client, token, "create_product", {"name": "עוד מוצר"}))
     assert limits._CAP_DETAIL["products"] in message
+
+
+def test_days_ahead_to_order_save_and_clear(client, db):
+    """MEH-4145: the same field as the dashboard's delivery card."""
+    shop, token = _token(client, db)
+    _ok(_confirm(client, token, "update_page_details", {"order_days_ahead": 4}))
+    assert _producer(db, shop).order_lead_days == 4
+    _ok(_confirm(client, token, "update_page_details", {"clear": ["order_days_ahead"]}))
+    assert _producer(db, shop).order_lead_days is None

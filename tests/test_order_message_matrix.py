@@ -12,7 +12,7 @@ Related:  backend/app/services/product_order_outbox.py (on_status),
 History:  MEH-4113 (creation; the buyer journey research asked for one table)
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 
@@ -23,7 +23,7 @@ from app.services.product_order_state import (
     apply_transition,
     record_created,
 )
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
 from tests.test_meh3296_order_notifications import due_order, owed
@@ -31,7 +31,10 @@ from tests.test_meh3296_order_notifications import due_order, owed
 WA, MAIL = "whatsapp", "email"
 # Each entry: what the move owes a guest, and what it owes on top for a buyer
 # with an account (an email address on file).
-CONFIRMED = ({("confirmed", WA), ("day_before", WA)}, {("confirmed", MAIL)})
+CONFIRMED = (
+    {("confirmed", WA), ("day_before", WA), ("day_of", WA)},  # day_of: MEH-4772
+    {("confirmed", MAIL)},
+)
 # MEH-4345: «closed» and «ready» are WhatsApp only; their emails are a fallback.
 CLOSED = ({("closed", WA)}, set())
 BUYER_CANCELLED = ({("buyer_cancelled", MAIL)}, set())
@@ -96,7 +99,9 @@ def _order(db, status, account):
     )
     # Three days out: far enough that «confirmed» also owes the day-before
     # reminder (DAY_BEFORE_MIN_NOTICE is 26 hours).
-    start = utc_now() + timedelta(days=3)
+    # At noon in Israel: a window that opens early owes no pickup-day reminder.
+    day = (utc_now() + timedelta(days=3)).astimezone(ISRAEL_TZ).date()
+    start = datetime.combine(day, time(12), ISRAEL_TZ)
     return due_order(
         db,
         Shop(db),

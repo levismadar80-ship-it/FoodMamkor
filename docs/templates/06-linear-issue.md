@@ -350,7 +350,7 @@ Empty: "עדיין אין ביקורות. תהיי הראשונה."
 Form rating: "כמה כוכבים?"
 Form comment: "ספרי לנו על החוויה (אופציונלי)"
 Submit: "שלחי ביקורת"
-Verified badge: "✓ ביקורת מאומתת"
+Verified badge: "✓ מאומת"
 </hebrew_copy>
 
 <examples>

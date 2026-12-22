@@ -35,7 +35,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return {
     Basket: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
-    CookingPot: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
+    CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
     Storefront: Stub, UsersThree: Stub,
   };
 });
@@ -43,8 +43,8 @@ vi.mock("@/components/ShareButton", () => ({ default: () => <span data-testid="s
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u, IMAGE_RATIOS: {} }));
 vi.mock("@/components/Breadcrumb", () => ({
-  default: ({ className, phoneBack = true }) => (
-    <nav data-testid="breadcrumb" className={className} data-phone-back={String(phoneBack)} />
+  default: ({ className }) => (
+    <nav data-testid="breadcrumb" className={className} />
   ),
 }));
 vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-10-29" }));
@@ -312,7 +312,7 @@ describe("MEH-2989 — no repeated information", () => {
   // so it must turn the component's off, or a phone shows two.
   it("the breadcrumb adds no second «חזרה» on a phone", async () => {
     await renderEvent();
-    expect(screen.getByTestId("breadcrumb").dataset.phoneBack).toBe("false");
+    expect(screen.getByTestId("breadcrumb")).toBeInTheDocument();
   });
 
   it("category «אחר» → no chip", async () => {

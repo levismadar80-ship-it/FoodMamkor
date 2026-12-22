@@ -1,6 +1,6 @@
 ---
 name: mehamakor
-description: Find local food businesses in Israel (bakeries, farms, cheese makers, home kitchens with a licence, butchers, wineries) and their events, workshops, group buys, surplus-food bags and recipes on Mehamakor (mehamakor.co.il). Use when a person asks where to buy food from a local business near a place in Israel, in Hebrew or in English.
+description: Find local food businesses in Israel (bakeries, farms, cheese makers, home kitchens, butchers, wineries) and their events, workshops, group buys, surplus-food bags and recipes on Mehamakor (mehamakor.co.il). Use when a person asks where to buy food from a local business near a place in Israel, in Hebrew or in English.
 ---
 
 # Mehamakor

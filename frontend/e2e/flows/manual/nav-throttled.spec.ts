@@ -342,6 +342,7 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       expect(flash, `${list.name}: footer in view on the detail page for ${flash} of ${samples.length} frames — it opened at the list's offset`).toBe(0);
 
       await page.goBack();
+      await expect(page, `${list.name}: Back preserves the exact entry URL and any query filters`).toHaveURL(fromUrl);
       // MEH-3987: the detail page she came back from is kept alive and hidden,
       // and its «similar» cards match the same selector, last in the DOM.
       await expect(cards.filter({ visible: true }).last()).toBeVisible({ timeout: 60_000 });

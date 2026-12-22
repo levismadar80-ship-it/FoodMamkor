@@ -45,7 +45,7 @@ from app.schemas.schemas import (
     OwnedMergeOut,
     OwnedMergeRequest,
 )
-from app.services import admin_audit
+from app.services import admin_audit, product_lead_days
 from app.services import owned_merge_policy as policy
 from app.services.business_identity import mask_email, matches_for_producer
 from app.services.draft_merge_emails import (
@@ -308,6 +308,8 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
     # an emptied row and its cascade cannot reach a moved row.
     db.expire_all()
     keep = db.query(Producer).filter(Producer.id == keep_id).one()
+    if fill:
+        product_lead_days.agree_after_merge(db, keep)  # MEH-4145
     keep_name, keep_status = str(keep.name), str(keep.status)
     other_name = str(db.query(Producer.name).filter(Producer.id == other_id).scalar())
 

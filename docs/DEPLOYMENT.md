@@ -164,7 +164,7 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `GOOGLE_PLACES_API_KEY` | **Optional (MEH-1490).** Server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: `rating`/`userRatingCount`). **Distinct from the frontend `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`** (address autocomplete) — this one is server-side only, never sent to the client. **Unset by default → the feature is dormant and free** (`GET /producers/{id}/google-rating` fail-quiets to 204). ⚠️ Setting a value turns on a **billed** SKU — needs explicit sign-off before adding it here. |
    | `CORS_ORIGINS` | `https://staging.mehamakor.co.il,http://localhost:3000` |
    | `FRONTEND_URL` | `https://staging.mehamakor.co.il` — **override per environment. NEVER copy from production.** Used by backend to build email links (verify-email, reset-password, welcome, producer-dashboard, admin notifications). Misconfiguration sends staging users to production (MEH-332). **In production the backend refuses to boot when it is empty or contains `localhost`, `127.0.0.1` or `staging`** (MEH-3388; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`), so a wrong value fails the deploy instead of sending every email link to the wrong site. |
-   | `RESEND_API_KEY` | **Required for any email to send.** Resend HTTP API key from an account where the sending domain is verified (SPF+DKIM) — `mehamakor.co.il` for production (the `email_from_address` default), `mehamakor.online` while staging still sends from it (until it moves to `staging.mehamakor.co.il` in the co.il account, MEH-3405). **The two domains are verified in two different Resend accounts**; a key from the wrong account fails every send with 422 (MEH-2341, 24/10). **If unset, every verification / reset / welcome email is silently skipped** (fail-open at `backend/app/services/email.py`) — the user still sees a "check your email" ack but nothing sends. Boot fails loud when this is missing on staging/production (MEH-1164 guard in `backend/app/startup.py`), so set it before the next deploy. |
+   | `RESEND_API_KEY` | **Required for any email to send.** Resend HTTP API key from an account where the sending domain is verified (SPF+DKIM) — `mehamakor.co.il` for production (the `email_from_address` default), not `mehamakor.online`, which can no longer send (its DKIM key is revoked and SPF is `-all`, measured 22/12/2026); staging's move to `staging.mehamakor.co.il` is MEH-3405. **The two domains were set up in two different Resend accounts** (`docs/ACCESS.md`); a key from the wrong account fails every send with 422 (MEH-2341, 24/10). **If unset, every verification / reset / welcome email is silently skipped** (fail-open at `backend/app/services/email.py`) — the user still sees a "check your email" ack but nothing sends. Boot fails loud when this is missing on staging/production (MEH-1164 guard in `backend/app/startup.py`), so set it before the next deploy. |
    | `EMAIL_FROM_ADDRESS` | Optional. Sender header; defaults to `מהמקור <noreply@mehamakor.co.il>` (`config.py:115`). Override only if staging should send from a different verified address — the domain must be verified in the same Resend account as `RESEND_API_KEY`. |
    | `ENV` | `staging` |
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
@@ -318,6 +318,34 @@ ruleset belong to the aggregators, the practical consequences invert:
   run. The lookup needs `actions: read`. A renamed heavy job must also be
   renamed in that step's `leg(...)` list, or reuse never fires (fail-safe:
   every leg runs). Patch: `docs/ci/meh-4173-meta-event-ci.patch.md`.
+
+#### A third ruleset: only the merge queue writes to `staging`
+
+Ruleset `s taging-queue-only` (id 29897824; the name has a typo), created
+18/12/2026. Read live 22/12/2026: active, on `refs/heads/staging`, rules
+`deletion` · `non_fast_forward` · `update`. The one bypass actor is the Mergify
+app, mode `exempt`; no person is on the list. Nobody recorded who added it or why.
+
+- **What it does.** Only Mergify can move `staging`, so every PR passes the
+  queue's full E2E on the current tip. A direct merge (`PUT pulls/N/merge`,
+  GitHub auto-merge, the green button) answers 405 «Cannot update this
+  protected ref». The way in is the `merge-queue` label.
+- **Keep it on.** It is the setup Mergify documents for a queue-only branch
+  (docs.mergify.com/merge-queue/github-rulesets). Do not add a person or role to
+  the bypass list: the threads work through the owner's GitHub account, so they
+  would all get the bypass.
+- **Staging is red.** The PR that fixes it carries `fixes-staging-red`. That one
+  label puts it first in the queue and makes `Staging health` pass, on the PR and
+  on Mergify's draft (`effective_labels` in `scripts/ci/staging_health.py`). It
+  skips no test: the draft still needs `CI gate`, `Deploy gate` and `E2E gate`
+  green.
+- **The queue itself is down** (Mergify outage). The owner sets the ruleset to
+  Disabled in Settings → Rules, the PR is merged by hand under the two gates, and
+  the ruleset goes back to Active the same hour.
+- **`protect-staging` also requires an up-to-date branch** (`strict`, since some
+  time before 22/12). Mergify's docs say to leave that off with a queue. Here it
+  held nothing back: #7119, #7120 and #7094 merged on 22/12 while behind staging,
+  with no update commit.
 
 **Decision rule — skipping a check on docs-only PRs:**
 
@@ -1255,9 +1283,8 @@ globalSetup **throws** on a remote target when it's unset. **Rotating** the secr
 value takes effect. Never commit or log the value.
 
 > **Env-name (MEH-1241):** `VERCEL_AUTOMATION_BYPASS_SECRET` is the **canonical**
-> name on **both** surfaces (globalSetup + `playwright.config.ts`, same
-> precedence). The legacy job-export alias `VERCEL_BYPASS_SECRET` is still read as
-> a **fallback** in both, so older CI wiring keeps working — but export the
+> name (globalSetup reads it; `playwright.config.ts` no longer does, MEH-3607). The legacy job-export alias `VERCEL_BYPASS_SECRET` is still read as
+> a **fallback**, so older CI wiring keeps working — but export the
 > canonical name for new setups.
 
 They do **not** run in the default CI E2E job, which targets a local

@@ -152,6 +152,8 @@ All thresholds passed in both runs (18/18 on the runner).
 
 **List tail at peak.** An earlier cloud run, 9063095 on `bddf0b4`, failed one threshold: `http_req_duration{endpoint:producers_list}`. Grafana Cloud evaluates thresholds during the run, and the short-window p95 crossed 2s twice at peak (about 71 requests over 2s), while the whole-run p95 was 1.06s. Run 9063351 passed, yet about 263 of 35.8k list requests (0.7%) still went over 2s. The counts come from histogram buckets, so they are estimates. The cause is unverified (DB pool wait at burst is the likely candidate). The test hits Railway directly, bypassing the 30s edge cache that the site uses. Follow-up: MEH-3625.
 
+**Cause and fix (MEH-3625, 22/12/2026).** Not the DB pool: in Sentry the queries of a slow list request take 4–18 ms each, and the rest is Python time in the one process. A burst of N reads therefore takes about N times one read. It had reached production: `/producers` p95 rose from about 80 ms (22–24/11) to about 2 s (20–21/12), with 34 businesses. Identical reads now share one computation for up to 15 s (`backend/app/services/listing_cache.py`), and a page no longer loads product fields, options and variants it does not show. Local measurement, 130 businesses and 2,156 products, 20 requests at once for the default list: median 4.3 s before, 0.26 s after; a single uncached read of 34 businesses: 92 ms before, 73 ms after. k6 was not re-run after the fix.
+
 ## Out of scope
 
 - Production load (Linear spec: staging-only; production is unobserved).

@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
+import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
@@ -38,6 +38,7 @@ import { publicConfirmedDays } from "@/lib/availability-confirmed";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
+import FactLine from "@/components/ui/FactLine";
 import PageTitle from "@/components/ui/PageTitle";
 
 // Google answers with a rating only from this many reviews (backend
@@ -458,6 +459,15 @@ export default function ProducerHeader({
           </span>
         </p>
       )}
+      {/* MEH-4145: «מזמינים לפחות 3 ימים מראש», in the header and not in the delivery
+          section: a business that only hands over by arrangement has no such
+          section, and the buyer needs it before she writes. Server data, so it
+          is in the first frame; not stated = no line. */}
+      {producer.order_lead_days ? (
+        <FactLine icon={Clock} className="mt-1.5 text-sm text-muted" data-testid="producer-header-order-lead">
+          {t("producer.detail.header.order_lead", { days: producer.order_lead_days })}
+        </FactLine>
+      ) : null}
       {/* MEH-2697: «אושר ע״י בית העסק · לפני N ימים» under the status (the status is decided from the
           render moment, so it never arrives a frame later) — the
           Google Business Profile «updated by the business» line. Shown for
@@ -566,7 +576,8 @@ export default function ProducerHeader({
           once the row itself is desktop-only, and misleading to the next
           reader. 44px tap target + aria-pressed still live in FavoriteButton. */}
       <div
-        className="hidden lg:flex items-center gap-5 mt-2 lg:absolute lg:top-0 lg:end-0 lg:mt-0"
+        className="hidden lg:flex items-center gap-1 mt-2 lg:absolute lg:top-0 lg:end-0 lg:mt-0"
+        data-business-actions="plain"
         data-testid="producer-actions-row"
       >
         {/* MEH-2916: neither belongs in the owner's preview. A link she
@@ -578,11 +589,11 @@ export default function ProducerHeader({
             <FavoriteButton
               producerId={producer.id}
               producerName={producer.name}
-              variant="quiet"
+              variant="quiet" businessAction
               onFavorited={onOpenAlerts}
             />
             <ShareButton
-              variant="quiet"
+              variant="quiet" businessAction
               url={shareUrl}
               title={producer.name}
               description={producer.description}
@@ -599,7 +610,7 @@ export default function ProducerHeader({
             toggle (Sapir, 12/11). */}
         {!isPreview && (
           <ProducerUpdatesButton
-            variant="quiet"
+            variant="quiet" businessAction
             producerId={producer.id}
             onOpenAlerts={onOpenAlerts}
             onChanged={onUpdatesChanged}

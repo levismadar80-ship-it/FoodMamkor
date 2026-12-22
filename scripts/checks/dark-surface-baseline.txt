@@ -6,6 +6,7 @@ frontend/components/AppleAuthButton.jsx:bg-black
 frontend/components/ChipScrollRow.jsx:bg-state-selected
 frontend/components/ContactCtaVariants.jsx:bg-primary-dark
 frontend/components/DashboardFooter.jsx:bg-primary-dark
+frontend/components/DiscoveryMapLink.jsx:bg-text
 frontend/components/Footer.jsx:bg-primary-dark
 frontend/components/Footer.jsx:bg-primary-dark
 frontend/components/InfoTooltip.jsx:bg-text

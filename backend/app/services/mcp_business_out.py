@@ -154,6 +154,7 @@ def detail_extra(detail: Any, clip: Any) -> dict[str, Any]:
         "gluten_free_kitchen": detail.gluten_free_facility,
         "lactose_free_kitchen": detail.lactose_free_facility,
         "order_hours": detail.order_window,
+        "order_days_ahead": detail.order_lead_days,  # MEH-4145
         "special_hours": detail.special_hours,
         # MEH-4563: a service with hours of its own (a 24/7 self-service fridge).
         "more_hours": detail.extra_hours,
@@ -277,6 +278,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "gluten_free_facility",
         "lactose_free_facility",
         "order_window",
+        "order_lead_days",
         "special_hours",
         "extra_hours",
         "payment_info",

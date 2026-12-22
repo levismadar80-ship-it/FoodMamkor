@@ -35,10 +35,14 @@ describe("MEH-2527 trust copy", () => {
     // pinned on its own, and the time scope is pinned beside it.
     // MEH-4159 shortened body_2 («ואם יש לעסק…במועד ההצטרפות» →
     // «אם יש לעסק…כשהעסק מצטרף»); the conditional and the time scope stay.
-    expect(body).toContain("אם יש לעסק");
-    expect(body).toContain("כשהעסק מצטרף");
+    // MEH-4779 (Sapir, 22/12): the same limit said the other way round. The
+    // badge is only for businesses whose papers were checked, a business
+    // without it is told apart in words, and the date is the check's date.
+    expect(body).toContain("רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור");
+    expect(body).toContain("לא בדקנו מסמכים שלו");
+    expect(body).toContain("מראה מתי בדקנו");
     expect(joined(en, "verification")).not.toContain("we check a valid business license and");
-    expect(joined(en, "verification")).toContain("when the business joins");
+    expect(joined(en, "verification")).toContain("only on a business whose licensing document or exemption we checked");
   });
 
   // MEH-2636: a NEW false promise this file now pins the absence of, in the
