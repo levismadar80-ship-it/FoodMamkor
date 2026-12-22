@@ -200,6 +200,7 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/available_on.py",
     "app/services/busy_times.py",  # MEH-4621 views by weekday and hour
     "app/services/page_payoffs.py",  # MEH-4617 what the page is missing
     "app/models/ai_visibility.py",  # AI-visibility test
