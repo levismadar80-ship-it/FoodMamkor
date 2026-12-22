@@ -43,12 +43,13 @@ export const TEMPLATE_WIDTH = {
  *   className?: string,
  *   children?: import("react").ReactNode,
  *   "data-testid"?: string,
+ *   "data-menu-step"?: string,
  * }} props
  */
-export default function DashboardPage({ template, title, back = null, description, action, links, headerTestId, className = "", children, "data-testid": testId }) {
+export default function DashboardPage({ template, title, back = null, description, action, links, headerTestId, className = "", children, "data-testid": testId, ...rest }) {
   const width = TEMPLATE_WIDTH[template] ?? TEMPLATE_WIDTH.list;
   return (
-    <div className={`${width} mx-auto px-4 py-10 ${className}`} data-testid={testId} data-template={template}>
+    <div className={`${width} mx-auto px-4 py-10 ${className}`} data-testid={testId} data-template={template} {...rest}>
       <PageHeader back={back} title={title} description={description} action={action} links={links} data-testid={headerTestId} />
       {children}
     </div>

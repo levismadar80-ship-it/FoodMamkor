@@ -173,10 +173,11 @@ const isClockField = (node) => ["input", "Input"].includes(tagName(node) || "") 
 
 // MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
 // four templates), not from PageHeader plus a hand-picked width. Codemod:
-// scripts/codemods/dashboard-page.mjs. Only page files under
-// app/[locale]/producer/dashboard/ are checked; a component may still use
-// PageHeader (DashboardPage itself does).
-const DASHBOARD_PAGE = /app\/\[locale\]\/producer\/dashboard\/(?:.*\/)?page\.jsx?$/;
+// scripts/codemods/dashboard-page.mjs. Checked: page files and the page-sized
+// `*Client.jsx` files under app/[locale]/producer/dashboard/; a component in
+// components/ may still use PageHeader (DashboardPage itself does).
+const DASHBOARD_PAGE = /app\/\[locale\]\/producer\/dashboard\/(?:.*\/)?(?:page|\w*Client)\.jsx?$/;
+const PAGE_HEADER = /(?:^|\/)components\/ui\/PageHeader(?:\.jsx)?$/;
 const dashboardPageTemplate = {
   meta: {
     type: "suggestion",
@@ -191,7 +192,7 @@ const dashboardPageTemplate = {
     if (!DASHBOARD_PAGE.test(file)) return {};
     return {
       ImportDeclaration(node) {
-        if (node.source.value === "@/components/ui/PageHeader") context.report({ node, messageId: "template" });
+        if (PAGE_HEADER.test(node.source.value)) context.report({ node, messageId: "template" });
       },
     };
   },

@@ -113,6 +113,10 @@ describe("dashboard-page-template", () => {
     expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/events/page.js")).toEqual(["template"]);
     expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/page.js")).toEqual(["template"]);
   });
+  it("reports it in a page's Client file and through a relative path", () => {
+    expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/orders/new/ManualOrderClient.jsx")).toEqual(["template"]);
+    expect(run('import PageHeader from "../../../../../../components/ui/PageHeader";', "app/[locale]/producer/dashboard/orders/page.js")).toEqual(["template"]);
+  });
   it("leaves alone DashboardPage, and PageHeader outside dashboard pages", () => {
     expect(run('import DashboardPage from "@/components/ui/DashboardPage";', "app/[locale]/producer/dashboard/events/page.js")).toEqual([]);
     expect(run(IMPORT_HEADER, "components/ui/DashboardPage.jsx")).toEqual([]);
