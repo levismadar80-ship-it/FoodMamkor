@@ -43,7 +43,7 @@ vi.mock("next-intl", () => ({
       "report.cancel": "ביטול",
       "report.error_generic": "שגיאה בשליחה",
       "report.success_title": "תודה על הדיווח",
-      "report.success_message": "נבדוק ונטפל תוך 48 שעות.",
+      "report.success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
       "report.success_close": "סגור",
     };
     return flat[ns ? `${ns}.${key}` : key] ?? key;

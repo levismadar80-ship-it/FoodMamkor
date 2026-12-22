@@ -214,7 +214,7 @@ test.describe("draft card — matrix cells", () => {
     await expect(banner(page)).toHaveAttribute("data-state-ready", "true");
     await cta(page).click();
     await expect(page.getByTestId("draft-submit-confirm")).toHaveCount(0);
-    await expect(page.getByText("העמוד נשלח לבדיקה — נעדכן עד 3 ימי עסקים.")).toBeVisible();
+    await expect(page.getByText("העמוד נשלח לבדיקה — נעדכן אתכם, בדרך כלל תוך 3 ימי עסקים.")).toBeVisible();
     await expect(page.getByTestId("status-pending-banner")).toBeVisible();
     expect(posts.filter((p) => p.url === "submit-for-review")).toHaveLength(1);
   });

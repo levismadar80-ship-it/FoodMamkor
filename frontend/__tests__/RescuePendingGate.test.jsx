@@ -40,7 +40,7 @@ describe("RescueTab — approval gate (MEH-2784)", () => {
     render(<RescueTab />);
     const banner = await screen.findByTestId("rescue-pending-banner");
     expect(banner.textContent).toContain("הכלי ייפתח אחרי שהעסק יאושר");
-    expect(banner.textContent).toContain("אנחנו בודקות את פרטי העסק, לרוב עד 3 ימי עסקים.");
+    expect(banner.textContent).toContain("אנחנו בודקות את פרטי העסק, לרוב תוך 3 ימי עסקים.");
     expect(screen.getByText("אחרי האישור יופיע כאן טופס: כמה סלים, מחיר ושעות איסוף.")).toBeTruthy();
     expect(screen.queryByTestId("rescue-publish-tomorrow")).toBeNull();
   });

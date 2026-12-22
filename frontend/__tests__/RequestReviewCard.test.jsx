@@ -56,7 +56,7 @@ describe("RequestReviewCard", () => {
     renderWithIntl(<RequestReviewCard />);
     expect(screen.getByText("בקשו ביקורת מלקוחה")).toBeInTheDocument();
     expect(
-      screen.getByText("שלחו את הקישור בשיחת הוואטסאפ עם לקוחה — היא תוכל להשאיר ביקורת מאומתת."),
+      screen.getByText("שלחו את הקישור בשיחת הוואטסאפ עם לקוחה — היא תוכל להשאיר ביקורת."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("שלחו לכל לקוחה שקנתה — לא רק למי שבטוח תפרגן. ככה הביקורות נשארות אמינות."),

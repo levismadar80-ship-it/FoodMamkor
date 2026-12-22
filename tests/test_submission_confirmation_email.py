@@ -2,7 +2,7 @@
 
 Copy is Sapir-approved (17/08) and asserted verbatim, because the point of
 this email is to fix a promise IN WRITING: the timestamp the SLA counts from
-and the "עד 3 ימי עסקים" commitment. A reworded body is a different promise.
+and the "בדרך כלל תוך 3 ימי עסקים" window (Sapir, 22/12, MEH-4779). A reworded body is a different promise.
 
 WHERE FAIL-OPEN IS TESTED, and why not at the endpoint. Starlette's TestClient
 runs background tasks INLINE, so patching the task to raise and asserting a
@@ -36,7 +36,7 @@ def test_subject_is_the_approved_string():
     subject, _ = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 9, 0, tzinfo=timezone.utc)
     )
-    assert subject == "קיבלנו את הפרופיל — תשובה עד 3 ימי עסקים"
+    assert subject == "קיבלנו את הפרופיל — תשובה בדרך כלל תוך 3 ימי עסקים"
 
 
 def test_body_carries_every_approved_line_and_both_interpolations():
@@ -44,7 +44,7 @@ def test_body_carries_every_approved_line_and_both_interpolations():
         "מאפיית שקד", datetime(2026, 8, 18, 9, 0, tzinfo=timezone.utc)
     )
     assert "הפרופיל של מאפיית שקד נשלח לבדיקה ב-18/08/2026." in body
-    assert "מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר עד 3 ימי עסקים." in body
+    assert "מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים." in body
     assert "כשהעסק יאושר הוא יעלה לאתר ונעדכן אתכם במייל." in body
     assert "בינתיים אפשר להמשיך לעדכן את הפרופיל בלוח הבקרה — כל שינוי נשמר." in body
     # 20/11: the dashboard the line names is linked.
