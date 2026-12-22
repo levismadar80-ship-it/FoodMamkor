@@ -90,6 +90,7 @@ from scripts._seed_demo_business_p01 import (  # noqa: E402, F401 — re-exporte
     DELIVERY_ONLY_SLUG,
     DEMO_ADMIN_EMAIL,
     DEMO_ADMIN_NAME,
+    DEMO_GOOGLE_PLACE_ID,
     DEMO_CATEGORY_NAME,
     DEMO_CONSUMER_EMAIL,
     DEMO_CONSUMER_NAME,
