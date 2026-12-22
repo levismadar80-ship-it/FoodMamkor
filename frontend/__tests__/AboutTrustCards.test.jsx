@@ -56,7 +56,7 @@ const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 const OLD_HE = {
   verification:
     // MEH-4779: first paragraph changed on purpose; a page we built that nobody claimed signed no declaration.
-    "תג \"מאומת\" מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. התאריך ליד התג הוא מועד הבדיקה. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
+    "תג \"מאומת\" מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. לחיצה על התג מראה מתי בדקנו. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
   editors_pick:
     // MEH-3323 (Sapir 15/11): words changed on purpose — founder voice is plural now. 16/12: last clause completed («להכיר אותו… להגיע אליו», cold read).
     "מדי פעם אנחנו מסמנות עסק שאהבנו במיוחד — בגלל איכות המוצרים, הטריות, או סיפור שראוי שתכירו. זו בחירה אישית שלנו, אחרי היכרות עם העסק. שני דברים חשוב שתדעו: אי אפשר לשלם על התגית הזו — לא בפרימיום ולא בשום דרך אחרת. והיא לא ציון — עסק בלי התגית הוא לא פחות טוב; פשוט עוד לא הספקנו להכיר אותו, או שעוד לא יצא לנו להגיע אליו.",
@@ -65,7 +65,7 @@ const OLD_HE = {
 };
 const OLD_EN = {
   verification:
-    "The \"Verified\" badge appears only on a business whose licensing document or exemption we checked. The date next to the badge is the date of the check. A business without the badge was approved like everyone else, but we have not checked its documents.",
+    "The \"Verified\" badge appears only on a business whose licensing document or exemption we checked. Tap the badge to see when we checked. A business without the badge was approved like everyone else, but we have not checked its documents.",
   editors_pick:
     // MEH-3323: plural founder voice.
     "Every so often we mark a business we especially loved — for the quality of its products, its freshness, or a story worth knowing. It's our personal choice, after getting to know the business. Two things worth knowing: you can't pay for this tag — not with premium, not in any other way. And it isn't a score — a business without it is no less good; we simply haven't gotten to it yet, or the moment hasn't come.",
