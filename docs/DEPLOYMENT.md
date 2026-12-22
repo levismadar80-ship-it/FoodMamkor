@@ -202,6 +202,13 @@ Steps:
    - When prompted, choose **"Git Branch"** → `staging`.
    - Vercel will give you a CNAME record: `staging` → `cname.vercel-dns.com`.
      Add it at your DNS provider.
+   - `business.mehamakor.co.il` → **Production**, no branch and no Vercel redirect
+     (MEH-4467): a short address for business owners. The app itself answers it
+     (`frontend/lib/business-host.js`, called from `frontend/middleware.js`):
+     `/` → 307 to `/join`, any other page path → 307 to the same path on
+     `mehamakor.co.il`. Its CNAME goes in Cloudflare as «DNS only». Add both
+     only after the code is on production; before that the host would show a
+     second copy of the site. To undo: remove the DNS record.
 4. **Settings → Environment Variables** — add a `staging` (Preview) scope
    for variables that differ from production:
 

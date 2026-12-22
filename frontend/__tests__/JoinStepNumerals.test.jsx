@@ -26,6 +26,7 @@ vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, href, cla
 // stays a test of the server page's structure.
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+vi.mock("@/components/join/OwnerLoginLink", () => ({ default: ({ children }) => <a href="/login">{children}</a> }));
 // MEH-4619: two async server islands that read the API; their own suite
 // (JoinRecentAndDemo.test.jsx) covers them.
 vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
@@ -82,7 +83,11 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/register/producer",
       "/register/producer?import=1",
+      // MEH-4467: the way in for an owner who already has a page (OwnerLoginLink).
+      "/login",
     ]);
+    // The label comes from the page: the browser has no events messages on /join.
+    expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("href", "/login");
     const link = hero.getByTestId("join-hero-import-cta");
     expect(link.querySelector("span").classList.contains("underline")).toBe(true);
     expect(link.classList.contains("gap-1")).toBe(true);
