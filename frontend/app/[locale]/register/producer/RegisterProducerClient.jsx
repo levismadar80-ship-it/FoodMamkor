@@ -147,6 +147,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-4590: /join's «יש לכם אתר, תפריט או חנות בוולט?» links here with
   // ?import=1 and lands on the opener itself.
   const [importScreen, setImportScreen] = useState(
+    /** @returns {import("./steps/ImportOpener").ImportScreen} */
     () => (params.get("import") === "1" && !prefillToken && routeKind !== "organizer" ? "choose" : "form"),
   );
   const [imported, setImported] = useState(false);
