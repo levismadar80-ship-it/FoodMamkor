@@ -7685,6 +7685,14 @@
             "q": "Is there anything vegan or vegetarian?",
             "hint": "Your page doesn't say yet which products are vegan or vegetarian"
           },
+          "delivery_day": {
+            "q": "Which days do you deliver?",
+            "hint": "Some cities have no delivery day"
+          },
+          "pickup_day": {
+            "q": "When can I come to pick up?",
+            "hint": "Some pickup points have no day or hours"
+          },
           "ingredients": {
             "q": "What is it made of?",
             "hint": "Some products have no ingredient list"
@@ -7698,6 +7706,7 @@
         "topic_count": "You answered {done} of {total}",
         "topics": {
           "filters": "Kashrut, allergens, vegan and vegetarian",
+          "when": "Delivery and pickup days",
           "price": "Price, delivery and payment",
           "product": "About the products"
         },
@@ -7706,6 +7715,8 @@
           "kosher": "When your page says whether you have a kashrut certificate, the business shows in the matching kashrut filter.",
           "allergens": "People sensitive to gluten or nuts see what suits them. A product marked gluten-free shows in the «Gluten-free» filter.",
           "vegan": "A product marked vegan or vegetarian shows in the matching filter on the site, so people looking for vegan or vegetarian food find you.",
+          "delivery_day": "Customers can filter by delivery day. A city with a day is included in the filter.",
+          "pickup_day": "When your page shows pickup days or hours, customers know when to come without asking.",
           "prices": "Customers see what it costs before they get in touch.",
           "delivery_fee": "Customers see what delivery costs before they order.",
           "payment": "Customers know how to pay without asking.",
@@ -12020,6 +12031,8 @@
       "q_vegan": "Customers ask «Is there anything vegan or vegetarian?». How do I answer that on my page?",
       "q_prices": "Customers ask «How much does it cost?». Can you help me put it on my page?",
       "q_delivery_fee": "Customers ask «How much is delivery?». Can you help me put it on my page?",
+      "q_delivery_day": "Customers ask \"Which days do you deliver?\". How do I add delivery days for each city on my page?",
+      "q_pickup_day": "Customers ask \"When can I come to pick up?\". How do I add days and hours to a pickup point on my page?",
       "q_payment": "Customers ask «How do I pay?». Can you help me put it on my page?",
       "q_ingredients": "Customers ask «What is it made of?». Can you help me put it on my page?",
       "q_storage": "Customers ask «How do I store it, and how long does it keep?». Can you help me put it on my page?"

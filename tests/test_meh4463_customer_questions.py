@@ -135,9 +135,66 @@ def test_delivering_business_without_fee_is_asked_delivery_cost():
 def test_free_delivery_zero_or_zone_fee_answers_it():
     for kw in (dict(delivery_fee=0), dict(free_delivery_above=200),
                dict(delivery_zones=[{"name": "מרכז", "delivery_fee": 30}]),
-               dict(delivery_areas=[NS(delivery_fee=25, free_delivery_above=None)])):
+               dict(delivery_areas=[NS(delivery_fee=25, free_delivery_above=None, delivery_days=["ראשון"])])):
         b = business(kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"methods": ["bit"]}, offers_delivery=True, **kw)
         assert missing_questions(b) == [], kw
+
+
+def _answered(**kw):
+    """A business with every other question answered."""
+    return business(
+        kashrut_requests=[NS(status="pending", badge_code="rabbanut")],
+        payment_info={"methods": ["bit"]}, delivery_fee=0, **kw)
+
+
+def test_delivery_day_is_asked_until_every_city_says_when():
+    city = lambda **kw: NS(**{"delivery_day": None, "delivery_days": None, "delivery_days_max": None, **kw})
+    for areas, missing in (
+        ([city()], True),
+        # One city with a day does not answer for the next one: the day
+        # filter still misses it.
+        ([city(delivery_days=["ראשון"]), city()], True),
+        ([city(delivery_days=["ראשון"]), city(delivery_day="חמישי")], False),
+        ([city(delivery_days_max=4)], False),  # «עד 4 ימים» on the page
+    ):
+        b = _answered(offers_delivery=True, delivery_areas=areas)
+        assert missing_questions(b) == (["delivery_day"] if missing else []), areas
+
+
+def test_the_business_wide_delivery_time_answers_delivery_day():
+    # «עד 4 ימי עסקים» for the whole business is on the page (DeliveryBlock.jsx).
+    b = _answered(offers_delivery=True, delivery_areas=[NS(delivery_day=None)], delivery_days_max=4)
+    assert missing_questions(b) == []
+
+
+def test_delivery_day_is_not_asked_where_it_cannot_be_written():
+    from app.services.customer_questions import asked_questions
+
+    # Nationwide parcels or no cities yet: no row that could hold a day.
+    assert "delivery_day" not in asked_questions(_answered(offers_delivery=True))
+    # Cities left over after delivery was turned off.
+    off = _answered(offers_delivery=False, delivery_areas=[NS(delivery_day=None)])
+    assert "delivery_day" not in asked_questions(off)
+
+
+def test_pickup_day_is_asked_only_for_pickup_points_with_no_day_and_no_hours():
+    from app.services.customer_questions import asked_questions
+
+    def loc(kind="pickup", days=None, hours=None):
+        return NS(kind=kind, pickup_days=days, opening_hours=hours)
+
+    for locations, missing in (
+        ([loc()], True),
+        ([loc(hours="  ")], True),
+        ([loc(days=["שישי"]), loc()], True),
+        ([loc(days=["שישי"]), loc(hours="Fri 09:00-13:00")], False),
+    ):
+        b = _answered(locations=locations)
+        assert missing_questions(b) == (["pickup_day"] if missing else []), locations
+    # A branch is asked by the checklist's «שעות» step, not here.
+    assert "pickup_day" not in asked_questions(_answered(locations=[loc(kind="branch")]))
+    # «בתיאום מראש» is her answer.
+    assert "pickup_day" not in asked_questions(_answered(locations=[loc()], by_arrangement=True))
 
 
 def test_pickup_only_business_never_asked_delivery_cost():
@@ -161,6 +218,59 @@ def test_producers_me_exposes_the_missing_questions(client, db):
     res = client.put("/producers/me", json={"payment_info": None}, headers=auth_header(user))
     assert res.status_code == 200, res.text
     assert "payment" in res.json()["customer_questions_missing"]
+
+
+def test_the_day_questions_close_after_the_owner_writes_the_days(client, db):
+    """On the real rows, through GET /producers/me."""
+    from app.models.models import DeliveryArea, ProducerLocation
+    from tests.conftest import auth_header, make_submit_ready_producer
+
+    producer, user = make_submit_ready_producer(db)
+    producer.offers_delivery = True
+    area = DeliveryArea(producer_id=producer.id, city="חיפה")
+    point = ProducerLocation(producer_id=producer.id, kind="pickup", city="חיפה", address="הנמל 1")
+    db.add_all([area, point])
+    db.commit()
+
+    def missing():
+        body = client.get("/producers/me", headers=auth_header(user)).json()
+        return {"delivery_day", "pickup_day"} & set(body["customer_questions_missing"])
+
+    assert missing() == {"delivery_day", "pickup_day"}
+    area.delivery_days = ["חמישי"]
+    point.pickup_days = ["שישי"]
+    db.commit()
+    assert missing() == set()
+
+
+def test_pickup_days_from_the_order_hours_answer_pickup_day(client, db):
+    """MEH-4198: the page shows a point the days of its order hours, and the
+    editor hides the day boxes then, so asking would be a question she cannot
+    close."""
+    from datetime import time
+
+    from app.models.models import ProducerLocation
+    from app.models.product_orders import ProducerOrderWindow
+    from tests.conftest import auth_header, make_submit_ready_producer
+
+    producer, user = make_submit_ready_producer(db)
+    db.add(ProducerLocation(producer_id=producer.id, kind="pickup", city="חיפה", address="הנמל 1"))
+    db.commit()
+
+    def asked():
+        body = client.get("/producers/me", headers=auth_header(user)).json()
+        return "pickup_day" in body["customer_questions_missing"]
+
+    assert asked()
+    # A delivery window says nothing about pickup.
+    window = lambda kind: ProducerOrderWindow(  # noqa: E731
+        producer_id=producer.id, weekday=5, start_time=time(9), end_time=time(13), fulfilment=kind)
+    db.add(window("delivery"))
+    db.commit()
+    assert asked()
+    db.add(window("pickup"))
+    db.commit()
+    assert not asked()
 
 
 def test_rejected_kashrut_or_organic_certificate_does_not_answer_kosher():
