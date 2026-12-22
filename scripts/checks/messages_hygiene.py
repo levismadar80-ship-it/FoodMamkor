@@ -271,7 +271,7 @@ def write_baseline(repo: Path, path: Path) -> None:
 def self_test() -> int:
     import tempfile
     ok = 0
-    total = 16
+    total = 17
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp)
         (repo / "frontend/messages").mkdir(parents=True)
@@ -343,13 +343,14 @@ def self_test() -> int:
         rc_same_name, _ = guard_rc()
         # The two real shapes of 22/12: a repeat inside a nested object, in en.json too.
         (repo / "frontend/messages/en.json").write_text(
-            '{"home": {"cta": {"body": "old", "body": "new"}}}', encoding="utf-8")
+            '{"home": {"cta": {"body": "old", "body": "new"}, "list": [{"x": "1", "x": "2"}]}}', encoding="utf-8")
         rc_repeat, err = guard_rc()
         (repo / "frontend/messages/en.json").unlink()
         for i, (cond, name) in enumerate([
             (rc_same_name == 0, "one key name in two objects (a.cancel, b.cancel) is not a repeat"),
             (rc_repeat == 1, "a key twice in one object is red, whatever the baseline says"),
             ("en.json: home.cta.body: «old» | «new»" in err, "the message names the file, the full key and both texts"),
+            ("en.json: home.list.x: «1» | «2»" in err, "a repeat inside an array is caught too"),
         ], 13):
             print(f"  {'ok' if cond else 'FAIL'} {i}  {name}")
             ok += bool(cond)
@@ -357,7 +358,7 @@ def self_test() -> int:
         empty.mkdir()
         with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
             rc = run(empty, Path("/dev/null"), "control")
-        print(f"  {'ok' if rc else 'FAIL'} 16  parsed-0 control fails loudly")
+        print(f"  {'ok' if rc else 'FAIL'} 17  parsed-0 control fails loudly")
         ok += bool(rc)
     print(f"self-test: {ok}/{total}")
     return 0 if ok == total else 1
