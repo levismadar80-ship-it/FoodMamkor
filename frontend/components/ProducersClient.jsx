@@ -1172,9 +1172,8 @@ export default function ProducersClient({
           lg:flex-wrap so the MEH-2598 service chips wrap instead of pushing
           the row past the viewport at 200% text (WCAG 1.4.4, 44-text-scale;
           same as /map ServiceChipRow). */}
-      {/* On phones both rows pin directly below Header. One sticky viewport
-          inset keeps the actions below the real (possibly resized) category
-          rail. Above the phone breakpoint keep the original layout and
+      {/* On phones the search and category rows pin directly below Header;
+          the count line and the cards scroll under them. Above the phone breakpoint keep the original layout and
           tablet-only sticky filter bar. */}
       <div ref={stickyControlsRef} data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
       <div
@@ -1296,7 +1295,7 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* One mount of each action; the phone wrapper pins both rows. MEH-3080
+      {/* One mount of each action, below the pinned rows. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the

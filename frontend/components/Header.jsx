@@ -598,8 +598,12 @@ export default function Header() {
                 onSearch={(target) => openSearch(target)}
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}
-            {/* The cart closes the search row on a phone (Sapir 22/12, as decided
-                14/12): last thing in the header, the same end as on desktop. */}
+            {/* One assistant button at every width (it was rendered twice, one
+                per breakpoint). Before the cart, so the cart keeps its place on
+                a business page too. */}
+            {assistantButton}
+            {/* The cart closes the row on a phone on every page (Sapir 22/12, as
+                decided 14/12); on desktop the account follows it. */}
             <HeaderCartLink />
             {user ? (
               <UserMenu
@@ -632,10 +636,6 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* One assistant button at every width (it was rendered twice,
-                one per breakpoint): it closes the action cluster, so the
-                desktop search keeps the bar's axis. */}
-            {assistantButton}
           </div>
         </nav>
       </div>

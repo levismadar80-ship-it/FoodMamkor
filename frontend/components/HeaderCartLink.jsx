@@ -12,7 +12,7 @@
  *           frame and after it (rule 44, spec 57); only the badge waits for
  *           the browser, and it sits over the icon without moving anything.
  *           Phone: last in the row (the inline end), after the search field.
- *           Desktop: first in the action cluster.
+ *           Desktop: before the account, in the action cluster.
  * Icon:     the shopping bag, the same mark as «מקבל הזמנות באתר» on the
  *           cards; the basket is the pill's «הזדמנויות» and would read as it.
  * History:  MEH-4069 follow-up 14/12/2026 (placement study: header icon over

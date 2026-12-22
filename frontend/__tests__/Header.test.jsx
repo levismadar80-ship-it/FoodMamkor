@@ -235,6 +235,8 @@ describe("Header", () => {
     render(<><Header /><PageToolbar /></>);
     const buttons = screen.getAllByTestId("header-business-assistant");
     expect(buttons).toHaveLength(1);
+    // The cart is the row's last control here too (Sapir 22/12).
+    expect(buttons[0].compareDocumentPosition(screen.getByTestId("header-cart-link")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(buttons[0]);
     expect(askBusiness).toHaveBeenCalledOnce();
   });
