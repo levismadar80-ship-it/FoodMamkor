@@ -523,7 +523,7 @@ export function registerProducerMessages(messages) {
 }
 
 /**
- * MEH-4088: everything a page under `route` has on the client — CORE plus
+ * MEH-4088: everything a page under `route` has on the client — the root set plus
  * every ROUTE_NAMESPACES entry of the route's folder and its parents. For
  * tests that render a page's client tree with the messages it really gets.
  * @param {string} route  "/" for home, else the folder under app/[locale]
@@ -532,5 +532,5 @@ export function registerProducerMessages(messages) {
 export function clientMessagesFor(route, messages) {
   const parts = route === "/" ? ["/"] : route.split("/").map((_, i, all) => all.slice(0, i + 1).join("/"));
   const extra = parts.flatMap((k) => ROUTE_NAMESPACES[/** @type {keyof typeof ROUTE_NAMESPACES} */ (k)] ?? []);
-  return pickNamespaces(messages, [...CORE_NAMESPACES, ...extra]);
+  return { ...rootClientMessages(messages), ...pickNamespaces(messages, extra) };
 }
