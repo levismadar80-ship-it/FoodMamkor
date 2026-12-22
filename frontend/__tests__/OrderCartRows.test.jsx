@@ -27,7 +27,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Trash: () => null, // MEH-4619: «−» at 1 in OrderStepper
   Basket: () => null,
-  CheckCircle: () => null, // MEH-4467: «אישור אוטומטי» mark
+  CheckCircle: () => null, // kept for any icon a rendered child may import
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
