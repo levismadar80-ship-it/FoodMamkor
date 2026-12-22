@@ -94,13 +94,15 @@ export function groupOrders(orders, now = new Date()) {
  * MEH-4774: taken on, the hand-over window is over, and the business has not
  * said yet whether the order was handed over or nobody came. The review
  * request and the no-show count wait for that answer. Never closed for her:
- * a guess would ask a buyer who did not come to write a review.
+ * a guess would ask a buyer who did not come to write a review. A parcel is
+ * left out: its slot is the day it is sent, and it is still on its way after.
  * @param {any[]} orders
  * @param {Date} [now]
  */
 export function pastDueOrders(orders, now = new Date()) {
   return (orders ?? []).filter(
-    (order) => ["confirmed", "ready"].includes(order.status) && new Date(handoverOf(order).end) <= now,
+    (order) =>
+      ["confirmed", "ready"].includes(order.status) && order.fulfilment !== "shipping" && new Date(handoverOf(order).end) <= now,
   );
 }
 

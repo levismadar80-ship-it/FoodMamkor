@@ -16,7 +16,7 @@ import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import { pastDueOrders } from "@/lib/product-orders";
 
 const T = he.dashboard.producer.orders.past_due;
-const HINT = /סמנו «נמסרה ללקוח», ואם לא הגיעו לאסוף, «הלקוח לא הגיע»/;
+const HINT = /סמנו «נמסרה ללקוח» או «הלקוח לא הגיע»/;
 const NOW = new Date("2026-12-22T10:00:00Z");
 const PAST = { slot_start: "2026-12-22T07:00:00Z", slot_end: "2026-12-22T10:00:00Z" };
 const LATER = { slot_start: "2026-12-22T09:00:00Z", slot_end: "2026-12-22T10:01:00Z" };
@@ -60,6 +60,8 @@ describe("pastDueOrders", () => {
     expect(found.map((o) => o.status)).toEqual(["confirmed", "ready"]);
     expect(pastDueOrders([order(LATER)], NOW)).toEqual([]);
     expect(pastDueOrders(undefined, NOW)).toEqual([]);
+    expect(pastDueOrders([order({ fulfilment: "shipping" })], NOW)).toEqual([]);
+    expect(pastDueOrders([order({ fulfilment: "delivery" })], NOW)).toHaveLength(1);
   });
 
   it("a day order goes by its agreed hour", () => {
@@ -108,6 +110,10 @@ describe("the «עבר המועד» filter", () => {
     fireEvent.click(filter());
     rerender(board([{ ...last, status: "handed" }]));
     expect(filter()).toBeNull();
+    expect(screen.getByRole("tablist")).toBeTruthy();
+    // The next window that passes shows the button, not the filtered list.
+    rerender(board([{ ...last, status: "handed" }, order()]));
+    expect(filter().getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("tablist")).toBeTruthy();
   });
 });

@@ -200,6 +200,9 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const search = useOrderSearch();
   const [kind, setKind] = useState("all");
   useOpenAddedOrder(lists, setCurrent);
+  // The last order marked (paid, handed over, did not come) ends its filter by
+  // itself, for good: the next window that passes must not bring it back.
+  if (picked && picks[picked].length === 0) setPicked(null);
   const toolsOf = (/** @type {string} */ key) => /** @type {any[]} */ (/** @type {any} */ (tools)[key] ?? []);
   const counted = Object.fromEntries(Object.keys(lists).map((key) => [key, [...lists[key], ...toolsOf(key)]]));
   const pick = (/** @type {string} */ key) => {
@@ -210,7 +213,6 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
     return <Empty icon={Basket} circle title={t("title")} description={t("empty")} />;
   }
-  // The last order marked (paid, handed over, did not come) ends its filter by itself.
   const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];
   const shownTools = toolsOf(current);
