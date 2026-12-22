@@ -39,7 +39,7 @@ async function catalog() {
 
 /**
  * The whole business, as its page reads it: the catalog row has no products
- * or payment. Null = gone since the catalog was cached. Any other failure is
+ * or payment. Null = no such business, or gone. Any other failure is
  * «try later» (503), never a half-empty twin an assistant would quote.
  * @param {string} slug
  */
@@ -87,7 +87,9 @@ async function otherTwin(locale, path) {
   const listed = LISTED_PAGES.get(path);
   if (listed) return buildListedPageMd(listed, path, locale, path === "producers" ? await catalog() : null);
   if (!path || path.includes("/") || REPO_DOCS.has(path)) return null;
+  // The catalog knows the slug's own casing. It leaves out a business on
+  // vacation, whose page is open, so a slug it lacks is still asked for.
   const row = findBusiness(await catalog(), path);
-  const business = row && (await businessDetail(row.slug));
+  const business = await businessDetail(row?.slug ?? path);
   return business ? buildBusinessMd(business, locale) : null;
 }

@@ -107,8 +107,44 @@ describe("delivery and pickup", () => {
       { kind: "pickup", label: "נקודת איסוף ברשפון", city: "רשפון", pickup_days: ["שלישי"], order_cutoff_day: "שני", order_cutoff_time: "12:00", pickup_note: "ליד המכולת" },
     ];
     const body = md({ pickup_points: true, locations });
-    expect(body).toContain("- איסוף עצמי: נקודת איסוף ברשפון · איסוף ביום שלישי · מקבלים הזמנות עד יום שני 12:00 · ליד המכולת\n");
+    expect(body).toContain("- איסוף עצמי: נקודת איסוף ברשפון, רשפון · איסוף ביום שלישי · מקבלים הזמנות עד יום שני 12:00 · ליד המכולת\n");
     expect(body.match(/איסוף עצמי/g)).toHaveLength(1);
+  });
+});
+
+describe("what the page would not say", () => {
+  const point = { kind: "pickup", label: "נקודה", city: "חיפה" };
+  it("a WhatsApp group invite inside the pickup note stays out", () => {
+    const url = "https://chat.whatsapp.com/AbCdEfGh123456";
+    const body = md({ pickup_points: true, locations: [{ ...point, pickup_note: `ליד המכולת, קבוצה: ${url}`, pickup_group_url: url }] });
+    expect(body).toContain("ליד המכולת, קבוצה\n");
+    expect(body).not.toContain("chat.whatsapp.com");
+  });
+  it("a label that is another town's name keeps its city", () => {
+    const body = md({ pickup_points: true, locations: [{ ...point, label: "יהוד-מונוסון", city: "יהוד" }] });
+    expect(body).toContain("יהוד-מונוסון, יהוד\n");
+  });
+  it("nationwide: only a named zone has other terms", () => {
+    const row = area("חיפה", { delivery_fee: null });
+    const plain = md({ offers_delivery: true, delivery_nationwide: true, delivery_fee: 30, delivery_areas: [row] });
+    expect(plain).not.toContain("חיפה");
+    const zoned = md({ offers_delivery: true, delivery_nationwide: true, delivery_fee: 30, delivery_areas: [{ ...row, zone_name: "צפון", delivery_fee: 50 }] });
+    expect(zoned).toContain("- חיפה: צפון · משלוח: 50 ₪");
+  });
+  it("a website or order link that points back at Mehamakor is dropped, and a bare domain gets https", () => {
+    const body = md({ website: "farm.co.il", external_order_form: "https://mehamakor.co.il/farm" });
+    expect(body).toContain("https://farm.co.il");
+    expect(body).not.toContain("טופס");
+  });
+  it("a sold-out size says so", () => {
+    const variants = [{ id: "a", name: "קטן", price_agorot: 1000, in_stock: false }, { id: "b", name: "גדול", price_agorot: 2000, in_stock: true }];
+    expect(md({ products: [product({ variants })] })).toContain("קטן 10 ₪ (אזל כרגע), גדול 20 ₪\n");
+  });
+  it("a product made on some days, or ordered ahead, says so", () => {
+    const FRIDAY = 32;
+    const body = md({ products: [product({ price_min: "60", available_weekdays: FRIDAY, lead_days: 2 })] });
+    expect(body).toMatch(/זמין בימי .*שישי/);
+    expect(body).toContain("יומיים מראש");
   });
 });
 
