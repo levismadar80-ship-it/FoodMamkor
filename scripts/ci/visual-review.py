@@ -113,7 +113,7 @@ def changed_files(path=CHANGED_FILES):
 def is_old(f):
     """A problem this PR did not make: listed in the comment, does not block.
 
-    Sapir's 22/12 ruling (MEH-3816). Only a `bug` the reader marked "no" AND
+    MEH-3816, 22/12. Only a `bug` the reader marked "no" AND
     explained. A missing field, "unsure", an empty reason, or any other kind
     (the changed screen not captured, a shot not read) blocks as before.
     """
