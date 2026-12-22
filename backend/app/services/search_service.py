@@ -244,9 +244,12 @@ def facet_counts(
     top of the filters already on (MEH-4239; Baymard 467: the number is the
     number of results the customer will get).
 
-    Counted by the list's own query, so a number can never disagree with the
-    list it leads to. None when `found` is not the keyword result of these
-    filters (the meaning-based and AI fallbacks): no number beats a wrong one.
+    Counted by the list's own query, so a number cannot disagree with the list
+    it leads to. None when `found` is not the keyword result of these filters
+    (the meaning-based and AI fallbacks). With a text search, an option that
+    counts 0 is left out: the list would then try those fallbacks itself and
+    may find something, so 0 is not known (reviewer, 22/12). Fail-open: an
+    error leaves the list without numbers.
     """
 
     def count(**change: Any) -> int:
@@ -254,9 +257,19 @@ def facet_counts(
         return build_producers_query(db, log_search=False, **asked.as_kwargs())[1]
 
     text = found.corrected_query or filters.search_q
-    if count() != found.total:
+    try:
+        if count() != found.total:
+            return None
+        counts = {
+            key: count(**change) for key, change in _facet_changes(filters).items()
+        }
+    except Exception:  # noqa: BLE001 — fail-open: the list stands without numbers
+        db.rollback()
+        logger.warning("[FACETS] count failed", exc_info=True)
         return None
-    return {key: count(**change) for key, change in _facet_changes(filters).items()}
+    if (text or "").strip():
+        return {key: number for key, number in counts.items() if number}
+    return counts
 
 
 def _spelling_fallback(
