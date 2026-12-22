@@ -268,9 +268,12 @@ describe("offers the search found, beside the filters", () => {
   ])("%s", async (_name, query, expected) => {
     params = query;
     api.get.mockImplementation((path) => Promise.resolve({ data: path === "/search" ? { offers } : [], headers: { "x-total-count": "0" } }));
-    const { container } = render(<SWRConfig value={{ provider: () => new Map() }}><ProducersClient {...PROPS} /></SWRConfig>);
+    render(<SWRConfig value={{ provider: () => new Map() }}><ProducersClient {...PROPS} /></SWRConfig>);
     await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === "/search")).toBe(true));
-    const links = () => [...container.querySelectorAll('[data-testid="search-offer-row"] a')].map((link) => link.getAttribute("href"));
+    const links = () => {
+      const row = screen.queryByTestId("search-offer-row");
+      return row ? within(row).getAllByRole("link").map((link) => link.getAttribute("href")) : [];
+    };
     // The list is drawn only once the offers are in, so an empty row is an answer.
     await waitFor(() => { expect(screen.queryByTestId("skeleton-grid")).toBeNull(); expect(links()).toEqual(expected); });
   });
