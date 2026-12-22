@@ -83,6 +83,7 @@ function fieldProps(t) {
  *   errorFor?: (field: string) => string | undefined,
  *   helpers?: boolean,
  *   after?: Record<string, import("react").ReactNode>,
+ *   labels?: Record<string, string>,
  * }} props
  */
 export default function ContactChannelFields({
@@ -92,6 +93,7 @@ export default function ContactChannelFields({
   errorFor = () => undefined,
   helpers = true,
   after = {},
+  labels = {},
 }) {
   const t = useTranslations("contact_fields");
   const tWhat = useTranslations("whats_this");
@@ -100,6 +102,9 @@ export default function ContactChannelFields({
     <>
       {fields.map((field) => {
         const { helperText, ...rest } = props[field];
+        // A caller's own label for one field (the «הכינו לי עמוד» form marks
+        // each optional field «(לא חובה)», Sapir 22/12).
+        if (labels[field]) rest.label = labels[field];
         return (
           <div key={field}>
             <Input

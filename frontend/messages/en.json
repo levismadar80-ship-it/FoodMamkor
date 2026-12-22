@@ -5466,8 +5466,12 @@
     "error_generic": "Something went wrong. Try again in a moment.",
     "own": {
       "title": "We'll make you a sample page",
-      "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "subtitle": "You can send a link to your Instagram, Google Maps or website, which helps us. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
       "field_city_label": "City (optional)",
+      "field_instagram_label": "Instagram (optional)",
+      "field_website_label": "Your own website (optional)",
+      "field_email_label": "Email (optional)",
+      "field_facebook_label": "Facebook (optional)",
       "field_photos_label": "Photos (optional, up to 3)",
       "field_photos_hint": "Photos of your products or your place. They help us make a page that looks like your business.",
       "field_more_links_label": "More links, one per line (optional)",
