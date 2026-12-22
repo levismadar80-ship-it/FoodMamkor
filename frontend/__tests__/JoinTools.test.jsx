@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 /**
  * MEH-4024 — /join shows three benefits and a link; the full tool list lives
@@ -93,7 +93,7 @@ describe("MEH-4024 · /join/tools", () => {
 
   // MEH-4619 22/12 (Sapir's pick): the two tools that need no signup open the page.
   it("opens with the free tools: the presence check and the price calculator, right under the h1", async () => {
-    const { container } = render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
+    render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
     const block = screen.getByTestId("join-free-tools");
     expect(screen.getByTestId("join-free-tool-check").getAttribute("href")).toBe("/join/check");
     expect(screen.getByTestId("join-free-tool-calc").getAttribute("href")).toBe(
@@ -102,9 +102,9 @@ describe("MEH-4024 · /join/tools", () => {
     expect(screen.getByTestId("join-free-tool-check").textContent).toContain("check_title");
     expect(screen.getByTestId("join-free-tool-calc").textContent).toContain("calc_link");
     expect(screen.getByTestId("join-free-tool-check").textContent).toContain("check_link");
-    const h1 = container.querySelector("h1");
+    const h1 = screen.getByRole("heading", { level: 1 });
     // Cold read 22/12: cards above the title read as an ad, so the title comes first.
     expect(h1.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(block.querySelector("h1, h2, h3")).toBeNull();
+    expect(within(block).queryByRole("heading")).toBeNull();
   });
 });

@@ -94,13 +94,12 @@ describe("one or two recent views show nothing", () => {
 
   it("two stored: the pre-paint script keeps the frame hidden, and no shelf after mount", () => {
     store([1, 2].map((id) => ({ id, viewedAt: Date.now() })));
-    document.body.innerHTML = "<section hidden></section>";
-    const section = document.body.firstElementChild;
+    const section = { hidden: true };
     new Function("document", RECENT_PREPAINT_SCRIPT)({ currentScript: { previousElementSibling: section } });
     expect(section.hidden).toBe(true);
-    document.body.innerHTML = "";
     const both = [1, 2].map((id) => ({ id, slug: `s${id}`, name: `עסק ${id}`, city: "חיפה" }));
-    const { container } = render(<HomeRecentlyViewed items={both} settled />);
-    expect(container.querySelector("section")).toBeNull();
+    render(<HomeRecentlyViewed items={both} settled />);
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

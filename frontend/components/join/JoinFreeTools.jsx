@@ -22,9 +22,9 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 
-export const PRESENCE_CHECK_PATH = "/join/check";
+const PRESENCE_CHECK_PATH = "/join/check";
 // The calculator's own heading id (PricingCalculator.jsx), so the link lands on it.
-export const PRICE_CALCULATOR_PATH = "/about/for-businesses/guides/product-pricing#pricing-calculator-title";
+const PRICE_CALCULATOR_PATH = "/about/for-businesses/guides/product-pricing#pricing-calculator-title";
 
 const TOOLS = [
   { key: "check", href: PRESENCE_CHECK_PATH },

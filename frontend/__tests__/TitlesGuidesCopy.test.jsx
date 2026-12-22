@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -85,8 +85,11 @@ describe("/about/for-businesses/guides (FinalGuides)", () => {
   });
 
   it("each card opens its own page, the /join explainers included", async () => {
-    const { container } = render(await GuidesIndex({ params: Promise.resolve({ locale: "he" }) }));
-    const hrefs = [...container.querySelectorAll("ul a")].map((a) => a.getAttribute("href"));
+    render(await GuidesIndex({ params: Promise.resolve({ locale: "he" }) }));
+    const hrefs = screen
+      .getAllByRole("list")
+      .flatMap((list) => within(list).getAllByRole("link"))
+      .map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual(indexGuideCards().flatMap((g) => g.cards.map((c) => c.href)));
     expect(hrefs).toContain("/join/orders");
   });
