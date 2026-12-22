@@ -394,7 +394,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header search carries «איפה אתם?» on home after scroll,
   // and the header sits above the route's provider.
   home: ["hero.search_area_label", "location", "search"],
-  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
+  join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   // MEH-4519 (22/12): what a business card reads (ProducerCard and its lines),
   // on almost every page. The business page's own ~6 KB (gzipped) of tabs,

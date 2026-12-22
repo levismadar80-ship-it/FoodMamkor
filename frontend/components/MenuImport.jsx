@@ -22,7 +22,9 @@
  *           own Wolt screenshots, MenuImportScreenshots.jsx; the WhatsApp
  *           catalog beside it: products the page already has are left out or
  *           updated, delivery rows go to the delivery card, a photo and
- *           suggested allergens per row; the review moved to MenuReview.jsx).
+ *           suggested allergens per row; the review moved to MenuReview.jsx);
+ *           MEH-297 (`onClosed`: the rows a new owner imported at signup are
+ *           dropped from her browser once she publishes or cancels them).
  */
 
 import { useRef, useState } from "react";
@@ -146,11 +148,12 @@ async function readBatch(batch, source, tooBig) {
  * `onDelivery` / `onOpenDelivery` (MEH-4590): the host's delivery card takes
  * the catalog's delivery rows, and shows them; without them the result only
  * says where delivery is set.
+ * `onClosed`: the review ended (published or cancelled).
  * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
- *   onOpenDelivery?: (() => void) | null }} props
+ *   onOpenDelivery?: (() => void) | null, onClosed?: () => void }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, onDelivery = null, onOpenDelivery = null }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -217,6 +220,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         skipped: rows.length - sent.length + parsed.data.skipped_duplicates.length,
         delivery: read.delivery,
       } : null);
+      onClosed?.();
       onPublished();
     } catch (err) {
       // Not the read line: the rows are still here, the save is what failed.
@@ -232,8 +236,11 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         onRemove={(key) => setRows((rs) => rs.filter((x) => x.key !== key))}
         onPublish={publish}
         // Closing a review drops its rows, but delivery rows are still worth offering.
-        onClose={() => finish(rows.every((r) => r.action === "skip") && read.delivery.length
-          ? { created: 0, updated: 0, skipped: rows.length, delivery: read.delivery } : null)} />
+        onClose={() => {
+          finish(rows.every((r) => r.action === "skip") && read.delivery.length
+            ? { created: 0, updated: 0, skipped: rows.length, delivery: read.delivery } : null);
+          onClosed?.();
+        }} />
     );
   }
   if (hidden && phase === "idle") return null;

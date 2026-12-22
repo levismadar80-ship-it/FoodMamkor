@@ -461,6 +461,35 @@
           "summer": "Our farm in the Golan Heights specialises in vine tomatoes grown in the open field, without a greenhouse. Our summer is long and hot, which is exactly what tomatoes love. Every tomato is picked by hand at the peak of ripeness.",
           "fall": "In my apiary in the Western Galilee, I make honey from 50 hives set among wild fields. In autumn, when the eucalyptus starts to bloom, I begin the harvest. My honey is a record of a whole season, of what my bees tasted.",
           "winter": "I bake sourdough bread from a 12-year-old starter on Kibbutz Einat. Winter is my season: the cold makes the starter work slowly, and the loaves come out more complex. Every Thursday night I bake 80 loaves, half for pre-orders and half for the shop."
+        },
+        "import": {
+          "title": "Already have a website or a menu?",
+          "body": "We fill in the details and the products for you. You just check and approve.",
+          "link_title": "I have a website",
+          "link_body": "Paste a link and we read the details and products from it",
+          "menu_title": "I have a menu or price list",
+          "menu_body": "A photo or a PDF, and we fill in the products",
+          "or": "or",
+          "regular": "Regular sign-up",
+          "owner_confirm": "The business and its content (names, descriptions and prices) are ours, and we approve importing them",
+          "url_label": "Website address",
+          "url_hint": "Your business's own website. An Instagram or Wolt page can't be read here.",
+          "scan_cta": "Read the website",
+          "scanning": "Reading the website…",
+          "scan_failed": "We could not read the website. Try another link, or continue with regular sign-up.",
+          "scan_empty": "We found nothing on the website to import. You can continue with regular sign-up.",
+          "file_cta": "Choose a file",
+          "reading": "Reading the menu…",
+          "read_failed": "We could not read the menu. Try a straighter, sharper photo, or continue with regular sign-up.",
+          "back": "Back",
+          "preview_title": "This is how your page will look",
+          "preview_note": "This is a draft. After you sign up we check the page before it goes live. Products appear only after you approve them in your dashboard.",
+          "preview_name_placeholder": "No name yet",
+          "preview_products": "{count, plural, one {One product} other {# products}}",
+          "preview_more": "{count, plural, one {and one more product} other {and # more products}}",
+          "preview_no_price": "No price",
+          "continue": "Approve and continue signing up",
+          "draft_body": "Leave a name and a WhatsApp number, and we'll prepare your page"
         }
       }
     },
@@ -791,7 +820,10 @@
       "shipping_not_offered": "This business does not send orders by post or courier",
       "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup",
       "handover_link_not_found": "This list link is not active",
-      "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed"
+      "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed",
+      "signup_import_not_confirmed": "To import, tick that the business and its content are yours",
+      "signup_import_too_big": "You can upload up to 5 files, each up to 4 MB",
+      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up."
     }
   },
   "home": {

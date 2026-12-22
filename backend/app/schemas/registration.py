@@ -253,6 +253,23 @@ class ProducerRegister(BaseModel):
     # answer for the "other" choice, bleach-sanitised + capped at the DB width.
     referral_source: str | None = Field(default=None, max_length=40)
     referral_source_other: str | None = Field(default=None, max_length=120)
+    # MEH-3457 (Sapir 21/12): the signup opener's ownership box. Sent only
+    # when she imported from her site or a menu file: when she ticked it, and
+    # the link she gave (none for a file). The router keeps them on the
+    # producer row as the record of who confirmed the content was theirs.
+    import_consented_at: datetime | None = None
+    import_source_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("import_source_url")
+    @classmethod
+    def _import_source_url_is_a_web_link(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if not v:
+            return None
+        if urlparse(v).scheme not in ("http", "https"):
+            raise ValueError("קישור לא תקין")
+        return v
+
     # MEH-293/MEH-479: dietary flags moved to per-product tagging via /settings.
     # Delivery areas
     delivery_areas: list["DeliveryAreaCreate"] = Field(
