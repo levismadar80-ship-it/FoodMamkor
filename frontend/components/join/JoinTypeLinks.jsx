@@ -1,8 +1,4 @@
 // @ts-check
-import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { JOIN_TYPES, joinTypePath } from "@/lib/join-types";
-
 /**
  * Module:   JoinTypeLinks
  * Purpose:  A row of links to the six /join/for/<type> pages, at the foot of
@@ -13,6 +9,11 @@ import { JOIN_TYPES, joinTypePath } from "@/lib/join-types";
  * Related:  app/[locale]/join/for/[type]/page.js
  * History:  MEH-4619 (creation, 21/12/2026).
  */
+
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { JOIN_TYPES, joinTypePath } from "@/lib/join-types";
+
 /** @param {{ current?: string }} props  the slug of the page it sits on */
 export default function JoinTypeLinks({ current } = {}) {
   // Sync on purpose (next-intl's useTranslations works in a server
