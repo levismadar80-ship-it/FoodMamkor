@@ -1,0 +1,228 @@
+"""MEH-297 + MEH-3457: the signup opener reads a business's own website or a
+photo of its menu before there is an account (routers/signup_import.py), and
+turns a store's products into review rows (services/store_products.py).
+
+No test reaches the network or the AI: the fetch is a stub that returns pages
+by URL, and `read_menu` is patched at the router.
+"""
+
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+
+import pytest
+
+from app.routers import signup_import as route
+from app.schemas.menu_import import MenuRow
+from app.services import store_products
+from app.services.outside_fetch import FetchRefused, Page
+from app.services.site_scan import read_html
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+SHOP_URL = "https://bakery.example.co.il/"
+# A Shopify home page: it names its CDN and marks up only one product.
+SHOP_HTML = (
+    '<html><head><title>מאפיית הדוגמה</title>'
+    '<link href="https://cdn.shopify.com/s/files/theme.css" rel="stylesheet">'
+    '<script type="application/ld+json">'
+    + json.dumps(
+        {
+            "@type": "Bakery",
+            "name": "מאפיית הדוגמה",
+            "telephone": "054-1234567",
+            "address": {"@type": "PostalAddress", "streetAddress": "הרצל 1", "addressLocality": "חיפה"},
+        },
+        ensure_ascii=False,
+    )
+    + "</script>"
+    '<script type="application/ld+json">'
+    + json.dumps({"@type": "Product", "name": "חלה", "offers": {"price": "22", "priceCurrency": "ILS"}}, ensure_ascii=False)
+    + "</script></head><body></body></html>"
+)
+SHOP_JSON = {
+    "products": [
+        {
+            "title": "חלה",
+            "body_html": "<p>חלה <b>מתוקה</b></p>",
+            "variants": [{"title": "Default Title", "price": "22.00"}],
+        },
+        {
+            "title": "עוגת שמרים",
+            "body_html": "",
+            "variants": [
+                {"title": "קטנה", "price": "45.00"},
+                {"title": "גדולה", "price": "70.00"},
+            ],
+        },
+        {"title": "", "variants": []},  # no name: dropped
+    ]
+}
+
+
+def _fetcher(pages: dict[str, bytes], seen: list[str] | None = None):
+    def fetch(url: str) -> Page:
+        if seen is not None:
+            seen.append(url)
+        if url not in pages:
+            raise FetchRefused("http_404")
+        body = pages[url]
+        kind = "application/json" if body.lstrip()[:1] in (b"{", b"[") else "text/html"
+        return Page(url=url, status=200, content_type=kind, body=body)
+
+    return fetch
+
+
+# --- store_products ---------------------------------------------------------------
+
+
+def test_shopify_list_wins_over_the_one_marked_up_product():
+    scan = read_html(SHOP_URL, SHOP_HTML)
+    assert scan.value("platform") == "shopify"
+    seen: list[str] = []
+    fetch = _fetcher(
+        {"https://bakery.example.co.il/products.json?limit=250": json.dumps(SHOP_JSON, ensure_ascii=False).encode()},
+        seen,
+    )
+    rows = store_products.products_for(scan, fetch)
+    assert [r.name for r in rows] == ["חלה", "עוגת שמרים"]
+    assert rows[0].price_min == Decimal("22.00")
+    assert rows[0].description == "חלה מתוקה"
+    assert rows[0].variants == []  # «Default Title» is no size
+    assert rows[1].price_min == Decimal("45.00")
+    assert [(v.name, v.price) for v in rows[1].variants] == [("קטנה", Decimal("45.00")), ("גדולה", Decimal("70.00"))]
+    # only the host the owner gave was asked
+    assert seen == ["https://bakery.example.co.il/products.json?limit=250"]
+
+
+def test_woocommerce_prices_come_in_minor_units():
+    rows = store_products._woo_rows(
+        [
+            {"name": "שמן זית 750 מ\"ל", "short_description": "<p>כבישה קרה</p>",
+             "prices": {"price": "8900", "currency_minor_unit": 2}},
+            {"name": "מארז", "prices": {"price": "0", "currency_minor_unit": 2}},
+        ]
+    )
+    assert rows[0].price_min == Decimal("89.00")
+    assert rows[0].description == "כבישה קרה"
+    # a zero price is no price: the owner is asked to type one
+    assert rows[1].price_min is None and rows[1].uncertain == ["price"]
+
+
+def test_a_store_list_that_cannot_be_read_falls_back_to_the_page():
+    scan = read_html(SHOP_URL, SHOP_HTML)
+    rows = store_products.products_for(scan, _fetcher({}))
+    assert [(r.name, r.price_min) for r in rows] == [("חלה", Decimal("22.00"))]
+
+
+def test_a_site_that_is_no_store_asks_for_no_list():
+    scan = read_html(SHOP_URL, "<html><title>עמוד</title></html>")
+    seen: list[str] = []
+    assert store_products.store_rows(scan, _fetcher({}, seen)) == []
+    assert seen == []
+
+
+def test_price_reading():
+    assert store_products._store_price("45 ILS") == Decimal("45.00")
+    assert store_products._store_price("12,90") == Decimal("12.90")
+    assert store_products._store_price(0) is None
+    assert store_products._store_price("20000") is None
+    assert store_products._store_price(True) is None
+
+
+# --- the routes ----------------------------------------------------------------
+
+
+@pytest.fixture
+def fake_site(monkeypatch):
+    seen: dict[str, object] = {}
+
+    def fake_scan(url: str):
+        seen["url"] = url
+        return read_html(SHOP_URL, SHOP_HTML)
+
+    monkeypatch.setattr(route, "scan_site", fake_scan)
+    monkeypatch.setattr(route, "products_for", lambda scan: store_products.page_rows(scan))
+    return seen
+
+
+def test_scan_refuses_without_the_ownership_tick(client, fake_site):
+    r = client.post("/register/producer/import/scan", json={"url": SHOP_URL, "owner_confirmed": False})
+    assert r.status_code == 422
+    assert r.json()["detail"]["code"] == "signup_import_not_confirmed"
+    assert "url" not in fake_site  # nothing was fetched
+
+
+def test_scan_returns_the_details_and_rows_and_needs_no_account(client, fake_site):
+    r = client.post("/register/producer/import/scan", json={"url": SHOP_URL, "owner_confirmed": True})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["ok"] is True
+    assert body["name"] == "מאפיית הדוגמה"
+    assert body["phone"] == "0541234567"
+    assert body["city"] == "חיפה"
+    assert body["address"] == "הרצל 1"
+    assert body["products"][0]["name"] == "חלה"
+    assert fake_site["url"] == SHOP_URL
+
+
+def test_scan_of_an_unreachable_site_says_why(client, monkeypatch):
+    from app.services.site_scan import SiteScan
+
+    monkeypatch.setattr(route, "scan_site", lambda url: SiteScan(url=url, ok=False, reason="timeout"))
+    r = client.post("/register/producer/import/scan", json={"url": SHOP_URL, "owner_confirmed": True})
+    assert r.status_code == 200
+    assert r.json()["ok"] is False and r.json()["reason"] == "timeout"
+    assert r.json()["products"] == []
+
+
+@pytest.fixture
+def fake_reader(monkeypatch):
+    seen: dict[str, object] = {}
+
+    def fake(files):
+        seen["files"] = files
+        return [MenuRow(name="לחם מחמצת", price_min=Decimal("32"))]
+
+    monkeypatch.setattr(route, "read_menu", fake)
+    return seen
+
+
+def test_read_refuses_without_the_ownership_tick(client, fake_reader):
+    r = client.post("/register/producer/import/read", files=[("files", ("m.jpg", JPEG, "image/jpeg"))])
+    assert r.status_code == 422
+    assert "files" not in fake_reader  # the AI was never called
+
+
+def test_read_returns_rows_before_any_account(client, fake_reader):
+    r = client.post(
+        "/register/producer/import/read",
+        files=[("files", ("m.jpg", JPEG, "image/jpeg"))],
+        data={"owner_confirmed": "true"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["rows"][0]["name"] == "לחם מחמצת"
+    assert [m for m, _ in fake_reader["files"]] == ["image/jpeg"]
+
+
+def test_read_stops_when_the_signup_share_of_the_day_is_spent(client, fake_reader, monkeypatch):
+    monkeypatch.setattr(route.ai_budget, "allow_share", lambda name, per_day: False)
+    r = client.post(
+        "/register/producer/import/read",
+        files=[("files", ("m.jpg", JPEG, "image/jpeg"))],
+        data={"owner_confirmed": "true"},
+    )
+    assert r.status_code == 503
+    assert r.json()["detail"]["code"] == "signup_import_unavailable"
+    assert "files" not in fake_reader
+
+
+def test_read_sniffs_the_bytes(client, fake_reader):
+    r = client.post(
+        "/register/producer/import/read",
+        files=[("files", ("m.jpg", b"<html>no image</html>" + b"\x00" * 20, "image/jpeg"))],
+        data={"owner_confirmed": "true"},
+    )
+    assert r.status_code == 415
+    assert "files" not in fake_reader

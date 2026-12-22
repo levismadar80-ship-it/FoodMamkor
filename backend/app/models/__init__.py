@@ -62,6 +62,7 @@ from app.models.models import (
 from app.models.analytics import (  # noqa: E402
     ProducerAgentDaily,
     ProducerSearchTermMonthly,  # MEH-4613
+    ProducerItemClickDaily,  # MEH-4623
 )
 from app.models.ai_visibility import AiVisibilityRun  # noqa: E402
 from app.models.product_orders import (
@@ -159,6 +160,7 @@ __all__ = [
     "AgentUsageDaily",
     "ProducerAgentDaily",
     "ProducerSearchTermMonthly",
+    "ProducerItemClickDaily",
     "ProducerWhatsAppClick",
     "OutreachLead",
     "PhoneOtpToken",

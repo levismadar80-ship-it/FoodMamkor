@@ -460,6 +460,13 @@ class Producer(ProducerNotificationColumns, Base):
     # above. NULL = not a grower category, or a row from before the revision.
     farmer_declared_at = Column(DateTime(timezone=True), nullable=True)
     farmer_declaration_version = Column(String(10), nullable=True)
+    # MEH-3457 (Sapir 21/12/2026): the signup opener's ownership box. When the
+    # owner confirmed the business and the content she imported are hers, and
+    # the link she imported from (NULL for a menu file). Both NULL = she did
+    # not import. Admin-only exposure (ProducerAdminOut), never public.
+    # Paired migration: f3a8c1d5e7b9. Stamped by services/import_consent.py.
+    import_consented_at = Column(DateTime(timezone=True), nullable=True)
+    import_source_url = Column(String(500), nullable=True)
     # MEH-762 (ADR-022 public tier contract, Chunk 1): tier-1 "מאומת"
     # verification trail. Both nullable, Expand-only (ADR-007, no backfill).
     # `verified_at` = when the admin checked the qualifying document

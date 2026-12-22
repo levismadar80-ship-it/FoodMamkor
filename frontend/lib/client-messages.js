@@ -49,6 +49,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "season_page",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
+  // MEH-4406: the shopper FAQ on /about, rendered by the server HubFaq.
+  "shopper_faq",
 ];
 
 /**
@@ -427,7 +429,7 @@ export const CORE_SUBTREES = {
     "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",
     "producers.day_chip_clear_aria", "producers.day_panel_hint", "producers.day_option_aria",
   ],
-  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
+  join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   // MEH-4519 (22/12): what a business card reads (ProducerCard and its lines),
   // on almost every page. The business page's own ~6 KB (gzipped) of tabs,

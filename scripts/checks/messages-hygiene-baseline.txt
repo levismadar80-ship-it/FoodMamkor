@@ -61,12 +61,14 @@ duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת עיר
+duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	ביטול שינויים
 duplicate	2	בישול ואפייה
 duplicate	2	בית העסק עצר את ההצטרפות לקבוצה הזאת
 duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
+duplicate	2	בלי מחיר
 duplicate	2	במחיקה…
 duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
@@ -333,6 +335,7 @@ duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קוד שגוי או שפג תוקפו. נסו שוב.
+duplicate	2	קוראים את התפריט…
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קפיצה לסעיף
@@ -498,6 +501,7 @@ duplicate	4	הזמנות
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
+duplicate	4	חזרה
 duplicate	4	חזרו לדף הבית
 duplicate	4	חיפוש
 duplicate	4	טבעוני
@@ -519,7 +523,6 @@ duplicate	4	נשמר ✓
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
-duplicate	4	שאלות נפוצות
 duplicate	4	שליחה
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
@@ -537,6 +540,7 @@ duplicate	5	סגרו
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
+duplicate	5	שאלות נפוצות
 duplicate	5	שולחים…
 duplicate	5	תזונה
 duplicate	5	תמונות

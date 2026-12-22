@@ -313,6 +313,11 @@ export const EMPTY_FORM = {
   market_stands: [],
   // MEH-2938: the online-store / order-form link (optional, step 2).
   external_order_form: "",
+  // MEH-297: filled only by the import opener (lib/signup-import.js
+  // formFromScan) from the owner's own site; no step shows them as fields.
+  import_description: "",
+  website: "",
+  instagram: "",
 };
 
 // MEH-1471: fixed dropdown order — English keys stored in the DB, Hebrew labels
