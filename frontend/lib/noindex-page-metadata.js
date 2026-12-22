@@ -6,7 +6,9 @@
  *           title, description, link preview, hreflang, robots noindex.
  * Does NOT: serve indexable pages (lib/legal-page-metadata.js, or the page's
  *           own generateMetadata).
- * Related:  lib/i18n-seo.js, lib/og-site-image.js;
+ * Related:  lib/seo-page-metadata.js (the indexable twin: its link-preview
+ *           title goes through buildEntityTitle, and it sets no robots);
+ *           lib/i18n-seo.js, lib/og-site-image.js;
  *           __tests__/NoindexPageMetadata.test.js.
  * History:  MEH-3465 (creation) — seven pages carried a copy of this block.
  */
