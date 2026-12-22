@@ -141,7 +141,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     and changes product code carries two lines:
     - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
       PR's own tests with the fix taken out; a test that stays green does not
-      hold the fix, so write one that goes red. Where only an e2e spec can show
+      hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
       it, revert the fix by hand, run the spec, and write `by hand: <what went red>`.
     - `Prevents:` the test, guard or default that stops this **kind** of bug,
       not only this case. A fix that only limits the damage says `mitigation
