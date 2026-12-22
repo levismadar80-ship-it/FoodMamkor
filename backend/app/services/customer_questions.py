@@ -161,7 +161,7 @@ def _pickup_points(p: Any) -> list[Any]:
     ]
 
 
-def _days_from_order_hours(p: Any) -> dict[Any, list[str]]:
+def _order_hour_days(p: Any) -> dict[Any, list[str]]:
     """The days the page shows for a point from the order hours, which are
     never written on the point itself (producer_detail._days_from_order_hours)."""
     from app.services.order_places import point_days
@@ -179,7 +179,7 @@ def _answered_pickup_day(p: Any) -> bool:
     ]
     if not silent:
         return True
-    from_orders = _days_from_order_hours(p)
+    from_orders = _order_hour_days(p)
     return all(from_orders.get(getattr(loc, "id", None)) for loc in silent)
 
 
