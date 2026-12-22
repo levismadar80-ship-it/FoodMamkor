@@ -44,7 +44,7 @@ const LINE_NOTE_MAX = SHARED.order_line_note_max;
  *   onNote?: (key: string, note: string) => void,
  *   cartLook?: boolean,
  * }} props `cartLook`: the /cart page's lines (22/12, Sapir): the price says
- * what it is per («28 ₪ ליחידה») and the stepper is outlined.
+ * what it is per (the price, then «ליחידה») and the stepper is outlined.
  */
 export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onNote, cartLook = false }) {
   return (

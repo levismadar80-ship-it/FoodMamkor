@@ -19,7 +19,7 @@
  *           from the menu (same) · some lines gone (a note) · all orderable.
  * Layout:   (22/12/2026, Sapir «מאשרת») the business's photo and name with a
  *           chevron to its page, a bin at the inline end that asks first
- *           (CartClearDialog); the lines with «28 ₪ ליחידה» and an outlined
+ *           (CartClearDialog); the lines with the price and «ליחידה», and an outlined
  *           stepper; «סה״כ» on its own row; «להמשך ההזמנה» full width. Big
  *           carts (Amazon, Etsy, Wolt) keep removal away from the checkout
  *           button; the 14/12 layout had «לרוקן» beside it.

@@ -124,6 +124,7 @@ duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה לא הצליחה. נסו שוב.
+duplicate	2	הפעולה לא ניתנת לביטול.
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
@@ -390,7 +391,7 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	24	ביטול
+duplicate	25	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
