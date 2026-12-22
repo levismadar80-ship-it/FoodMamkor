@@ -1667,10 +1667,11 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > group link — a link, never contact details (privacy contract unchanged). The
 > public group page reads `GET /producers/{producer_id}` once (not on its
 > 30-second refresh), validates the delivery slice with
-> `GroupBuyProducerDeliverySchema`, then mounts the same «מגיעים אלייך?»
-> `DeliveryChecker` as the business page (the «מאת {name}» link beside it is
-> MEH-2472's). If that fetch fails (e.g. a business that is not public → 404),
-> no checker shows. No new route.
+> `GroupBuyProducerDeliverySchema`, and pins the business on the page's map (the
+> «מאת {name}» link is MEH-2472's). If that fetch fails (e.g. a business that is
+> not public → 404), no business map shows. No new route. Until 22/12/2026 the page
+> also mounted the business page's `DeliveryChecker`; removed (MEH-3080) because it
+> answered from the business's regular areas, not from the group.
 >
 > **MEH-2437 — the business's own group buys.** `GET /producers/me/group-buys`
 > (`require_producer`; a producer user with no business → 403 `לא נמצא עסק

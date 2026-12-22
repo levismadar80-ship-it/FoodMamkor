@@ -1,15 +1,14 @@
 /**
- * MEH-2453 (MEH-2435 chunk 5) — the public group page answers «מגיעים אלייך?»
- * from the business's own delivery data.
+ * The public group page and its business (MEH-2453, MEH-2615, MEH-2651).
  *
- * A participant from another city needs to know, before she joins, whether the
- * product reaches her. The page fetches the public GET /producers/{id} once per
- * group and validates the delivery subset with Zod (rule 19) before using it.
- * (The «מאת {name}» link to the business page is MEH-2472's, tested in
- * GroupBuyFields.test.jsx.)
+ * The page fetches the public GET /producers/{id} once per group and validates
+ * the subset it uses with Zod (rule 19): the map in «איסוף ומשלוח» pins the
+ * business. It shows no «בדיקת משלוח לפי עיר» (Sapir 22/12): that box answers
+ * from the business's regular delivery areas, not from this group, so it could
+ * say «yes» on a pickup-only group. The group's own notes say how to receive it.
  *
- * Cells: producer fetch ok / fails / returns a malformed body × business that
- * delivers to listed cities / nationwide with exclusions / does not deliver.
+ * Cells: producer fetch ok / fails / returns a malformed body × group with
+ * pickup / delivery / both / the old single note / no note.
  */
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
@@ -48,7 +47,8 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-// The checker seeds from the saved city; none saved here.
+// MEH-3597: the map is next/dynamic (leaflet); a stub marks where it is.
+vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="mini-map" /> }));
 vi.mock("@/lib/use-user-city", () => ({
   readUserCity: () => null,
   useUserCity: () => ({}),
@@ -78,6 +78,8 @@ const producer = (over = {}) =>
   contractRow(GetProducerProducersProducerIdGetResponse, {
     id: uuidFor("p-1"),
     name: "מאפיית שקד",
+    lat: 32.43,
+    lng: 34.92,
     offers_delivery: true,
     delivery_nationwide: false,
     delivery_excluded_cities: [],
@@ -116,23 +118,23 @@ beforeEach(() => {
 });
 
 // The «מאת {name}» link itself is MEH-2472's (GroupBuyFields.test.jsx); these
-// cover the business fetch that feeds the checker.
+// cover the business fetch that feeds the map.
 describe("the business fetch", () => {
-  it("a failed fetch leaves no checker (and the page still renders)", async () => {
+  it("a failed fetch leaves no map (and the page still renders)", async () => {
     fixture.producerError = { response: { status: 404 } };
     await renderPage();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
-    expect(screen.queryByTestId("delivery-checker")).toBeNull();
+    expect(screen.queryByTestId("mini-map")).toBeNull();
   });
 
-  it("a body that fails validation leaves no checker", async () => {
+  it("a body that fails validation leaves no map", async () => {
     fixture.producer = producer({ delivery_areas: "חדרה" });
     await renderPage();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
-    expect(screen.queryByTestId("delivery-checker")).toBeNull();
+    expect(screen.queryByTestId("mini-map")).toBeNull();
   });
 
-  // MEH-2491: ...and says so, rather than hiding the checker in silence.
+  // MEH-2491: ...and says so, rather than hiding the map in silence.
   it("a body that fails validation is reported as a warning", async () => {
     fixture.producer = producer({ delivery_areas: "חדרה" });
     await renderPage();
@@ -156,15 +158,15 @@ describe("the business fetch", () => {
 describe("moving to another group", () => {
   it("drops the previous business before the next one loads", async () => {
     const { rerender, container } = render(<GroupBuyDetailClient id="gb-1" />);
-    // Control: the first business's checker is on screen.
-    await screen.findByTestId("delivery-checker");
+    // Control: the first business's map is on screen.
+    await screen.findByTestId("mini-map");
     // MEH-3023: record every DOM state, not only the one the final assertion
-    // happens to read. The old code committed gb-2 beside p-1's checker for
+    // happens to read. The old code committed gb-2 beside p-1's map for
     // one frame and cleared it in an effect; findByText could land on that
     // frame or the next, so the end-state check alone was flaky.
     const overlaps = [];
     const observer = new MutationObserver(() => {
-      if (container.textContent.includes("רפת הגליל") && container.querySelector('[data-testid="delivery-checker"]')) {
+      if (container.textContent.includes("רפת הגליל") && container.querySelector('[data-testid="mini-map"]')) {
         overlaps.push(true);
       }
     });
@@ -182,39 +184,34 @@ describe("moving to another group", () => {
     await act(async () => {});
     observer.disconnect();
     expect(overlaps).toHaveLength(0);
-    expect(screen.queryByTestId("delivery-checker")).toBeNull();
+    expect(screen.queryByTestId("mini-map")).toBeNull();
   });
 });
 
-describe("«מגיעים אלייך?» on the group page", () => {
-  it("shows for a business that delivers to listed cities", async () => {
-    await renderPage();
-    expect(await screen.findByTestId("delivery-checker")).toBeInTheDocument();
-  });
-
-  it("shows for a nationwide business with exclusions", async () => {
-    fixture.producer = producer({
-      delivery_nationwide: true,
-      delivery_areas: [],
-      delivery_excluded_cities: ["אילת"],
-    });
-    await renderPage();
-    expect(await screen.findByTestId("delivery-checker")).toBeInTheDocument();
-  });
-
-  it("is absent for a business with no delivery (pickup only)", async () => {
-    fixture.producer = producer({ offers_delivery: false, delivery_areas: [] });
+// Sapir 22/12: the city lives in one control on the lists, and this box could
+// answer «yes» for a group that is pickup only.
+describe("no «בדיקת משלוח לפי עיר» on the group page", () => {
+  it.each([
+    ["pickup only", { fulfillment_note: null, pickup_note: "מהמשק ביום שישי", delivery_note: null }],
+    ["delivery only", { fulfillment_note: null, pickup_note: null, delivery_note: "לבנימינה ביום ראשון" }],
+    ["both", { fulfillment_note: null, pickup_note: "מהמשק ביום שישי", delivery_note: "לבנימינה ביום ראשון" }],
+    ["the old single note", {}],
+    ["no note", { fulfillment_note: null }],
+  ])("%s, by a business that delivers to listed cities", async (_name, gb) => {
+    fixture.gb = gb;
     await renderPage();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
     await act(async () => {});
     expect(screen.queryByTestId("delivery-checker")).toBeNull();
   });
+});
 
+describe("the business is read once", () => {
   it("fetches the business once, not on every 30-second refresh", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       await renderPage();
-      await screen.findByTestId("delivery-checker");
+      await screen.findByTestId("mini-map");
       await act(async () => {
         await vi.advanceTimersByTimeAsync(30_000);
       });
@@ -232,57 +229,44 @@ describe("«מגיעים אלייך?» on the group page", () => {
   });
 });
 
-// MEH-2615: pickup and delivery are one titled section — the business's note
-// and «מגיעים אלייך?» under one heading. The business row is outside it, and
-// since Sapir's 12/12 review it comes BEFORE it, under the title
+// MEH-2615: how to receive the group is one titled section. The business row is
+// outside it, and since Sapir's 12/12 review it comes BEFORE it, under the title
 // (GroupBuyFields.test.jsx holds the order against the title).
-// Cells: note × checker shown / hidden (pickup only) / no note.
+// Cells: note × map shown / hidden.
 describe("the pickup and delivery section", () => {
   const TITLE = "group_buys.detail.fulfillment_title";
 
-  it("holds the heading, the note and the checker; the business row is outside, before it", async () => {
+  it("holds the heading, the note and the map; the business row is outside, before it", async () => {
     await renderPage();
+    const map = await screen.findByTestId("mini-map");
     const section = screen.getByTestId("group-buy-fulfillment");
-    const checker = await screen.findByTestId("delivery-checker");
     expect(section.querySelector("h2").textContent).toBe(TITLE);
     expect(section.textContent).toContain(GB.fulfillment_note);
-    expect(section.contains(checker)).toBe(true);
+    expect(section.contains(map)).toBe(true);
     const row = screen.getByTestId("group-buy-producer-link");
     expect(section.contains(row)).toBe(false);
     // DOCUMENT_POSITION_PRECEDING: the business row is earlier in reading order.
     expect(section.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
-  it("keeps the heading and note when the checker hides itself (pickup only)", async () => {
-    fixture.producer = producer({ offers_delivery: false, delivery_areas: [] });
+  it("without a point: the heading and the note stay", async () => {
+    fixture.producer = producer({ lat: null, lng: null });
     await renderPage();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
     await act(async () => {});
-    expect(screen.queryByTestId("delivery-checker")).toBeNull();
+    expect(screen.queryByTestId("mini-map")).toBeNull();
     expect(screen.getByRole("heading", { name: TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("group-buy-fulfillment-note").textContent).toBe(GB.fulfillment_note);
   });
 
-  // Review #3900: no note and a hidden checker must not leave an empty
-  // 2rem-tall section (the gap the old empty wrapper never had).
-  it("without a note and with the checker hidden: the section adds no gap", async () => {
+  // Review #3900: nothing to say must not leave an empty section or a gap.
+  it("without a note and without a point: no section at all", async () => {
     fixture.gb = { fulfillment_note: null };
-    fixture.producer = producer({ offers_delivery: false, delivery_areas: [] });
+    fixture.producer = producer({ lat: null, lng: null });
     await renderPage();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
     await act(async () => {});
-    const section = screen.getByTestId("group-buy-fulfillment");
-    expect(section.textContent).toBe("");
-    expect(section.className).not.toMatch(/\bmt-/);
-    expect(section.querySelector(".mt-8")).toBeNull();
-  });
-
-  it("without a note: no heading over the checker alone", async () => {
-    fixture.gb = { fulfillment_note: null };
-    await renderPage();
-    const checker = await screen.findByTestId("delivery-checker");
-    expect(screen.getByTestId("group-buy-fulfillment").contains(checker)).toBe(true);
-    expect(screen.queryByRole("heading", { name: TITLE })).toBeNull();
+    expect(screen.queryByTestId("group-buy-fulfillment")).toBeNull();
   });
 });
 
@@ -293,11 +277,10 @@ describe("pickup and delivery as two rows", () => {
   const PICKUP = "מהמשק ביום שישי בין 8 ל-12";
   const DELIVERY = "לזכרון יעקב ובנימינה ביום ראשון";
 
-  it("both: two labelled rows, pickup first, checker after delivery", async () => {
+  it("both: two labelled rows, pickup first", async () => {
     fixture.gb = { fulfillment_note: null, pickup_note: PICKUP, delivery_note: DELIVERY };
     await renderPage();
     const section = screen.getByTestId("group-buy-fulfillment");
-    const checker = await screen.findByTestId("delivery-checker");
     expect(section.querySelector("h2").textContent).toBe(TITLE);
     const pickup = screen.getByTestId("group-buy-pickup-note");
     const delivery = screen.getByTestId("group-buy-delivery-note");
@@ -307,7 +290,6 @@ describe("pickup and delivery as two rows", () => {
     expect(delivery.querySelector("b").textContent.trim()).toBe("group_buys.detail.delivery_label");
     expect(delivery.textContent).toContain(DELIVERY);
     expect(pickup.compareDocumentPosition(delivery) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(delivery.compareDocumentPosition(checker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("group-buy-fulfillment-note")).toBeNull();
   });
 
