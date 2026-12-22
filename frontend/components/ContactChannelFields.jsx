@@ -5,7 +5,7 @@
  * Module:   ContactChannelFields
  * Purpose:  The value fields of a business's contact channels (Instagram,
  *           site, WhatsApp updates, email, Facebook, order form), one look and
- *           one set of labels for every form that asks for them.
+ *           one set of labels; a form can reword some with `labels`.
  * Does NOT: hold state, save, or choose the primary channel: the caller owns
  *           the values and any error («ערוצי קשר» in the dashboard keeps its
  *           primary-method radio and phone fields). Validation is the server's.
@@ -83,6 +83,7 @@ function fieldProps(t) {
  *   errorFor?: (field: string) => string | undefined,
  *   helpers?: boolean,
  *   after?: Record<string, import("react").ReactNode>,
+ *   labels?: Record<string, string>,
  * }} props
  */
 export default function ContactChannelFields({
@@ -92,6 +93,7 @@ export default function ContactChannelFields({
   errorFor = () => undefined,
   helpers = true,
   after = {},
+  labels = {},
 }) {
   const t = useTranslations("contact_fields");
   const tWhat = useTranslations("whats_this");
@@ -100,6 +102,9 @@ export default function ContactChannelFields({
     <>
       {fields.map((field) => {
         const { helperText, ...rest } = props[field];
+        // A caller's own label for one field (the «הכינו לי עמוד» form marks
+        // each optional field «(לא חובה)», Sapir 22/12).
+        if (labels[field]) rest.label = labels[field];
         return (
           <div key={field}>
             <Input

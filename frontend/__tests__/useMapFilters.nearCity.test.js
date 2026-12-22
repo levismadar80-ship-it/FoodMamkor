@@ -17,7 +17,7 @@ function setup() {
       loadProducers,
       userCity: null,
       setUserCity: vi.fn(),
-      setShowCityPicker: vi.fn(),
+      onNeedCity: vi.fn(),
       showSecondaryLayer: true,
     }),
   );

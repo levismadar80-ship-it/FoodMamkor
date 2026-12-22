@@ -3,9 +3,9 @@
 
 /**
  * Module:   PopularCityChips
- * Purpose:  The four popular-city buttons of a city picker. One copy for the
- *           site: LocationModal (home, «שינוי עיר») and the /map delivery
- *           city picker both render this.
+ * Purpose:  The four popular-city buttons of the city picker. One copy for the
+ *           site: LocationModal (the one city dialog) and the shortcuts in the
+ *           filter panel (LocationQuickActions) render this.
  * Does NOT: search for a city (CitySearch.jsx) or ask the device (locate-city.js).
  * Related:  the one-owner guard and the duplicate-components audit of
  *           PR #6619 (job "popular-cities"); frontend/components/CLAUDE.md.
@@ -28,7 +28,7 @@ export const POPULAR_CITIES = [
  * @param {{ onPick: (city: string) => void, className?: string, grid?: boolean,
  *   cities?: { key: string | null, canonical: string }[], wrap?: boolean, testId?: string }} props
  *   grid: keep the 2×2 grid at every width. For a dialog too narrow for one
- *   row of four (the /map picker, 336px inside), where a row wraps 3+1.
+ *   row of four (the filter panel), where a row wraps 3+1.
  *   cities: another list (a feed's own cities, a saved city first); a city
  *   with no key shows its canonical name. wrap: one wrapping row.
  */
