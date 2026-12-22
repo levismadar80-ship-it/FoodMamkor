@@ -10623,6 +10623,359 @@
         "title": "HandedIn",
         "type": "object"
       },
+      "HandoverItemOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HandoverOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "price_unit": {
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "required": [
+          "name",
+          "qty",
+          "price_unit"
+        ],
+        "title": "HandoverItemOut",
+        "type": "object"
+      },
+      "HandoverLinkOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "HandoverLinkOut",
+        "type": "object"
+      },
+      "HandoverLinkStateOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "HandoverLinkStateOut",
+        "type": "object"
+      },
+      "HandoverListIn": {
+        "additionalProperties": false,
+        "description": "Which list: the day, pickup or delivery, and the place as the day\nsheet names it (\"\" = the list with no place name).",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "place": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "fulfilment"
+        ],
+        "title": "HandoverListIn",
+        "type": "object"
+      },
+      "HandoverListOut": {
+        "properties": {
+          "business_name": {
+            "title": "Business Name",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverOrderOut"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "place_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Label"
+          }
+        },
+        "required": [
+          "business_name",
+          "day",
+          "fulfilment",
+          "expires_at",
+          "orders"
+        ],
+        "title": "HandoverListOut",
+        "type": "object"
+      },
+      "HandoverOptionOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "default": 1,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "HandoverOptionOut",
+        "type": "object"
+      },
+      "HandoverOrderOut": {
+        "properties": {
+          "collect_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collect Agorot"
+          },
+          "collect_is_estimate": {
+            "default": false,
+            "title": "Collect Is Estimate",
+            "type": "boolean"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery",
+              "shipping"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
+          "is_custom": {
+            "title": "Is Custom",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code"
+          },
+          "slot_end": {
+            "format": "date-time",
+            "title": "Slot End",
+            "type": "string"
+          },
+          "slot_start": {
+            "format": "date-time",
+            "title": "Slot Start",
+            "type": "string"
+          },
+          "time_coordinated": {
+            "title": "Time Coordinated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_name",
+          "fulfilment",
+          "slot_start",
+          "slot_end",
+          "time_coordinated",
+          "items",
+          "is_custom"
+        ],
+        "title": "HandoverOrderOut",
+        "type": "object"
+      },
+      "HandoverTokenIn": {
+        "additionalProperties": false,
+        "description": "In the body, never in the URL, like BuyerRefIn.",
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "HandoverTokenIn",
+        "type": "object"
+      },
       "HolidayCampaignAudienceOut": {
         "properties": {
           "proven": {
@@ -52957,6 +53310,187 @@
         ]
       }
     },
+    "/producers/me/orders/handover-link": {
+      "delete": {
+        "operationId": "delete_handover_link_producers_me_orders_handover_link_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fulfilment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pickup",
+                "delivery"
+              ],
+              "title": "Fulfilment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "place",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 255,
+              "title": "Place",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Handover Link",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether this list has a live link, and until when. The link itself is\nshown only once, when it is made.",
+        "operationId": "get_handover_link_state_producers_me_orders_handover_link_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fulfilment",
+            "required": true,
+            "schema": {
+              "enum": [
+                "pickup",
+                "delivery"
+              ],
+              "title": "Fulfilment",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "place",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 255,
+              "title": "Place",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverLinkStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Handover Link State",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "A new link to this list; the one before it stops working.",
+        "operationId": "create_handover_link_producers_me_orders_handover_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverListIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Handover Link",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/orders/prep": {
       "get": {
         "description": "Daily stock: «מה להכין» — per Israel day from today for a week, how\nmany of each product and variant are ordered (confirmed / still waiting),\nwith the limit, and the day's group buys and surprise bags (MEH-4462).\nCounts only, no customer: staff read it too.",
@@ -57687,6 +58221,48 @@
           }
         ],
         "summary": "Send Custom Request",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/handover-list": {
+      "post": {
+        "description": "The list behind a link. No login: the token is the key.",
+        "operationId": "read_handover_list_product_orders_handover_list_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverTokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Handover List",
         "tags": [
           "product-orders"
         ]

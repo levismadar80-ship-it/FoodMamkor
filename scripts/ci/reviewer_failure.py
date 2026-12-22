@@ -7,6 +7,7 @@ from pathlib import Path
 
 # Only fixed categories leave the runner. Never echo an unrecognized provider message.
 REASONS = (
+    ("no full answer", r"stopped early"),  # visual_review_api.py: a refusal or a cut answer
     ("authentication", r"authentication|unauthorized|invalid.{0,30}(?:token|key)|not logged in|login|sign in|oauth|\b401\b"),
     ("usage limit", r"rate.limit|usage.limit|spend(?:ing)?.limit|quota|too many requests|\b429\b|hit your limit|out of extra usage"),
     ("billing", r"billing|credit balance|payment required|insufficient credits"),
@@ -51,6 +52,8 @@ def self_test():
     assert classify([{"type": "system", "subtype": "api_retry", "api_error_status": 503}]) == "service unavailable"
     assert classify([{"type": "user", "message": "401"}]) == "no SDK error details"
     assert classify([{"type": "result", "is_error": True, "result": "secret-14012"}]) == "unclassified SDK error"
+    assert classify([{"type": "result", "is_error": True, "result": "the reviewer stopped early (max_tokens)"}]) == "no full answer"
+    assert classify([{"type": "result", "is_error": True, "result": "API error 400: Your credit balance is too low"}]) == "billing"
     assert classify({}) == "invalid diagnostic format"
     print("diagnostic self-test passed")
 
