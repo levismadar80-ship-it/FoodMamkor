@@ -9,7 +9,7 @@ import { SWRConfig } from "swr";
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ default: { get } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <button type="button" data-href={href} {...p}>{children}</button> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <span data-href={href} {...p}>{children}</span> }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock("@/app/[locale]/home/HomeFeaturedProducts", () => ({ default: () => null }));
 
