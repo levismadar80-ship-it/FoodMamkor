@@ -61,6 +61,9 @@ export function onAdminHost() {
   return typeof window !== "undefined" && hostOf(window.location.host) === ADMIN_HOST;
 }
 
+/** Browser only: the public home page; on the admin host "/" is the admin itself. */
+export const publicHome = () => (onAdminHost() ? MAIN_ORIGIN : "/");
+
 /**
  * Browser only: the origin of the public site, for a link the admin sends to a
  * business. The same as the page's own origin everywhere but the admin host.

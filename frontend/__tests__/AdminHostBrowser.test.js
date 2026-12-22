@@ -4,7 +4,7 @@
  * the admin's address in the business's browser.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { onAdminHost, publicOrigin } from "@/lib/admin-host";
+import { onAdminHost, publicHome, publicOrigin } from "@/lib/admin-host";
 
 const at = (origin) => vi.stubGlobal("window", { location: new URL(origin) });
 
@@ -15,6 +15,7 @@ describe("lib/admin-host in the browser", () => {
     at("https://admin.mehamakor.co.il/admin/outreach");
     expect(onAdminHost()).toBe(true);
     expect(publicOrigin()).toBe("https://mehamakor.co.il");
+    expect(publicHome()).toBe("https://mehamakor.co.il");
   });
 
   it.each(["https://mehamakor.co.il", "https://staging.mehamakor.co.il", "http://localhost:3000"])(
@@ -23,6 +24,7 @@ describe("lib/admin-host in the browser", () => {
       at(`${origin}/admin/outreach`);
       expect(onAdminHost()).toBe(false);
       expect(publicOrigin()).toBe(origin);
+      expect(publicHome()).toBe("/");
     },
   );
 });

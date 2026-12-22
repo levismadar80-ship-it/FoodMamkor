@@ -216,7 +216,10 @@ Steps:
      1. The code is on production.
      2. Cloudflare CNAME «DNS only» + the Vercel domain.
      3. `https://admin.mehamakor.co.il` is added in the Google client («Authorized
-        JavaScript origins») and, if Apple sign-in is on, in the Apple Services ID.
+        JavaScript origins»), as a referrer of the Google Maps browser key (without
+        it the address field shows no suggestions there) and, if Apple sign-in is
+        on, in the Apple Services ID. `NEXT_PUBLIC_APPLE_REDIRECT_URI`, when set, is
+        one address, so Apple sign-in may work only on the main domain.
      4. `WEBAUTHN_ORIGIN` on Railway production lists both origins, comma-separated.
         `WEBAUTHN_RP_ID` stays `mehamakor.co.il`, so an existing passkey keeps working.
      5. The Chrome extension is updated to 1.3.2 or later.

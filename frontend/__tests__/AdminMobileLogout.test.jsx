@@ -22,6 +22,9 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 
+// MEH-4467: stands for the admin address, where "/" is the admin itself.
+vi.mock("@/lib/admin-host", () => ({ publicHome: () => "https://public.example" }));
+
 import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";
 
 describe("MEH-2533 logout on the mobile admin", () => {
@@ -46,6 +49,16 @@ describe("MEH-2533 logout on the mobile admin", () => {
     render(<AdminLayout><div /></AdminLayout>);
     expect(screen.getByTestId("access-denied")).toBeInTheDocument();
     expect(screen.queryByTestId("admin-mobile-logout")).toBeNull();
+  });
+
+  it("both «home» links lead to the public site (MEH-4467)", () => {
+    authState.user = { id: "c1", role: "consumer" };
+    const { unmount } = render(<AdminLayout><div /></AdminLayout>);
+    expect(screen.getByTestId("access-denied").querySelector("a")).toHaveAttribute("href", "https://public.example");
+    unmount();
+    authState.user = { id: "a1", role: "admin", name: "ספיר" };
+    render(<AdminLayout><div /></AdminLayout>);
+    expect(screen.getByRole("link", { name: /back_home/ })).toHaveAttribute("href", "https://public.example");
   });
 
   // MEH-2728: once, on the panel's home, and not in red.
