@@ -119,6 +119,14 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.how.q": { sha: "c1b265dd9443", noClaim: "a question; its answer carries the claims" },
+  "about.img.duo_credit": {
+    sha: "c8516b3ecda1",
+    claims: [
+      { says: "the two duo photos are Meshek 24's and Dvash HaRama's, each linked to its page", check: "vitest:__tests__/AboutDuoBusinessPhotos.test.jsx::the duo shows business uploads, each credited with a link to its page" },
+    ],
+  },
+  "about.img.duo_front_alt": { sha: "e4fe69886198", noClaim: "an image alt: describes the photo, says nothing about what the site does" },
+  "about.img.duo_rear_alt": { sha: "0dcadc48d135", noClaim: "an image alt: describes the photo, says nothing about what the site does" },
   "shopper_faq.items.my_area.q": { sha: "7fb4bad1cdf0", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.pay.q": { sha: "3d3dc5b057e9", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.pickup.q": { sha: "5bb0024ff734", noClaim: "a question; its answer carries the claims" },
