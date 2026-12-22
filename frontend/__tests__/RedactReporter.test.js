@@ -21,7 +21,7 @@ const SECRET = 'dummy"secret 9';
 const SPEC = `
 const http = require("node:http");
 const { test, expect, request } = require(${JSON.stringify(PW)});
-const S = process.env.DUMMY_PASSWORD;
+const S = process.env.DEMO_CONSUMER_PASSWORD;
 test("leaks everywhere", async ({}, info) => {
   const server = http.createServer((_, res) => res.end("{}")).listen(0);
   const base = "http://127.0.0.1:" + server.address().port;
@@ -40,7 +40,7 @@ test("leaks everywhere", async ({}, info) => {
 async function run(reporter, { failSetup = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "redact-"));
   fs.writeFileSync(path.join(dir, "leak.spec.cjs"), SPEC);
-  fs.writeFileSync(path.join(dir, "setup.cjs"), "module.exports = () => { throw new Error('setup ' + process.env.DUMMY_PASSWORD); };");
+  fs.writeFileSync(path.join(dir, "setup.cjs"), "module.exports = () => { throw new Error('setup ' + process.env.DEMO_CONSUMER_PASSWORD); };");
   const reporters = [
     ...(reporter ? [[path.join(FRONTEND, "e2e/_redact-reporter.ts"), { root: dir }]] : []),
     ["html", { open: "never", outputFolder: path.join(dir, "playwright-report") }],
@@ -53,7 +53,7 @@ async function run(reporter, { failSetup = false } = {}) {
   await new Promise((resolve) => {
     spawn(process.execPath, [path.join(PW, "cli.js"), "test", "-c", file], {
       cwd: dir,
-      env: { ...process.env, DUMMY_PASSWORD: SECRET, NODE_OPTIONS: "" },
+      env: { ...process.env, DEMO_CONSUMER_PASSWORD: SECRET, NODE_OPTIONS: "" },
       stdio: "ignore",
     }).on("close", resolve);
   });
