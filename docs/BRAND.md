@@ -9,7 +9,7 @@
 
 ## 1 · Positioning
 
-**Mehamakor is a magazine, not a marketplace.** It is a Hebrew-RTL editorial directory for Israeli local food businesses — licensing is two-tier (ADR-022): the license decides the badge, not entry — positioned against the marketplace category that dominates Israeli food discovery (Wolt, 10bis, Cherry, Yad2 food).
+**Mehamakor is not a marketplace yet; a marketplace is the goal ([ADR-047](./decisions/ADR-047-site-today-marketplace-goal.md), 22/12/2026).** What we say about it: «מהמקור הוא אתר שבו מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.» «מגזין» is the internal word for how we choose: a person decides what is shown. Today it is a Hebrew-RTL editorial directory for Israeli local food businesses — licensing is two-tier (ADR-022): the license decides the badge, not entry — positioned against the marketplace category that dominates Israeli food discovery (Wolt, 10bis, Cherry, Yad2 food).
 
 The opposing axes:
 
@@ -23,7 +23,7 @@ The opposing axes:
 
 **A commission does not make it a marketplace (MEH-3470, 20/11/2026).** Since ADR-042 a booking or order made through the site may carry a commission, billed to the business. The line between the two models is not *whether money changes hands*, it is *who decides what is shown and why*: a person approves every business, and money never buys ranking, exposure, a badge or verification (ADR-042 §7). Editorial guides that also take bookings (the Michelin Guide, The Infatuation) stay guides; the booking is a tool inside the guide. The test below applies to that line, not to the presence of a fee.
 
-This is the DNA. Every product decision passes through "does this push toward magazine or marketplace?" If the answer is marketplace, STOP and ask.
+This is the DNA, and it holds at every stage. The left column is the kind of marketplace we do not become. A product decision that lets money or sales volume decide what is shown → STOP and ask. Ordering and payment on the site are the goal, not a violation (ADR-047).
 
 ## 1b · Which sentence goes where (locked — see ADR-043)
 
@@ -32,7 +32,7 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 | Sentence | Job | Where |
 |---|---|---|
 | **במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
-| **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
+| **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | About page hero (`about.consumer.hero.subheading`), the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
 | **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Presenting the site to a business. No site surface since 12/12/2026 (MEH-3200) |
 
 - The descriptor leads with **finding** («מוצאים»), because the problem the site solves is not knowing where to find local food. Approved word for word by Sapir, 18/11/2026.
@@ -59,13 +59,13 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 
 ### Strategic LOCKs (full set in `docs/CONTEXT.md` §2)
 
-- Magazine, not marketplace
+- Editorial choice, never bought. A marketplace is the goal, not the description of today (ADR-047)
 - הדף הבסיסי חינם. מחירון גלוי מהיום הראשון, גבייה מבית עסק רק אחרי סף תוצאות; מותרת עמלה על הזמנות (אירוע בתשלום, שקית הצלה, רכישה). כסף לעולם לא משפיע על דירוג/חשיפה/תגים/אימות, גם עם סימון — see docs/decisions/ADR-042-revenue-model-v3.md + docs/PRICING.md
 - Manual approval for every business
 - Two-tier licensing (ADR-022) — מאומת / מוצהר. Badge free forever. A business without a license, cooked food included, is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743)
 - No `"שכנות מבשלות מהבית"` / `"מהמטבח של השכן"` in marketing. `"אוכל ביתי"` is allowed again (Sapir 27/11/2026, MEH-3951)
 - No `"יצרן"` / `"יצרנית"` in UI — מונחים per ADR-024: `"בית עסק"` (ישות) · `"בעלי עסקים"` (גנרי) · `"בעלת/בעל עסק"` (ספציפיים)
-- No `"marketplace"` / `"פלטפורמת מסחר"` copy anywhere
+- No `"marketplace"` / `"מרקטפלייס"` / `"פלטפורמת מסחר"` in UI copy. To a partner or an investor «מרקטפלייס» is said only as the goal (ADR-047)
 - No `"מגזין"` word in UI or in any outward explanation (§4: internal use only)
 
 ### Visual LOCKs (full token set in `docs/DESIGN.md`)
@@ -145,7 +145,7 @@ Phrasings that survived to production once and must be caught in review:
 - `"home cooks"` (English boilerplate) — caught in `06-press-quotes-bank.md` duplicate, deleted in Phase ζ.
 - `"שכנות מבשלות"` / `"מהמטבח של השכן"` — illegal-in-Israel framing, brand LOCK violation. `"אוכל ביתי"` was on this list until 27/11/2026; Sapir removed it (MEH-3951), so it is allowed in copy and the guard no longer flags it.
 - `"יצרן/יצרנית"` — use `"בית עסק"` / `"בעלי עסקים"` (ADR-024). **חריג (MEH-1264, Option A):** `"יצרן"` אסור בממשק ובשיווק, למעט כחלק משם רישיון רשמי (`"רישיון יצרן"`, `"מספר רישיון יצרן"`) — דיוק משפטי, lawyer brief §5.3. הצ'יפ הצרכני `"רישיון יצרן"` נשאר AS-IS (שם הרישיון הרשמי של משרד הבריאות).
-- `"marketplace"` / `"פלטפורמת מסחר"` — DNA violation.
+- `"marketplace"` / `"פלטפורמת מסחר"` — not true today, so not in copy (ADR-047 says when that changes).
 - `"שוק"` as a discovery/sort/nav label (e.g. the old `"חדש בשוק"` sort option) — frames Mehamakor as a trade venue, DNA violation (MEH-1218). The sort label is now `"הצטרפו לאחרונה"`. **Not** forbidden: the named `"שוק שישי"` feature (MEH-50) and the event-type category `"שוק"` (a kind of listed event), which describe a real-world market, not the platform.
 - Slash gender forms (`"מסכים/ה"`, `"לקוח/ה"`, `"ראה/תה"`, `"ספר/י"`, `"איש/אשת"`) — use a neutral plural or rewrite the sentence (ADR-037). Checked by `scripts/checks/brand-lexicon-guard.sh` (rule `slash-gender`, 18/11/2026). The 65 written before the rule were reworded in the same PR. The lines MEH-3655 made visible (onboarding emails, two he.json strings, the chat FAQ) were reworded from Sapir's approved table in MEH-3664 (21/11/2026), and the slash baseline is empty again.
 - `"אלייך"` (double yod, marked feminine) — use `"אליכם"` (ADR-037). ~~`"לך"` / `"שלך"` are unmarked and stay.~~ Admin copy and a named woman keep the feminine (ADR-037). Checked by `scripts/checks/brand-lexicon-guard.sh` (rule `feminine-address`, MEH-3655). Since MEH-3655 the guard also reads email and WhatsApp bodies written as triple-quoted Python strings, which it used to skip as docstrings.

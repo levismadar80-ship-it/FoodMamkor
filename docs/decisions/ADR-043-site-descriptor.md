@@ -69,3 +69,7 @@ The footer's brand column, under the logo, is read on every page by someone look
 ## Amendment 2026-12-12 (MEH-3200): the tagline leaves the footer
 
 Sapir (12/12, phone screenshots) was not sure the tagline belonged in the footer: on a phone it opened the folded «לבתי עסק» group as a paragraph before the links. It is removed from the footer, which was its last rendered surface, and `nav.footer.brand_tagline` is removed from `he.json` and `en.json`. The wording does not change, so ADR-011's modification protocol does not apply; it stays the sentence for presenting the site to a business (sales talk, outreach). The «לבתי עסק» group is links only. `frontend/__tests__/adr011-tagline.test.js` now pins that no message key carries it.
+
+## Correction 2026-12-22 (MEH-4777): the brand sentence is on the About hero
+
+The Decision table puts `CANONICAL_SENTENCE` on «the home hero subheading». In the code it is on the About page hero (`about.consumer.hero.subheading`); the home hero has its own copy (`home.hero.subtitle`). The sentences and their jobs do not change. How the site is described in conversation is in [ADR-047](./ADR-047-site-today-marketplace-goal.md).

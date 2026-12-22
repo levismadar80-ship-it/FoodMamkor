@@ -7,8 +7,8 @@
 > (state-colors, Lucide icons, pure-white surfaces, physical RTL props).
 
 **Authority:** this is a *convenience* layer, not source of truth. On any
-conflict, the cited ADR / `docs/BRAND.md` / `docs/CONTEXT.md` / Drive `03-Brand-Hub`
-wins. Brand decisions precede code — never the reverse.
+conflict, the cited ADR / `docs/BRAND.md` / `docs/CONTEXT.md`
+wins (Drive `03-Brand-Hub` is an archive). Brand decisions precede code — never the reverse.
 
 ---
 
@@ -70,8 +70,8 @@ These are the rules that prevent "AI slop." None are importable.
   3 preconditions (see ADR-018). Default to A.
 - **Color discipline.** Background is warm cream `#F5F0E8` — **NEVER pure white.**
   Text is `#1C1A17` (not `#000` / `#1a1a1a`).
-- **No emoji** in UI / editorial / brand surfaces (MEH-657 LOCK v2). Allowed only:
-  WhatsApp outbound, share strings, email body.
+- **No emoji** on any surface, WhatsApp, share strings and email included
+  (`docs/BRAND.md` §3).
 
 ---
 
@@ -91,7 +91,7 @@ These are the rules that prevent "AI slop." None are importable.
 
 ## 5 · DNA locks — never generate copy/UI that violates
 
-- "מגזין, לא marketplace" (internal thesis; neither word in copy) · money never
+- Editorial choice, never bought; a marketplace is the goal, not today (ADR-047; neither word in copy) · money never
   buys ranking, a badge or verification; commissions on bookings are allowed, so
   never write «בלי עמלות» (ADR-042) · manual approval per business · the license
   decides the מאומת badge, not entry (ADR-022).

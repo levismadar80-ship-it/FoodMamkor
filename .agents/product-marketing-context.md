@@ -2,9 +2,8 @@
 
 *Last updated: 2026-12-22 (MEH-4777: licensing, ordering, fees and launch state brought in line with ADR-022, ADR-037, ADR-042 and the live site)*
 
-> Bootstrapped for MEH-1062 (Chunk A). Derived **only** from `docs/BRAND.md`,
-> `docs/CONTEXT.md`, and `docs/COPY_BANK.md` — the canonical brand/positioning
-> sources. No metrics, testimonials, or claims are invented: where a fact does
+> Bootstrapped for MEH-1062 (Chunk A). Derived from `docs/BRAND.md`,
+> `docs/CONTEXT.md`, `docs/COPY_BANK.md`, `docs/PRICING.md` and the ADRs named below. No metrics, testimonials, or claims are invented: where a fact does
 > not yet exist, the field says so. On any conflict, the Truth
 > Hierarchy in `docs/CONTEXT.md` §3 wins (ADRs > CONTEXT.md > BRAND.md/DESIGN.md).
 > Other marketing skills read this file automatically; run `/product-marketing-context`
@@ -13,9 +12,9 @@
 ## Product Overview
 **One-liner:** A Hebrew site (with an English version) where people find food from small local food businesses in Israel.
 **Public one-liner (Hebrew, ADR-043, approved 18/11/2026):** «במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.» Use it where a machine reads (meta description, structured data, llms.txt). For a consumer, the brand sentence «אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.»; for a business, the tagline «מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.» (docs/BRAND.md §1b). Do not invent a new one.
-**What it does:** Helps readers discover and trust local food businesses near them, and gives each business its own page. Every business is reviewed and approved by a person. Contact is direct — WhatsApp, phone, or Instagram. A business that turns ordering on also takes orders on its page: the buyer has a cart per business, the business confirms the order, and payment goes straight to the business. Most businesses do not take orders on the site, so never write that everything can be ordered there.
+**What it does:** Helps readers discover and trust local food businesses near them, and gives each business its own page. Every business is reviewed and approved by a person. Contact is direct — WhatsApp, phone, or Instagram. A business that turns ordering on also takes orders on its page: the buyer has a cart per business, the business confirms the order (some confirm automatically), and payment goes straight to the business. Most businesses do not take orders on the site, so never write that everything can be ordered there.
 **Product category:** Local food discovery, positioned against the marketplace category that dominates Israeli food discovery.
-**Product type:** Internally, a magazine and not a marketplace: a person decides who appears, and money never buys a place. Every product decision passes that test. Outward, neither word is used (docs/BRAND.md §4).
+**Product type:** A site for finding local food; a marketplace (find, order and pay in one place) is the goal, never the description of today (ADR-047). In conversation: «מהמקור הוא אתר שבו מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.» A person decides who appears, and money never buys a place. «מגזין» is internal only.
 **Business model:** The base page is free for every business. A price list is published from day one; a business pays only after its paid bookings through the site cross a results threshold, and only on bookings recorded in the site's tools (paid events, workshops, group buys, rescue bags, product orders), as a commission or a tools subscription with a reduced commission. Customer money never passes through Mehamakor. Numbers live only in `docs/PRICING.md`; the model is ADR-042. Never promise "no fees" or "ever". Two-tier licensing: מאומת (license verified — gold badge, free forever) and מוצהר (binding declaration for legally-exempt categories, never labeled negatively).
 
 ## Target Audience
@@ -50,11 +49,11 @@ Mehamakor is two-sided. Two primary audiences:
 ## Competitive Landscape
 **Direct / secondary:** Marketplace food discovery (Wolt, 10bis, Cherry, Yad2 food) — same discovery need, opposite model: optimize for transaction, treat the producer as supply and the consumer as a wallet, auto-onboard for scale.
 **Indirect:** Fragmented self-serve discovery — WhatsApp groups, Instagram, Google searching — solves the same problem with high effort and no curation or trust layer.
-**How each falls short:** None offers curation-plus-trust with a story-led editorial page, manual approval of every business, and a free base page. The marketplace model is structurally opposed to Mehamakor's DNA.
+**How each falls short:** None offers curation-plus-trust with a story-led editorial page, manual approval of every business, and a free base page. A marketplace that ranks by money or sales volume is opposed to Mehamakor's DNA; ordering and payment on the site are not (ADR-047).
 
 ## Differentiation
 **Key differentiators:**
-- Magazine, not marketplace — optimize for discovery and trust, not the transaction.
+- Editorial choice, never bought. Discovery and trust first; ordering on the site is the direction (ADR-047).
 - Manual approval for every business, at any scale — no auto-approve.
 - The base page is free; a business pays only on results it can see (ADR-042), and money never buys ranking or exposure.
 - Two-tier licensing transparency (מאומת / מוצהר) with honest, non-negative framing of both tiers.
@@ -111,7 +110,7 @@ Mehamakor is two-sided. Two primary audiences:
 | Story-led | Each business gets an editorial page — photos, story, direct contact |
 
 ## Goals
-**Business goal:** Bring more local food businesses onto the site, and show that each one gets inquiries from people nearby.
+**Business goal:** A marketplace for local food (ADR-047). Until then: more businesses on the site, and more of them taking orders on it.
 **Conversion action (reader):** Find a business and contact it directly (WhatsApp / phone / Instagram), or order on its page where the business takes orders.
 **Conversion action (business):** Register a business at `/register/producer`.
 **Current metrics:** `/api/stats`, PostHog (events: `docs/analytics-events.tsv`).
@@ -123,4 +122,4 @@ Clause 1 (`מהמקור — הבית הראשון של העסק שלך`) — pro
 
 ---
 
-**Sources:** `docs/BRAND.md`, `docs/CONTEXT.md`, `docs/COPY_BANK.md` only. Any change to positioning must trace back to those sources (a brand decision lands as an ADR first, then BRAND.md, per BRAND.md §8).
+**Sources:** `docs/BRAND.md`, `docs/CONTEXT.md`, `docs/COPY_BANK.md`, `docs/PRICING.md`, `docs/decisions/`. Any change to positioning must trace back to those sources (a brand decision lands as an ADR first, then BRAND.md, per BRAND.md §8).

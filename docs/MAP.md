@@ -43,13 +43,23 @@ a new place that describes the site adds its row in the same PR.
 | Who reads it | Where | Held in | Kept true by |
 |---|---|---|---|
 | Google, AI tools | home meta description, structured data, `llms.txt` summary | `SITE_DESCRIPTION` in `frontend/lib/constants.js`, `seo.home.description` in `frontend/messages/*.json` | `adr011-tagline.test.js`, `organization-jsonld.test.js` |
-| Google, AI tools | meta description of pages without their own | `seo.site.description`, `seo.site.description_types` | `adr011-tagline.test.js` |
+| Google, AI tools | meta description of pages without their own | `seo.site.description`, `seo.site.description_types` | `adr011-tagline.test.js` (the first), `MetaDescriptionLength.test.js` (the second, length only) |
 | Installed app | manifests | `frontend/public/manifest.json`, `frontend/public/manifest-en.json` | `organization-jsonld.test.js` (Hebrew) |
 | AI tools | rest of `llms.txt` | `frontend/lib/llms-txt.json` | — |
 | AI assistants (MCP) | server instructions | `backend/app/services/mcp_protocol.py`, `mcp_customer_tools.py`, `mcp_owner_tools.py`, `mcp_admin_tools.py` beside it | — |
 | AI agents | catalogs and skill | `frontend/public/.well-known/` (`ai-catalog.json`, `ard.json`, `agent-skills/`) | — |
 | MCP registry | registry entry | [`mcp/server.json`](./mcp/server.json) | — |
-| Visitors | home hero, shared-link card, footer | `CANONICAL_SENTENCE` in `frontend/lib/constants.js`, `nav.footer.brand_line` | `CanonicalSentenceCopy.test.js` |
+| Everyone, in conversation | the definition | [ADR-047](./decisions/ADR-047-site-today-marketplace-goal.md) | — |
+| Visitors | home hero | `home.hero.title`, `home.hero.subtitle` | — |
+| Visitors | About hero, shared-link card, footer | `CANONICAL_SENTENCE` in `frontend/lib/constants.js`, `about.consumer.hero.subheading`, `nav.footer.brand_line` | `CanonicalSentenceCopy.test.js` (About), `adr011-tagline.test.js` (card, footer) |
+| Visitors | About page, share page | `about.consumer`, `share_page.intro`, `share_page.message` | — |
+| Visitors, Google | browser and share titles, app name | `seo.site.title`, `seo.site.og_title`, `seo.site.twitter_title`, `name` in the manifests | — |
+| Visitors, Google | descriptions of single pages | `seo.about`, `seo.login`, `seo.share`, `seo.join` | — |
+| Visitors | terms of use | `terms.meta_description`, `terms.sections.service.body` | — |
+| Businesses | sign-up page | `join.subhead` | — |
+| Developers | MCP page | `mcp_docs.sections.about` | — |
+| AI models we call | prompts that say what the site is | `backend/app/services/`: `llm_query_fallback.py`, `producer_recipe_moderation.py`, `experience_moderation.py`, `approved_edit_moderation.py`, `producer_risk.py`, `review_photos.py`, `owner_assistant.py`; `backend/app/routers/reviews.py` | — |
+| Visitors | share images and logo lockups | image files that carry a slogan | — |
 | Visitors | home closing block, «why local» page | `home.cta.body_l1`, `about_why_local.start_body` | — |
 | Visitors | site assistant | `backend/app/routers/chat.py` (`SYSTEM_PROMPT`) | — |
 | Visitors | privacy policy | `privacy.sections.who.body` | — |
@@ -57,7 +67,7 @@ a new place that describes the site adds its row in the same PR.
 | New users | welcome email | `backend/app/services/auth_emails.py` | — |
 | Businesses | share message after sign-up | `auth.register.producer.success.share_msg` | — |
 | Businesses | draft page «what is Mehamakor» | `draft_preview.about` | — |
-| Businesses | outreach messages, call script | `.agents/skills/mehamakor-daily-outreach/references/messages.md`, [`outreach/call-script.md`](./outreach/call-script.md) | `outreach-wording-guard.sh`, `fee-promise-guard.sh` (banned phrases only) |
+| Businesses | outreach messages, call script | `.agents/skills/mehamakor-daily-outreach/references/messages.md`, [`outreach/call-script.md`](./outreach/call-script.md) | `outreach-wording-guard.sh` (skill only), `fee-promise-guard.sh`; banned phrases only |
 | Agents that write for us | internal context | [`CONTEXT.md`](./CONTEXT.md) §1, [`BRAND.md`](./BRAND.md) §1, [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), `.agents/product-marketing-context.md`, `.impeccable.md`, `README.md`, [`DESIGN.md`](./DESIGN.md) | `doc-freshness-guard.sh` (review date of the first three) |
 | Followers | Instagram, Facebook and other profile bios | the profile itself (accounts: [`ACCESS.md`](./ACCESS.md) §5b) | — |
 

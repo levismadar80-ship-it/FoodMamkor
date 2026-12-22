@@ -221,7 +221,7 @@ components:
 
 ## Overview
 
-Mehamakor is a **magazine, not a marketplace** — an editorial directory of
+Mehamakor is **edited like a magazine** (a marketplace is the goal, ADR-047) — an editorial directory of
 local Israeli food businesses (`בתי עסק`). The UI should feel like a
 warm print publication: generous whitespace, calm hierarchy, no SaaS-dashboard
 chrome. The emotional target is *trust and craft*, not *transact now*.

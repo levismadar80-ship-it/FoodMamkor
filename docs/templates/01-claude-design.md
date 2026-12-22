@@ -47,7 +47,7 @@ You understand: trust is built in 3 seconds on mobile.
 </role>
 
 <task>
-Design [WHAT] for mehamakor.online — Israeli local food directory.
+Design [WHAT] for mehamakor.co.il — Israeli local food directory.
 [Context: redesign / new / iteration]
 
 Current issues (if redesign):
@@ -65,7 +65,7 @@ Colors:
 - primary: #2e6853 (deep green)
 - background: #F5F0E8 (warm cream — NOT default Opus cream)
 - accent gold: #896714
-- text dark: #1a1a1a
+- text dark: #1C1A17
 - text muted: #6b6b6b
 
 Typography:
@@ -74,7 +74,7 @@ Typography:
 
 Voice: Hebrew RTL, the reader addressed gender-neutrally (ADR-037).
 "בית עסק" — never "יצרן".
-"המהמקור — הבית הראשון של העסק שלך."
+"מהמקור — הבית הראשון של העסק שלך."
 
 Logo: [current state — open after Olive branch retired Apr 2026]
 </brand_lock>
@@ -111,7 +111,7 @@ Skeptical of advertising — scan for authenticity in 3 seconds.
 </audience>
 
 <thesis>
-Mehamakor is a magazine, not a marketplace.
+Mehamakor is edited like a magazine: a person decides what is shown (ADR-047).
 Every design decision serves: warmth, belonging, story.
 "בית" (warmth/belonging), "סיפור" (magazine thesis).
 </thesis>
@@ -226,7 +226,7 @@ Senior product designer, editorial sensibility, mobile-first.
 </role>
 
 <task>
-Redesign /producers/[slug] page on mehamakor.online.
+Redesign /producers/[slug] page on mehamakor.co.il.
 
 Current issues:
 - "Card stacking" feels like a marketplace listing, not a magazine feature
