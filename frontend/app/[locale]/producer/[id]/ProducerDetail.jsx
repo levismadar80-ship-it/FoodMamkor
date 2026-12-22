@@ -233,8 +233,11 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       <OwnerEditBar producer={producer} />
       {/* Sapir 15/12 (MEH-3080, from her preview): no «→ חזרה» button on any
           page; the browser's Back and the site navigation do that, and the
-          scroll / filter return logic is unchanged. «חזרה למפה» below stays:
-          it is a distinct action, shown only on an arrival from the map.
+          scroll / filter return logic is unchanged. «חזרה למפה» stays, as a
+          round arrow on the photo's start corner (Sapir 22/12: the row it
+          had took a line and did not look good); shown only on an arrival
+          from the map, in place from the first paint (MEH-3856's
+          html[data-from-map] flag, globals.css).
           The location trail (desktop only, components/Breadcrumb.jsx) is back
           since 15/12; it draws nothing for a business with no category. */}
       <div data-testid="producer-breadcrumb-block">
@@ -247,21 +250,6 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             { label: producer.name },
           ]}
         />
-        {/* MEH-3836 put «חזרה למפה» at the end of the desktop trail's line, so
-            adding it late did not push the gallery. Since 13/12 it is its own
-            row on every width, under the trail when there is one; MEH-3856's
-            pre-paint flag (html[data-from-map], globals.css) has it in place
-            from the first paint, so nothing is added late. */}
-        {fromMap !== false && (
-          <p
-            className="mb-2"
-            data-from-map-only={fromMap === null ? "" : undefined}
-          >
-            {/* MEH-3085: the site BackLink. /map restores the camera the
-                visitor left on its own (lib/map-view-state.js). */}
-            <BackLink href="/map" data-testid="back-to-map" label={t("producer.detail.back_to_map")} />
-          </p>
-        )}
       </div>
 
       {/* Gallery — MEH-1306: wrapped with the stable section id (deep-link
@@ -285,6 +273,15 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           shareUrl={shareUrl}
           onFavorited={openAlerts}
           video={producer.video} // MEH-339
+          backButton={
+            fromMap !== false && (
+              <span className="flex" data-from-map-only={fromMap === null ? "" : undefined}>
+                {/* MEH-3085: /map restores the camera the visitor left on its
+                    own (lib/map-view-state.js). */}
+                <BackLink variant="overlay" href="/map" data-testid="back-to-map" label={t("producer.detail.back_to_map")} />
+              </span>
+            )
+          }
           updatesButton={
             <ProducerUpdatesButton
               variant="gallery" businessAction

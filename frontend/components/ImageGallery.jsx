@@ -54,6 +54,44 @@ function previewBackground(src) {
   return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
 }
 
+/**
+ * A control on the photo that passes under the sticky header is absent, not a
+ * focusable sliver (globals.css [data-chrome-clipped]). Used by both corners.
+ * @returns {(el: HTMLDivElement | null) => void} the corner's ref
+ */
+function useAbsentUnderHeader() {
+  const [corner, setCorner] = useState(/** @type {HTMLDivElement | null} */ (null));
+  useLayoutEffect(() => {
+    if (!corner) return;
+    const header = document.querySelector("[data-chrome-track]");
+    if (!header) return;
+    let frame = 0;
+    const measure = () => {
+      if (!corner.getClientRects().length) return;
+      const clipped = corner.getBoundingClientRect().top < header.getBoundingClientRect().bottom;
+      corner.toggleAttribute("data-chrome-clipped", clipped);
+      corner.toggleAttribute("inert", clipped);
+    };
+    const sync = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; measure(); });
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    observer?.observe(header);
+    observer?.observe(corner);
+    for (const event of ["scroll", "resize", "pageshow", "popstate"]) {
+      window.addEventListener(event, sync, { passive: true });
+    }
+    return () => {
+      for (const event of ["scroll", "resize", "pageshow", "popstate"]) window.removeEventListener(event, sync);
+      observer?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [corner]);
+  return setCorner;
+}
+
 // The hero corner overlay is mobile-only; the desktop hero stays clean because
 // both controls live in the header's quiet-actions row there.
 // MEH-1334 (decision 6) made that corner SHARE-only and gave the heart a single
@@ -67,36 +105,13 @@ function previewBackground(src) {
 // to match this component's existing prop style (producerId / producerName /
 // verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
 // generic dateless sentence, which is still true, just less specific.
-export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null }) {
-  const [heroActions, setHeroActions] = useState(/** @type {HTMLDivElement | null} */ (null));
-  useLayoutEffect(() => {
-    if (!heroActions) return;
-    const header = document.querySelector("[data-chrome-track]");
-    if (!header) return;
-    let frame = 0;
-    const measure = () => {
-      if (!heroActions.getClientRects().length) return;
-      const clipped = heroActions.getBoundingClientRect().top < header.getBoundingClientRect().bottom;
-      heroActions.toggleAttribute("data-chrome-clipped", clipped);
-      heroActions.toggleAttribute("inert", clipped);
-    };
-    const sync = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => { frame = 0; measure(); });
-    };
-    measure();
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
-    observer?.observe(header);
-    observer?.observe(heroActions);
-    for (const event of ["scroll", "resize", "pageshow", "popstate"]) {
-      window.addEventListener(event, sync, { passive: true });
-    }
-    return () => {
-      for (const event of ["scroll", "resize", "pageshow", "popstate"]) window.removeEventListener(event, sync);
-      observer?.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [heroActions]);
+// `backButton` (Sapir 22/12): the page's way back (a round arrow, or nothing on
+// a direct arrival) on the start corner of the photo or the masthead, opposite
+// the heart / share / bell. It replaced the «חזרה למפה» row above the
+// gallery. The photo counter (phone, 2+ photos) sits beside it in one row.
+export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
+  const setHeroActions = useAbsentUnderHeader();
+  const setBackCorner = useAbsentUnderHeader();
 
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations("gallery");
@@ -312,6 +327,11 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             reads as one control group. Mutually exclusive with that branch
             (this arm returns early), so only ONE heart mounts per render.
             MEH-2671: top-end corner, order heart → share → bell. */}
+        {backButton && (
+          <div className="absolute top-2 md:top-3 start-3 z-10 flex items-center" ref={setBackCorner} data-testid="gallery-back-corner">
+            {backButton}
+          </div>
+        )}
         {producerId && (
           <div className="absolute top-2 md:top-3 end-3 z-10 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="plain">
             {/* MEH-2916: the phone's hero heart and share are the mobile twins
@@ -479,12 +499,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               cluster (MEH-2671: chip top-start, actions top-end); dark scrim
               keeps it legible over any photo.
               .numeric bidi-isolates the fraction so RTL can't flip "1/5". */}
-          <div
-            className="absolute top-3 start-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none"
-            data-testid="gallery-counter"
-          >
-            {current + 1}/{images.length}
-          </div>
           {/* MEH-1047 chunk 2: thin gold progress bar (replaces the dots).
               Fill width tracks the current slide; decorative — swipe drives
               navigation, tap opens the lightbox for full arrow-key nav. */}
@@ -514,6 +528,23 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         holds. All three circles (heart, share, bell) share one anatomy from
         components/ui/overlay-icon-button.js — a 32px face in a 44px hit area (MEH-3115) —
         so they match by construction rather than by copied class strings. */}
+    {/* Sapir 22/12: the start corner holds the way back and, on a phone
+        with 2+ photos, the counter chip beside it (it moved out of the
+        carousel to share the row, so it shifts aside instead of hiding under
+        the arrow). Both are absent on a direct arrival with one photo. */}
+    {(backButton || images.length > 1) && (
+      <div className="absolute top-2 md:top-3 start-3 z-20 flex min-h-touch items-center gap-1" ref={setBackCorner} data-testid="gallery-back-corner">
+        {backButton}
+        {images.length > 1 && (
+          <div
+            className="rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none md:hidden"
+            data-testid="gallery-counter"
+          >
+            {current + 1}/{images.length}
+          </div>
+        )}
+      </div>
+    )}
     {producerId && (
       <div className="absolute top-2 md:top-3 end-3 z-20 lg:hidden flex items-center gap-1" ref={setHeroActions} data-gallery-actions="" data-business-actions="photo">
         {/* MEH-2964: the IMAGED arm's copy of the hero actions. The imageless
@@ -541,7 +572,11 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     <VideoChip
       video={video}
       producerName={producerName}
-      className="absolute bottom-4 end-4 md:bottom-auto md:end-auto md:top-5 md:start-5 z-20"
+      // Sapir 22/12: md+ below the back arrow, which took the top-start corner.
+      // Before React knows how the visitor arrived the arrow is in the HTML,
+      // hidden (data-from-map-only, globals.css): the chip then takes the
+      // corner itself, so it does not move 48px after load.
+      className={`absolute bottom-4 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
     />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That

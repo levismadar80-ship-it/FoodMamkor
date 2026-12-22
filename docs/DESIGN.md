@@ -558,8 +558,8 @@ and the scroll and filter return logic (`lib/use-list-return.js`,
 `lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
 and `components/Breadcrumb.jsx` draws no back button (its trail, desktop only,
 came back the same day: next paragraph). «חזרה למפה» on the business
-page stays: a distinct action, shown only on an arrival from the map. The second
-paragraph below describes 13–15/12.
+page stays: a distinct action, shown only on an arrival from the map. The paragraph
+«No breadcrumb trail; «→ חזרה» on every width» below describes 13–15/12.
 
 **Breadcrumb trail on a computer, nothing on a phone (MEH-3080, 15/12/2026).**
 Sapir approved the trail back from her preview branch, which reverses the
@@ -576,6 +576,18 @@ what the logo says. Desktop only (`hidden lg:block`): on a phone the trail
 repeats the logo, the bottom nav and the h1 (NN/g, Baymard). There is no
 «→ חזרה» button on any page (Sapir 15/12); the phone's own Back is the way
 back. The BreadcrumbList JSON-LD in `lib/seo.js` is unchanged.
+
+**«חזרה למפה» is a round arrow on the photo, not a row (22/12/2026).** Sapir,
+from the 1.5.49 preview: the «חזרה למפה» row between the header and the photo
+did not look good and took a line. It is now a round arrow (`ui/BackLink.jsx`
+`variant="overlay"`, the 32px face in a 44px hit area of
+`ui/overlay-icon-button.js`) on the photo's start corner, opposite the heart,
+share and bell, as Airbnb, Booking and Wolt place the way back on a listing's
+photo. `ImageGallery.jsx` takes it as `backButton`, on the imageless masthead
+too; on a phone with two or more photos the counter sits beside it. It is
+still shown only on an arrival from the map. A way back is never a row of its
+own above a page's photo: `ProducerDetailBackLink.test.jsx` fails if
+«חזרה למפה» comes back into the block above the gallery.
 
 **No breadcrumb trail; «→ חזרה» on every width (13/12/2026, replaced 15/12).**
 Sapir's staging review: the «בית › … › page» trail on desktop repeated the

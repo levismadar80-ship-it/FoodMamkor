@@ -7,6 +7,7 @@
 // function" before this line.
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "@phosphor-icons/react";
+import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 
 /**
  * Module:   BackLink
@@ -42,9 +43,29 @@ const TONES = {
 };
 
 /**
- * @param {{ href: string, label: import("react").ReactNode, tone?: "default", className?: string, "data-testid"?: string }} props
+ * @param {{ href: string, label: import("react").ReactNode, tone?: "default", variant?: "text" | "overlay", className?: string, "data-testid"?: string }} props
+ *   variant "overlay" (Sapir 22/12): the arrow alone in the round white
+ *   face of `overlay-icon-button.js` (the business page's heart and share are
+ *   bare icons there; the way back keeps the face, as Airbnb's does);
+ *   `label` becomes its accessible name, so it must be a string there. The
+ *   business page's «חזרה למפה» sits on the photo's start corner this way
+ *   instead of taking a row of its own.
  */
-export default function BackLink({ href, label, tone = "default", className = "", "data-testid": testId }) {
+export default function BackLink({ href, label, tone = "default", variant = "text", className = "", "data-testid": testId }) {
+  if (variant === "overlay") {
+    return (
+      <Link
+        href={href}
+        data-testid={testId}
+        aria-label={typeof label === "string" ? label : undefined}
+        className={`${OVERLAY_ICON_BUTTON} ${className}`}
+      >
+        <span className={`${OVERLAY_ICON_FACE} text-text`}>
+          <ArrowRight size={OVERLAY_ICON_SIZE} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
+        </span>
+      </Link>
+    );
+  }
   return (
     <Link
       href={href}
