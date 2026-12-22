@@ -237,23 +237,23 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
                 </span>
               )}
             </span>
-            <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+            <span className="flex flex-wrap gap-x-4 text-xs">
               {whatsapp && normalizePhone(r.phone) && (
                 <ExternalLink
                   href={getWhatsAppChatHref(normalizePhone(r.phone))}
                   newTab
-                  className="underline underline-offset-2"
+                  className="inline-flex items-center min-h-11 md:min-h-8 underline underline-offset-2"
                   data-testid="registration-whatsapp"
                 >
                   {tContact("whatsapp_label")}
                 </ExternalLink>
               )}
               {r.phone && (
-                <ExternalLink href={telHref(r.phone) ?? undefined} dir="ltr" className="underline underline-offset-2 numeric">
+                <ExternalLink href={telHref(r.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-11 md:min-h-8 underline underline-offset-2 numeric">
                   {r.phone}
                 </ExternalLink>
               )}
-              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className="underline underline-offset-2 [overflow-wrap:anywhere]">
+              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className="inline-flex items-center min-h-11 md:min-h-8 underline underline-offset-2 [overflow-wrap:anywhere]">
                 {r.email}
               </ExternalLink>
             </span>
