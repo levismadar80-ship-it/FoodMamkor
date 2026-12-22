@@ -36,11 +36,16 @@ export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-touch s
 export const BUSINESS_ACTION_ICON = "business-action-ink pointer-events-none shrink-0";
 export const BUSINESS_ACTION_SIZE = 22;
 
-// The same 44px round icon button when it sits on the page, not on a photo:
-// the map's picked card puts Waze, Google Maps, WhatsApp / call and the heart
-// in ONE row beside «לדף בית העסק» (Sapir 20/12: the heart's white floating
-// circle looked odd on a plain card and the card had three rows of buttons).
-// Soft green fill, the colour the nav pills already had, so every action in
-// the row reads as one set.
-export const ACTION_ICON_BUTTON =
-  "w-11 h-11 shrink-0 grid place-items-center rounded-full bg-green-50 text-primary hover:bg-green-100 transition disabled:opacity-50 focus-ring";
+// The map's picked card: ONE row of actions under the card (Sapir 20/12: the
+// heart's white floating circle looked odd on a plain card, and three rows of
+// buttons were too many). Sapir 21/12 asked how other sites do it: Google
+// Maps, Apple Maps and Airbnb put a short word under each round icon, in
+// equal columns, so an icon nobody knows (Waze's glyph) still says what it
+// does. ACTION_TILE is the whole column (the link or button, so the hit area
+// is the column, not just the circle); ACTION_TILE_FACE the soft green circle
+// inside it, the colour the nav pills already had; ACTION_TILE_LABEL the word.
+export const ACTION_TILE =
+  "group/act flex-1 min-w-0 flex flex-col items-center gap-1 rounded-xl py-1 text-xs font-medium text-text transition disabled:opacity-50 focus-ring";
+export const ACTION_TILE_FACE =
+  "w-11 h-11 grid place-items-center rounded-full bg-green-50 text-primary transition group-hover/act:bg-green-100";
+export const ACTION_TILE_LABEL = "max-w-full truncate";

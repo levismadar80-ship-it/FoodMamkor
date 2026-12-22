@@ -67,7 +67,6 @@ duplicate	2	בית העסק עצר את ההצטרפות לקבוצה הזאת
 duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
 duplicate	2	במחיקה…
-duplicate	2	בעונה
 duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
@@ -184,6 +183,7 @@ duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כמה זה עולה?
+duplicate	2	כן, הרבה
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -216,7 +216,6 @@ duplicate	2	למדיניות הפרטיות
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לפחות {min} תווים
-duplicate	2	לפרטים
 duplicate	2	לקודי האיסוף
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
@@ -278,7 +277,7 @@ duplicate	2	משלוחים ואיסוף
 duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
-duplicate	2	מתוך {count} ביקורות
+duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
@@ -388,7 +387,7 @@ duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
 duplicate	24	ביטול
-duplicate	3	{count} ביקורות
+duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
@@ -433,6 +432,7 @@ duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
 duplicate	3	למה מקומי?
 duplicate	3	לנסות שוב
+duplicate	3	לפרטים
 duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
@@ -488,6 +488,7 @@ duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
 duplicate	4	ביקורות
+duplicate	4	בעונה
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
@@ -605,6 +606,7 @@ unused	events.detail.all_events
 unused	events.detail.contact_producer
 unused	events.list.tab_experiences
 unused	experiences.detail.all_experiences
+unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta
 unused	gallery.thumb_aria

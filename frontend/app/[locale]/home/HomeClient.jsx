@@ -21,6 +21,9 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
+import { useHomeOrders } from "@/lib/use-home-orders"; // MEH-4697
+import { useHydrated } from "@/lib/use-client-store";
+import { HomeActiveOrderBar, HomeOrderAgainShelf } from "@/app/[locale]/home/HomeOrderAgain";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";
 // MEH-538 + MEH-604 + MEH-2850 C: the mini-map's SSR-disabled dynamic import
@@ -103,6 +106,8 @@ export default function HomeClient({
   const fulfillment = discoveryFulfillmentMode(chips);
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
+  const homeOrders = useHomeOrders();
+  const hydrated = useHydrated();
 
   // MEH-879's banner single-slot (Friday strip > location banner) ended with
   // MEH-3080 (11/12): the location banner is gone, so the Friday strip no
@@ -198,7 +203,11 @@ export default function HomeClient({
       )}
 
       {/* ADR-046 #6b: keep the personal shelves and Back behavior, but
-          discovery must not wait for logged-in favorites or browsing history. */}
+          discovery must not wait for logged-in favorites or browsing history.
+          «להזמין שוב» (MEH-4697) leads them: a buyer who ordered before mostly
+          came to order again. Only for a signed-in buyer with a finished
+          order; otherwise nothing, and no held space. */}
+      <HomeOrderAgainShelf items={homeOrders.again} reserve={homeOrders.reserve} hydrated={hydrated} />
       <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
       <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
 
@@ -216,7 +225,8 @@ export default function HomeClient({
       <HomepageMiniMapLazy />
 
       {/* «הכירו את…» (MEH-542, MEH-2441 Sapir 27/10: under the businesses):
-          the first recommended business with a usable short description; none
+          the newest recommended business with a usable short description, or
+          (MEH-4406) a weekly rotation of businesses with one and a photo; none
           → the section hides. No fictional content ever ships. */}
       <HomeFeaturedProducer featured={featuredProducer} />
 
@@ -243,6 +253,10 @@ export default function HomeClient({
 
       {/* Not a section: floating back-to-top for the long scroll (MEH-1309),
           above the chat button. */}
+      {/* Not a section: the «הזמנה פעילה» bar, fixed at the bottom of the
+          screen while an order is running (MEH-4697). */}
+      <HomeActiveOrderBar orders={homeOrders.active} />
+
       <BackToTop />
     </div>
   );

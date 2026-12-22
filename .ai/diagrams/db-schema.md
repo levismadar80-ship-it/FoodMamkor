@@ -422,6 +422,22 @@ erDiagram
         timestamp send_after
     }
 
+    saved_carts {
+        uuid id PK
+        uuid user_id FK "CASCADE (Refs MEH-4069)"
+        uuid producer_id FK "CASCADE; unique per user+producer"
+        jsonb picks "line key to qty, as the browser keeps it"
+        timestamp updated_at "the reminder goes 3-48h after this"
+        timestamp reminded_at "the one reminder went"
+    }
+
+    cart_reminder_consents {
+        uuid user_id PK "FK users CASCADE"
+        string consent_version "s. 30A prior consent, per source"
+        timestamp last_reminded_at "one reminder a week per account"
+        timestamp withdrawn_at "kept as proof after withdrawal"
+    }
+
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
@@ -1102,6 +1118,9 @@ erDiagram
     producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
     product_orders ||--o{ product_order_destination_deliveries : "messages owed to a destination, once per kind (MEH-4424)"
     producer_order_destinations ||--o{ product_order_destination_deliveries : "delivers"
+    users ||--o{ saved_carts : "signed-in cart, max 30 (Refs MEH-4069)"
+    producers ||--o{ saved_carts : "CASCADE"
+    users ||--o| cart_reminder_consents : "asked for the cart reminder"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
     producers ||--o{ product_option_groups : "add-on groups, shared by dishes (MEH-4572)"

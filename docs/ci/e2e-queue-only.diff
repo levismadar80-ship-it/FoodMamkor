@@ -1,0 +1,72 @@
+--- a/.github/workflows/e2e.yml
++++ b/.github/workflows/e2e.yml
+@@ -283,9 +283,13 @@
+     # MEH-3453 — two modes, decided per run. PUBLIC (free minutes): unchanged
+     # — the paths decide. PRIVATE (the runner is Sapir's PC): only the
+     # merge-train PR (label run-e2e), the nightly run and a manual run.
++    # Sapir 21/12/2026 (MEH-4440 follow-up): on a PR the suite runs ONCE, in
++    # the merge queue (the mergify/merge-queue/* batch, rule 40), or when the
++    # PR carries `run-e2e`. MEH-2956's paths clause now starts it only on a
++    # push to staging: each push to every PR ran 4 shards and then the batch
++    # ran them again (about 88 runs queued on the morning of 21/12).
+     if: |
+-      ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event.schedule != '30 2 * * 0' && (needs.filter.outputs.frontend == 'true' ||
+-        (github.event_name == 'pull_request' && needs.filter.outputs.backend == 'true'))) ||
++      ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request' && github.event.schedule != '30 2 * * 0' && needs.filter.outputs.frontend == 'true') ||
+        (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) ||
+        github.event_name == 'workflow_dispatch' ||
+        github.event.schedule == '30 1 * * *') &&
+@@ -1625,9 +1629,14 @@
+   e2e-gate:
+     name: E2E gate 
+     # MEH-3453: in private mode no gate job where nothing was meant to run; never on the weekly WebKit cron.
++    # Sapir 21/12/2026: on a PR the gate runs only where the suite does (the
++    # merge-queue batch, or `run-e2e`), in both modes, so a PR never shows a
++    # green «E2E gate» for a suite that did not run. Not a required check on
++    # the PR (protect-staging requires CI gate, Deploy gate, Staging health);
++    # .mergify.yml reads it on the batch only (merge_conditions).
+     if: >-
+       always() && github.event.schedule != '30 2 * * 0' &&
+-      (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
++      ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')))) &&
+       needs.filter.outputs.nightly_unchanged != 'true' &&
+       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
+--- a/.github/workflows/pr-checks.yml
++++ b/.github/workflows/pr-checks.yml
+@@ -59,17 +59,29 @@
+   # Each action class cancels only its own kind, so a label toggle can never
+   # cancel a synchronize run (cancelled maps to FAIL in the aggregator).
+   # Mergify batch metadata for the same tested merge SHA waits in GitHub's queue.
+-  # Keep the original per-event lanes for ordinary PRs. On a batch, a newer
+-  # pending snapshot can replace an older one only for the same merge SHA.
+-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || (github.event.action == 'ready_for_review' || github.event.action == 'labeled' || github.event.action == 'unlabeled' || github.event.action == 'edited') && github.event.action || 'code' }}
++  # On a batch, a newer pending snapshot can replace an older one only for
++  # the same merge SHA. (The per-event lanes above were merged on 21/12, below.)
++  #
++  # Sapir 21/12/2026: ONE lane per PR. A label, unlabel, body edit or
++  # ready_for_review run joins the code lane and, with cancel-in-progress off,
++  # waits there as a pending run, which holds no runner, until the run in
++  # front ends. It then starts with a finished run of its commit to reuse
++  # (MEH-4173), so it runs the light jobs only. Before, it started at once in
++  # its own lane and its Paths filter job held a runner up to 35 minutes
++  # waiting for that run (MEH-4226). A newer pending run replaces an older
++  # one that never started and so posts nothing; when a label run replaces a
++  # pending code run of the same head, it finds nothing to reuse and runs
++  # every leg itself, so no verdict is lost. A push still cancels the running
++  # and pending runs of its PR: they test a head nobody will merge.
++  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || 'code' }}
+   # MEH-4226: a label or body run no longer cancels the one before it. Such a
+   # run may now wait (up to 35 min) for the code run of its commit, and a
+   # cancelled waiter posts a red CI gate on the live head. With
+   # cancel-in-progress off, GitHub keeps one running + one pending per bucket
+   # and a newer pending run replaces the older pending one, which never started
+-  # and so posts nothing. Code runs (the `code` and `ready_for_review` buckets)
+-  # still cancel their older run, as before.
+-  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["labeled","unlabeled","edited"]'), github.event.action) }}
++  # and so posts nothing. Since 21/12 ready_for_review waits the same way;
++  # only a code event (opened, synchronize, reopened) cancels.
++  cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
+ 
+ jobs:
+   branch-name-gate:

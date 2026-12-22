@@ -21,7 +21,7 @@ History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
 """
 
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_orders import ProductOrder
+from app.models.utc_datetime import as_utc
 
 # MEH-3561: an order she declined, that expired unanswered, or that was
 # cancelled is not a purchase; it does not make anyone a customer.
@@ -99,7 +100,7 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
             "phone": str(phone),
             "order_count": int(count),
             "total_agorot": int(total or 0),
-            "last_order_at": when.replace(tzinfo=UTC),
+            "last_order_at": as_utc(when),
             "note": notes.get(phone),
         }
         for phone, name, count, when, total in rows

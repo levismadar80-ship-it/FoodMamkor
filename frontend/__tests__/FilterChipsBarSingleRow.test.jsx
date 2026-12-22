@@ -1,8 +1,7 @@
 /**
  * MEH-3062: on the phone shell the category chips join the «סינון» / service
  * rail — one chip row over the map instead of two. The desktop panel keeps
- * them on a row of their own. Order: «סינון», categories, service chips
- * (Sapir 13/11, option ב — on the map people look for a kind of food first).
+ * them on a row of their own. Order: «סינון», service chips, categories.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
@@ -49,7 +48,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     expect(rail.className).toContain("mt-1");
   });
 
-  it("phone (singleRow): ONE rail — «סינון» first, then the categories, then the service chips", () => {
+  it("phone (singleRow): ONE rail — «סינון» first, then the service chips, then the categories", () => {
     render(<FilterChipsBar {...baseProps} singleRow />);
     const rail = screen.getByTestId("map-service-row");
     expect(rail).toContainElement(meatChip());
@@ -57,8 +56,8 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     // Order inside the rail, in DOM (= reading) order.
     const order = [
       screen.getByTestId("map-filters-button"),
-      meatChip(),
       within(rail).getByTestId("map-service-chip-has_delivery"),
+      meatChip(),
     ];
     for (let i = 1; i < order.length; i += 1) {
       // DOCUMENT_POSITION_FOLLOWING = 4: order[i] comes after order[i - 1].

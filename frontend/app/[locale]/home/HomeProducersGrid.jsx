@@ -416,7 +416,7 @@ export function HomeProducersGrid({
           category row, and only with it. Server-rendered with the row. */}
       {tiles.length > 0 && (
         <div className="flex justify-end mb-3">
-          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Link prefetch={false} {...intent(CATEGORIES_PAGE_PATH)} href={CATEGORIES_PAGE_PATH} data-testid="home-all-categories-link" className="inline-flex min-h-touch shrink-0 items-center whitespace-nowrap md:min-h-8 text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {t("producers.filters.category_all")}
           </Link>
         </div>

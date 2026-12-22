@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import api from "@/lib/api";
 import HeroSearch from "@/components/HeroSearch";

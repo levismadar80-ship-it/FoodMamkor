@@ -18,7 +18,7 @@ Every section answers one visitor question, in the order the visitor asks it: wh
 | 3 | Location and filters | `HomeProducersGrid>HomeLocationControl` | Two controls in one contextual row: city and delivery share a panel, other filters have their own. In mobile results the same row stays under search. Compact categories only take over after the photos scroll out of view and offset against the measured controls. |
 | 4 | Photo categories and results | `HomeProducersGrid>HomeCategoryGrid` | Categories and controls scroll normally; only the site header sticks. On phones the bottom navigation opens the unfiltered map; an inline map entry returns for specific results. Desktop retains the inline entry. The map link preserves the filters the map supports. |
 | 6a | Friday strip, Thursday 18:00 to Friday 14:00 only | `FridayDeliveryStrip` · `FridayStripSkeleton` | Seasonal availability keeps its module without pushing the core location and discovery path down. |
-| 6b | «המועדפים שלך», then «צפית לאחרונה», only when there are items | `HomeFavoritesStrip` · `HomeRecentlyViewed` | Returning visitors can still resume browsing, but a personal shelf or its loading placeholders must not displace categories and discovery on the first mobile screen (v1.5.47 staging review). |
+| 6b | «להזמין שוב», then «המועדפים שלך», then «צפית לאחרונה», only when there are items | `HomeOrderAgainShelf` · `HomeFavoritesStrip` · `HomeRecentlyViewed` | Returning visitors can still resume browsing, but a personal shelf or its loading placeholders must not displace categories and discovery on the first mobile screen (v1.5.47 staging review). «להזמין שוב» leads (MEH-4697, Sapir 16/12): a buyer who ordered before mostly came to order again (Instacart keeps «Buy it again» on its home page). |
 | 7 | Secondary content: rescue bags, map, «הכירו את…», season, «מה קורה», review nudge, join call | `RescueHomeModule` · `HomepageMiniMapLazy` · `HomeFeaturedProducer` · `HomeHolidayShelf` · `HomeSeasonalRecipes` · `HomeWhatsOn` · `HomeReviewNudge` · `HomeCTA` | After the list, so it never pushes the businesses off the first screen. Each block hides itself when empty. |
 | 8 | Footer | site layout | Links only, grouped by audience, no slogans (Etsy, Airbnb). |
 
@@ -26,7 +26,7 @@ Public routes share the same compact mobile header. On the home and map discover
 
 The delivery panel keeps a city choice separate from a fresh “near me” fix. When no city is selected, retain four one-tap city shortcuts (including the saved city if distinct). GPS starts only on demand, stays in the current panel until resolved, and never replaces a city after cancellation. Permission denial or failure leaves the city field available. No cross-visit replay of near-me filtering.
 
-Not sections (overlays, no place in the order): `LocationModal` · `BackToTop`.
+Not sections (overlays, no place in the order): `LocationModal` · `HomeActiveOrderBar` · `BackToTop`. `HomeActiveOrderBar` (MEH-4697) is fixed to the bottom of the screen while an order is running, so it moves nothing in the order (Uber Eats and DoorDash keep a running order in view the same way).
 
 ## Consequences
 **Positive:**

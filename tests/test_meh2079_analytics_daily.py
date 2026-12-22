@@ -178,6 +178,11 @@ def test_nothing_reads_or_writes_it_in_chunk_a():
         # draft to its owner, the generic table loop re-points the owner's
         # rows to the draft. It neither counts nor rolls up anything.
         "backend/app/services/draft_merge_policy.py",
+        # MEH-4617: «מה עוד אפשר להוסיף לעמוד» reads the roll-up across ALL
+        # approved businesses for a site-wide taps-per-100-views average. Not
+        # a second per-business reader: the owner's own numbers still come
+        # only through producer_insights.
+        "backend/app/services/page_payoffs.py",
     }, files
 
 

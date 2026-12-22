@@ -1390,3 +1390,14 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 | `seo.join_tools.og_description` | `מה בית עסק מקבל במהמקור, כלי אחר כלי.` |
 
 Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing.page.tools_link` (the link to /join/tools), `pricing.page.back_link`, `join.cta`, `join.trust_hint`.
+
+## Section — /mcp «חיבור בלחיצה אחת» (MEH-3200, approved by Sapir verbatim 13/12 and 21/12)
+
+| Key | Text |
+|---|---|
+| `mcp_docs.install.title` | `חיבור בלחיצה אחת` |
+| `mcp_docs.install.cursor` | `הוספה ל-Cursor` |
+| `mcp_docs.install.vscode` | `הוספה ל-VS Code` |
+| `mcp_docs.install.note` | `העורך נפתח עם הכתובת של השרת, ומבקש לאשר לפני שהוא מוסיף אותו.` |
+| `mcp_docs.install.open` | `פתיחה ב-{name}` (one button per assistant in `lib/ai-assistants.json` that has a connectors screen: today Claude, ChatGPT) |
+| `mcp_docs.install.chat_note` | `הכתובת מועתקת. במסך שנפתח לוחצים הוספה ומדביקים אותה.` |

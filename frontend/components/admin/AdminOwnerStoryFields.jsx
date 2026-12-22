@@ -23,9 +23,8 @@ import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import Avatar from "@/components/ui/Avatar";
 import InlineMessage from "@/components/ui/InlineMessage";
-
-// Mirrors schemas ProducerUpdate / ProducerAdminCreate owner_bio (300).
-const OWNER_BIO_MAX = 300;
+// The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
+import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 
 /**
  * @param {{

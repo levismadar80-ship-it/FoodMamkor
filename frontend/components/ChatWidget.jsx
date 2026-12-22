@@ -10,7 +10,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import { COLOR } from "@/lib/color-tokens";
-import { useBusinessChatRequest } from "@/lib/business-chat";
+import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
@@ -609,7 +609,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
             <input
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
-              placeholder={t("input_placeholder")} maxLength={500} /* tighter UX cap on purpose; the server (ChatMessage.content) takes 2000 */ disabled={sending}
+              placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
               className="flex-1 min-w-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               style={{ caretColor: COLOR.primary }}
               autoComplete="off"

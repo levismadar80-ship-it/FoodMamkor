@@ -88,6 +88,17 @@ const VARIANT_CLASS = {
 
 const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
 
+/**
+ * @param {{
+ *   producerId: string,
+ *   onOpenAlerts?: () => void,
+ *   onChanged?: () => void,
+ *   refreshSignal?: unknown,
+ *   variant?: "pill" | "gallery" | "quiet",
+ *   businessAction?: boolean,
+ *   returnPath?: string,
+ * }} props
+ */
 export default function ProducerUpdatesButton({
   producerId,
   onOpenAlerts,
@@ -95,6 +106,7 @@ export default function ProducerUpdatesButton({
   refreshSignal,
   variant = "pill",
   businessAction = false,
+  returnPath,
 }) {
   const t = useTranslations("favorites");
   const tError = useTranslations("error");
@@ -226,8 +238,10 @@ export default function ProducerUpdatesButton({
     if (!on) toggleForIntent();
   }, [prefs, on, busy, loadFailed]);
 
+  // MEH-2526: a page that cannot be reopened after sign-in (the guest order
+  // page lives on a #t= token) names where to come back instead.
   const nextPath =
-    typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
+    returnPath ?? (typeof window !== "undefined" ? window.location.pathname + window.location.search : "/");
 
   return (
     <>

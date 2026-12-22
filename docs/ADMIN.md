@@ -177,8 +177,9 @@ sidebar קבוע ב: `frontend/app/[locale]/admin/layout.js`. **MEH-2359 (26/10)
 **עד מתי** — ההבטחה «רק עסקים עם רישיון» נבדקה ביום הראשון ולא שוב.
 
 `GET /admin/license-expiry-reminders` מחזיר את העסקים ה**מאושרים** שהרישיון שלהם
-פג בתוך 30 יום, ממוין מהקרוב ביותר, ומוצג בעמוד הבית של האדמין (MEH-3524). **קריאה בלבד** — לא נשלחת הודעה, לא מוסתר
-עסק, לא מבוטל אימות. אכיפה (הסתרה / אימות מחדש) היא הכרעה עתידית ובמפורש לא
+פג בתוך 30 יום, ממוין מהקרוב ביותר, ומוצג בעמוד הבית של האדמין (MEH-3524). **קריאה בלבד** — הרשימה לא שולחת הודעה, לא מוסתר
+עסק, לא מבוטל אימות. מאז MEH-4406 בעלת העסק מקבלת מייל בעצמה, 30 ו-7 ימים לפני
+התאריך (`backend/app/services/document_expiry_email.py`), בלי שהאדמין תלחץ. אכיפה (הסתרה / אימות מחדש) היא הכרעה עתידית ובמפורש לא
 בטיקט הזה: הסתרה אוטומטית של עסק חי בגלל שגיאת הקלדה מסוכנת מהפער שהיא סוגרת.
 
 שתי נקודות שקל לטעות בהן:
@@ -473,13 +474,21 @@ npx playwright test             # E2E
 `null` בשקט** כשאין לו קלט מתאים. זה **לא באג** — self-hide מתוכנן, בלי
 placeholder בדוי (LOCK: "מגזין, לא marketplace"; אין סטוק בבאנד העריכתי).
 
-**תנאי הרינדור (שני השדות ביחד):** §10 נדלק רק כשקיים בית עסק עם
-`is_recommended = true` **וגם** `short_description` לא-ריק. אם אין כזה →
-`null` → הבלוק נעלם והדף מציג שלושה בלוקים טקסטואליים ברצף (visual pacing gap).
+**תנאי הרינדור:** §10 מציג את בית העסק המומלץ החדש ביותר
+(`is_recommended = true` **וגם** `short_description` לא-ריק). **מאז MEH-4406**
+כשאין מומלץ, הבלוק לא נעלם: הוא מתחלף כל שבוע (ראשון עד שבת, שעון ישראל) בין
+בתי העסק שיש להם `short_description` וגם תמונה, לפי סדר ה-id, כך שאף אחד לא
+צריך לזכור לסמן. רק כשאין אף בית עסק כזה → `null` והבלוק נעלם.
+
+**תג «בחירת העורכות» פג אחרי שנה (MEH-4406).** `services/editor_pick_expiry.py`
+רץ יחד עם משימת הקנייה הקבוצתית היומית (`_run_group_buy_expiry_job`): סימון בלי
+`recommended_at` מקבל את היום כתחילת שעון, וסימון שעברו עליו 365 יום יורד
+(`is_recommended=false`, ההערה נשמרת). אפשר לסמן מחדש בכל רגע.
 
 שרשרת הקוד (אומת ב-file:line):
-- `frontend/lib/featured-producer.js:12-15` — `selectFeaturedProducer` בוחר את
-  בית העסק הראשון עם `is_recommended` **וגם** `short_description` (אחרי `trim`).
+- `frontend/lib/featured-producer.js` — `selectFeaturedProducer` בוחר את
+  המומלץ החדש ביותר עם `short_description` (אחרי `trim`), ואם אין, את בית
+  העסק של השבוע (`israelWeekNumber`).
 - `frontend/lib/use-home-page.js:365` — `featuredProducer = selectFeaturedProducer(producers)`.
 - `frontend/app/[locale]/home/HomeStaticBlocks.jsx:199` — `if (!featured) return null`.
 

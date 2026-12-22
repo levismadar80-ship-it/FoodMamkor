@@ -1,6 +1,7 @@
 import type { Locator, Route } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { detailPath } from "../_producer-fixture";
+import { createTranslator } from "next-intl";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The four app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e
@@ -858,7 +859,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     const hidden = CARD_BADGES.length - shown;
     const more = card.getByTestId("badge-overflow");
     await expect(more).toHaveText(`+${hidden}`);
-    await expect(more).toHaveAttribute("aria-label", OVERFLOW_HE.overflow_aria.replace("{count}", String(hidden)));
+    await expect(more).toHaveAttribute("aria-label", (`+${hidden} · ${createTranslator({ locale: "he", messages: OVERFLOW_HE })("overflow_aria", { count: hidden })}`));
     // One line: every pill's vertical centre within 4px of the «+N» chip's.
     const centre = (b: { y: number; height: number }) => b.y + b.height / 2;
     const chip = centre(await box(more.locator("span").first()));
@@ -877,7 +878,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
     const hidden = CARD_BADGES.length - (await visibleBadgeCount(card));
     await expect(card.getByTestId("badge-overflow")).toHaveAttribute(
       "aria-label",
-      OVERFLOW_EN.overflow_aria.replace("{count}", String(hidden)),
+      (`+${hidden} · ${createTranslator({ locale: "en", messages: OVERFLOW_EN })("overflow_aria", { count: hidden })}`),
     );
   });
 

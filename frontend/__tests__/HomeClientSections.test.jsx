@@ -41,6 +41,7 @@ vi.mock("@/app/[locale]/home/HomeStaticBlocks", () => ({
 // MEH-2724: the favorites strip reads useAuth; this file renders HomeClient
 // without an AuthProvider, so the hook is stubbed like useHomePage below.
 vi.mock("@/lib/use-favorite-producers", () => ({ useFavoriteProducers: () => ({ items: [], reserve: false }) }));
+vi.mock("@/lib/use-home-orders", () => ({ useHomeOrders: () => ({ active: [], again: [], reserve: false }) }));
 vi.mock("@/app/[locale]/home/HomeCategoryGrid", () => ({ HomeCategoryGrid: () => null }));
 vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
   // The stub renders the grid's old slots too, so a band or a location row

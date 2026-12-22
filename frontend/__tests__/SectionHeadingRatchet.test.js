@@ -69,7 +69,6 @@ const ALLOWED = {
   "components/producer/WhatsNewCard.jsx": 1, // owner card title (MEH-3200, dashboard home)
   "components/producer/OrdersIntroCard.jsx": 1, // owner card title (MEH-3216, dashboard home)
   "components/producer/WeeklySummaryToggle.jsx": 1, // owner card title (MEH-3212, dashboard «תובנות»)
-  "components/ProducersClient.jsx": 1, // filter empty-state title
   "components/RecipeForm.jsx": 1, // form title
   "components/RegistrationOverlays.jsx": 1, // sign-up sheet title (MEH-3043)
   "components/producer/RequestReviewCard.jsx": 1, // card title
@@ -80,7 +79,7 @@ const ALLOWED = {
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
-    const rel = path.relative(ROOT, full);
+    const rel = path.relative(ROOT, full).split(path.sep).join("/");
     if (OUT_OF_SCOPE.test(rel)) continue;
     if (e.isDirectory()) walk(full, out);
     else if (/\.(jsx|js)$/.test(e.name)) out.push(full);
@@ -110,7 +109,7 @@ export function handSizedH2(src) {
 const counts = {};
 for (const f of [...walk(path.join(ROOT, "app")), ...walk(path.join(ROOT, "components"))]) {
   const hits = handSizedH2(fs.readFileSync(f, "utf8"));
-  if (hits.length) counts[path.relative(ROOT, f)] = hits;
+  if (hits.length) counts[path.relative(ROOT, f).split(path.sep).join("/")] = hits;
 }
 
 describe("MEH-3020 ratchet self-test", () => {

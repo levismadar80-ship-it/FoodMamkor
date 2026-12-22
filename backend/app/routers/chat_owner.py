@@ -30,13 +30,29 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_producer
 from app.config import ai_fast_request_kwargs
+from app.api_errors import api_error_detail
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import get_real_client_ip, limiter
 from app.routers import chat as site_chat  # REUSES client, caps, knowledge
-from app.schemas.owner_chat import OwnerAction, OwnerChatRequest, OwnerChatResponse
+from app.schemas.owner_chat import (
+    OwnerAction,
+    OwnerChange,
+    OwnerChatRequest,
+    OwnerChatResponse,
+    OwnerConfirmRequest,
+    OwnerConfirmResponse,
+)
 from app.schemas.page_fill import TEXT_MIN, PageDraft
-from app.services import ai_budget, ai_text, menu_reader, owner_assistant, page_filler
+from app.services import (
+    ai_budget,
+    ai_text,
+    menu_reader,
+    owner_assistant,
+    owner_assistant_tools,
+    owner_assistant_turn,
+    page_filler,
+)
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 
 logger = logging.getLogger(__name__)
@@ -86,6 +102,13 @@ LINES: dict[str, dict[str, str]] = {
             "ישירות ב- /producer/dashboard/edit."
         ),
         "offline": site_chat.OFFLINE_REPLY,
+        # MEH-2109: a change to her page, waiting for her button.
+        "change_saved": "השינוי נשמר בעמוד.",
+        "change_failed": "השינוי לא נשמר בגלל תקלה. אפשר ללחוץ שוב בעוד רגע.",
+        "change_stale": (
+            "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהעמוד עודכן בינתיים. "
+            "כתבו לי שוב מה לשנות ואכין שינוי חדש."
+        ),
     },
     "en": {
         "draft_ready": "I've prepared a suggestion. Tick what to keep and tap Save.",
@@ -120,6 +143,13 @@ LINES: dict[str, dict[str, str]] = {
             "tomorrow, or fill in the details at /producer/dashboard/edit."
         ),
         "offline": "The assistant isn't available right now. Please try again later.",
+        "change_saved": "The change is saved on your page.",
+        "change_failed": "The change was not saved because of an error. You can press again in a moment.",
+        "change_stale": (
+            "The change was not saved: more than 15 minutes have passed or the "
+            "page was updated in the meantime. Tell me again what to change and "
+            "I'll prepare a new one."
+        ),
     },
 }
 # Kept as names for the tests and callers that read them.
@@ -308,25 +338,78 @@ def owner_chat(
         site_knowledge=site_chat._base_system_prompt(db),
         locale=body.locale,
     )
+    # MEH-2109: the owner MCP tools first (the cache mark is on the last of
+    # them, so the long list is cached), then the assistant's own.
     tools = [
+        *owner_assistant_tools.model_tools(),
         owner_assistant.FILL_TOOL,
         owner_assistant.PRODUCTS_TOOL,
         owner_assistant.SHOW_TOOL,
         owner_assistant.unanswered_tool(ctx.topics),
     ]
+    turn_request = {
+        **ai_fast_request_kwargs(),
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        "system": [
+            cached_text_block(prompt),
+            {"type": "text", "text": ctx.facts_block},
+        ],
+        "tools": tools,
+    }
     try:
-        response = client.messages.create(
-            **ai_fast_request_kwargs(),
-            max_tokens=MAX_OUTPUT_TOKENS,
-            system=[
-                cached_text_block(prompt),
-                {"type": "text", "text": ctx.facts_block},
-            ],
-            tools=tools,
-            messages=api_messages,
+        response, change = owner_assistant_turn.run_turn(
+            client, turn_request, db, user, api_messages
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)
         return OwnerChatResponse(reply=lines["failed"])
     log_cache_usage("chat_owner", response)
+    if change is not None:
+        text = " ".join(b.text for b in response.content if b.type == "text").strip()
+        text = ai_text.strip_emoji(site_chat._strip_markdown(text))
+        if not text:
+            # A button with no words above it says nothing she can check.
+            return OwnerChatResponse(reply=lines["failed"])
+        return OwnerChatResponse(
+            reply=text,
+            change=OwnerChange(
+                tool=change.tool,
+                arguments=change.arguments,
+                confirm_token=change.confirm_token,
+            ),
+        )
     return _owner_answer(response, ctx, api_messages, lines)
+
+
+@router.post("/owner/confirm", response_model=OwnerConfirmResponse)
+@limiter.limit("20/minute")
+@limiter.limit("120/hour")
+def owner_chat_confirm(
+    request: Request,
+    body: OwnerConfirmRequest,
+    user: User = Depends(_owner_user),
+    db: Session = Depends(get_db),
+) -> OwnerConfirmResponse:
+    """Her button under a change the assistant prepared (MEH-2109): the tool
+    runs again with confirm=true and the preview's token, and re-checks it all
+    (the same rules as the dashboard's own routes)."""
+    lines = LINES[body.locale]
+    producer = owner_assistant.load_owner_business(db, user)
+    if producer is None:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", NOT_FOUND_DETAIL),
+        )
+    ctx = owner_assistant_tools.dashboard_context(db, user, producer)
+    payload, is_error = owner_assistant_tools.apply_change(
+        ctx, body.tool, body.arguments, body.confirm_token
+    )
+    if is_error and payload.get("crashed"):
+        logger.warning("owner chat change crashed: tool=%s", body.tool)
+        return OwnerConfirmResponse(ok=False, reply=lines["change_failed"])
+    if is_error or payload.get("applied") is not True:
+        # Never the tool's own text: it is written for a model, in English.
+        logger.info("owner chat change refused: tool=%s", body.tool)
+        return OwnerConfirmResponse(ok=False, reply=lines["change_stale"])
+    logger.info("owner chat change applied: tool=%s", body.tool)
+    return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])

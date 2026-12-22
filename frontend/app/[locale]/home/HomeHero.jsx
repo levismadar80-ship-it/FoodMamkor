@@ -302,7 +302,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           <FadeInSection
             immediate
             fade={false}
-            y={12}
+            y={0}
             duration={0.64}
             ease={EASE_QUART}
             className="max-w-2xl mx-auto text-center"

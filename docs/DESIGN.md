@@ -826,7 +826,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
   opacity-on-cream) — never a gray placeholder block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2
-  copy, `previewPhotoUrl` in `lib/cloudinary.js`), removed once the photo is
+  copy, `previewPhotoUrl` in `lib/cloudinary.js`, drawn through the image
+  optimizer at 32 CSS px, about 1 KB, MEH-4088), removed once the photo is
   in (Sapir 15/12/2026, Wolt/Airbnb pattern). It is the photo arriving, not a
   decoration, so the «no blurred backgrounds» rule below does not apply to it.
   - **Hover (shipped spec — LOCKED):** name → `text-primary` · border →

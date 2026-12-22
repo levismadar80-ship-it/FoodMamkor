@@ -16,7 +16,7 @@
  * forwarded message sent with no number → the share href has no 9725….
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -155,6 +155,47 @@ describe("OrderDestinationsCard", () => {
     expect(open.mock.calls[0][0]).toContain("972501234567");
     expect(decodeURIComponent(open.mock.calls[0][0])).toContain("https://wa.me/972?text=x");
     open.mockRestore();
+  });
+
+  it("keeps a confirmed WhatsApp addition and its next step when the list refresh fails", async () => {
+    const added = row({ verified_at: null });
+    api.get.mockResolvedValueOnce({ data: [] }).mockRejectedValueOnce(new Error("synthetic refresh failure")).mockResolvedValueOnce({ data: [added] });
+    api.post.mockResolvedValueOnce({ data: { destination: added, verify_code: "123456", verify_link: "https://example.invalid/verify", email_sent: false } });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-open"));
+    await screen.findByTestId("destinations-empty");
+    const form = screen.getByTestId("destinations-form");
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await screen.findByText(D.failed);
+    const destination = screen.getByTestId("destinations-row");
+    expect(within(destination).getByTestId("destinations-next-whatsapp")).toBeTruthy();
+    expect(screen.queryByTestId("destinations-empty")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: he.error.retry }));
+    await waitFor(() => expect(screen.queryByText(D.failed)).toBeNull());
+    expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
+    expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a stale list read started before the successful add", async () => {
+    const added = row({ verified_at: null });
+    let finishFirstRead;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { finishFirstRead = resolve; }))
+      .mockResolvedValueOnce({ data: [added] });
+    api.post.mockResolvedValueOnce({ data: { destination: added, verify_link: "https://example.invalid/verify" } });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-open"));
+    const form = screen.getByTestId("destinations-form");
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await screen.findByTestId("destinations-next-whatsapp");
+    expect(api.get).toHaveBeenCalledTimes(2);
+    await act(async () => { finishFirstRead({ data: [] }); });
+    expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
+    expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
+    expect(api.post).toHaveBeenCalledTimes(1);
   });
 
   it.each([

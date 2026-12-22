@@ -82,6 +82,7 @@ left in v1" vs "what's planned for v2".
 | `/unsubscribe/weekly` | Stop the weekly owner summary email (MEH-3079) |
 | `/unsubscribe/owner` | Stop one category of owner emails (tips, info reminders, review alerts, weekly summary) — notifications audit 10/12 |
 | `/order-destinations/verify` | The email address a business added confirms it wants the business's new orders; a button click, never on open (MEH-4432) |
+| `/unsubscribe/cart-reminders` | Stop the email about an order you didn't send (Refs MEH-4069) |
 | `/unsubscribe/order-copies` | Stop a business's order copies to this inbox (MEH-4429) |
 | `/freshness/confirm` | «כן, הכול נכון» landing from the monthly owner freshness email (MEH-3393) |
 | `/holiday-hours/confirm` | Landing for the pre-holiday hours email: «פתוחים כרגיל» / «סגורים בחג» / stop the reminder (MEH-4568) |
@@ -100,7 +101,7 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: 10 questions, a score, what Mehamakor fills in (MEH-4407) |
+| `/join/check` | Free presence check for business owners: 11 questions, a score, what Mehamakor fills in (MEH-4407) |
 | `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |

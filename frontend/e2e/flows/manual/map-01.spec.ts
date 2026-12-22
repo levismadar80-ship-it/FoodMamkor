@@ -676,10 +676,16 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     const row = shell.getByRole("toolbar", { name: he.map.chip_scroll.category_aria });
     const overflow = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(overflow, "control: the row must overflow for the spacer to matter").toBeGreaterThan(8);
-    // MEH-3062: on the phone the rail ends with the service chips, so the
-    // last button is «איסוף עצמי» — the chip the end spacer must now clear.
-    const last = row.getByRole("button").last();
-    await expect(last).toHaveAttribute("data-testid", "map-service-chip-pickup_points");
+    // MEH-3062: service chips lead the rail, followed by the category chips.
+    const pickup = serviceChip(shell, "pickup_points");
+    const categories = row.locator("button[data-roving-chip]");
+    const last = categories.last();
+    await expect(pickup).toBeVisible();
+    await expect(last).toBeAttached();
+    expect(await last.evaluate((el) => {
+      const pickupChip = el.closest('[role="toolbar"]')?.querySelector('[data-testid="map-service-chip-pickup_points"]');
+      return !!pickupChip && !!(pickupChip.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })).toBe(true);
     await row.evaluate((el) => el.scrollTo({ left: -el.scrollWidth, behavior: "auto" }));
     await expect.poll(async () => inside(await box(last), await box(row))).toBe(true);
   });

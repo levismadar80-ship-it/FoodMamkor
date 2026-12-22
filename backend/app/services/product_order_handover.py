@@ -26,6 +26,7 @@ from app.services.product_order_slots import (
     is_rest_time,
 )
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.models.utc_datetime import as_utc
 
 # With only a start given, the agreed hour reads as one hour long.
 DEFAULT_HANDOVER = timedelta(hours=1)
@@ -105,7 +106,7 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
     if starts is None:
         raise _handover_refusal(HANDOVER_NEEDED_DETAIL)
     slot = on_slot or order.slot_start
-    day = slot.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
+    day = as_utc(slot).astimezone(ISRAEL_TZ).date()  # type: ignore[arg-type]  # legacy Column annotation
     local_start = datetime.combine(day, starts, tzinfo=ISRAEL_TZ)
     local_end = (
         datetime.combine(day, ends, tzinfo=ISRAEL_TZ)
