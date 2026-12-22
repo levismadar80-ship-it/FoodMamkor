@@ -116,11 +116,13 @@ function eventsInSitemap(origin) {
  * payload regression still goes red. THE LINES ONLY GO DOWN: each cut from
  * the follow-up card lowers its page's line in the same PR. A page not listed
  * keeps the site line.
- * MEH-4519 (22/12): /producers down 40 KiB, the full catalog it no longer
- * downloads on load (42.5 KB measured on a local build).
+ * MEH-4519 (22/12): both lines re-set from a build of staging 663106a55 with
+ * Sentry and PostHog on, Lighthouse 12, 3 runs: / 1,250,785 B, /producers
+ * 1,228,582 B. Home gets 76 KB on top: six photos the sandbox could not load,
+ * at their production size. Then 5% each, rounded to 10 KiB. v1.5.48 on production was 1,738,447 and 1,777,308 B, red on both lines.
  */
 const SITE_BYTE_BUDGET = 1300 * 1024;
-const PAGE_BYTE_BUDGETS = { "/": 1430 * 1024, "/producers": 1415 * 1024 };
+const PAGE_BYTE_BUDGETS = { "/": 1360 * 1024, "/producers": 1260 * 1024 };
 
 /** `matchingUrlPattern` for exactly one page path (no query, optional trailing slash). */
 function pagePattern(path) {
