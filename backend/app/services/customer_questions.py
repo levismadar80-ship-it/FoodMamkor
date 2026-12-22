@@ -22,6 +22,9 @@ History:  MEH-4463, 08/12/2026 (Sapir: «מאשרת את ההמלצה תעשה �
           `customer_questions_asked`, and «בלי תעודת כשרות» answers kosher.
           20/12/2026: «יש משהו טבעוני או צמחוני?» (Sapir, from the questions
           people ask under food posts on Facebook).
+          22/12/2026: delivery days and pickup days (Sapir: a reminder to
+          owners to fill them; 28 of the 34 live businesses state no day, and
+          the day filter can only match a day that is written).
 """
 
 from __future__ import annotations
@@ -126,6 +129,40 @@ def _answered_delivery_fee(p: Any) -> bool:
     )
 
 
+def _area_says_when(area: Any) -> bool:
+    """The city states its weekdays, or how many days a delivery takes (the
+    page shows either: DeliveryBlock.jsx)."""
+    return bool(
+        getattr(area, "delivery_days", None)
+        or getattr(area, "delivery_day", None)
+        or getattr(area, "delivery_days_max", None) is not None
+    )
+
+
+def _answered_delivery_day(p: Any) -> bool:
+    # Every city, as prices are every product: a city with no day is missing
+    # from the day filter even when the next city has one.
+    return all(_area_says_when(a) for a in getattr(p, "delivery_areas", None) or [])
+
+
+def _pickup_points(p: Any) -> list[Any]:
+    """Pickup points only. A branch is asked for its opening hours by the
+    checklist's own «שעות» step (ProfileCompletenessCard.jsx)."""
+    return [
+        loc
+        for loc in getattr(p, "locations", None) or []
+        if getattr(loc, "kind", None) == "pickup"
+    ]
+
+
+def _answered_pickup_day(p: Any) -> bool:
+    return all(
+        getattr(loc, "pickup_days", None)
+        or (getattr(loc, "opening_hours", None) or "").strip()
+        for loc in _pickup_points(p)
+    )
+
+
 def _answered_payment(p: Any) -> bool:
     info = getattr(p, "payment_info", None) or {}
     return any(bool(v) for v in info.values()) if isinstance(info, dict) else False
@@ -179,6 +216,9 @@ QUESTIONS: tuple[Question, ...] = (
     # delivery, location, hours). Hours, location and delivery are already
     # the «לשפר את העמוד» checklist's own steps; vegan had no place.
     Question("vegan", None, True),
+    # 22/12: the day filter («יום משלוח») reads these two.
+    Question("delivery_day", None, False),
+    Question("pickup_day", None, False),
     Question("prices", None, True),
     # «כמה עולה משלוח» was a real Google query to the site (GSC, 8/12).
     Question("delivery_fee", None, False),
@@ -201,6 +241,8 @@ _ANSWERED: dict[str, Callable[[Any], bool]] = {
     "kosher": _answered_kosher,
     "prices": _answered_prices,
     "delivery_fee": _answered_delivery_fee,
+    "delivery_day": _answered_delivery_day,
+    "pickup_day": _answered_pickup_day,
     "payment": _answered_payment,
     "allergens": _answered_allergens,
     "vegan": _answered_vegan,
@@ -217,6 +259,8 @@ QUESTION_TEXT_HE: dict[str, str] = {
     "kosher": "זה כשר?",
     "prices": "כמה זה עולה?",
     "delivery_fee": "כמה עולה משלוח?",
+    "delivery_day": "באילו ימים יש משלוחים?",
+    "pickup_day": "מתי אפשר לבוא לאסוף?",
     "payment": "איך משלמים?",
     "allergens": "יש בזה גלוטן או אגוזים?",
     "vegan": "יש משהו טבעוני או צמחוני?",
@@ -251,24 +295,54 @@ def _category_slugs(producer: Any) -> set[str]:
     return {s for s in slugs if isinstance(s, str)}
 
 
+def _asks_delivery_fee(p: Any, _slugs: set[str]) -> bool:
+    return bool(getattr(p, "offers_delivery", False))
+
+
+def _asks_delivery_day(p: Any, _slugs: set[str]) -> bool:
+    # The day is written on a city, so a business with no cities listed
+    # (nationwide parcels, or areas not filled yet) has nowhere to say it.
+    return bool(
+        getattr(p, "offers_delivery", False) and getattr(p, "delivery_areas", None)
+    )
+
+
+def _asks_pickup_day(p: Any, _slugs: set[str]) -> bool:
+    # «בתיאום מראש» is her answer already (MEH-2447).
+    return bool(_pickup_points(p)) and not getattr(p, "by_arrangement", False)
+
+
+def _asks_kosher(_p: Any, slugs: set[str]) -> bool:
+    # Asked only when at least one category is food.
+    return bool(slugs - NON_FOOD)
+
+
+def _asks_vegan(_p: Any, slugs: set[str]) -> bool:
+    # Food other than meat or fish (a dairy, an egg farm or honey can still
+    # be vegetarian).
+    return bool(slugs - NON_FOOD - NON_VEGETARIAN_FOOD)
+
+
+# A question with a rule of its own; the others go by Question.categories.
+_APPLIES: dict[str, Callable[[Any, set[str]], bool]] = {
+    "delivery_fee": _asks_delivery_fee,
+    "delivery_day": _asks_delivery_day,
+    "pickup_day": _asks_pickup_day,
+    "kosher": _asks_kosher,
+    "vegan": _asks_vegan,
+}
+
+
 def _applies(
     q: Question, producer: Any, slugs: Iterable[str], has_products: bool
 ) -> bool:
     slugs = set(slugs)
     if q.needs_products and not has_products:
         return False
-    if q.id == "delivery_fee" and not getattr(producer, "offers_delivery", False):
-        return False
-    if q.id == "kosher":
-        # Asked only when at least one category is food.
-        return bool(slugs - NON_FOOD)
-    if q.id == "vegan":
-        # Food other than meat or fish (a dairy, an egg farm or honey can
-        # still be vegetarian).
-        return bool(slugs - NON_FOOD - NON_VEGETARIAN_FOOD)
-    if q.categories is None:
-        return True
-    return bool(slugs & q.categories)
+    own_rule = _APPLIES.get(q.id)
+    if own_rule is not None:
+        return own_rule(producer, slugs)
+    return q.categories is None or bool(slugs & q.categories)
 
 
 def asked_questions(producer: Any) -> list[str]:
