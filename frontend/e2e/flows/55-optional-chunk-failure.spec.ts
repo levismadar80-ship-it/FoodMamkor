@@ -1,5 +1,5 @@
-import type { Route } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { routeChunks } from "./_chunk-route";
 
 /**
  * MEH-3946 — when the chat widget's code fails to download, the page stays.
@@ -29,49 +29,23 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 
 const ERROR_HEADING = "משהו השתבש";
 const CHAT_MARKER = '"chat-launcher"';
-
-/**
- * page.route for every script of the page. A script still downloading when the
- * test ends would throw «Response has been disposed» into a passed test, so
- * each answer is kept here and `allChunksAnswered` waits for the open ones.
- */
-const answering = new Set<Promise<void>>();
-async function routeChunks(page: Page, answer: (route: Route) => Promise<void>) {
-  await page.route(/\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/, async (route) => {
-    const done = answer(route);
-    answering.add(done);
-    try {
-      await done;
-    } finally {
-      answering.delete(done);
-    }
-  });
-}
-async function allChunksAnswered() {
-  while (answering.size) await Promise.allSettled(answering);
-}
+const JS_CHUNKS = /\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/;
 
 /** Aborts the JS chunk that holds the chat widget; counts the aborts. */
 async function blockChatChunk(page: Page) {
   const blocked = { count: 0 };
-  await routeChunks(page, async (route) => {
-    const res = await route.fetch();
-    const body = await res.text();
-    if (body.includes(CHAT_MARKER)) {
-      blocked.count += 1;
-      await route.abort("failed");
-      return;
-    }
-    await route.fulfill({ response: res, body });
+  const { settle } = await routeChunks(page, JS_CHUNKS, async (route, body) => {
+    if (!body.includes(CHAT_MARKER)) return;
+    blocked.count += 1;
+    await route.abort("failed");
+    return "handled";
   });
-  return blocked;
+  return { blocked, settle };
 }
 
 test.describe("MEH-3946 a chat chunk that fails to load does not take the page down", () => {
-  test.afterEach(allChunksAnswered);
-
   test("chat chunk blocked: the page stays, with no launcher", async ({ page }) => {
-    const blocked = await blockChatChunk(page);
+    const { blocked, settle } = await blockChatChunk(page);
     await page.goto("/producers", { waitUntil: "load" });
     await expect.poll(() => blocked.count, { message: "the chat chunk must have been requested and blocked", timeout: 15_000 }).toBeGreaterThan(0);
 
@@ -85,6 +59,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     expect(crashed, "the error screen replaced the page after the chat chunk failed").toBe(false);
     await expect(page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible')).toBeVisible();
     await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
+    await settle();
   });
 
   // 17/12: a download that fails is tried once more after a second. Measured
@@ -97,24 +72,21 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     page.on("console", (m) => {
       if (m.text().includes("[optional-chunk] ChatWidget")) seen.gaveUp += 1;
     });
-    await routeChunks(page, async (route) => {
-      const res = await route.fetch();
-      const body = await res.text();
-      if (body.includes(CHAT_MARKER)) {
-        if (seen.blocked < 2) {
-          seen.blocked += 1;
-          await route.abort("failed");
-          return;
-        }
-        seen.served += 1;
+    const { settle } = await routeChunks(page, JS_CHUNKS, async (route, body) => {
+      if (!body.includes(CHAT_MARKER)) return;
+      if (seen.blocked < 2) {
+        seen.blocked += 1;
+        await route.abort("failed");
+        return "handled";
       }
-      await route.fulfill({ response: res, body });
+      seen.served += 1;
     });
     await page.goto("/producers", { waitUntil: "load" });
     await expect(page.getByTestId("chat-launcher").first()).toBeAttached({ timeout: 15_000 });
     expect(seen.blocked, "both downloads on load were dropped").toBe(2);
     expect(seen.served, "the retry asked for the chunk again").toBeGreaterThan(0);
     expect(seen.gaveUp, "optionalChunk gave up before the retry").toBe(0);
+    await settle();
   });
 
   test("control: nothing blocked, the launcher is there (the marker finds the chat chunk)", async ({ page }) => {
