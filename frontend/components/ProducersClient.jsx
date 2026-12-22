@@ -81,7 +81,7 @@ import DiscoverySort from "@/components/DiscoverySort";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import { ArrangementHeading, WhenPill } from "@/components/WhenFilter";
+import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFilter";
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
@@ -1004,12 +1004,13 @@ export default function ProducersClient({
   const clearSearch = () => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); };
   const removeFilter = (key) => ({ search: clearSearch, city: () => handleChipClick("city"), category: () => handleCategorySelect("all"),
     days: handleClearDays, date: () => handleOrderDate("") }[key] ?? (() => toggleChip(key)))();
+  const whenLabel = useWhenLabel(orderDate);
   const appliedFilters = [
     searchQ && activeRefinements > 1 && { key: "search", label: searchQ },
     cityFilter && { key: "city", label: cityFilter },
     categoryPill,
     dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · ") },
-    orderDate && { key: "date", label: orderDate.split("-").slice(1).reverse().join(".") },
+    orderDate && { key: "date", label: whenLabel },
     ...activeChipDefs,
   ].filter(Boolean);
   // An empty list names its filters itself, so the row above it does not repeat them.

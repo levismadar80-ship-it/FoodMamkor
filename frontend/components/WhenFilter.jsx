@@ -15,15 +15,21 @@ import { formatDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
 import useIsraelToday from "@/lib/use-israel-today";
 
-/** «היום», «מחר» or «24.12.2026», with a ✕ that clears only the date.
- * @param {{ date: string, onRemove: () => void, testId: string }} props */
-export function WhenPill({ date, onRemove, testId }) {
+/** The picked date in words: «היום», «מחר» or «24.12.2026»; "" when none is picked.
+ * @param {string} date */
+export function useWhenLabel(date) {
   const t = useTranslations();
   const locale = useLocale();
   const today = useIsraelToday();
-  const label = date === today ? t("opening_hours.today")
-    : date === addDays(today, 1) ? t("producers.order_date.tomorrow") : formatDate(date, locale);
-  return <AppliedFilterPill label={label} onRemove={onRemove} testId={testId} />;
+  if (!date) return "";
+  if (date === today) return t("opening_hours.today");
+  return date === addDays(today, 1) ? t("producers.order_date.tomorrow") : formatDate(date, locale);
+}
+
+/** That label with a ✕ that clears only the date.
+ * @param {{ date: string, onRemove: () => void, testId: string }} props */
+export function WhenPill({ date, onRemove, testId }) {
+  return <AppliedFilterPill label={useWhenLabel(date)} onRemove={onRemove} testId={testId} />;
 }
 
 /** @param {{ className?: string }} props */
