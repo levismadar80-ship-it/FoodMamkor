@@ -643,6 +643,7 @@ unused	producer.detail.header.behind
 unused	producer.detail.header.vacation_back
 unused	producer.detail.header.vacation_back_soon
 unused	producer.detail.header.vacation_return
+unused	producer.detail.order_cart.open_line
 unused	rescue.dashboard.leftover_share
 unused	reviews.submit_update
 unused	reviews.summary_based_on
