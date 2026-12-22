@@ -313,7 +313,6 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "availability_confirmed_at": "When the owner last confirmed; on_break_until answers it.",
     "favorites_count": "Popularity count; rating answers quality.",
     "delivery_count": "Internal count of delivery rows; area_details lists them.",
-    "delivery_cities": "areas lists the same towns.",
     "has_delivery": "Legacy column; delivers is the computed answer.",
     "offers_delivery": "Same as delivers.",
     "pickup_points": "Legacy column; offers_pickup is the computed answer.",

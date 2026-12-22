@@ -32,7 +32,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import deferred, relationship, validates
+from sqlalchemy.orm import Mapped, deferred, relationship, validates
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
@@ -490,13 +490,15 @@ class Producer(ProducerNotificationColumns, Base):
     # the admin "out of range" grey state rather than 500ing the GET.
     risk_score = Column(Integer, nullable=True)
     risk_reasoning = Column(Text, nullable=True)
-    is_available_today = Column(
-        Boolean, default=False, server_default="false"
+    # MEH-2273: deferred — no query loads the two old columns, so a server still
+    # running during the deploy that drops them keeps answering.
+    is_available_today = deferred(
+        Column(Boolean, default=False, server_default="false")
     )  # producer self-marks daily
     # MEH-12: durable availability status (vs. the per-day is_available_today above).
     # Values: "available" (default) | "full" | "vacation". Rendered as a
     # colored-dot badge on ProducerCard + ProducerDetail.
-    availability_status = Column(String(20), default="available")
+    availability_status = deferred(Column(String(20), default="available"))
     # MEH-291 enum that replaced is_available_today + availability_status.
     # Values: accepting_orders | on_vacation (MEH-2782 removed available_today /
     # full_this_week). The two legacy columns above are dropped by MEH-2273.
@@ -596,7 +598,11 @@ class Producer(ProducerNotificationColumns, Base):
     )
     # Delivery scope — mutually exclusive: nationwide flag XOR city list.
     delivery_nationwide = Column(Boolean, nullable=False, default=False)
-    delivery_cities: Column[list[str]] = Column(ARRAY(Text), nullable=False, default=[])
+    # MEH-903: the old city list; delivery_areas is the store. Deferred for the
+    # same reason as is_available_today above, until its drop.
+    delivery_cities: Mapped[list[str]] = deferred(
+        Column(ARRAY(Text), nullable=False, default=[])
+    )
     # MEH-1255: nationwide exclusion list — "משלוחים לכל הארץ חוץ מ:".
     # Only meaningful when delivery_nationwide=true; CHECK constraint
     # delivery_excluded_requires_nationwide keeps it empty otherwise
