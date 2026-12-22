@@ -2,7 +2,7 @@
 version: alpha
 name: Mehamakor
 description: >-
-  Mehamakor (מהמקור) — an editorial directory of licensed Israeli food
+  Mehamakor (מהמקור) — an editorial directory of local Israeli food
   businesses. The visual identity is warm, restrained, and magazine-like:
   cream over pure white, deep forest green as the single brand accent, and
   Hebrew-first RTL typography. Tokens are the normative source of truth;
@@ -221,8 +221,8 @@ components:
 
 ## Overview
 
-Mehamakor is a **magazine, not a marketplace** — an editorial directory of
-licensed Israeli food businesses (`בתי עסק`). The UI should feel like a
+Mehamakor is **edited like a magazine** (a marketplace is the goal, ADR-047) — an editorial directory of
+local Israeli food businesses (`בתי עסק`). The UI should feel like a
 warm print publication: generous whitespace, calm hierarchy, no SaaS-dashboard
 chrome. The emotional target is *trust and craft*, not *transact now*.
 

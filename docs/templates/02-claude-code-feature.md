@@ -183,7 +183,7 @@ Empty state: "עדיין אין ביקורות. תהיי הראשונה."
 Form label rating: "כמה כוכבים?"
 Form label comment: "ספרי לנו על החוויה (אופציונלי)"
 Submit button: "שלחי ביקורת"
-Verified badge: "✓ ביקורת מאומתת"
+Verified badge: "✓ מאומת"
 </hebrew_copy>
 
 <examples>
