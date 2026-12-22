@@ -47,6 +47,10 @@ const { default: EventsClient } = await import("@/app/[locale]/events/EventsClie
 const { default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient");
 const { default: RescueList } = await import("@/components/rescue/RescueList");
 
+// One fixed noon: what is upcoming never depends on when the suite runs.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-12-22T10:00:00Z"));
+
 const soon = () => new Date(Date.now() + 5 * 86_400_000).toISOString();
 const event = (id, title) => ({
   id, title, event_date: soon().slice(0, 10), event_time: "10:00", city: "חיפה", category: null,

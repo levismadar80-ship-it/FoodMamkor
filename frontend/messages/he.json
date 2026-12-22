@@ -5465,10 +5465,6 @@
   "search": {
     "offers": {
       "heading": "אירועים, חוויות והזדמנויות",
-      "kind_event": "אירוע",
-      "kind_experience": "חוויה",
-      "kind_group_buy": "קבוצת רכישה",
-      "kind_rescue": "סל הפתעה",
       "pickup_on": "איסוף ב-{date}"
     },
     "offer_scope": {

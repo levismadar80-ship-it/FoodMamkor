@@ -16,6 +16,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 const words = he.search.offers;
+const kinds = he.home.whats_on.type;
 const OFFERS = [
   { kind: "event", id: "e1", title: "שוק איכרים", producer_name: "שוק הנמל", city: "חיפה", date: "2026-12-30" },
   { kind: "experience", id: "x1", title: "סדנת לחם", producer_name: "מאפייה", city: "עכו", date: null },
@@ -35,8 +36,8 @@ it("many: every kind links to its own page, and a bag with no name is called a b
   renderHe(<SearchOfferRow offers={OFFERS} />);
   const links = screen.getAllByRole("link");
   expect(links.map((a) => a.getAttribute("href"))).toEqual(["/events/e1", "/experiences/x1", "/group-buys/g1", "/rescue/r1"]);
-  expect(links[0]).toHaveTextContent(`${words.kind_event} · שוק הנמל · חיפה · 30 בדצמבר`);
-  expect(within(links[3]).getAllByText(new RegExp(words.kind_rescue))).toHaveLength(1);
+  expect(links[0]).toHaveTextContent(`${kinds.event} · שוק הנמל · חיפה · 30 בדצמבר`);
+  expect(within(links[3]).getAllByText(new RegExp(kinds.rescue))).toHaveLength(1);
 });
 
 it("the dropdown offers them, the keyboard reaches them, and a lone event is not «no results»", async () => {

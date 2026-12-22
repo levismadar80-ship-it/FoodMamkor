@@ -45,12 +45,13 @@ export function offerPath(offer) {
 /** @param {{ offer: OfferHit }} props */
 export function OfferLine({ offer }) {
   const t = useTranslations("search.offers");
+  const kinds = useTranslations("home.whats_on.type");
   const locale = useLocale();
   const { Icon } = KINDS[offer.kind];
   const date = formatEventDate(offer.date ?? "", locale, { day: "numeric", month: "long" });
   // A bag with no named item is called by its kind; then the kind is not said twice.
   const details = [
-    offer.title ? t(`kind_${offer.kind}`) : null,
+    offer.title ? kinds(offer.kind) : null,
     offer.producer_name,
     offer.city,
     // A bag's date is the day she comes to take it.
@@ -62,7 +63,7 @@ export function OfferLine({ offer }) {
         <Icon size={20} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <bdi className="truncate font-medium">{offer.title || t(`kind_${offer.kind}`)}</bdi>
+        <bdi className="truncate font-medium">{offer.title || kinds(offer.kind)}</bdi>
         <span className="truncate text-xs text-fg-muted">{details.join(" · ")}</span>
       </span>
     </span>
