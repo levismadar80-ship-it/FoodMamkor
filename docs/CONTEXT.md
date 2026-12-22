@@ -9,12 +9,12 @@
 
 ## 1 · What Mehamakor is
 
-Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; staging is `staging.mehamakor.co.il` since MEH-3405) is a Hebrew-RTL editorial directory for Israeli local food businesses. In one sentence: «מהמקור הוא אתר שבו מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.» A marketplace is the goal, not the description of today (ADR-047). Licensing is two-tier (ADR-022, §2): the license decides the badge, not entry.
+Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; staging is `staging.mehamakor.co.il` since MEH-3405) is a Hebrew-RTL editorial directory for Israeli local food businesses. In one sentence: «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» A marketplace is the goal, not the description of today (ADR-047). Licensing is two-tier (ADR-022, §2): the license decides the badge, not entry.
 
-**Founder + developer:** Sapir Levi (solo).
+**Founder + developer:** Sapir Schnapp (ספיר שנפ), the only founder (Sapir, 22/12/2026).
 
 **Site descriptor (locked, see ADR-043)** — what the site is, for search engines and AI (the shared-link card and the footer carry the brand sentence, the tagline has no site surface; table in BRAND.md §1b):
-> במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
+> במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
 
 **Tagline (locked, see ADR-011):**
 > מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.

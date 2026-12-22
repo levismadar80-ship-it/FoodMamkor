@@ -1,6 +1,6 @@
 # ADR-043: Each brand sentence has one job — the descriptor for machines, the brand sentence for shared links, the tagline for businesses
 
-**Status:** Accepted (amends the surface lists of ADR-011 and ADR-041; the tagline and the canonical sentence keep their wording)
+**Status:** Accepted; the wording of the descriptor, the brand sentence, the English descriptor and the email footer was replaced on 22/12/2026 by [ADR-047](./ADR-047-site-today-marketplace-goal.md), the roles stand (amends the surface lists of ADR-011 and ADR-041; the tagline and the canonical sentence keep their wording)
 **Date:** 2026-11-18
 **Deciders:** Sapir Levi
 **Source:** MEH-3424; the research thread «תיאור האתר» of 18/11/2026 and its doc https://claude.ai/artifact/6iSxQbPR8qGUtJ4iSkknN4

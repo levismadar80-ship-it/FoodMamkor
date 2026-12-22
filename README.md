@@ -2,7 +2,7 @@
 
 [![Coverage](https://coverage-badge.samuelcolvin.workers.dev/show/levismadar80-ship-it/FoodMamkor.svg)](https://github.com/levismadar80-ship-it/FoodMamkor/actions/workflows/pr-checks.yml)
 
-> במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
+> במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
 >
 > Find food from local businesses in Israel, near home, in one place.
 
