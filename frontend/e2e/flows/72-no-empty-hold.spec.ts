@@ -2,7 +2,8 @@ import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
-import { EMPTY_HOLD_PX, NO_FRAMES, findEmptyHolds, onDrawnPage, quietPage, walkPage } from "./_empty-hold";
+import { NO_FRAMES, onDrawnPage, openDrawn } from "./_drawn-page";
+import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hold";
 
 /**
  * No page holds space for content that never came (Sapir 13/12, «צריך לעשות
@@ -142,6 +143,17 @@ test.describe("no page holds space for content that never came", () => {
       }),
     ).rejects.toThrow("a real failure");
     expect(ran).toBe(1);
+  });
+
+  test("self-test: openDrawn leaves a page that does not draw and lands on one that does", async ({ page }) => {
+    let served = 0;
+    await page.route("http://drawn.test/", (route) => {
+      served++;
+      const dead = served === 1 ? "<script>window.requestAnimationFrame = () => 0</script>" : "";
+      return route.fulfill({ contentType: "text/html", body: `${dead}<p>${served}</p>` });
+    });
+    await openDrawn(page, "http://drawn.test/");
+    await expect(page.locator("p")).toHaveText("2");
   });
 
   for (const path of PAGES) {

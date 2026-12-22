@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { installFrame } from "./_drawn-page";
 
 /**
  * Module:   _empty-hold
@@ -93,51 +94,11 @@ export async function findEmptyHolds(page: Page): Promise<EmptyHold[]> {
   }, EMPTY_HOLD_PX);
 }
 
-/** In the error of a page the browser stopped drawing; see installFrame. */
-export const NO_FRAMES = "the browser stopped drawing this page";
-
-/**
- * One frame, or an error when none comes for `deadMs`. Chromium sometimes
- * stops delivering frames to a headless page (22/12, trace of run 51042518472:
- * the walk's evaluate never ended), and a bare requestAnimationFrame then
- * waits out the whole test timeout. The page is not read in that state: lazy
- * parts mount from an IntersectionObserver, which needs frames too, so an
- * empty hold in them would be missed. The caller opens it again
- * (onDrawnPage). 3 s is a dead page, not a slow runner. Installed in the
- * page, since evaluate carries no imports.
- */
-async function installFrame(page: Page, deadMs = 3000): Promise<void> {
-  await page.evaluate(
-    ([ms, message]) => {
-      (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame = () =>
-        new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error(message)), ms);
-          requestAnimationFrame(() => {
-            clearTimeout(timer);
-            resolve();
-          });
-        });
-    },
-    [deadMs, NO_FRAMES] as const,
-  );
-}
-
-/** Runs `read`, which opens its own page, again when that page got no frames. */
-export async function onDrawnPage<T>(read: () => Promise<T>, tries = 3): Promise<T> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await read();
-    } catch (error) {
-      if (attempt >= tries || !String(error).includes(NO_FRAMES)) throw error;
-    }
-  }
-}
-
 /** Lazy parts mount when scrolled to: walk down the page once. */
 export async function walkPage(page: Page): Promise<void> {
   await installFrame(page);
   await page.evaluate(async () => {
-    const frame = (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame;
+    const frame = (window as unknown as { __drawnFrame: () => Promise<void> }).__drawnFrame;
     // At most 40 screens: a list that loads more on scroll never ends.
     for (let y = 0, step = 0; y < document.documentElement.scrollHeight && step < 40; y += innerHeight, step++) {
       scrollTo({ top: y, behavior: "instant" });
@@ -154,7 +115,7 @@ export async function walkPage(page: Page): Promise<void> {
 export async function quietPage(page: Page, maxFrames = 900): Promise<boolean> {
   await installFrame(page);
   return page.evaluate(async (max) => {
-    const frame = (window as unknown as { __holdFrame: () => Promise<void> }).__holdFrame;
+    const frame = (window as unknown as { __drawnFrame: () => Promise<void> }).__drawnFrame;
     let last = -1;
     let still = 0;
     for (let f = 0; f < max; f++) {

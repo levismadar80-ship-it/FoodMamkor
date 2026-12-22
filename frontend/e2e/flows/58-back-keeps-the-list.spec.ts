@@ -36,6 +36,7 @@
  *           after Back grew the held page height by 1085px, WebKit).
  */
 import { test, expect } from "./_cloudinary-stub";
+import { openDrawn } from "./_drawn-page";
 import { stableCatalog } from "./_stable-catalog";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
@@ -133,7 +134,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
     test(`${start}: Back from a business page`, async ({ page, browserName }) => {
       const gridSel = `[data-testid="${grid}"]`;
       const cardSel = `${gridSel} [data-testid="producer-card"]`;
-      await page.goto(start);
+      await openDrawn(page, start);
       await expect(page.locator(cardSel).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
       // The last stable business in the grid (not another run's temporary one).
       const link = page
