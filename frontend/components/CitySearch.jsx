@@ -271,8 +271,8 @@ export default function CitySearch({
         onSubmit(value);
       }
     } else if (e.key === "Escape") {
-      // In a sheet, close the open combobox before closing its dialog.
-      if (inlineSuggestions) e.stopPropagation();
+      // Escape closes the open list first, and only then the dialog around it.
+      e.stopPropagation();
       setIsOpen(false);
     }
   };
