@@ -264,13 +264,15 @@ jobs:
           if: github.event_name == 'pull_request'
           env:
             HEAD_REF: ${{ github.head_ref }}
+            BASE_REF: ${{ github.base_ref }}
           run: |
             # A Mergify queue batch is the last check before staging: it runs
             # the full suite, so a missed link in the selection is caught there
             # and staging stays green (rule 41).
-            case "$HEAD_REF" in
-              mergify/merge-queue/*)
-                echo "queue batch: full suite" > "$RUNNER_TEMP/select-reasons.txt"
+            # A release PR (to main) is the last check before production.
+            case "$BASE_REF:$HEAD_REF" in
+              main:* | *:mergify/merge-queue/*)
+                echo "queue batch or release: full suite" > "$RUNNER_TEMP/select-reasons.txt"
                 out="mode=full" ;;
               *)
                 out=$(node scripts/ci/e2e-select-specs.mjs --base HEAD^1 --map "$RUNNER_TEMP/route-map.ndjson" 2> "$RUNNER_TEMP/select-reasons.txt") || out="mode=full" ;;
