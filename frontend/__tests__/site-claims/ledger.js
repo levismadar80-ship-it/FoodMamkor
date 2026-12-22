@@ -144,7 +144,7 @@ export const SITE_CLAIMS = {
   },
 
   // /join, the hero's second link (MEH-4590, Sapir 22/12)
-  "join.import_cta": {
+  "join.import_link": {
     sha: "5aab8ff53ebe",
     claims: [
       { says: "the link opens the signup screen of ways in", check: "vitest:__tests__/RegisterProducerClient-02.test.jsx::?import=1 opens «כבר יש לכם אתר או תפריט?» with its four ways" },

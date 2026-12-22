@@ -45,7 +45,7 @@ export default function JoinFreeTools() {
             <Link
               href={href}
               data-testid={`join-free-tool-${key}`}
-              className="group flex h-full flex-col rounded-xl border border-border bg-surface-card p-5 transition-colors duration-fast ease-quart hover:border-primary focus-ring"
+              className="group flex h-full flex-col rounded-lg border border-border bg-surface-card p-5 transition-colors duration-fast ease-quart hover:border-primary focus-ring"
             >
               <span className="font-semibold text-text mb-1">{t(`${key}_title`)}</span>
               <span className="text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
