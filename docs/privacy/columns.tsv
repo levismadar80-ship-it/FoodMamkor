@@ -1151,6 +1151,12 @@ producer_agent_daily.updated_at	not-personal	row update time for business-level 
 producer_agent_daily.kind	not-personal	daily count of AI assistants showing or opening a business, no person or request data
 producer_agent_daily.family	not-personal	daily count of AI assistants showing or opening a business, no person or request data
 producer_agent_daily.calls	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_unanswered_topics_monthly.producer_id	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.month	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.topic	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.asked	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.created_at	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
+producer_unanswered_topics_monthly.updated_at	not-personal	monthly count of a fixed topic the chat could not answer for a business, no question text or person (MEH-3506)
 producers.social_consent_at	business	when the owner agreed to a post on Mehamakor's Instagram/Facebook (MEH-3325; written by register, claim, the dashboard switch and the admin switch, MEH-3326; cleared on owner detach)
 producers.social_consent_source	business	where that consent was given: register, claim, dashboard or WhatsApp via admin (MEH-3325, MEH-3326)
 social_posts.id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)

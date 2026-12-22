@@ -27,7 +27,12 @@ from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_faqs import ProducerFaq
 from app.rate_limit import limiter
-from app.schemas.producer_faqs import ProducerFaqIn, ProducerFaqOut
+from app.schemas.producer_faqs import (
+    ProducerFaqIn,
+    ProducerFaqNewIn,
+    ProducerFaqOut,
+)
+from app.services import unanswered_topics
 from app.services.producer_faqs import faqs_query
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
 
@@ -91,7 +96,7 @@ def _check_texts(
 @limiter.limit("30/hour")
 def create_my_faq(
     request: Request,  # required by slowapi
-    data: ProducerFaqIn,
+    data: ProducerFaqNewIn,
     background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
@@ -108,6 +113,8 @@ def create_my_faq(
         producer_id=producer.id, question=data.question, answer=data.answer
     )
     db.add(row)
+    if data.topic:
+        unanswered_topics.clear(db, producer.id, data.topic)
     db.commit()
     db.refresh(row)
     return row

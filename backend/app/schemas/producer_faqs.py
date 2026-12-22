@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.producer_faqs import FAQ_ANSWER_MAX, FAQ_QUESTION_MAX
 from app.services.sanitization import sanitize_text
+from app.services.unanswered_topics import Topic
 
 
 def _faq_text(value: str, cap: int, empty: str) -> str:
@@ -43,6 +44,18 @@ class ProducerFaqIn(BaseModel):
     @classmethod
     def _clean_answer(cls, value: str) -> str:
         return _faq_text(value, FAQ_ANSWER_MAX, "צריך לכתוב תשובה")
+
+
+class ProducerFaqNewIn(ProducerFaqIn):
+    # The topic she tapped «הוספת תשובה» on; saving the answer clears its count.
+    topic: Topic | None = None
+
+
+class UnansweredTopicOut(BaseModel):
+    """A topic the chat could not answer, and how many times it was asked."""
+
+    topic: str
+    asked: int
 
 
 class ProducerFaqOut(BaseModel):

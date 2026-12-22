@@ -100,6 +100,7 @@ from app.models.producer_posts import ProducerPost  # noqa: E402,F401
 
 # MEH-3506: registered here for the same reason.
 from app.models.producer_faqs import ProducerFaq  # noqa: E402,F401
+import app.models.unanswered_topics  # noqa: E402,F401
 
 # MEH-4424: own module (ADR-045), registered here like holiday_hours
 # (models.py is at its 1500-line cap).

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.producer_faqs import ProducerFaq
 from app.schemas.producer_faqs import ProducerFaqOut
+from app.services import unanswered_topics
 
 
 def faqs_query(db: Session, producer_id: Any) -> Any:
@@ -33,5 +34,7 @@ def faqs_of(db: Session, producer_id: Any) -> list[ProducerFaqOut]:
 
 
 def attach_faqs(db: Session, producer: Any) -> None:
-    """Set the transient `faqs` read by ProducerOwnerOut."""
+    """Set the transients ProducerOwnerOut reads: `faqs`, and beside them the
+    topics the chat could not answer (never on the public payload)."""
     producer.faqs = faqs_of(db, producer.id)
+    producer.unanswered_topics = unanswered_topics.topics_of(db, producer.id)

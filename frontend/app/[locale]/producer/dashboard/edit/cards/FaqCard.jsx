@@ -17,7 +17,8 @@
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
  * (the list, the form behind «הוספת שאלה») · 10 (the full note replaces the
- * add button, edit still works) — each row shown, being edited, or asking
+ * add button, edit still works), each with or without topics the assistant
+ * could not answer above it (UnansweredTopics.jsx) — each row shown, being edited, or asking
  * before a delete.
  */
 
@@ -37,6 +38,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import UnansweredTopics from "./UnansweredTopics";
 
 const NEW = "new";
 
@@ -48,26 +50,30 @@ const messageOf = (/** @type {any} */ error, /** @type {string} */ fallback) =>
 
 /**
  * One form for a new question and for an edit: the caller remounts it by key.
+ * `topic`: opened from a topic the assistant could not answer. The question
+ * comes written, ready to change, and the cursor lands on the answer.
  *
  * @param {{
  *   faq: Faq | null,
+ *   topic?: string | null,
  *   focusOnOpen: boolean,
  *   onSaved: (row: Faq) => void,
  *   onCancel: (() => void) | null,
  *   onDirty: (dirty: boolean) => void,
  * }} props
  */
-function FaqForm({ faq, focusOnOpen, onSaved, onCancel, onDirty }) {
+function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty }) {
   const t = useTranslations("dashboard.producer.faq");
   const tPosts = useTranslations("producer.posts");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
-  const [question, setQuestion] = useState(faq?.question ?? "");
+  const startQuestion = faq?.question ?? (topic ? t(`topic_questions.${topic}`) : "");
+  const [question, setQuestion] = useState(startQuestion);
   const [answer, setAnswer] = useState(faq?.answer ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef(/** @type {HTMLFormElement | null} */ (null));
 
-  const dirty = question !== (faq?.question ?? "") || answer !== (faq?.answer ?? "");
+  const dirty = question !== startQuestion || answer !== (faq?.answer ?? "");
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
@@ -76,8 +82,9 @@ function FaqForm({ faq, focusOnOpen, onSaved, onCancel, onDirty }) {
   // Opened by a tap: the cursor lands where she is about to write. Not on the
   // first form of an empty list, which is there without a tap.
   useEffect(() => {
-    if (focusOnOpen) boxRef.current?.querySelector("input")?.focus();
-  }, [focusOnOpen]);
+    const field = boxRef.current?.querySelector(topic ? "textarea" : "input");
+    if (focusOnOpen && field instanceof HTMLElement) field.focus();
+  }, [focusOnOpen, topic]);
 
   const ready = question.trim() !== "" && answer.trim() !== "" && dirty;
 
@@ -90,7 +97,7 @@ function FaqForm({ faq, focusOnOpen, onSaved, onCancel, onDirty }) {
       const body = { question: question.trim(), answer: answer.trim() };
       const res = faq
         ? await api.put(`/producers/me/faqs/${faq.id}`, body)
-        : await api.post("/producers/me/faqs", body);
+        : await api.post("/producers/me/faqs", topic ? { ...body, topic } : body);
       onSaved(res.data);
     } catch (error_) {
       setError(messageOf(error_, t("save_error")));
@@ -226,14 +233,17 @@ function FaqRow({ faq, locked, onEdit, onDeleted }) {
  * @param {{
  *   profile: any,
  *   onChange: (update: (faqs: Faq[]) => Faq[]) => void,
+ *   onTopicAnswered?: (topic: string) => void,
  *   reportDirty?: (key: string, dirty: boolean) => void,
  * }} props
  */
-export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
+export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.faq");
   const faqs = ownerFaqs(profile);
   // null = no form asked for; NEW = a new question; else the id being edited.
   const [editing, setEditing] = useState(/** @type {string | null} */ (null));
+  // The topic a new question answers, when it was opened from one.
+  const [topic, setTopic] = useState(/** @type {string | null} */ (null));
   const [saved, setSaved] = useState(false);
   // Which of the forms holds unsaved text (one form is open at a time).
   const [dirty, setDirty] = useState(false);
@@ -249,20 +259,23 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
   const full = faqs.length >= SHARED.max_faqs;
   const adding = !full && (editing === NEW || empty);
 
-  const open = (/** @type {string} */ id) => {
+  const open = (/** @type {string} */ id, /** @type {string | null} */ onTopic = null) => {
     setSaved(false);
+    setTopic(onTopic);
     setEditing(id);
   };
   // dirty goes off here, not with the form's unmount: a locked «עריכה» cannot take the focus.
   const close = () => {
     setDirty(false);
-    if (editing) focusNext(`edit-${editing}`, "add");
+    if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add");
+    setTopic(null);
     setEditing(null);
   };
   // An update of the list as it is now: another row may have been saved or
   // deleted while this request ran.
   const onSaved = (/** @type {Faq} */ row) => {
     onChange((now) => (now.some((f) => f.id === row.id) ? now.map((f) => (f.id === row.id ? row : f)) : [...now, row]));
+    if (topic) onTopicAnswered(topic);
     close();
     focusNext(`edit-${row.id}`);
     setSaved(true);
@@ -272,6 +285,14 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
     <section ref={cardRef} id="faq" className="mb-6 scroll-mt-32" data-testid="faq-card">
       <Heading level={3} size={4} className="mb-1">{t("heading")}</Heading>
       <p className="text-xs text-fg-muted mb-3">{t("intro", { max: SHARED.max_faqs })}</p>
+
+      <UnansweredTopics
+        profile={profile}
+        canAnswer={!full}
+        locked={dirty}
+        answering={topic}
+        onAnswer={(/** @type {string} */ key) => open(NEW, key)}
+      />
 
       {!empty && (
         <ul className="divide-y divide-border border-y border-border mb-3" data-testid="faq-list">
@@ -306,10 +327,12 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
 
       {adding && (
         <FaqForm
+          key={topic ?? NEW}
           faq={null}
-          focusOnOpen={!empty}
+          topic={topic}
+          focusOnOpen={!empty || topic !== null}
           onSaved={onSaved}
-          onCancel={empty ? null : close}
+          onCancel={empty && !topic ? null : close}
           onDirty={setDirty}
         />
       )}

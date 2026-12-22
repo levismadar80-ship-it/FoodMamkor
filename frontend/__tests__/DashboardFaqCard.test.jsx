@@ -4,10 +4,12 @@
  * Cells: 0 (form open, no cancel) · 1 / many (list, form behind the button) ·
  * 10 (full note, edit still works) × form closed / open; create, edit, delete;
  * the server's own message on a refusal; unsaved text reported to the page.
+ * Topics the assistant could not answer: 0 / 1 / many × the list 0 / some /
+ * full; answer, cancel, hide, undo, a failed hide.
  */
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import SHARED from "../lib/server-constants.json";
@@ -22,14 +24,21 @@ const faq = (n) => ({ id: `f${n}`, question: `שאלה ${n}?`, answer: `תשוב
 const many = (n) => Array.from({ length: n }, (_, i) => faq(i));
 
 /** The page around the card: it holds the profile. */
-function Host({ faqs, reportDirty }) {
-  const [profile, setProfile] = useState({ id: "p", faqs });
-  return <FaqCard profile={profile} reportDirty={reportDirty} onChange={(update) => setProfile((p) => ({ ...p, faqs: update(p.faqs) }))} />;
+function Host({ faqs, topics, hidden, reportDirty }) {
+  const [profile, setProfile] = useState({ id: "p", faqs, unanswered_topics: topics, dismissed_hints: hidden });
+  return (
+    <FaqCard
+      profile={profile}
+      reportDirty={reportDirty}
+      onChange={(update) => setProfile((p) => ({ ...p, faqs: update(p.faqs) }))}
+      onTopicAnswered={(topic) => setProfile((p) => ({ ...p, unanswered_topics: p.unanswered_topics.filter((r) => r.topic !== topic) }))}
+    />
+  );
 }
-const openCard = (faqs, reportDirty = vi.fn()) => {
+const openCard = (faqs, reportDirty = vi.fn(), { topics, hidden } = {}) => {
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem" onError={() => {}}>
-      <Host faqs={faqs} reportDirty={reportDirty} />
+      <Host faqs={faqs} topics={topics} hidden={hidden} reportDirty={reportDirty} />
     </NextIntlClientProvider>,
   );
   return reportDirty;
@@ -191,5 +200,89 @@ describe("FaqCard (MEH-3506)", () => {
     expect(reportDirty).toHaveBeenLastCalledWith("faq", true);
     fireEvent.click(screen.getByTestId("faq-cancel"));
     expect(reportDirty).toHaveBeenLastCalledWith("faq", false);
+  });
+});
+
+const PARKING = { topic: "parking", asked: 2 };
+const VISITS = { topic: "visits", asked: 1 };
+const withTopics = (faqs, topics, more = {}) => openCard(faqs, vi.fn(), { topics, ...more });
+const answer = (i = 0) => fireEvent.click(screen.getAllByTestId("unanswered-answer")[i]);
+
+describe("topics the assistant could not answer (MEH-3506)", () => {
+  it("none, only hidden ones or only unknown ones: nothing is drawn", () => {
+    withTopics([], [PARKING, { topic: "from_a_newer_server", asked: 3 }], { hidden: ["chat_topic:parking"] });
+    expect(screen.queryByTestId("unanswered-topics")).toBeNull();
+    expect(screen.getByTestId("faq-form")).toBeInTheDocument();
+  });
+
+  it("many: each with its name and its own count, in the server's order", () => {
+    withTopics(many(1), [{ topic: "how_made", asked: 7 }, PARKING, VISITS]);
+    const rows = within(screen.getByTestId("unanswered-topics")).getAllByRole("listitem");
+    expect(rows.map((li) => li.querySelectorAll("p")[0].textContent)).toEqual([T.topics.how_made, T.topics.parking, T.topics.visits]);
+    expect(rows.map((li) => li.querySelectorAll("p")[1].textContent)).toEqual(["שאלו על זה 7 פעמים", "שאלו על זה פעמיים", "שאלו על זה פעם אחת"]);
+  });
+
+  it("the answer opens with the question written and the cursor on the answer; saving clears the topic", async () => {
+    api.post.mockResolvedValue({ data: { id: "n", question: T.topic_questions.parking, answer: "כן" } });
+    withTopics([], [PARKING, VISITS]);
+    answer(0);
+    expect(screen.getAllByTestId("faq-form")).toHaveLength(1);
+    expect(screen.getByLabelText(T.question_label)).toHaveValue(T.topic_questions.parking);
+    expect(screen.getByLabelText(T.answer_label)).toHaveFocus();
+    expect(screen.getByTestId("faq-save")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(T.answer_label), { target: { value: "כן" } });
+    fireEvent.click(screen.getByTestId("faq-save"));
+    await screen.findByTestId("faq-saved");
+    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: T.topic_questions.parking, answer: "כן", topic: "parking" });
+    expect(screen.queryByTestId("unanswered-topic-parking")).toBeNull();
+    expect(screen.getByTestId("unanswered-topic-visits")).toBeInTheDocument();
+  });
+
+  it("moving to another topic changes the question; unsaved text locks the others", () => {
+    withTopics(many(1), [PARKING, VISITS]);
+    answer(0);
+    answer(1);
+    expect(screen.getByLabelText(T.question_label)).toHaveValue(T.topic_questions.visits);
+    fireEvent.change(screen.getByLabelText(T.answer_label), { target: { value: "כן" } });
+    expect(screen.getAllByTestId("unanswered-answer")[0]).toBeDisabled();
+  });
+
+  it("cancel goes back to the topic, and a plain new question carries none", async () => {
+    api.post.mockResolvedValue({ data: faq(9) });
+    withTopics([], [PARKING]);
+    answer();
+    fireEvent.click(screen.getByTestId("faq-cancel"));
+    expect(screen.getByTestId("unanswered-answer")).toHaveFocus();
+    expect(screen.getByLabelText(T.question_label)).toHaveValue("");
+    write("ש?", "ת");
+    fireEvent.click(screen.getByTestId("faq-save"));
+    await screen.findByTestId("faq-saved");
+    expect(api.post).toHaveBeenCalledWith("/producers/me/faqs", { question: "ש?", answer: "ת" });
+    expect(screen.getByTestId("unanswered-topic-parking")).toBeInTheDocument();
+  });
+
+  it("a full list still shows the topics, with no answer button", () => {
+    withTopics(many(SHARED.max_faqs), [PARKING]);
+    expect(screen.getByTestId("unanswered-topic-parking")).toBeInTheDocument();
+    expect(screen.queryByTestId("unanswered-answer")).toBeNull();
+  });
+
+  it("not relevant: hidden with a way back; a failed save keeps the row", async () => {
+    const hints = (list) => ({ data: { dismissed_hints: list, customer_questions_missing: [] } });
+    api.put.mockRejectedValueOnce(refusal(500)).mockResolvedValueOnce(hints(["chat_topic:parking"])).mockResolvedValueOnce(hints([]));
+    withTopics(many(1), [PARKING]);
+    const hide = async () => {
+      fireEvent.click(within(screen.getByTestId("unanswered-menu")).getByRole("button"));
+      fireEvent.click(await screen.findByText(he.dashboard.producer.questions.not_relevant));
+    };
+    await hide();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByTestId("unanswered-topic-parking")).toBeInTheDocument();
+    await hide();
+    const notice = await screen.findByTestId("unanswered-hidden");
+    expect(api.put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "chat_topic:parking", dismissed: true });
+    expect(screen.queryByTestId("unanswered-topic-parking")).toBeNull();
+    fireEvent.click(within(notice).getByRole("button"));
+    expect(await screen.findByTestId("unanswered-topic-parking")).toBeInTheDocument();
   });
 });

@@ -38,7 +38,10 @@ from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
 from app.schemas.producer_video import VideoOut
-from app.schemas.producer_faqs import ProducerFaqOut  # MEH-3506
+from app.schemas.producer_faqs import (  # MEH-3506
+    ProducerFaqOut,
+    UnansweredTopicOut,
+)
 from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
@@ -963,3 +966,7 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
     # (services/dismissed_hints.py). Owner-only.
     dismissed_hints: list[str] = []
+    # MEH-3506: what the site chat could not answer for her customers in the
+    # last three months, topic and count only (services/unanswered_topics.py).
+    # Owner-only; filled with `faqs` by attach_faqs.
+    unanswered_topics: list[UnansweredTopicOut] = []

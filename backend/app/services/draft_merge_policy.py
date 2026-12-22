@@ -286,6 +286,7 @@ REPLACE_TABLES = frozenset(
         "producer_agent_daily",
         "producer_item_clicks_daily",
         "producer_search_terms_monthly",
+        "producer_unanswered_topics_monthly",  # MEH-3506: counts, the same
         # AI-visibility test: her page's results, like her analytics rows.
         "ai_visibility_runs",
         "producer_page_views",

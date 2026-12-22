@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-99 tables, 1208 columns.
+100 tables, 1214 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -84,6 +84,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_search_terms_monthly` | 8 | producers |
 | `producer_staff` | 12 | producers, users |
+| `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 152 | products, users |
 | `product_option_groups` | 10 | producers |
@@ -1578,6 +1579,17 @@
 - `uq_producer_staff_active_user` UNIQUE (user_id) WHERE `status = 'active'`
 - `uq_producer_staff_live_email` UNIQUE (producer_id, lower(invited_email)) WHERE `status IN ('pending', 'active')`
 - `uq_producer_staff_token_hash` UNIQUE (token_hash) WHERE `token_hash IS NOT NULL`
+
+### `producer_unanswered_topics_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `month` | `DATE` | NOT NULL |  | PK | not-personal |
+| `topic` | `VARCHAR(30)` | NOT NULL |  | PK | not-personal |
+| `asked` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_whatsapp_clicks`
 

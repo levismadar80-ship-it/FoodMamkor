@@ -22902,6 +22902,51 @@
         "title": "ProducerFaqIn",
         "type": "object"
       },
+      "ProducerFaqNewIn": {
+        "properties": {
+          "answer": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 480,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "parking",
+                  "event_orders",
+                  "custom_orders",
+                  "gift_wrap",
+                  "visits",
+                  "raw_materials",
+                  "how_made",
+                  "freezing_serving",
+                  "order_changes",
+                  "business_sales"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "ProducerFaqNewIn",
+        "type": "object"
+      },
       "ProducerFaqOut": {
         "properties": {
           "answer": {
@@ -26276,6 +26321,14 @@
             "default": 1,
             "title": "Trust Tier",
             "type": "integer"
+          },
+          "unanswered_topics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UnansweredTopicOut"
+            },
+            "title": "Unanswered Topics",
+            "type": "array"
           },
           "upcoming_events_count": {
             "default": 0,
@@ -35848,6 +35901,25 @@
           "access_token"
         ],
         "title": "Token",
+        "type": "object"
+      },
+      "UnansweredTopicOut": {
+        "description": "A topic the chat could not answer, and how many times it was asked.",
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "asked"
+        ],
+        "title": "UnansweredTopicOut",
         "type": "object"
       },
       "UpcomingHandover": {
@@ -52245,7 +52317,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProducerFaqIn"
+                "$ref": "#/components/schemas/ProducerFaqNewIn"
               }
             }
           },

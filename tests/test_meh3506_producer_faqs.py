@@ -353,9 +353,10 @@ def test_admin_lists_and_deletes(client, db):
 
 
 def _prompt(db, producer, question="יש חניה?"):
-    return chat._business_context(
+    context = chat._business_context(
         db, [{"role": "user", "content": question}], producer.id
     )
+    return context.prompt if context else None
 
 
 def test_chat_context_carries_question_and_answer(db):
