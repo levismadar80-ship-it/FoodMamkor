@@ -272,6 +272,10 @@ def list_producers(
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
+    # MEH-4074: «מתי?» — businesses you can receive from that date in any way
+    # (delivery, pickup, opening hours, a site order); those that stated no day
+    # come last with date_match "arrangement" (services/available_on.py).
+    available_on: date | None = None,
     # Producer city filter (producer's own city, not delivery area).
     city: str | None = None,
     # MEH-2790: OR over several cities — ?cities=a&cities=b. A region is 7 to
@@ -366,6 +370,7 @@ def list_producers(
         allergen_free=allergen_free,
     )
     validate_order_date(order_date)  # MEH-4074
+    validate_order_date(available_on)
     if cursor is not None:
         offset, as_of = list_cursor.decode(cursor)
     else:
@@ -400,6 +405,7 @@ def list_producers(
         site_orders=site_orders,  # MEH-4000
         allergen_free=allergen_free,  # MEH-4360
         order_date=order_date,  # MEH-4074
+        available_on=available_on,
         city=city,
         cities=cities,  # MEH-2790
         near_city=near_city,  # MEH-2602
