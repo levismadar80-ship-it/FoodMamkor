@@ -109,7 +109,13 @@ describe("registrations CSV", () => {
     openList([row(1), row(2, { status: "cancelled" }), row(3, { status: "waitlisted" }), row(4, { status: "interested" })]);
     const { lines } = await exportFile();
     expect(lines).toHaveLength(5);
-    expect(lines.slice(1).map((l) => l.split(",").at(-1))).toEqual(['"פעילה"', '"בוטלה"', '"ברשימת המתנה"', '"עוד בלי מועד"']);
+    expect(lines.slice(1).map((l) => l.split('","').at(-1).slice(0, -1))).toEqual(["פעילה", "בוטלה", "ברשימת ההמתנה", "התעניינות, עוד בלי מועד"]);
+  });
+
+  it("the rows follow the screen: sign-ups, then the waitlist, then the interested", async () => {
+    openList([row(1, { status: "interested" }), row(2, { status: "waitlisted" }), row(3), row(4, { status: "cancelled" })]);
+    const { lines } = await exportFile();
+    expect(lines.slice(1).map((l) => l.split(",")[0])).toEqual(['"נועה 3"', '"נועה 4"', '"נועה 2"', '"נועה 1"']);
   });
 
   it("a dated workshop: date and time columns, in the order on screen", async () => {

@@ -10878,8 +10878,8 @@
         "status": "מצב ההרשמה",
         "statuses": {
           "registered": "פעילה",
-          "waitlisted": "ברשימת המתנה",
-          "interested": "עוד בלי מועד"
+          "waitlisted": "ברשימת ההמתנה",
+          "interested": "התעניינות, עוד בלי מועד"
         }
       }
     },

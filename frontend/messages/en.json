@@ -10889,7 +10889,7 @@
         "statuses": {
           "registered": "Active",
           "waitlisted": "On the waitlist",
-          "interested": "No date yet"
+          "interested": "Interested, no date yet"
         }
       }
     },

@@ -90,7 +90,7 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
           </p>
         ) : (
           <>
-            <ExportButton rows={groups.flatMap((g) => g.rows)} fileName={`registrations-${kind}-${itemId}.csv`} />
+            <ExportButton rows={groups.flatMap((g) => Object.values(blocksOf(g.rows)).flat())} fileName={`registrations-${kind}-${itemId}.csv`} />
             {groups.map((g) => (
               <section key={g.key} className={g.date ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
                 {g.date && (
@@ -173,12 +173,17 @@ function groupBySession(rows) {
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);
 
+/** One group's rows in the blocks the screen and the CSV both follow. */
+const blocksOf = (rows) => ({
+  signups: rows.filter((r) => r.status !== "waitlisted" && r.status !== "interested"),
+  waiting: rows.filter((r) => r.status === "waitlisted"),
+  interested: rows.filter((r) => r.status === "interested"),
+});
+
 /** The sign-ups, then the waitlist apart in the order it is offered spots. */
 function Rows({ rows, onMarked }) {
   const t = useTranslations("registration.list");
-  const waiting = rows.filter((r) => r.status === "waitlisted");
-  const interested = rows.filter((r) => r.status === "interested");
-  const signups = rows.filter((r) => r.status !== "waitlisted" && r.status !== "interested");
+  const { signups, waiting, interested } = blocksOf(rows);
   return (
     <>
       {signups.length > 0 ? (
