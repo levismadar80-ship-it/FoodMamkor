@@ -12,7 +12,7 @@
  */
 import { ALLERGEN_CODES, highlightAllergens } from "@/lib/allergens";
 
-const NOT = new Set(["ללא", "בלי", "לא", "נטול", "נטולת", "נטולי", "נטולות"].flatMap((w) => [w, `ו${w}`]));
+const NOT = /^ו?(?:ללא|בלי|לא|נטול(?:ת|י|ות)?)$/;
 /** «חלבי», «חלבית»: says dairy outright, and is no ingredient, so the shared word list has no entry for it. */
 const DAIRY = /(?:^|[^א-ת])חלבי(?:ת|ים|ות)?(?![א-ת])/;
 const ENDS_CLAUSE = /[,.;:)]$/;
@@ -29,8 +29,8 @@ function withoutNegated(text) {
   let negated = 0; // 1 = the word right after «ללא»; 2 = its «ו…» words
   for (const word of text.split(/[\s-]+/)) {
     if (word.toLowerCase().startsWith("free")) kept.pop();
-    else if (NOT.has(word)) negated = 1;
-    else if (negated === 1 || (negated === 2 && word.startsWith("ו"))) negated = ENDS_CLAUSE.test(word) ? 0 : 2;
+    else if (NOT.test(word)) negated = 1;
+    else if (negated === 1 || (negated === 2 && /^ו/.test(word))) negated = ENDS_CLAUSE.test(word) ? 0 : 2;
     else {
       negated = 0;
       kept.push(word);
