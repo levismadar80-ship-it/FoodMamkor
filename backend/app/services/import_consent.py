@@ -16,8 +16,10 @@ History:  MEH-3457 (creation, 21/12/2026).
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
+
+from app.models.utc_datetime import as_utc
 
 # The tick happens in the browser before the account exists, and the rows
 # wait there up to 14 days (frontend/lib/signup-import.js KEEP_MS). A time
@@ -33,11 +35,7 @@ def import_consent_columns(
     """The two columns for Producer(...), or {} when she imported nothing."""
     if consented_at is None:
         return {}
-    at = (
-        consented_at
-        if consented_at.tzinfo
-        else consented_at.replace(tzinfo=timezone.utc)
-    )
+    at = as_utc(consented_at)
     if at > now + _CLOCK_SKEW or at < now - _OLDEST:
         at = now
     return {"import_consented_at": at, "import_source_url": source_url or None}
