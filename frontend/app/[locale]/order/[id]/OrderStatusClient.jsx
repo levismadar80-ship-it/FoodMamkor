@@ -21,6 +21,7 @@
  *           MEH-4111 (one paint: the loader stays until the business read
  *           and sign-in have answered; it carries data-route-loader)
  *           MEH-4199 (the business's prepay link, PrepayButton)
+ *           MEH-4773 («הגעתי» / «אאחר קצת» on pickup day, OrderPickupDay)
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -58,6 +59,7 @@ import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
+import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
@@ -328,6 +330,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </div>
       )}
+      {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}
+      <OrderPickupDay order={order} />
       {view.proposal && (
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}

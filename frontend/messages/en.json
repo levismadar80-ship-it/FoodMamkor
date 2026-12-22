@@ -11551,6 +11551,13 @@
       "label": "Order progress",
       "sent": "Sent"
     },
+    "pickup_day": {
+      "lead": "Let {business_name} know with a ready WhatsApp message:",
+      "here": "I'm here",
+      "here_text": "Hi, this is {name}. I'm here to pick up my Mehamakor order.",
+      "late": "Running late",
+      "late_text": "Hi, this is {name}. I'm running a little late to pick up my Mehamakor order. I'll be there at about:"
+    },
     "problem": {
       "toggle": "A problem with this order?",
       "business_first": "The quickest way to sort it out is directly with {business_name}.",
