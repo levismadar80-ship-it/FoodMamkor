@@ -105,7 +105,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 30 | POST | `/producer-access-request` | `producer_access_request.producer_access_request` | anonymous (optional auth) | `tests/test_meh4096_request_access.py:54` | n/a | â€” | 4 |
 | 31 | GET | `/producers/me` | `producer_me.get_my_producer` | business/organizer | `tests/_test_api__p05.py:467` | `tests/_test_api__p05.py:476` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:209` | 3 |
 | 32 | PUT | `/producers/me` | `producer_me.update_my_producer` | business/organizer | `tests/_test_api__p04.py:374` | `tests/test_secondary_phone.py:123` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:209` | 5 |
-| 33 | PUT | `/producers/me/dismissed-hints` | `producer_me.set_dismissed_hint` | business/organizer | `tests/test_meh4463_customer_questions.py:270` | `tests/test_meh4463_customer_questions.py:295` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:506` | 5 |
+| 33 | PUT | `/producers/me/dismissed-hints` | `producer_me.set_dismissed_hint` | business/organizer | `tests/test_meh4463_customer_questions.py:380` | `tests/test_meh4463_customer_questions.py:405` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:506` | 5 |
 | 34 | POST | `/producers/me/availability-state` | `producer_me.set_availability_state` | business/organizer | `tests/_test_api__p04.py:728` | `tests/test_expansion_availability.py:201` | e2e-mock `frontend/e2e/flows/manual/dashboard-availability.spec.ts:87` | 5 |
 | 35 | POST | `/producers/me/availability-confirm` | `producer_me.confirm_availability` | business/organizer | `tests/test_meh2697_availability_confirmed.py:53` | `tests/test_meh2697_availability_confirmed.py:101` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:506` | 5 |
 | 36 | GET | `/producers/me/dashboard` | `producer_me.dashboard` | business/organizer | `tests/_test_api__p04.py:69` | `tests/test_expansion_auth_jwt.py:56` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:181` | 3 |
@@ -680,7 +680,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `posts` | return | live | `/producer/dashboard/offer` | `tests/test_meh4569_producer_posts.py:318` (5/5 routes in file) | `frontend/__tests__/DashboardPostsCard.test.jsx:21` | `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts:127` | covered |
 | `group_buys` | return | live | `/producer/dashboard/group-buys` | n/a | `frontend/__tests__/GroupBuyCardFulfillment.test.jsx:10` | `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:386` | covered |
 | `events` | return | live | `/producer/dashboard/events` | n/a | `frontend/__tests__/EventsCategoryChipContrast.test.jsx:3` | `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:356` | covered |
-| `experiences` | return | live | `/producer/dashboard/experiences` | n/a | `frontend/__tests__/HubMetadataNoindex.test.js:31` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:851` | covered |
+| `experiences` | return | live | `/producer/dashboard/experiences` | n/a | `frontend/__tests__/HubMetadataNoindex.test.js:31` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:852` | covered |
 | `recipes` | return | live | `/producer/dashboard/recipes` | weak `tests/test_meh1000_recipe_admin_notification.py:142` (7/8 routes in file) | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | GAP | weak (capped by its router) |
 | `follower_updates` | return | live | `/producer/dashboard/insights` | n/a | `frontend/__tests__/DashboardInsightsFollowersCopy.test.jsx:24` | `frontend/e2e/flows/manual/dashboard-shell.spec.ts:647` | covered |
 | `standing_orders` | return | live | â€” | n/a | `frontend/__tests__/OrderRepeat.test.jsx:19` | n/a | covered |
@@ -713,7 +713,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | Route | E2E (`goto`) | Unit (import) | Verdict |
 |---|---|---|---|
 | `/events` | `frontend/e2e/flows/08-calendar-view.spec.ts:40` | `frontend/__tests__/HubMetadataNoindex.test.js:30` | covered |
-| `/experiences` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:851` | `frontend/__tests__/HubMetadataNoindex.test.js:31` | covered |
+| `/experiences` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:852` | `frontend/__tests__/HubMetadataNoindex.test.js:31` | covered |
 | `/[slug]` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:54` | `frontend/__tests__/BusinessPageUntranslatedMeta.test.js:37` | covered |
 | `/[slug]/recipes/[recipe_id]` | GAP | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | covered |
 | `/about/badges` | GAP | `frontend/__tests__/title-pattern.test.js:139` | covered |
@@ -742,7 +742,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/categories` | GAP | GAP | GAP |
 | `/claim/[token]` | GAP | GAP | GAP |
 | `/claim` | GAP | `frontend/__tests__/title-pattern.test.js:180` | covered |
-| `/contact` | GAP | `frontend/__tests__/title-pattern.test.js:163` | covered |
+| `/contact` | GAP | `frontend/__tests__/NoindexPageMetadata.test.js:45` | covered |
 | `/delivery-waitlist/host-confirm` | GAP | `frontend/__tests__/title-pattern.test.js:188` | covered |
 | `/delivery-waitlist/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:184` | covered |
 | `/dev/components` | GAP | GAP | GAP |
@@ -751,8 +751,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/draft-preview/[token]` | GAP | `frontend/__tests__/DraftPreviewLinkMetadata.test.js:30` | covered |
 | `/events/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:68` | covered |
 | `/experiences/[id]` | weak `frontend/e2e/flows/manual/auth.spec.ts:563` (only a guest-redirect check) | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:69` | covered |
-| `/favorites` | `frontend/e2e/flows/31-favorites-journey-d.spec.ts:335` | `frontend/__tests__/title-pattern.test.js:170` | covered |
-| `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:562` | `frontend/__tests__/title-pattern.test.js:167` | covered |
+| `/favorites` | `frontend/e2e/flows/31-favorites-journey-d.spec.ts:335` | `frontend/__tests__/NoindexPageMetadata.test.js:39` | covered |
+| `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:562` | `frontend/__tests__/NoindexPageMetadata.test.js:40` | covered |
 | `/freshness/confirm` | GAP | GAP | GAP |
 | `/group-buys/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:70` | covered |
 | `/group-buys` | `frontend/e2e/flows/46-hub-tab-switch.spec.ts:188` | `frontend/__tests__/HubMetadataNoindex.test.js:32` | covered |
@@ -762,11 +762,11 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/for/[type]` | GAP | `frontend/__tests__/JoinTypePages.test.jsx:37` | covered |
 | `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
 | `/join/orders` | GAP | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
-| `/join` | `frontend/e2e/flows/manual/join.spec.ts:132` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:45` | covered |
+| `/join` | `frontend/e2e/flows/77-join-length.spec.ts:29` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:45` | covered |
 | `/join/pricing` | GAP | `frontend/__tests__/PricingPageRescueFlag.test.jsx:33` | covered |
 | `/join/rescue` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:44` | covered |
-| `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:30` | covered |
-| `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/title-pattern.test.js:164` | covered |
+| `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
+| `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/NoindexPageMetadata.test.js:41` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:51` | covered |
 | `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:25` | GAP | covered |
 | `/messages` | GAP | `frontend/__tests__/title-pattern.test.js:181` | covered |
@@ -794,12 +794,12 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
 | `/recommend` | `frontend/e2e/flows/manual/share.spec.ts:119` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
-| `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/title-pattern.test.js:165` | covered |
+| `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:42` | covered |
 | `/register/producer` | `frontend/e2e/flows/10-producer-oauth-409.spec.ts:39` | `frontend/__tests__/RegisterProducerShareMeta.test.js:18` | covered |
 | `/registration/[token]` | GAP | `frontend/__tests__/title-pattern.test.js:189` | covered |
 | `/rescue/[offerId]` | GAP | `frontend/__tests__/RescueOfferCanonical.test.js:22` | covered |
 | `/rescue` | GAP | `frontend/__tests__/HubMetadataNoindex.test.js:33` | covered |
-| `/reset-password` | `frontend/e2e/flows/11-password-policy.spec.ts:151` | `frontend/__tests__/title-pattern.test.js:168` | covered |
+| `/reset-password` | `frontend/e2e/flows/11-password-policy.spec.ts:151` | `frontend/__tests__/NoindexPageMetadata.test.js:43` | covered |
 | `/settings` | `frontend/e2e/flows/11-password-policy.spec.ts:209` | `frontend/__tests__/MobileNoOuterCard.test.jsx:36` | covered |
 | `/staff-invite/[token]` | GAP | GAP | GAP |
 | `/staff-invite` | GAP | GAP | GAP |
@@ -810,7 +810,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/unsubscribe/owner` | GAP | GAP | GAP |
 | `/unsubscribe/weekly` | GAP | `frontend/__tests__/title-pattern.test.js:186` | covered |
 | `/v/[token]` | GAP | `frontend/__tests__/DraftPreviewLinkMetadata.test.js:33` | covered |
-| `/verify-email` | GAP | `frontend/__tests__/title-pattern.test.js:169` | covered |
+| `/verify-email` | GAP | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |
 
 ### Dashboard
 
