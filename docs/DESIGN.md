@@ -1006,12 +1006,20 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   and the 375 ↔ 1440 parity row in `e2e/flows/manual/home-01.spec.ts`.
 - **Featured business ("היכרות")** = the page's one strong colour moment: a
   full-bleed `bg-primary` band, `text-background`. h2 "היכרות" with a short
-  `gold-on-dark` rule above it; photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`);
+  `gold-on-dark` rule above it; photo 7/12 columns at 4:3 (`IMAGE_RATIOS.featured`),
+  16:9 on a phone so the name, products and button share one screen with it;
+  the business's logo (`logo_url`) as a 64px round badge over the photo's
+  lower start corner, gone when there is none or it fails to load;
   then, in the 5/12 column: place line `city · category` in
   `text-background/90` 13px semibold (not gold: `gold-on-dark` on `primary` is
   4.04:1, under AA for small text) → the name in Frank Ruhl black 38/60px (`keep-all`) → the
   business's `short_description` as a quote with a `gold-on-dark`
-  `border-s-2` → "להכיר את {name}" as an underlined text link. No sub-heading,
+  `border-s-2` → three of its products with a photo (photo, name, price, each
+  opening the business page; `home/HomeFeaturedProducts.jsx`, read from
+  `GET /producers/{id}` when the band nears the screen; no row when none has a
+  photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
+  `onDark`), full width on a phone (Sapir 22/12/2026, after Etsy «Featured
+  shop» and Airbnb's host card; was an underlined text link). No sub-heading,
   no long description (the producer page owns the story). Missing photo or a
   failed load → a `primary-dark` tonal plate.
 - **Category grid:** layout A — 2 large + 8 small on desktop, the phone rail

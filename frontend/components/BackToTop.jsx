@@ -12,7 +12,9 @@ import IconButton from "@/components/ui/IconButton";
  * Module:   BackToTop
  * Purpose:  Floating "back to top" button for long scrolling pages (home +
  *           /producers). Hidden on load; appears once the user has scrolled
- *           past two viewport heights; a tap smooth-scrolls back to the top.
+ *           past two viewport heights and is scrolling back up (hidden while
+ *           she reads on downward, so it never sits on the text she reads);
+ *           a tap smooth-scrolls back to the top.
  * Touches:  window scroll position only — no API, no storage, no analytics.
  * Does NOT: mount globally. It is opted in per-page (page.js, ProducersClient)
  *           so it never appears on /map or short routes. There is no "scroll
@@ -20,12 +22,19 @@ import IconButton from "@/components/ui/IconButton";
  * Related:  frontend/components/ChatWidget.jsx (the bottom-END chat FAB this
  *           button stacks ABOVE — same `--cookie-banner-h` clearance pattern,
  *           MEH-850); .claude/rules/rtl.md "Floating-elements corner ownership".
- * History:  MEH-1309 (creation).
+ * History:  MEH-1309 (creation); 22/12/2026 (shown on the way up only, Sapir's
+ *           decision card on the home «היכרות» band, where it covered a line).
  */
 
 // Appear only after the user has scrolled past this many viewport heights — deep
 // enough that a jump-to-top is genuinely useful, not on a casual first scroll.
 const REVEAL_VIEWPORTS = 2;
+// 22/12/2026: scrolling down hides it, scrolling up shows it (Chrome's and
+// Safari's own toolbars on a phone do the same). A move smaller than this is
+// jitter and changes nothing. A jump of a whole screen or more in one frame
+// is the browser restoring a page on Back (MEH-3983), not a reader moving
+// down, so it does not hide the button.
+const DIRECTION_SLOP_PX = 6;
 
 // Vertical clearance so the button stacks ABOVE the chat FAB rather than
 // contending for the same bottom-END corner (rtl.md corner-ownership rule).
@@ -70,9 +79,19 @@ export default function BackToTop() {
     let ticking = false;
     let frame = 0;
     let shown = false;
+    let lastY = window.scrollY;
+    let goingUp = true;
+    const readDirection = () => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      lastY = y;
+      if (delta < -DIRECTION_SLOP_PX) goingUp = true;
+      else if (delta > DIRECTION_SLOP_PX && delta < window.innerHeight) goingUp = false;
+    };
     // `inFrame`: flushSync only from the animation frame, never inside this effect.
     const apply = (inFrame) => {
-      const next = window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
+      if (inFrame) readDirection();
+      const next = goingUp && window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
       if (inFrame && next === shown) return;
       shown = next;
       if (inFrame) flushSync(() => setVisible(next));

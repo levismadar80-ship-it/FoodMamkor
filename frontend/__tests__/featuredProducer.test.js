@@ -20,6 +20,8 @@ describe("selectFeaturedProducer", () => {
   it("maps the first eligible recommended producer to the editorial shape", () => {
     const result = selectFeaturedProducer([recommended]);
     expect(result).toEqual({
+      id: "uuid-1",
+      logo: null,
       name: "Shikma Farm",
       city: "Kfar Vradim",
       category: "Cheese",
@@ -27,6 +29,11 @@ describe("selectFeaturedProducer", () => {
       quote: "Goat cheese from our farm", // trimmed
       href: "/havat-hashikma",
     });
+  });
+
+  it("carries the business's logo for the band's round badge (22/12/2026)", () => {
+    const result = selectFeaturedProducer([{ ...recommended, logo_url: "logo.jpg" }]);
+    expect(result?.logo).toBe("logo.jpg");
   });
 
   it("never emits an attribution field (lives in the component meta line)", () => {

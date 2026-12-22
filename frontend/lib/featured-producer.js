@@ -75,6 +75,10 @@ export function selectFeaturedProducer(producers, now = undefined) {
   const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
   if (!source) return null;
   return {
+    // 22/12/2026 (Sapir's decision card): the band loads three of the
+    // business's products by id, and shows its logo beside the photo.
+    id: source.id,
+    logo: source.logo_url || null,
     name: source.name,
     city: source.city,
     category: source.categories?.[0]?.name,
