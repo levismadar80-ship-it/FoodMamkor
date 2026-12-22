@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-96 tables, 1183 columns.
+98 tables, 1200 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -58,6 +58,7 @@
 | `kashrut_badge_requests` | 9 | producers, users |
 | `newsletter_subscribers` | 5 | — |
 | `oauth_grants` | 21 | producers, users |
+| `order_handover_links` | 9 | producers |
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
@@ -66,6 +67,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
+| `producer_item_clicks_daily` | 5 | producers |
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
@@ -82,7 +84,7 @@
 | `producer_search_terms_monthly` | 8 | producers |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 149 | products, users |
+| `producers` | 152 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -455,6 +457,10 @@
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | ugc |
 | `message` | `TEXT` | NOT NULL |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_contact_messages_message_len`: `char_length(message) <= 5100`
 
 ### `delivery_areas`
 
@@ -992,6 +998,33 @@
 - `ix_oauth_grants_user_id` (user_id)
 - `ix_oauth_grants_user_id_audience` (user_id, audience)
 
+### `order_handover_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `day` | `DATE` | NOT NULL |  |  | business |
+| `fulfilment` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `place_label` | `VARCHAR(255)` | NOT NULL |  |  | business |
+| `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `order_handover_links_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
+
+**UNIQUE**
+
+- `uq_order_handover_links_list`: (producer_id, day, fulfilment, place_label)
+- `uq_order_handover_links_token_hash`: (token_hash)
+
+**Indexes**
+
+- `ix_order_handover_links_expires_at` (expires_at)
+
 ### `outbound_messages`
 
 | column | type | null | default | key | privacy |
@@ -1137,6 +1170,16 @@
 **UNIQUE**
 
 - `uq_producer_customer_notes_producer_phone`: (producer_id, phone)
+
+### `producer_item_clicks_daily`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
+| `day` | `DATE` | NOT NULL |  | PK | cookies |
+| `kind` | `VARCHAR(8)` | NOT NULL |  | PK | cookies |
+| `item` | `VARCHAR(36)` | NOT NULL |  | PK | cookies |
+| `clicks` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 
 ### `producer_locations`
 
@@ -1456,7 +1499,9 @@
 **CHECK**
 
 - `ck_producer_reviews_ai_moderation_status`: `ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
 - `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
 
 **UNIQUE**
@@ -1601,6 +1646,8 @@
 | `declaration_version` | `VARCHAR(10)` | yes |  |  | business |
 | `farmer_declared_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `farmer_declaration_version` | `VARCHAR(10)` | yes |  |  | business |
+| `import_consented_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `import_source_url` | `VARCHAR(500)` | yes |  |  | business |
 | `verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `verification_doc_type` | `VARCHAR(20)` | yes |  |  | business |
 | `admin_notes` | `TEXT` | yes |  |  | business |
@@ -1621,6 +1668,7 @@
 | `delivery_days_min` | `SMALLINT` | yes |  |  | business |
 | `delivery_days_max` | `SMALLINT` | yes |  |  | business |
 | `delivery_min_order` | `INTEGER` | yes |  |  | business |
+| `order_lead_days` | `SMALLINT` | yes |  |  | business |
 | `special_hours` | `JSONB` | yes |  |  | business |
 | `extra_hours` | `JSONB` | yes |  |  | business |
 | `has_physical_location` | `BOOLEAN` | NOT NULL | app: `True` |  | business |
@@ -1692,6 +1740,7 @@
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
 - `producers_dismissed_hints_cap`: `cardinality(dismissed_hints) <= 40`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
+- `producers_order_lead_days_check`: `order_lead_days BETWEEN 1 AND 30`
 - `producers_social_consent_check`: `(social_consent_at IS NULL) = (social_consent_source IS NULL) AND (social_consent_source IS NULL OR social_consent_source IN ('register', 'claim', 'dashboard', 'whatsapp_admin'))`
 
 **UNIQUE**
@@ -1788,6 +1837,7 @@
 
 **CHECK**
 
+- `ck_product_order_events_note_len`: `char_length(note) <= 500`
 - `product_order_events_actor_check`: `actor IN ('customer', 'business', 'admin', 'system')`
 - `product_order_events_to_status_check`: `to_status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`
 
@@ -2012,6 +2062,8 @@
 
 **CHECK**
 
+- `ck_product_orders_note_len`: `char_length(note) <= 500`
+- `ck_product_orders_proposal_note_len`: `char_length(proposal_note) <= 500`
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
 - `product_orders_channel_check`: `channel IN ('qr', 'wa', 'ig', 'fb')`
 - `product_orders_custom_guests_check`: `(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND 500) OR (NOT is_custom AND guests IS NULL)`
@@ -2235,6 +2287,7 @@
 
 - `ck_report_target_column`: `(recipe_id IS NULL OR target_kind = 'recipe') AND (experience_id IS NULL OR target_kind = 'experience') AND (event_id IS NULL OR target_kind = 'event') AND (group_buy_id IS NULL OR target_kind = 'group_buy')`
 - `ck_report_target_kind`: `target_kind IN ('business', 'recipe', 'experience', 'event', 'group_buy')`
+- `ck_reports_reason_len`: `char_length(reason) <= 500`
 
 **Indexes**
 
@@ -2350,6 +2403,7 @@
 
 **CHECK**
 
+- `ck_rescue_reviews_comment_len`: `char_length(comment) <= 500`
 - `rescue_reviews_rating_check`: `rating >= 1 AND rating <= 5`
 
 **UNIQUE**

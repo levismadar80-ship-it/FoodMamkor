@@ -133,7 +133,10 @@ def _shopify_rows(data: Any) -> list[MenuRow]:
         if not name:
             continue
         variants = [v for v in p.get("variants") or [] if isinstance(v, dict)]
-        pairs = [(_plain_text(v.get("title"), 60), _store_price(v.get("price"))) for v in variants]
+        pairs = [
+            (_plain_text(v.get("title"), 60), _store_price(v.get("price")))
+            for v in variants
+        ]
         prices = [price for _, price in pairs if price is not None]
         sizes = _store_sizes(pairs)
         rows.append(
@@ -169,7 +172,9 @@ def _woo_rows(data: Any) -> list[MenuRow]:
         name = _plain_text(p.get("name"), _NAME_CAP)
         if not name:
             continue
-        desc = _plain_text(p.get("short_description") or p.get("description"), _DESC_CAP)
+        desc = _plain_text(
+            p.get("short_description") or p.get("description"), _DESC_CAP
+        )
         rows.append(_menu_row(name, desc, _woo_price(p.get("prices")), []))
         if len(rows) >= MAX_PRODUCTS:
             break
@@ -182,7 +187,9 @@ _READERS: dict[str, Callable[[Any], list[MenuRow]]] = {
 }
 
 
-def store_rows(scan: SiteScan, fetch: Callable[[str], Page] = fetch_page) -> list[MenuRow]:
+def store_rows(
+    scan: SiteScan, fetch: Callable[[str], Page] = fetch_page
+) -> list[MenuRow]:
     """The store's own product list, when the page is a Shopify or
     WooCommerce store; [] otherwise or when the list cannot be read. Never
     raises for a site problem."""
@@ -205,7 +212,9 @@ def store_rows(scan: SiteScan, fetch: Callable[[str], Page] = fetch_page) -> lis
     return []
 
 
-def products_for(scan: SiteScan, fetch: Callable[[str], Page] = fetch_page) -> list[MenuRow]:
+def products_for(
+    scan: SiteScan, fetch: Callable[[str], Page] = fetch_page
+) -> list[MenuRow]:
     """The longer of the two lists: a store's own list holds every product
     with its sizes; the page often marks up only a few."""
     from_page = page_rows(scan)

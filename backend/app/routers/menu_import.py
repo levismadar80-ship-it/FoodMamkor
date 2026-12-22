@@ -118,8 +118,9 @@ async def read_upload(
     return _media_type(data), data
 
 
-
-async def read_uploads(files: list[UploadFile], too_big: str) -> list[tuple[str, bytes]]:
+async def read_uploads(
+    files: list[UploadFile], too_big: str
+) -> list[tuple[str, bytes]]:
     """Every file, sniffed and within the caps; 413 with `too_big` when there
     are none or too many. Shared with routers/signup_import.py (MEH-297)."""
     if not files or len(files) > MAX_FILES:
@@ -131,6 +132,7 @@ async def read_uploads(files: list[UploadFile], too_big: str) -> list[tuple[str,
         total += len(data)
         payload.append((media, data))
     return payload
+
 
 @router.post("/read", response_model=MenuReadOut)
 @limiter.limit("10/hour;30/day")  # each read is one paid Opus call

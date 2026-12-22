@@ -3076,6 +3076,29 @@
         "title": "Body_owner_product_photo_chat_owner_product_photo_post",
         "type": "object"
       },
+      "Body_read_for_signup_register_producer_import_read_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "format": "binary",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "owner_confirmed": {
+            "default": false,
+            "title": "Owner Confirmed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Body_read_for_signup_register_producer_import_read_post",
+        "type": "object"
+      },
       "Body_read_my_menu_producers_me_menu_import_read_post": {
         "properties": {
           "files": {
@@ -11288,6 +11311,31 @@
           "match"
         ],
         "title": "IdentityCheckOut",
+        "type": "object"
+      },
+      "ItemClickIn": {
+        "description": "MEH-4623: body of POST /producers/{id}/item-click — a visitor opened a\nproduct's sheet or a gallery photo on the business page. `item` is the\nproduct id or the photo URL; services/item_interest checks it belongs to\nthe business (or counts nothing).",
+        "properties": {
+          "item": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Item",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "product",
+              "photo"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "item"
+        ],
+        "title": "ItemClickIn",
         "type": "object"
       },
       "KashrutApproveIn": {
@@ -19716,6 +19764,29 @@
             "title": "Images",
             "type": "array"
           },
+          "import_consented_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Consented At"
+          },
+          "import_source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Source Url"
+          },
           "in_season": {
             "anyOf": [
               {
@@ -26869,6 +26940,30 @@
             "default": true,
             "title": "Has Physical Location",
             "type": "boolean"
+          },
+          "import_consented_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Consented At"
+          },
+          "import_source_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Source Url"
           },
           "instagram": {
             "anyOf": [
@@ -34662,6 +34757,148 @@
           "consent"
         ],
         "title": "SheetConnectionCreate",
+        "type": "object"
+      },
+      "SignupScanIn": {
+        "properties": {
+          "owner_confirmed": {
+            "title": "Owner Confirmed",
+            "type": "boolean"
+          },
+          "url": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "owner_confirmed"
+        ],
+        "title": "SignupScanIn",
+        "type": "object"
+      },
+      "SignupScanOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "opening_hours": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 14,
+            "title": "Opening Hours",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/MenuRow"
+            },
+            "maxItems": 100,
+            "title": "Products",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "url"
+        ],
+        "title": "SignupScanOut",
         "type": "object"
       },
       "SlotAlertIn": {
@@ -51294,7 +51531,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:\n    [{url, clicks}]} the most-opened products and gallery photos on the\n    business page, last 30 days, top 5 each\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -57402,6 +57639,58 @@
         ]
       }
     },
+    "/producers/{producer_id}/item-click": {
+      "post": {
+        "description": "MEH-4623: a visitor opened a product's sheet or a gallery photo on the\nbusiness page, for the owner's «מה מעניין אצלכם». Counts nothing for a\nbot, the owner or an admin, a business that is not approved, or an item\nthat is not this business's own.",
+        "operationId": "record_item_click_beacon_producers__producer_id__item_click_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemClickIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Record Item Click Beacon",
+        "tags": [
+          "producers"
+        ]
+      }
+    },
     "/producers/{producer_id}/kashrut-cert/{badge_code}": {
       "get": {
         "description": "MEH-1672: stream an approved, in-date kashrut certificate photo.\n\nA proxy, not a redirect: `cert_url` points at a `type=upload` Cloudinary\nasset, which is public forever to anyone holding the address\n(`upload.py:353-360` uploads with no `type=`). Handing that address to\nevery visitor would publish a link no expiry could ever revoke. Streaming\nthe bytes keeps the address inside the backend, so authorisation is\nre-evaluated on every single request and revocation is immediate.\n\nEvery AUTHORIZATION failure is **404**, never 403: a 403 would confirm\nthat a pending/rejected/expired certificate exists for this business,\nwhich is exactly the queue state MEH-254 keeps unenumerable. That\nboundary is fully evaluated (producer lookup, `_servable_kashrut_certs`,\nhost allowlist) before any network call — a 502 can therefore ONLY be\nreached for a badge whose `kashrut_certs` entry is already public via\nthe producer's own serializer, so it reveals nothing 404 doesn't already\ncover; it exists to distinguish \"no such cert\" from \"cert exists but\nCloudinary is transiently unreachable\" for operators, not visitors.\n\nFull-hardening (`type=authenticated` + asset migration) is a separate\npost-launch ticket; this closes the exposure we would otherwise create.",
@@ -58785,6 +59074,88 @@
         "summary": "List In Season Recipes",
         "tags": [
           "producer-recipes"
+        ]
+      }
+    },
+    "/register/producer/import/read": {
+      "post": {
+        "operationId": "read_for_signup_register_producer_import_read_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_for_signup_register_producer_import_read_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuReadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read For Signup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/register/producer/import/scan": {
+      "post": {
+        "operationId": "scan_for_signup_register_producer_import_scan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupScanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scan For Signup",
+        "tags": [
+          "auth"
         ]
       }
     },

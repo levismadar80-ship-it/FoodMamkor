@@ -98,7 +98,10 @@ async def scan_for_signup(
     # The fetch is blocking and can take seconds: off the event loop.
     out = await asyncio.to_thread(_scan_site_for_signup, body.url)
     logger.info(
-        "signup scan: ok=%s reason=%s products=%s", out.ok, out.reason, len(out.products)
+        "signup scan: ok=%s reason=%s products=%s",
+        out.ok,
+        out.reason,
+        len(out.products),
     )
     return out
 

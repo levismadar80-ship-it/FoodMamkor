@@ -33,7 +33,11 @@ def import_consent_columns(
     """The two columns for Producer(...), or {} when she imported nothing."""
     if consented_at is None:
         return {}
-    at = consented_at if consented_at.tzinfo else consented_at.replace(tzinfo=timezone.utc)
+    at = (
+        consented_at
+        if consented_at.tzinfo
+        else consented_at.replace(tzinfo=timezone.utc)
+    )
     if at > now + _CLOCK_SKEW or at < now - _OLDEST:
         at = now
     return {"import_consented_at": at, "import_source_url": source_url or None}
