@@ -80,6 +80,8 @@ def test_the_schema_reads_an_empty_link_as_none():
 def _producer_of(db, email: str):
     from app.models import Producer, User
 
+    # The route commits in its own session; drop what this one read before it.
+    db.expire_all()
     user = db.query(User).filter(User.email == email).one()
     return db.get(Producer, user.producer_id)
 
