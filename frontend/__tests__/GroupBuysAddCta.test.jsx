@@ -7,6 +7,7 @@
  * Cells: 0 groups · 1 group · many groups (the line shows under each),
  * while loading (no line), and the three roles.
  */
+import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
@@ -17,12 +18,12 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  default: ({ children, href, ...rest }) => createElement("a", { href, ...rest }, children),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: ({ children, href, ...rest }) => createElement("a", { href: typeof href === "string" ? href : "#", ...rest }, children),
 }));
-vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
+vi.mock("next/image", () => ({ default: (props) => createElement("img", { alt: "", ...props }) }));
 vi.mock("@/components/CitySearch", () => ({ default: () => <div /> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
 
