@@ -40,7 +40,7 @@ def test_welcome_consumer_sends_html_with_rtl_and_locked_copy(capture):
     # Core AC: send_email received an html body for welcome.
     assert html is not None and 'dir="rtl"' in html and "direction:rtl" in html
     # LOCKED consumer copy, verbatim.
-    assert "במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם." in html
+    assert "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק." in html
     assert "מה עכשיו?" in html
     assert "יש שאלה? אפשר פשוט להשיב למייל הזה." in html
     # ONE primary CTA button → frontend_url; map stays a plain inline link.

@@ -139,7 +139,7 @@ def send_welcome_email(
     consumer_body = (
         f"שלום {first_name},\n\n"
         f"ברוכים הבאים למהמקור\n\n"
-        f"במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.\n\n"
+        f"במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.\n\n"
         f"מה עכשיו?\n"
         f"• לגלות בתי עסק לפי עיר או קטגוריה\n"
         f"• לפתוח את המפה ולראות מה יש בסביבה: {settings.frontend_url}/map\n"
@@ -165,7 +165,7 @@ def send_welcome_email(
         f"שלום {first_name_html},",
         f"""\
             <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.</p>
             <p style="color:#1C1A17;font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.9;margin:0 0 24px;">
             • לגלות בתי עסק לפי עיר או קטגוריה<br>

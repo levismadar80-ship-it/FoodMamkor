@@ -35,7 +35,7 @@ export const BRAND_NAME_LATIN = "Mehamakor";
 // tagline here, which speaks to business owners and was read by ChatGPT as
 // the site's self-description (ADR-041). The tagline stays on the footer.
 export const SITE_DESCRIPTION =
-  "במהמקור מוצאים אוכל מבתי עסק מקומיים, וקונים ישירות מהם.";
+  "במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.";
 
 // MEH-2192: the brand sentence (the home hero subheading). Since MEH-3424 /
 // ADR-043 it is the Organization JSON-LD `slogan`, no longer its

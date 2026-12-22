@@ -893,7 +893,7 @@
     },
     "cta": {
       "heading": "Have a business? Join us",
-      "body_l1": "On Mehamakor you find food from local businesses and buy directly from them. Each business is personally chosen.",
+      "body_l1": "On Mehamakor you find food from local businesses. You order from the business and pay it directly. We approve every business before it goes live.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
       "body_l3": "We'd love to meet."
     },
@@ -981,12 +981,12 @@
       "og_description": "12 questions, one minute, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
-      "description": "Mehamakor is where you find food from local businesses and buy directly from them."
+      "description": "Mehamakor is where you find food from local businesses. You order from the business and pay it directly."
     },
     "site": {
       "title": "Mehamakor — real food, straight from the source",
-      "description": "Mehamakor is where you find food from local businesses and buy directly from them. Search by type of food or by area, in a list or on the map.",
-      "description_types": "Food from local businesses: {types} and more. Search by type of food or by area, and buy directly from the business.",
+      "description": "Mehamakor is where you find food from local businesses. You order from the business and pay it directly. Search by type of food or by area.",
+      "description_types": "Food from local businesses: {types} and more. Search by type of food or by area, order from the business and pay it directly.",
       "og_title": "Mehamakor — real food, straight from the source",
       "og_description": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
       "twitter_title": "Mehamakor — real food, straight from the source",
@@ -4809,7 +4809,7 @@
       },
       "verification": {
         "heading": "How we verify",
-        "body_1": "Every business on Mehamakor is approved by hand: we talk with the owner, she signs a declaration that the details are true, and only then does the business go live. No automatic sign-ups, no shortcuts.",
+        "body_1": "We approve every business before it goes live. We check licensing documents only for businesses with the \"Verified\" badge. A business that signed up itself, or connected the page to its own account, also signs a declaration that the details are true.",
         "body_2": "If the business has a licensing document or exemption approval, we check it when the business joins. The date next to ✓ Verified is the date of the check."
       },
       "editors_pick": {
@@ -5530,7 +5530,7 @@
     "email_subject": "Have you heard of Mehamakor?",
     "email_fallback_toast": "We couldn't open your email app — the message was copied, paste it into your email.",
     "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
-    "message": "Discover Mehamakor, a site where you find food from local businesses and buy directly from them. Worth a look: {url}",
+    "message": "Discover Mehamakor, a site where you find food from local businesses. You order from the business and pay it directly. Worth a look: {url}",
     "footer_link": "Share Mehamakor"
   },
   "gallery": {
@@ -9647,7 +9647,7 @@
     "hero": {
       "eyebrow": "Our acceptance process",
       "h1": "Every business here is approved — <em>before it goes live</em>.",
-      "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed."
+      "sub": "Before a business goes live, we go over the details and the story, and get in touch if needed. We check licensing documents only for businesses with the \"Verified\" badge."
     },
     "steps": {
       "marker": "The check",
@@ -10856,7 +10856,7 @@
   },
   "region_only_pages": {
     "meta_description": "{count} local food businesses in {region_in}. Each has its own page with details and a way to get in touch, and you buy directly from it.",
-    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each has its own page with details and a way to get in touch, and you buy directly from it.",
+    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each has its own page, and you buy directly from it.",
     "h1": "Local businesses in {region_in}",
     "chips_categories": "By category in {region_in}",
     "chips_regions": "More regions"
