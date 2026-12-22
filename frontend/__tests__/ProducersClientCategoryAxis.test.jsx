@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1081 (MEH-1077 DISC-04): /producers gains a canonical category axis —
@@ -21,8 +21,19 @@ let params = {}; // drives useSearchParams().get(key)
 // Stubbed here; the notice's own contract lives in EnSearchNotice.test.jsx and
 // its mount on /producers is pinned in ProducersClientSearch.test.jsx.
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
-vi.mock("@/lib/use-catalog-snapshot", async () =>
-  (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
+// MEH-4519: `realSnapshot.on` runs the real hook, for the case that counts requests.
+const realSnapshot = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/use-catalog-snapshot", async (importOriginal) => {
+  const real = await importOriginal();
+  const { catalogSnapshotMock } = await import("./helpers/catalog-snapshot");
+  return {
+    ...catalogSnapshotMock,
+    resetCatalogSnapshotCache: real.resetCatalogSnapshotCache,
+    fetchCatalogSnapshot: real.fetchCatalogSnapshot,
+    useCatalogSnapshot: (...args) =>
+      (realSnapshot.on ? real : catalogSnapshotMock).useCatalogSnapshot(...args),
+  };
+});
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -171,6 +182,7 @@ vi.mock("@/lib/api", () => ({
 
 import api from "@/lib/api";
 import { resetCatalogSnapshot } from "./helpers/catalog-snapshot";
+import { resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
 
 // MEH-1088 Part A: category chips with 0 approved producers are hidden once the
 // catalog is fully loaded. These tests exercise the chips, so the fixture seeds
@@ -481,5 +493,46 @@ describe("/producers — gated chips from the server's counts (MEH-4063)", () =>
     expect(before).not.toContain("producers-promoted-chip-site_orders");
     expect(after).toContain("producers-promoted-chip-site_orders");
     expect(after).toEqual(expect.arrayContaining(before));
+  });
+});
+
+describe("/producers — the whole catalog is asked for only when it is needed (MEH-4519)", () => {
+  const GATE = { counts: { vegan: 5 }, complete: true };
+  beforeEach(() => {
+    realSnapshot.on = true;
+    resetCatalogSnapshotCache();
+  });
+  afterEach(() => {
+    realSnapshot.on = false;
+  });
+
+  it("with the server's counts: no GET /producers on load, one when the filter sheet opens", async () => {
+    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    // The control: the page's own mount reads did run.
+    await waitFor(() => expect(api.get.mock.calls.map(([path]) => path)).toContain("/categories"));
+    expect(producersCalls()).toHaveLength(0);
+    const filters = screen.getByTestId("producers-filters-button");
+    fireEvent.click(filters);
+    await waitFor(() => expect(producersCalls()).toHaveLength(1));
+    // Closed and opened again: the same answer, no second request.
+    fireEvent.click(filters);
+    fireEvent.click(filters);
+    await act(async () => {});
+    expect(producersCalls()).toHaveLength(1);
+  });
+
+  it.each(["pointerEnter", "touchStart", "focus"])("%s on the filters button asks before the click, once", async (event) => {
+    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    const filters = screen.getByTestId("producers-filters-button");
+    fireEvent[event](filters);
+    expect(producersCalls()).toHaveLength(1);
+    fireEvent.click(filters);
+    await act(async () => {});
+    expect(producersCalls()).toHaveLength(1);
+  });
+
+  it("without them (the server read failed) the browser asks on load, as before", async () => {
+    render(<ProducersClient {...PROPS} />);
+    await waitFor(() => expect(producersCalls()).toHaveLength(1));
   });
 });

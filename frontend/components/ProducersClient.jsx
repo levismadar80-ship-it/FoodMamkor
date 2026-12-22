@@ -58,7 +58,7 @@ import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
+import { fetchCatalogSnapshot, useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
 import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
@@ -100,6 +100,13 @@ function initDaysFromParams(searchParams) {
     .slice(0, DELIVERY_DAYS.length);
 }
 
+// MEH-4519: a hand on its way to «סינון» asks for the catalog, so the open-now
+// row (it needs the catalog and the clock) is there when the sheet opens. The
+// waiting useCatalogSnapshot takes the same answer; it handles a failure.
+const askCatalogEarly = () => {
+  fetchCatalogSnapshot().catch(() => {});
+};
+
 export default function ProducersClient({
   initialItems,
   initialTotal,
@@ -132,8 +139,6 @@ export default function ProducersClient({
   // time-derived, so a server pass and hydration can disagree.
   // MEH-4467: read once on mount as a store (see useMountMoment).
   const openNowClock = useMountMoment();
-  // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
-  const catalogSnapshot = useCatalogSnapshot();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") || null);
   // MEH-1825: delivery-day axis. Two guards on hydration, both from the
   // acceptance criteria: an unknown ?delivery_day= value is dropped against
@@ -192,6 +197,10 @@ export default function ProducersClient({
   const [dayPanelHost, setDayPanelHost] = useState(null);
   // MEH-1862: the attribute sheet's open state. Per-instance, like /map's.
   const [sheetOpen, setSheetOpen] = useState(false);
+  // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
+  // MEH-4519: with the server's counts here, the whole list is asked for only
+  // when the sheet opens (as on home, HomeProducersGrid.jsx), not on every load.
+  const catalogSnapshot = useCatalogSnapshot(null, { defer: Boolean(initialChipGate) && !sheetOpen });
   // Stable identity on purpose (PR #1565 review, carried over from /map): an
   // inline arrow would be a new function every render, and `chips` changes on
   // every toggle — that would tear down and re-arm FilterSheet's [open, onClose]
@@ -1114,6 +1123,9 @@ export default function ProducersClient({
           <Pressable
             type="button"
             onClick={() => setSheetOpen((v) => !v)}
+            onPointerEnter={askCatalogEarly}
+            onTouchStart={askCatalogEarly}
+            onFocus={askCatalogEarly}
             aria-expanded={sheetOpen}
             aria-controls="filter-sheet-panel"
             data-testid="producers-filters-button"
