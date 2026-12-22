@@ -93,7 +93,11 @@ describe("email landing page", () => {
     wrap(<ConfirmClient token="old" choice="stop" />);
     expect(screen.getByRole("heading", { name: t.ask_stop })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: t.confirm }));
-    expect(await screen.findByRole("heading", { name: he.error.api.holiday_hours_dead_link })).toBeTruthy();
+    // Design sweep 21/12: a short title, the explanation as body text, and a
+    // button that says where it goes.
+    expect(await screen.findByRole("heading", { name: he.page_freshness.dead_title })).toBeTruthy();
+    expect(screen.getByText(t.dead_body)).toBeTruthy();
+    expect(screen.getByRole("link", { name: t.edit_hours })).toBeTruthy();
   });
 
   it("nothing written says the days were already set, never «עודכן»", async () => {
@@ -114,7 +118,8 @@ describe("email landing page", () => {
 
   it("no token is a dead link at once", () => {
     wrap(<ConfirmClient token="" choice="closed" />);
-    expect(screen.getByRole("heading", { name: he.error.api.holiday_hours_dead_link })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: he.page_freshness.dead_title })).toBeTruthy();
+    expect(screen.getByText(t.dead_body)).toBeTruthy();
   });
 });
 

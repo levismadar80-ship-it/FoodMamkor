@@ -976,9 +976,9 @@
   "seo": {
     "presence_check": {
       "title": "Free online presence check for food businesses",
-      "description": "11 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add for free.",
+      "description": "12 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add for free.",
       "og_title": "How easy is your business to find?",
-      "og_description": "11 questions, one minute, no signup. A score, and what's missing for customers to order from you."
+      "og_description": "12 questions, one minute, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
       "description": "Mehamakor is where you find food from local businesses near you, all in one place."
@@ -1171,6 +1171,32 @@
     "oauth_authorize": {
       "title": "Connect an AI assistant",
       "description": "Approve a Claude or ChatGPT connection to your business page or your orders on Mehamakor."
+    },
+    "join_types": {
+      "cakes": {
+        "title": "An order page for cakes and desserts",
+        "description": "A Mehamakor page for made-to-order cakes and desserts: products with prices, advance orders with a pickup date, deposits, and new local customers."
+      },
+      "bakery": {
+        "title": "An order page for a bakery",
+        "description": "A Mehamakor page for a bakery: advance orders for Friday, standing weekly orders, hours and holidays, and local customers looking for fresh bread."
+      },
+      "farm": {
+        "title": "An order page for a farm or grower",
+        "description": "A Mehamakor page for farms: delivery areas and pickup points, a weekly box, group orders, and customers looking for local produce."
+      },
+      "dairy_eggs": {
+        "title": "An order page for a dairy or egg farm",
+        "description": "A Mehamakor page for dairies and egg farms: price by weight or per unit, standing weekly orders, delivery days by area."
+      },
+      "pantry": {
+        "title": "A page for pantry goods: honey, olive oil, spices and coffee",
+        "description": "A Mehamakor page for honey, olive oil, spices, pickles, chocolate, drinks and coffee: a price per size, the shops that stock you, group orders before the holidays."
+      },
+      "cooked": {
+        "title": "An order page for cooked food and catering trays",
+        "description": "A Mehamakor page for cooking to order: a menu with prices and allergens, an order cut-off, a daily prep sheet and delivery areas."
+      }
     }
   },
   "producer": {
@@ -1428,13 +1454,15 @@
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
+        "remove_last": "Remove from cart: {name}",
         "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
         "alcohol": "18+ only. You will be asked to show ID at pickup.",
         "bar": "Order · {count, plural, one {# item} two {# items} other {# items}} · {total} ₪",
         "sold_out_days": "Sold out for the coming days",
-        "left": "{count, plural, one {# left} other {# left}}"
+        "left": "{count, plural, one {# left} other {# left}}",
+        "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
         "free_line": {
@@ -1703,7 +1731,9 @@
       "done_as_usual": "Updated. Your page will show «Regular hours on the holiday» on these days.",
       "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
       "done_stop": "Updated.",
-      "already_set": "The holiday days are already set on your page. You can change them under «Other hours»."
+      "already_set": "The holiday days are already set on your page. You can change them under «Other hours».",
+      "dead_body": "You can update your holiday hours from your dashboard.",
+      "edit_hours": "Update holiday hours"
     },
     "posts": {
       "page_title": "Updates and offers",
@@ -2631,7 +2661,7 @@
       },
       "new": {
         "title": "Add new business",
-        "subtitle": "The business will be saved immediately as approved (status=approved) and appear on the site.",
+        "subtitle": "The business will be saved immediately as approved and appear on the site.",
         "import": {
           "banner": "Details were filled from {source} and will be saved as a draft. Check every field before «Create».",
           "source_google_maps": "Google Maps",
@@ -2781,7 +2811,8 @@
           "price_range_placeholder": "from ₪65/kg",
           "established_year": "Founding year",
           "established_year_placeholder": "1940",
-          "opening_hours_label": "Opening hours (format: \"Sun-Thu 09:00-18:00, Fri 09:00-14:00\")",
+          "opening_hours_label": "Opening hours",
+          "opening_hours_format": "Write it in English, in this format:",
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "Accepting orders",
           "avail_vacation": "On break",
@@ -3691,7 +3722,7 @@
         "save": "Save",
         "delete": "Delete",
         "confirm_delete": "Delete ''{name}'' — {count} associated businesses",
-        "producer_count": "{count} businesses",
+        "producer_count": "{count, plural, one {# business} other {# businesses}}",
         "deleting": "Deleting…",
         "delete_error": "Failed to delete the category. Please try again.",
         "save_error": "Failed to save the category. Please try again.",
@@ -3847,6 +3878,7 @@
       "empty": "No group buys",
       "until": "until {date}",
       "change_status": "Change status:",
+      "joined": "{count, plural, one {# participant} other {# participants}}{min, plural, =0 {} other { of # needed}}",
       "view_page": "View page →"
     },
     "billing": {
@@ -5160,13 +5192,8 @@
     "product_results": {
       "heading": "Products that match your search",
       "business_in_city": "{business} · {city}",
-      "add": "Add to cart",
-      "add_sr": ", {product}",
-      "add_more_sr": ", add another {product}",
-      "in_cart": "In cart: {count}",
-      "added": "Added to {business}'s cart",
       "to_cart": "Go to the business page",
-      "cart_full": "Your cart at {business} is full. You can change it on the business page."
+      "cart_full": "One order from {business} can hold up to {max} different items. To add a new one, remove another item on the business page."
     }
   },
   "reviews": {
@@ -5811,7 +5838,6 @@
       "eyebrow": "What customers see",
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your page shows up in search on the site. If you turn on orders on the site, customers can add it to the cart and send you an order.",
-      "added": "Just a sample, nothing was sent",
       "product_name": "Extra virgin olive oil",
       "product_city": "Pardes Hanna"
     },
@@ -6047,7 +6073,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off."
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
@@ -8450,6 +8476,7 @@
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
+          "undo_no_show": "Undo «The customer did not come»",
           "failed": "That did not work. Please try again.",
           "price": "Send a price",
           "price_title": "Send the customer a price",
@@ -8560,6 +8587,7 @@
           "row": "{name} · {count, plural, one {1 order} other {# orders}} · last on {date}",
           "repeat": "Returning customer",
           "repeat_count": "Returning customer · {count, plural, one {# order} other {# orders}}",
+          "no_show_count": "{count, plural, one {Didn't show up for you once in the last year} other {Didn't show up for you # times in the last year}}",
           "total": "Orders total: ₪{total}",
           "empty": "When orders come in, you'll see here who ordered and who came back.",
           "download": "Download (CSV)",
@@ -12098,7 +12126,7 @@
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
     "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
-    "lead": "11 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "lead": "12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
     "progress": "Question {current} of {total}",
     "back": "Previous question",
@@ -12394,7 +12422,7 @@
     "qty_less": "One dish less",
     "add": "Add to order · ₪{price}",
     "added": "{count, plural, one {Added to the order: {name}} other {Added # to the order: {name}}}",
-    "cart_full": "The order is full. Remove an item and try again.",
+    "cart_full": "One order can hold up to {max} different items. To add this dish, remove another item from the order.",
     "line_full": "You reached the most of this dish one order can hold."
   },
   "place_features": {
@@ -12425,5 +12453,109 @@
     "kept_note": "Carts are kept in this browser for 7 days.",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
+  },
+  "join_types": {
+    "shared": {
+      "points_heading": "What your page gives you",
+      "faq_heading": "Questions before you join",
+      "more_link": "More about joining",
+      "by_type_heading": "A page for each type of business"
+    },
+    "cakes": {
+      "nav_label": "Cakes and desserts",
+      "h1": "An order page for cakes and desserts",
+      "intro": "A Mehamakor page for made-to-order cakes, cookies and desserts: products with prices and photos, an order form with a pickup date, and new customers looking for desserts near them.",
+      "p1_title": "Orders days in advance",
+      "p1_body": "You set how many days ahead customers must order, and the days and hours for pickup. Every order reaches your dashboard, where you accept it or suggest a change.",
+      "p2_title": "Sizes, flavours and allergens",
+      "p2_body": "Each cake lists its ingredients and allergens, and several sizes with a price for each.",
+      "p3_title": "A deposit before you start",
+      "p3_body": "For a large order you can ask for a deposit before you start, paid straight to you.",
+      "q1_q": "What about a custom cake with no fixed price?",
+      "q1_a": "Each product has an «Ask about this» button that opens a conversation with you on the channel you chose, where you settle the details and price.",
+      "q2_q": "What if I'm fully booked?",
+      "q2_a": "You can pause orders for a while, with a return date, and your page stays on the site.",
+      "list_heading": "Cake and dessert businesses already on Mehamakor"
+    },
+    "bakery": {
+      "nav_label": "Bakeries",
+      "h1": "A page for your bakery",
+      "intro": "A Mehamakor page for a bakery: what's for sale, opening hours, advance orders for Friday, and local customers looking for fresh bread.",
+      "p1_title": "Advance orders for the weekend",
+      "p1_body": "Customers order from your page and pick a pickup time. Each day has a sheet of what to make and who is collecting.",
+      "p2_title": "Regulars, standing orders",
+      "p2_body": "A customer who takes a challah every Friday can make it a standing order that repeats every week.",
+      "p3_title": "Hours, holidays and breaks",
+      "p3_body": "Opening hours, special holiday hours, and a note on your page when you close for a break.",
+      "q1_q": "Can I show several branches or a market stall?",
+      "q1_a": "Yes. Every branch, pickup point or stall appears on one page, each with its own address and hours.",
+      "q2_q": "What if the bread runs out mid-day?",
+      "q2_a": "Mark the product as sold out, and customers can ask to be told when it's back.",
+      "list_heading": "Bakeries already on Mehamakor"
+    },
+    "farm": {
+      "nav_label": "Farms",
+      "h1": "A page for your farm",
+      "intro": "A Mehamakor page for farms and growers: what's for sale, where and when to collect, delivery areas, and customers looking for produce straight from the field near them.",
+      "p1_title": "Delivery areas and pickup points",
+      "p1_body": "Each area has a minimum order, a fee and a delivery day, and customers check on your page whether you reach them.",
+      "p2_title": "A box every week",
+      "p2_body": "Customers order from your page, and anyone who wants a box every week sets up a repeating order.",
+      "p3_title": "A shared order for the village",
+      "p3_body": "Several customers order together; you set a minimum number of participants and a date. The order goes ahead only if the minimum is reached.",
+      "q1_q": "Can I invite people to the farm?",
+      "q1_a": "Yes. You can post workshops, events and experiences on the farm, with sign-up on the site.",
+      "q2_q": "Our produce is also sold in shops. Can we say so?",
+      "q2_a": "Yes. Your page can list the shops that sell your products.",
+      "list_heading": "Farms already on Mehamakor"
+    },
+    "dairy_eggs": {
+      "nav_label": "Dairies and eggs",
+      "h1": "A page for your dairy or egg farm",
+      "intro": "A Mehamakor page for dairies, boutique cheese makers and egg farms: products with prices, when and where to collect, and local customers looking for fresh cheese and eggs.",
+      "p1_title": "Price by weight or per unit",
+      "p1_body": "Cheese per kg, eggs per tray, yogurt per jar: each product priced in the unit that fits it.",
+      "p2_title": "Customers who come back every week",
+      "p2_body": "Whoever takes eggs and cheese every week sets up a standing order, and it repeats without a message.",
+      "p3_title": "Delivery days by area",
+      "p3_body": "Each area has a delivery day, a minimum and a fee, and customers see on your page whether you reach them.",
+      "q1_q": "How do customers know the business is licensed?",
+      "q1_a": "You send us your business licence and we check it. After the check your page gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
+      "q2_q": "What if the eggs run out this week?",
+      "q2_a": "Mark the product as sold out, and your page shows a «Tell me when it's back» button.",
+      "list_heading": "Dairies and egg farms already on Mehamakor"
+    },
+    "pantry": {
+      "nav_label": "Honey, oil and pantry goods",
+      "h1": "A page for honey, olive oil and pantry goods",
+      "intro": "A Mehamakor page for makers of shelf-stable goods: honey, olive oil, spices, pickles, chocolate, drinks and coffee. Every product with a price, and customers looking for a gift or a local product.",
+      "p1_title": "A price for each size",
+      "p1_body": "A small and a large jar, a half-litre and a litre bottle: each size has its own price.",
+      "p2_title": "Where else to buy",
+      "p2_body": "List the shops that stock your products, so customers know where to buy.",
+      "p3_title": "A shared order before the holidays",
+      "p3_body": "Before Rosh Hashanah or Passover several customers order together; you set a minimum number of participants and a date.",
+      "q1_q": "Can I add many products at once?",
+      "q1_a": "Yes. Upload products from a spreadsheet, or photograph your price list and we'll read it for you.",
+      "q2_q": "Can I take payment in advance?",
+      "q2_a": "Yes. You can ask for payment in advance or a deposit, paid straight to you.",
+      "list_heading": "Pantry businesses already on Mehamakor"
+    },
+    "cooked": {
+      "nav_label": "Cooked to order",
+      "h1": "A page for food cooked to order",
+      "intro": "A Mehamakor page for cooking to order: a menu with prices, days and hours for pickup, delivery areas, and local customers looking for a Friday meal or an event.",
+      "p1_title": "An order cut-off",
+      "p1_body": "You set until when each day can be ordered, and customers see on your page what they can order and when.",
+      "p2_title": "A prep sheet for each day",
+      "p2_body": "Each day has a sheet of what to cook and pack, and who is collecting at each point.",
+      "p3_title": "Ingredients and allergens for each dish",
+      "p3_body": "Each dish lists its ingredients and allergens, so customers don't need to ask by message.",
+      "q1_q": "Can I take an order for an event?",
+      "q1_a": "Yes. The «Ask about this» button next to each dish opens a conversation with you, where you settle quantities and the date.",
+      "q2_q": "What if the menu changes every week?",
+      "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
+      "list_heading": "Cooked-to-order businesses already on Mehamakor"
+    }
   }
 }

@@ -25,7 +25,7 @@ import { useTranslations } from "next-intl";
 import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { getPrimaryContactHref, getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
-import { usePreviewMode } from "@/lib/preview-mode";
+import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -41,6 +41,9 @@ import Button from "@/components/ui/Button";
  */
 export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
   const t = useTranslations();
+  // MEH-3816: on «הוספת הזמנה» the owner orders for her customer; her own
+  // contact button beside the bar is no use there.
+  const manual = useManualOrder();
   if (count < 1) return null;
   return (
     <div
@@ -49,7 +52,7 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
       data-testid="order-bar"
       data-chat-hide=""
     >
-      <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />
+      {!manual && <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />}
       <Button
         size="lg"
         onClick={onOpen}

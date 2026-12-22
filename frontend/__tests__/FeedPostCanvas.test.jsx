@@ -42,7 +42,7 @@ describe("lib/share-post", () => {
     expect(weekItems([])).toEqual([]);
   });
   it("reads a price from min/max, else from a price label with a digit, else nothing", () => {
-    expect(priceLabel(product("a", "x", 28))).toBe("28₪");
+    expect(priceLabel(product("a", "x", 28))).toBe("28\u00A0₪");
     expect(priceLabel({ name: "x", price_range: "₪₪" })).toBe("");
     expect(priceLabel({ name: "x", price_range: "45₪/ק״ג" })).toBe("45₪/ק״ג");
   });
@@ -54,7 +54,7 @@ describe("lib/share-post", () => {
     expect(url.searchParams.get("utm_medium")).toBe("owner_share");
   });
   it("writes a product without a price by name only", () => {
-    expect(itemsLine([product("a", "לחם", 28), { name: "עוגה" }])).toBe("לחם (28₪), עוגה");
+    expect(itemsLine([product("a", "לחם", 28), { name: "עוגה" }])).toBe("לחם (28\u00A0₪), עוגה");
   });
 });
 
@@ -86,7 +86,7 @@ describe("FeedPostCanvas", () => {
     render(<FeedPostCanvas producer={producer} />);
     const caption = await screen.findByTestId("feed-post-caption");
     expect(caption.textContent).toContain("caption_week");
-    expect(caption.textContent).toContain("לחם (28₪)");
+    expect(caption.textContent).toContain("לחם (28\u00A0₪)");
     expect(caption.textContent).toContain("from=share");
     fireEvent.click(screen.getByTestId("feed-post-moment-new"));
     expect(screen.queryByTestId("feed-post-product")).toBeNull();

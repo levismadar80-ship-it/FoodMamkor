@@ -50,6 +50,7 @@ from app.services.product_order_state import (
     SYSTEM,
     InvalidTransition,
     apply_transition,
+    reopen_no_show,
 )
 from app.utils.clock import utc_now
 
@@ -93,18 +94,20 @@ FINAL_TOTAL_TOO_HIGH_DETAIL = (
 )
 
 
+def _refused_move(refused: InvalidTransition) -> HTTPException:
+    return HTTPException(
+        status_code=(
+            status.HTTP_403_FORBIDDEN if refused.forbidden else status.HTTP_409_CONFLICT
+        ),
+        detail=refused.detail,
+    )
+
+
 def _move(db: Session, order: ProductOrder, to: str, actor: Actor, note: Any) -> None:
     try:
         apply_transition(db, order, to, actor, note)
     except InvalidTransition as refused:
-        raise HTTPException(
-            status_code=(
-                status.HTTP_403_FORBIDDEN
-                if refused.forbidden
-                else status.HTTP_409_CONFLICT
-            ),
-            detail=refused.detail,
-        ) from refused
+        raise _refused_move(refused) from refused
 
 
 def lock_order(db: Session, order_id: Any) -> ProductOrder:
@@ -132,15 +135,9 @@ def lock_business(db: Session, producer_id: Any) -> None:
     ).first()
 
 
-def assign_pickup_code(db: Session, order: ProductOrder) -> None:
-    """Give a confirmed order four digits no other order of this business
-    that can still be handed over is using.
-
-    The caller holds the business row locked, so the read below cannot race;
-    the partial unique index (uq_product_orders_open_pickup_code) is the
-    backstop if a caller ever forgets.
-    """
-    in_use = {
+def _codes_in_use(db: Session, order: ProductOrder) -> set[str]:
+    """The codes of this business's other orders that can still be handed over."""
+    return {
         code
         for (code,) in db.query(ProductOrder.pickup_code).filter(
             ProductOrder.producer_id == order.producer_id,
@@ -149,6 +146,17 @@ def assign_pickup_code(db: Session, order: ProductOrder) -> None:
             ProductOrder.id != order.id,
         )
     }
+
+
+def assign_pickup_code(db: Session, order: ProductOrder) -> None:
+    """Give a confirmed order four digits no other order of this business
+    that can still be handed over is using.
+
+    The caller holds the business row locked, so the read below cannot race;
+    the partial unique index (uq_product_orders_open_pickup_code) is the
+    backstop if a caller ever forgets.
+    """
+    in_use = _codes_in_use(db, order)
     if len(in_use) >= _ALL_CODES:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=NO_CODES_DETAIL
@@ -447,6 +455,28 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )
     _move(db, order, "no_show", actor, None)
+    return order
+
+
+def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
+    """MEH-4770: «הלקוח לא הגיע» was marked by mistake. The no-show count and
+    the ninety-day block read the status, so both follow by themselves."""
+    producer_id = (
+        db.query(ProductOrder.producer_id).filter(ProductOrder.id == order_id).scalar()
+    )
+    lock_business(db, producer_id)
+    order = lock_order(db, order_id)
+    # While the order was closed its code was free for another order to take.
+    # Checked BEFORE the status moves: the open-code unique index would refuse
+    # two live orders with one code. An order still open keeps its own code.
+    if order.status == "no_show" and (
+        order.pickup_code is None or order.pickup_code in _codes_in_use(db, order)
+    ):
+        assign_pickup_code(db, order)
+    try:
+        reopen_no_show(db, order, actor)
+    except InvalidTransition as refused:
+        raise _refused_move(refused) from refused
     return order
 
 

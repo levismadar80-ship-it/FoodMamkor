@@ -273,7 +273,7 @@ describe("acting on the order", () => {
     expect(screen.queryByTestId("order-when")).toBeNull();
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
     expect(screen.getByText("נשארה חלה אחת")).toBeTruthy();
-    expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50 ₪"]);
+    expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
     expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
     await act(async () => fireEvent.click(screen.getByTestId("order-accept")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/accept-change", { token: TOKEN }, { _noAuth: true });
@@ -479,6 +479,6 @@ describe("a custom request (MEH-4389)", () => {
 
   it("once she accepted a price: shows that amount", () => {
     show(custom({ status: "confirmed", final_total_agorot: 32000 }));
-    expect(document.body.textContent).toContain("320 ₪");
+    expect(document.body.textContent).toContain("320\u00A0₪");
   });
 });

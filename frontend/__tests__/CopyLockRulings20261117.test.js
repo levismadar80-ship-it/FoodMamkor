@@ -7,7 +7,7 @@ import en from "@/messages/en.json";
 describe("rulings 17/11 §א3 copy lock (MEH-3381)", () => {
   it("pricing.page.sub_example says when the subscription pays off, in shekels", () => {
     expect(he.pricing.page.sub_example).toBe(
-      "המנוי משתלם בכל חודש שבו העמלות בלי מנוי היו מגיעות ל-{breakEvenFees} ₪ או יותר.",
+      "המנוי משתלם בכל חודש שבו העמלות בלי מנוי היו מגיעות ל-{breakEvenFees}\u00A0₪ או יותר.",
     );
     expect(en.pricing.page.sub_example).toBe(
       "The subscription pays off in any month your commissions without it would reach ₪{breakEvenFees} or more.",

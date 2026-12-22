@@ -38,7 +38,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בינואר 2099", formatDate: () => "1 בינואר 2099" }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({}),
+  useUserCityInRender: () => null,
+}));
 
 const GB = {
   id: "gb-1",

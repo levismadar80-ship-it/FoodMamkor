@@ -37,9 +37,9 @@ import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
 import ExperienceForm from "@/components/ExperienceForm";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SectionHeading from "@/components/ui/SectionHeading";
 
 /** @typedef {null | { kind: "new" | "edit" | "copy", ex?: Record<string, any> }} OpenState */
 
@@ -105,7 +105,8 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
 
   return (
     <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-experiences">
-      <SectionHeading>{t("title")}</SectionHeading>
+      {/* Panel heading at 18px, like the events panel above it (design sweep 21/12). */}
+      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
       {error && !data && (

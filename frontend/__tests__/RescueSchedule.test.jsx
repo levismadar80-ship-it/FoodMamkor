@@ -117,7 +117,7 @@ describe("the strip", () => {
     get.mockResolvedValue({ data: [row()] });
     render(<Strip today={THU} onChanged={() => {}} />);
     const line = await screen.findByTestId("rescue-schedule-line");
-    expect(line.textContent).toContain("בלוח של מחר: 4 סלים ב-15 ₪");
+    expect(line.textContent).toContain("בלוח של מחר: 4 סלים ב-15\u00A0₪");
     expect(line.textContent).not.toContain("הסניף בכרמל");
     // The window is isolated left-to-right (LRI … PDI), or inside the Hebrew
     // line it reads backwards, «20:00–18:00» (screenshot, 25/11).

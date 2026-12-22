@@ -303,7 +303,10 @@ export function HomeFeaturedProducer({ featured }) {
               <div className="aspect-[4/3] bg-primary-dark" aria-hidden="true" data-testid="home-featured-plate" />
             )}
           </FadeInSection>
-          <FadeInSection className="md:col-span-5 flex flex-col gap-4" delay={0.1}>
+          {/* overflow-wrap is inherited by every line here: the business writes
+              the text, and one long word («טבעוניים/צמחוניים») at 150% text was
+              wider than the column and scrolled the whole page sideways. */}
+          <FadeInSection className="md:col-span-5 flex flex-col gap-4 [overflow-wrap:anywhere]" delay={0.1}>
             {place && (
               // Cream, not gold: gold-on-dark on bg-primary is 4.04:1, under AA
               // for 13px text. The gold stays on the rule, quote border and link.
@@ -315,7 +318,7 @@ export function HomeFeaturedProducer({ featured }) {
             <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
               {featured.name}
             </h3>
-            <p className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">
+            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">
               {featured.quote}
             </p>
             {featured.attribution && (
