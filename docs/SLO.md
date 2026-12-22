@@ -72,8 +72,10 @@ A release in the last day → run the check below. No release → `docs/MONITORI
 | NOT ENOUGH DATA | Check again when there are 500 requests |
 | ROLL BACK | Tell Sapir at once with the numbers, and prepare [release/ROLLBACK.md](./release/ROLLBACK.md). She decides: a release with a migration cannot simply go back |
 
-ROLL BACK means 2% failures or 5% slow answers, and at least three times the
-release before. Checked on real releases: the one of 06/12 22:02 UTC gets
+ROLL BACK means 2% failures or 5% slow answers, at least 50 of them, and at
+least three times the release before. Over those rates without the other two is
+WATCH, and the line says which one is missing. WATCH also means above the target
+(0.5% or 1%), worse than before, and at least 30 of them. Checked on real releases: the one of 06/12 22:02 UTC gets
 ROLL BACK from its first hour alone (2.6% failed, 6.8% slow); it stayed on
 production for 23 hours. The one of 22/12 gets KEEP.
 

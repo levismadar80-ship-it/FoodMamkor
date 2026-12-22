@@ -8,7 +8,8 @@
   python scripts/release/reliability.py after \\
       --before REQUESTS,ERRORS,SLOW --after REQUESTS,ERRORS,SLOW
       Compares the release with the one before it. Prints the rule that decided:
-      KEEP (exit 0), WATCH (3), ROLL BACK (1), NOT ENOUGH DATA (2).
+      KEEP (exit 0), WATCH (3), ROLL BACK (1), NOT ENOUGH DATA (4).
+      Exit 2 is a wrong argument, a release that matched no requests included.
 
   python scripts/release/reliability.py budget --last28 REQUESTS,ERRORS,SLOW
       How much of the four-week budget is spent: OK (0), LOW (3), SPENT (1).
@@ -32,8 +33,9 @@ MAX_SLOW_RATE = 0.01  # target: 99% of visitor requests answer within 2 s
 LOW_AT = 0.75  # share of the budget spent at which reliability work goes first
 
 MIN_REQUESTS = 500  # fewer after a release and one request swings the rates
-ROLLBACK_ERROR_RATE, ROLLBACK_MIN_ERRORS = 0.02, 50
-ROLLBACK_SLOW_RATE, ROLLBACK_MIN_SLOW = 0.05, 100
+ROLLBACK_ERROR_RATE = 0.02
+ROLLBACK_SLOW_RATE = 0.05
+ROLLBACK_MIN = 50  # failures or slow answers; below it the rate is a few samples
 WATCH_MIN = 30  # errors or slow answers below this are single samples
 TIMES_WORSE = 3  # a release is blamed only for what it made this much worse
 
@@ -42,7 +44,7 @@ BASE = (
     "!transaction:*mcp* !transaction:*health* !transaction:*admin*"
 )
 FIELDS = '["count()", "count_if(http.status_code,greaterOrEquals,500)", "count_if(span.duration,greater,2000)"]'
-EXIT = {"KEEP": 0, "OK": 0, "ROLL BACK": 1, "SPENT": 1, "NOT ENOUGH DATA": 2, "WATCH": 3, "LOW": 3}
+EXIT = {"KEEP": 0, "OK": 0, "ROLL BACK": 1, "SPENT": 1, "NOT ENOUGH DATA": 4, "WATCH": 3, "LOW": 3}
 
 
 class Counts(NamedTuple):
@@ -79,20 +81,20 @@ def after_release(before: Counts, after: Counts) -> tuple[str, str]:
     seen = (f"errors {before.error_rate:.2%} -> {after.error_rate:.2%}, "
             f"over 2 s {before.slow_rate:.2%} -> {after.slow_rate:.2%}")
     checks = (
-        ("errors", before.error_rate, after.error_rate, after.errors,
-         ROLLBACK_ERROR_RATE, ROLLBACK_MIN_ERRORS, MAX_ERROR_RATE),
-        ("slow answers", before.slow_rate, after.slow_rate, after.slow,
-         ROLLBACK_SLOW_RATE, ROLLBACK_MIN_SLOW, MAX_SLOW_RATE),
+        ("errors", before.error_rate, after.error_rate, after.errors, ROLLBACK_ERROR_RATE, MAX_ERROR_RATE),
+        ("slow answers", before.slow_rate, after.slow_rate, after.slow, ROLLBACK_SLOW_RATE, MAX_SLOW_RATE),
     )
     # Before the traffic floor: 50 failures out of 300 requests is already a verdict.
-    for name, was, now, n, limit, least, _ in checks:
-        if now >= limit and n >= least and now >= TIMES_WORSE * was:
+    for name, was, now, n, limit, _ in checks:
+        if now >= limit and n >= ROLLBACK_MIN and now >= TIMES_WORSE * was:
             return "ROLL BACK", f"{name} at {now:.2%} (limit {limit:.0%}), {TIMES_WORSE}+ times the release before. {seen}"
     if after.requests < MIN_REQUESTS:
         return "NOT ENOUGH DATA", f"{after.requests} requests since the release, {MIN_REQUESTS} needed. {seen}"
-    for name, was, now, n, limit, _, target in checks:
-        if now >= limit and n >= WATCH_MIN:
-            return "WATCH", f"{name} at {now:.2%}, but not clearly caused by this release. {seen}"
+    for name, was, now, n, limit, target in checks:
+        if now >= limit:
+            why = (f"only {n} recorded, {ROLLBACK_MIN} needed for a verdict" if n < ROLLBACK_MIN
+                   else f"less than {TIMES_WORSE} times the release before, so going back would not fix it")
+            return "WATCH", f"{name} at {now:.2%}: {why}. {seen}"
         if now > target and n >= WATCH_MIN and now > was:
             return "WATCH", f"{name} above the target and worse than before; check again in an hour. {seen}"
     return "KEEP", seen
@@ -116,6 +118,8 @@ def queries(new: str, old: str) -> str:
         "--before (period 14d):", f"  {BASE} release:{old}",
         "--last28 (period 28d):", f"  {BASE}",
         "Order in the result: requests, errors, slow.",
+        "No rows for a release: search the last 14 days with fields [\"release\", \"count()\", \"max(timestamp)\"]",
+        "and take the two newest names. Sentry names a release after the commit Railway built.",
     ])
 
 
@@ -127,15 +131,26 @@ def self_test() -> int:
         (after_release(Counts(40983, 0, 20), Counts(5190, 0, 0))[0], "KEEP", "22/12 release"),
         (after_release(Counts(7620, 0, 60), Counts(18650, 0, 670))[0], "WATCH", "08/12 release, 3.6% slow"),
         (budget(Counts(508260, 960, 4500))[0], "LOW", "28 days to 22/12"),
-        # The edges of each rule.
-        (after_release(quiet, Counts(400, 0, 0))[0], "NOT ENOUGH DATA", "quiet night"),
+        # Each limit, on it and just below it.
+        (after_release(quiet, Counts(10000, 200, 0))[0], "ROLL BACK", "2% failed"),
+        (after_release(quiet, Counts(10000, 199, 0))[0], "WATCH", "under 2% failed"),
+        (after_release(quiet, Counts(10000, 0, 500))[0], "ROLL BACK", "5% slow"),
+        (after_release(quiet, Counts(10000, 0, 499))[0], "WATCH", "under 5% slow"),
+        (after_release(quiet, Counts(500, 50, 0))[0], "ROLL BACK", "50 failures"),
+        (after_release(quiet, Counts(500, 49, 0))[0], "WATCH", "49 failures, 9.8%"),
+        (after_release(Counts(10000, 100, 0), Counts(10000, 300, 0))[0], "ROLL BACK", "3 times worse"),
+        (after_release(Counts(10000, 101, 0), Counts(10000, 300, 0))[0], "WATCH", "under 3 times worse"),
+        (after_release(quiet, Counts(500, 0, 0))[0], "KEEP", "500 requests"),
+        (after_release(quiet, Counts(499, 0, 0))[0], "NOT ENOUGH DATA", "499 requests"),
         (after_release(quiet, Counts(300, 60, 0))[0], "ROLL BACK", "failing hard before the traffic floor"),
-        (after_release(quiet, Counts(600, 20, 0))[0], "KEEP", "two sampled failures are not a verdict"),
-        (after_release(Counts(10000, 300, 0), Counts(10000, 310, 0))[0], "WATCH", "was as bad before: not its fault"),
-        (after_release(quiet, Counts(10000, 0, 500))[0], "ROLL BACK", "exactly at the slow limit"),
-        (budget(Counts(100000, 499, 0))[0], "LOW", "just inside the error budget"),
-        (budget(Counts(100000, 500, 0))[0], "SPENT", "exactly spent"),
-        (budget(Counts(100000, 100, 100))[0], "OK", "healthy"),
+        (after_release(quiet, Counts(5000, 30, 0))[0], "WATCH", "30 failures over the target"),
+        (after_release(quiet, Counts(5000, 29, 0))[0], "KEEP", "29 failures over the target"),
+        (budget(Counts(100000, 500, 0))[0], "SPENT", "error budget exactly spent"),
+        (budget(Counts(100000, 499, 0))[0], "LOW", "error budget just inside"),
+        (budget(Counts(100000, 0, 1000))[0], "SPENT", "speed budget exactly spent"),
+        (budget(Counts(100000, 0, 999))[0], "LOW", "speed budget just inside"),
+        (budget(Counts(100000, 375, 0))[0], "LOW", "75% spent"),
+        (budget(Counts(100000, 374, 0))[0], "OK", "under 75% spent"),
     ]
     bad = [f"FAIL {why}: got {got}, expected {want}" for got, want, why in cases if got != want]
     for text in ("null,0,0", "0,0,0", "10,11,0", "1,2", "a,b,c", "10,-1,0"):
