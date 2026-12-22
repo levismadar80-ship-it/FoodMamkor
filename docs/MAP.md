@@ -15,7 +15,7 @@ and a content inventory of every place a text appears
 | Looking for | Open |
 |---|---|
 | What the product is, its fixed rules, which document wins | [`CONTEXT.md`](./CONTEXT.md) (§3 for the order) |
-| Brand, voice, which sentence goes where | [`BRAND.md`](./BRAND.md) (§1b), approved copy in [`COPY_BANK.md`](./COPY_BANK.md), writing style in [`COPY_STYLE.md`](./COPY_STYLE.md) |
+| Brand, voice, which sentence goes where | [`BRAND.md`](./BRAND.md) (§1b), live copy in `frontend/messages/he.json` (past decisions to 11/2026: [`COPY_BANK.md`](./COPY_BANK.md)), writing style in [`COPY_STYLE.md`](./COPY_STYLE.md) |
 | A decision and its reason | [`decisions/README.md`](./decisions/README.md) |
 | Prices, commissions, the results threshold | [`PRICING.md`](./PRICING.md) |
 | Design: colours, type, components | [`DESIGN.md`](./DESIGN.md), component catalog in [`../frontend/components/CLAUDE.md`](../frontend/components/CLAUDE.md) |
