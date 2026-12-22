@@ -527,7 +527,9 @@ describe("ChipScrollRow — category multi-select + Direction A (MEH-1465 / MEH-
     render(
       <ChipScrollRow variant="category" activeKeys={new Set(keys)} chips={CAT_CHIPS} onChipClick={() => {}} />,
     );
-    for (const { label } of CAT_CHIPS) (selected.includes(label) ? expectSelected : expectIdle)(label);
+    const labels = CAT_CHIPS.map(({ label }) => label);
+    for (const label of labels.filter((x) => selected.includes(x))) expectSelected(label);
+    for (const label of labels.filter((x) => !selected.includes(x))) expectIdle(label);
   });
 
   it("fires onChipClick with the chip key (toggle semantics live in the caller this chunk)", () => {
