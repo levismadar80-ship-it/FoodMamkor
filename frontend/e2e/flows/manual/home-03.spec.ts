@@ -495,7 +495,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   // MT:T13:5 + MT:T13:6 + MT:T13:9 — the band renders from storage as a
   //   horizontal row of image+name+city cards, and a card navigates.
   test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
-    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id, P5.id])); // three: one or two are the row (MEH-3080)
+    await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id, P5.id])); // three: one or two show nothing (MEH-3080)
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
@@ -520,57 +520,31 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });
 
-  // MEH-3080 (Sapir 22/12): one or two recent views are a short row of links
-  //   under the search, above the grid, and no shelf.
-  test("one or two recent views are a row above the grid, and a link navigates", async ({ page }) => {
+  // MEH-3080 (Sapir 22/12): one or two recent views show nothing. A small row
+  //   under the search was tried the same day and removed: it was not clear.
+  test("one or two recent views show no recently-viewed block", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
     await gotoWithFeed(page);
-    const row = scope(page).getByTestId("home-recent-row");
-    const links = row.getByTestId("home-recent-row-link");
-    await expect(links).toHaveCount(2, FIRST_PAINT);
-    await expect(links.first()).toContainText(P1.name);
-    await expect(scope(page).getByTestId("home-recently-viewed")).toHaveCount(0);
-    const [r, g, pill] = [
-      await box(row),
-      await box(scope(page).getByTestId("home-producers-grid")),
-      await box(links.first()),
-    ];
-    expect(r.y + r.height, "the row ends above the producer grid").toBeLessThanOrEqual(g.y + 1);
-    expect(pill.height, "a full tap target").toBeGreaterThanOrEqual(44);
-    await layoutSettled(links.first());
-    await links.first().click();
-    await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
+    await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
+    await expect(scope(page).getByTestId("home-recently-viewed")).toBeHidden();
   });
 
-  // The server HTML holds the row's frame hidden. A display class that beats
-  //   `hidden` painted it for every visitor and moved the page at mount.
-  test("before the page's code runs, the row's frame shows only with one or two views", async ({ page }) => {
-    await page.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
-    await page.goto("/");
-    const row = page.getByTestId("home-recent-row");
-    await expect(row).toBeAttached();
-    await expect(row).toBeHidden();
-    await seedStorage(page, "recently_viewed", stamped([P1.id]));
-    await page.goto("/");
-    await expect(row).toBeVisible();
-  });
-
-  // MEH-3080: Back after opening a third business keeps the row.
-  test("Back from a third business keeps the row, so the list does not move", async ({ page }) => {
+  // Back after opening a third business must not make the shelf appear and
+  //   push the list (the shelf decides once per mount).
+  test("Back from a third business does not add the shelf", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
     await gotoWithFeed(page);
-    const row = scope(page).getByTestId("home-recent-row");
-    const links = row.getByTestId("home-recent-row-link");
-    await expect(links).toHaveCount(2, FIRST_PAINT);
-    await layoutSettled(links.first());
-    await links.first().click();
+    const first = cards(page).first();
+    await expect(first).toBeVisible(FIRST_PAINT);
+    await first.scrollIntoViewIfNeeded();
+    await layoutSettled(first);
+    await first.click();
     await expect(page).not.toHaveURL(/\/$/);
-    // The business page records its view here; written by hand because P1 lives only in the stub.
+    // The business page records its view here; written by hand because the feed is stubbed.
     await page.evaluate((v) => localStorage.setItem("recently_viewed", v), stamped([P5.id, P1.id, P2.id]));
     await page.goBack();
     await expect(cards(page).first()).toBeVisible(FIRST_PAINT);
-    await expect(row).toBeVisible();
-    await expect(scope(page).getByTestId("home-recently-viewed")).toHaveCount(0);
+    await expect(scope(page).getByTestId("home-recently-viewed")).toBeHidden();
   });
 
   // MT:T13:7 + MT:T13:10 — 160px-wide cards with 100px-tall images, in a row

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 import { pickProducer, detailPath, type FeedProducer } from "./_producer-fixture";
 
 /**
@@ -300,6 +301,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
+    await hydrated(heart, "the page heart");
 
     // Wait for the ROUND-TRIP, not the paint. FavoriteButton.jsx:113-117 flips
     // local state and the shared cache BEFORE the request and reverts on
@@ -355,6 +357,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
+    await hydrated(heart, "the page heart");
 
     await Promise.all([
       page.waitForResponse(
@@ -388,6 +391,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const card = page.getByTestId("producer-card").first();
     await expect(card).toBeVisible();
+    await hydrated(card.getByTestId("card-heart"), "the card heart");
 
     const [deleteResponse] = await Promise.all([
       page.waitForResponse(
@@ -441,6 +445,9 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = page.getByTestId("card-heart").first();
     await expect(heart).toBeVisible();
+    // The list is drawn by the server: a tap before React owns the heart is lost
+    // (WebKit, 22/12: no dialog in 20 s, the retry passed).
+    await hydrated(heart, "the card heart");
     const pathBefore = new URL(page.url()).pathname;
     await heart.click();
 
@@ -484,6 +491,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
+    await hydrated(heart, "the page heart");
 
     // Captured BEFORE the click. Comparing page.url() to itself afterwards
     // would be true no matter what the app did — the defect class this repo

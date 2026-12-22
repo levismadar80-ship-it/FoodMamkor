@@ -1,8 +1,8 @@
 """
 Module:   submission_confirmation
 Purpose:  Confirm in writing, to the business owner, that a profile reached the
-          review queue — fixing the submission timestamp and the "עד 3 ימי
-          עסקים" promise the SLA is counted from.
+          review queue — fixing the submission timestamp the 3-business-day SLA
+          is counted from.
 Touches:  Resend (via services.email.send_email). No DB writes, no reads —
           every value it needs is passed in by the caller.
 Does NOT: decide whether the submission was valid (submission_gate.py owns
