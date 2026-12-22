@@ -42,7 +42,7 @@ export function useScopedSearch(route, { ownsUrl = true } = {}) {
   useIsomorphicLayoutEffect(() => {
     if (ownsUrl) setState(new URLSearchParams(window.location.search).get("q")?.trim().slice(0, 120) ?? "");
   }, [ownsUrl]);
-  const filter = useCallback((/** @type {any[]} */ rows) => offersMatching(rows, query, scope.fields), [query, scope]);
+  const filter = useCallback((/** @type {any[]} */ rows) => offersMatching(rows, query, scope.fields, scope.kindWords), [query, scope]);
   const label = t(scope.label);
   /** What the header gets. A page with nothing to search hands over no search
    * of its own, so the bar goes back to the whole site: «חיפוש בחוויות» on an

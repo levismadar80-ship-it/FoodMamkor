@@ -11,14 +11,25 @@
  *           __tests__/SearchScopeParity.test.jsx (every hub tab is listed).
  */
 import { normalizeBusinessText as normalize } from "./business-find-keywords";
-import { wordForms } from "./hebrew-search";
+import { withoutPrefix, wordForms } from "./hebrew-search";
+
+/** Words that name the kind itself: true of every row, written in none of them.
+ * The server's KIND_WORDS (offer_search.py); the same fixture tests both. */
+export const KIND_WORDS = {
+  event: ["אירוע", "אירועים"],
+  experience: ["חוויה", "חוויות", "סדנה", "סדנת", "סדנאות"],
+  group_buy: ["קבוצה", "קבוצת", "קבוצות", "רכישה"],
+  rescue: ["סל", "סלי", "סלים", "הפתעה"],
+};
 
 /**
  * @param {any[]} rows @param {string} query @param {(row: any) => unknown[]} fields
+ * @param {string[]} [kindWords]
  * @returns {any[]}
  */
-export function offersMatching(rows, query, fields) {
-  const words = normalize(query).split(" ").filter(Boolean).map(wordForms);
+export function offersMatching(rows, query, fields, kindWords = []) {
+  const words = normalize(query).split(" ").filter(Boolean)
+    .filter((word) => !kindWords.includes(word) && !kindWords.includes(withoutPrefix(word))).map(wordForms);
   if (!words.length) return rows;
   return rows.filter((row) => {
     const haystack = normalize(fields(row).flat().filter((field) => typeof field === "string").join(" "));
@@ -37,11 +48,11 @@ export const experienceSearchFields = (row) => [row.title, row.category, row.hos
 
 /**
  * Keys are paths without the locale; the words live in search.offer_scope.
- * @type {Record<string, { label: string, placeholder: string, fields: (row: any) => unknown[] }>}
+ * @type {Record<string, { label: string, placeholder: string, fields: (row: any) => unknown[], kindWords: string[] }>}
  */
 export const SEARCH_SCOPES = {
-  "/events": { label: "events_label", placeholder: "events_placeholder", fields: eventSearchFields },
-  "/experiences": { label: "experiences_label", placeholder: "experiences_placeholder", fields: experienceSearchFields },
-  "/group-buys": { label: "groups_label", placeholder: "groups_placeholder", fields: groupBuySearchFields },
-  "/rescue": { label: "bags_label", placeholder: "bags_placeholder", fields: rescueSearchFields },
+  "/events": { label: "events_label", placeholder: "events_placeholder", fields: eventSearchFields, kindWords: KIND_WORDS.event },
+  "/experiences": { label: "experiences_label", placeholder: "experiences_placeholder", fields: experienceSearchFields, kindWords: KIND_WORDS.experience },
+  "/group-buys": { label: "groups_label", placeholder: "groups_placeholder", fields: groupBuySearchFields, kindWords: KIND_WORDS.group_buy },
+  "/rescue": { label: "bags_label", placeholder: "bags_placeholder", fields: rescueSearchFields, kindWords: KIND_WORDS.rescue },
 };

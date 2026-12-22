@@ -17,7 +17,7 @@ const MAX_VARIANTS = 8;
 const IRREGULAR = { "סדנאות": ["סדנה", "סדנת"], "שווקים": ["שוק"], "שוק": ["שווק"] };
 
 /** @param {string} word */
-const withoutPrefix = (word) => (word.length >= MIN_LEN && PREFIXES.includes(word[0]) ? word.slice(1) : word);
+export const withoutPrefix = (word) => (word.length >= MIN_LEN && PREFIXES.includes(word[0]) ? word.slice(1) : word);
 /** @param {string} word */
 const stem = (word) => (word.length >= MIN_LEN && "הת".includes(word[word.length - 1]) ? word.slice(0, -1) : word);
 /** @param {string} word */

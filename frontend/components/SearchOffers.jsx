@@ -47,12 +47,14 @@ export function OfferLine({ offer }) {
   const t = useTranslations("search.offers");
   const locale = useLocale();
   const { Icon } = KINDS[offer.kind];
+  const date = formatEventDate(offer.date ?? "", locale, { day: "numeric", month: "long" });
   // A bag with no named item is called by its kind; then the kind is not said twice.
   const details = [
     offer.title ? t(`kind_${offer.kind}`) : null,
     offer.producer_name,
     offer.city,
-    formatEventDate(offer.date ?? "", locale, { day: "numeric", month: "long" }),
+    // A bag's date is the day she comes to take it.
+    date && offer.kind === "rescue" ? t("pickup_on", { date }) : date,
   ].filter(Boolean);
   return (
     <span className="flex w-full min-w-0 items-center gap-3">

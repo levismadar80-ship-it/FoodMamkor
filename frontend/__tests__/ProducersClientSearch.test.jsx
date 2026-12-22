@@ -14,6 +14,8 @@ import api from "@/lib/api";
 const router = { replace: vi.fn(), push: vi.fn() };
 let params = {}; // drives useSearchParams().get(key)
 
+import { SWRConfig } from "swr";
+
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   useSearchParams: () => ({
@@ -22,7 +24,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
+vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k), useLocale: () => "he" }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 // MEH-990: ProducersClient now renders MapPin/Plant/Leaf icons too (Emoji LOCK
 // swap of 📍🌱🌿) — mock all four so the partial mock doesn't throw on render.
@@ -253,6 +255,27 @@ describe("ProducersClient free-text search (MEH-830)", () => {
 // MEH-4562: the backend corrected a misspelt word («שמן זיית» → «שמן זית») and
 // said so in X-Corrected-Query; the page shows the note above the list, and
 // «לחפש בכל זאת» asks again with as_typed.
+// MEH-3080: the row above the businesses obeys the filters that can be true of an offer.
+describe("offers the search found, beside the filters", () => {
+  const offers = [
+    { kind: "event", id: "e1", title: "שוק איכרים", city: "חיפה" },
+    { kind: "group_buy", id: "g1", title: "שמן בקבוצה", city: "עכו" },
+  ];
+  it.each([
+    ["the words alone: all of them", { q: "אוכל" }, ["/events/e1", "/group-buys/g1"]],
+    ["with a city: only that city's", { q: "אוכל", city: "חיפה" }, ["/events/e1"]],
+    ["with a category, which no offer has: none", { q: "אוכל", category: "2" }, []],
+  ])("%s", async (_name, query, expected) => {
+    params = query;
+    api.get.mockImplementation((path) => Promise.resolve({ data: path === "/search" ? { offers } : [], headers: { "x-total-count": "0" } }));
+    const { container } = render(<SWRConfig value={{ provider: () => new Map() }}><ProducersClient {...PROPS} /></SWRConfig>);
+    await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === "/search")).toBe(true));
+    const links = () => [...container.querySelectorAll('[data-testid="search-offer-row"] a')].map((link) => link.getAttribute("href"));
+    // The list is drawn only once the offers are in, so an empty row is an answer.
+    await waitFor(() => { expect(screen.queryByTestId("skeleton-grid")).toBeNull(); expect(links()).toEqual(expected); });
+  });
+});
+
 describe("ProducersClient spelling correction note (MEH-4562)", () => {
   const corrected = (q) =>
     Promise.resolve({
