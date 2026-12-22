@@ -39,7 +39,7 @@ import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-308
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 import AdminBusinessPostsPanel from "@/components/admin/AdminBusinessPostsPanel"; // MEH-4569
-import AdminBusinessFaqsPanel from "@/components/admin/AdminBusinessFaqsPanel"; // MEH-4569
+import AdminBusinessFaqsPanel from "@/components/admin/AdminBusinessFaqsPanel"; // MEH-3506
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
 import PageTitle from "@/components/ui/PageTitle";

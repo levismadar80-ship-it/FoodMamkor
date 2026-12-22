@@ -30,11 +30,10 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.create_table(
         "producer_faqs",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
             "producer_id",
             postgresql.UUID(as_uuid=True),
-            sa.ForeignKey("producers.id", ondelete="CASCADE"),
             nullable=False,
         ),
         sa.Column("question", sa.Text(), nullable=False),
@@ -44,6 +43,14 @@ def upgrade() -> None:
         ),
         sa.Column(
             "updated_at", sa.DateTime(), nullable=False, server_default=sa.text("now()")
+        ),
+        # Names from Base.metadata's naming convention (MEH-4443).
+        sa.PrimaryKeyConstraint("id", name="pk_producer_faqs"),
+        sa.ForeignKeyConstraint(
+            ["producer_id"],
+            ["producers.id"],
+            name="fk_producer_faqs_producer_id_producers",
+            ondelete="CASCADE",
         ),
         sa.CheckConstraint(
             "char_length(question) BETWEEN 1 AND 120",

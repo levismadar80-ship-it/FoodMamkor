@@ -3056,7 +3056,8 @@ Table `producer_faqs`: a question (1–120 chars) and the business's own answer 
 ```
 POST   /producers/me/faqs                        producer  — require_verified_producer — 30/hr — body {question, answer}; 11th → 409;
                                                              AI check kind "faq" on both texts for every business, approved or not
-                                                             (REJECTED → 422, FLAGGED → saved + admin digest line, AI down → saved);
+                                                             (REJECTED → 422; FLAGGED → saved, with an admin digest line
+                                                             only for an approved business; AI down → saved);
                                                              the cap is checked again under a row lock; organizer → 403
 PUT    /producers/me/faqs/{faq_id}               producer  — require_verified_producer — 60/hr — same body and check; unchanged → no write, no AI call; own only, else 404
 DELETE /producers/me/faqs/{faq_id}               producer  — own only, else 404

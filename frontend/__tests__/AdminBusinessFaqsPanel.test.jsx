@@ -15,6 +15,7 @@ vi.mock("@/lib/use-api", () => ({ useUserApi: () => state.result }));
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 
+import { showToast } from "@/lib/toast";
 import AdminBusinessFaqsPanel from "@/components/admin/AdminBusinessFaqsPanel";
 
 const T = he.admin.business_faqs;
@@ -45,6 +46,17 @@ describe("AdminBusinessFaqsPanel (MEH-3506)", () => {
     fireEvent.click(screen.getByTestId("admin-business-faq-delete-confirm"));
     await waitFor(() => expect(state.result.mutate).toHaveBeenCalled());
     expect(api.delete).toHaveBeenCalledWith("/admin/producers/p1/faqs/2");
+  });
+
+  it("a failed delete keeps the row and says so; one already gone reloads", async () => {
+    show({ data: [faq("1")] });
+    api.delete.mockRejectedValueOnce({ response: { status: 500 } }).mockRejectedValueOnce({ response: { status: 404 } });
+    fireEvent.click(screen.getByTestId("admin-business-faq-delete"));
+    fireEvent.click(screen.getByTestId("admin-business-faq-delete-confirm"));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith(he.dashboard.producer.faq.delete_error));
+    expect(state.result.mutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("admin-business-faq-delete-confirm"));
+    await waitFor(() => expect(state.result.mutate).toHaveBeenCalled());
   });
 
   it("a load error says so", () => {

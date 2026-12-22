@@ -234,6 +234,31 @@ def test_rejected_edit_keeps_the_old_answer(client, db, monkeypatch):
     assert _rows(db, producer)[0].answer == PARKING["answer"]
 
 
+def test_edit_of_a_row_deleted_during_the_check_is_404(client, db, monkeypatch):
+    """The AI check takes seconds; an admin can take the row down meanwhile."""
+    producer, user = _owner(db)
+    row_id = _seed(db, producer).id
+
+    def deleted_meanwhile(texts, surface):
+        db.query(ProducerFaq).filter(ProducerFaq.id == row_id).delete()
+        db.commit()
+        return "APPROVED"
+
+    monkeypatch.setattr(moderation, "moderate", deleted_meanwhile)
+    r = client.put(f"/producers/me/faqs/{row_id}", json=CAKE, headers=auth_header(user))
+    assert r.status_code == 404, r.text
+    assert _rows(db, producer) == []
+
+
+def test_signed_out_is_401_on_every_owner_write(client, db):
+    producer, _user = _owner(db)
+    url = f"/producers/me/faqs/{_seed(db, producer).id}"
+    assert client.post("/producers/me/faqs", json=CAKE).status_code == 401
+    assert client.put(url, json=CAKE).status_code == 401
+    assert client.delete(url).status_code == 401
+    assert len(_rows(db, producer)) == 1
+
+
 def test_edit_works_at_the_cap(client, db, monkeypatch):
     _verdict(monkeypatch, "APPROVED")
     producer, user = _owner(db)

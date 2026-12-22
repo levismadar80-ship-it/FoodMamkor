@@ -8175,7 +8175,7 @@
         "live_answered": "automatic answer from your details",
         "live_faq": "the answer you wrote",
         "live_via": "opens {channel}",
-        "live_empty": "No questions on your page right now. Write a question and an answer below.",
+        "live_empty": "No questions on your page right now. You can write some below.",
         "live_channel": {
           "whatsapp": "WhatsApp",
           "phone": "phone",

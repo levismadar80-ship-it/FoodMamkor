@@ -73,7 +73,7 @@ A field missing (2) or (3) where it applies is `missing-guidance` below.
 | `external_order_form` | `ContactChannelsCard` | `field_external_order` | ✓ `WhatsThis order_form` | ✗ | ✓ `subtitle` | ok |
 | `reservation_url` | `ContactChannelsCard` | `field_reservation` («הזמנת מקום (קישור)») | ✓ `reservation_helper` | ✓ `reservation_placeholder` | ✓ a «הזמנת מקום» circle in the contact card, or the big button (MEH-4564) | ok |
 | primary channel | `ContactChannelsCard` | `primary_legend` | ✓ `WhatsThis` + `hint_empty` | — | ✓ `subtitle` — the big button | ok |
-| custom questions ×5 | `CustomQuestionsCard` | numbered rows | ✓ `tooltip` + `guidance` | ✓ `placeholder_1..5` | ✓ `context_line` | ok |
+| custom questions ×5 | `CustomQuestionsCard` | numbered rows | ✓ `subtitle` + `guidance` | ✓ `placeholder_1..5` | ✓ `context_line` | ok |
 | diet chips ×4 | `ProductsSection` | `diet_*` | ✓ `diet_helper` | — | ✓ `diet_helper` — search + map filters | ok |
 | `business_id_number` | `OrderSettingsCard` (orders tab) | `business_id` «מספר עוסק, ח״פ או תעודת זהות» | ✓ `business_id_help` | ✓ `123456789` | ✓ `business_id_help` — on the buyer's order form (MEH-3216) | ok |
 | `kind` | `LocationsEditor` | ✓ `kind_label` | ✓ `kind_helper` — one line per option (סניף / נקודת איסוף / דוכן שוק) | — (select) | ✓ `intro` (MEH-1563) | ok |

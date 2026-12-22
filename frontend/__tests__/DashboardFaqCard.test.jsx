@@ -24,7 +24,7 @@ const many = (n) => Array.from({ length: n }, (_, i) => faq(i));
 /** The page around the card: it holds the profile. */
 function Host({ faqs, reportDirty }) {
   const [profile, setProfile] = useState({ id: "p", faqs });
-  return <FaqCard profile={profile} reportDirty={reportDirty} onChange={(next) => setProfile((p) => ({ ...p, faqs: next }))} />;
+  return <FaqCard profile={profile} reportDirty={reportDirty} onChange={(update) => setProfile((p) => ({ ...p, faqs: update(p.faqs) }))} />;
 }
 const openCard = (faqs, reportDirty = vi.fn()) => {
   render(
@@ -130,6 +130,58 @@ describe("FaqCard (MEH-3506)", () => {
     fireEvent.click(screen.getByTestId("faq-save"));
     expect(await screen.findByTestId("faq-error")).toHaveTextContent("הטקסט לא מתאים לאתר");
     expect(screen.getByLabelText(T.answer_label)).toHaveValue("ת");
+  });
+
+  it("while a form holds unsaved text no other row opens, so nothing is lost", () => {
+    openCard(many(2));
+    fireEvent.click(screen.getByTestId("faq-add"));
+    expect(screen.getAllByTestId("faq-edit")[0]).toBeEnabled();
+    write("ש?", "ת");
+    expect(screen.getAllByTestId("faq-edit")[0]).toBeDisabled();
+    fireEvent.click(screen.getByTestId("faq-cancel"));
+    expect(screen.getAllByTestId("faq-edit")[0]).toBeEnabled();
+  });
+
+  it("a row deleted while another save runs stays deleted", async () => {
+    let finish;
+    api.put.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    api.delete.mockResolvedValue({ data: {} });
+    openCard(many(3));
+    fireEvent.click(screen.getAllByTestId("faq-edit")[0]);
+    write("שאלה 0?", "חדשה");
+    fireEvent.click(screen.getByTestId("faq-save"));
+    fireEvent.click(screen.getAllByTestId("faq-delete")[1]);
+    fireEvent.click(screen.getByTestId("faq-delete-confirm"));
+    await waitFor(() => expect(screen.getAllByTestId("faq-item")).toHaveLength(2));
+    finish({ data: { ...faq(0), answer: "חדשה" } });
+    await screen.findByTestId("faq-saved");
+    expect(screen.getAllByTestId("faq-item").map((li) => li.textContent.includes("שאלה 2"))).toEqual([false, false]);
+  });
+
+  it("the keyboard focus is never dropped: ask, cancel, save, delete", async () => {
+    api.put.mockResolvedValue({ data: { ...faq(1), answer: "חדשה" } });
+    api.delete.mockResolvedValue({ data: {} });
+    openCard(many(2));
+    fireEvent.click(screen.getAllByTestId("faq-delete")[1]);
+    expect(screen.getByRole("button", { name: he.experiences.new.cancel })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: he.experiences.new.cancel }));
+    expect(screen.getAllByTestId("faq-delete")[1]).toHaveFocus();
+
+    fireEvent.click(screen.getAllByTestId("faq-edit")[1]);
+    write("שאלה 1?", "חדשה");
+    fireEvent.click(screen.getByTestId("faq-cancel"));
+    expect(screen.getAllByTestId("faq-edit")[1]).toHaveFocus();
+
+    fireEvent.click(screen.getAllByTestId("faq-edit")[1]);
+    write("שאלה 1?", "חדשה");
+    fireEvent.click(screen.getByTestId("faq-save"));
+    await screen.findByTestId("faq-saved");
+    expect(screen.getAllByTestId("faq-edit")[1]).toHaveFocus();
+
+    fireEvent.click(screen.getAllByTestId("faq-delete")[1]);
+    fireEvent.click(screen.getByTestId("faq-delete-confirm"));
+    await waitFor(() => expect(screen.getAllByTestId("faq-item")).toHaveLength(1));
+    expect(screen.getByTestId("faq-add")).toHaveFocus();
   });
 
   it("unsaved text is reported, and cancel clears it", () => {

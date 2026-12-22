@@ -229,4 +229,23 @@ describe("save button", () => {
     fireEvent.change(screen.getByPlaceholderText(Q.placeholder_1), { target: { value: "" } });
     expect(screen.getByTestId("questions-save")).toBeEnabled();
   });
+
+  it("a new answer reaches the live list and the summary; an organizer has no such form (MEH-3506)", async () => {
+    api.post.mockResolvedValue({ data: { id: "f1", question: "יש חניה?", answer: "כן" } });
+    const { unmount } = mount({ ...BASE, faqs: [] });
+    await openQuestionsCard();
+    const before = screen.getAllByTestId("live-question-item").length;
+    const F = he.dashboard.producer.faq;
+    fireEvent.change(screen.getByLabelText(F.question_label), { target: { value: "יש חניה?" } });
+    fireEvent.change(screen.getByLabelText(F.answer_label), { target: { value: "כן" } });
+    fireEvent.click(screen.getByTestId("faq-save"));
+    await screen.findByTestId("faq-saved");
+    expect(screen.getAllByTestId("live-question-item")).toHaveLength(before + 1);
+    expect(before).toBe(1);
+    expect(screen.getByTestId("accordion-questions")).toHaveTextContent("שתי שאלות");
+    unmount();
+    mount({ ...BASE, kind: "organizer" });
+    await screen.findByTestId("accordion-questions");
+    expect(screen.queryByTestId("faq-card")).toBeNull();
+  });
 });

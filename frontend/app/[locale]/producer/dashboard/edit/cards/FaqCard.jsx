@@ -28,6 +28,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { ownerFaqs } from "@/lib/resolved-questions";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import SHARED from "@/lib/server-constants.json";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -107,8 +108,8 @@ function FaqForm({ faq, focusOnOpen, onSaved, onCancel, onDirty }) {
         onChange={(e) => setQuestion(e.target.value)}
         placeholder={t("question_placeholder")}
         data-testid="faq-question"
+        data-focus="question"
       />
-      <div>
         <Textarea
           size="sm"
           label={t("answer_label")}
@@ -117,12 +118,9 @@ function FaqForm({ faq, focusOnOpen, onSaved, onCancel, onDirty }) {
           {...serverTextLimit(SHARED.faq_answer_max)}
           onChange={(e) => setAnswer(e.target.value)}
           placeholder={t("answer_placeholder")}
+          helperText={tPosts("counter", { count: Array.from(answer).length, max: SHARED.faq_answer_max })}
           data-testid="faq-answer"
         />
-        <p className="text-2xs mt-1 text-fg-muted">
-          {tPosts("counter", { count: Array.from(answer).length, max: SHARED.faq_answer_max })}
-        </p>
-      </div>
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5" data-testid="faq-error">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
@@ -146,15 +144,24 @@ function FaqForm({ faq, focusOnOpen, onSaved, onCancel, onDirty }) {
 /**
  * One saved question: its text, and edit / delete, which asks once.
  *
- * @param {{ faq: Faq, onEdit: () => void, onDeleted: () => void }} props
+ * `locked`: another form here holds unsaved text, and opening this one would
+ * close it and lose what she wrote.
+ *
+ * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void }} props
  */
-function FaqRow({ faq, onEdit, onDeleted }) {
+function FaqRow({ faq, locked, onEdit, onDeleted }) {
   const t = useTranslations("dashboard.producer.faq");
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const focusNext = useFocusWhenLost(boxRef);
+  const ask = (/** @type {boolean} */ on) => {
+    setAsking(on);
+    focusNext(on ? "cancel" : "delete");
+  };
 
   const remove = async () => {
     setError("");
@@ -173,7 +180,7 @@ function FaqRow({ faq, onEdit, onDeleted }) {
   };
 
   return (
-    <>
+    <div ref={boxRef}>
       <p className="text-sm font-medium break-words">{faq.question}</p>
       <p className="text-sm text-fg-muted whitespace-pre-line break-words mt-0.5">{faq.answer}</p>
       {error && <InlineMessage size="xs" className="mt-1">{error}</InlineMessage>}
@@ -182,7 +189,7 @@ function FaqRow({ faq, onEdit, onDeleted }) {
           <Button variant="danger" size="sm" onClick={remove} loading={deleting} data-testid="faq-delete-confirm">
             {t("delete_confirm_cta")}
           </Button>
-          <Button variant="outlined" size="sm" onClick={() => setAsking(false)} disabled={deleting}>
+          <Button variant="outlined" size="sm" onClick={() => ask(false)} disabled={deleting} data-focus="cancel">
             {tCancel("cancel")}
           </Button>
         </ActionRow>
@@ -191,15 +198,18 @@ function FaqRow({ faq, onEdit, onDeleted }) {
           <Pressable
             tapArea
             onClick={onEdit}
+            disabled={locked}
+            data-focus={`edit-${faq.id}`}
             aria-label={t("edit_aria", { question: faq.question })}
-            className="text-xs text-primary underline min-h-touch"
+            className="text-xs text-primary underline min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
             data-testid="faq-edit"
           >
             {tEvents("action_edit")}
           </Pressable>
           <Pressable
             tapArea
-            onClick={() => setAsking(true)}
+            onClick={() => ask(true)}
+            data-focus="delete"
             aria-label={t("delete_aria", { question: faq.question })}
             className="text-xs text-fg-muted hover:text-text underline min-h-touch"
             data-testid="faq-delete"
@@ -208,14 +218,14 @@ function FaqRow({ faq, onEdit, onDeleted }) {
           </Pressable>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 /**
  * @param {{
  *   profile: any,
- *   onChange: (faqs: Faq[]) => void,
+ *   onChange: (update: (faqs: Faq[]) => Faq[]) => void,
  *   reportDirty?: (key: string, dirty: boolean) => void,
  * }} props
  */
@@ -227,6 +237,8 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
   const [saved, setSaved] = useState(false);
   // Which of the forms holds unsaved text (one form is open at a time).
   const [dirty, setDirty] = useState(false);
+  const cardRef = useRef(/** @type {HTMLElement | null} */ (null));
+  const focusNext = useFocusWhenLost(cardRef);
 
   useEffect(() => {
     reportDirty("faq", dirty);
@@ -241,15 +253,23 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
     setSaved(false);
     setEditing(id);
   };
-  const onSaved = (/** @type {Faq} */ row) => {
-    const known = faqs.some((f) => f.id === row.id);
-    onChange(known ? faqs.map((f) => (f.id === row.id ? row : f)) : [...faqs, row]);
+  // dirty goes off here, not with the form's unmount: a locked «עריכה» cannot take the focus.
+  const close = () => {
+    setDirty(false);
+    if (editing) focusNext(`edit-${editing}`, "add");
     setEditing(null);
+  };
+  // An update of the list as it is now: another row may have been saved or
+  // deleted while this request ran.
+  const onSaved = (/** @type {Faq} */ row) => {
+    onChange((now) => (now.some((f) => f.id === row.id) ? now.map((f) => (f.id === row.id ? row : f)) : [...now, row]));
+    close();
+    focusNext(`edit-${row.id}`);
     setSaved(true);
   };
 
   return (
-    <section id="faq" className="mb-6 scroll-mt-32" data-testid="faq-card">
+    <section ref={cardRef} id="faq" className="mb-6 scroll-mt-32" data-testid="faq-card">
       <Heading level={3} size={4} className="mb-1">{t("heading")}</Heading>
       <p className="text-xs text-fg-muted mb-3">{t("intro", { max: SHARED.max_faqs })}</p>
 
@@ -259,15 +279,17 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
             <li key={faq.id} className="pt-3 pb-1" data-testid="faq-item">
               {editing === faq.id ? (
                 <div className="pb-2">
-                  <FaqForm faq={faq} focusOnOpen onSaved={onSaved} onCancel={() => setEditing(null)} onDirty={setDirty} />
+                  <FaqForm faq={faq} focusOnOpen onSaved={onSaved} onCancel={close} onDirty={setDirty} />
                 </div>
               ) : (
                 <FaqRow
                   faq={faq}
+                  locked={dirty}
                   onEdit={() => open(faq.id)}
                   onDeleted={() => {
                     setSaved(false);
-                    onChange(faqs.filter((f) => f.id !== faq.id));
+                    onChange((now) => now.filter((f) => f.id !== faq.id));
+                    focusNext("add", "question");
                   }}
                 />
               )}
@@ -287,12 +309,12 @@ export function FaqCard({ profile, onChange, reportDirty = () => {} }) {
           faq={null}
           focusOnOpen={!empty}
           onSaved={onSaved}
-          onCancel={empty ? null : () => setEditing(null)}
+          onCancel={empty ? null : close}
           onDirty={setDirty}
         />
       )}
       {!adding && !full && (
-        <Button variant="outlined" size="sm" onClick={() => open(NEW)} disabled={editing !== null} data-testid="faq-add">
+        <Button variant="outlined" size="sm" onClick={() => open(NEW)} disabled={editing !== null} data-testid="faq-add" data-focus="add">
           <Plus size={16} weight="bold" aria-hidden="true" />
           {t("add_cta")}
         </Button>

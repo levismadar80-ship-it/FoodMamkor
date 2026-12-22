@@ -17,11 +17,12 @@
  * each row closed, or asking «למחוק?».
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
@@ -37,6 +38,12 @@ function FaqAdminRow({ faq, producerId, onDeleted }) {
   const tOwner = useTranslations("dashboard.producer.faq");
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const rowRef = useRef(/** @type {HTMLLIElement | null} */ (null));
+  const focusNext = useFocusWhenLost(rowRef);
+  const ask = (/** @type {boolean} */ on) => {
+    setAsking(on);
+    focusNext(on ? "cancel" : "delete");
+  };
 
   const remove = async () => {
     setDeleting(true);
@@ -44,14 +51,18 @@ function FaqAdminRow({ faq, producerId, onDeleted }) {
       await api.delete(`/admin/producers/${producerId}/faqs/${faq.id}`);
       showToast.success(t("deleted"));
       onDeleted();
-    } catch {
-      showToast.error(tOwner("delete_error"));
-      setDeleting(false);
+    } catch (error) {
+      // Gone already (the owner deleted it meanwhile): the row is stale, reload.
+      if (/** @type {any} */ (error)?.response?.status === 404) onDeleted();
+      else {
+        showToast.error(tOwner("delete_error"));
+        setDeleting(false);
+      }
     }
   };
 
   return (
-    <li className="py-3 flex flex-wrap items-start gap-3" data-testid="admin-business-faq">
+    <li ref={rowRef} className="py-3 flex flex-wrap items-start gap-3" data-testid="admin-business-faq">
       <div className="min-w-0 flex-1 basis-60">
         <p className="text-sm font-medium break-words">{faq.question}</p>
         <p className="text-sm text-text-muted whitespace-pre-line break-words">{faq.answer}</p>
@@ -61,12 +72,12 @@ function FaqAdminRow({ faq, producerId, onDeleted }) {
           <Button variant="danger" size="sm" loading={deleting} onClick={remove} data-testid="admin-business-faq-delete-confirm">
             {tOwner("delete_confirm_cta")}
           </Button>
-          <Button variant="outlined" size="sm" disabled={deleting} onClick={() => setAsking(false)}>
+          <Button variant="outlined" size="sm" disabled={deleting} onClick={() => ask(false)} data-focus="cancel">
             {tCommon("cancel")}
           </Button>
         </ActionRow>
       ) : (
-        <Button variant="outlined" size="sm" className="ms-auto" onClick={() => setAsking(true)} data-testid="admin-business-faq-delete">
+        <Button variant="outlined" size="sm" className="ms-auto" onClick={() => ask(true)} data-focus="delete" data-testid="admin-business-faq-delete">
           {tCommon("delete")}
         </Button>
       )}
@@ -80,10 +91,16 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
   const tCommon = useTranslations("admin.common");
   const { data, error, isLoading, mutate } = useUserApi(`/admin/producers/${producerId}/faqs`);
   const faqs = Array.isArray(data) ? data : [];
+  const panelRef = useRef(/** @type {HTMLElement | null} */ (null));
+  const focusNext = useFocusWhenLost(panelRef);
+  const onDeleted = () => {
+    focusNext("heading");
+    mutate();
+  };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-faqs">
-      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("heading")}</Heading>
+    <section ref={panelRef} className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-faqs">
+      <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" className="mb-2 text-primary">{t("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
       {error && !data && (
@@ -95,7 +112,7 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
       {faqs.length > 0 && (
         <ul className="divide-y divide-border">
           {faqs.map((faq) => (
-            <FaqAdminRow key={faq.id} faq={faq} producerId={producerId} onDeleted={() => mutate()} />
+            <FaqAdminRow key={faq.id} faq={faq} producerId={producerId} onDeleted={onDeleted} />
           ))}
         </ul>
       )}

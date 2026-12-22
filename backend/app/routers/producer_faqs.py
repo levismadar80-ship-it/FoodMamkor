@@ -53,8 +53,13 @@ def _own_business(db: Session, user: User) -> Producer:
     return producer
 
 
-def _own_faq(db: Session, producer: Producer, faq_id: UUID) -> ProducerFaq:
-    row = db.query(ProducerFaq).filter(ProducerFaq.id == faq_id).first()
+def _own_faq(
+    db: Session, producer: Producer, faq_id: UUID, *, lock: bool = False
+) -> ProducerFaq:
+    query = db.query(ProducerFaq).filter(ProducerFaq.id == faq_id)
+    if lock:
+        query = query.populate_existing().with_for_update()
+    row = query.first()
     # IDOR: another business's row answers exactly like a missing one.
     if row is None or row.producer_id != producer.id:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
@@ -71,7 +76,8 @@ def _check_texts(
     saved and one line in the admin digest, fail-open → saved. Both texts go
     together, also on an edit: «כן» instead of «לא» says nothing alone.
     A business not approved yet is checked too, because its answers go public
-    the moment it is approved and nothing checks them then."""
+    the moment it is approved. There a FLAGGED text sends no line; the admin
+    reads the answers on the edit page before approving."""
     fields, surface, label = moderation.ITEM_CHECKS["faq"]
     texts = moderation.changed_texts(None, data.model_dump(), fields)
     if moderation.check_or_reject(texts, surface) == "FLAGGED":
@@ -122,6 +128,8 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     if (row.question, row.answer) == (data.question, data.answer):
         return row  # nothing changed: no AI call, no write
     _check_texts(background_tasks, producer, user, data)
+    # Read again: an admin may have deleted it while the AI check ran.
+    row = _own_faq(db, producer, faq_id, lock=True)
     row.question = data.question  # type: ignore[assignment]
     row.answer = data.answer  # type: ignore[assignment]
     db.commit()

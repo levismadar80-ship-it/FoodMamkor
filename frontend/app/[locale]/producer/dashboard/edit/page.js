@@ -1223,7 +1223,7 @@ function EditPageInner() {
             {!isOrganizer && (
               <FaqCard
                 profile={profile}
-                onChange={(faqs) => setProfile((p) => (p ? { ...p, faqs } : p))}
+                onChange={(update) => setProfile((p) => (p ? { ...p, faqs: update(p.faqs || []) } : p))}
                 reportDirty={reportDirty}
               />
             )}
