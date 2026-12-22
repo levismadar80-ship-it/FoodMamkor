@@ -135,7 +135,7 @@ def test_readers_that_arrive_together_share_one_computation(cache_on):
         return _page()
 
     def read():
-        got.append(listing_cache.read(SearchFilters(), slow))
+        got.append(listing_cache.shared_page(SearchFilters(), slow))
 
     threads = [threading.Thread(target=read) for _ in range(6)]
     threads[0].start()
@@ -155,8 +155,8 @@ def test_a_read_that_began_before_a_save_is_not_kept(cache_on):
         listing_cache.clear()
         return _page(1)
 
-    assert listing_cache.read(SearchFilters(), saved_midway).total == 1
-    assert listing_cache.read(SearchFilters(), lambda: _page(2)).total == 2
+    assert listing_cache.shared_page(SearchFilters(), saved_midway).total == 1
+    assert listing_cache.shared_page(SearchFilters(), lambda: _page(2)).total == 2
 
 
 def test_a_failed_read_is_not_kept(cache_on):
@@ -164,13 +164,13 @@ def test_a_failed_read_is_not_kept(cache_on):
         raise RuntimeError("db is away")
 
     with pytest.raises(RuntimeError):
-        listing_cache.read(SearchFilters(), broken)
-    assert listing_cache.read(SearchFilters(), lambda: _page(3)).total == 3
+        listing_cache.shared_page(SearchFilters(), broken)
+    assert listing_cache.shared_page(SearchFilters(), lambda: _page(3)).total == 3
 
 
 def test_the_number_of_kept_pages_is_bounded(cache_on):
     for i in range(listing_cache.MAX_PAGES + 10):
-        listing_cache.read(SearchFilters(offset=i), _page)
+        listing_cache.shared_page(SearchFilters(offset=i), _page)
     assert len(listing_cache._pages) == listing_cache.MAX_PAGES
 
 
@@ -190,14 +190,16 @@ def test_waiters_read_alone_when_the_shared_read_is_stuck(cache_on, monkeypatch)
         release.wait(5)
         return _page(1)
 
-    leader = threading.Thread(target=lambda: listing_cache.read(SearchFilters(), stuck))
+    leader = threading.Thread(
+        target=lambda: listing_cache.shared_page(SearchFilters(), stuck)
+    )
     leader.start()
     assert started.wait(5)
     try:
-        assert listing_cache.read(SearchFilters(), lambda: _page(2)).total == 2
+        assert listing_cache.shared_page(SearchFilters(), lambda: _page(2)).total == 2
         # The next reader leads a new shared read instead of waiting again.
-        assert listing_cache.read(SearchFilters(), lambda: _page(3)).total == 3
-        assert listing_cache.read(SearchFilters(), lambda: _page(4)).total == 3
+        assert listing_cache.shared_page(SearchFilters(), lambda: _page(3)).total == 3
+        assert listing_cache.shared_page(SearchFilters(), lambda: _page(4)).total == 3
     finally:
         release.set()
         leader.join(5)

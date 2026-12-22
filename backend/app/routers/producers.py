@@ -407,7 +407,7 @@ def list_producers(
     # MEH-3625: identical anonymous reads share one computation for a few
     # seconds. A direct call (tests, no injected response) gets the rows.
     if response is not None and listing_cache.cacheable(filters):
-        page = listing_cache.read(
+        page = listing_cache.shared_page(
             filters, lambda: _listing_page(db, filters, as_of=as_of)
         )
         cached = Response(content=page.body, media_type="application/json")

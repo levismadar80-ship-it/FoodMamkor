@@ -84,7 +84,7 @@ def clear() -> None:
         _in_flight.clear()
 
 
-def read(filters: SearchFilters, compute: Callable[[], Page]) -> Page:
+def shared_page(filters: SearchFilters, compute: Callable[[], Page]) -> Page:
     """The page for these filters: kept, being computed by someone, or ours."""
     if not _enabled:
         return compute()
@@ -111,10 +111,10 @@ def read(filters: SearchFilters, compute: Callable[[], Page]) -> Page:
                 if _in_flight.get(key) is running:
                     del _in_flight[key]
             return compute()
-    return _lead(key, mine, generation, compute)
+    return _compute_and_share(key, mine, generation, compute)
 
 
-def _lead(
+def _compute_and_share(
     key: str, mine: Future[Page], generation: int, compute: Callable[[], Page]
 ) -> Page:
     try:
