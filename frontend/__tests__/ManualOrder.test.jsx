@@ -71,6 +71,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     // The returns line is for a buyer, not for the owner typing an order in.
     expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-handover-line")).toBeNull(); // MEH-4232
   });
 
   it.each(["0501234567", "00972501234567"])("quotes and sends %s on the business's own routes without a phone error", async (phone) => {
@@ -106,6 +107,7 @@ describe("OrderSheet when the owner adds an order", () => {
     sheet({ manual: false });
     expect(screen.getByTestId("order-sheet-send")).toHaveTextContent(t.preview_send);
     expect(screen.getByTestId("order-sheet-refund")).toBeInTheDocument();
+    expect(screen.getByTestId("order-sheet-handover-line")).toHaveTextContent("למשל לשליח");
     await new Promise((r) => setTimeout(r, 700));
     expect(api.post).not.toHaveBeenCalled();
   });

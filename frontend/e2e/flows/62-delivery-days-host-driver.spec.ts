@@ -7,9 +7,9 @@ import {
 /**
  * Spec:     62-delivery-days-host-driver
  * Purpose:  The pickup host's and the driver's side of delivery days
- *           (MEH-4186). Neither has a screen of her own yet (a later stage);
- *           what each gets today is the business's day sheet, printed or
- *           shown. The host needs her point's list apart from the other
+ *           (MEH-4186). Each gets the business's day sheet, printed or shown,
+ *           or a link to her own list that opens without an account
+ *           (MEH-4232). The host needs her point's list apart from the other
  *           point's: who comes, when, what to hand over, how much to collect.
  *           The driver needs each delivery's address with Waze, the buyer's
  *           phone to call, what to hand over and how much to collect.
@@ -106,6 +106,62 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       await expect(sheet.getByTestId("order-day-deliveries")).toHaveCount(0);
       await expect(sheet.getByTestId("order-day-show-all")).toBeHidden();
       await expect(sheet.getByTestId("order-day-print")).toBeHidden();
+    } finally {
+      await owner.close();
+    }
+  });
+
+  test("the link to one list opens with no account and shows only what the holder needs (MEH-4232)", async ({ page, browser }) => {
+    await page.goto("/");
+    const owner = await ownerContext(browser, new URL(page.url()).origin, MANY.owner);
+    try {
+      const seeded = await seededOrders(owner);
+      const sheet = await owner.newPage();
+      // `page` holds the link: a phone that never signed in to the business.
+      const send = async (side: "pickups" | "deliveries", who: string) => {
+        await sheet.goto(`/producer/dashboard/orders/day?d=${seeded.day}`);
+        const group = sheet.getByTestId(`order-day-${side}`).getByTestId("order-day-group").filter({ hasText: who });
+        await group.getByTestId("order-day-only-link").click({ timeout: 20_000 });
+        await expect(sheet).toHaveURL(/[?&](point|zone)=/); // a reload before this lands reloads the whole day
+        const make = sheet.getByTestId("handover-link-make").or(sheet.getByTestId("handover-link-remake"));
+        // One link per list lives at a time, and the other worker makes one for
+        // the same list: a link it replaced before it was opened is made again.
+        await expect(async () => {
+          await sheet.reload();
+          await make.click({ timeout: 15_000 });
+          const url = (await sheet.getByTestId("handover-link-url").textContent({ timeout: 10_000 })) ?? "";
+          expect(url).toMatch(/\/he\/order\/handover#t=[\w-]{43}$/);
+          // Another path first: two links differ only after `#`, which alone does not reload the page.
+          await page.goto("/about");
+          await page.goto(`/order/handover${new URL(url).hash}`);
+          await expect(page.getByTestId("handover-list")).toBeVisible({ timeout: 10_000 });
+        }).toPass({ timeout: 60_000 });
+        return page.getByTestId("handover-list");
+      };
+
+      // The host of point B: her buyers' first names and codes, no phone, no other place.
+      const host = await send("pickups", seeded.pickupB);
+      await expect(host).toContainText(POINT_B.label);
+      await expect(host.getByTestId("handover-row").first()).toContainText(SEEDED_PRODUCT);
+      await expect(host.getByTestId("handover-code").first()).toContainText(/\d{4}/);
+      await expect(host.getByTestId("handover-call")).toHaveCount(0);
+      await expect(host).not.toContainText(seeded.pickupB); // the full name: she gets the first word only
+      await expect(host).not.toContainText(ZONE_CARMEL.name);
+
+      // The driver of one zone: who, where and a number to call; the other zone's buyer is not there.
+      const driver = await send("deliveries", seeded.delivery);
+      const stop = driver.getByTestId("handover-row").filter({ hasText: seeded.delivery });
+      await expect(stop.getByTestId("handover-address")).toContainText("הנביאים 3");
+      await expect(stop.getByTestId("handover-nav").locator("a").first()).toHaveAttribute("href", /waze\.com/);
+      await expect(stop.getByTestId("handover-call")).toHaveAttribute("href", /^tel:\+972501234567$/);
+      await expect(driver).not.toContainText(seeded.krayot);
+
+      // Stopped by the owner: the open page says so on the next refresh.
+      await sheet.getByTestId("handover-link-stop").click();
+      await expect(sheet.getByTestId("handover-link-make")).toBeVisible();
+      await driver.getByTestId("handover-refresh").click();
+      await expect(page.getByTestId("handover-dead")).toBeVisible();
+      await expect(page.getByTestId("handover-row")).toHaveCount(0);
     } finally {
       await owner.close();
     }

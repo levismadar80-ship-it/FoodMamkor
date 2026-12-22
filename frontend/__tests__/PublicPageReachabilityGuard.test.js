@@ -160,6 +160,7 @@ const ROUTES = {
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },
+  "/order/handover": { kind: "noindex" }, // MEH-4232: opened only by the link the owner sends
   "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },

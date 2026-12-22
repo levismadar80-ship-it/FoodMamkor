@@ -252,6 +252,7 @@ export const ROUTE_NAMESPACES = {
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
+  "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
   "order/[id]": ["common", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price"],
   "owner-invite": ["auth", "forms", "owner_invite"],

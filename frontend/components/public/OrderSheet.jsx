@@ -529,6 +529,8 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
           line says that and where to turn when something arrives wrong. */}
       {/* An owner adding an order by hand is not the buyer: no returns line for her. */}
       {!manual && <p data-testid="order-sheet-refund">{t("refund_line")}</p>}
+      {/* MEH-4232: whoever hands the order over may be someone else. */}
+      {!manual && <p data-testid="order-sheet-handover-line">{t("handover_line")}</p>}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches
