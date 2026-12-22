@@ -1,5 +1,4 @@
 // @ts-check
-import OrderOpenLine from "@/components/public/OrderOpenLine"; // MEH-4467
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
@@ -160,8 +159,8 @@ function ProductDietPills({ product, t }) {
 }
 
 /**
- * The middle of the main column. MEH-2592 reorders the sections so everything
- * about this business comes first: about → owner → products → recipes →
+ * The middle of the main column. MEH-2592 set the order; since 22/12 (Sapir)
+ * the products lead: updates → products → praise + questions → about → owner → recipes →
  * events + experiences → group buys (ProducerActivities) → reviews →
  * delivery → «שעות» (MEH-2803) → location (city + MiniMap) → fine print (disclaimer, report, last-updated). The similar /
  * nearby rows moved out to <OtherBusinesses>, which ProducerDetail renders
@@ -441,30 +440,6 @@ export default function ProducerSections({
 
   return (
     <>
-      {/* Description — MEH-788: scroll-reveal. */}
-      {producer.description && (
-        // MEH-1306: stable id (deep-link target of the edit tab's view-link)
-        // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
-        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
-          <div className="flex items-center gap-2 mb-3">
-            <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
-            <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
-          </div>
-          <p className="text-text/85 leading-relaxed whitespace-pre-line">
-            {producer.description}
-          </p>
-          {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
-              is and who is behind it, read as one story. */}
-          <OwnerCard producer={producer} nested />
-        </FadeInSection>
-      )}
-
-      {/* MEH-2592: with a description the owner card is nested inside
-          «אודות» above; without one there is no «אודות» to sit in, so it keeps
-          its own section here, in the same place. Self-gates: null only when
-          there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
-      {!producer.description && <OwnerCard producer={producer} />}
-
       {/* MEH-4569: «עדכונים מבית העסק» — the newest update above the products,
           older ones folded. Self-gates: nothing when there are none. */}
       <ProducerPosts posts={producer.posts} />
@@ -590,16 +565,12 @@ export default function ProducerSections({
               }}
             />
           )}
-          {/* MEH-3216 stage 5b: said once, above the rows that carry «הוספה».
-              MEH-4452: from the first frame for a business that takes orders
-              (the page payload says so); waiting for the menu read moved every
-              row under it 32px after the paint. A read that finds no menu
-              takes the line away again. */}
+          {/* Sapir 22/12: no «אפשר להזמין באתר» line here (it was MEH-3216
+              stage 5b, MEH-4467's auto-confirm mark): «להזמנה», «הוספה» and the
+              order bar already say it, as on Wolt and Etsy. «אישור אוטומטי» is
+              told in the order sheet (AutoConfirmNote). */}
           {searchFoundNothing && (
             <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
-          )}
-          {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
-            <OrderOpenLine menu={orderCart?.menu?.producer_id === producer.id ? orderCart?.menu : null} />
           )}
           {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
               took by phone is added in the dashboard (MEH-4200). */}
@@ -814,6 +785,33 @@ export default function ProducerSections({
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
       <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
+
+      {/* Description — MEH-788: scroll-reveal. Sapir 22/12: «אודות» comes
+          after «מוצרים», as on Wolt / Etsy shop pages, below the praise and
+          question blocks that her earlier rulings keep right under «מוצרים»
+          (MEH-4271, MEH-3489, MEH-4410). */}
+      {producer.description && (
+        // MEH-1306: stable id (deep-link target of the edit tab's view-link)
+        // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
+        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
+          <div className="flex items-center gap-2 mb-3">
+            <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
+            <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
+          </div>
+          <p className="text-text/85 leading-relaxed whitespace-pre-line">
+            {producer.description}
+          </p>
+          {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
+              is and who is behind it, read as one story. */}
+          <OwnerCard producer={producer} nested />
+        </FadeInSection>
+      )}
+
+      {/* MEH-2592: with a description the owner card is nested inside
+          «אודות» above; without one there is no «אודות» to sit in, so it keeps
+          its own section here, in the same place. Self-gates: null only when
+          there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
+      {!producer.description && <OwnerCard producer={producer} />}
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state

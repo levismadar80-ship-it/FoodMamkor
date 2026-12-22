@@ -458,7 +458,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
 
     const tooltip = badge.getByTestId("process-badge-tooltip");
     await expect(tooltip).toHaveText(TOOLTIP_TEMPLATE_HE.replace("{date}", EXAMPLE_DATE));
-    const date = tooltip.locator("span");
+    const date = tooltip.locator("span.numeric");
     await expect(date).toHaveText(EXAMPLE_DATE);
     // `.numeric` = `unicode-bidi: isolate` (globals.css) — the run of digits and dots is
     // isolated from the surrounding RTL paragraph, which is what keeps 5.6.2026 in order.

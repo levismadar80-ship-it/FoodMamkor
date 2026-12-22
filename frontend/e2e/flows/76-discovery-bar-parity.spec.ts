@@ -1,3 +1,4 @@
+import { answerWithOneRow, isWhatsOn } from "./_whats-on-row";
 import { test, expect } from "./_cloudinary-stub";
 import type { Browser, Page } from "@playwright/test";
 import { hydrated } from "./_hydrated";
@@ -82,7 +83,14 @@ const KNOWN: readonly Known[] = [
     side: "phone",
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
-      "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»), which the phone opens from the header too.",
+      "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»).",
+  },
+  {
+    page: /^\/(producers|map)$/,
+    side: "desktop",
+    label: /^(משלוח בלבד|איסוף עצמי בלבד|משלוח או איסוף)$/,
+    reason:
+      "The other half of the row above. Since 22/12 (Sapir, one question once) the city dialog drops «איך מקבלים?» where the page's own chip row already asks it: the phone rail and, on /map, the row below lg.",
   },
   {
     page: /^\/map$/,
@@ -322,6 +330,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const ctx = await openContext(browser, width < 768 ? "phone" : "desktop", width);
         try {
           const page = await ctx.newPage();
+          // Without a dated row the bar has no «סינון» to compare (_whats-on-row).
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
+          if (isWhatsOn(route)) await answerWithOneRow(page, route, true);
           await page.goto(route);
           await page.locator("main").first().waitFor();
           await stableChoices(page, "main");
@@ -350,13 +361,12 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
               })),
           );
           // The phone has no bar: its city and filter are in the header (spec above).
-          // /map keeps the phone layout below lg (no bar); /experiences has no
-          // «סינון» (city and list/map only), so one control there is whole.
+          // /map keeps the phone layout below lg (no bar).
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
           const barFrom = route === "/map" ? 1024 : 768;
           expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(width >= barFrom ? 1 : 0);
           for (const bar of looks) {
-            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : route === "/experiences" ? 1 : 2);
+            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : 2);
             const first = bar.controls[0];
             for (const c of bar.controls) {
               expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: «${c.id}» looks like «${first.id}» (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
