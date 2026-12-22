@@ -829,7 +829,7 @@
       "cta_write": "Message {name}",
       "delivery_some": "Delivers to selected areas",
       "pickup_city": "Pickup in {city}",
-      "pickup_city_more": "Pickup in {city} and other places"
+      "pickup_city_more": "Pickup in {city} and more pickup points"
     },
     "producers": {
       "heading": "Local businesses",

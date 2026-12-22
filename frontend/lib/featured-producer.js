@@ -2,6 +2,8 @@
 // §10 "Meet a Producer" selector — extracted from use-home-page.js for unit
 // testability (MEH-542). Reuses the existing is_recommended flag (no schema).
 
+import { haversineKm } from "./distance";
+import { cityMatchKey } from "./order-delivery-days";
 import { producerPath } from "./producer-path";
 import { israelToday } from "./israel-date";
 
@@ -52,6 +54,12 @@ function newestPick(candidates) {
 
 const PICKUP_KINDS = new Set(["pickup", "market_stand"]);
 
+/** @param {any} source */
+const deliversEverywhere = (source) => source.delivery_nationwide && !source.delivery_excluded_cities?.length;
+
+/** Two spellings of one city are one city. @param {any} a @param {any} b */
+const isSameTown = (a, b) => Boolean(a && b) && cityMatchKey(a) === cityMatchKey(b);
+
 /**
  * How a buyer gets the food, for the band's one line (22/12/2026, Sapir's
  * decision card). Facts only: a business that set neither gets null.
@@ -70,18 +78,34 @@ function reachOf(source, city) {
         .map((/** @type {any} */ l) => l.city),
     ),
   ];
-  const everywhere = source.delivery_nationwide && !source.delivery_excluded_cities?.length;
-  const reach = everywhere ? "nationwide" : "some";
+  const reach = deliversEverywhere(source) ? "nationwide" : "some";
   return {
     delivery: source.delivers ? reach : null,
-    pickupCity: [city, source.city, cities[0]].find((c) => c && cities.includes(c)) ?? null,
+    pickupCity:
+      cities.find((c) => isSameTown(c, city)) ?? cities.find((c) => isSameTown(c, source.city)) ?? cities[0] ?? null,
     morePickup: cities.length > 1,
   };
 }
 
-/** @param {any} row the visitor can get the food: it delivers or has pickup */
-export function canHandOver(row) {
-  return Boolean(row?.delivers || row?.offers_pickup);
+/**
+ * Can a visitor whose city or position is known get this business's food?
+ * City: the rows come from `delivery_city` OR pickup in the city, so
+ * «delivers» here means to her city; a shop there that hands over nowhere near
+ * does not count. Position: a pickup point within the radius, or delivery to
+ * the whole country (coordinates cannot tell which delivery area she is in).
+ * @param {any} row a /producers row
+ * @param {{ city?: string|null, geo?: {lat: number, lng: number}|null, radiusKm?: number }} place
+ */
+export function reachesPlace(row, { city = null, geo = null, radiusKm = 0 }) {
+  const pickups = (row.locations ?? []).filter((/** @type {any} */ l) => PICKUP_KINDS.has(l?.kind));
+  if (geo) {
+    if (row.delivers && deliversEverywhere(row)) return true;
+    return pickups.some(
+      (/** @type {any} */ l) =>
+        l.lat != null && l.lng != null && haversineKm(geo.lat, geo.lng, l.lat, l.lng) <= radiusKm,
+    );
+  }
+  return Boolean(row.delivers || pickups.some((/** @type {any} */ l) => isSameTown(l.city, city)));
 }
 
 /**

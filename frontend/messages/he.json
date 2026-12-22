@@ -829,7 +829,7 @@
       "cta_write": "לכתוב ל{name}",
       "delivery_some": "משלוחים לאזורים נבחרים",
       "pickup_city": "איסוף מ{city}",
-      "pickup_city_more": "איסוף מ{city} ומעוד מקומות"
+      "pickup_city_more": "איסוף מ{city} ומנקודות נוספות"
     },
     "producers": {
       "heading": "בתי עסק מקומיים",

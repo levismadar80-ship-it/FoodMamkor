@@ -4,10 +4,12 @@
  * Module:   HomeFeaturedForPlace
  * Purpose:  The home «היכרות» band, with a business the visitor can get food
  *           from. A known city: one that delivers to it or has pickup there.
- *           «קרוב אליי»: one near her. Neither, or none found: the weekly pick
- *           the server made, the same for everyone.
- * Touches:  GET /producers (near_city, or lat/lng/radius_km), only when a
- *           place is known.
+ *           «קרוב אליי»: one near her with pickup near, or that delivers
+ *           everywhere. Neither, or none found: the weekly pick the server
+ *           made, the same for everyone.
+ * Touches:  GET /producers (delivery_city + pickup_points, which the API
+ *           reads as «delivers there OR pickup there»; or lat/lng/radius_km),
+ *           only when a place is known.
  * Does NOT: ask for a location, guess one from the IP, or follow the grid's
  *           category and attribute filters (the band used to, and vanished
  *           when they matched nothing).
@@ -16,17 +18,17 @@
  * History:  22/12/2026 (creation, Sapir's decision card)
  */
 
-import { canHandOver, selectFeaturedProducer } from "@/lib/featured-producer";
+import { reachesPlace, selectFeaturedProducer } from "@/lib/featured-producer";
 import { ProducersFeedSchema } from "@/lib/schemas";
 import { useApi } from "@/lib/use-api";
 import { HomeFeaturedProducer } from "./HomeStaticBlocks";
 
 const NEAR_RADIUS_KM = 30;
 
-/** @param {unknown} data @returns {any[]} rows she can get food from */
-function reachableRows(data) {
+/** @param {unknown} data @returns {any[]} */
+function feedRows(data) {
   const parsed = ProducersFeedSchema.safeParse(data);
-  return parsed.success ? parsed.data.filter(canHandOver) : [];
+  return parsed.success ? parsed.data : [];
 }
 
 /**
@@ -34,17 +36,25 @@ function reachableRows(data) {
  *   featured = the pick for everyone; geo wins over city, as in the grid.
  */
 export default function HomeFeaturedForPlace({ featured, city = null, geo = null }) {
-  const near = geo
-    ? { lat: geo.lat, lng: geo.lng, radius_km: NEAR_RADIUS_KM }
-    : { near_city: city };
-  const { data } = useApi("/producers", {
-    enabled: Boolean(featured && (geo || city)),
-    params: near,
-    transform: reachableRows,
-    view: "featured-reachable",
+  const known = Boolean(featured && (geo || city));
+  const { data, error } = useApi("/producers", {
+    enabled: known,
+    params: geo
+      ? { lat: geo.lat, lng: geo.lng, radius_km: NEAR_RADIUS_KM }
+      : { delivery_city: city, pickup_points: true },
+    transform: feedRows,
+    view: "featured-feed",
+    // Another city: the last business stays until the new answer, so the band
+    // does not jump back to the weekly pick in between.
+    keepPreviousData: true,
   });
-  // While the read is on its way, or when it failed: the pick for everyone.
-  const matched = data ? selectFeaturedProducer(data, undefined, geo ? null : city) : null;
+  const place = { city, geo, radiusKm: NEAR_RADIUS_KM };
+  // First read on its way, or it failed: the pick for everyone.
+  const rows = known && !error ? (data ?? []) : [];
+  const reachable = rows.filter((/** @type {any} */ row) => reachesPlace(row, place));
+  // Not called with no rows: the weekly pick reads the clock, and a clock read
+  // while the page is prerendered fails the build (Cache Components).
+  const matched = reachable.length > 0 ? selectFeaturedProducer(reachable, undefined, geo ? null : city) : null;
   const shown = matched ?? featured;
   // A key per business: a failed photo or logo never carries over to the next.
   return <HomeFeaturedProducer key={shown?.id} featured={shown} />;

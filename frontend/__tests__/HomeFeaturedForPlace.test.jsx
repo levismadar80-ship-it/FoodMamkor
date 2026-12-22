@@ -27,18 +27,23 @@ const row = (n, over) => ({
   categories: [],
   ...over,
 });
-const show = (props) =>
-  render(
-    <SWRConfig value={{ provider: () => new Map() }}>
-      <NextIntlClientProvider locale="he" messages={he}>
-        <HomeFeaturedForPlace featured={SEED} {...props} />
-      </NextIntlClientProvider>
-    </SWRConfig>,
-  );
+const cache = { current: new Map() };
+const provider = () => cache.current;
+const tree = (props) => (
+  <SWRConfig value={{ provider }}>
+    <NextIntlClientProvider locale="he" messages={he}>
+      <HomeFeaturedForPlace featured={SEED} {...props} />
+    </NextIntlClientProvider>
+  </SWRConfig>
+);
+const show = (props) => render(tree(props));
 const heading = () => screen.getByRole("heading", { level: 3 });
 
 describe("HomeFeaturedForPlace", () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => {
+    get.mockReset();
+    cache.current = new Map();
+  });
 
   it("the fixture rows pass the feed schema", () => {
     expect(ProducersFeedSchema.parse([row(1, { delivers: true })])).toHaveLength(1);
@@ -54,7 +59,7 @@ describe("HomeFeaturedForPlace", () => {
     get.mockResolvedValue({ data: [row(1, {}), row(2, { delivers: true, delivery_nationwide: true })] });
     show({ city: "חיפה" });
     await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
-    expect(get).toHaveBeenCalledWith("/producers", { params: { near_city: "חיפה" } });
+    expect(get).toHaveBeenCalledWith("/producers", { params: { delivery_city: "חיפה", pickup_points: true } });
     expect(screen.getByTestId("home-featured-handover")).toHaveTextContent("משלוחים לכל הארץ");
   });
 
@@ -66,23 +71,57 @@ describe("HomeFeaturedForPlace", () => {
   });
 
   it("near me wins over a saved city", async () => {
-    get.mockResolvedValue({ data: [row(1, { offers_pickup: true, locations: [{ kind: "pickup", city: "עכו" }] })] });
+    get.mockResolvedValue({ data: [row(1, { offers_pickup: true, locations: [{ kind: "pickup", city: "עכו", lat: 32.92, lng: 35.07 }] })] });
     show({ city: "חיפה", geo: { lat: 32.8, lng: 35 } });
     await waitFor(() => expect(heading()).toHaveTextContent("עסק 1"));
     expect(get).toHaveBeenCalledWith("/producers", { params: { lat: 32.8, lng: 35, radius_km: 30 } });
     expect(screen.getByTestId("home-featured-handover")).toHaveTextContent("איסוף מעכו");
   });
 
-  it("nobody reaches her, or the read fails: the band stays", async () => {
-    get.mockResolvedValueOnce({ data: [] });
-    const { unmount } = show({ city: "אילת" });
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
-    expect(heading()).toHaveTextContent(SEED.name);
-    unmount();
-    get.mockRejectedValueOnce(new Error("down"));
-    show({ city: "אילת" });
+  it("near me: a branch near her does not count when the pickup is far away", async () => {
+    const far = [{ kind: "branch", city: "חיפה", lat: 32.8, lng: 35 }, { kind: "pickup", city: "באר שבע", lat: 31.25, lng: 34.8 }];
+    get.mockResolvedValue({ data: [row(1, { offers_pickup: true, delivers: true, locations: far }), row(2, { delivers: true, delivery_nationwide: true })] });
+    show({ geo: { lat: 32.8, lng: 35 } });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
+  });
+
+  it("a shop in her city that hands over only elsewhere is not shown to her", async () => {
+    const shop = { offers_pickup: true, locations: [{ kind: "branch", city: "חיפה" }, { kind: "pickup", city: "באר שבע" }] };
+    get.mockResolvedValue({ data: [row(1, shop), row(2, { offers_pickup: true, locations: [{ kind: "pickup", city: "חיפה" }] })] });
+    show({ city: "חיפה" });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
+    expect(screen.getByTestId("home-featured-handover")).toHaveTextContent("איסוף מחיפה");
+  });
+
+  it("another city: the last business stays until the answer; a cleared place: the pick for everyone", async () => {
+    let answer = (/** @type {any} */ _v) => {};
+    get.mockResolvedValueOnce({ data: [row(1, { delivers: true })] });
+    get.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    const { rerender } = show({ city: "חיפה" });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 1"));
+    rerender(tree({ city: "אילת" }));
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(heading()).toHaveTextContent("עסק 1");
+    answer({ data: [row(2, { delivers: true })] });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
+    rerender(tree({}));
     expect(heading()).toHaveTextContent(SEED.name);
+  });
+
+  it("nobody reaches her, or the read fails: the pick for everyone", async () => {
+    get.mockResolvedValueOnce({ data: [row(1, { delivers: true })] });
+    get.mockResolvedValueOnce({ data: [] });
+    get.mockResolvedValueOnce({ data: [row(1, { delivers: true })] });
+    get.mockRejectedValueOnce(new Error("down"));
+    // From a shown business back to the pick: proves the empty or failed
+    // answer was applied, not only requested.
+    const { rerender } = show({ city: "חיפה" });
+    for (const [near, none] of [["חיפה", "אילת"], ["חולון", "מטולה"]]) {
+      rerender(tree({ city: near }));
+      await waitFor(() => expect(heading()).toHaveTextContent("עסק 1"));
+      rerender(tree({ city: none }));
+      await waitFor(() => expect(heading()).toHaveTextContent(SEED.name));
+    }
     expect(screen.queryByTestId("home-featured-handover")).not.toBeInTheDocument();
   });
 });

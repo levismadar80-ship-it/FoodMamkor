@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { israelWeekNumber, selectFeaturedProducer } from "@/lib/featured-producer";
+import { israelWeekNumber, selectFeaturedProducer, reachesPlace } from "@/lib/featured-producer";
 
 // MEH-542: §10 "Meet a Producer" data source. Guards the recommended →
 // editorial-object mapping and the no-recommended → null self-hide path.
@@ -179,5 +179,33 @@ describe("handover facts", () => {
     const row = { city: "גאולים", locations: [pickup("עלי"), pickup("גאולים"), pickup("ירושלים")] };
     expect(facts(row, "ירושלים")).toMatchObject({ pickupCity: "ירושלים", morePickup: true });
     expect(facts(row, "אילת")?.pickupCity).toBe("גאולים");
+  });
+});
+
+describe("reachesPlace: can she get food from this business", () => {
+  const HAIFA = { lat: 32.8, lng: 35 };
+  const near = (/** @type {object} */ over) => reachesPlace({ ...over }, { geo: HAIFA, radiusKm: 30 });
+  const inHaifa = (/** @type {object} */ over) => reachesPlace({ ...over }, { city: "חיפה" });
+  const branch = { kind: "branch", city: "חיפה", ...HAIFA };
+  const farPickup = { kind: "pickup", city: "באר שבע", lat: 31.25, lng: 34.8 };
+
+  it("city: delivery, or pickup in that city; not a shop there that hands over elsewhere", () => {
+    expect(inHaifa({ delivers: true })).toBe(true);
+    expect(inHaifa({ offers_pickup: true, locations: [farPickup, { kind: "pickup", city: "חיפה" }] })).toBe(true);
+    expect(inHaifa({ offers_pickup: true, locations: [branch, farPickup] })).toBe(false);
+    expect(inHaifa({ locations: [branch] })).toBe(false);
+  });
+
+  it("city: two spellings of one city match", () => {
+    const row = { offers_pickup: true, locations: [{ kind: "pickup", city: "קריית גת" }] };
+    expect(reachesPlace(row, { city: "קרית גת" })).toBe(true);
+  });
+
+  it("near me: a near pickup point or delivery everywhere; not a near branch with far pickup or partial delivery", () => {
+    expect(near({ offers_pickup: true, locations: [{ kind: "market_stand", city: "עכו", lat: 32.92, lng: 35.07 }] })).toBe(true);
+    expect(near({ delivers: true, delivery_nationwide: true })).toBe(true);
+    expect(near({ delivers: true, delivery_nationwide: true, delivery_excluded_cities: ["חיפה"] })).toBe(false);
+    expect(near({ delivers: true, offers_pickup: true, locations: [branch, farPickup] })).toBe(false);
+    expect(near({ offers_pickup: true, locations: [{ kind: "pickup", city: "חיפה", lat: null, lng: null }] })).toBe(false);
   });
 });
