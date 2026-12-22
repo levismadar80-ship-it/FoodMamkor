@@ -118,7 +118,7 @@ describe("AdminKashrutPanel", () => {
   // MEH-4159: an organic certificate is not kashrut, so the kashrut strip and
   // «אין לבית העסק תג כשרות» stay as they were, also when the re-read fails.
   it.each([
-    ["re-read answers", () => api.get.mockResolvedValueOnce({ data: { kashrut_badges: null } })],
+    ["re-read answers", () => api.get.mockResolvedValueOnce({ data: { kashrut_badges: null, kashrut_verified_at: "2026-11-27T10:00:00" } })],
     ["re-read fails", () => api.get.mockRejectedValueOnce(new Error("network"))],
   ])("a certificate badge is added without touching kashrut (%s)", async (_name, answer) => {
     api.post.mockResolvedValueOnce({ data: { url: CERT } }).mockResolvedValueOnce({

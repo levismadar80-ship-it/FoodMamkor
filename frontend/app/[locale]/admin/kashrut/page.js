@@ -273,7 +273,9 @@ export default function AdminKashrutPage() {
                     {/* MEH-4159: a certificate badge has its own expiry. */}
                     {row.status === "approved" && row.expires_on && (
                       <span className="block text-xs text-fg-muted mt-1">
-                        {t("producers.claim.expires", { date: shortDate(row.expires_on, locale) })}
+                        {t(row.expires_on >= israelDateOffset(0) ? "producers.claim.expires" : "kashrut.expired_on", {
+                          date: shortDate(row.expires_on, locale),
+                        })}
                       </span>
                     )}
                   </td>

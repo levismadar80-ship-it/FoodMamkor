@@ -100,6 +100,56 @@ describe("CertBadgesCard", () => {
     expect(texts[1]).toContain(formatDate(day(10), "he"));
   });
 
+  it("a waiting request stays listed under a newer approval: the server refuses a second one", async () => {
+    card([
+      row({ id: "granted", status: "approved", expires_on: day(10), created_at: "2026-12-10T10:00:00" }),
+      row({ id: "waiting" }),
+    ]);
+    expect(await items()).toEqual([expect.stringContaining(formatDate(day(10), "he")), LABEL + K.status_pending]);
+  });
+
+  it("two live approvals of one badge: the date is the later one, as on the page", async () => {
+    card([
+      row({ id: "newer", status: "approved", expires_on: day(5), created_at: "2026-12-10T10:00:00" }),
+      row({ id: "older", status: "approved", expires_on: day(50) }),
+    ]);
+    expect(await items()).toEqual([LABEL + C.status_live.replace("{date}", formatDate(day(50), "he"))]);
+  });
+
+  it("both olive-oil badges live: the board row says the page shows the lab test only", async () => {
+    const both = (labEnds) => [
+      row({ id: "lab", badge_code: "olive-oil-lab", status: "approved", expires_on: day(labEnds) }),
+      row({ id: "board", badge_code: "olive-oil-board", status: "approved", expires_on: day(20) }),
+    ];
+    const { unmount } = card(both(20));
+    const [lab, board] = await items();
+    expect(lab).not.toContain(C.board_covered);
+    expect(board).toContain(C.board_covered);
+    unmount();
+    // control: once the lab test expired, the board badge is the one shown
+    card(both(-1));
+    expect((await items())[1]).not.toContain(C.board_covered);
+  });
+
+  it("cannot be sent while a replacement photo is still uploading", async () => {
+    card();
+    const send = screen.getByRole("button", { name: K.submit_cta });
+    const pickPhoto = () =>
+      fireEvent.change(screen.getByTestId("certificates-cert-input"), {
+        target: { files: [new File(["x"], "c.jpg", { type: "image/jpeg" })] },
+      });
+    fireEvent.change(screen.getByLabelText(C.select_label), { target: { value: "organic-certified" } });
+    api.post.mockResolvedValueOnce({ data: { url: PHOTO } });
+    pickPhoto();
+    await waitFor(() => expect(send).toBeEnabled());
+    let finish;
+    api.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    pickPhoto();
+    await waitFor(() => expect(send).toBeDisabled());
+    finish({ data: { url: PHOTO } });
+    await waitFor(() => expect(send).toBeEnabled());
+  });
+
   it("sends only with a photo, then says where the answer will appear", async () => {
     const reportDirty = vi.fn();
     card([], { reportDirty });

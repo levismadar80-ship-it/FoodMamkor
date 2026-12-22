@@ -712,6 +712,8 @@
       "report_item_not_found": "Item not found",
       "badge_request_pending": "A request for this badge is already waiting for approval",
       "badge_request_photo_required": "Please attach a photo of the certificate",
+      "badge_code_retired": "This badge is no longer offered. The request can only be rejected.",
+      "badge_approval_needs_photo": "There is no photo of the certificate, so the request cannot be approved. You can reject it and ask for a photo.",
       "allergen_code_unknown": "Unknown allergen code",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password: log out, and on the login page tap «Forgot password?».",
@@ -3543,6 +3545,7 @@
         "actions": "Actions"
       },
       "cert_view": "View certificate",
+      "expired_on": "Expired on {date}",
       "portal_link": "Kashrut business portal (gov.il)",
       "no_cert": "Not uploaded",
       "actions": {
@@ -4155,10 +4158,11 @@
           ]
         },
         "kashrut": {
-          "q": "How do I approve a kashrut badge?",
+          "q": "How do I approve a kashrut, organic or olive oil badge?",
           "steps": [
             "“View certificate” and check it is valid and belongs to this business.",
             "“Approve” and enter the expiry printed on the certificate. After that date the badge drops off by itself.",
+            "An oil lab test with no expiry date? Pick the coming October 31.",
             "Certificate revoked? “Revoke badge” with a reason. The owner sees it on her dashboard.",
             "Expiry reminders: “Preview”, then “Send now”. Nothing is sent before that."
           ]
@@ -8280,7 +8284,8 @@
         "photo_hint": "To send the request, attach a photo of the certificate.",
         "success": "Request sent. The answer will appear here.",
         "status_live": "Approved, valid until {date}",
-        "status_expired": "Expired on {date}. You can send a new certificate."
+        "status_expired": "Expired on {date}. You can send a new certificate.",
+        "board_covered": "The page shows one olive oil badge, the lab test."
       },
       "manage_events": {
         "heading": "My events",

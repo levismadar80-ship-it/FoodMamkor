@@ -27,16 +27,24 @@ import BadgeRequestForm, { BadgeRequestRow, hasNewerRequest, useBadgeRequests } 
 const isLive = (r, today) => r.status === "approved" && Boolean(r.expires_on) && String(r.expires_on) >= today;
 
 /**
- * The rows worth showing: the newest request of each badge, plus a badge that
- * is live while its renewal waits (or was refused).
+ * The rows worth showing: every waiting request (the server refuses a second
+ * one), the newest request of each badge, and a badge that is live while its
+ * renewal waits or was refused. Of two live approvals the page follows the one
+ * that ends last (cert_badges.py), so that is the date shown.
  * @param {BadgeRequest[]} requests
  * @param {string} today
  */
 function currentRows(requests, today) {
   const live = requests.filter((r) => isLive(r, today));
-  return requests.filter((r) =>
-    isLive(r, today) ? !hasNewerRequest(live, r) : !hasNewerRequest(requests, r),
-  );
+  /** @param {BadgeRequest} r */
+  const endsLast = (r) => {
+    const sameBadge = live.filter((o) => o.badge_code === r.badge_code);
+    return sameBadge.reduce((a, b) => (String(b.expires_on) > String(a.expires_on) ? b : a)).id === r.id;
+  };
+  return requests.filter((r) => {
+    if (r.status === "pending") return true;
+    return isLive(r, today) ? endsLast(r) : !hasNewerRequest(requests, r);
+  });
 }
 
 /**
@@ -60,6 +68,13 @@ export function CertBadgesCard({ reportDirty = () => {} }) {
   };
 
   const rows = currentRows(requests, today);
+  // The page shows one olive-oil badge, the lab test when both are live.
+  const labLive = rows.some((r) => r.badge_code === "olive-oil-lab" && isLive(r, today));
+  /** @param {BadgeRequest} r */
+  const noteOf = (r) => {
+    if (r.status === "rejected" || r.status === "revoked") return r.notes;
+    return labLive && r.badge_code === "olive-oil-board" && isLive(r, today) ? t("board_covered") : null;
+  };
   return (
     <div className="space-y-4">
       <p className="text-xs text-fg-muted">{t("intro")}</p>
@@ -70,7 +85,7 @@ export function CertBadgesCard({ reportDirty = () => {} }) {
               key={r.id}
               label={labelOf(r.badge_code)}
               {...statusOf(r)}
-              note={r.status === "rejected" || r.status === "revoked" ? r.notes : null}
+              note={noteOf(r)}
             />
           ))}
         </ul>

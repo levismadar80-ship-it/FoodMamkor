@@ -192,6 +192,15 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     expect(kashrut).not.toHaveTextContent(VALID_UNTIL.split("{")[0].trim());
   });
 
+  it("a certificate past its date reads as expired, not as valid", async () => {
+    await renderWith([
+      { ...REQUEST, id: "c1", badge_code: "olive-oil-lab", status: "approved", expires_on: "2020-10-31" },
+    ]);
+    const [cert] = bodyRows();
+    expect(cert).toHaveTextContent(K.expired_on.replace("{date}", "31.10.2020"));
+    expect(cert).not.toHaveTextContent(VALID_UNTIL.split("{")[0].trim());
+  });
+
   it("the approve dialog explains a missing date for a lab test only", async () => {
     await renderWith([
       { ...REQUEST, id: "c1", badge_code: "olive-oil-lab", cert_url: null },

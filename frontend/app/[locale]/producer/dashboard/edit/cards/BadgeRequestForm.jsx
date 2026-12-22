@@ -114,7 +114,8 @@ function useRequestForm({ needsPhoto, onSent }, t) {
     }
   };
 
-  const ready = Boolean(badgeCode) && (!needsPhoto || Boolean(certUrl));
+  // Not while a photo uploads: the request would leave without it.
+  const ready = Boolean(badgeCode) && !uploading && (!needsPhoto || Boolean(certUrl));
   const submit = async () => {
     if (!ready) return;
     setSubmitting(true);
