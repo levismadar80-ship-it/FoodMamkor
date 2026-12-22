@@ -274,7 +274,6 @@ duplicate	2	משתמשת
 duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
-duplicate	2	מתי?
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
@@ -453,6 +452,7 @@ duplicate	3	משלוח לכל הארץ
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
+duplicate	3	מתי?
 duplicate	3	מתכונים
 duplicate	3	נדחו
 duplicate	3	ניתוק
@@ -550,13 +550,13 @@ duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	אישור
-duplicate	7	בתיאום מראש
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
+duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
 duplicate	8	סגירה
