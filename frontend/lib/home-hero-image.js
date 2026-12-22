@@ -23,35 +23,18 @@ const HERO_MAX_WIDTH = 1920;
 // what the R2 key is built from (cloudinary-versioned-url-guard.sh).
 const HERO_SRC = "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214583/home/hero-produce.jpg";
 export const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH, wide: true });
-// MEH-2850 (Sapir 08/11: shrink the home page, nothing visible may change):
-// on /he below 640px the photo is shown ≤704 CSS px wide (cover of a 16:9
-// image in a layer ≤396px tall: the band ≤360px plus the -5% inset each side —
-// measured on production at 320–639px) and the Ken Burns drift scales it to
-// ≤1.06 → ≤746 CSS px. Enlarged text (130%) grows the layer to ~461px, so 1x/2x
-// fall a few percent short on paper; measured with the real photo against
-// w_1920 it stays indistinguishable (PSNR 44dB at 2x, 41dB at 1x). Every phone still gets at least that many device pixels: 1x → w_828
-// (needs ≤746), 2x → w_1600 (≤1492), 3x → w_1920 (as before — a 3x phone
-// already received the cap). Lighthouse's mobile profile (DPR 1.75) gets
-// w_1600 instead of w_1920. /en is NOT included: its band is taller (443–472px,
-// longer copy) so its photo is shown up to ~978 CSS px and w_828/w_1600 would
-// be short of it — /en keeps w_1920 everywhere. 640px and up: unchanged.
-// -webkit-image-set, not image-set: inside a custom property an unsupported
-// value does not fall back, it computes to none (no photo at all), and the
-// prefixed form is the one every Chrome/Safari and Firefox 90+ accept.
-// Each width is explicit at its call (MEH-2010: every c_fill site is capped).
-const HERO_PHONE_1X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 828, wide: true });
-// MEH-3748: a 1.75x step between them. A 1.5x–1.75x phone needs ≤746 × 1.75
-// = 1306 device px, so w_1320 covers it by the same arithmetic as above, and
-// it no longer downloads w_1600 (~55 KB more). 2x and 3x phones are unchanged.
-// Lighthouse's mobile profile is one of those phones (DPR 1.75).
-const HERO_PHONE_175X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1200, wide: true });
-const HERO_PHONE_2X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1600, wide: true });
-export const HERO_IMAGE_SET_PHONE = `-webkit-image-set(url("${HERO_PHONE_1X}") 1x, url("${HERO_PHONE_175X}") 1.75x, url("${HERO_PHONE_2X}") 2x, url("${HERO_IMAGE}") 3x)`;
+// MEH-2850 / MEH-4519: on /he below 640px every phone gets one file, the w1200
+// R2 copy. The photo is shown ≤704 CSS px wide there (cover of a 16:9 image in
+// a layer ≤396px tall), under a dark scrim and the headline. Until 22/12 an
+// image-set gave 2x and 3x phones, which is almost every real phone, the w1920
+// copy: 282 KB instead of 141 KB. R2 stores no width between the two. A 3x
+// phone of 390px draws ~1364 device px, so the copy is stretched by ~14%; the
+// two real screens side by side look the same (22/12).
+// /en is NOT included: its band is taller (443–472px, longer copy) so its photo
+// is shown up to ~978 CSS px — /en keeps w_1920. 640px and up: unchanged.
+export const HERO_PHONE_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1200, wide: true });
 
-/** The same four candidates as srcset text, for <link rel=preload imagesrcset>. */
-export const HERO_PHONE_SRCSET = `${HERO_PHONE_1X} 1x, ${HERO_PHONE_175X} 1.75x, ${HERO_PHONE_2X} 2x, ${HERO_IMAGE} 3x`;
-
-// MEH-4190 (14/12): phones up to 420px get the same 16:9 set as the rest of
+// MEH-4190 (14/12): phones up to 420px get the same 16:9 copy as the rest of
 // the phone range. MEH-4519 item 2 gave them a centred 4:3 crop instead, a
 // two-step Cloudinary chain that R2 does not store, so every visit on most
 // phones still downloaded the hero from Cloudinary (the free plan's credits).
@@ -74,17 +57,12 @@ export const HERO_WIDE_MEDIA = "not all and (max-width: 639px)";
  * found only after the stylesheet (PageSpeed 11/12: «LCP request discovery»,
  * resource load delay 670 ms mobile, 1,170 ms desktop). Preload the very URL
  * the hero layer's CSS picks, with high priority, and nothing else: on /he the
- * 16:9 phone set up to 639px and w_1920 above it; /en has no phone set.
+ * w1200 phone copy up to 639px and w_1920 above it; /en has no phone copy.
  * @param {string} locale
  */
 export function preloadHeroImage(locale) {
   if (locale === "he") {
-    preload(HERO_PHONE_1X, {
-      as: "image",
-      fetchPriority: "high",
-      imageSrcSet: HERO_PHONE_SRCSET,
-      media: HERO_PHONE_MEDIA,
-    });
+    preload(HERO_PHONE_IMAGE, { as: "image", fetchPriority: "high", media: HERO_PHONE_MEDIA });
     preload(HERO_IMAGE, { as: "image", fetchPriority: "high", media: HERO_WIDE_MEDIA });
     return;
   }

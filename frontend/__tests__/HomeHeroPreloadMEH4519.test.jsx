@@ -21,8 +21,7 @@ vi.mock("react-dom", async (orig) => ({ ...(await orig()), preload: (...a) => pr
 const {
   preloadHeroImage,
   HERO_IMAGE,
-  HERO_IMAGE_SET_PHONE,
-  HERO_PHONE_SRCSET,
+  HERO_PHONE_IMAGE,
   HERO_PHONE_MEDIA,
   HERO_WIDE_MEDIA,
 } = await import("@/lib/home-hero-image");
@@ -47,34 +46,20 @@ async function compiledMediaOfHeroLayer() {
   return media;
 }
 
-/** [url, density] pairs of a CSS image-set and of a srcset. */
-const setPairs = (set) => [...set.matchAll(/url\("([^"]+)"\)\s+([\d.]+)x/g)].map((m) => [m[1], m[2]]);
-const srcsetPairsOf = (srcset) =>
-  srcset.split(", ").map((c) => {
-    const [u, d] = c.split(" ");
-    return [u, d.replace(/x$/, "")];
-  });
-const cssPairs = setPairs(HERO_IMAGE_SET_PHONE);
-
 beforeEach(() => preload.mockClear());
 
 describe("MEH-4519 — the hero photo is preloaded with the URLs its CSS picks", () => {
-  it("the phone preload srcset is its CSS image-set, candidate for candidate", () => {
-    expect(cssPairs).toHaveLength(4);
-    expect(srcsetPairsOf(HERO_PHONE_SRCSET)).toEqual(cssPairs);
-  });
-
-  it("/he: the 16:9 phone set up to 639px, w_1920 above, both high priority", () => {
+  it("/he: the w1200 phone copy up to 639px, w_1920 above, both high priority", () => {
     preloadHeroImage("he");
     expect(preload.mock.calls).toEqual([
-      [cssPairs[0][0], { as: "image", fetchPriority: "high", imageSrcSet: HERO_PHONE_SRCSET, media: HERO_PHONE_MEDIA }],
+      [HERO_PHONE_IMAGE, { as: "image", fetchPriority: "high", media: HERO_PHONE_MEDIA }],
       [HERO_IMAGE, { as: "image", fetchPriority: "high", media: HERO_WIDE_MEDIA }],
     ]);
     // The two media queries split the widths with no gap and no overlap.
     expect(HERO_WIDE_MEDIA).toBe(`not all and ${HERO_PHONE_MEDIA}`);
   });
 
-  it("each preload's media is exactly where the hero layer's CSS switches set", async () => {
+  it("each preload's media is exactly where the hero layer's CSS switches image", async () => {
     expect(await compiledMediaOfHeroLayer()).toEqual([["--hero-phone", HERO_PHONE_MEDIA]]);
   });
 
@@ -90,13 +75,14 @@ describe("MEH-4519 — the hero photo is preloaded with the URLs its CSS picks",
     preloadHeroImage("en");
     const urls = [
       ...vars.flatMap((v) => [...layer.style.getPropertyValue(v).matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1])),
-      ...preload.mock.calls.flatMap(([u, o]) => [u, ...(o.imageSrcSet ? srcsetPairsOf(o.imageSrcSet).map((p) => p[0]) : [])]),
+      ...preload.mock.calls.map(([u]) => u),
     ];
-    expect(urls.length).toBeGreaterThanOrEqual(8);
+    // 2 CSS urls, then /he's phone and wide preloads and /en's one.
+    expect(urls).toEqual([HERO_IMAGE, HERO_PHONE_IMAGE, HERO_PHONE_IMAGE, HERO_IMAGE, HERO_IMAGE]);
     for (const u of urls) expect(u.startsWith(`${R2_IMAGE_HOST}/16x9/`), u).toBe(true);
   });
 
-  it("/en: one w_1920 preload at every width (its band has no phone set)", () => {
+  it("/en: one w_1920 preload at every width (its band has no phone copy)", () => {
     preloadHeroImage("en");
     expect(preload.mock.calls).toEqual([[HERO_IMAGE, { as: "image", fetchPriority: "high" }]]);
   });
