@@ -301,7 +301,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
           toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
           className="min-w-0 flex-1 shadow-sm" />
-        <span className="shrink-0 rounded-full border border-border bg-surface shadow-sm">
+        <span className="shrink-0 rounded-full bg-surface shadow-sm ring-1 ring-border">
           <HeaderCartLink />
         </span>
       </div>
