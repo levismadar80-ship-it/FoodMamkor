@@ -111,7 +111,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # tests/test_meh4210_consent_wording_pinned.py fails when the wording changes
 # under an unchanged key.
 # MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v2"
+# MEH-4779: v3 = the confirm and welcome emails describe the site in the approved words.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v3"
 CONFIRM_TTL = timedelta(hours=48)
 
 
