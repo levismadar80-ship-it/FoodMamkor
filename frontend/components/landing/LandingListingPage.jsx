@@ -13,7 +13,7 @@
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
-import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 import LandingChipNav from "@/components/landing/LandingChipNav";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { serializeJsonLd } from "@/lib/seo";
@@ -38,9 +38,7 @@ export default function LandingListingPage({ jsonLd, heading, countLine, hubLabe
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       )}
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: hubLabel }, { label: heading }]} />
-      <SectionHeading as="h1" size="content" className="text-fg md:text-3xl">
-        {heading}
-      </SectionHeading>
+      <PageTitle>{heading}</PageTitle>
       <p className="mt-3 text-base text-fg-muted" data-testid="landing-count-line">
         {countLine}
       </p>

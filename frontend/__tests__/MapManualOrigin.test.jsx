@@ -36,10 +36,10 @@ import he from "../messages/he.json";
 import { STORAGE_KEY } from "@/lib/user-location";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => {
+  useTranslations: (ns) => {
     const get = (path) => path.split(".").reduce((o, k) => o?.[k], he);
     const t = (key, vals) => {
-      const raw = get(key);
+      const raw = get(ns ? `${ns}.${key}` : key);
       if (typeof raw !== "string") return key;
       return vals
         ? raw.replace(/\{(\w+)\}/g, (_, k) => (vals[k] ?? `{${k}}`))
@@ -202,7 +202,7 @@ async function renderMap() {
 }
 
 const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
-const sortSelect = () => screen.getByLabelText(T.aria_label);
+const sortSelect = () => screen.getByLabelText(he.producers.sort.aria_label);
 
 /**
  * The origin label renders once per shell (desktop + mobile are both in the

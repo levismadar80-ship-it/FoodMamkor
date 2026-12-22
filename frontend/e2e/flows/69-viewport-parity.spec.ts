@@ -160,7 +160,7 @@ const KNOWN: readonly Known[] = [
     page: /^\/(map|producers)$/,
     side: "desktop",
     key: /^select מיון בתי עסק$/,
-    reason: "The same <select> on the phone, drawn as a «מיון» pill with the native control transparent on top of it (SortSelect.jsx), so the opacity check skips it.",
+    reason: "On the phone the same control (DiscoverySort) is the first line of the «סינון» sheet. 76-discovery-bar-parity opens the sheet and compares /producers with /map.",
     card: "MEH-3080",
   },
   {

@@ -191,19 +191,20 @@ describe("MEH-2537 — chip taps are measured", () => {
 });
 
 describe("MEH-3080 — no choice twice: the entry row's dialog owns delivery and pickup", () => {
-  // The desktop VRT shot caught «עיר ומשלוח» turning into «בחרו עיר» on hydration.
-  it("the server's first frame already holds the shared entry row", () => {
+  // MEH-3080 22/12: city, search and «סינון» are the hero's one bar (HomeHero).
+  it("the server's first frame holds no second row of controls in the list", () => {
     const html = renderToString(<HomeProducersGrid {...props()} />);
-    expect(html).toContain('data-testid="home-bar-location"');
+    expect(html).not.toContain('data-testid="home-filter-row"');
+    expect(html).not.toContain('data-testid="home-filters-button"');
     expect(html).not.toContain('data-testid="home-location-control"');
   });
 
-  it("with the shared entry row, «סינון» does not repeat «איסוף עצמי» or «משלוח»", () => {
+  it("with the hero's bar, «סינון» does not repeat «איסוף עצמי» or «משלוח»", () => {
     // Production always mounts the header, which connects the "/" chrome and
-    // makes the page use the shared entry row (DiscoveryEntryRow → LocationModal).
+    // makes the page use the shared entry row (HomeHero → LocationModal).
     function HeaderStub() { useHeaderDiscoveryToolbar("/"); return null; }
     render(<><HeaderStub /><HomeProducersGrid {...props({ filterSheetOpen: true })} /></>);
-    expect(screen.getByTestId("home-bar-location")).toBeTruthy();
+    expect(screen.queryByTestId("home-filter-row")).toBeNull();
     expect(document.getElementById("filter-sheet-panel")).not.toBeNull();
     expect(screen.queryByTestId("chip-pickup_points")).toBeNull();
     expect(screen.queryByTestId("chip-has_delivery")).toBeNull();

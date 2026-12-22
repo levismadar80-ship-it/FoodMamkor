@@ -420,9 +420,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     scopeLabel: city || undefined,
     locationLabel: city || null, onLocation: () => setLocationOpen(true),
     count: categories.length + Number(Boolean(when)),
-    enabled: !datasetEmpty,
-    // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty sheet.
-    filters: showChipRow || !settled,
+    // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
+    // sheet. An empty list still registers its city: the header shows the city
+    // button by path, and a tap on it did nothing (sweep, 22/12).
+    filters: !datasetEmpty && (showChipRow || !settled),
   });
   const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
 

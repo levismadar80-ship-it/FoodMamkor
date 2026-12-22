@@ -12,6 +12,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { fetchLandingCategories, landingMetadata } from "@/lib/landing-listing";
 import { JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypePath, joinTypeQuery } from "@/lib/join-types";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -67,8 +68,6 @@ async function typeBusinesses(entry) {
   return (await typeBusinessesOrNull(entry)) ?? [];
 }
 
-const CTA_CLASS =
-  "inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring";
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 
 function TypeHero({ t, tJoin, placement }) {
@@ -79,7 +78,7 @@ function TypeHero({ t, tJoin, placement }) {
         {t("h1")}
       </PageTitle>
       <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("intro")}</p>
-      <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={CTA_CLASS}>
+      <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
         {tJoin("cta")}
         <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
       </BusinessCtaLink>

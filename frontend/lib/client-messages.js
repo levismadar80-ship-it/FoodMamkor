@@ -75,6 +75,7 @@ export const CORE_NAMESPACES = [
   "error",
   "errors",
   "filter_axes",
+  "filters", // MEH-3080: only its button (CORE_SUBTREES)
   "footer",
   "home",
   "join",
@@ -426,6 +427,9 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   common: ["aria.close", "breadcrumb"],
+  // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
+  // discovery routes list all of `filters` for the panel itself.
+  filters: ["button"],
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location",
