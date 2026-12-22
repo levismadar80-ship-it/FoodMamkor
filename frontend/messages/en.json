@@ -789,7 +789,9 @@
       "saved_cart_business_closed": "This business does not take orders on the site",
       "saved_carts_cap": "You can keep a cart at up to {max} businesses. To keep another, empty one of the others.",
       "shipping_not_offered": "This business does not send orders by post or courier",
-      "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup"
+      "shipping_product_not_shipped": "The order has a product this business does not send by post or courier. You can remove it or choose pickup",
+      "handover_link_not_found": "This list link is not active",
+      "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed"
     }
   },
   "home": {
@@ -1578,7 +1580,8 @@
         "remove_saved_address_failed": "The address is still saved. Try deleting it again.",
         "cart_reminder_label": "Email me when I don't finish an order",
         "cart_reminder_hint": "Your consent covers every business on the site: one email about a cart you didn't send, a few hours after you stop choosing, and no more than one email a week. You can turn it off in your account settings or from the link in the email.",
-        "cart_reminder_error": "Your choice wasn't saved. Please try again."
+        "cart_reminder_error": "Your choice wasn't saved. Please try again.",
+        "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver."
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -6074,7 +6077,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business can also send whoever hands the orders over a link to one day's list. A pickup host sees the first name, the pickup code, what was ordered and how much is left to pay. A driver sees the name, phone, address, what was ordered and how much is left to pay. The link stops working 24 hours after the last handover on the list. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. The business and its staff also see how many of your orders with it in the last year were marked as a no-show. They do not see marks made by other businesses. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer. If you are signed in and asked for a reminder about an order you did not send, the cart you chose at a business is also saved with us until you send the order, empty the cart or turn the reminder off, and for at most 14 days after the cart's last change. We also keep when you asked for the reminder and when you turned it off."
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
@@ -6787,7 +6790,9 @@
         "s25": {
           "i0": "**Paying in advance:** in the «Edit» tab, under «How do customers pay you?», choose «In advance» or «Deposit» and paste a «Prepayment link» from Bit, PayBox or your own card payments. Customers see it on the order page once the total is final.",
           "i1": "**Order limit:** on the «Orders on the site» card, under «Advanced settings», you can set «Up to how many orders per slot». It counts each point and each zone on its own: set 10 and each point takes up to 10 orders for the same hour."
-        }
+        },
+        "s26": "Someone else hands the orders over for you",
+        "s27": "When a day has several points or zones, tap the link to one point's or zone's list on the day sheet, then «Create a link to this list», and send it. The host at a pickup point sees the first name, the code, what was ordered and how much to collect. A driver gets the phone and address too, without the code. Neither of them signs in to your account, and the access ends 24 hours after the last handover."
       }
     },
     "whatsapp_replies": {
@@ -8577,6 +8582,20 @@
             "pickup_place": "Hi {name}, a reminder: your order is ready for pickup {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}. Pickup at: {place}.",
             "delivery": "Hi {name}, a reminder: your order will reach you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} between {from} and {until}.",
             "shipping": "Hi {name}, a reminder: your parcel leaves for you {when, select, today {today} tomorrow {tomorrow} other {on {date}}} by post or courier."
+          },
+          "handover": {
+            "title_pickup": "Is someone else handing these orders over?",
+            "title_delivery": "Is a driver taking these deliveries?",
+            "body_pickup": "Send them a link to this list only, with no access to your account. They see each customer's first name, the pickup code, what was ordered and how much is left to collect. Phone numbers and notes are not shown.",
+            "body_delivery": "Send them a link to this list only, with no access to your account. They see each customer's name, phone and address, what was ordered and how much is left to collect. Customer notes are not shown. If a note matters for the delivery, send it separately.",
+            "make": "Create a link to this list",
+            "copy": "Copy the list link",
+            "copied": "The list link was copied.",
+            "once": "Send the link now. We will not show it again after you leave this page, but you can always create a new one.",
+            "active": "The list link works until {day} at {time}.",
+            "replace_note": "A new link replaces the previous one, which stops working.",
+            "message_pickup": "Hi, here is the list of orders for pickup on {day}:\n{link}\nThe list updates, so open it again before the handover. It has customers' details, so please don't forward it.",
+            "message_delivery": "Hi, here is the list of deliveries for {day}:\n{link}\nThe list updates, so open it again before you set out. It has customers' details, so please don't forward it."
           }
         },
         "intro": {
@@ -12607,5 +12626,26 @@
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
       "list_heading": "Cooked-to-order businesses already on Mehamakor"
     }
+  },
+  "order_handover": {
+    "title": "Orders to hand over",
+    "heading_pickup": "Orders for pickup, {day}",
+    "heading_delivery": "Deliveries, {day}",
+    "count": "{count, plural, one {# order on the list} other {# orders on the list}}",
+    "code": "Pickup code",
+    "code_hint": "Ask the customer for the code they got. If it matches the code next to the name, hand over the order. If not, check with the business first.",
+    "collect": "Collect from the customer: ₪{total}",
+    "collect_estimate": "Collect from the customer: about ₪{total}. Ask the business for the final amount.",
+    "paid": "Paid, nothing to collect",
+    "custom": "{guests, plural, one {Custom order for # guest} other {Custom order for # guests}}",
+    "no_hour": "The time is not set yet",
+    "parcel": "A parcel to send, no set time",
+    "call": "Call the customer",
+    "empty": "No orders are waiting to be handed over on this list.",
+    "refresh": "Refresh the list",
+    "live_note": "An order that was cancelled, or that the business marked as handed over, leaves the list. The link works until {day} at {time}.",
+    "dead_title": "The link to this list no longer works",
+    "dead_body": "Ask the business to send you a new one.",
+    "failed": "The list did not load. Try again in a moment."
   }
 }

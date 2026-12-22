@@ -15,7 +15,9 @@
 // MEH-3975: /verify-email carries the verify token and, from the claim
 // page, ?claim=<code> in its query; the gate sees the path only, so the whole
 // page is off.
-const TOKEN_LINK_PATH = /\/(claim|owner-invite|staff-invite|c)\/[^/]|\/verify-email(?:$|[/?])/;
+// MEH-4232: /order/<id> and /order/handover carry the token after `#`, and a
+// recorder keeps the whole address, the hash included.
+const TOKEN_LINK_PATH = /\/(claim|owner-invite|staff-invite|c|order)\/[^/]|\/verify-email(?:$|[/?])/;
 
 /**
  * @param {string} pathname

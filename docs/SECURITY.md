@@ -723,6 +723,12 @@ Since 20/12 both audits are also `CI gate` legs in `pr-checks.yml`
 --audit-level=high` in `frontend/`), enforced on a PR that changes that
 stack's manifests. `dependency-audit.yml` below stays the weekly sweep.
 
+One dated exception (Sapir, 22/12/2026): the `CI gate` leg ignores
+CVE-2026-137940 (Pillow ImageMath divide crash, no fixed release, ImageMath is
+unused in `backend/` and its packages) until 2027-01-05, when it lapses by
+itself. Remove it when a fixed Pillow is out. `dependency-audit.yml` (weekly, and
+on PRs that change a manifest; not a required check) still reports it.
+
 **CI workflow:** `.github/workflows/dependency-audit.yml`
 - Triggers: `pull_request` (paths-filtered to dep manifests), `schedule`
   (Mon 03:00 UTC = Mon 06:00 Asia/Jerusalem), `workflow_dispatch`.
@@ -1228,6 +1234,13 @@ A business can let up to 5 people handle its orders, and nothing else.
 - **What it shows.** Confirmed / ready / handed orders from 7 days back to 90 ahead: the time, the buyer's first name and the items. No phone, no address, no note, no price (`tests/test_order_feed.py` asserts the exact set of event properties).
 - **Who can make it.** The owner only (`require_producer`); order staff get 403. The raw token is in the POST answer once and never again.
 - **Where it could leak.** The answer is `private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts `/calendar/orders/<token>` from backend Sentry events and access-log URLs. On the dashboard the link is drawn with `data-clarity-mask`, and Sentry replay masks all text. `robots.txt` allows only `/api/calendar/orders/`, because Google Calendar obeys robots.txt when it fetches a subscribed URL. Guessing is bounded by 60/min against 256 bits.
+
+### The link to one list of orders, for a pickup host or a driver (MEH-4232)
+- **The link is the credential.** `/order/handover#t=<token>`: the token rides after `#`, so it reaches no server log; the page sends it in a POST body and keeps it in memory only. `one_time_secret.new_token` (256 bits), stored as sha256 in `order_handover_links.token_hash`. One live link per business, day, fulfilment and place: a new one replaces the hash, «הפסקת הקישור» deletes the row, an owner detach deletes all of them (`forget_links`), and it expires 24 hours after the last handover on the list.
+- **What it shows.** Confirmed and ready orders of that one list, read live. Host: first name, pickup code, items, sum to collect. Driver: name, phone, address, items, sum. Never the buyer's notes, the business's notes, a host's buyers' phones or surnames, or the pickup code to a driver: the fields are fixed in `schemas/order_handover.py` and `tests/test_meh4232_handover_link.py` asserts the exact set.
+- **Who can make it.** The owner only (`require_producer`); order staff get 403.
+- **Where it could leak.** Clarity and Sentry replay keep the page address with its hash, so neither runs on `/order/…` (`components/ClarityScript.jsx`, `lib/sentry-replay-gate.js`); Sentry events and PostHog redact `#t=` (`lib/claim-token.js`).
+- **Accepted risk.** Whoever the owner forwards it to can read the list until it expires, as with a printed sheet. No login is asked of a driver: the short life, the single list and the stop button bound it. The WhatsApp text asks not to pass it on.
 
 ## 17b-0. The owner links her own Google profile (MEH-3641)
 

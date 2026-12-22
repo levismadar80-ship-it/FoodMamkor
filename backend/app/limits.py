@@ -211,6 +211,7 @@ OWNED_TABLE_EXEMPT = {
     "producer_categories": "written only from category_ids, capped at MAX_PRODUCER_CATEGORIES (5, MEH-2925) by _cap_categories_validator",
     "rescue_typical_items": "one row per business (PUT replaces it)",
     "producer_order_feeds": "one row per business (producer_id is the primary key; a new link replaces it)",
+    "order_handover_links": "one row per list (unique business + day + kind + place; a new link replaces it), made only for a list that has orders, and each row is deleted once it expired by the daily retention purge (MEH-4232)",
     "holiday_hours_reminders": "one row per business: the business id is the primary key (MEH-4568)",
     "producer_offers": "history rows: each save deactivates the old offer and inserts one (producer_me.py ~190), so growth is bounded by the PUT /producers/me rate limit",
     "producer_name_change_requests": "409 while one is pending (producer_name_requests.py)",

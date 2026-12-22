@@ -372,6 +372,17 @@ erDiagram
         datetime created_at
     }
 
+    order_handover_links {
+        uuid id PK
+        uuid producer_id FK "producers, CASCADE"
+        date day
+        varchar fulfilment "pickup | delivery"
+        varchar place "the list's place name, empty = no name"
+        char token_hash "sha256, unique"
+        datetime expires_at
+        datetime created_at
+    }
+
     business_push_subscriptions {
         uuid id PK
         uuid producer_id FK "producers, CASCADE"
@@ -1114,6 +1125,7 @@ erDiagram
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
     producers ||--o| producer_order_feeds : "private calendar link, CASCADE (MEH-3962)"
+    producers ||--o{ order_handover_links : "links to one day's list, one live per list, CASCADE (MEH-4232)"
     producers ||--o{ business_push_subscriptions : "new-order Web Push devices, max 20, CASCADE (MEH-4650)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
