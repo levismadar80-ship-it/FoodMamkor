@@ -950,7 +950,6 @@ join.demo.product_city f611a1b498ff
 join.demo.product_name 71c541d17ae7
 join.draft.cta 903d1dfafa5d
 join.draft.cta_own c3166371bdda
-join.draft.hero_cta 25b47e96a68f
 join.draft.title 783621261ce4
 join.eyebrow 8e6a2a76d2ad
 join.faq.a_cost 747d5f98ed7f

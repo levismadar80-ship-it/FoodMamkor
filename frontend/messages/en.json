@@ -473,6 +473,8 @@
           "link_body": "Paste a link and we read the details and products from it",
           "menu_title": "I have a menu or price list",
           "menu_body": "A photo or a PDF, and we fill in the products",
+          "wolt_title": "I have a store on Wolt",
+          "wolt_body": "Upload screenshots, and we fill in the products and prices",
           "or": "or",
           "regular": "Regular sign-up",
           "owner_confirm": "The business and its content (names, descriptions and prices) are ours, and we approve importing them",
@@ -956,9 +958,6 @@
     "cta": {
       "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
-      "body_l1": "Mehamakor is the home of local food businesses in Israel.",
-      "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
-      "body_l3": "We'd love to meet.",
       "body_l1": "Customers find you and order directly from you.",
       "body_l2": "You get a page with your products and prices, orders through the site, reviews, workshops and more.",
       "body_l3": "The page is free, and the tools are free during the launch."
@@ -5875,9 +5874,9 @@
       "title": "No time for forms? We'll prepare a draft for you",
       "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
       "cta": "Write to us",
-      "cta_own": "Send a link",
-      "hero_cta": "Prepare a draft for me"
+      "cta_own": "Send a link"
     },
+    "import_cta": "Have a website, a menu or a Wolt store?",
     "video": {
       "eyebrow": "A short video",
       "heading": "A business page, on a phone",
@@ -9558,13 +9557,10 @@
         "diet_found": "Diet labels written on the menu. Tick the ones that are true for this product.",
         "wolt_button": "Import from Wolt",
         "wolt_title": "Have a store on Wolt?",
-        "wolt_how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
         "wolt_prices": "These are the prices as they appear on Wolt. You can keep them or change any price before publishing.",
-        "pick_screenshots": "Choose screenshots",
         "photos_note": "We won't take photos from the screenshots. You can add your own original photo to each product.",
         "whatsapp_button": "Import from a WhatsApp catalog",
         "whatsapp_title": "Have a catalog on WhatsApp?",
-        "whatsapp_how": "Open your catalog in WhatsApp Business. If it has collections, go into each one. Take a screenshot each time you scroll, until every product shows. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
         "already": "{count, plural, one {One product is already on your page and won't be added again.} other {# products are already on your page and won't be added again.}}",
         "match_same": "This product is already on your page.",
         "match_similar": "Your page already has \"{name}\". Is it the same product?",
@@ -9813,6 +9809,11 @@
         "reauth_prompt": "To confirm the deletion, sign in again with {provider}."
       }
     }
+  },
+  "screenshot_import": {
+    "wolt_how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
+    "whatsapp_how": "Open your catalog in WhatsApp Business. If it has collections, go into each one. Take a screenshot each time you scroll, until every product shows. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
+    "pick": "Choose screenshots"
   },
   "process": {
     "meta": {
