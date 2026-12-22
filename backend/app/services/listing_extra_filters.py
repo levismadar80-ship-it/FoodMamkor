@@ -40,7 +40,7 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
     there nationwide and that city has no row of its own.
 
     Two readings kept on purpose (22/12 review): a business that states «free
-    from ₪300» and no fee under it counts, because that is what its page says,
+    from an order total» and no fee under it counts, because that is what its page says,
     though a site order there waits for a fee; and a delivery day asked with
     no city may hold on another city's row than the free terms.
     """
