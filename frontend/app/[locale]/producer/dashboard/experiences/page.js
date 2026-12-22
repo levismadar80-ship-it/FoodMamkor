@@ -16,7 +16,7 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Sparkle, Check } from "@phosphor-icons/react";
+import { Check, Plus, Ticket } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -203,7 +203,7 @@ export default function ManageExperiencesPage() {
               href="/producer/dashboard/experiences/new"
               className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
             >
-              <Sparkle size={18} weight="bold" aria-hidden="true" />
+              <Plus size={18} weight="bold" aria-hidden="true" />
               {t("create_cta")}
             </Link>
           ) : null
@@ -214,7 +214,7 @@ export default function ManageExperiencesPage() {
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
         <EmptyState
-          icon={Sparkle}
+          icon={Ticket}
           title={t("empty_title")}
           description={t("empty_description")}
           ctaLabel={t("empty_cta")}
