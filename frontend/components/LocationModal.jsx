@@ -123,12 +123,12 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   const handleCityPick = (city, known = true) => {
     homeGeoRequest.current?.abort();
     onSelectCity(city);
-    // MEH-3080: this dialog is where a visitor says where she is, so it
-    // remembers the answer itself. While each page had to do it, events, group
-    // buys and rescue did not, and asked again. A page that already saved is
-    // skipped: a second write would send a second profile update. Typed text
-    // that is no city filters the page as before and is not remembered.
-    if (known && readUserCity() !== city) saveCity(city);
+    // MEH-3080: the first city a visitor names is remembered here, so events,
+    // group buys and rescue do not ask it again. Filtering one of them by
+    // another city later does not move the saved one (MEH-3857); home, the map
+    // and the list save every pick themselves in onSelectCity. Typed text that
+    // is no city filters the page and is not remembered.
+    if (known && !readUserCity()) saveCity(city);
     onClose();
   };
 

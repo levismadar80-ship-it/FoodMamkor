@@ -56,9 +56,10 @@ vi.mock("@/lib/toast", () => ({ showToast: toast }));
 const geocodeCity = vi.fn();
 vi.mock("@/lib/places", () => ({ geocodeCity: (...a) => geocodeCity(...a) }));
 
+const saveCity = vi.fn();
 vi.mock("@/lib/use-user-city", () => ({
   readUserCity: () => null,
-  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCity: () => ({ setCity: (...a) => saveCity(...a) }),
   useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/rating-gate", () => ({
@@ -243,6 +244,14 @@ describe("MEH-2014 PR 2 — a picked city becomes the sort origin", () => {
       source: "city",
       city: "חיפה",
     });
+  });
+
+  it("a picked city becomes the saved city too (MEH-3080)", async () => {
+    await renderMap();
+
+    await pickCity();
+
+    expect(saveCity).toHaveBeenCalledWith("חיפה");
   });
 
   it("switches the sort to מרחק, which is the whole point of the origin", async () => {

@@ -65,6 +65,13 @@ describe("the location dialog remembers the city itself", () => {
     expect(readUserCity()).toBe(saved);
   });
 
+  it("a page that only filters does not move a city already saved", () => {
+    renderHook(() => useUserCity()).result.current.setCity("תל אביב");
+    show(<LocationModal open onClose={() => {}} onSelectCity={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "חיפה" }));
+    expect(readUserCity()).toBe("תל אביב");
+  });
+
   it("closing without a pick saves nothing", () => {
     show(<LocationModal open onClose={() => {}} onSelectCity={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: he.modals.location.skip }));

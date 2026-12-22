@@ -24,7 +24,7 @@ import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { isRatingSortEnabled, mapRatingGateSource } from "@/lib/rating-gate";
 import { showToast } from "@/lib/toast";
 // eslint-disable-next-line structural/saved-city-render -- the map is client-only, so no server-drawn frame changes
-import { useUserCityInRender } from "@/lib/use-user-city";
+import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import {
   useUserLocationOrigin,
   setUserLocation,
@@ -122,6 +122,7 @@ export default function MapPage({ initialChipGate = null }) {
   // Shell-level state lifted out of useFirstVisitHints to break
   // the cycle described in commit 11a:
   const userCity = useUserCityInRender();
+  const { setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
@@ -1250,7 +1251,7 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={handleCitySearchSubmit}
+        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
         savedCity={userCity}
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
