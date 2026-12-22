@@ -31,6 +31,10 @@ from app.services.product_import import _name_key
 _DELIVERY = re.compile(
     r"^(?:(?:דמי\s+|עלות\s+)?משלוח(?:ים)?(?!\s*מנות)|איסוף)(?=[\s\-–:/]|$)"
 )
+# After a bare «משלוח»: nothing, a place or a reach («לישובי גדרות», «עד הבית»,
+# «בתוך העיר», «חינם»). Anything else («משלוח מתוק», «משלוח פינוק ליולדת») is a
+# gift box, and stays a product unless it names a town.
+_REACH = re.compile(r"^[\s\-–:/]*(?:$|[לב\d]|עד\s|חינם|אזור|איזור|כל\s|ארצי|יי?שובי|סביבת|צפון|דרום|מרכז)")
 _CITY_KEYS = frozenset(city_key(c) for c in ISRAEL_CITIES)
 _SPLIT = re.compile(r"\s*(?:[/,|+()]|\s[-–]\s)\s*")
 
@@ -40,6 +44,15 @@ def _known_city(text: str) -> str | None:
     («ישובי גדרות»): the owner picks those, we never store a guess."""
     city = canonical_city(text)
     return city if city and city_key(city) in _CITY_KEYS else None
+
+
+def _is_delivery(name: str) -> bool:
+    found = _DELIVERY.match(name)
+    if not found:
+        return False
+    if not found.group().startswith("משלוח"):
+        return True
+    return bool(_REACH.match(name[found.end() :]) or _delivery_cities(name))
 
 
 def _delivery_cities(name: str) -> list[str]:
@@ -70,7 +83,7 @@ def split_delivery(rows: list[MenuRow]) -> tuple[list[MenuRow], list[MenuDeliver
     products: list[MenuRow] = []
     delivery: list[MenuDeliveryRow] = []
     for row in rows:
-        if not _DELIVERY.match(row.name):
+        if not _is_delivery(row.name):
             products.append(row)
             continue
         pickup = row.name.startswith("איסוף")

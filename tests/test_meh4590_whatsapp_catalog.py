@@ -110,7 +110,7 @@ def test_delivery_and_pickup_rows_come_out_with_their_fee_and_known_towns():
 
 
 def test_a_product_that_only_mentions_delivery_stays_a_product():
-    names = ["מארז פיקניק כולל משלוח", "קופסת משלוחים לחג", "משלוח מנות לפורים"]
+    names = ["מארז פיקניק כולל משלוח", "קופסת משלוחים לחג", "משלוח מנות לפורים", "משלוח מתוק", "משלוח פינוק ליולדת"]
     products, delivery = menu_match.split_delivery(_rows(*[(n, "120") for n in names]))
     assert [p.name for p in products] == names
     assert delivery == []
@@ -222,6 +222,17 @@ def test_update_changes_the_price_and_fills_only_what_is_empty(client, db):
     assert old.description == "חמוץ מתוק"
     assert (told.price_min, told.price_unit, told.description) == (Decimal("250"), "tray", "התיאור שלה")
     assert db.query(Product).filter(Product.producer_id == producer.id).count() == 3
+
+
+def test_update_keeps_her_unit_when_the_catalog_names_none(client, db):
+    user, producer = _owner(db)
+    olives = Product(producer_id=producer.id, name="זיתים", price_min=38, price_unit="100g")
+    db.add(olives)
+    db.commit()
+    r = _publish(client, user, _payload(name="זיתים", price_min=40, update_id=str(olives.id)))
+    assert r.status_code == 201, r.text
+    db.expire_all()
+    assert (olives.price_min, olives.price_unit) == (Decimal("40"), "100g")
 
 
 def test_update_of_another_business_product_is_404_and_changes_nothing(client, db):

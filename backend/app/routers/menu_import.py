@@ -264,8 +264,11 @@ def _apply_updates(
         payload: dict[str, object] = {
             "price_min": item.price_min,
             "price_max": item.price_max,
-            "price_unit": item.price_unit,
         }
+        # «unit» is also what the reader says when the catalog names no unit, so
+        # it never turns her «40 ל-100 גרם» into 40 for one.
+        if item.price_unit != "unit":
+            payload["price_unit"] = item.price_unit
         if item.image_url:
             payload["image_url"] = item.image_url
         if item.description and not product.description:
