@@ -5,9 +5,6 @@ import { NextIntlClientProvider } from "next-intl";
 /** MEH-4467 — an owner who already has a page can sign in from the /join hero. */
 const auth = vi.hoisted(() => ({ value: { user: null, loading: false } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth.value }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
 
 import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 
