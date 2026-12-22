@@ -227,7 +227,7 @@ def city_key(value: str | None) -> str:
 
 
 # The site's own filters and chips spell a city the way this list does
-# (LocationModal / CityPickerModal «תל אביב-יפו»), so /cities answers in this
+# (LocationModal «תל אביב-יפו»), so /cities answers in this
 # spelling whenever a table or live name has the same key.
 STATIC_SPELLING_BY_KEY: dict[str, str] = {city_key(c): c for c in ISRAEL_CITIES}
 

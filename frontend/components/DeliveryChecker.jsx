@@ -16,6 +16,7 @@ import CitySearch from "@/components/CitySearch";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { locateCity, useCanLocate } from "@/lib/locate-city";
+import { readUserCity, useUserCity } from "@/lib/use-user-city";
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
@@ -26,7 +27,9 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
  *           yes/no instead of scanning a long grouped delivery list. Standard
  *           industry delivery-checker pattern (Wolt / CSA / postcode checkers).
  * Touches:  nothing — 100% client-side over the delivery data already rendered
- *           on the producer page. No API call, no storage, no analytics.
+ *           on the producer page. No API call, no analytics. A visitor with
+ *           no saved city gets the one she checked saved (lib/use-user-city.js),
+ *           so the next page can offer it (MEH-3080).
  * Does NOT: own the delivery list itself — the grouped day-rows, CompactCities
  *           and pickup rows all stay in `DeliveryBlock.jsx` and are untouched.
  *           This checker is ADDITIVE (MEH-1435 lock: never hide cities behind
@@ -157,6 +160,13 @@ export default function DeliveryChecker({
   // Each locate and each edit bumps this; a location answer that arrives after
   // the visitor typed or picked a city (or after unmount) is dropped.
   const requestRef = useRef(0);
+  // A city she already saved stays: checking a friend's town here must not
+  // move her own. Free text off the list is an answer, not a place to keep.
+  const { setCity: saveCity } = useUserCity();
+  const knownRef = useRef(false);
+  const rememberFirstCity = (picked) => {
+    if (!readUserCity()) saveCity(picked);
+  };
   const locateMe = async () => {
     const request = ++requestRef.current;
     setGeoError("");
@@ -167,6 +177,7 @@ export default function DeliveryChecker({
     if ("city" in found) {
       setCity(found.city);
       setChecked(found.city);
+      rememberFirstCity(found.city);
     } else {
       setGeoError(found.error === "denied" ? tGeo("geo_denied") : tGeo("geo_failure"));
     }
@@ -196,7 +207,8 @@ export default function DeliveryChecker({
         <CitySearch
           id="delivery-checker-city"
           value={city}
-          onChange={(next) => {
+          onChange={(next, { known }) => {
+            knownRef.current = known;
             requestRef.current += 1;
             setLocating(false);
             setGeoError("");
@@ -206,6 +218,7 @@ export default function DeliveryChecker({
           onSubmit={(picked) => {
             setGeoError("");
             setChecked(picked);
+            if (knownRef.current) rememberFirstCity(picked);
           }}
           label={t("checker.label")}
           labelVisible
