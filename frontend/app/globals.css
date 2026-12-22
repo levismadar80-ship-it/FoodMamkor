@@ -1669,7 +1669,9 @@ body:has([aria-modal="true"]:not(
      first drawn child read the style attribute of main's children, so every
      inline style written anywhere on home (a drag, a sheet) recalculated the
      whole page: 12 ms each on a desktop CPU, 1 ms without it. */
-  body:has([data-home-search-header]) #main-content > [data-home-root] {
+  /* The «verify your e-mail» strip sits above the block: no pull then, or the
+     photo would cover the strip and its buttons. */
+  body:has([data-home-search-header]) #main-content:not(:has(> [data-verify-banner])) > [data-home-root] {
     margin-top: calc(-1 * var(--chrome-top));
   }
   [data-home-search-header] > [data-chrome-track] {
