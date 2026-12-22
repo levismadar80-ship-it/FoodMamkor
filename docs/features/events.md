@@ -13,6 +13,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/events.py` · `backend/app/routers/registrations.py` · `backend/app/services/registration_waitlist.py` (רשימת המתנה לאירוע מלא, MEH-3314)
+* `frontend/components/RegistrationsList.jsx` · `frontend/lib/registrations-export.js` — רשימת הנרשמים בלוח הבקרה, ו«ייצוא CSV» שמוריד אותה לקובץ (MEH-3576). שומר: `frontend/__tests__/RegistrationsExport.test.jsx`.
 * `backend/app/services/registration_emails.py` — מיילי ההרשמה (אישור, בעלים, ביטול, תזכורת MEH-3312, רשימת המתנה והצעת מקום MEH-3314).
 * `frontend/app/[locale]/events/EventsClient.jsx`
 * `frontend/components/HostAddCta.jsx` — «הוסיפו אירוע», «הוסיפו חוויה» ו«מארחים חוויה? הוסיפו» ב-`/events` וב-`/experiences` (MEH-3969): בעלת בית עסק עוברת ישר לטופס בלוח הבקרה; אורחת או לקוחה מקבלות חלון קטן עם «רשמו בית עסק» (`/register/producer`), ואורחת גם «כבר רשומים? התחברו» שחוזר לטופס. אדמין לא רואה כפתור. מאז מעבר העיצוב של 09/12 «הוסיפו אירוע / חוויה» יושב בסוף הרשימה ולא בשורת הלשוניות (`frontend/__tests__/EventsEmptyStates.test.jsx`). השומר: `frontend/__tests__/HostAddCta.test.jsx`.

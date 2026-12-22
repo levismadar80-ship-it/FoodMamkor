@@ -10881,7 +10881,17 @@
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
       "session_group": "{date}, {time} · {count, plural, one {# signed up} other {# signed up}}",
-      "interested": "Waiting for a date ({count})"
+      "interested": "Waiting for a date ({count})",
+      "csv": {
+        "button": "Export CSV",
+        "time": "Time",
+        "status": "Sign-up status",
+        "statuses": {
+          "registered": "Active",
+          "waitlisted": "On the waitlist",
+          "interested": "No date yet"
+        }
+      }
     },
     "cta": {
       "signup_experience": "Sign up for the workshop",

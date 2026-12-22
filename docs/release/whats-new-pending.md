@@ -9,3 +9,5 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
+
+- experiences: אפשר להוריד לקובץ את רשימת מי שנרשמו באתר לסדנה או לאירוע, ולפתוח אותה באקסל.
