@@ -548,7 +548,8 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(screen.getByTestId("producers-filter-bar")).not.toContainElement(toolbar);
     const stack = screen.getByTestId("producers-sticky-controls");
     expect(stack).toHaveClass("max-md:sticky");
-    expect(stack).toContainElement(toolbar);
+    // Sapir 22/12: the count line scrolls with the cards; only the rows above it stay pinned.
+    expect(stack).not.toContainElement(toolbar);
     expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
     expect(toolbar).not.toContainElement(screen.getByTestId("producers-map-link"));
     expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));

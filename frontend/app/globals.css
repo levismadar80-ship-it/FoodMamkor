@@ -766,6 +766,11 @@ body.sheet-open .cookie-banner {
 body:has(.cookie-banner, [data-applied-filter]) [data-pwa-install-prompt] {
   display: none;
 }
+/* While the card shows, back-to-top waits: with the chat launcher stepped
+   aside it takes the launcher's slot, which is behind the card. */
+body:has([data-pwa-install-prompt]):not(:has(.cookie-banner, [data-applied-filter])) .z-back-to-top {
+  display: none;
+}
 
 /* MEH-2233: the banner and the login form are in the server HTML, so they
    paint with the page instead of after hydration. Until React takes over, a

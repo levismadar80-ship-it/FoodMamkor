@@ -155,6 +155,9 @@ export default function InstallPrompt() {
       aria-modal="false"
       aria-label={t("aria_label")}
       data-pwa-install-prompt=""
+      // The phone chat launcher steps aside while the card is on screen, as it
+      // does for the cookie banner (MEH-3076): it peeked out from behind the card.
+      data-chat-hide=""
       // MEH-2148: bottom-24 (96px) was a static copy of the nav clearance plus a
       // gap. Derived; 72 + 24 = 96 at the fallback, so nothing moves without the
       // var. `md:bottom-6` unchanged and still wins at md+, where no pill renders.

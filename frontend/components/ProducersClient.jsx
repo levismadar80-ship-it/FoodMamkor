@@ -1292,6 +1292,9 @@ export default function ProducersClient({
       <div ref={setDayPanelHost} className="mt-3 empty:hidden max-lg:max-h-[60vh] max-lg:overflow-y-auto" data-testid="producers-day-panel-host" />
 
       </div>
+      {/* Sapir 22/12: the count line is the list's title, so it scrolls with
+          the cards (Etsy, Wolt); only search and categories stay pinned. */}
+      </div>
 
       {/* One mount of each action; the phone wrapper pins both rows. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
@@ -1311,7 +1314,6 @@ export default function ProducersClient({
           </div>
         </div>
       )}
-      </div>
 
       {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
           desktop instead of sitting beside the sort. */}
