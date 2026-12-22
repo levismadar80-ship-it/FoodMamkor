@@ -294,7 +294,6 @@ class ProducerListOut(BaseModel):
     # MEH-2447: the owner's «בתיאום מראש» answer (read with has_physical_location).
     by_arrangement: bool = False
     delivery_nationwide: bool = False
-    delivery_cities: list[str] = []
     # MEH-1255: nationwide exclusion list — public so DeliveryBlock can render
     # "משלוחים לכל הארץ (למעט …)". Empty unless delivery_nationwide.
     delivery_excluded_cities: list[str] = []
@@ -306,14 +305,13 @@ class ProducerListOut(BaseModel):
     sells_at_markets: bool = False
     # MEH-902: serialize the rich delivery relation so MapProducerCard's
     # "delivers to your city" pill can render — it needs per-row `city` +
-    # `delivery_day`, which the flat `delivery_cities` above doesn't carry.
+    # `delivery_day`.
     # Relation is already selectinload'd on the LIST query
     # (`backend/app/services/producer_listing.py:100,132`), so this is a
     # serialization-only change — no extra query, no N+1. DETAIL already
     # exposes the same field via `ProducerDetailOut:829`; this lifts it up
-    # so LIST and DETAIL agree on shape. The flat `delivery_cities` column
-    # is currently unused (live producers have it empty while the relation
-    # has rows) — separate cleanup ticket, not addressed here.
+    # so LIST and DETAIL agree on shape. The old flat `delivery_cities` column
+    # left the response with MEH-903; these rows are the only city list.
     delivery_areas: list[DeliveryAreaOut] = []
     # MEH-1577: structured delivery cost. Declared on LIST (not DETAIL) on
     # purpose — ProducerDetailOut inherits from this class, so LIST-level
