@@ -78,6 +78,7 @@ import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { useHydrated, useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
+import useIsraelToday from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import DiscoverySort from "@/components/DiscoverySort";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
@@ -169,7 +170,8 @@ export default function ProducersClient({
   const dayFilterRef = useRef(dayFilters);
   useEffect(() => { dayFilterRef.current = dayFilters; }, [dayFilters]);
   // MEH-4074: «למתי?» — a date replaces the weekday chip; the ref as dayFilterRef.
-  const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams));
+  const today = useIsraelToday();
+  const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams, today));
   const orderDateRef = useRef(orderDate); const [orderDateEpoch, bumpOrderDate] = useState(0); // remounts the row on clear / Back
   const [filteredItems, setFilteredItems] = useState(null);
   // MEH-1483: sort axis. `sortOrderRef` mirrors it so the stable-identity

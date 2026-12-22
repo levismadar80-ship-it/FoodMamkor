@@ -66,6 +66,9 @@ and the whole `jsx-a11y` recommended set. Their totals may only go down.
 It also holds `react-runtime/ref-needs-forward-ref` (MEH-4133, local plugin
 `frontend/eslint-rules/react-runtime.mjs`): `ref=` on a repo component whose
 module never calls `forwardRef`, the shape of the MEH-4129 blank «אודות». Total 0.
+And `clock/no-clock-in-render` (MEH-4100, local plugin `frontend/eslint-rules/clock.mjs`):
+`new Date()` / `Date.now()`, or a repo function whose `now` falls back to it,
+while a public client component renders. Pass `useNow()`. Total 0.
 And `one-owner/no-second-owner` (MEH-4467, local plugin
 `frontend/eslint-rules/one-owner.mjs`): a file doing a UI job another file
 owns, read from `scripts/checks/one-owner-per-job.json`. Total 0.
