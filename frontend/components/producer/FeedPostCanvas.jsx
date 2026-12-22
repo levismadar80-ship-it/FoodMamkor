@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
@@ -182,6 +183,9 @@ function MomentChips({ moments, value, onChange, label }) {
  */
 export default function FeedPostCanvas({ producer }) {
   const t = useTranslations("story.canvas.owner.post");
+  const tOwner = useTranslations("story.canvas.owner");
+  // Sapir 22/12/2026: the caption tags Mehamakor's Instagram.
+  const tag = tOwner("tag_line", { handle: INSTAGRAM_HANDLE });
   const tHoliday = useTranslations("holidays");
   const tError = useTranslations("error");
   const { products, failed, retry } = useOwnerProducts();
@@ -212,7 +216,7 @@ export default function FeedPostCanvas({ producer }) {
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>
-    copyText(`${content?.caption || ""}\n${link}`).then((ok) => {
+    copyText(`${content?.caption || ""}\n${link}\n${tag}`).then((ok) => {
       if (!ok) return showToast.error(tError("generic"));
       setCopied(true);
       setTimeout(() => setCopied(false), COPIED_MS);
@@ -259,7 +263,7 @@ export default function FeedPostCanvas({ producer }) {
             )}
           </div>
           <div className="flex flex-wrap gap-2 mt-3">
-            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption)} data-testid="feed-post-share">
+            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, `${content.caption}\n${tag}`)} data-testid="feed-post-share">
               {t("share")}
             </Button>
             <Button variant="outlined" size="sm" disabled={!rendered} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
@@ -270,7 +274,7 @@ export default function FeedPostCanvas({ producer }) {
             </Button>
           </div>
           <pre dir="rtl" data-testid="feed-post-caption" className="mt-3 text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start">
-            {`${content.caption}\n${link}`}
+            {`${content.caption}\n${link}\n${tag}`}
           </pre>
         </>
       )}
