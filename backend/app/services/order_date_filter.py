@@ -211,23 +211,35 @@ def producer_ids_open_on(
     """The businesses with at least one slot a buyer can pick on `day`
     (Israel date), optionally of one fulfilment ("pickup" / "delivery").
     A fixed number of queries, whatever the number of businesses."""
+    return slot_day_answers(db, day, fulfilment)[0]
+
+
+def slot_day_answers(
+    db: Session, day: date, fulfilment: str | None = None
+) -> tuple[set[Any], set[Any]]:
+    """(open on `day`, not open yet): the second group hands over on that
+    weekday, but `day` is past how far ahead it takes orders (MEH-4074)."""
     # Imported here for the same cycle as _site_order_rows.
     from app.services.product_order_menu import closed_days  # noqa: PLC0415
 
     candidates = _site_order_rows(db)
     if not candidates:
-        return set()
+        return set(), set()
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
     leads = _longest_leads(db, [row for row, _ in candidates])
     offset = (day - israel_today()).days
     day_slots: dict[Any, list[Slot]] = {}
+    later: set[Any] = set()
     for row, producer in candidates:
         # MEH-4012: a day-mode business with no windows hands over any day.
         mine = windows_for(rules_of(row), windows.get(row.producer_id, []))
         closed = closed_days(producer)
         horizon = horizon_days(leads.get(row.producer_id), int(row.horizon_days))
         if not _may_open(mine, closed, offset, horizon, day):
+            asked = [w for w in mine if fulfilment in (None, w.fulfilment)]
+            if offset >= horizon and _may_open(asked, closed, 0, 1, day):
+                later.add(row.producer_id)
             continue
         slots = [
             s
@@ -243,7 +255,7 @@ def producer_ids_open_on(
         if row.auto_confirm_slot_cap is not None and row.producer_id in day_slots
     }
     loads = _loads(db, caps, *_day_bounds_utc(day))
-    return {
+    is_open = {
         pid
         for pid, slots in day_slots.items()
         if pid not in caps
@@ -252,6 +264,7 @@ def producer_ids_open_on(
             for slot in slots
         )
     }
+    return is_open, later
 
 
 def _drop_unpriced_delivery(

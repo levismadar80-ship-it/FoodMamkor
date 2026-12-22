@@ -987,10 +987,9 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # bundled with the Phase 3 frontend per Q2a.
     # MEH-1986: the condition itself moved to catalog_default_availability_condition()
     # above so the four sibling count/city/random endpoints apply the same rule
-    # rather than re-deriving it. The `is None` gate stays HERE — it is this
-    # function's opt-out (an explicit ?availability_state), and the siblings
-    # take no such parameter.
-    if filters.get("availability_state") is None:
+    # rather than re-deriving it. The `is None` gate stays HERE, with one more
+    # opt-out: ?available_on asks about its own date, not about today (MEH-4074).
+    if not (filters.get("availability_state") or filters.get("available_on")):
         q = q.filter(catalog_default_availability_condition())
         count_q = count_q.filter(catalog_default_availability_condition())
 
@@ -1251,12 +1250,13 @@ def _apply_search_filter(
     count_q: "Query[Any]",
     search_q: str | None,
     *,
-    geo_search: bool,
+    lead: tuple[ColumnElement[bool], ...] | None,
 ) -> tuple["Query[Any]", "Query[Any]"]:
     """MEH-99 cross-field search: name · description · tagline (MEH-2478) · city · category names · product names + descriptions · delivery cities.
 
     Adds relevance ordering in non-geo mode (exact-match first, then
-    prefix, then rating, then created_at) — geo mode keeps distance ASC.
+    prefix, then rating, then created_at), after the `lead` keys — geo mode
+    (`lead` None) keeps distance ASC.
 
     MEH-1488: the search also matches a business's delivery_areas.city, so
     `q=<city>` surfaces a producer that DELIVERS to that city even when its
@@ -1285,8 +1285,9 @@ def _apply_search_filter(
         q = q.filter(token_filter)
         count_q = count_q.filter(token_filter)
 
-    if not geo_search:
+    if lead is not None:
         q = q.order_by(False).order_by(
+            *lead,
             (func.lower(Producer.name) == clean.lower()).desc(),
             Producer.name.ilike(f"{escape_like(clean)}%", escape=LIKE_ESCAPE).desc(),
             Producer.avg_rating.desc(),
@@ -1455,7 +1456,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
         if offer_cond is not None:
             q, count_q = q.filter(offer_cond), count_q.filter(offer_cond)
-        q, count_q = _apply_search_filter(db, q, count_q, text, geo_search=geo_search)
+        q, count_q = _apply_search_filter(
+            db, q, count_q, text, lead=None if geo_search else days.first
+        )
 
         q, count_q = apply_extra_filters(q, count_q, filters)  # MEH-4360, MEH-4369
         # MEH-102 — exclude a specific producer (used by similar-producers widget).

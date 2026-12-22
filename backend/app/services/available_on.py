@@ -21,7 +21,7 @@ day match on any YES, «בתיאום מראש» on any ASK, and out when all are
 """
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from sqlalchemy import ColumnElement
@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.data.cities import city_variants
 from app.models import Producer
+from app.models.utc_datetime import as_utc
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.chat_business_context import _parse_hours
 from app.services.hebrew_calendar import festival_days
@@ -37,7 +38,7 @@ from app.services.order_date_filter import (
     _site_order_rows,
     order_date_fulfilment,
     order_date_ids,
-    producer_ids_open_on,
+    slot_day_answers,
 )
 from app.services.order_places import ORDER_POINT_KINDS
 from app.services.producer_listing import is_business
@@ -121,7 +122,9 @@ def _by_hours(raw: str, ask: _Ask) -> Answer:
     return "yes" if ranges else "no"
 
 
-def _delivery(producer: Any, business: Cutoff | None, ask: _Ask) -> list[Answer]:
+def _delivery_answers(
+    producer: Any, business: Cutoff | None, ask: _Ask
+) -> list[Answer]:
     if not producer.offers_delivery:
         return []
     rows = [a for a in producer.delivery_areas if ask.in_scope(a.city)]
@@ -130,7 +133,11 @@ def _delivery(producer: Any, business: Cutoff | None, ask: _Ask) -> list[Answer]
         # With rows for other cities only, it does not reach this one.
         listed = producer.delivery_areas and not producer.delivery_nationwide
         return [] if listed else ["ask"]
-    return [
+    # Nationwide and no city asked: the rest of the country has no stated day.
+    rest: list[Answer] = (
+        ["ask"] if producer.delivery_nationwide and ask.cities is None else []
+    )
+    return rest + [
         _by_days(
             # delivery_day: rows saved before several days per city (MEH-3484).
             a.delivery_days or ([a.delivery_day] if a.delivery_day else None),
@@ -142,7 +149,7 @@ def _delivery(producer: Any, business: Cutoff | None, ask: _Ask) -> list[Answer]
     ]
 
 
-def _points(producer: Any, business: Cutoff | None, ask: _Ask) -> list[Answer]:
+def _point_answers(producer: Any, business: Cutoff | None, ask: _Ask) -> list[Answer]:
     found: list[Answer] = []
     for loc in producer.locations:
         if loc.kind not in ORDER_POINT_KINDS or not ask.in_scope(loc.city):
@@ -167,7 +174,7 @@ def _is_in_scope(producer: Any, ask: _Ask) -> bool:
     return own or bool(primary and ask.in_scope(primary.city))
 
 
-def _store(producer: Any, ask: _Ask) -> list[Answer]:
+def _store_answers(producer: Any, ask: _Ask) -> list[Answer]:
     """store_condition.walk_in_store_condition, asked about one day; a store
     «בתיאום מראש» is visited by appointment, so it is an ASK."""
     if not producer.has_physical_location or not _is_in_scope(producer, ask):
@@ -188,11 +195,11 @@ def _answers(
     # A business that takes site orders hands over by its slots, which the
     # caller already read; only walking into its store is a separate answer.
     if fulfilment != "pickup" and not site_orders:
-        found += _delivery(producer, business, ask)
+        found += _delivery_answers(producer, business, ask)
     if fulfilment != "delivery":
-        found += _store(producer, ask)
+        found += _store_answers(producer, ask)
         if not site_orders:
-            found += _points(producer, business, ask)
+            found += _point_answers(producer, business, ask)
     stated = found or site_orders or producer.offers_delivery or _has_points(producer)
     if not stated and fulfilment != "delivery" and _is_in_scope(producer, ask):
         return ["ask"]  # its card says «בתיאום מראש» for the same reason
@@ -205,10 +212,10 @@ def _day_match(db: Session, filters: dict[str, Any]) -> DayMatch | None:
     if not day:
         return None
     fulfilment = order_date_fulfilment(filters)
-    ask = _Ask(day, utc_now().replace(tzinfo=UTC), _scope_cities(filters))
+    ask = _Ask(day, as_utc(utc_now()), _scope_cities(filters))
     site = {producer.id for _, producer in _site_order_rows(db)}
-    by_day = set(producer_ids_open_on(db, day, fulfilment))
-    arrangement = set()
+    # `arrangement` starts with whoever has not opened orders for that day yet.
+    by_day, arrangement = slot_day_answers(db, day, fulfilment)
     live = (
         db.query(Producer)
         .options(
@@ -226,7 +233,7 @@ def _day_match(db: Session, filters: dict[str, Any]) -> DayMatch | None:
             by_day.add(producer.id)
         elif "ask" in answers:
             arrangement.add(producer.id)
-    return DayMatch(frozenset(by_day), frozenset(arrangement))
+    return DayMatch(frozenset(by_day), frozenset(arrangement - by_day))
 
 
 def day_filters(db: Session, filters: dict[str, Any]) -> DayFilters:

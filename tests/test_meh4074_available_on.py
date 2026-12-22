@@ -17,7 +17,7 @@ import pytest
 from app.config import settings
 from app.models.catalog import DeliveryArea, Product, ProducerLocation
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
-from app.services import available_on, order_date_filter
+from app.services import available_on, order_date_filter, producer_listing
 from tests.conftest import add_main_address, make_producer
 
 # Tuesday 1/12/2026, 10:00 in Israel. Wednesday 2/12, Friday 4/12.
@@ -30,7 +30,8 @@ def frozen(monkeypatch):
     monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     monkeypatch.setattr(available_on, "utc_now", lambda: NOW_UTC)
     monkeypatch.setattr(order_date_filter, "utc_now", lambda: NOW_UTC)
-    monkeypatch.setattr(order_date_filter, "israel_today", lambda: date(2026, 12, 1))
+    for module in (order_date_filter, producer_listing):
+        monkeypatch.setattr(module, "israel_today", lambda: date(2026, 12, 1))
 
 
 def _business(db, **fields):
@@ -124,6 +125,25 @@ def test_arrangement_stays_last_when_sorted_by_distance(client, db):
     ):
         got = _match(client, WEDNESDAY, lat=32.80, lng=34.99, **params)
         assert list(got) == [str(far.id), str(near.id)], params
+
+
+def test_arrangement_stays_last_in_a_text_search(client, db):
+    day = _delivers(db, ["רביעי"])
+    ask = _delivers(db, None)  # newer, so the search's own order puts it first
+    assert list(_match(client, WEDNESDAY, q="משק")) == [str(day.id), str(ask.id)]
+
+
+def test_a_nationwide_business_with_a_day_for_one_city_is_kept(client, db):
+    # The city it lists is on Fridays; the rest of the country has no day.
+    shop = _delivers(db, ["שישי"])
+    shop.delivery_nationwide = True
+    db.commit()
+    assert _match(client, WEDNESDAY) == {str(shop.id): "arrangement"}
+    assert _match(client, WEDNESDAY, delivery_city="עכו") == {
+        str(shop.id): "arrangement"
+    }
+    assert _match(client, WEDNESDAY, delivery_city="חיפה") == {}
+    assert _match(client, FRIDAY) == {str(shop.id): "day"}
 
 
 def test_the_city_and_the_day_are_on_the_same_row(client, db):
@@ -223,6 +243,15 @@ def test_site_orders_answer_from_their_slots(client, db):
     db.commit()
     assert _match(client, WEDNESDAY) == {str(shop.id): "day"}
     assert _match(client, FRIDAY) == {}
+    # Past how far ahead it takes orders (14 days): its Wednesdays are not
+    # open yet, so it stays, last; its Fridays never will be.
+    assert _match(client, "2026-12-30") == {str(shop.id): "arrangement"}
+    assert _match(client, "2026-12-25") == {}
+    assert _match(client, "2026-12-30", delivery_city="חיפה") == {}
+    # Walking into the store that day is a day, so it is in one group only.
+    shop.opening_hours = "Sun-Thu 09:00-18:00"
+    db.commit()
+    assert _match(client, "2026-12-30") == {str(shop.id): "day"}
 
 
 def test_without_the_filter_nothing_is_marked(client, db):
