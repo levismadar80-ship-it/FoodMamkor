@@ -577,14 +577,16 @@ repeats the logo, the bottom nav and the h1 (NN/g, Baymard). There is no
 «→ חזרה» button on any page (Sapir 15/12); the phone's own Back is the way
 back. The BreadcrumbList JSON-LD in `lib/seo.js` is unchanged.
 
-**«חזרה למפה» is a round arrow on the photo, not a row (22/12/2026).** Sapir,
+**«חזרה למפה» is an arrow on the photo, not a row (22/12/2026).** Sapir,
 from the 1.5.49 preview: the «חזרה למפה» row between the header and the photo
-did not look good and took a line. It is now a round arrow (`ui/BackLink.jsx`
-`variant="overlay"`, the 32px face in a 44px hit area of
-`ui/overlay-icon-button.js`) on the photo's start corner, opposite the heart,
+did not look good and took a line. It is now an arrow (`ui/BackLink.jsx`
+`variant="overlay"`, a 44px hit area): bare below `lg`, like the heart, share
+and bell on its line, and in the 32px white face of `ui/overlay-icon-button.js`
+from `lg` up, where the photo is not darkened. It sits on the photo's start corner, opposite the heart,
 share and bell, as Airbnb, Booking and Wolt place the way back on a listing's
 photo. `ImageGallery.jsx` takes it as `backButton`, on the imageless masthead
-too; on a phone with two or more photos the counter sits beside it. It is
+too. The photo counter («1/3», phone) moved from beside it to the photo's
+bottom-end corner, where it cannot make the arrow read as «next». It is
 still shown only on an arrival from the map. A way back is never a row of its
 own above a page's photo: `ProducerDetailBackLink.test.jsx` fails if
 «חזרה למפה» comes back into the block above the gallery.
@@ -930,7 +932,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`accent`) pill on the bottom stacked cell (N = total, `Images` Phosphor glyph);
   **3** = same grid; **2** = hero + one tall companion (no pill); **1** = the
   full-width banner (unchanged). **Mobile (375px):** single swipeable image +
-  counter chip (1/N, `.numeric`-isolated, top-end) + a thin **gold progress bar**
+  counter chip (1/N, `.numeric`-isolated, bottom-end) + a thin **gold progress bar**
   (`accent` fill, replaces dots); tap opens the lightbox. **FavoriteButton** stays
   pinned **top-start** (`start-3`) as a single shared overlay across both layouts.
   First image is eager (`priority`); the rest are lazy. Imageless state = the
