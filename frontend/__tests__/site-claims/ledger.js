@@ -332,6 +332,14 @@ export const SITE_CLAIMS = {
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
     ],
   },
+  "business_features.items.certificate_badges.label": {
+    sha: "3c1e3461301e",
+    claims: [
+      { says: "a business can ask for the badge", check: "pytest:tests/test_meh4159_cert_badges.py::test_owner_may_request_a_certificate_but_not_an_unknown_code" },
+      { says: "it shows after the certificate was approved", check: "pytest:tests/test_meh4159_cert_badges.py::test_approved_certificate_shows_with_its_own_expiry" },
+      { says: "and not before", check: "pytest:tests/test_meh4159_cert_badges.py::test_pending_certificate_does_not_show" },
+    ],
+  },
   "business_features.items.draft_claim.tile_line": {
     sha: "32f442f3be41",
     claims: [

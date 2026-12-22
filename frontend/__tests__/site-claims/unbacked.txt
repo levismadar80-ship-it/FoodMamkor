@@ -1002,8 +1002,6 @@ kashrut.badges.kilayim.label fcbf01dff48f
 kashrut.badges.kilayim.tooltip cfd93f691f51
 kashrut.badges.mehadrin.label 1fdf18053e5b
 kashrut.badges.mehadrin.tooltip 6ec3ee97cb4c
-kashrut.badges.organic_kosher.label 8171695246f3
-kashrut.badges.organic_kosher.tooltip 34fa5514f710
 kashrut.badges.rabanut.label 9d70a2f91bb1
 kashrut.badges.rabanut.tooltip 20d00b99bb80
 kashrut.badges.shmitta.label 48759a8921a4

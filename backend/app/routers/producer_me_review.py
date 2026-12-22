@@ -46,7 +46,7 @@ from app.services.business_identity import (  # MEH-3884
     queue_identity_alerts,
 )
 from app.services.submission_gate import submission_missing_items
-from app.services.trust_tier import REQUESTABLE_BADGE_CODES
+from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
 from app.services.kashrut_status import (  # MEH-4476
     kashrut_current,
     kashrut_status,
@@ -307,6 +307,16 @@ def request_kashrut_badge(
                 "params": {"allowed": sorted(REQUESTABLE_BADGE_CODES)},
             },
         )
+    # MEH-4159: a certificate badge says a document was checked, so there is no
+    # request without one. (A kashrut request may still arrive without a photo.)
+    is_cert = body.badge_code in CERT_BADGE_CODES
+    if is_cert and not body.cert_url:
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_request_photo_required", "צריך לצרף צילום של התעודה"
+            ),
+        )
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
         raise business_not_found()
@@ -338,8 +348,10 @@ def request_kashrut_badge(
         cert_url=body.cert_url,
     )
     db.add(req)
-    # MEH-4476: she is sending a certificate, so «בלי תעודת כשרות» ends now.
-    set_no_certificate(producer, False)
+    # MEH-4476: she is sending a kashrut certificate, so «בלי תעודת כשרות» ends
+    # now. An organic or olive-oil certificate says nothing about kashrut.
+    if not is_cert:
+        set_no_certificate(producer, False)
     db.commit()
     db.refresh(req)
     out = KashrutRequestOut.model_validate(req)

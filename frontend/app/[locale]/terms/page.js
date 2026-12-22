@@ -120,6 +120,10 @@ function renderBody(id, t) {
           </h3>
           <p className="mb-3">{t("sections.verified.verified_badge_body")}</p>
           <h3 className="font-semibold text-text mt-4 mb-2">
+            {t("sections.verified.certificates_title")}
+          </h3>
+          <p className="mb-3">{t("sections.verified.certificates_body")}</p>
+          <h3 className="font-semibold text-text mt-4 mb-2">
             {t("sections.verified.declared_title")}
           </h3>
           <p className="mb-3">{t("sections.verified.declared_body")}</p>

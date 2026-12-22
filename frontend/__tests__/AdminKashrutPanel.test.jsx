@@ -74,6 +74,15 @@ describe("AdminKashrutPanel", () => {
     expect(screen.getByTestId("kashrut-grant-submit")).toBeEnabled();
   });
 
+  it("MEH-4159: the date hint for a lab test shows for that badge only", () => {
+    mount({ badges: [] });
+    const pick = (value) => fireEvent.change(screen.getByTestId("kashrut-grant-code"), { target: { value } });
+    pick("organic-certified");
+    expect(screen.queryByTestId("grant-lab-hint")).toBeNull();
+    pick("olive-oil-lab");
+    expect(screen.getByTestId("grant-lab-hint")).toHaveTextContent(he.admin.kashrut.approve_modal.lab_hint);
+  });
+
   it("uploads the photo, grants, and shows the badge the server now holds", async () => {
     api.post
       .mockResolvedValueOnce({ data: { url: CERT } })
@@ -104,6 +113,37 @@ describe("AdminKashrutPanel", () => {
     });
     expect(screen.queryByTestId("kashrut-grant-none")).toBeNull();
     expect(screen.getByTestId("kashrut-grant-panel")).toHaveTextContent(rabanut);
+  });
+
+  // MEH-4159: an organic certificate is not kashrut, so the kashrut strip and
+  // «אין לבית העסק תג כשרות» stay as they were, also when the re-read fails.
+  it.each([
+    ["re-read answers", () => api.get.mockResolvedValueOnce({ data: { kashrut_badges: null } })],
+    ["re-read fails", () => api.get.mockRejectedValueOnce(new Error("network"))],
+  ])("a certificate badge is added without touching kashrut (%s)", async (_name, answer) => {
+    api.post.mockResolvedValueOnce({ data: { url: CERT } }).mockResolvedValueOnce({
+      data: {
+        id: "11111111-1111-4111-8111-111111111111",
+        producer_id: "22222222-2222-4222-8222-222222222222",
+        badge_code: "organic-certified",
+        cert_url: CERT,
+        status: "approved",
+        notes: null,
+        expires_on: "2027-01-29",
+        created_at: "2026-11-27T10:00:00",
+        producer_name: null,
+      },
+    });
+    answer();
+    mount({ badges: [] });
+    await fill();
+    fireEvent.change(screen.getByTestId("kashrut-grant-code"), { target: { value: "organic-certified" } });
+    fireEvent.click(screen.getByTestId("kashrut-grant-submit"));
+    expect(await screen.findByTestId("kashrut-grant-done")).toHaveTextContent(copy.done);
+    expect(screen.getByTestId("kashrut-grant-none")).toBeInTheDocument();
+    expect(api.post).toHaveBeenLastCalledWith("/admin/producers/p-9/kashrut", {
+      badge_code: "organic-certified", cert_url: CERT, expires_on: "2027-01-29",
+    });
   });
 
   it("a failed re-read after a successful grant still reads as added", async () => {

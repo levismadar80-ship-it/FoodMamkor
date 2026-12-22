@@ -11655,6 +11655,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
