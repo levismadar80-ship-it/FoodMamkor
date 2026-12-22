@@ -659,3 +659,21 @@ describe("clips", () => {
     for (const label of labels) expect(label.textContent).toBe(JF.sample_label);
   });
 });
+
+// MEH-4619 22/12: /join/tools puts its free-tools cards in `lead`, under the
+// title and its count line, which read as one unit (a cold read found cards
+// above the title read as an ad), and above the list.
+describe("MEH-4619 · JoinFeatures lead slot", () => {
+  it("renders the lead after the heading and its count line, before the shelf", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <JoinFeatures headingAs="h1" lead={<div data-testid="lead-probe" />} />
+      </NextIntlClientProvider>,
+    );
+    const lead = screen.getByTestId("lead-probe");
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByRole("heading", { level: 1 }), lead)).toBe(true);
+    expect(follows(screen.getByTestId("join-features-count"), lead)).toBe(true);
+    expect(follows(lead, screen.getByTestId("join-shelf"))).toBe(true);
+  });
+});

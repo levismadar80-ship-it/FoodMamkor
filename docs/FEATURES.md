@@ -96,12 +96,12 @@ left in v1" vs "what's planned for v2".
 | Route | What it is |
 |---|---|
 | `/join` | Recruitment landing for business owners: three benefits, how it works, FAQ |
-| `/join/tools` | The full list of business tools, moved off /join (MEH-4024); also the full Instagram/WhatsApp comparison and the sample product card (22/12) |
+| `/join/tools` | The full list of business tools, moved off /join (MEH-4024); also the full Instagram/WhatsApp comparison and the sample product card, and at the top the two no-signup tools, the presence check and the price calculator (22/12) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: 12 questions, a score, what Mehamakor fills in (MEH-4407) |
+| `/join/check` | Free presence check for business owners: 12 questions, a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
 | `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |

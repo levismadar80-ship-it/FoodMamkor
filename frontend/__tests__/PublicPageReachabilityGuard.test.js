@@ -99,9 +99,9 @@ const ROUTES = {
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   // MEH-4619: one page per food type, linked from the row at the bottom of /join.
   "/join/for/[type]": { kind: "family", sitemap: "joinTypePath(t.slug)", linkedFrom: ["components/join/JoinTypeLinks.jsx", "joinTypePath(type.slug)"] },
-  // MEH-4407: the presence check, reached from outreach messages only for now,
-  // so noindex and out of the sitemap until it gets a place on /join.
-  "/join/check": { kind: "noindex" },
+  // MEH-4407: the presence check. MEH-4619 (22/12): indexed, linked from the
+  // free-tools block at the top of /join/tools.
+  "/join/check": { kind: "indexed", linkedFrom: ["components/join/JoinFreeTools.jsx", "href: PRESENCE_CHECK_PATH"] },
   "/join/check/s/[score]": { kind: "noindex" },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },

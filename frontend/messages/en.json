@@ -5875,6 +5875,16 @@
         }
       },
       "note": "You don't have to choose: put the page link in your Instagram bio."
+    },
+    "tools_link": "All the tools, and two you can try without signing up",
+    "free_tools": {
+      "heading": "Try now, no sign-up",
+      "check_title": "How easily can customers find you?",
+      "check_text": "12 questions, about a minute. You get a score and a list of what to add so customers find you and order.",
+      "check_link": "Start the check",
+      "calc_title": "What to charge for a product?",
+      "calc_text": "Work out a price per unit from ingredients, packaging, working time and the profit you want.",
+      "calc_link": "Open the calculator"
     }
   },
   "about_business": {
