@@ -705,7 +705,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     const lit = litTiles(page);
     await expect(lit).toHaveCount(1);
     await expect(
-      scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
+      page.getByTestId("home-active-filter-summary").getByText(cat.name),
       "no second mark for the category in the applied-filters row",
     ).toHaveCount(0);
     await expect(litTileButton(page)).toHaveCount(1);

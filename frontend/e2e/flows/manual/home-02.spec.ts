@@ -513,7 +513,7 @@ test.describe("manual › category tiles — photo, caption, result page (MEH-12
       new URL((el as HTMLAnchorElement).href).searchParams.getAll("category")));
     await page.route("**/api/producers**", (route) => {
       if (/\/api\/producers\/[0-9a-f-]{36}$/.test(route.request().url())) return route.fallback();
-      const body = PRODUCERS.map((p, i) => ({ ...p, categories: [{ ...(p.categories?.[0] ?? {}), id: drawn[i % drawn.length] }] }));
+      const body = PRODUCERS.map((p, i) => ({ ...p, categories: [{ ...((p.categories as object[] | undefined)?.[0] ?? {}), id: drawn[i % drawn.length] }] }));
       return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
     });
     await tile.click();

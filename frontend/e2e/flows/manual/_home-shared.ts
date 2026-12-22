@@ -253,7 +253,7 @@ export const HOME_CHIPS = (CHIPS_CONFIG as { key: string }[]).map((c) => ({ ...c
 
 // Home leaves general delivery to the sheet: the destination row already
 // names the serving intent. Other service chips keep their shared order.
-export const PROMOTED = SERVICE_CHIP_KEYS.filter((key) => key !== "has_delivery") as readonly string[];
+export const PROMOTED = SERVICE_CHIP_KEYS.filter((key: string) => key !== "has_delivery") as readonly string[];
 
 // DENY-lists — the three expectations that cannot be derived from the copy they
 // forbid, so they are literals on purpose (same shape as chunk 2's
