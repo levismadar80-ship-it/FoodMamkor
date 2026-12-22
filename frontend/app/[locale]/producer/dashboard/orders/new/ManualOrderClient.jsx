@@ -70,6 +70,7 @@ function ManualOrderForm({ producer }) {
   const [openId, setOpenId] = useState(/** @type {string | null} */ (null));
 
   // The buyer's display order (MEH-3021 / MEH-3055), only what can be ordered.
+  /** @type {Array<import("@/lib/product-display-order").OrderedProduct & { name?: string, price_min?: number | null, price_max?: number | null, price_unit?: string }>} */
   const all = orderProducts(producer.products || [], producer.product_groups || [])
     .filter((p) => orderCart.byId.has(String(p.id)));
   const showSearch = all.length >= SEARCH_FROM;
@@ -138,6 +139,8 @@ function ManualOrderForm({ producer }) {
           product={openProduct}
           producer={producer}
           onClose={() => setOpenId(null)}
+          onPrev={undefined}
+          onNext={undefined}
           order={orderCart.menu ? {
             orderable: orderCart.byId.get(String(openProduct.id)) ?? null,
             picks: orderCart.picks,
