@@ -101,6 +101,7 @@ describe("MEH-4024 · /join/tools", () => {
     );
     expect(screen.getByTestId("join-free-tool-check").textContent).toContain("check_title");
     expect(screen.getByTestId("join-free-tool-calc").textContent).toContain("calc_link");
+    expect(screen.getByTestId("join-free-tool-check").textContent).toContain("start");
     const h1 = container.querySelector("h1");
     // Cold read 22/12: cards above the title read as an ad, so the title comes first.
     expect(h1.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
