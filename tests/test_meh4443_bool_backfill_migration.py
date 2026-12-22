@@ -1,7 +1,8 @@
 """MEH-4443 C2: revision 9494f32ec563 (server defaults + NULL backfill).
 
-1. Its FLAGS list is exactly the `bool_null` rows of tests/table_rules_exempt.txt,
-   and each server default equals the model's Python default.
+1. Every column in its FLAGS list is NOT NULL in the models (the Contract
+   revision 344c57283756 landed), and each server default equals the model's
+   Python default.
 2. On a scratch database: rows holding NULL before the revision read as the
    revision says after it (users.is_blocked NULL → false, a true stays true),
    and a row inserted without the column gets the server default.
@@ -40,17 +41,21 @@ def _flags() -> tuple[tuple[str, str, str, str], ...]:
     return module.FLAGS
 
 
-def test_flags_are_the_exempt_rows_and_defaults_match_the_models():
-    exempt = {
-        line.split("\t")[1].strip()
+def test_flags_are_not_null_in_the_models_and_defaults_match():
+    # The Contract revision (344c57283756) made every flag NOT NULL, so no
+    # `bool_null` row is left in the exempt list and each model says so.
+    exempt = [
+        line
         for line in (ROOT / "tests" / "table_rules_exempt.txt").read_text().splitlines()
         if line.startswith("bool_null\t")
-    }
+    ]
+    assert exempt == []
     flags = _flags()
-    assert {f"{t}.{c}" for t, c, _, _ in flags} == exempt
+    assert len(flags) == 26  # control: the list was read
     tables = Base.metadata.tables
     for table, column, default, null_means in flags:
         col = tables[table].c[column]
+        assert col.nullable is False, (table, column)
         assert str(col.default.arg).lower() == default, (table, column)
         assert str(col.server_default.arg).lower() == default, (table, column)
         assert null_means in ("true", "false")

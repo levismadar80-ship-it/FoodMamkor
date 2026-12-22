@@ -583,7 +583,7 @@
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
-| `is_active` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | business |
+| `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 
 **CHECK**
@@ -607,7 +607,7 @@
 | `event_date` | `DATE` | NOT NULL |  |  | business |
 | `event_time` | `TIME WITHOUT TIME ZONE` | yes |  |  | business |
 | `duration_minutes` | `INTEGER` | yes |  |  | business |
-| `is_recurring` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `is_recurring` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `recurring_schedule` | `TEXT` | yes |  |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `sessions` | `JSONB` | yes |  |  | business |
@@ -650,15 +650,15 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | cookies |
-| `notify_new_product` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_event` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_delivery_area` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_recipe` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_group_buy` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
-| `notify_new_rescue` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_product` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_event` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_delivery_area` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_recipe` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_group_buy` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
+| `notify_new_rescue` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `notify_new_post` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `push_subscription` | `JSON` | yes |  |  | technical |
-| `whatsapp_opt_in` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
+| `whatsapp_opt_in` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
@@ -845,8 +845,8 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | cookies |
 | `home_product_id` | `UUID` | NOT NULL |  | FK → `home_products.id` ON DELETE CASCADE | cookies |
 | `clicked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
-| `rating_sent` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
-| `rated` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | cookies |
+| `rating_sent` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | cookies |
+| `rated` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | cookies |
 | `rating_token` | `VARCHAR(100)` | yes |  | UNIQUE | cookies |
 
 **UNIQUE**
@@ -875,15 +875,15 @@
 | `zip_code` | `VARCHAR(20)` | yes |  |  | identity |
 | `phone` | `VARCHAR(20)` | yes |  |  | identity |
 | `available_until` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
-| `is_active` | `BOOLEAN` | yes | server: `true`<br>app: `True` |  | ugc |
-| `is_hidden` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
+| `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `category` | `VARCHAR(50)` | yes |  |  | ugc |
 | `prep_date` | `DATE` | yes |  |  | ugc |
 | `expiry_date` | `DATE` | yes |  |  | ugc |
 | `storage_type` | `VARCHAR(30)` | yes |  |  | ugc |
 | `allergens` | `TEXT` | yes |  |  | ugc |
 | `kosher` | `VARCHAR(30)` | yes |  |  | ugc |
-| `is_organic` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
+| `is_organic` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `unit` | `VARCHAR(30)` | yes |  |  | ugc |
 | `delivery_method` | `VARCHAR(30)` | yes |  |  | ugc |
 | `location_notes` | `TEXT` | yes |  |  | identity |
@@ -1489,7 +1489,7 @@
 | `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | ugc |
 | `stars` | `INTEGER` | NOT NULL |  |  | ugc |
 | `body` | `TEXT` | yes |  |  | ugc |
-| `is_hidden` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
 | `reply` | `TEXT` | yes |  |  | ugc |
 | `reply_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | ugc |
@@ -1606,7 +1606,7 @@
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `submitted_for_review_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `images` | `TEXT[]` | yes | app: `[]` |  | business |
-| `is_recommended` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `is_recommended` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `recommended_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `recommended_note` | `TEXT` | yes |  |  | business |
 | `in_season_until` | `DATE` | yes |  |  | business |
@@ -1630,15 +1630,15 @@
 | `top_product_name` | `VARCHAR(200)` | yes |  |  | business |
 | `top_product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
 | `price_range` | `VARCHAR(100)` | yes |  |  | business |
-| `grass_fed` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `grass_fed` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `reservist_owned` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
-| `organic_certified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `organic_certified` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `vegan_scope` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `vegetarian_scope` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `gluten_free_facility` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
 | `lactose_free_facility` | `VARCHAR(20)` | NOT NULL | server: `'unknown'`<br>app: `'unknown'` |  | business |
-| `has_delivery` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
-| `pickup_points` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `has_delivery` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `pickup_points` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `kosher` | `VARCHAR(50)` | yes |  |  | business |
 | `producer_license_number` | `VARCHAR(20)` | yes |  |  | business |
 | `license_expires_at` | `DATE` | yes |  |  | business |
@@ -1655,7 +1655,7 @@
 | `admin_notes` | `TEXT` | yes |  |  | business |
 | `risk_score` | `INTEGER` | yes |  |  | business |
 | `risk_reasoning` | `TEXT` | yes |  |  | business |
-| `is_available_today` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `is_available_today` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
@@ -1690,8 +1690,8 @@
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | on update: `now()` |  | business |
 | `search_embedding` | `JSON` | yes |  |  | not-personal |
 | `search_embedding_hash` | `VARCHAR(64)` | yes |  |  | not-personal |
-| `phone_verified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
-| `ambassador` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
+| `phone_verified` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
+| `ambassador` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
@@ -2614,11 +2614,11 @@
 | `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | identity |
 | `google_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
 | `apple_id` | `VARCHAR(200)` | yes |  | UNIQUE | technical |
-| `is_blocked` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
+| `is_blocked` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | identity |
 | `last_active_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
-| `is_producer` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
+| `is_producer` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `avatar_url` | `VARCHAR` | yes |  |  | identity |
 | `reset_token` | `VARCHAR(64)` | yes |  |  | technical |
 | `reset_token_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | technical |
@@ -2626,7 +2626,7 @@
 | `terms_version` | `VARCHAR(10)` | yes |  |  | identity |
 | `token_version` | `INTEGER` | NOT NULL | server: `1`<br>app: `1` |  | technical |
 | `password_changed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | technical |
-| `email_verified` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | identity |
+| `email_verified` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | identity |
 | `phone_verified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `whatsapp_consent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | identity |
 | `email_verify_token` | `VARCHAR(64)` | yes |  |  | technical |

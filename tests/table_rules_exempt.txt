@@ -1,31 +1,5 @@
 # Gaps that predate MEH-4460 (8/12/2026). Only shrinks: tests/test_table_rules.py
 # fails a line whose gap is fixed. Fixes: step C of MEH-4443. Format: rule<TAB>subject
-bool_null	events.is_active
-bool_null	experiences.is_recurring
-bool_null	favorite_alerts.notify_delivery_area
-bool_null	favorite_alerts.notify_new_event
-bool_null	favorite_alerts.notify_new_group_buy
-bool_null	favorite_alerts.notify_new_product
-bool_null	favorite_alerts.notify_new_recipe
-bool_null	favorite_alerts.notify_new_rescue
-bool_null	favorite_alerts.whatsapp_opt_in
-bool_null	home_product_whatsapp_clicks.rated
-bool_null	home_product_whatsapp_clicks.rating_sent
-bool_null	home_products.is_active
-bool_null	home_products.is_hidden
-bool_null	home_products.is_organic
-bool_null	producer_reviews.is_hidden
-bool_null	producers.ambassador
-bool_null	producers.grass_fed
-bool_null	producers.has_delivery
-bool_null	producers.is_available_today
-bool_null	producers.is_recommended
-bool_null	producers.organic_certified
-bool_null	producers.phone_verified
-bool_null	producers.pickup_points
-bool_null	users.email_verified
-bool_null	users.is_blocked
-bool_null	users.is_producer
 retention	admin_audit_log
 retention	admin_checklist_items
 retention	admin_passkeys
