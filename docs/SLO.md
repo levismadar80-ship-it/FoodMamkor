@@ -58,7 +58,23 @@ A release in the last day → run the check below. No release → `docs/MONITORI
 
 ## After a release
 
-30 to 60 minutes after production runs the new commit:
+`.github/workflows/release-check.yml` does this every hour for the first day of
+a release (`scripts/release/release_check.py`, Sapir's choice of 23/12/2026). It
+reads the counts from Sentry with a read-only token, compares them with the
+last release that met both targets, and:
+
+- ROLL BACK opens one GitHub issue assigned to the owner, so her phone gets it.
+- WATCH opens it only when it still holds two hours after the release.
+- KEEP within the targets closes the issue, also after the first day, or once a
+  roll-back put the earlier release back.
+- Each verdict is reported once for a release. The verdict of every run is in
+  the run's log.
+- No answer (token refused, nothing in Sentry) opens its own issue and turns the
+  run red. It never counts as KEEP.
+
+It never rolls back by itself. The baseline needs 500 requests.
+
+By hand, when the workflow is off or for an older release:
 
 1. `python scripts/release/reliability.py queries --new <new sha> --old <old sha>`
    prints the Sentry searches. The thread runs them through the Sentry connector.

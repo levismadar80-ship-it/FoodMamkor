@@ -89,4 +89,4 @@
 - [ ] smoke לקריאה בלבד: דפי ציבור מרכזיים ונקודות ה-API החדשות עונים (ללא התחברות: 200, או 401 במקום שדורש התחברות)
 - [ ] אם הגרסה שינתה את רשימת הכלים של שרת ה-MCP או תיאור של כלי: מעלים את הגרסה ב-`docs/mcp/server.json`, בכרטיס השרת ובתשובת `initialize` (טסט מחזיק אותן שוות) ומפרסמים אותה ברישום (Remote Control במחשב של ספיר, המפתח לא יוצא ממנו), אחרת המדריכים מציגים את הרשימה הישנה ([API_VERSIONING.md](./API_VERSIONING.md), MEH-4552)
 - [ ] 30 דקות אחרי ה-deploy: אין issue חדש ב-Sentry ואין שגיאות runtime חדשות ב-Vercel. אם יש תקלה, מודיעים לספיר מיד ומכינים חזרה לעוגן הקודם ([release/ROLLBACK.md](./release/ROLLBACK.md))
-- [ ] 30 עד 60 דקות אחרי ה-deploy: שגיאות ומהירות מול הגרסה הקודמת, `python scripts/release/reliability.py after …` ([SLO.md](./SLO.md)). השורה שהוא מדפיס נכנסת ל-PR הגרסה. `ROLL BACK` = מודיעים לספיר מיד עם המספרים
+- [ ] 30 עד 60 דקות אחרי ה-deploy: שגיאות ומהירות מול הגרסה הקודמת, שורת התוצאה ב-log של `release-check.yml` (`KEEP: …`, רץ לבד כל שעה; כשהוא כבוי: `python scripts/release/reliability.py after …`, [SLO.md](./SLO.md)). השורה שהוא מדפיס נכנסת ל-PR הגרסה. `ROLL BACK` = מודיעים לספיר מיד עם המספרים

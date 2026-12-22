@@ -2,8 +2,8 @@
 """Error budget and before/after check of a release (MEH-4448, docs/SLO.md).
 
   python scripts/release/reliability.py queries --new <sha> --old <sha>
-      The Sentry searches to run. CI has no Sentry token, so the thread that
-      releases runs them through the Sentry connector.
+      The Sentry searches to run by hand, through the Sentry connector.
+      release_check.py asks the same every hour from GitHub.
 
   python scripts/release/reliability.py after \\
       --before REQUESTS,ERRORS,SLOW --after REQUESTS,ERRORS,SLOW
