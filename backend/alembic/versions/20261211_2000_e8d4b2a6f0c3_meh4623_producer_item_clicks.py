@@ -39,8 +39,15 @@ def upgrade() -> None:
         sa.Column("clicks", sa.Integer(), server_default="0", nullable=False),
         sa.Column("created_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
-        sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("producer_id", "day", "kind", "item"),
+        sa.ForeignKeyConstraint(
+            ["producer_id"],
+            ["producers.id"],
+            name=op.f("fk_producer_item_clicks_daily_producer_id_producers"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint(
+            "producer_id", "day", "kind", "item", name=op.f("pk_producer_item_clicks_daily")
+        ),
     )
 
 

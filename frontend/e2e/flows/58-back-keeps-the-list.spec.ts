@@ -1193,9 +1193,15 @@ test("map area action appears after zoom, keeps the keyword, and cannot replace 
   await page.goto(`/map?${new URLSearchParams(scope)}`);
   await expect(zoom).toBeVisible();
   await expect(areaAction).toHaveCount(0);
+  // Each zoom has ended once the map saved its new level. The animation class
+  // appears a frame after the click, so «no class» also holds before the zoom
+  // starts, and a search tapped then is followed by the zoom's own move, which
+  // rightly offers the area again.
+  const savedZoom = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("map_view_state") || "null")?.zoom ?? 0);
   for (let i = 0; i < 4; i++) {
+    const before = await savedZoom();
     await zoom.click();
-    await expect(shell.locator(".leaflet-zoom-anim")).toHaveCount(0);
+    await expect.poll(savedZoom).toBeGreaterThan(before);
   }
   await expect(areaAction).toHaveText("חפשו באזור זה");
   await expect(areaAction.locator("svg")).toHaveCount(0);

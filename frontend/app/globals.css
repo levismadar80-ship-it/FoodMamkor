@@ -1665,11 +1665,11 @@ body:has([aria-modal="true"]:not(
   [data-home-search-header] {
     background: transparent;
   }
-  /* The first drawn child: the page puts <script> tags first, and a page
-     kept alive for Back sits in main hidden by display none. Needs :has()
-     and :nth-child(of S): Safari 15.4, Chrome 111, Firefox 121. */
-  body:has([data-home-search-header]) #main-content
-    > :nth-child(1 of :not(script, template, style, [hidden], [style*="display: none"])) {
+  /* Home names its own block (HomeClient). A selector that looked for the
+     first drawn child read the style attribute of main's children, so every
+     inline style written anywhere on home (a drag, a sheet) recalculated the
+     whole page: 12 ms each on a desktop CPU, 1 ms without it. */
+  body:has([data-home-search-header]) #main-content > [data-home-root] {
     margin-top: calc(-1 * var(--chrome-top));
   }
   [data-home-search-header] > [data-chrome-track] {

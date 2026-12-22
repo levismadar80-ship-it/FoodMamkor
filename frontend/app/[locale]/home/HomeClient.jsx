@@ -120,7 +120,7 @@ export default function HomeClient({
   // order at every width: no CSS reorder (`order-last`, MEH-2635), held by
   // VisualOrderGuard.test.js.
   return (
-    <div>
+    <div data-home-root="">
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,

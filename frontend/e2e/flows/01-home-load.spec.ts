@@ -52,8 +52,8 @@ test.describe("Homepage", () => {
     expect(box.top, "the photo starts below the top of the screen").toBeGreaterThanOrEqual(0);
     expect(box.top, "the photo's top edge is inside the first screen").toBeLessThan(at.vh);
     // ADR-046 (mobile preview, 15/12): the hero is the title and one value
-    // line; on the phone its entry row (place, then search) follows it, above
-    // the first card. No trust line and no band in the grid.
+    // line; on the phone its entry row follows it, above the first card: one
+    // bar with the place and the search side by side (MEH-3080). No trust line and no band in the grid.
     await expect(page.getByTestId("home-trust-band")).toHaveCount(0);
     await expect(page.getByTestId("trust-lead")).toHaveCount(0);
     const tops = await page.evaluate(() => {
@@ -64,7 +64,7 @@ test.describe("Homepage", () => {
       return { value: y("hero-value-line"), location: y("home-entry-location"), search: y("home-search-entry") };
     });
     expect(tops.location, "the place row comes after the hero's value line").toBeGreaterThan(tops.value);
-    expect(tops.search, "search follows the place row").toBeGreaterThan(tops.location);
+    expect(tops.search, "place and search sit on one line").toBe(tops.location);
     expect(tops.search, "the entry row is above the first card").toBeLessThan(at.top);
   });
 });

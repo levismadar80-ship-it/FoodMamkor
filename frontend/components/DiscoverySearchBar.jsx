@@ -18,11 +18,15 @@ import Pressable from "@/components/ui/Pressable";
  * and the header's copy stayed hidden until it scrolled away.
  *
  * At 200% text (MEH-2522) rem widths double: the city part is capped in vw
- * and the filter keeps a 44px box in px, so the bar fits 375px.
+ * and the filter keeps a 44px box in px, so the bar fits 375px. The search
+ * part's own padding and gap are in px for the same reason: in rem they
+ * doubled to 72px and pushed the filter 4px off a 375px screen. The city
+ * part leaves 104px for the other two: the filter (44) and an icon-only
+ * search (60).
  */
 const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
-  "ps-4 pe-3 focus-ring text-text";
+  "min-w-0 items-center justify-between gap-[8px] min-h-11 rounded-full " +
+  "ps-[16px] pe-[12px] focus-ring text-text";
 
 /**
  * @param {{
@@ -51,7 +55,7 @@ export default function DiscoverySearchBar({
         <Pressable type="button" aria-haspopup="dialog" data-testid={locationTestId}
           aria-label={place === locationAriaName ? place : `${locationAriaName} · ${place}`}
           onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
-          className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+          className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0 truncate">{place}</span>
         </Pressable>

@@ -142,9 +142,12 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
       // The host of point B: her buyers' first names, no phone, no other place.
       const host = await send("pickups", seeded.pickupB);
       await expect(host).toContainText(POINT_B.label);
-      await expect(host.getByTestId("handover-row").first()).toContainText(SEEDED_PRODUCT);
+      // Her row, not the whole list: flows/60 has a buyer order from the same
+      // point on the same day, and that buyer did get a code.
+      const seededRow = host.getByTestId("handover-row").filter({ has: page.getByText(seeded.pickupB.split(" ")[0], { exact: true }) });
+      await expect(seededRow.first()).toContainText(SEEDED_PRODUCT);
       // The seeded orders were typed in by the business: their buyers got no code, so none is asked for.
-      await expect(host.getByTestId("handover-code")).toHaveCount(0);
+      await expect(seededRow.getByTestId("handover-code")).toHaveCount(0);
       await expect(host.getByTestId("handover-call")).toHaveCount(0);
       await expect(host).not.toContainText(seeded.pickupB); // the full name: she gets the first word only
       await expect(host).not.toContainText(ZONE_CARMEL.name);

@@ -262,7 +262,10 @@ export default function HomepageMiniMap() {
               the same thing as the heading above it in different words. */}
         </header>
 
-        <div className="rounded-md overflow-hidden border border-border h-[320px] md:h-[420px] relative">
+        {/* isolate: Leaflet's panes carry z-index 400 to 700. Without a
+            stacking context of their own the pins drew over the floating
+            «מפה» button and took its tap (71-big-text-and-landscape F). */}
+        <div className="isolate rounded-md overflow-hidden border border-border h-[320px] md:h-[420px] relative">
           {!shouldLoad || plottable === null ? (
             <PreviewSkeleton />
           ) : plottable.length === 0 ? (

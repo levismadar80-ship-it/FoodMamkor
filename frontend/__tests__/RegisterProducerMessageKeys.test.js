@@ -36,7 +36,8 @@ const SOURCES = [
 function translatorsIn(src, file) {
   const found = new Map([["t", ""]]);
   const declared = new Set();
-  for (const [, name, ns = ""] of src.matchAll(/\bconst (\w+) = useTranslations\((?:"([\w.]+)")?\)/g)) {
+  for (const [, name, arg] of src.matchAll(/\bconst (\w+) = useTranslations\(([^)]*)\)/g)) {
+    const ns = arg.replaceAll('"', "");
     if (declared.has(name) && found.get(name) !== ns) throw new Error(`${file}: two namespaces under the name ${name}`);
     declared.add(name);
     found.set(name, ns);

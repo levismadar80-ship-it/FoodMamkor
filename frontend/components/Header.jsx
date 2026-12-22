@@ -221,7 +221,7 @@ export default function Header() {
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
       title={t("chat.business.find_ask")}
       onClick={(event) => { event.currentTarget.focus(); mobileToolbar.askBusiness?.(); }}
-      className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
+      className="grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
       data-testid="header-business-assistant">
       <Sparkle size={20} aria-hidden="true" />
     </Pressable>
@@ -425,7 +425,7 @@ export default function Header() {
           // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
           // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
-          className="relative flex flex-col items-center px-4 py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
+          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -509,14 +509,14 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            "gap-2 md:gap-8 md:px-8 lg:px-12",
+            "gap-[8px] md:gap-8 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex shrink-0 items-center md:min-w-32 md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-11 justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -567,7 +567,7 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3">
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -577,9 +577,10 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            {/* At 200% text (MEH-2522) rem widths double: the area button is
-                capped in vw and the filter icon keeps a 44px box in px, so
-                the cluster fits 375px and the page never scrolls sideways. */}
+            {/* At 200% text (MEH-2522) rem widths double, so this row's
+                gutters, gaps and icon boxes are in px (44px targets) and the
+                area button is capped by the bar: in rem the filter button
+                slid under the cart and out of a 375px screen. */}
             {/* One search bar on every page (Sapir 15/12): the same component
                 sits under the title on home and docks into this row on scroll,
                 so on home the header leaves it out (HomeHero renders it). */}

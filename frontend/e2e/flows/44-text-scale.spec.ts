@@ -262,8 +262,8 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
 // checks above passed. MEH-3080 (11/12) removed that banner; the home page asks
 // for a location in one row above the list (HomeLocationControl), and this
 // check moved to it. Mobile preview (15/12): on the phone that row is the
-// hero's entry (the place button with its fulfilment summary, then search and
-// the filter icon); at 200% none of them leaves the screen or covers another.
+// hero's one search bar (the place button, then search and the filter icon); at
+// 200% none of them leaves the screen or covers another.
 const PLAIN_WEDNESDAY = new Date("2026-11-11T12:00:00+02:00");
 
 test.describe("text scale: the home location control stays readable (MEH-3986, MEH-3080)", () => {
@@ -286,7 +286,6 @@ test.describe("text scale: the home location control stays readable (MEH-3986, M
         const place = q("home-entry-location");
         const items = [
           place?.querySelector(":scope > span:not([data-testid])"),
-          q("home-entry-fulfillment-summary"),
           q("home-search-entry"),
           q("home-hero-filter-button"),
         ].filter(Boolean) as Element[];
@@ -297,7 +296,7 @@ test.describe("text scale: the home location control stays readable (MEH-3986, M
         };
       });
       expect(r.rootPx, "control: the root font size scaled").toBe(32);
-      expect(r.boxes, "control: the place label, its summary, search and filters were measured").toHaveLength(4);
+      expect(r.boxes, "control: the place label, search and filters were measured").toHaveLength(3);
       for (let i = 0; i < r.boxes.length; i += 1) {
         const a = r.boxes[i];
         expect(a.left, `item ${i} starts inside the viewport`).toBeGreaterThanOrEqual(-0.5);
