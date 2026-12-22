@@ -157,6 +157,21 @@ days_until() {   # <YYYY-MM-DD> <now-epoch>  ->  integer days (may be negative)
   echo $(( (target - $2) / 86400 ))
 }
 
+HOURS_ANCHOR=' — the `producer.opening_hours` arm'
+LATLNG_ANCHOR=' — `lat` / `lng`'
+
+# ---------------------------------------------------------------------------
+# legacy_date — the expiry date a LEGACY marker carries TODAY, read from the
+# file. The rows used to spell the date themselves, so the first extension of a
+# marker made them count 0 and print SATISFIED ("the contract shipped") for a
+# fallback that was still live (MEH-4083, found 01/12/2026).
+# Prints nothing when <anchor> has no marker, i.e. the overlap is really gone.
+# ---------------------------------------------------------------------------
+legacy_date() {   # <file> <anchor: basic regex right after the marker>
+  git grep -h "LEGACY([0-9-]*, MEH-[0-9]*)$2" "$REF" -- "$1" 2>/dev/null |
+    sed -n 's/.*LEGACY(\([0-9-]*\),.*/\1/p' | head -1 || true
+}
+
 remote_head() {
   git ls-remote --heads origin "${REF#origin/}" 2>/dev/null | awk 'NR==1{print $1}'
 }
@@ -247,10 +262,14 @@ self_test() {
   echo
   echo "  anchored to real repo state at $REF (MEH-1909 — synthetic shapes are not enough):"
   local present absent drift
-  # The B3 marker as it is actually spelled in the repo — a synthetic-only
-  # suite would pass against a spelling hours.js does not use.
-  present=$(count 'LEGACY(2026-10-01, MEH-1938)' frontend/lib/hours.js); present=${present:-0}
-  chk "count() finds the B3 marker in hours.js"   open "$(verdict ge "$present" 1)"
+  # The markers as they are actually spelled in the repo — a synthetic-only
+  # suite would pass against a spelling the files do not use. When a contract
+  # ships and its marker goes, delete its row and its case here together.
+  present=$(legacy_date frontend/lib/hours.js "$HOURS_ANCHOR" | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+  chk "legacy_date() reads the hours marker"      open "$(verdict ge "$present" 1)"
+  present=$(legacy_date backend/app/models/models.py "$LATLNG_ANCHOR" | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+  chk "legacy_date() reads the lat/lng marker"    open "$(verdict ge "$present" 1)"
+  chk "legacy_date() is empty for no marker"      "" "$(legacy_date frontend/lib/hours.js ' zzz_absent')"
   present=$(count 'class Producer' backend/app/models/models.py); present=${present:-0}
   chk "count() finds a token that IS in models.py" open "$(verdict ge "$present" 1)"
   absent=$(count 'zzz_wake_when_absent_token_xyz' backend/app/models/models.py); absent=${absent:-0}
@@ -446,49 +465,33 @@ report "MEH-2184"      "cap pathspec globbed (wake >=1)"    "$v" "$(verdict ge "
 v=$(count 'fonts\.gstatic\.com' frontend/next.config.js); v=${v:-0}
 report "MEH-2043 pr2"  "gstatic gone from CSP (wake when 0)" "$v" "$(verdict eq "$v" 0)"
 
-# MEH-1938 B3 — the opening_hours read fallback carries LEGACY(2026-10-01,
-# MEH-1938) (frontend/lib/hours.js, mirrored in producer_me.py:622). That is
-# B3's contract step, NOT chunk 5's (Sapir, 01/09: "SEPARATE — do not fold into
-# 5a"). Nothing owned it, so the only thing that would have noticed the date is
-# legacy-expiry-check.sh going red on 01/10 — on whichever PR was open that day.
-# This row wakes a week before: either the contract lands or the date is
-# extended in a reviewed PR. When the marker is gone the row is SATISFIED —
-# the contract shipped — and never OPEN again.
-v=$(count 'LEGACY(2026-10-01, MEH-1938)' frontend/lib/hours.js); v=${v:-0}
-if [ "$v" -eq 0 ]; then
-  echo "    SATISFIED  MEH-1938 B3     opening_hours LEGACY marker is gone from hours.js at $REF."
-  satisfied=$((satisfied + 1))
-else
-  d=$(days_until 2026-10-01 "$(date -u +%s)")
+# The two MEH-1938 overlaps that still wait for their contract step (MEH-4083):
+#   B3  the opening_hours read fallback (frontend/lib/hours.js)
+#   5b  the producers.lat/lng mirror columns (backend/app/models/models.py),
+#       a [DESTRUCTIVE] drop with a production count and a backup before it
+# Each row wakes a week before legacy-expiry-check.sh would red the required
+# Repo guards job on whichever PR is open that day: either the contract lands or
+# the date moves in a reviewed PR. No marker left = the contract shipped.
+legacy_row() {   # <card> <what> <file> <anchor>
+  local date d
+  date=$(legacy_date "$3" "$4")
+  if [ -z "$date" ]; then
+    echo "    SATISFIED  $1     $2 LEGACY marker is gone from $3 at $REF."
+    satisfied=$((satisfied + 1))
+    return
+  fi
+  d=$(days_until "$date" "$(date -u +%s)")
   if [ -z "$d" ]; then
     # An empty result is `date -d` failing, not "no days left" — say so rather
     # than let verdict() read "" as a number and print the reassuring parked.
-    printf '  VOID    %-16s %-38s %s\n' "MEH-1938 B3" "hours LEGACY days-left UNMEASURABLE" "(date -d unavailable)"
+    printf '  VOID    %-16s %-38s %s\n' "$1" "$2 LEGACY days-left UNMEASURABLE" "(date -d unavailable)"
     void=$((void + 1))
   else
-    report "MEH-1938 B3"  "hours LEGACY <8 days left (now=days)" "$d" "$(verdict lt "$d" 8)"
+    report "$1" "$2 LEGACY <8 days left (now=days)" "$d" "$(verdict lt "$d" 8)"
   fi
-fi
-
-# MEH-1938 chunk 5a — Producer.lat/lng carry LEGACY(2026-10-15, MEH-1938)
-# (backend/app/models/models.py). That marker is chunk 5b's deadline: the
-# [DESTRUCTIVE] column drop, ≥7-day soak after 5a, R2 backup ≤24h, count=0 on
-# production. Same shape as the B3 row above: SATISFIED once the marker is
-# gone (the drop shipped), a week's warning before legacy-expiry-check.sh
-# would red the required Repo guards job on whichever PR is open on 15/10.
-v=$(count 'LEGACY(2026-10-15, MEH-1938)' backend/app/models/models.py); v=${v:-0}
-if [ "$v" -eq 0 ]; then
-  echo "    SATISFIED  MEH-1938 5b     lat/lng LEGACY marker is gone from models.py at $REF."
-  satisfied=$((satisfied + 1))
-else
-  d=$(days_until 2026-10-15 "$(date -u +%s)")
-  if [ -z "$d" ]; then
-    printf '  VOID    %-16s %-38s %s\n' "MEH-1938 5b" "lat/lng LEGACY days-left UNMEASURABLE" "(date -d unavailable)"
-    void=$((void + 1))
-  else
-    report "MEH-1938 5b"  "lat/lng LEGACY <8 days left (now=days)" "$d" "$(verdict lt "$d" 8)"
-  fi
-fi
+}
+legacy_row "MEH-1938 B3" "hours"   frontend/lib/hours.js        "$HOURS_ANCHOR"
+legacy_row "MEH-1938 5b" "lat/lng" backend/app/models/models.py "$LATLNG_ANCHOR"
 
 # MEH-1694 part B — the card's own <precondition_hard>, run rather than quoted.
 v=$(baseline_drift)
@@ -544,7 +547,7 @@ skips=$(cat <<'SKIPS'
                                 AND l.lat IS NOT NULL AND l.lng IS NOT NULL);
                             Stricter than the 5a P0 (which counted "no row at all"):
                             the 5a readers require a USABLE PRIMARY row. 5b (the
-                            [DESTRUCTIVE] lat/lng drop, LEGACY 2026-10-15 in
+                            [DESTRUCTIVE] lat/lng drop, LEGACY marker in
                             models.py — see the dated row above) needs 0/0 here AND
                             >=7 days of soak after PR #3285 lands. The old P0 read
                             0/0 on 02/09 and 5a merged on it; this is the next gate.
