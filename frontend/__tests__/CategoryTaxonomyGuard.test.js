@@ -1,10 +1,11 @@
 // MEH-3076 (Sapir 21/11) — one list of categories, complete everywhere.
 //
-// lib/category-taxonomy.js is the frontend's one category list. This guard
-// holds it equal to the backend's own tables and fails when a category is
-// missing a glyph, a /map group, or a name in either language, or when a
-// registry carries a slug the list does not know. Both backend files are read
-// as text: nothing in JS runs them (same pattern as categoryGroupCoverage).
+// lib/category-taxonomy.js is the frontend's one category list, generated from
+// the backend's (MEH-3531; tests/test_category_slug.py holds that source equal
+// to the seeded and the admin-created rows). This guard fails when a category
+// is missing a glyph, a /map group, or a name in either language, or when a
+// registry carries a slug the list does not know. The seeded Hebrew names are
+// read from category_slug.py as text: nothing in JS runs it.
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,22 +20,14 @@ const SLUG_PY = fs.readFileSync(path.join(ROOT, "backend/app/services/category_s
 const start = SLUG_PY.indexOf("NAME_TO_SLUG = {");
 const block = SLUG_PY.slice(start, SLUG_PY.indexOf("}", start));
 const BACKEND = [...block.matchAll(/"([^"]+)":\s*"([a-z_]+)"/g)].map((m) => ({ name: m[1], slug: m[2] }));
-// MEH-3911: the admin-created rows got English slugs in revision b3d5f7a9c1e2;
-// its RENAMES tuple is the backend's list of them (old -> new).
-const VERSIONS = path.join(ROOT, "backend/alembic/versions");
-const RENAMES_FILE = fs.readdirSync(VERSIONS).find((f) => f.includes("b3d5f7a9c1e2"));
-const RENAMES_PY = fs.readFileSync(path.join(VERSIONS, RENAMES_FILE), "utf8");
-const RENAMES_BLOCK = RENAMES_PY.slice(RENAMES_PY.indexOf("RENAMES"), RENAMES_PY.indexOf("\n)\n"));
-const ADMIN_SLUGS = [...RENAMES_BLOCK.matchAll(/\("[a-z-]+",\s*"([a-z-]+)"\)/g)].map((m) => m[1]);
 
 const slugs = CATEGORY_TAXONOMY.map((c) => c.slug);
 const groupKeys = CATEGORY_CHIPS.filter((c) => c.slugs).map((c) => c.key);
 
 describe("category taxonomy = the backend's categories (MEH-3076)", () => {
-  it("control: both backend files were parsed", () => {
+  it("control: the backend file was parsed", () => {
     expect(BACKEND.length).toBe(block.split("\n").filter((l) => /^\s+"/.test(l)).length);
     expect(BACKEND.length).toBe(18);
-    expect(ADMIN_SLUGS).toEqual(["coffee", "cooked-to-order", "cakes-desserts"]);
   });
 
   it("every seeded category is in the list, and its Hebrew name in messages is the backend's", () => {
@@ -46,9 +39,7 @@ describe("category taxonomy = the backend's categories (MEH-3076)", () => {
     }
   });
 
-  it("the only other entries are the admin-created ones, under the English slugs of revision b3d5f7a9c1e2", () => {
-    const extra = CATEGORY_TAXONOMY.filter((c) => !BACKEND.some((b) => b.slug === c.slug));
-    expect(extra.map((c) => c.slug)).toEqual(ADMIN_SLUGS);
+  it("every slug is English and appears once", () => {
     for (const slug of slugs) expect(slug, "English slug").toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(new Set(slugs).size).toBe(slugs.length);
   });

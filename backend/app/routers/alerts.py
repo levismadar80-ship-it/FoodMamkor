@@ -35,7 +35,7 @@ from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
 from app.services import user_phone_verify  # MEH-3302
 from app.services.whatsapp import send_template
-from app.services.whatsapp_templates import FavoriteAlertHeV1
+from app.services.whatsapp_templates import FavoriteAlertHeV1, flatten_wa_param
 
 # MEH-460 Pkg 4: schemas relocated to app.schemas.schemas per ADR-006 R1.
 # AlertContent is re-exported here so existing
@@ -565,8 +565,9 @@ _LEADING_EMOJI = re.compile(
 
 
 def _sanitize_wa_param(text: str) -> str:
-    """Emoji-strip + single-line a WhatsApp template body parameter."""
-    return re.sub(r"\s+", " ", _LEADING_EMOJI.sub("", text)).strip()
+    """Emoji-strip + single-line a WhatsApp template body parameter.
+    MEH-4443: flattening and the cap are `flatten_wa_param`'s."""
+    return flatten_wa_param(_LEADING_EMOJI.sub("", text))
 
 
 def _send_whatsapp_alert(
