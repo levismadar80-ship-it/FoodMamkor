@@ -95,7 +95,7 @@ def split_marker(reply: str) -> tuple[str, str | None]:
     return _MARKER.sub("", reply).strip(), topic if topic in TOPICS else None
 
 
-def _month_start(today: date, months_back: int = 0) -> date:
+def _month_back(today: date, months_back: int = 0) -> date:
     index = today.year * 12 + today.month - 1 - months_back
     return date(index // 12, index % 12 + 1, 1)
 
@@ -117,7 +117,7 @@ def _first_today(limiter: Any, request: Any, producer_id: Any, topic: str) -> bo
     )
 
 
-def record(
+def record_topic(
     db: Session, limiter: Any, request: Any, producer_id: Any, topic: str
 ) -> None:
     """Add one to the topic this month. Commits; never raises: a failed count
@@ -129,7 +129,7 @@ def record(
             return
         stmt = insert(TopicRow).values(
             producer_id=producer_id,
-            month=_month_start(israel_today()),
+            month=_month_back(israel_today()),
             topic=topic,
             asked=1,
         )
@@ -149,7 +149,7 @@ def topics_of(
     db: Session, producer_id: Any, today: date | None = None
 ) -> list[dict[str, Any]]:
     """The topics of the last WINDOW_MONTHS, most asked first."""
-    since = _month_start(today or israel_today(), WINDOW_MONTHS - 1)
+    since = _month_back(today or israel_today(), WINDOW_MONTHS - 1)
     total = func.sum(TopicRow.asked)
     rows = (
         db.query(TopicRow.topic, total)
@@ -164,7 +164,7 @@ def topics_of(
     return [{"topic": topic, "asked": int(asked)} for topic, asked in rows]
 
 
-def clear(db: Session, producer_id: Any, topic: str) -> None:
+def clear_topic(db: Session, producer_id: Any, topic: str) -> None:
     """The owner answered it: forget its count. No commit, it rides the
     caller's transaction. Asked again and still not answered → counted anew."""
     db.execute(

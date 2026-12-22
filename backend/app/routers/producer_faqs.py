@@ -114,7 +114,7 @@ def create_my_faq(
     )
     db.add(row)
     if data.topic:
-        unanswered_topics.clear(db, producer.id, data.topic)
+        unanswered_topics.clear_topic(db, producer.id, data.topic)
     db.commit()
     db.refresh(row)
     return row

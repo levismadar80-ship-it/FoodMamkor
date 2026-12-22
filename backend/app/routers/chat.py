@@ -482,7 +482,9 @@ def _reply_without_topic(
     for the business this answer was about."""
     reply, topic = unanswered_topics.split_marker(_reply_text(response))
     if business and topic:
-        unanswered_topics.record(db, limiter, request, business.producer_id, topic)
+        unanswered_topics.record_topic(
+            db, limiter, request, business.producer_id, topic
+        )
     return reply
 
 

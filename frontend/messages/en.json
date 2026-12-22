@@ -8215,8 +8215,8 @@
         "cap_reached": "You already have {max} questions. To add a new one, delete one first.",
         "save_error": "The question wasn't saved. Try again.",
         "delete_error": "Couldn't delete it. Try again.",
-        "unanswered_title": "Questions the assistant couldn't answer",
-        "unanswered_intro": "In the last three months customers asked the chat assistant about these topics, and the answer wasn't on your page. We count only the topic. We don't keep what was written or who asked.",
+        "unanswered_title": "Topics the assistant couldn't answer",
+        "unanswered_intro": "In the last three months customers asked the chat assistant about these topics, and the answer wasn't on your page. We count only the topic. We don't show what was written or who asked.",
         "asked_times": "{count, plural, one {Asked once} two {Asked twice} other {Asked # times}}",
         "answer_topic": "Add an answer",
         "answer_topic_aria": "Add an answer: {topic}",
@@ -8224,11 +8224,11 @@
         "topics": {
           "parking": "Parking",
           "event_orders": "Orders for events or in large amounts",
-          "custom_orders": "Changes to an order on request",
+          "custom_orders": "Customizing an order",
           "gift_wrap": "Gift wrapping",
           "visits": "Visits, tours or tastings",
           "raw_materials": "Where the ingredients come from",
-          "how_made": "How the products are made",
+          "how_made": "How it's made or grown",
           "freezing_serving": "Freezing, heating and serving",
           "order_changes": "Changing or cancelling an order",
           "business_sales": "Selling to businesses and restaurants"
@@ -8236,12 +8236,12 @@
         "topic_questions": {
           "parking": "Is there parking?",
           "event_orders": "Can I order for an event or in large amounts?",
-          "custom_orders": "Can I ask for changes, like writing on a cake or leaving out an ingredient?",
+          "custom_orders": "Can I customize an order, like adding a message or swapping an item?",
           "gift_wrap": "Can my order be gift-wrapped?",
           "visits": "Can I come for a visit, a tour or a tasting?",
           "raw_materials": "Where do your ingredients come from?",
-          "how_made": "How are your products made?",
-          "freezing_serving": "Can it be frozen? How do I heat and serve it?",
+          "how_made": "How do you make or grow your products?",
+          "freezing_serving": "Can the products be frozen? How do I heat and serve them?",
           "order_changes": "Can I change or cancel an order?",
           "business_sales": "Do you also sell to businesses and restaurants?"
         }

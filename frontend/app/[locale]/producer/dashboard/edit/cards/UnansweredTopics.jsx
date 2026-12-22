@@ -3,7 +3,7 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/UnansweredTopics
- * Purpose:  «שאלות שהעוזרת לא ידעה לענות עליהן» — the topics customers asked
+ * Purpose:  «נושאים שהעוזרת לא ידעה לענות עליהם» — the topics customers asked
  *           the site's assistant about this business and got no answer, how many
  *           times, and a button that opens the answer form on that topic.
  * Touches:  PUT /producers/me/dismissed-hints, through useDismissedHints.
