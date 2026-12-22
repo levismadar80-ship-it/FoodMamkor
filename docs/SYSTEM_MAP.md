@@ -131,6 +131,7 @@ This page links to those and does not repeat their numbers.
 | A business's video (MEH-339) | YouTube / Instagram / Facebook; Postgres holds the provider and the video id only (`producers.video_*`) | never a file of ours |
 | Screenshot of a business's written consent (MEH-3377, optional) | Cloudinary; URL in `producers.consent_screenshot_url` | shown to admins only; the image is reachable by anyone who holds its unguessable URL |
 | Spent passkey sign-in tickets (MEH-3305) | backend process memory | a ticket is single-use for its 5 minutes; a restart forgets the set, so a ticket issued just before a deploy could be used once more within those minutes. The ticket itself, while the login page waits for a recovery code, lives in React state only (no browser storage) |
+| The last pages of the public business list, `GET /producers` (MEH-3625) | backend process memory (`backend/app/services/listing_cache.py`) | public catalog data only, no searches; at most 64 pages, 15 s each, all dropped when a public row is saved (the list in `services/page_revalidate.py`); a change to a table not in that list (orders, favourites, kashrut badge requests) or by raw SQL waits up to 15 s |
 | Rate-limit counters | backend process memory | reset on every deploy, not shared between processes |
 | Scheduler state | backend process memory | a job that was due during a restart does not run late |
 | Secrets | Railway and Vercel environment variables | none in the repo ([SECURITY.md](./SECURITY.md)) |
@@ -211,12 +212,20 @@ inventory.
    `backend/app/db_bulkhead.py`):
    on 07/12/2026 hung MCP calls filled every slot and the whole site answered
    503 for minutes at a time.
+   Building a page of `GET /producers` is mostly Python time, and one process
+   does one at a time, so a burst of list reads makes each of them wait for the
+   others (production p95 about 2 s on 20–21/12, with 34 businesses). Since
+   MEH-3625 identical reads share one computation and its answer is kept for
+   up to 15 s (`backend/app/services/listing_cache.py`). Different filters
+   still cost one computation each: the sitemap's and the landing pages'
+   count reads are the burst that is left.
    `GET /producers?order_date=` (MEH-4074, «למתי?») runs the slot engine in
    the request for every business that takes site orders and could open that
    day (`backend/app/services/order_date_filter.py`): six queries whatever the
    count, then CPU per business. Businesses closed that day, or with no window
-   on its weekday, are skipped before the engine. There is no cache yet; at a
-   few hundred such businesses, cache the answer per date and fulfilment.
+   on its weekday, are skipped before the engine. Only the 15 s list cache
+   above covers it; at a few hundred such businesses, cache the answer per date
+   and fulfilment.
 3. **Per-IP rate limits behind one address.** Limits are per IP and held in
    memory. Many real users behind one NAT, or the whole CI run, share one
    bucket and get 429s on ordinary reads.

@@ -17,6 +17,7 @@ from fastapi import (
     Response,
 )
 from fastapi.responses import JSONResponse
+from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
 from app.services.producer_queries import business_not_found
@@ -61,7 +62,7 @@ from app.services.analytics import (
 from app.services.search_terms import record_shown  # MEH-4613
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
-from app.services import list_cursor  # MEH-2109
+from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     is_business,
@@ -113,6 +114,10 @@ router = APIRouter(tags=["producers"])
 #
 # The values below are chosen so that sum is bounded, not so each line reads
 # well alone:  30 (Next) + 30 (s-maxage) + 30 (swr) = 90s worst case.
+# MEH-3625: this process also keeps a page for listing_cache.TTL_SECONDS. A save
+# to a table in page_revalidate.PUBLIC_TABLES drops it at once. Everything else
+# can add those 15 s to the 90: time passing (a bag's pickup window ending),
+# orders and handed-over bags, favourites, kashrut and certificate badges.
 # The swr window is kept non-zero deliberately — it is what keeps revalidation
 # off the critical path — but it is now the same order as the freshness window
 # instead of 5x it.
@@ -125,6 +130,44 @@ router = APIRouter(tags=["producers"])
 # ~100-producer payload up to 60x more often for a lower-stakes staleness. Do
 # not read the 90s as site-wide.
 _PUBLIC_CATALOG_CACHE = "public, s-maxage=30, stale-while-revalidate=30"
+
+
+_LISTING_JSON = TypeAdapter(list[ProducerListOut])
+
+
+def _listing_page(
+    db: Session, filters: SearchFilters, *, as_of: datetime
+) -> listing_cache.Page:
+    """One page of the list as the JSON FastAPI would send for it (MEH-3625)."""
+    found = search_businesses(db, filters)
+    rows = _LISTING_JSON.validate_python(found.rows, from_attributes=True)
+    return listing_cache.Page(
+        body=_LISTING_JSON.dump_json(rows, by_alias=True),
+        count=len(rows),
+        total=found.total,
+        as_of=as_of,
+    )
+
+
+def _listing_headers(
+    request: Request, response: Response, *, total: int, end: int, as_of: datetime
+) -> None:
+    """Total, shared-cache policy and the next page's cursor. `end` is the
+    position after the last row sent; `as_of` the moment the rows were read."""
+    response.headers["X-Total-Count"] = str(total)
+    # MEH-1833: public catalog listing — safe to cache at the edge.
+    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+    if end >= total:
+        return
+    next_cursor = list_cursor.encode(end, as_of)
+    response.headers["X-Next-Cursor"] = next_cursor
+    # The public address, not the internal host the proxy called.
+    query = (
+        request.url.remove_query_params(["offset", "cursor"])
+        .include_query_params(cursor=next_cursor)
+        .query
+    )
+    response.headers["Link"] = f'<{PUBLIC_API_BASE}/producers?{query}>; rel="next"'
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
@@ -290,7 +333,7 @@ def list_producers(
     as_typed: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),
-) -> list[ProducerListOut] | list[Producer]:
+) -> list[ProducerListOut] | list[Producer] | Response:
     # MEH-3219 (B17): never use a visitor's exact point — ~1 km is enough.
     lat, lng = round_coord(lat), round_coord(lng)
     # MEH-3559: the manual 422s (sort, distance needs lat+lng, the cities
@@ -308,66 +351,73 @@ def list_producers(
     else:
         as_of = datetime.now(timezone.utc)
     # MEH-4366: every business search goes through search_service.
-    found = search_businesses(
-        db,
-        SearchFilters(
-            lat=lat,
-            lng=lng,
-            radius_km=radius_km,
-            require_physical=require_physical,
-            category=category,
-            delivery_city=delivery_city,
-            delivery_cities=delivery_cities,
-            delivery_day=delivery_day,
-            delivery_days=delivery_days,  # MEH-2036
-            has_delivery=has_delivery,
-            pickup_points=pickup_points,  # MEH-2046
-            on_site=on_site,  # MEH-2598
-            rescue_today=rescue_today,  # MEH-3824
-            group_buy=group_buy,
-            event=event,
-            experience=experience,
-            verified=verified,
-            kosher=kosher,
-            kosher_level=kosher_level,
-            kashrut_dairy=kashrut_dairy,
-            cuisine=cuisine,  # MEH-4368
-            open_saturday=open_saturday,  # MEH-4475
-            no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
-            open_for_orders_now=open_for_orders_now,  # MEH-1881
-            site_orders=site_orders,  # MEH-4000
-            allergen_free=allergen_free,  # MEH-4360
-            order_date=order_date,  # MEH-4074
-            city=city,
-            cities=cities,  # MEH-2790
-            near_city=near_city,  # MEH-2602
-            # MEH-291 — opt-in 4-value enum filter; default listing behavior
-            # unchanged in Phase 2 (Q4b — default-hide-on_vacation ships in
-            # Phase 3 alongside frontend).
-            availability_state=availability_state,
-            grass_fed=grass_fed,
-            gluten_free=gluten_free,
-            vegan=vegan,
-            vegetarian=vegetarian,  # MEH-1438
-            vegan_all=vegan_all,  # MEH-1508 chunk 3ב
-            vegetarian_all=vegetarian_all,
-            lactose_free=lactose_free,
-            no_added_sugar=no_added_sugar,  # MEH-1934
-            low_carb=low_carb,  # MEH-1934
-            in_season=in_season,  # MEH-1287 chunk B
-            sort=sort,
-            search_q=search_q,
-            limit=limit,
-            offset=offset,
-            exclude=exclude,
-            created_before=as_of if cursor is not None else None,
-            updated_since=updated_since,
-        ),
-        as_typed=as_typed,
+    filters = SearchFilters(
+        lat=lat,
+        lng=lng,
+        radius_km=radius_km,
+        require_physical=require_physical,
+        category=category,
+        delivery_city=delivery_city,
+        delivery_cities=delivery_cities,
+        delivery_day=delivery_day,
+        delivery_days=delivery_days,  # MEH-2036
+        has_delivery=has_delivery,
+        pickup_points=pickup_points,  # MEH-2046
+        on_site=on_site,  # MEH-2598
+        rescue_today=rescue_today,  # MEH-3824
+        group_buy=group_buy,
+        event=event,
+        experience=experience,
+        verified=verified,
+        kosher=kosher,
+        kosher_level=kosher_level,
+        kashrut_dairy=kashrut_dairy,
+        cuisine=cuisine,  # MEH-4368
+        open_saturday=open_saturday,  # MEH-4475
+        no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
+        open_for_orders_now=open_for_orders_now,  # MEH-1881
+        site_orders=site_orders,  # MEH-4000
+        allergen_free=allergen_free,  # MEH-4360
+        order_date=order_date,  # MEH-4074
+        city=city,
+        cities=cities,  # MEH-2790
+        near_city=near_city,  # MEH-2602
+        # MEH-291 — opt-in 4-value enum filter; default listing behavior
+        # unchanged in Phase 2 (Q4b — default-hide-on_vacation ships in
+        # Phase 3 alongside frontend).
+        availability_state=availability_state,
+        grass_fed=grass_fed,
+        gluten_free=gluten_free,
+        vegan=vegan,
+        vegetarian=vegetarian,  # MEH-1438
+        vegan_all=vegan_all,  # MEH-1508 chunk 3ב
+        vegetarian_all=vegetarian_all,
+        lactose_free=lactose_free,
+        no_added_sugar=no_added_sugar,  # MEH-1934
+        low_carb=low_carb,  # MEH-1934
+        in_season=in_season,  # MEH-1287 chunk B
+        sort=sort,
+        search_q=search_q,
+        limit=limit,
+        offset=offset,
+        exclude=exclude,
+        created_before=as_of if cursor is not None else None,
+        updated_since=updated_since,
     )
+    # MEH-3625: identical anonymous reads share one computation for a few
+    # seconds. A direct call (tests, no injected response) gets the rows.
+    if response is not None and listing_cache.cacheable(filters):
+        page = listing_cache.shared_page(
+            filters, lambda: _listing_page(db, filters, as_of=as_of)
+        )
+        cached = Response(content=page.body, media_type="application/json")
+        _listing_headers(
+            request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
+        )
+        return cached
+    found = search_businesses(db, filters, as_typed=as_typed)
     results, total_count = found.rows, found.total
     if response is not None:
-        response.headers["X-Total-Count"] = str(total_count)
         # MEH-4562: the query the rows are for, when a misspelt word was
         # corrected («שמן זיית» → «שמן זית»). Percent-encoded: a header is
         # Latin-1, and the query is Hebrew. The results page shows it with
@@ -376,22 +426,11 @@ def list_producers(
             response.headers["X-Corrected-Query"] = quote(
                 found.corrected_query, safe=""
             )
-        # MEH-1833: public catalog listing — safe to cache at the edge. Set on
-        # the same guarded branch as X-Total-Count because `response` is an
-        # optional injected param here (defaults to None in direct-call tests).
-        response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
-        if offset + len(results) < total_count:
-            next_cursor = list_cursor.encode(offset + len(results), as_of)
-            response.headers["X-Next-Cursor"] = next_cursor
-            # The public address, not the internal host the proxy called.
-            query = (
-                request.url.remove_query_params(["offset", "cursor"])
-                .include_query_params(cursor=next_cursor)
-                .query
-            )
-            response.headers["Link"] = (
-                f'<{PUBLIC_API_BASE}/producers?{query}>; rel="next"'
-            )
+        # Guarded because `response` is an optional injected param here
+        # (defaults to None in direct-call tests).
+        _listing_headers(
+            request, response, total=total_count, end=offset + len(results), as_of=as_of
+        )
     return results
 
 
