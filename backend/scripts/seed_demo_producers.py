@@ -873,7 +873,7 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
         has_physical_location=True,
         avg_rating=avg,
         # Four rows carry the editor's mark, so «עכשיו בעונה» (home, from three
-        # businesses) shows on every seeded backend in every month. Without
+        # businesses) shows on a freshly seeded backend in any month. Without
         # it flows/45 skipped all of its cases in CI.
         in_season_until=(
             israel_today() + timedelta(days=365) if biz.get("in_season") else None
