@@ -17,6 +17,8 @@ import { test, expect, type Page, type Locator } from "./_cloudinary-stub";
  *           describe below. The home page no longer renders a 3-up grid of
  *           EventEntryRow compact cards, so that case had no subject left.
  *
+ *           At 390px: the same cards come two a row, inside the screen.
+ *
  * Skips:    a grid with fewer than 2 cards has nothing to compare, so the test
  *           SKIPS with the reason — never passes. The skip is decided by the
  *           API's answer, not by counting the rendered cards: a guard that
@@ -27,6 +29,7 @@ import { test, expect, type Page, type Locator } from "./_cloudinary-stub";
  *           target backend holds, which is why the skips exist.
  */
 
+const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const TOLERANCE_PX = 1;
 const MIN_CARDS = 2;
@@ -96,5 +99,38 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
         TOLERANCE_PX,
       );
     }
+  });
+});
+
+test.describe("Home seasonal cards on a phone", () => {
+  test.use({ viewport: PHONE });
+
+  // 22/12: one card a row made «עכשיו בעונה» a third of the phone home page.
+  test("two in-season businesses share a row, inside the screen", async ({ page }) => {
+    const n = await apiCount(page, "/api/producers?in_season=true");
+    test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
+
+    await page.goto("/");
+    const cards = page.locator('[data-testid="home-seasonal-now"] [data-testid="producer-card"]');
+    await expect(cards.first()).toBeVisible({ timeout: 15_000 });
+    await cards.first().scrollIntoViewIfNeeded();
+
+    // One read of all the cards: sections above still load while the page
+    // scrolls, so card-by-card reads can catch one row at two heights.
+    const items: Box[] = await cards.evaluateAll((els) =>
+      els.map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+    const rows = rowsOf(items);
+    expect(rows.slice(0, -1).map((r) => r.length), "every full row holds two cards").toEqual(
+      Array(rows.length - 1).fill(2),
+    );
+    for (const b of items) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(PHONE.width);
+    }
+    for (const row of rows) expect(spread(row.map((b) => b.height))).toBeLessThanOrEqual(TOLERANCE_PX);
   });
 });
