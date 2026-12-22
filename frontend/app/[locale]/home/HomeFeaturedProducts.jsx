@@ -44,7 +44,7 @@ function ProductTile({ product, href }) {
     <li className="min-w-0">
       <Link
         href={href}
-        className="flex h-full flex-col overflow-hidden rounded-lg bg-background text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+        className="flex h-full flex-col overflow-hidden rounded-lg bg-background text-text transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
         data-testid="home-featured-product"
       >
         <ProductThumb src={product.image_url} name={product.name} px={THUMB_PX} className="w-full aspect-square" decorative />
