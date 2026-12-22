@@ -1280,10 +1280,11 @@ only 6-digit-hex colors, spacing, and type; it silently drops `cubic-bezier`,
   > - **«סינון · N» counts only what is not already on screen** (MEH-2500): the
   >   sheet-only attributes, i.e. the tag strip. A lit promoted chip sits beside
   >   the button, and counting it read as a filter hidden in the sheet.
-  > - **Tag-strip rule:** removable tags represent **attributes only**. A
-  >   category *selection* is shown by its chip, never mirrored as a removable
-  >   tag; the category's exit affordance is the "כל" chip. `clearAll()` /
-  >   "נקו הכל" clears **both** categories and attributes.
+  > - **Tag-strip rule:** a category chosen alone is shown by its chip only;
+  >   the exit is the "כל" chip. Beside «נקו הכל» (two filters or more) the
+  >   category is a removable tag too, since the button must not stand next to
+  >   a filter nobody named (MEH-3080, 22/12/2026). `clearAll()` / "נקו הכל"
+  >   clears **both** categories and attributes.
 - Spacing `5xl` (96px) / `6xl` (128px) — editorial section rhythm above `4xl`.
 - Headline fallback: every Frank Ruhl Libre stack
   (`headline-display`/`-lg`/`-md`) degrades to `"David Libre", Georgia, serif`.

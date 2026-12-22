@@ -213,9 +213,8 @@ const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false 
 const CAT_DAIRY = { id: 4, name: "חלב וגבינות", slug: "dairy", requires_license: false };
 const CAT_EGGS = { id: 5, name: "ביצים", slug: "eggs", requires_license: false };
 const G_HE = he.map_category_chips;
-const DAIRY_TINT = "rgb(59, 114, 173)"; // #3b72ad, CATEGORY_CHIPS dairy iconColor
 const CATEGORIES = [CAT_MEAT, CAT_DAIRY, CAT_EGGS];
-const MEAT_TINT = "rgb(192, 64, 64)"; // #c04040
+const BRAND_GREEN = "rgb(46, 104, 83)"; // #2e6853, primary
 
 type Producer = Record<string, unknown> & { id: string; name: string };
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -667,7 +666,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › multi-category OR (MEH-1465)", () => {
   // MT:MEH-1465:1 — two selected categories = a union: both chips selected,
-  //   `?category=<id1>&category=<id2>`, «הכל» drops to a ghost. The tap-to-add
+  //   `?category=<id1>&category=<id2>`, «הכל» is no longer selected. The tap-to-add
   //   journey needs an INACTIVE second chip, which the sandbox cannot show (the
   //   row hides categories with 0 loaded producers once the catalog is fully
   //   loaded, ProducersClient.jsx `visibleCategories`) — the union STATE is
@@ -675,17 +674,14 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   //   (__tests__/ProducersClientCategoryAxis.test.jsx:259).
   // MT:MEH-1465:4 — a deep link hydrates the category selected and the list
   //   filtered (the mount fetch carries the id).
-  test("deep link ?category=<meat>&category=<dairy> hydrates BOTH chips selected, fetches the union, and ghosts «הכל»", async ({
+  test("deep link ?category=<meat>&category=<dairy> hydrates BOTH chips selected, fetches the union, and frees «הכל»", async ({
     page,
   }) => {
     const { seen } = await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_DAIRY)}`);
     await expect(categoryChip(page, G_HE.meat)).toHaveAttribute("aria-pressed", "true");
     await expect(categoryChip(page, G_HE.dairy)).toHaveAttribute("aria-pressed", "true");
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "false");
-    // The ghost state (ChipScrollRow.jsx «כל» ghost): white surface + muted ink.
-    // #4043 renamed bg-white → the bg-surface token (same #fff).
     await expect(allChip(page)).toHaveClass(/\bbg-surface\b/);
-    await expect(allChip(page)).toHaveClass(/\btext-muted\b/);
     const union = seen.filter((u) => u.searchParams.getAll("category").join() === `${CAT_MEAT.id},${CAT_DAIRY.id}`);
     expect(union.length, "the mount fetch must carry both ids as repeated ?category=").toBeGreaterThanOrEqual(1);
     expect(query(page).getAll("category")).toEqual([String(CAT_MEAT.id), String(CAT_DAIRY.id)]);
@@ -710,14 +706,15 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "true");
   });
 
-  // MT:MEH-1465:3 — a category is never a removable × tag on the control line;
-  //   the exit is «הכל» or a re-tap. «נקו הכל» resets categories AND attributes.
-  test("a selected category is not a × tag; «נקו הכל» resets category and attribute together", async ({ page }) => {
+  // MT:MEH-1465:3, changed 22/12 (MEH-3080): beside «נקו הכל» the category is a
+  //   × tag too, so the button never stands next to an unnamed filter. It
+  //   resets categories AND attributes.
+  test("«נקו הכל» stands beside every chosen filter by name, and resets category and attribute together", async ({ page }) => {
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
     const line = scope(page).getByTestId("producers-active-refinements");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
-    await expect(line.getByRole("button", { name: G_HE.meat })).toHaveCount(0);
-    await expect(line.getByRole("button")).toHaveCount(2); // the × chip + «נקו הכל»
+    await expect(line.getByTestId("producers-active-category")).toContainText(G_HE.meat);
+    await expect(line.getByRole("button")).toHaveCount(3); // two × chips + «נקו הכל»
     await line.getByTestId("producers-clear-all").click();
     await expect.poll(() => query(page).toString()).toBe("");
     // Env-neutral: once inactive, «בשר» is hidden in the sandbox (0 loaded
@@ -730,36 +727,25 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › category glyph tint (MEH-1452)", () => {
-  // MT:MEH-1452:2 — DRIFT: the row says a selected chip turns green with a WHITE
-  //   glyph. Since MEH-1465 / MEH-1181-A "Direction A" a SELECTED category chip
-  //   carries the category colour as a ring + wash and the glyph KEEPS the tint
-  //   (ChipScrollRow.jsx `isCategorySelected`; __tests__/ChipScrollRow.test.jsx
-  //   :225). Asserted as the page renders today, against the registry colour.
-  // MT:MEH-1452:3 — a category with no CATEGORY_STYLES row: ring AND the
-  //   selected ✓ fall back to the default category green (MEH-2500 / MEH-2531).
-  //   MEH-3076: no listed category lacks a row any more, so «ביצים» below
-  //   asserts its group (dairy) colour; the fallback case lives in unit tests.
-  // MT:MEH-1452:4 — «הכל» has no glyph.
-  test("selected «בשר» carries #c04040 as ring + glyph; «ביצים» presses the «חלב וביצים» group in its colour; «הכל» has no glyph", async ({
+test.describe("manual › one selected look for every chip (MEH-1452, MEH-3080)", () => {
+  // Sapir 22/12: a selected chip is solid brand green with white text and a ✓,
+  // whatever the category; the category's own colour is on the glyph of a chip
+  // that is not selected. «הכל» has no glyph.
+  test("«בשר» and the «חלב וביצים» group are selected in the same green, with a ✓; «הכל» has no glyph", async ({
     page,
   }) => {
+    // MEH-2783: «ביצים» (id 5) has no chip of its own; ?category=5 presses its
+    // group, «חלב וביצים».
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_EGGS)}`);
-    const meat = categoryChip(page, G_HE.meat);
-    await expect(meat).toHaveCSS("border-top-color", MEAT_TINT);
-    const meatGlyph = meat.locator("span[aria-hidden]");
-    await expect(meatGlyph).toHaveCount(1);
-    await expect(meatGlyph).toHaveCSS("color", MEAT_TINT);
-    // The label stays neutral — the tint is on the glyph, not the text.
-    await expect(meat).not.toHaveCSS("color", MEAT_TINT);
-
-    // MEH-2783: «ביצים» (id 5) has no chip of its own any more — it belongs to
-    // the dairy group, so a ?category=5 deep link presses «חלב וביצים», whose
-    // ring is the group colour (CATEGORY_CHIPS dairy iconColor #3b72ad).
-    const dairy = categoryChip(page, G_HE.dairy);
-    await expect(dairy).toHaveAttribute("aria-pressed", "true");
-    await expect(dairy).toHaveCSS("border-top-color", DAIRY_TINT);
-    await expect(dairy.locator("span[aria-hidden]")).toHaveCount(1);
+    for (const label of [G_HE.meat, G_HE.dairy]) {
+      const chip = categoryChip(page, label);
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await expect(chip).toHaveCSS("background-color", BRAND_GREEN);
+      await expect(chip).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(chip.locator("span[aria-hidden]")).toHaveCount(1);
+      await expect(chip.locator("span[aria-hidden]")).toHaveCSS("color", "rgb(255, 255, 255)");
+    }
+    await expect(allChip(page)).not.toHaveCSS("background-color", BRAND_GREEN);
     await expect(scope(page).getByTestId("producers-category-row").getByRole("button", { name: CAT_EGGS.name, exact: true })).toHaveCount(0);
 
     // The preview wraps every category label in a truncating span (a long
