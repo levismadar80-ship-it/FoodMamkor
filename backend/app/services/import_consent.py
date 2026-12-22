@@ -5,7 +5,7 @@ Purpose:  The record of the signup opener's ownership box (MEH-3457, Sapir
           21/12/2026): when the new owner confirmed that the business and the
           content she imported are hers, and the link she imported from.
 Touches:  producers.import_consented_at / import_source_url (via the caller's
-          Producer(...) constructor).
+          new business row).
 Does NOT: read the site or the menu (routers/signup_import.py does), or
           commit. A signup without an import writes nothing here.
 Related:  backend/app/routers/auth_register_producer.py (both Producer
