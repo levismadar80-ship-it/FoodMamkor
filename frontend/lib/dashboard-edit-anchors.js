@@ -86,6 +86,7 @@ export const ANCHOR_TO_KEY = {
   "organizer-city": "organizerCity",
   // MEH-3035: «איך משלמים לעסק?» — in all three maps from birth (MEH-2262).
   "payment-info": "paymentInfo",
+  "faq": "faq", // MEH-3506
 };
 
 // Canonical section id per open-state key — hash aliases above scroll to the
@@ -104,6 +105,8 @@ export const KEY_TO_ANCHOR = {
   // "owner-story" (page.js:855).
   ownerStory: "owner-story",
   questions: "questions",
+  // MEH-3506: the «שאלות ותשובות» section inside the questions card.
+  faq: "faq",
   contact: "contact-channels",
   categories: "categories",
   license: "license",
@@ -166,6 +169,8 @@ export const KEY_TO_GROUP = {
   // products → its own page under «כלים»).
   contact: "contact",
   questions: "contact",
+  // MEH-3506: a section of the questions card, not a card of its own.
+  faq: "contact",
   // MEH-2475: organizer-only card in the contact group (the only group she
   // shares with a business besides «profile»). Not a GROUP_MEMBERS entry —
   // her city was set at registration, so it is never an open step.
@@ -182,6 +187,7 @@ export const KEY_TO_GROUP = {
 // same shape.
 export const OPEN_KEY_FOR = (key) => {
   if (key === "license" || key === "kashrut") return "trust";
+  if (key === "faq") return "questions";
   if (key === "orderWindow" || key === "specialHours") return "hours";
   return key;
 };

@@ -9,3 +9,4 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
+- faq_answers: אפשר לכתוב עד 10 שאלות ותשובות משלכם בעמוד העסק, וגם העוזרת בצ'אט עונה לפיהן.

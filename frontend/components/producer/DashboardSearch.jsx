@@ -75,7 +75,7 @@ export const EDIT_CARDS = [
   ["owner-story", "dashboard.producer.owner_story.heading"],
   ["tags", "dashboard.producer.tags.heading"],
   ["contact-channels", "dashboard.producer.contact_channels.heading"],
-  ["questions", "dashboard.producer.custom_questions.heading"],
+  ["questions", "whatsapp.question_chips.common_questions"],
   ["payment-info", "dashboard.producer.payment_info.heading"],
   ["license", "dashboard.producer.edit_accordion.hub_trust_card"],
   ["business-name", "dashboard.producer.name_change.heading"],
