@@ -2,14 +2,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
-import Pressable from "@/components/ui/Pressable";
+import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
+import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -177,6 +177,15 @@ export const HERO_END_ID = "home-hero-end";
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const toolbar = useDiscoveryToolbarState("/");
+  // One bar at both widths: what it shows and does is written once.
+  const bar = {
+    showLocation: Boolean(discoveryEntry),
+    locationLabel: toolbar?.locationLabel,
+    locationAriaName: t("home.location.fulfillment_and_area"),
+    onLocation: () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/")),
+    onSearch: (/** @type {HTMLElement} */ target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target })),
+    toolbar, reserveFilter: true, className: "shadow-sm",
+  };
   const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
 
   // Where the search bar docks: the scroll offset at which its slot (28px
@@ -290,41 +299,36 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           own surface keeps it readable over the photo before the bar docks. */}
       <div className="mx-auto flex max-w-md items-center gap-2">
         <DiscoverySearchBar
-          showLocation={Boolean(discoveryEntry)}
+          {...bar}
           locationTestId="home-entry-location"
-          locationLabel={toolbar?.locationLabel}
-          locationAriaName={t("home.location.fulfillment_and_area")}
-          onLocation={() => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"))}
           searchTestId="home-search-entry"
           searchLabel={t("nav.search_label")}
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
-          onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
-          toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
-          className="min-w-0 flex-1 shadow-sm" />
+          filterTestId="home-hero-filter-button"
+          className={`${bar.className} min-w-0 flex-1`} />
         <span className="shrink-0 rounded-full bg-surface shadow-sm ring-1 ring-border">
           <HeaderCartLink />
         </span>
       </div>
     </div>
-    {/* The desktop search bar (Sapir 15/12, «כמו Airbnb»): the same place and
-        the same behaviour as the phone's. It opens centred, half over the
-        photo's lower edge, and its slot is sticky: it rises with the page and
-        docks in the header's centre column, where every other page has its
-        search. Its width is the header grid's centre column: at most 34rem,
-        and the row minus its padding, two gaps and two 8rem sides (24rem,
-        26rem from lg; Header.jsx), so the docked pill lands on it. */}
+    {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The
+        desktop used to open with a search alone and keep city and «סינון» in
+        a row of their own under it, which pushed the categories down and left
+        the page on scroll. It opens centred, half over the photo's lower edge,
+        and its slot is sticky: it docks in the header's centre column, where
+        every other page has its search, and city and filter stay with it. Its
+        width is that column: at most 34rem, and the row minus its padding, two
+        gaps and two 8rem sides (24rem, 26rem from lg; Header.jsx). */}
     <div data-home-search-entry-desktop
-      className="pointer-events-none sticky top-3 z-header -mt-6 mb-0 hidden w-full md:block">
-      <div className="pointer-events-auto mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
-        <Pressable
-          onClick={(e) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: e.currentTarget }))}
-          aria-label={t("home.search.sr_label")}
-          aria-haspopup="dialog"
-          className="flex w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart"
-          data-testid="home-search-entry-desktop"
-        >
-          <SearchPillContent label={t("home.search.sr_label")} iconEnd />
-        </Pressable>
+      className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
+      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
+        <DiscoverySearchBar wide {...bar}
+          locationTestId="home-bar-location"
+          searchTestId="home-search-entry-desktop"
+          searchLabel={t("home.search.sr_label")}
+          filterTestId="home-filters-button" />
+        {/* Where the grid's «סינון» panel opens from lg up (HomeProducersGrid). */}
+        <div id={HOME_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
       </div>
     </div>
     </>

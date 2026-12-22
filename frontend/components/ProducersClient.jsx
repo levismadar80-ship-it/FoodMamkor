@@ -77,7 +77,7 @@ import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { useHydrated, useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
-import SortSelect from "@/components/ui/SortSelect";
+import DiscoverySort from "@/components/DiscoverySort";
 import ProducersResultsCount from "@/components/ProducersResultsCount";
 import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
@@ -631,8 +631,7 @@ export default function ProducersClient({
   // it without a fix asks the browser once; success stores the fix and applies
   // the sort, failure leaves the order as it was and says why. The request is
   // in-context only, never on page load.
-  const handleSortChange = (e) => {
-    const value = e.target.value;
+  const handleSortChange = (value) => {
     if (value === SORT_DISTANCE && !userLoc) {
       requestDistanceSort();
       return;
@@ -987,14 +986,9 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
   const showGrid = !listLoading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
-  const renderSort = (testId, full = false) => (
-    <SortSelect full={full} label={t("sort.label")} value={effectiveSort} onChange={handleSortChange} disabled={geoSortPending}
-      aria-busy={geoSortPending || undefined} aria-label={t("sort.aria_label")} data-testid={testId}>
-      <option value="newest">{t("sort.newest")}</option>
-      {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
-      {/* MEH-2616: never disabled; picking it without a fix asks for one (requestDistanceSort). */}
-      <option value={SORT_DISTANCE} data-testid={`${testId}-distance`}>{t("sort.distance")}</option>
-    </SortSelect>
+  const renderSort = (testId, inSheet = false) => (
+    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
+      distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
   // Sapir 15/12 (decision card): the list says where she is and how many,
   // «בשר ודגים · 3 בתי עסק», like Etsy and Wolt category pages. No map button
@@ -1023,7 +1017,23 @@ export default function ProducersClient({
 
   const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
   const showReset = activeRefinements > 1;
-  const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset;
+  const categoryPill = activeCategoryLabels.length > 0 && { key: "category", label: activeCategoryLabels.join(" · ") };
+  // Everything that narrows the list, by name: what an empty list offers to take off.
+  // The searched words join them only beside another filter; alone, the row above holds them.
+  const clearSearch = () => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); };
+  const removeFilter = (key) => ({ search: clearSearch, city: () => handleChipClick("city"), category: () => handleCategorySelect("all"),
+    days: handleClearDays, date: () => handleOrderDate("") }[key] ?? (() => toggleChip(key)))();
+  const appliedFilters = [
+    searchQ && activeRefinements > 1 && { key: "search", label: searchQ },
+    cityFilter && { key: "city", label: cityFilter },
+    categoryPill,
+    dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · ") },
+    orderDate && { key: "date", label: orderDate.split("-").slice(1).reverse().join(".") },
+    ...activeChipDefs,
+  ].filter(Boolean);
+  // An empty list names its filters itself, so the row above it does not repeat them.
+  const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
+  const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset);
 
   return (
     <>
@@ -1122,9 +1132,12 @@ export default function ProducersClient({
                   label={searchQ}
                   leading={<MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" />}
                   // MEH-1470: categoryFilter is threaded through, so the category stays
-                  onRemove={() => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); }}
+                  onRemove={clearSearch}
                 />
               )}
+              {/* Never «clear all» with nothing named beside it (Sapir 22/12): the
+                  chosen category may be scrolled out of its row on a phone. */}
+              {showReset && categoryPill && <AppliedFilterPill testId="producers-active-category" label={categoryPill.label} onRemove={() => removeFilter("category")} />}
               {showReset && (
                 <Pressable
                   type="button"
@@ -1235,7 +1248,7 @@ export default function ProducersClient({
             chipState={chips}
             onToggleChip={toggleChip}
             resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
-            leading={headerConnected && <div className="md:hidden mt-4">{renderSort("producers-sort-sheet", true)}</div>}
+            leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
@@ -1307,8 +1320,8 @@ export default function ProducersClient({
             <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite">
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
-            <div className={headerConnected ? "contents max-md:hidden" : "contents"}>
-              {renderSort("producers-sort")}
+            <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>
+              {!showFilterEmpty && renderSort("producers-sort")}
             </div>
           </div>
         </div>
@@ -1328,8 +1341,10 @@ export default function ProducersClient({
           onClear={clearAll}
           onPickCategory={pickEscapeCategory}
           searchQ={searchQ}
-          categories={escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilters, chips, categoryFilter })}
+          categories={categories}
           orderDate={orderDate}
+          filters={appliedFilters}
+          onRemoveFilter={removeFilter}
         />
       ) : showPageOverflow ? (
         <PageOverflowState />
@@ -1413,17 +1428,6 @@ export default function ProducersClient({
       <BackToTop />
     </>
   );
-}
-
-/**
- * The categories the empty state offers as a way out. When the category
- * filter is the only filter on, a chip for that same category would lead back
- * to this same empty page, so it is left out (review 20/12).
- */
-function escapeCategories(categories, { searchQ, cityFilter, orderDate, dayFilters, chips, categoryFilter }) {
-  const onlyCategory = !searchQ && !cityFilter && !orderDate && dayFilters.length === 0 && !Object.values(chips).some(Boolean);
-  if (!onlyCategory) return categories;
-  return categories.filter((cat) => !categoryFilter.includes(String(cat.id)));
 }
 
 export { FilterEmptyState };

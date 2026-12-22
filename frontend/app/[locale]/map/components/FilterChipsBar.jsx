@@ -102,6 +102,8 @@ function FilterChipsBarLayout({
   // gone and the phone layout stays (the desktop shell starts at lg).
   tabletCity = null,
   scopeDetails = null,
+  // The phone shell's sort, first in the sheet as on /producers.
+  sortControl = null,
   matchingListLink = null,
   sheetOpen,
   toggleSheet,
@@ -139,7 +141,7 @@ function FilterChipsBarLayout({
   // the origin row, which owns the spacing — so `inRow` drops the margin.
   // MEH-3062: one builder for both placements (own row on desktop, after the
   // service chips on the phone) so the two cannot drift (frontend.md MEH-2776).
-  const categoryRow = (className, leading = null) => (
+  const categoryRow = (className, trailing = null) => (
     <ChipScrollRow
       variant="category"
       data-chip-gate="visibleCategoryChips" chips={categoryChipsWithIcons}
@@ -148,7 +150,7 @@ function FilterChipsBarLayout({
       activeKeys={new Set(chipState.categoryKeys)}
       onChipClick={onCategoryChipClick}
       className={className}
-      leading={leading}
+      trailing={trailing}
     />
   );
   // MEH-3080: desktop has no service chips on the row any more, so a lit
@@ -230,19 +232,22 @@ function FilterChipsBarLayout({
       phoneBelow={1024}
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
+      leading={typeof sortControl === "function" ? sortControl(closeSheet) : sortControl}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.
       align="start"
     />
   );
-  // MEH-3062: the service chips LEAD the phone row's scroller, as on home, then
-  // a hairline that separates the two kinds of filter. No hairline when the gated
-  // list carries no service chip.
+  // MEH-3062 (Sapir 13/11): on the phone row the categories come first, then a
+  // hairline, then the service chips, the /producers rail's order
+  // (ProducersServiceRail). 76-discovery-bar-parity compares the two pages.
+  // No hairline when the gated list carries no service chip.
   const serviceRailChips = singleRow ? (visibleToggleChips ?? []).filter((chip) => !chipState[chip.key]) : visibleToggleChips;
   const hasServiceChips = (serviceRailChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
-  const serviceLead = hasServiceChips ? (
+  const serviceTail = hasServiceChips ? (
     <>
+      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
       {/* Named as its own group inside the category toolbar, so a screen
           reader does not announce משלוח / איסוף as categories (existing copy,
           the attribute rows' name). */}
@@ -254,7 +259,6 @@ function FilterChipsBarLayout({
           testIdPrefix="map-service-chip"
         />
       </div>
-      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
     </>
   ) : null;
 
@@ -291,7 +295,7 @@ function FilterChipsBarLayout({
             <div data-discovery-fallback="map" data-testid="map-filters-fallback" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
               {filtersButton}
             </div>
-            {categoryRow("flex-1", serviceLead)}
+            {categoryRow("flex-1", serviceTail)}
           </div>
           {filterSheet}
         </>

@@ -1,5 +1,5 @@
 // @ts-check
-/** Purpose: The phone search bar, city · search · filter in one pill, the same on every discovery page. */
+/** Purpose: The search bar, city · search · filter in one pill: every discovery page on a phone, and home at every width. */
 "use client";
 
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
@@ -8,7 +8,7 @@ import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 
 /**
- * The phone search bar: city · search · filter, in one pill (MEH-3080).
+ * The search bar: city · search · filter, in one pill (MEH-3080).
  *
  * ONE component on every page (Sapir 15/12, «למה יש 2 בכלל?»). The header
  * renders it on every discovery page; on home, HomeHero renders it under the
@@ -16,6 +16,11 @@ import Pressable from "@/components/ui/Pressable";
  * the top row (the iOS search-in-navigation-bar pattern, Airbnb's docking
  * search). Before this, home had a second, bigger search built separately,
  * and the header's copy stayed hidden until it scrolled away.
+ *
+ * `wide` (Sapir 22/12): home on a tablet and a desktop. The same three parts in
+ * the same order, 48px high, the search field drawn as the header's desktop
+ * search. Until then the desktop had a search alone, and city and filter in a
+ * row of their own under it.
  *
  * At 200% text (MEH-2522) rem widths double: the city part is capped in vw
  * and the filter keeps a 44px box in px, so the bar fits 375px. The search
@@ -28,6 +33,9 @@ const COMPACT_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-[8px] min-h-11 rounded-full " +
   "ps-[16px] pe-[12px] focus-ring text-text";
 
+const WIDE_SEARCH_CLASS =
+  "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
+
 /**
  * @param {{
  *   className?: string, showLocation?: boolean, locationTestId: string,
@@ -35,13 +43,13 @@ const COMPACT_SEARCH_CLASS =
  *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
- *   searchDisabled?: boolean,
+ *   searchDisabled?: boolean, wide?: boolean,
  * }} props
  */
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
   searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
-  toolbar, reserveFilter = false, filterTestId, searchDisabled = false,
+  toolbar, reserveFilter = false, filterTestId, searchDisabled = false, wide = false,
 }) {
   const t = useTranslations();
   // One empty label on every page and both widths (review 15/12: the phone
@@ -49,13 +57,13 @@ export default function DiscoverySearchBar({
   // אליי», or nothing; the empty state is decided here only.
   const place = locationLabel || t("home.location.choose_locality");
   return (
-    <div className={`flex min-w-0 items-center h-11 rounded-full border border-border bg-surface ${className}`}
+    <div className={`flex min-w-0 items-center ${wide ? "h-12" : "h-11"} rounded-full border border-border bg-surface ${className}`}
       data-mobile-discovery-cluster="">
       {showLocation && (
         <Pressable type="button" aria-haspopup="dialog" data-testid={locationTestId}
           aria-label={place === locationAriaName ? place : `${locationAriaName} · ${place}`}
           onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
-          className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0 truncate">{place}</span>
         </Pressable>
@@ -64,15 +72,16 @@ export default function DiscoverySearchBar({
         onClick={(event) => onSearch(event.currentTarget)}
         aria-label={searchAriaLabel || undefined}
         aria-haspopup="dialog"
-        className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
+        className={`flex h-11 flex-1 ${wide ? WIDE_SEARCH_CLASS : COMPACT_SEARCH_CLASS}`}
         data-testid={searchTestId}
         // MEH-4710: the server draws the button before its handler exists;
         // a tap then would do nothing, so it stays disabled until hydration.
         disabled={searchDisabled}
       >
-        <SearchPillContent label={searchLabel} quiet context={searchContext} />
+        <SearchPillContent label={searchLabel} quiet={!wide} iconEnd={wide} context={searchContext} />
       </Pressable>
-      <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId} />
+      <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId}
+        label={wide ? t("filters.button") : ""} />
     </div>
   );
 }

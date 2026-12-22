@@ -469,14 +469,16 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     params = { city: "חיפה", vegetarian: "1" };
     render(<ProducersClient {...PROPS} />);
     await screen.findByTestId("chip-row-category");
-    const named = screen.getAllByRole("button").filter((b) => b.textContent.includes("חיפה"));
+    // The empty list below names every filter too; the bar has one control.
+    const empty = screen.queryByTestId("producers-filter-empty");
+    const named = screen.getAllByRole("button").filter((b) => b.textContent.includes("חיפה") && !empty?.contains(b));
     expect(named).toHaveLength(1);
     // MEH-4360: the quiz chip is a second toggle row; the city chip is in the one that names it.
     const cityRow = screen.getAllByTestId("chip-row-toggle").find((row) => within(row).queryByText("חיפה"));
     expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
-    // Control: the control line is mounted (the vegetarian tag is on it), so
-    // the single match above is not an unrendered line.
-    expect(within(screen.getByTestId("producers-active-refinements")).getAllByRole("button").length).toBeGreaterThan(0);
+    // Control: the vegetarian filter is drawn (the empty list names it), so
+    // the single match above is not an unrendered page.
+    expect(within(empty).getByTestId("producers-empty-filter-vegetarian")).toBeInTheDocument();
   });
 });
 

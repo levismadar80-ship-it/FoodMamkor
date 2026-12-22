@@ -399,7 +399,7 @@ test("home results stay painted and in place when scrolling back toward the cate
   });
   expect(result.frames.every((frame) => frame.same && frame.painted), "cards never unmount or replay an entrance while scrolling").toBe(true);
   const positions = result.frames.map((frame) => frame.docY);
-  expect(result.mobile ? result.frames.every((frame) => frame.fallbackHeight === 0) : true, "mobile duplicate filter row must be out of flow from the first frame").toBe(true);
+  expect(result.mobile ? result.frames.every((frame) => !frame.fallbackHeight) : true, "mobile duplicate filter row must be out of flow from the first frame").toBe(true);
   expect(Math.max(...positions) - Math.min(...positions), `compact category switch must not move the card in the document: ${JSON.stringify(result.frames)}`).toBeLessThanOrEqual(2);
   // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- the compact shelf deliberately does not exist on desktop
   if (result.compactExpected) expect(new Set(result.frames.map((frame) => frame.rail))).toEqual(new Set(["true", "false"]));
