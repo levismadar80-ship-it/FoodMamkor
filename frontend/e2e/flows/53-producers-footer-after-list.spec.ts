@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { openDrawn } from "./_drawn-page";
 
 /**
  * MEH-3874 — /producers: the next page of results never pushes the site footer
@@ -65,7 +66,7 @@ test.describe("MEH-3874 /producers: the next page lands with the footer off scre
       },
     );
 
-    await page.goto("/producers");
+    await openDrawn(page, "/producers");
     const cards = page.locator('[data-testid="producers-grid"] > *');
     await expect(cards, "the first page holds 24 businesses (the seed has more)").toHaveCount(PAGE_SIZE);
     const before = await page.evaluate(() => (window as unknown as { __meh3874: { sum: number } }).__meh3874.sum);
@@ -147,7 +148,7 @@ test.describe("MEH-3874 /producers: the next page lands with the footer off scre
       },
     );
 
-    await page.goto("/producers");
+    await openDrawn(page, "/producers");
     const cards = page.locator('[data-testid="producers-grid"] > *');
     await expect(cards).toHaveCount(PAGE_SIZE);
     // Ask for the next page the way the test above does: the last card's
