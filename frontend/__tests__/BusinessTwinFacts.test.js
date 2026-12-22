@@ -174,7 +174,19 @@ describe("products", () => {
     const body = md({
       products: [product({ price_min: "60.00", price_unit: "bottle", description: "כתית\nמעולה", is_vegan: true, allergens: ["gluten"], gluten_detail: "כוסמין", may_contain: ["milk"] })],
     });
-    expect(body).toMatch(/## מוצרים\n\n- שמן זית: 60 ₪ לבקבוק · כתית מעולה · טבעוני · מכיל: גלוטן \(כוסמין\) · עלול להכיל: [^\n]+\n\nיש לכם רגישות למזון\?/);
+    expect(body).toMatch(/## מוצרים\n\n- שמן זית: 60 ₪ לבקבוק · כתית מעולה · טבעוני · מכיל: גלוטן \(כוסמין\) · עלול להכיל: [^\n]+\n/);
+    expect(body).not.toContain("יש לכם רגישות למזון?");
+  });
+  it("asks about allergies only while a product has no allergen answer", () => {
+    const body = md({ products: [product({ no_allergens: true }), product({ name: "ממרח" })] });
+    expect(body).toMatch(/- ממרח: [^\n]+\n\nיש לכם רגישות למזון\?/);
+  });
+  it("says what the kitchen handles beside a gluten-free product, and with no products", () => {
+    const glutenFree = product({ is_gluten_free: true, no_allergens: true });
+    expect(md({ products: [glutenFree], gluten_free_facility: "shared" })).toMatch(/ללא גלוטן[^\n]*\n\nמקום הייצור מטפל גם בגלוטן/);
+    expect(md({ products: [], gluten_free_facility: "shared" })).toContain("מקום הייצור מטפל גם בגלוטן");
+    expect(md({ products: [glutenFree], gluten_free_facility: "dedicated" })).toContain("אין גלוטן במקום הייצור");
+    expect(md({ products: [glutenFree], gluten_free_facility: "unknown" })).not.toContain("מקום הייצור");
   });
   it("sizes: the lowest price, then each size with its own", () => {
     const variants = [{ name: "קטן", price_agorot: 3500, in_stock: true }, { name: "גדול", price_agorot: 6000, in_stock: true }];

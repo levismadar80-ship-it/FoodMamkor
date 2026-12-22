@@ -19551,14 +19551,6 @@
             "title": "Delivery Areas",
             "type": "array"
           },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
-            "type": "array"
-          },
           "delivery_count": {
             "default": 0,
             "title": "Delivery Count",
@@ -22104,14 +22096,6 @@
             "title": "Delivery Areas",
             "type": "array"
           },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
-            "type": "array"
-          },
           "delivery_count": {
             "default": 0,
             "title": "Delivery Count",
@@ -23199,14 +23183,6 @@
               "$ref": "#/components/schemas/DeliveryAreaOut"
             },
             "title": "Delivery Areas",
-            "type": "array"
-          },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
             "type": "array"
           },
           "delivery_count": {
@@ -25493,14 +25469,6 @@
               "$ref": "#/components/schemas/DeliveryAreaOut"
             },
             "title": "Delivery Areas",
-            "type": "array"
-          },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
             "type": "array"
           },
           "delivery_count": {
@@ -34049,6 +34017,11 @@
       },
       "ReviewsPage": {
         "properties": {
+          "can_write_first": {
+            "default": false,
+            "title": "Can Write First",
+            "type": "boolean"
+          },
           "page": {
             "title": "Page",
             "type": "integer"

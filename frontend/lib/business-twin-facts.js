@@ -17,7 +17,7 @@
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
 import { labelNamesCity } from "./address-line.js";
-import { ALLERGEN_CODES } from "./allergens.js";
+import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
@@ -300,10 +300,21 @@ function productLine(product, t) {
   ])}`;
 }
 
+/** «ללא גלוטן» on a product is half the answer for a coeliac: the page always
+ * says what else the kitchen handles, products or not. @param {any} p @param {T} t */
+const glutenFacilityLine = (p, t) =>
+  ["shared", "dedicated"].includes(p.gluten_free_facility)
+    ? t(`producer.detail.header.gluten_facility.${p.gluten_free_facility}`)
+    : null;
+
 /** @param {any} p @param {T} t */
 function productLines(p, t) {
-  const rows = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name)).map((/** @type {any} */ x) => productLine(x, t));
-  return rows.length ? [...rows, "", t(`${PRODUCTS}.allergens_note`)] : [];
+  const rows = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
+  // As on the page: the question to ask, only while a product has no allergen answer.
+  const askAllergens = rows.some((/** @type {any} */ x) => !allergensDeclared(x));
+  const notes = [askAllergens && t(`${PRODUCTS}.allergens_note`), glutenFacilityLine(p, t)].filter(Boolean);
+  const lines = rows.map((/** @type {any} */ x) => productLine(x, t));
+  return [...lines, ...(lines.length && notes.length ? [""] : []), ...notes.flatMap((n, i) => (i ? ["", n] : [n]))];
 }
 
 /**
