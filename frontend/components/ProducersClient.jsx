@@ -10,6 +10,7 @@ import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
+import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
@@ -979,6 +980,7 @@ export default function ProducersClient({
   // One-row desktop bar (MEH-3080): what left the bar for «סינון» is counted on it.
   const sheetCount = activeNonServiceCount + (headerConnected ? Number(Boolean(chips.site_orders)) + Number(dayFilters.length > 0) + Number(Boolean(orderDate)) : 0);
   const products = useSearchProducts(searchQ); // drawn with the list, never after it
+  const offers = useSearchOffers(searchQ);
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -1329,10 +1331,12 @@ export default function ProducersClient({
           desktop instead of sitting beside the sort. */}
       <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
       {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && <SearchProductRow cards={products.cards} />}
+      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
+      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
+      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={offers.offers} />}
 
       {/* Content area */}
-      {listLoading || products.pending ? (
+      {listLoading || products.pending || offers.pending ? (
         <SkeletonProducerGrid count={8} />
       ) : showFilterEmpty ? (
         <FilterEmptyState

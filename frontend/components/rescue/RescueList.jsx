@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
-import OfferScopedSearch from "@/components/OfferScopedSearch";
-import { offersMatching, rescueSearchFields } from "@/lib/offer-search";
+import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
+import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
 import BagRow from "@/components/rescue/BagRow";
@@ -45,7 +45,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const t = useTranslations("rescue");
   const tSearch = useTranslations("search.offer_scope");
   const tSort = useTranslations("producers.sort");
-  const [searchQuery, setSearchQuery] = useState("");
+  const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/rescue");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
   const tSheet = useTranslations("filters.sheet");
@@ -128,7 +128,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const withFilters = !limit && offers && offers.length > 1;
   const counts = withFilters ? filterCounts(offers, filters, dayOf) : null;
   const shown = limit && offers ? offers.slice(0, limit)
-    : offers && offersMatching(filterBags(offers, filters, dayOf), searchQuery, rescueSearchFields);
+    : offers && searchRows(filterBags(offers, filters, dayOf));
   // Before the filters on the full page: narrowing to one bag keeps «מיון».
   const sortable = (limit ? shown : offers)?.length > 1;
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
@@ -157,10 +157,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   // dismisses the phone sheet (as on /group-buys).
   const { connected: unified, open: mobileOpen, onClose: closeMobile } = useMobileDiscoveryPanel({
     route: "/rescue",
-    searchLabel: tSearch("bags_label"),
-    scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
-      label={tSearch("bags_label")} placeholder={tSearch("bags_placeholder")}
-      searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
+    ...searchPanelFor(offers === null || offers.length > 0),
     enabled: !limit,
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
@@ -327,12 +324,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {/* A choice can match nothing once the data moves under it (midnight
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}
       {offers && offers.length > 0 && shown && shown.length === 0 && (
-        <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
-          <p className="font-body-sm text-sm text-fg-muted">{searchQuery ? tSearch("no_match", { query: searchQuery }) : t("list.filters.no_match")}</p>
-          <Button variant="outlined" size="sm" onClick={() => searchQuery ? setSearchQuery("") : setFilters(new Set())}>
-            {searchQuery ? tSearch("clear") : tSheet("clear")}
-          </Button>
-        </div>
+        searchQuery
+          ? <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="rescue-list-no-match" />
+          : <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
+              <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
+              <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>{tSheet("clear")}</Button>
+            </div>
       )}
 
       {shown && shown.length > 0 && (

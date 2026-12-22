@@ -5463,7 +5463,18 @@
     }
   },
   "search": {
+    "offers": {
+      "heading": "אירועים והזדמנויות",
+      "kind_event": "אירוע",
+      "kind_experience": "חוויה",
+      "kind_group_buy": "קבוצת רכישה",
+      "kind_rescue": "סל הפתעה"
+    },
     "offer_scope": {
+      "events_label": "חיפוש באירועים",
+      "events_placeholder": "שם אירוע, בית עסק או עיר",
+      "experiences_label": "חיפוש בחוויות",
+      "experiences_placeholder": "שם חוויה, בית עסק או עיר",
       "groups_label": "חיפוש בקבוצות רכישה",
       "groups_placeholder": "שם מוצר, בית עסק או עיר",
       "bags_label": "חיפוש בסלי הפתעה",
@@ -5482,6 +5493,7 @@
       "no_results_for": "אין תוצאות עבור",
       "no_results_hint": "אפשר לחפש אחרת, או לעבור לכל בתי העסק ולסנן שם.",
       "no_results_cta": "לכל בתי העסק ←",
+      "no_results_businesses": "עוד בתי עסק במהמקור",
       "section_producers": "בתי עסק",
       "section_categories": "קטגוריות",
       "section_cities": "ערים",

@@ -5466,7 +5466,18 @@
     }
   },
   "search": {
+    "offers": {
+      "heading": "Events and offers",
+      "kind_event": "Event",
+      "kind_experience": "Experience",
+      "kind_group_buy": "Group buy",
+      "kind_rescue": "Surprise bag"
+    },
     "offer_scope": {
+      "events_label": "Search events",
+      "events_placeholder": "Event, business or town",
+      "experiences_label": "Search experiences",
+      "experiences_placeholder": "Experience, business or town",
       "groups_label": "Search group buys",
       "groups_placeholder": "Product, business or town",
       "bags_label": "Search surprise bags",
@@ -5485,6 +5496,7 @@
       "no_results_for": "No results for",
       "no_results_hint": "Try different words, or browse all businesses and filter there.",
       "no_results_cta": "Browse all businesses →",
+      "no_results_businesses": "More businesses on Mehamakor",
       "section_producers": "Businesses",
       "section_categories": "Categories",
       "section_cities": "Cities",

@@ -21,3 +21,11 @@ it("ships the page-specific labels in both locales' root chrome messages", async
     expect(scope.bags_label.length).toBeGreaterThan(0);
   }
 });
+
+it("a word is found in its other forms, by the server's own list", async () => {
+  // The same fixture checks the Python side (tests/test_hebrew_variants_parity.py).
+  const { default: cases } = await import("./fixtures/hebrew-variants.json");
+  const { wordForms } = await import("@/lib/hebrew-search");
+  expect(Object.keys(cases).length).toBeGreaterThan(3);
+  for (const [word, forms] of Object.entries(cases)) expect([...wordForms(word)].sort(), word).toEqual([...forms].sort());
+});
