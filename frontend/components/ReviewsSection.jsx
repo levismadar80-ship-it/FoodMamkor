@@ -948,7 +948,7 @@ export default function ReviewsSection({
                   // MEH-3034: photos picked and not sent are dropped with the form.
                   setPhotos(mine?.photos || []);
                 }}
-                className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
+                className="min-h-touch min-w-touch inline-flex items-center justify-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}
               </Pressable>
