@@ -7,7 +7,7 @@
  * of why /producers was over the Lighthouse byte budget.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 
 const prefetch = vi.fn();
 
@@ -33,16 +33,16 @@ beforeEach(() => prefetch.mockClear());
 
 describe("Breadcrumb — prefetch on intent, not on sight (MEH-4088)", () => {
   it("every linked crumb turns viewport prefetch off", () => {
-    const { container } = render(<Breadcrumb items={ITEMS} />);
-    const links = [...container.querySelectorAll("a")];
+    render(<Breadcrumb items={ITEMS} />);
+    const links = screen.getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/events"]);
     for (const a of links) expect(a.getAttribute("data-prefetch")).toBe("false");
   });
 
   it("rendering prefetches nothing; a touch prefetches that crumb's page", () => {
-    const { container } = render(<Breadcrumb items={ITEMS} />);
+    render(<Breadcrumb items={ITEMS} />);
     expect(prefetch).not.toHaveBeenCalled();
-    fireEvent.touchStart(container.querySelector('a[href="/events"]'));
+    fireEvent.touchStart(screen.getByRole("link", { name: "אירועים" }));
     expect(prefetch.mock.calls).toEqual([["/events"]]);
   });
 });

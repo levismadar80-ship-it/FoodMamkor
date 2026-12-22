@@ -371,14 +371,15 @@ describe("Header", () => {
       "uses the same compact phone chrome on %s",
       (path) => {
         pathnameRef.current = path;
-        const { container } = render(<Header />);
-        const nav = container.querySelector("nav");
+        render(<Header />);
+        const nav = screen.getByRole("navigation");
         expect(nav).toHaveClass("w-full", "max-w-none");
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
         expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
-        if (path === "/") expect(screen.queryByTestId("header-search-mobile")).toBeNull();
-        else expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
+        // Home draws its own bar (HomeHero); every other page has one, 44px high.
+        const phoneSearches = screen.queryAllByTestId("header-search-mobile");
+        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(path === "/" ? [] : [true]);
       },
     );
 
@@ -698,7 +699,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
 
   it("is a flat edge-to-edge bar: no rounded pill, no shadow, no 92vw cap, hairline under it", () => {
     const { container } = render(<Header />);
-    const nav = container.querySelector("nav");
+    const nav = screen.getByRole("navigation");
     const chrome = container.querySelector("[data-chrome-track]");
     const cls = nav.className.split(/\s+/);
     for (const gone of ["rounded-full", "shadow-lg", "max-w-[92vw]", "border", "md:rounded-none", "md:shadow-none"]) {
@@ -746,5 +747,12 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     // MEH-3080: the search sits in the phone cluster (area · search · filter),
     // which is the part hidden from md, not the button itself.
     expect(search.closest('[class~="md:hidden"]')).not.toBeNull();
+  });
+
+  it("the cart comes after the search, last in the phone row (Sapir 14/12, again 22/12)", () => {
+    render(<Header />);
+    const search = screen.getByTestId("header-search-mobile");
+    const cart = screen.getByTestId("header-cart-link");
+    expect(search.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

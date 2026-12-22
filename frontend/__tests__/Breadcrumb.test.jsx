@@ -39,16 +39,17 @@ describe("Breadcrumb — the trail", () => {
   });
 
   it("one separator between drawn crumbs, none before the hidden current page", () => {
-    const { container } = render(<Breadcrumb items={EVENT} />);
-    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+    render(<Breadcrumb items={EVENT} />);
+    expect(screen.getAllByTestId("breadcrumb-separator")).toHaveLength(1);
+    expect(screen.getByTestId("breadcrumb-separator")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("the separator is a caret that points left in Hebrew and flips in English, not a «›» character", () => {
-    const { container } = render(<Breadcrumb items={EVENT} />);
+    render(<Breadcrumb items={EVENT} />);
     const sep = screen.getByTestId("breadcrumb-separator");
     expect(sep.tagName.toLowerCase()).toBe("svg");
     expect(sep.getAttribute("class")).toContain("ltr:rotate-180");
-    expect(container.querySelector("nav").textContent).not.toMatch(/[›‹]/);
+    expect(screen.getByRole("navigation").textContent).not.toMatch(/[›‹]/);
   });
 
   it("a page right under home draws no trail («בית» alone says what the logo says)", () => {

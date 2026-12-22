@@ -14,7 +14,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
@@ -345,13 +345,13 @@ describe("group buy page: location trail instead of the fixed list link (MEH-285
   it("breadcrumb has 3 items: home, the group-buys list, the title (unlinked, sr-only)", async () => {
     await renderPage();
     const nav = screen.getByTestId("breadcrumb-nav");
-    const items = nav.querySelectorAll("li");
+    const items = within(nav).getAllByRole("listitem");
     expect(items).toHaveLength(3);
-    expect(items[0].querySelector("a")).toHaveAttribute("href", "/");
+    expect(within(items[0]).getByRole("link")).toHaveAttribute("href", "/");
     expect(items[0]).toHaveTextContent("common.breadcrumb.home");
-    expect(items[1].querySelector("a")).toHaveAttribute("href", "/group-buys");
+    expect(within(items[1]).getByRole("link")).toHaveAttribute("href", "/group-buys");
     expect(items[1]).toHaveTextContent("group_buys.list.hero_title");
-    expect(items[2].querySelector("a")).toBeNull();
+    expect(within(items[2]).queryByRole("link")).toBeNull();
     expect(items[2]).toHaveTextContent(GB.title);
     expect(items[2]).toHaveClass("sr-only");
   });

@@ -48,7 +48,7 @@ vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
 vi.mock("@/components/HubShell", () => ({
   default: ({ onSelect, toolbar }) => (
     <>
-      <button data-testid="to-experiences" onClick={(e) => onSelect("experiences", e)}>x</button>
+      <Pressable data-testid="to-experiences" onClick={(e) => onSelect("experiences", e)}>x</Pressable>
       {toolbar}
     </>
   ),
@@ -226,7 +226,7 @@ describe("the chips on the list", () => {
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
-    await waitFor(() => expect(screen.getByText("events.list.no_results_cta")).toBeTruthy());
+    await screen.findByText("events.list.no_results_cta");
     expect(await when("when:today")).not.toBeNull(); // the way back is still there
     expect(isOn(await when("when:today"))).toBe(true);
   });

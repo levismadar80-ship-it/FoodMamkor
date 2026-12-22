@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1081 (MEH-1077 DISC-04): /producers gains a canonical category axis —
@@ -557,7 +557,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
     // Closed and opened again: the same answer, no second request.
     fireEvent.click(filters);
     fireEvent.click(filters);
-    await act(async () => {});
+    await waitFor(() => expect(filters).toHaveAttribute("aria-expanded", "true"));
     expect(producersCalls()).toHaveLength(1);
   });
 
@@ -567,7 +567,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
     fireEvent[event](filters);
     expect(producersCalls()).toHaveLength(1);
     fireEvent.click(filters);
-    await act(async () => {});
+    await waitFor(() => expect(filters).toHaveAttribute("aria-expanded", "true"));
     expect(producersCalls()).toHaveLength(1);
   });
 

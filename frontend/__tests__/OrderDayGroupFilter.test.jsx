@@ -293,10 +293,10 @@ describe("the link to one list (HandoverLinkCard on the day sheet)", () => {
     const { unmount } = show("d=2026-12-04&point=" + encodeURIComponent("נקודה ב"));
     expect(await screen.findByTestId("handover-link")).toHaveTextContent(he.dashboard.producer.orders.day.handover.body_pickup);
     unmount();
-    const whole = show("d=2026-12-04");
+    const wholeDay = show("d=2026-12-04");
     await screen.findByText("אורנה אלפא");
     expect(screen.queryByTestId("handover-link")).toBeNull();
-    whole.unmount();
+    wholeDay.unmount();
     show("d=2026-12-04&point=" + encodeURIComponent("אין כזו"));
     await screen.findByTestId("order-day-page");
     await waitFor(() => expect(accepted).toHaveBeenCalledTimes(3));

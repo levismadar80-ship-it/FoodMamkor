@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient, { showFewGroupBuysHint } from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";

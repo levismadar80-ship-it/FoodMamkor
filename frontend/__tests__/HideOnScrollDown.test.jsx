@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { useRef } from "react";
+import Pressable from "@/components/ui/Pressable";
 import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down";
 
 // framer-motion's useScroll reads layout jsdom does not have, so the test drives
@@ -35,7 +36,7 @@ function Rail() {
   const hidden = useHideOnScrollDown({ containerRef: ref });
   return (
     <div ref={ref} data-testid="rail" data-hidden={String(hidden)}>
-      <button type="button">קטגוריה</button>
+      <Pressable>קטגוריה</Pressable>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
+import Pressable from "@/components/ui/Pressable";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
 
@@ -201,20 +202,20 @@ describe("RescueList filters", () => {
 function RescueHeaderProbe() {
   const toolbar = useHeaderDiscoveryToolbar("/rescue");
   return toolbar && (
-    <button id="test-header" aria-expanded={toolbar.open} aria-controls={toolbar.panelId}
+    <Pressable data-testid="test-header" aria-expanded={toolbar.open} aria-controls={toolbar.panelId}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
       {toolbar.filterLabel}{toolbar.scopeLabel && ` · ${toolbar.scopeLabel}`}
-    </button>
+    </Pressable>
   );
 }
 
 function RescueAreaProbe() {
   const toolbar = useHeaderDiscoveryToolbar("/rescue");
   return toolbar?.onLocation && (
-    <button onClick={(event) => { event.currentTarget.focus(); toolbar.onLocation(); }}>
+    <Pressable onClick={(event) => { event.currentTarget.focus(); toolbar.onLocation(); }}>
       {/* As DiscoverySearchBar: one empty city label, decided by the bar (MEH-3080). */}
       {toolbar.locationLabel || he.home.location.choose_locality}
-    </button>
+    </Pressable>
   );
 }
 
@@ -229,7 +230,7 @@ describe("shared mobile Rescue toolbar", () => {
     fireEvent.click(within(dialog).getByTestId("rescue-city-suggestion"));
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
     expect(trigger.textContent).toBe("חיפה");
 
     fireEvent.click(trigger);
@@ -252,7 +253,7 @@ describe("shared mobile Rescue toolbar", () => {
     await waitFor(() => expect(within(panel).getByTestId("rescue-filters-apply").disabled).toBe(false));
     fireEvent.click(within(panel).getByTestId("rescue-filters-apply"));
     await waitFor(() => expect(screen.queryByTestId("rescue-mobile-filters-sheet")).toBeNull());
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
@@ -281,6 +282,6 @@ describe("shared mobile Rescue toolbar", () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<><RescueHeaderProbe /><RescueList limit={3} /></>);
     await screen.findByTestId("rescue-list-rows");
-    expect(document.getElementById("test-header")).toBeNull();
+    expect(screen.queryByTestId("test-header")).toBeNull();
   });
 });

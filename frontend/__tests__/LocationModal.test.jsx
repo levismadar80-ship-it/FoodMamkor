@@ -186,11 +186,11 @@ describe("LocationModal focus on a parent re-render (15/12 review)", () => {
     const { rerender } = render(<LocationModal open onClose={() => first()} onSelectCity={() => {}} />);
     const input = screen.getByRole("combobox");
     input.focus();
-    expect(document.activeElement).toBe(input);
+    expect(input).toHaveFocus();
     // The list and the map pass an inline onClose and re-render on every
     // fulfilment pick or finished fetch while the sheet stays open.
     rerender(<LocationModal open onClose={() => second()} onSelectCity={() => {}} />);
-    expect(document.activeElement).toBe(input);
+    expect(input).toHaveFocus();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);

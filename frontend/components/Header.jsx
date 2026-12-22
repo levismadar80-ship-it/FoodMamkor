@@ -574,6 +574,32 @@ export default function Header() {
                 MEH-1698 still holds: desktop is never without a switch —
                 NavRegistryParity counts the menu row. */}
 
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
+            {/* At 200% text (MEH-2522) rem widths double: the area button is
+                capped in vw and the filter icon keeps a 44px box in px, so
+                the cluster fits 375px and the page never scrolls sideways. */}
+            {/* One search bar on every page (Sapir 15/12): the same component
+                sits under the title on home and docks into this row on scroll,
+                so on home the header leaves it out (HomeHero renders it). */}
+            {!fromHome && (
+              <DiscoverySearchBar className="md:hidden flex-1"
+                showLocation={hasDiscoveryArea}
+                locationTestId="header-discovery-location"
+                locationLabel={mobileToolbar?.locationLabel}
+                locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
+                onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
+                searchTestId="header-search-mobile"
+                searchDisabled={!searchReady}
+                searchLabel={visibleSearchLabel ?? t("nav.search_label")}
+                searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
+                searchContext={mobileSearchScope}
+                onSearch={(target) => openSearch(target)}
+                toolbar={mobileToolbar} reserveFilter={reserveFilter} />
+            )}
+            {/* The cart closes the search row on a phone (Sapir 22/12, as decided
+                14/12): last thing in the header, the same end as on desktop. */}
             <HeaderCartLink />
             {user ? (
               <UserMenu
@@ -606,30 +632,6 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
-                phone header): a labelled pill, not a bare magnifier, opening the
-                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            {/* At 200% text (MEH-2522) rem widths double: the area button is
-                capped in vw and the filter icon keeps a 44px box in px, so
-                the cluster fits 375px and the page never scrolls sideways. */}
-            {/* One search bar on every page (Sapir 15/12): the same component
-                sits under the title on home and docks into this row on scroll,
-                so on home the header leaves it out (HomeHero renders it). */}
-            {!fromHome && (
-              <DiscoverySearchBar className="md:hidden flex-1"
-                showLocation={hasDiscoveryArea}
-                locationTestId="header-discovery-location"
-                locationLabel={mobileToolbar?.locationLabel}
-                locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
-                onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
-                searchTestId="header-search-mobile"
-                searchDisabled={!searchReady}
-                searchLabel={visibleSearchLabel ?? t("nav.search_label")}
-                searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
-                searchContext={mobileSearchScope}
-                onSearch={(target) => openSearch(target)}
-                toolbar={mobileToolbar} reserveFilter={reserveFilter} />
-            )}
             {/* One assistant button at every width (it was rendered twice,
                 one per breakpoint): it closes the action cluster, so the
                 desktop search keeps the bar's axis. */}

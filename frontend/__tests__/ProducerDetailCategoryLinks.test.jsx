@@ -52,7 +52,7 @@ vi.mock("@/app/[locale]/producer/[id]/hooks/useStickyBar", () => ({
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import { categoryHref } from "@/lib/region-pages";
 
-function renderWith(producer, props = {}) {
+function crumbsFor(producer, props = {}) {
   state.producer = { id: "p1", name: "מאפיית הגבעה", images: [], ...producer };
   render(<ProducerDetail {...props} />);
   return within(screen.getByTestId("producer-breadcrumb-block"));
@@ -60,13 +60,13 @@ function renderWith(producer, props = {}) {
 
 describe("business page category links (MEH-2406)", () => {
   it("the breadcrumb category crumb links the /producers listing, not the home feed", () => {
-    const crumbs = renderWith({ categories: [{ id: "bakery", name: "מאפים" }] });
+    const crumbs = crumbsFor({ categories: [{ id: "bakery", name: "מאפים" }] });
     const crumb = crumbs.getByRole("link", { name: "מאפים" });
     expect(crumb.getAttribute("href")).toBe("/producers?category=bakery");
   });
 
   it("matches the header meta link target exactly (one helper owns it)", () => {
-    const crumbs = renderWith({ categories: [{ id: "dairy & co", name: "מחלבה" }] });
+    const crumbs = crumbsFor({ categories: [{ id: "dairy & co", name: "מחלבה" }] });
     expect(crumbs.getByRole("link", { name: "מחלבה" }).getAttribute("href")).toBe(
       categoryHref({ id: "dairy & co" }, null),
     );
@@ -74,7 +74,7 @@ describe("business page category links (MEH-2406)", () => {
   });
 
   it("MEH-4605: the category page when the server's count clears the gate — crumb and header alike", () => {
-    const crumbs = renderWith(
+    const crumbs = crumbsFor(
       { categories: [{ id: 3, slug: "bakery", name: "מאפים" }] },
       { initialCategoryTotals: { 3: 6 } },
     );
@@ -83,7 +83,7 @@ describe("business page category links (MEH-2406)", () => {
   });
 
   it("MEH-4605: under the gate (the category page is a 404) the crumb keeps the listing", () => {
-    const crumbs = renderWith(
+    const crumbs = crumbsFor(
       { categories: [{ id: 3, slug: "bakery", name: "מאפים" }] },
       { initialCategoryTotals: { 3: 4 } },
     );
@@ -92,7 +92,7 @@ describe("business page category links (MEH-2406)", () => {
 
   // MEH-3080: «בית» alone says what the logo says, so no trail is drawn.
   it("no category → no trail at all (it would be «בית» alone)", () => {
-    const crumbs = renderWith({ categories: [] });
+    const crumbs = crumbsFor({ categories: [] });
     expect(crumbs.queryByTestId("breadcrumb-nav")).toBeNull();
     expect(crumbs.queryAllByRole("link")).toHaveLength(0);
   });

@@ -7,9 +7,6 @@ import { render, screen } from "@testing-library/react";
 // the contract the CSS keys on: every linked crumb carries the min-height /
 // min-width utilities. The current-page span is not a target and stays as is.
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => (key === "home" ? "בית" : key) }));
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
-}));
 
 import Breadcrumb from "@/components/Breadcrumb";
 
