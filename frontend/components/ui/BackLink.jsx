@@ -44,10 +44,12 @@ const TONES = {
 
 /**
  * @param {{ href: string, label: import("react").ReactNode, tone?: "default", variant?: "text" | "overlay", className?: string, "data-testid"?: string }} props
- *   variant "overlay" (Sapir 22/12): the arrow alone in the round face the
- *   heart and share use on a photo; `label` becomes its accessible name, so
- *   it must be a string there. The business page's «חזרה למפה» sits on the
- *   photo's start corner this way instead of taking a row of its own.
+ *   variant "overlay" (Sapir 22/12): the arrow alone in the round white
+ *   face of `overlay-icon-button.js` (the business page's heart and share are
+ *   bare icons there; the way back keeps the face, as Airbnb's does);
+ *   `label` becomes its accessible name, so it must be a string there. The
+ *   business page's «חזרה למפה» sits on the photo's start corner this way
+ *   instead of taking a row of its own.
  */
 export default function BackLink({ href, label, tone = "default", variant = "text", className = "", "data-testid": testId }) {
   if (variant === "overlay") {
