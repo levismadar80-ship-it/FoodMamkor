@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import Pressable from "@/components/ui/Pressable";
+import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
@@ -283,7 +284,11 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       // Expedia), a floating card; the page band behind it appears only once
       // it has docked (globals.css «home search band», scroll-driven).
       className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
-      <div className="mx-auto max-w-md">
+      {/* Sapir 22/12: the cart sits at the row's end, after the bar, as the
+          header has it on every other page; on home the header row is hidden
+          on a phone, so without it here the cart could not be reached. Its
+          own surface keeps it readable over the photo before the bar docks. */}
+      <div className="mx-auto flex max-w-md items-center gap-2">
         <DiscoverySearchBar
           showLocation={Boolean(discoveryEntry)}
           locationTestId="home-entry-location"
@@ -295,7 +300,10 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
           toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
-          className="shadow-sm" />
+          className="min-w-0 flex-1 shadow-sm" />
+        <span className="shrink-0 rounded-full border border-border bg-surface shadow-sm">
+          <HeaderCartLink />
+        </span>
       </div>
     </div>
     {/* The desktop search bar (Sapir 15/12, «כמו Airbnb»): the same place and

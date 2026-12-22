@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor, within } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
@@ -344,7 +344,9 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
   it("renders no photo row and no business link", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    expect(container.querySelectorAll("a[href]")).toHaveLength(0);
+    // The one link is the cart in the docked search row (Sapir 22/12), not a business.
+    const links = [...container.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(["/cart"]);
   });
 });
 
@@ -376,6 +378,18 @@ it("is the same search bar as the top row: city, then search, then filter, stick
   expect(onPick).not.toHaveBeenCalled();
   fireEvent.click(place);
   expect(onPick).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the cart in the docked row, after the search bar, as the header does on every other page (Sapir 22/12)", () => {
+  // On home the header row is hidden on a phone and this slot takes its place,
+  // so without a cart here a scrolled visitor had no way to her carts.
+  const { container } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick: vi.fn() }} />);
+  const slot = container.querySelector("[data-home-search-entry]");
+  const cart = slot.querySelector('[data-testid="header-cart-link"]');
+  expect(cart).not.toBeNull();
+  expect(cart).toHaveAttribute("href", "/cart");
+  const search = within(slot).getByTestId("home-search-entry");
+  expect(search.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {
