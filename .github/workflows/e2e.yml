@@ -95,7 +95,7 @@ jobs:
       # an unlabeled PR and a push to staging start no job at all.
       if: >-
         !(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')))
+        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))
       runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
@@ -365,7 +365,7 @@ jobs:
     # ran them again (about 88 runs queued on the morning of 21/12).
     if: |
       ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request' && github.event.schedule != '30 2 * * 0' && needs.filter.outputs.frontend == 'true') ||
-       (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) ||
+       (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') ||
        github.event_name == 'workflow_dispatch' ||
        github.event.schedule == '30 1 * * *') &&
       github.actor != 'dependabot[bot]' &&
@@ -1400,7 +1400,7 @@ jobs:
        github.event_name == 'workflow_dispatch') &&
       github.actor != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
-       ((contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
+       ((contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e'))) &&
       needs.filter.outputs.nightly_unchanged != 'true'
 
@@ -1632,7 +1632,7 @@ jobs:
       queue: max
     if: |
       ((github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) ||
-       (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
+       (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) ||
        github.event_name == 'workflow_dispatch') &&
       github.actor != 'dependabot[bot]' &&
@@ -1792,7 +1792,7 @@ jobs:
     if: >-
       always() && github.event.schedule != '30 2 * * 0' &&
       ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')))) &&
+       (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))) &&
       needs.filter.outputs.nightly_unchanged != 'true' &&
       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
       !(github.event_name == 'push' && needs.e2e.result == 'skipped' && needs.filter.result == 'success')
@@ -1812,7 +1812,7 @@ jobs:
           # MEH-3153: the blocking WebKit core job, and whether this event had to
           # run it (the same three triggers as its own `if:`).
           R_WEBKIT_CORE: ${{ needs.e2e-webkit-core.result }}
-          WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
+          WEBKIT_CORE_MUST_RUN: ${{ (github.event_name == 'push' && !(vars.CI_MODE == 'private' || github.event.repository.private)) || (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') && (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) || github.event_name == 'workflow_dispatch' }}
           FRONTEND_TOUCHED: ${{ needs.filter.outputs.frontend }}
           # MEH-2956: the backend output only starts the suite on a PR (push
           # runs test Railway staging and ignore it, MEH-2973), so it only
@@ -1821,7 +1821,7 @@ jobs:
           # MEH-3453: in private mode the paths do not start the suite, so they
           # cannot demand it either; the label, the nightly run and a manual run do.
           PRIVATE_MODE: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) }}
-          MUST_RUN_PRIVATE: ${{ (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/')) || github.event_name == 'workflow_dispatch' || github.event.schedule == '30 1 * * *' }}
+          MUST_RUN_PRIVATE: ${{ (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') || github.event_name == 'workflow_dispatch' || github.event.schedule == '30 1 * * *' }}
           # A labeled event for another label skips the suite by design (the
           # job's `labeled` guard); that run must not turn the gate red.
           OTHER_LABEL: ${{ github.event.action == 'labeled' && github.event.label.name != 'run-e2e' }}

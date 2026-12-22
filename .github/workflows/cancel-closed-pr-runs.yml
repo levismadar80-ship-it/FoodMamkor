@@ -13,6 +13,7 @@ on:
 
 permissions:
   actions: write
+  pull-requests: read
 
 concurrency:
   group: cancel-closed-pr-runs-${{ github.event.pull_request.number }}
@@ -33,6 +34,11 @@ jobs:
           SELF: ${{ github.run_id }}
         run: |
           set -u
+          # The runs are found by branch, so another open PR of the branch, or
+          # this one reopened, keeps them: a run cancelled there could also
+          # leave a green gate on a live head. No answer = cancel nothing.
+          open=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="${REPO%%/*}:$BRANCH" --jq length) || exit 0
+          if [ "$open" != "0" ]; then echo "$BRANCH still has an open PR, nothing cancelled"; exit 0; fi
           ids=$(for s in queued in_progress waiting pending requested; do
             gh api -X GET "repos/$REPO/actions/runs" -f branch="$BRANCH" -f status="$s" -f event=pull_request -F per_page=100 \
               --jq '.workflow_runs[].id'
