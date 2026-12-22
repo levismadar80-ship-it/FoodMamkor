@@ -304,8 +304,8 @@
 | `status` | `VARCHAR(10)` | NOT NULL | server: `open`<br>app: `'open'` |  | business |
 | `billable_event_id` | `UUID` | yes |  | FK → `billable_events.id` ON DELETE RESTRICT | business |
 | `amount_agorot` | `BIGINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
-| `reason` | `TEXT` | NOT NULL |  |  | business |
-| `answer` | `TEXT` | yes |  |  | business |
+| `reason` | `TEXT` | NOT NULL |  |  | messages |
+| `answer` | `TEXT` | yes |  |  | messages |
 | `answered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
@@ -313,8 +313,8 @@
 **CHECK**
 
 - `ck_billing_adjustments_answered`: `(status = 'open') = (answered_at IS NULL)`
-- `ck_billing_adjustments_dispute`: `kind <> 'dispute' OR (billable_event_id IS NOT NULL AND amount_agorot <= 0)`
-- `ck_billing_adjustments_kind`: `kind IN ('dispute','refund','manual')`
+- `ck_billing_adjustments_dispute`: `(kind = 'manual' OR amount_agorot <= 0) AND (kind <> 'dispute' OR billable_event_id IS NOT NULL)`
+- `ck_billing_adjustments_kind`: `kind IN ('dispute','objection','refund','manual')`
 - `ck_billing_adjustments_status`: `status IN ('open','accepted','rejected')`
 - `ck_billing_adjustments_text`: `char_length(reason) BETWEEN 1 AND 1000 AND (answer IS NULL OR char_length(answer) BETWEEN 1 AND 1000)`
 
@@ -349,7 +349,7 @@
 
 **UNIQUE**
 
-- `uq_billing_notices_once`: (producer_ref, kind, about)
+- `uq_billing_notices_once`: (producer_id, kind, about)
 
 **Indexes**
 
@@ -402,7 +402,7 @@
 
 **CHECK**
 
-- `ck_billing_statements_amounts`: `bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0 AND commission_agorot >= 0 AND subscription_fee_agorot >= 0 AND total_agorot >= 0`
+- `ck_billing_statements_amounts`: `bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0 AND commission_agorot >= 0 AND subscription_fee_agorot >= 0 AND total_agorot >= 0 AND (status <> 'nothing_due' OR total_agorot = 0)`
 - `ck_billing_statements_first_day`: `EXTRACT(DAY FROM month) = 1`
 - `ck_billing_statements_sent`: `(sent_at IS NULL) = (dispute_until IS NULL) AND (sent_at IS NOT NULL OR status IN ('draft','nothing_due'))`
 - `ck_billing_statements_status`: `status IN ('draft','sent','due','paid','unpaid','nothing_due')`
@@ -410,7 +410,7 @@
 
 **UNIQUE**
 
-- `uq_billing_statements_month`: (producer_ref, month)
+- `uq_billing_statements_month`: (producer_id, month)
 
 **Indexes**
 
@@ -444,7 +444,7 @@
 - `ix_billing_tracks_chosen_by_user_id` (chosen_by_user_id)
 - `ix_billing_tracks_producer_id` (producer_id)
 - `ix_billing_tracks_ref_starts` (producer_ref, starts_on)
-- `uq_billing_tracks_one_open` UNIQUE (producer_ref) WHERE `ends_before IS NULL`
+- `uq_billing_tracks_one_open` UNIQUE (producer_id) WHERE `ends_before IS NULL`
 
 ### `business_billing`
 

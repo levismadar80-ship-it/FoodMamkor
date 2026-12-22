@@ -97,6 +97,7 @@ def test_a_month_has_one_statement_however_often_the_job_runs(db, producer):
             {"adjustment_agorot": -10001, "total_agorot": -1},
             "ck_billing_statements_amounts",
         ),
+        ({"status": "nothing_due"}, "ck_billing_statements_amounts"),
         # Due before the business got its summary and its days to dispute.
         ({"status": "due"}, "ck_billing_statements_sent"),
         ({"status": "sent", "sent_at": NOW}, "ck_billing_statements_sent"),
@@ -199,6 +200,11 @@ def test_a_booking_is_disputed_once_and_only_lowers_the_charge(db, producer):
     refused(db, "uq_billing_adjustments_event_kind", dispute())
     refused(db, "ck_billing_adjustments_dispute", dispute(billable_event_id=None))
     refused(db, "ck_billing_adjustments_dispute", dispute(amount_agorot=1))
+    refused(
+        db,
+        "ck_billing_adjustments_dispute",
+        dispute(kind="refund", billable_event_id=None, amount_agorot=1),
+    )
     refused(db, "ck_billing_adjustments_answered", dispute(status="accepted"))
     refused(db, "ck_billing_adjustments_text", dispute(reason=""))
 
@@ -216,7 +222,34 @@ def test_a_state_change_changes_something(db, producer):
     )
 
 
-# ---------- the business is deleted ----------
+def test_an_objection_to_the_whole_charge_needs_no_booking(db, producer):
+    month = statement(producer)
+    save(db, month)
+    save(
+        db,
+        BillingAdjustment(
+            producer_id=producer.id,
+            statement_id=month.id,
+            kind="objection",
+            amount_agorot=-10000,
+            reason="לא הסכמתי למנוי",
+        ),
+    )
+
+
+# ---------- the business moves to another page, or is deleted ----------
+
+
+def test_a_month_billed_before_a_merge_is_not_billed_again(db, producer):
+    """A draft merge moves the rows to the page that stays; `producer_ref`
+    keeps the old id, so the rule has to hold on `producer_id`."""
+    stays = make_producer(db, name="העמוד שנשאר")
+    save(db, statement(producer), track(producer))
+    for model in (BillingStatement, BillingTrack):
+        db.query(model).update({"producer_id": stays.id})
+    db.commit()
+    refused(db, "uq_billing_statements_month", statement(stays))
+    refused(db, "uq_billing_tracks_one_open", track(stays))
 
 
 def test_every_record_outlives_the_business(db, producer):

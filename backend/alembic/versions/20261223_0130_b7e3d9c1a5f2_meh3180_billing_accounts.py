@@ -15,7 +15,7 @@ Additive only (ADR-007 expand):
   - `billing_statements`: one row per business and month (unique), with the
     amounts it was computed from. CHECKs: the total is the sum of its parts,
     and nothing is due before the summary was sent.
-  - `billing_adjustments`: a dispute, a refund or an admin's correction.
+  - `billing_adjustments`: a dispute, an objection, a refund or an admin's change.
   - `billing_state_changes`: the history of `business_billing.state`.
   - `billable_events.item_date` DATE NULL: the event's date when the booking
     was counted. A nullable column with no default is a metadata-only change.
@@ -85,7 +85,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_billing_notices")),
         sa.UniqueConstraint(
-            "producer_ref", "kind", "about", name="uq_billing_notices_once"
+            "producer_id", "kind", "about", name="uq_billing_notices_once"
         ),
     )
     op.create_index(
@@ -186,7 +186,7 @@ def upgrade() -> None:
             "EXTRACT(DAY FROM month) = 1", name="ck_billing_statements_first_day"
         ),
         sa.CheckConstraint(
-            "bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0 AND commission_agorot >= 0 AND subscription_fee_agorot >= 0 AND total_agorot >= 0",
+            "bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0 AND commission_agorot >= 0 AND subscription_fee_agorot >= 0 AND total_agorot >= 0 AND (status <> 'nothing_due' OR total_agorot = 0)",
             name="ck_billing_statements_amounts",
         ),
         sa.CheckConstraint(
@@ -200,9 +200,7 @@ def upgrade() -> None:
             ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_billing_statements")),
-        sa.UniqueConstraint(
-            "producer_ref", "month", name="uq_billing_statements_month"
-        ),
+        sa.UniqueConstraint("producer_id", "month", name="uq_billing_statements_month"),
     )
     op.create_index(
         op.f("ix_billing_statements_producer_id"),
@@ -242,11 +240,12 @@ def upgrade() -> None:
             name="ck_billing_adjustments_answered",
         ),
         sa.CheckConstraint(
-            "kind <> 'dispute' OR (billable_event_id IS NOT NULL AND amount_agorot <= 0)",
+            "(kind = 'manual' OR amount_agorot <= 0) AND (kind <> 'dispute' OR billable_event_id IS NOT NULL)",
             name="ck_billing_adjustments_dispute",
         ),
         sa.CheckConstraint(
-            "kind IN ('dispute','refund','manual')", name="ck_billing_adjustments_kind"
+            "kind IN ('dispute','objection','refund','manual')",
+            name="ck_billing_adjustments_kind",
         ),
         sa.CheckConstraint(
             "status IN ('open','accepted','rejected')",
@@ -362,7 +361,7 @@ def upgrade() -> None:
     op.create_index(
         "uq_billing_tracks_one_open",
         "billing_tracks",
-        ["producer_ref"],
+        ["producer_id"],
         unique=True,
         postgresql_where=sa.text("ends_before IS NULL"),
     )
@@ -375,6 +374,9 @@ def downgrade() -> None:
     for table in TABLES:
         if bind.execute(sa.text(f"SELECT 1 FROM {table} LIMIT 1")).first():  # noqa: S608 — the names above
             raise RuntimeError(f"MEH-3180: {table} has rows; not dropping it.")
+    dated = "SELECT 1 FROM billable_events WHERE item_date IS NOT NULL LIMIT 1"
+    if bind.execute(sa.text(dated)).first():
+        raise RuntimeError("MEH-3180: billable_events.item_date has values.")
     op.drop_column("billable_events", "item_date")
     for table in TABLES:
         op.drop_table(table)

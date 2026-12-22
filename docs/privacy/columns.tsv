@@ -75,7 +75,7 @@ billable_events.source_id	business	a business's billable activity
 billable_events.status	business	a business's billable activity
 billable_events.voided_at	business	a business's billable activity
 billing_adjustments.amount_agorot	business	a correction to a business's monthly statement and its reason
-billing_adjustments.answer	business	a correction to a business's monthly statement and its reason
+billing_adjustments.answer	messages	free text a business or an admin wrote about a charge; it may name a customer
 billing_adjustments.answered_at	business	a correction to a business's monthly statement and its reason
 billing_adjustments.billable_event_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.created_at	business	a correction to a business's monthly statement and its reason
@@ -83,7 +83,7 @@ billing_adjustments.id	business	a correction to a business's monthly statement a
 billing_adjustments.kind	business	a correction to a business's monthly statement and its reason
 billing_adjustments.producer_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.producer_ref	business	a correction to a business's monthly statement and its reason
-billing_adjustments.reason	business	a correction to a business's monthly statement and its reason
+billing_adjustments.reason	messages	free text a business or an admin wrote about a charge; it may name a customer
 billing_adjustments.statement_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.status	business	a correction to a business's monthly statement and its reason
 billing_adjustments.updated_at	business	a correction to a business's monthly statement and its reason

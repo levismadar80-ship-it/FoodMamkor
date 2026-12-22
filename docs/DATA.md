@@ -793,25 +793,25 @@ same id, kept), so they outlive the business like the ledger. No card, bank
 account, email address or provider id.
 
 ```sql
-billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_ref, kind, about)
+billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
   kind: start|joiner_end|price_change|unpaid,
   about varchar(20),    -- '' | the price-list version | the month
   sent_at NULL, ends_on date NULL,   -- both or neither
   price_list_version
 )
-billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per business
+billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
   track: monthly|yearly|commission|page_only,
   starts_on, ends_before NULL, price_list_version,
   chosen_by: owner|admin|notice_ended, chosen_at, chosen_by_user_id FK users SET NULL
 )
-billing_statements (    -- UNIQUE (producer_ref, month); month is a 1st (CHECK)
+billing_statements (    -- UNIQUE (producer_id, month); month is a 1st (CHECK)
   month date, status: draft|sent|due|paid|unpaid|nothing_due, price_list_version,
   bookings, value_agorot, threshold_agorot, commission_agorot, subscription_fee_agorot,
   adjustment_agorot, total_agorot,   -- CHECK total = commission + subscription + adjustment, never negative
   uses_joiner_month, sent_at, dispute_until   -- CHECK: only draft / nothing_due may be unsent
 )
 billing_adjustments (   -- FK billing_statements and billable_events, both RESTRICT
-  kind: dispute|refund|manual, status: open|accepted|rejected,
+  kind: dispute|objection|refund|manual, status: open|accepted|rejected,
   billable_event_id NULL, amount_agorot, reason, answer, answered_at
 )
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state

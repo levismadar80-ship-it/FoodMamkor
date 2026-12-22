@@ -15,6 +15,11 @@ History:  MEH-3180 (creation, 2026-12-23).
 Kept after the business is deleted, like the ledger (MEH-3208): `producer_id`
 goes NULL and `producer_ref` stays. These rows are the proof behind a charge,
 and bookkeeping records are kept seven years.
+
+While the business exists, look its rows up by `producer_id`: a draft merge
+(services/draft_merge_policy.py) moves them to the page that stays, and
+`producer_ref` keeps the old id. The "once" rules are on `producer_id` for the
+same reason; its NULL after a delete never collides.
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ NOTICE_KINDS = ("start", "joiner_end", "price_change", "unpaid")
 TRACKS = ("monthly", "yearly", "commission", "page_only")
 TRACK_CHOSEN_BY = ("owner", "admin", "notice_ended")
 STATEMENT_STATUSES = ("draft", "sent", "due", "paid", "unpaid", "nothing_due")
-ADJUSTMENT_KINDS = ("dispute", "refund", "manual")
+ADJUSTMENT_KINDS = ("dispute", "objection", "refund", "manual")
 ADJUSTMENT_STATUSES = ("open", "accepted", "rejected")
 
 
@@ -99,7 +104,7 @@ class BillingNotice(Base):
 
     __table_args__ = (
         sa.UniqueConstraint(
-            "producer_ref", "kind", "about", name="uq_billing_notices_once"
+            "producer_id", "kind", "about", name="uq_billing_notices_once"
         ),
         sa.CheckConstraint(
             _value_in("kind", NOTICE_KINDS), name="ck_billing_notices_kind"
@@ -152,7 +157,7 @@ class BillingTrack(Base):
         # One running track per business.
         sa.Index(
             "uq_billing_tracks_one_open",
-            "producer_ref",
+            "producer_id",
             unique=True,
             postgresql_where=sa.text("ends_before IS NULL"),
         ),
@@ -197,9 +202,7 @@ class BillingStatement(Base):
     updated_at = _updated_at()
 
     __table_args__ = (
-        sa.UniqueConstraint(
-            "producer_ref", "month", name="uq_billing_statements_month"
-        ),
+        sa.UniqueConstraint("producer_id", "month", name="uq_billing_statements_month"),
         sa.CheckConstraint(
             _value_in("status", STATEMENT_STATUSES), name="ck_billing_statements_status"
         ),
@@ -209,7 +212,8 @@ class BillingStatement(Base):
         sa.CheckConstraint(
             "bookings >= 0 AND value_agorot >= 0 AND threshold_agorot >= 0"
             " AND commission_agorot >= 0 AND subscription_fee_agorot >= 0"
-            " AND total_agorot >= 0",
+            " AND total_agorot >= 0"
+            " AND (status <> 'nothing_due' OR total_agorot = 0)",
             name="ck_billing_statements_amounts",
         ),
         sa.CheckConstraint(
@@ -227,8 +231,10 @@ class BillingStatement(Base):
 
 
 class BillingAdjustment(Base):
-    """A correction to one statement: a booking the business says did not
-    happen, a refund, or a change an admin made, always with a reason."""
+    """A correction to one statement, always with a reason: `dispute`, a booking
+    the business says did not happen; `objection`, a written objection to the
+    charge itself (terms §11: not a debt until answered, and the answer starts
+    a new 14 days); `refund`, money returned; `manual`, an admin's change."""
 
     __tablename__ = "billing_adjustments"
 
@@ -251,11 +257,13 @@ class BillingAdjustment(Base):
         sa.ForeignKey("billable_events.id", ondelete="RESTRICT"),
         nullable=True,
     )
-    # Added to the statement's total once accepted; negative lowers it.
+    # Negative lowers what is owed. Once accepted it joins the statement's
+    # `adjustment_agorot`, except a `refund`: that is money returned after a
+    # payment, and a paid statement keeps the amount that was charged.
     amount_agorot = sa.Column(
         sa.BigInteger, nullable=False, default=0, server_default="0"
     )
-    # The business's words (dispute) or the admin's (the other kinds).
+    # The business's words (dispute, objection) or the admin's.
     reason = sa.Column(sa.Text, nullable=False)
     answer = sa.Column(sa.Text, nullable=True)
     answered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
@@ -274,9 +282,10 @@ class BillingAdjustment(Base):
             "(status = 'open') = (answered_at IS NULL)",
             name="ck_billing_adjustments_answered",
         ),
-        # A dispute names its booking and can only lower what is owed.
+        # Only an admin's change can raise the charge; a dispute names its booking.
         sa.CheckConstraint(
-            "kind <> 'dispute' OR (billable_event_id IS NOT NULL AND amount_agorot <= 0)",
+            "(kind = 'manual' OR amount_agorot <= 0)"
+            " AND (kind <> 'dispute' OR billable_event_id IS NOT NULL)",
             name="ck_billing_adjustments_dispute",
         ),
         sa.CheckConstraint(
