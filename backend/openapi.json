@@ -3091,6 +3091,18 @@
             "default": false,
             "title": "Owner Confirmed",
             "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": "wolt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
@@ -50560,6 +50572,22 @@
                 }
               ],
               "title": "Has Delivery"
+            }
+          },
+          {
+            "in": "query",
+            "name": "free_delivery",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Free Delivery"
             }
           },
           {
