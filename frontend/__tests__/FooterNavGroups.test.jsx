@@ -96,7 +96,8 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
     expect(about).toEqual(["/about", "/about#what-you-can-do", "/about/why-local", "/about/badges", "/about#faq", "/recommend", "/recommend#share", "/developers"]);
     // The orders guide sits right after «הוסיפו את העסק שלכם» (Smadar 29/11):
     // a business that already joined looks for it there.
-    expect(business).toEqual(["/join", "/join/orders", "/join/pricing", "/about/process", "/about/for-businesses", "/about/for-businesses/guides", "/mcp#business"]);
+    // Sapir 22/12/2026: «כל הכלים לבתי עסק» (/join/tools) right after /join.
+    expect(business).toEqual(["/join", "/join/tools", "/join/orders", "/join/pricing", "/about/process", "/about/for-businesses", "/about/for-businesses/guides", "/mcp#business"]);
   });
 
   it("the groups come in the order גלו · עלינו · לבתי עסק", () => {
@@ -108,13 +109,13 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
 
   // MEH-2858 — «גלו עסקים» → / left on purpose (the logo links home); the
   // brand-column logo link is asserted below so home stays one tap away.
-  it("keeps all 17 ungated nav links exactly once (no link dropped in the split)", () => {
+  it("keeps all 18 ungated nav links exactly once (no link dropped in the split)", () => {
     render(<Footer />);
     const navLinks = Array.from(
       screen.getByRole("navigation", { name: "nav.footer.nav_aria" }).querySelectorAll("a[href]"),
     ).map((a) => a.getAttribute("href"));
     expect(navLinks.sort()).toEqual(
-      ["/about", "/about#what-you-can-do", "/about#faq", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/developers", "/map", "/mcp#business", "/mcp#customers", "/producers", "/recommend", "/recommend#share"].sort(),
+      ["/about", "/about#what-you-can-do", "/about#faq", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/tools", "/join/orders", "/join/pricing", "/developers", "/map", "/mcp#business", "/mcp#customers", "/producers", "/recommend", "/recommend#share"].sort(),
     );
   });
 

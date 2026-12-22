@@ -93,6 +93,13 @@ describe("FeedPostCanvas", () => {
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('caption_new{"item":"לחם"}');
   });
 
+  it("the caption ends with the tag of Mehamakor's Instagram (Sapir 22/12)", async () => {
+    apiMock.get.mockResolvedValue({ data: [product("a", "לחם", 28)] });
+    render(<FeedPostCanvas producer={producer} />);
+    const caption = await screen.findByTestId("feed-post-caption");
+    expect(caption.textContent.trim().endsWith('story.canvas.owner.tag_line{"handle":"@mehamakor"}')).toBe(true);
+  });
+
   it("many products: the week caption carries only the first three; the picker opens on «מוצר חדש»", async () => {
     apiMock.get.mockResolvedValue({ data: [1, 2, 3, 4].map((n) => product(`id${n}`, `מוצר${n}`, n)) });
     render(<FeedPostCanvas producer={producer} />);

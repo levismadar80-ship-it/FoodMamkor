@@ -16,6 +16,10 @@
  *           visitor used to hit from this link.
  * History:  MEH-3969 (creation — the three add links on /events and
  *           /experiences pointed every visitor at the dashboard).
+ *           22/12/2026 (Sapir): `guestHref` — /group-buys sends everyone who
+ *           is not an owner to its «how it works» guide, a page, not the
+ *           dialog (a group buy needs an approved business; the guide says
+ *           how to get there).
  */
 
 import { useId, useState } from "react";
@@ -32,7 +36,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 /**
  * @param {{
  *   href: string,
- *   kind: "experiences" | "events",
+ *   kind?: "experiences" | "events",
+ *   guestHref?: string,
  *   variant?: string,
  *   size?: string,
  *   className?: string,
@@ -42,12 +47,16 @@ import SectionHeading from "@/components/ui/SectionHeading";
  *   children?: any,
  * }} props
  */
-export default function HostAddCta({ href, kind, variant = "primary", size = "md", className = "", leadingIcon, trailingIcon, testId, children }) {
+export default function HostAddCta({ href, kind = "events", guestHref, variant = "primary", size = "md", className = "", leadingIcon, trailingIcon, testId, children }) {
   const { user, loading } = useAuth();
   const [open, setOpen] = useState(false);
 
   // Admin: no add CTA — admins work from a separate account (BusinessCtaLink).
   if (!loading && user?.role === "admin") return null;
+
+  // A market organizer is a «producer» too, but the server refuses its group buy
+  // (group_buy_organizer_not_allowed), so the business-only line is not drawn.
+  if (guestHref && !loading && user?.producer_kind === "organizer") return null;
 
   // A business owner goes straight to the form, as before. While the session
   // is still resolving the dialog button renders (review of MEH-3969): a guest
@@ -56,6 +65,18 @@ export default function HostAddCta({ href, kind, variant = "primary", size = "md
   if (!loading && user?.role === "producer") {
     return (
       <Link href={href} data-testid={testId} className={`${buttonLook(variant, size)} ${className}`.trim()}>
+        {leadingIcon}
+        {children}
+        {trailingIcon}
+      </Link>
+    );
+  }
+
+  // A guest, a customer, or anyone while the session resolves: with a
+  // guestHref, a plain link to that page instead of the dialog.
+  if (guestHref) {
+    return (
+      <Link href={guestHref} data-testid={testId} className={`${buttonLook(variant, size)} ${className}`.trim()}>
         {leadingIcon}
         {children}
         {trailingIcon}
