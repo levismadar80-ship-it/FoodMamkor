@@ -20,7 +20,7 @@ import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import { formatAiAssistants } from "./ai-assistants";
-import { businessSections, contactLines, statusLine } from "./business-twin-facts";
+import { businessSections, contactLines, twinStatusLine } from "./business-twin-facts";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 
@@ -129,7 +129,7 @@ export function buildBusinessMd(p, locale, now = new Date()) {
   const url = locale === "he" ? `${SITE_URL}${path}` : `${SITE_URL}/${locale}${path}`;
   const names = CATEGORY_NAMES[locale];
   const cats = (p.categories || []).map((c) => names[c?.slug]).filter(Boolean);
-  const texts = [statusLine(p, locale, now), asText(p.short_description), asText(p.description)];
+  const texts = [twinStatusLine(p, locale, now), asText(p.short_description), asText(p.description)];
   return join([
     `# ${oneLine(p.name)}`,
     "",

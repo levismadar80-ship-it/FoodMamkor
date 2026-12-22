@@ -65,7 +65,7 @@ const joined = (parts, sep = " · ") => parts.filter(Boolean).join(sep);
  * «בחופשה · חוזרים ב־…» or «נפתח ב־…», or null when it takes orders as usual.
  * @param {any} p @param {"he" | "en"} locale @param {Date} now
  */
-export function statusLine(p, locale, now) {
+export function twinStatusLine(p, locale, now) {
   const t = translator(locale);
   if (isOnVacation(p)) {
     const date = getVacationReturnDate(p, locale);
@@ -95,7 +95,7 @@ export function contactLines(p, locale) {
 const rangesText = (ranges) => ranges.map((r) => `${r.open}–${r.close}`).join(", ");
 
 /** A weekly window as «ראשון–חמישי 08:00–16:00 · שישי 08:00–14:00». @param {any} window @param {T} t */
-function weekText(window, t) {
+function twinWeekText(window, t) {
   const day = (/** @type {number} */ i) => t(`${WINDOW}.days.${DAY_KEYS[i]}`);
   return getOrderWindowRanges(window)
     .map((r) => `${r.fromDay === r.toDay ? day(r.fromDay) : `${day(r.fromDay)}–${day(r.toDay)}`} ${rangesText(r.ranges)}`)
@@ -107,7 +107,7 @@ const asWindow = (map) =>
   map ? Object.fromEntries(Object.entries(map).map(([day, ranges]) => [ORDER_DAY_KEYS[Number(day)], ranges])) : null;
 
 /** A stored hours string as text; one no grammar reads is shown as typed. @param {any} raw @param {T} t */
-const hoursText = (raw, t) => weekText(asWindow(parseHours(oneLine(raw))), t) || oneLine(raw);
+const hoursText = (raw, t) => twinWeekText(asWindow(parseHours(oneLine(raw))), t) || oneLine(raw);
 
 /** @param {any} entry @param {T} t */
 function specialText(entry, t) {
@@ -120,8 +120,8 @@ function specialText(entry, t) {
 }
 
 /** @param {any} p @param {T} t @param {Date} now */
-function hoursLines(p, t, now) {
-  const orders = weekText(p.order_window, t);
+function twinHoursLines(p, t, now) {
+  const orders = twinWeekText(p.order_window, t);
   const stored = resolveStoreHours(p);
   const visit = stored ? hoursText(stored, t) : "";
   const special = getUpcomingSpecialDates(p.special_hours, now);
@@ -138,7 +138,7 @@ function hoursLines(p, t, now) {
     ...(arranged && !visit ? [`- ${visitLabel}`] : []),
     ...(special.length ? [`- ${t(`${WINDOW}.special_heading`)}: ${special.map((d) => specialText(d, t)).join(" · ")}`] : []),
     ...extraHoursOf(p).map((x) => {
-      const when = x.always_open ? t("producer.extra_hours.always_open") : weekText(x.hours, t);
+      const when = x.always_open ? t("producer.extra_hours.always_open") : twinWeekText(x.hours, t);
       return `- ${joined([t(`producer.extra_hours.kinds.${x.kind}`), when], ": ")}`;
     }),
   ];
@@ -154,7 +154,7 @@ function timeTerms(row, t) {
   ];
 }
 
-/** «משלוח: 29 ₪ · מעל 250 ₪ — חינם»; 0 is a stated free delivery. @param {any} cost @param {T} t */
+/** «משלוח: a price, then the free-over sum»; 0 is a stated free delivery. @param {any} cost @param {T} t */
 function costTerms({ fee, from = false, freeAbove, minOrder }, t) {
   const free = fee === 0 && !from;
   const amount = formatPrice(fee);
@@ -246,7 +246,7 @@ function paymentLines(p, t) {
 }
 
 /** The price as the product row prints it; none at all is «מחיר בפנייה». @param {any} product @param {T} t */
-function priceText(product, t) {
+function twinPriceText(product, t) {
   const variant = variantPrice(product);
   const price = variant ? formatPriceRange(variant.shekels, variant.shekels) : productNumericPrice(product);
   if (!price) return oneLine(priceLabelText(product.price_range)) || t("product_price.varies");
@@ -283,7 +283,7 @@ const variantText = (v, product) =>
 function productLine(product, t) {
   const variants = variantsOf(product);
   return `- ${joined([
-    `${oneLine(product.name)}: ${priceText(product, t)}`,
+    `${oneLine(product.name)}: ${twinPriceText(product, t)}`,
     variants.length > 1 && variants.map((v) => variantText(v, product)).join(", "),
     oneLine(product.description),
     productDietKeys(product).map((key) => t(`${PRODUCTS}.diet.${key}`)).join(", "),
@@ -307,7 +307,7 @@ function productLines(p, t) {
 export function businessSections(p, locale, now) {
   const t = translator(locale);
   return [
-    ...section(t(`${HOURS}.heading`), hoursLines(p, t, now)),
+    ...section(t(`${HOURS}.heading`), twinHoursLines(p, t, now)),
     ...section(t(`${DELIVERY}.heading`), deliveryLines(p, t)),
     ...section(t("whatsapp.question_chips.payment_q"), paymentLines(p, t)),
     ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
