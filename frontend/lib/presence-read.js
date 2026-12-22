@@ -5,8 +5,8 @@
  *           (MEH-4407): the owner's own website, and one screenshot of her
  *           menu or price list for a business without a website.
  * Touches:  POST /register/producer/import/scan (6/hour + 20/day per IP) and
- *           POST /register/producer/import/read (one paid AI call, 4/hour +
- *           8/day per IP and 40 a day in all, shared with the signup opener).
+ *           POST /register/producer/import/read (one paid AI call, 8/hour +
+ *           12/day per IP and 40 a day in all, shared with the signup opener).
  * Does NOT: store anything, or fail loudly: any failure (network, limit,
  *           nothing found) is null and the check asks the question itself.
  * Related:  backend/app/routers/signup_import.py · lib/presence-prefill.js.
