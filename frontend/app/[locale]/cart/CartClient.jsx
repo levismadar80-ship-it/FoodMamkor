@@ -47,20 +47,17 @@ export default function CartClient() {
     );
   } else {
     body = (
-      <>
-        <div className="space-y-4" data-testid="cart-list">
-          {carts.map((cart) => (
-            <CartBusinessCard key={cart.producerId} producerId={cart.producerId} picks={cart.picks} />
-          ))}
-        </div>
-        <p className="mt-4 text-sm text-fg-muted">{t("kept_note")}</p>
-      </>
+      <div className="space-y-4" data-testid="cart-list">
+        {carts.map((cart) => (
+          <CartBusinessCard key={cart.producerId} producerId={cart.producerId} picks={cart.picks} />
+        ))}
+      </div>
     );
   }
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8" data-testid="cart-page">
-      <PageTitle kind="tool" className="mb-2">{t("title")}</PageTitle>
+      <PageTitle kind="tool" className="mb-2" id="cart-title" tabIndex={-1}>{t("title")}</PageTitle>
       <p className="mb-6 text-base text-fg-muted">{t("intro")}</p>
       {body}
     </div>

@@ -334,7 +334,9 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(scope(page).getByTestId("location-filter-chip"), "the location chip is dropped").toHaveCount(0);
     await expect(cards(page), "the grid is never left empty").toHaveCount(PAGE_SIZE);
     const radii = seen.producers.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
-    expect(radii, "exactly one widening retry, 15 → 30 (use-home-page.js:66-67)").toEqual(["15", "30"]);
+    // The «היכרות» band asks once for itself, always at 30 km (HomeFeaturedForPlace.jsx),
+    // with the same parameters as the grid's retry. A second retry would make a third «30».
+    expect([...radii].sort(), "one search at 15, one widening retry at 30, and the band's own at 30").toEqual(["15", "30", "30"]);
     const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
     expect(fallback.map((u) => u.searchParams.get("sort")), "the fallback lists everyone, nearest first").toEqual(["distance"]);
   });

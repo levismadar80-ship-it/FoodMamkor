@@ -22,7 +22,6 @@ import { formatPrice } from "@/lib/utils";
 import { groupBuyDiscountPct, groupBuyGoalReached, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
-import DeliveryChecker from "@/components/DeliveryChecker";
 import api from "@/lib/api";
 import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { SkeletonDetail } from "@/components/Skeleton";
@@ -154,12 +153,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
-  // MEH-2453: the business's delivery data, for «מגיעים אלייך?». Null until
-  // fetched and valid; on any failure the checker simply stays away. (The
+  // MEH-2453: the business's public row, for the map's pin. Null until fetched
+  // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
   // MEH-3023: stored with the id it was fetched for, and read only while that
   // id is still the group's — so the render that shows another group can never
-  // carry the previous business's checker, whenever the effect below runs.
+  // carry the previous business's map, whenever the effect below runs.
   const [producerEntry, setProducerEntry] = useState(null);
   // MEH-2544: a photo url that fails to load falls back to the cart tile.
   const [failedHero, setFailedHero] = useState(null);
@@ -189,21 +188,21 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // MEH-2453: once per business, not on the 30-second refresh above — the
-  // delivery areas do not move while someone reads the page.
+  // MEH-2453: once per business, not on the 30-second refresh above — a
+  // business does not move while someone reads the page.
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   useEffect(() => {
     // The entry carries its business id and `producer` above reads it only
     // for this group's business: if this instance is reused for another
-    // group, the previous link and checker never sit beside the new group.
+    // group, the previous link and map never sit beside the new group.
     if (!producerId) return undefined;
     let alive = true;
     api
       .get(`/producers/${producerId}`)
       .then((r) => {
         const parsed = GroupBuyProducerDeliverySchema.safeParse(r.data);
-        // MEH-2491: the checker hiding is the right fallback, but a payload
+        // MEH-2491: the map hiding is the right fallback, but a payload
         // the schema refuses is a contract drift someone should hear about.
         if (alive && !parsed.success) {
           Sentry.captureMessage("Group-buy business delivery payload failed schema validation", {
@@ -349,15 +348,6 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       : null;
   const cancelUntil = cancelUntilText(gb.deadline, locale);
   const showWhere = whereRows.length > 0 || Boolean(whereMap);
-  const deliveryChecker = producer && (
-    <DeliveryChecker
-      offersDelivery={producer.offers_delivery}
-      nationwide={producer.delivery_nationwide}
-      excluded={producer.delivery_excluded_cities}
-      areas={producer.delivery_areas}
-      producer={producer}
-    />
-  );
   const fulfilled = gb.status === "fulfilled";
   const cancelled = gb.status === "cancelled";
   const open = gb.status === "open";
@@ -683,10 +673,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             >
               {/* MEH-2615 / MEH-2621: pickup and delivery under one heading; a
                   group made before the split carries only fulfillment_note.
-                  The heading rides on a note or the map: the checker can hide
-                  itself (DeliveryChecker gates 1–3), and a heading over
-                  nothing would be an orphan. */}
-              {showWhere ? (
+                  The heading rides on a note or the map, never on nothing.
+                  No «בדיקת משלוח לפי עיר» here (Sapir 22/12): it answers from
+                  the business's regular areas, not from this group. */}
+              {showWhere && (
                 <WhereSection
                   title={t("fulfillment_title")}
                   headingId="group-buy-where"
@@ -695,10 +685,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   testId="group-buy-fulfillment"
                 >
                   {gb.user_committed && pickupWhen && <GroupBuyCalendarButton gb={gb} />}
-                  {producer && <div className="mt-4">{deliveryChecker}</div>}
                 </WhereSection>
-              ) : (
-                producer && <section data-testid="group-buy-fulfillment">{deliveryChecker}</section>
               )}
 
               {/* MEH-3610: what the business declares, as the bag does. */}

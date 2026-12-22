@@ -14,17 +14,15 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  *           the same check (Sapir 7/12).
  * Related:  lib/presence-check.js · docs/features/presence-check.md.
  *
- * DO NOT link this page from the header or the footer. Entry points for now:
- * outreach messages and posts. An entry on /join waits for a placement study
- * (workflow rule 37).
+ * Entry points: outreach messages and posts, and since MEH-4619 (22/12, Sapir
+ * picked the placement) the free-tools block at the top of /join/tools.
  */
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  // MEH-4407: noindex while the page is reached from outreach only (no link on
-  // the site yet); PublicPageReachabilityGuard holds the pair.
-  const meta = await buildSeoPageMetadata(locale, { namespace: "seo.presence_check", path: "/join/check" });
-  return { ...meta, robots: { index: false, follow: true } };
+  // MEH-4619: indexed now that /join/tools links here (it was noindex while only
+  // outreach reached it, MEH-4407); PublicPageReachabilityGuard holds the pair.
+  return buildSeoPageMetadata(locale, { namespace: "seo.presence_check", path: "/join/check" });
 }
 
 export default async function PresenceCheckPage({ params }) {

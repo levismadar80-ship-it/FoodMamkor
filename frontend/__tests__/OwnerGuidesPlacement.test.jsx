@@ -23,7 +23,7 @@ import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
-import { BUSINESS_GUIDES, GUIDE_GROUPS, indexGuideGroups, dashboardGuideRows, guidePath, PHOTO_GUIDE_PATH, REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
+import { BUSINESS_GUIDES, GUIDE_GROUPS, indexGuideCards, dashboardGuideRows, guidePath, PHOTO_GUIDE_PATH, REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 import { rootClientMessages, routeScopedMessages } from "@/lib/client-messages";
@@ -147,8 +147,9 @@ describe("every guide the dashboard links is a real page with copy in both langu
 // would show twice.
 describe("guide groups", () => {
   it("every article is in exactly one index group, and every group key is a real guide", () => {
-    const listed = indexGuideGroups().flatMap((g) => g.guides.map((x) => x.slug));
-    expect([...listed].sort()).toEqual(BUSINESS_GUIDES.map((g) => g.slug).sort());
+    const articles = new Set(BUSINESS_GUIDES.map((g) => guidePath(g.slug)));
+    const listed = indexGuideCards().flatMap((g) => g.cards.map((c) => c.href)).filter((h) => articles.has(h));
+    expect([...listed].sort()).toEqual([...articles].sort());
     expect(new Set(listed).size).toBe(listed.length);
     const known = new Set([...BUSINESS_GUIDES.map((g) => g.nsKey), "orders", "rescue", "group_buys"]);
     const keys = GUIDE_GROUPS.flatMap((g) => g.items);

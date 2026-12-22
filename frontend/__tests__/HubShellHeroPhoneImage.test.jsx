@@ -36,7 +36,7 @@ describe("HubShell hero image per width", () => {
     // (img.mehamakor.co.il/<crop>/w<width>/…); the 2400px source also has a
     // w1920 copy, so the wide one comes from R2 as well.
     expect(el.style.getPropertyValue("--hub-hero-phone")).toMatch(/^url\("https:\/\/img\.mehamakor\.co\.il\/16x9\/w1200\//);
-    expect(el.style.getPropertyValue("--hub-hero-wide")).toMatch(/^url\("https:\/\/img\.mehamakor\.co\.il\/16x9\/w1920\/v1782159035\/events\/hero-market\.jpg"\)$/);
+    expect(el.style.getPropertyValue("--hub-hero-wide")).toMatch(/^url\("https:\/\/img\.mehamakor\.co\.il\/16x9\/w1920\/v1797960818\/site\/business-meshek-24-grove\.jpg"\)$/);
     expect(el.className).toContain("bg-[image:var(--hub-hero-phone)]");
     expect(el.className).toContain("md:bg-[image:var(--hub-hero-wide)]");
     // No inline background-image: it would beat both classes and load one file everywhere.
