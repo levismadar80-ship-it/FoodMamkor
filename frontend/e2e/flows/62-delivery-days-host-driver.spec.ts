@@ -139,11 +139,12 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
         return page.getByTestId("handover-list");
       };
 
-      // The host of point B: her buyers' first names and codes, no phone, no other place.
+      // The host of point B: her buyers' first names, no phone, no other place.
       const host = await send("pickups", seeded.pickupB);
       await expect(host).toContainText(POINT_B.label);
       await expect(host.getByTestId("handover-row").first()).toContainText(SEEDED_PRODUCT);
-      await expect(host.getByTestId("handover-code").first()).toContainText(/\d{4}/);
+      // The seeded orders were typed in by the business: their buyers got no code, so none is asked for.
+      await expect(host.getByTestId("handover-code")).toHaveCount(0);
       await expect(host.getByTestId("handover-call")).toHaveCount(0);
       await expect(host).not.toContainText(seeded.pickupB); // the full name: she gets the first word only
       await expect(host).not.toContainText(ZONE_CARMEL.name);
