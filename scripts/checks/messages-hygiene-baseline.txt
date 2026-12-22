@@ -9,9 +9,9 @@
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
-duplicate	10	וואטסאפ
 duplicate	10	מוצרים
 duplicate	10	פייסבוק
+duplicate	11	וואטסאפ
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	משלוח
 duplicate	13	אינסטגרם

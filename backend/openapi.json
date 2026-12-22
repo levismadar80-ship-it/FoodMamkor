@@ -35040,9 +35040,25 @@
             ],
             "title": "Reason"
           },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store"
+          },
           "url": {
             "title": "Url",
             "type": "string"
+          },
+          "whatsapp_link": {
+            "default": false,
+            "title": "Whatsapp Link",
+            "type": "boolean"
           }
         },
         "required": [

@@ -1185,7 +1185,6 @@ presence_check.result.gaps_count 97ffce61ca51
 presence_check.result.label 898f7d2510b0
 presence_check.result.missing_label dc239267d69d
 presence_check.result.no_gaps 8d505d16a420
-presence_check.result.note 4bb5accd47cd
 presence_check.result.out_of 5032309e4373
 presence_check.result.part.found dcb8877c6fdd
 presence_check.result.part.order e5d58cdc890c
