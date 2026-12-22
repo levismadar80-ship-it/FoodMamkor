@@ -27,7 +27,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import ProducerItemClickDaily, Product
-from app.utils.clock import israel_today
+from app.utils.clock import israel_today, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +96,10 @@ def record_item_click(
         db.execute(
             stmt.on_conflict_do_update(
                 index_elements=["producer_id", "day", "kind", "item"],
-                set_={"clicks": ProducerItemClickDaily.clicks + 1},
+                set_={
+                    "clicks": ProducerItemClickDaily.clicks + 1,
+                    "updated_at": utc_now(),
+                },
             )
         )
         db.commit()

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-98 tables, 1200 columns.
+98 tables, 1202 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -67,7 +67,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
-| `producer_item_clicks_daily` | 5 | producers |
+| `producer_item_clicks_daily` | 7 | producers |
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
@@ -1180,6 +1180,8 @@
 | `kind` | `VARCHAR(8)` | NOT NULL |  | PK | cookies |
 | `item` | `VARCHAR(36)` | NOT NULL |  | PK | cookies |
 | `clicks` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
 ### `producer_locations`
 

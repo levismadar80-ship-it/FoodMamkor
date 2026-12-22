@@ -11,6 +11,7 @@ holiday_hours_reminders	keep:one row per business (its season claim and off swit
 oauth_grants	purge:once it can never act again (refresh token expired, or code expired unexchanged)	backend/app/services/retention_purge.py
 phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
 producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py
+producer_item_clicks_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/item_interest.py
 producer_page_views	purge:90d after created_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 producer_posts	purge:90d after expires_at	backend/app/services/retention_purge.py
 producer_agent_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/agent_usage.py

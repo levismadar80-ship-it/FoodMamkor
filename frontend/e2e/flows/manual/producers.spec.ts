@@ -635,14 +635,16 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     expect(query(page).has("focus")).toBe(false);
   });
 
-  // MEH-2428: a filtered city shows ONCE — on its own lit chip. The control
+  // MEH-2428: a filtered city shows ONCE — on its one city control (MEH-3080). The control
   //   line used to repeat it as «× 📍 עיר», and that tag cleared the city
   //   without the delivery day (MEH-1825: the day cannot outlive its city).
-  test("a city filter lives on its lit chip only — no city × on the control line; the chip clears it", async ({ page }) => {
+  test("a city filter lives on the city control only — no city × on the control line; the dialog clears it", async ({ page }, info) => {
     const city = "חיפה";
     await gotoFiltered(page, `/producers?city=${encodeURIComponent(city)}&vegetarian=1`);
-    const cityChip = scope(page).getByRole("button", { name: city, exact: true });
-    await expect(cityChip).toHaveAttribute("aria-pressed", "true");
+    // One city control at every width (MEH-3080): the bar's on desktop, the
+    // header's on a phone.
+    const control = page.getByTestId(info.project.name === "desktop" ? "producers-bar-location" : "header-discovery-location").filter({ visible: true });
+    await expect(control).toContainText(city);
     const line = scope(page).getByTestId("producers-active-refinements");
     // Control: the line IS rendered with its other removable tag, so a zero
     // below is not an unmounted line.
@@ -650,8 +652,11 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(line.getByRole("button", { name: new RegExp(city) })).toHaveCount(0);
     await expect(line.getByRole("button")).toHaveCount(2); // the × chip + «נקו הכל»
 
-    await cityChip.click();
+    await control.click();
+    const dialog = page.getByRole("dialog", { name: he.modals.location.title });
+    await dialog.getByRole("button", { name: he.modals.location.clear_location }).click();
     await expect.poll(() => query(page).has("city")).toBe(false);
+    await expect(control).not.toContainText(city);
     expect(query(page).get("vegetarian")).toBe("1");
   });
 });

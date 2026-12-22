@@ -42,6 +42,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Business card photo + action layer (heart over the photo, one contrast source) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
 | Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
+| The look of a chip in a discovery bar (category, service, city, «סינון») | `ui/discovery-chip.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |

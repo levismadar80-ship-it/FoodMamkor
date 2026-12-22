@@ -23,6 +23,7 @@ import { useScroll, useMotionValueEvent } from "framer-motion";
 const TOP_ZONE_PX = 120; // near the top the rail always shows
 const JITTER_PX = 8; // smaller moves (momentum, rubber band) change nothing
 
+/** @param {{ topZone?: number, threshold?: number, containerRef?: import("react").RefObject<HTMLElement | null> }} [options] */
 export function useHideOnScrollDown({ topZone = TOP_ZONE_PX, threshold = JITTER_PX, containerRef } = {}) {
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);

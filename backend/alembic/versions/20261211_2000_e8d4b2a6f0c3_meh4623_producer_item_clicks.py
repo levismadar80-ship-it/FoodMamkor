@@ -10,7 +10,8 @@ page. One row per business × Israel day × kind (product | photo) × item.
 
 Expand-only per ADR-007: a new table, nothing existing changes. Counts only:
 `item` is a product id or a 16-hex hash of a photo URL, no URL, request or
-person data. Rows go with their business (ON DELETE CASCADE).
+person data; `created_at` / `updated_at` say when a row's count began and last
+grew (every new table carries them, MEH-4460). Rows go with their business (ON DELETE CASCADE).
 
 Downgrade drops the table; the counts are lost.
 """
@@ -36,6 +37,8 @@ def upgrade() -> None:
         sa.Column("kind", sa.String(length=8), nullable=False),
         sa.Column("item", sa.String(length=36), nullable=False),
         sa.Column("clicks", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("created_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
         sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("producer_id", "day", "kind", "item"),
     )

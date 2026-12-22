@@ -81,7 +81,7 @@ export const HomeCategoryGrid = forwardRef(
               className="group flex w-[max(76px,4.75rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:w-auto"
               data-testid="home-all-categories-tile">
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
-                <SquaresFour size={28} />
+                <SquaresFour size={32} />
               </span>
               <span className="mt-1.5 text-xs font-medium leading-tight text-text">{all}</span>
             </Pressable>

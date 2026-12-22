@@ -348,8 +348,8 @@ class ProducerItemClickDaily(Base):
     «מה מעניין אצלכם». The browser sends one open per item per page load;
     bots, the owner and admins are not counted.
 
-    # DO NOT add a per-request or per-person column (an IP, a user, a time of
-    #        day): the table holds counts per item and day, nothing else.
+    # DO NOT add a per-request or per-person column (an IP, a user, the
+    #        time of each open): the table holds counts per item and day.
     """
 
     __tablename__ = "producer_item_clicks_daily"
@@ -363,3 +363,6 @@ class ProducerItemClickDaily(Base):
     kind = Column(String(8), primary_key=True)  # "product" | "photo"
     item = Column(String(36), primary_key=True)
     clicks = Column(Integer, nullable=False, server_default="0")
+    # MEH-4460 base rule: the row's count, not a person's visit.
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)

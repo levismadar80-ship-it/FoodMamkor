@@ -23,7 +23,7 @@ export default function ImportEntry({ onOpen }) {
       onClick={onOpen}
       className="mb-6 flex w-full items-center gap-3 rounded-md border border-primary/30 bg-green-50 px-4 py-3 text-start hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      <Sparkle size={22} className="shrink-0 text-primary" aria-hidden="true" />
+      <Sparkle size={24} className="shrink-0 text-primary" aria-hidden="true" />
       <span className="flex-1">
         <span className="block font-medium text-text">{t("title")}</span>
         <span className="block text-sm text-fg-muted">{t("body")}</span>

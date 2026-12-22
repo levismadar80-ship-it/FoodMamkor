@@ -224,9 +224,9 @@ export default function ImportOpener({ onApply, onSkip }) {
     <section data-testid="import-opener" className="space-y-3">
       <PageTitle kind="page" className="text-center">{t("title")}</PageTitle>
       <p className="text-fg-muted text-center mb-2">{t("body")}</p>
-      <Way testId="import-way-link" icon={<Globe size={22} />} title={t("link_title")} body={t("link_body")} onClick={() => open("link")} />
-      <Way testId="import-way-menu" icon={<FileArrowUp size={22} />} title={t("menu_title")} body={t("menu_body")} onClick={() => open("menu")} />
-      <Way testId="import-way-draft" icon={<HandHeart size={22} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} />
+      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => open("link")} />
+      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => open("menu")} />
+      <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} />
       <div className="flex items-center gap-3 py-2 text-sm text-fg-muted" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />{t("or")}<span className="h-px flex-1 bg-border" />
       </div>

@@ -425,7 +425,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
                 Fewer than 3 results get the way to hear about the next one
                 in the free cell (Baymard «few results»: offer a next step). */}
             {showFewGroupBuysHint({ status: statusFilter, query: searchQuery, count: searchResults.length }) && (
-              <div className="flex items-center justify-center rounded-2xl border border-dashed border-border p-6" data-testid="group-buys-few-hint">
+              <div className="flex items-center justify-center rounded-lg border border-dashed border-border p-6" data-testid="group-buys-few-hint">
                 <HubAlertHint kind="group_buys" />
               </div>
             )}

@@ -124,6 +124,10 @@ OWNER_WINS = (
     # replaces the draft's, so a post never rests on a consent she did not give.
     "social_consent_at",
     "social_consent_source",
+    # MEH-3457: her own tick that the imported site and content are hers. A
+    # draft's record never stands in for hers.
+    "import_consented_at",
+    "import_source_url",
 )
 # The admin's prose stays; hers fills only a blank.
 FILL_IF_BLANK = ("description", "short_description", "owner_bio", "opening_hours")
@@ -279,6 +283,7 @@ REPLACE_TABLES = frozenset(
         "alert_log",
         "producer_analytics_daily",
         "producer_agent_daily",
+        "producer_item_clicks_daily",
         "producer_search_terms_monthly",
         # AI-visibility test: her page's results, like her analytics rows.
         "ai_visibility_runs",

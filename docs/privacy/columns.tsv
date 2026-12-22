@@ -1206,3 +1206,5 @@ producer_item_clicks_daily.day	cookies	a product or photo opened on a business p
 producer_item_clicks_daily.kind	cookies	a product or photo opened on a business page, counted per business and day
 producer_item_clicks_daily.item	cookies	a product or photo opened on a business page, counted per business and day
 producer_item_clicks_daily.clicks	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.created_at	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.updated_at	cookies	a product or photo opened on a business page, counted per business and day

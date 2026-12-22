@@ -1030,6 +1030,18 @@ producer_agent_daily (
   PRIMARY KEY (producer_id, day, kind, family)
 )
 
+-- MEH-4623: how often visitors opened each product and photo of one business.
+-- Counts only. Written by services/item_interest.py (POST
+-- /producers/{id}/item-click), read by the owner's card «מה מעניין אצלכם».
+producer_item_clicks_daily (
+  producer_id uuid REFERENCES producers ON DELETE CASCADE,
+  day date, kind varchar(8),                         -- kind: product|photo
+  item varchar(36),                                  -- product id, or a hash of the photo URL
+  clicks integer NOT NULL DEFAULT 0,
+  created_at timestamp, updated_at timestamp,
+  PRIMARY KEY (producer_id, day, kind, item)
+)
+
 -- MEH-4613: which site searches showed one business, and what came after.
 -- Written by services/search_terms.py (POST /producers/search-impressions,
 -- and the view / contact beacons' `search_term`), read by the owner's

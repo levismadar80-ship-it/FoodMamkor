@@ -31,10 +31,32 @@ const SOURCES = [
   ...readdirSync(path.join(ROOT, SOURCE_DIR, "steps")).map((f) => `${SOURCE_DIR}/steps/${f}`),
 ];
 
-/** Every `t("…")` literal the component reads, deduped. */
+/** Translators a file declares → their namespace. `t` is the root one when it
+ * arrives as a prop (the wizard's older steps). */
+function translatorsIn(src, file) {
+  const found = new Map([["t", ""]]);
+  const declared = new Set();
+  for (const [, name, ns = ""] of src.matchAll(/\bconst (\w+) = useTranslations\((?:"([\w.]+)")?\)/g)) {
+    if (declared.has(name) && found.get(name) !== ns) throw new Error(`${file}: two namespaces under the name ${name}`);
+    declared.add(name);
+    found.set(name, ns);
+  }
+  return found;
+}
+
+/** The full path of every `t("…")` literal the form reads, deduped: a
+ * namespaced translator's key counts under its namespace. */
 function keysReadBy(relPaths) {
-  const src = relPaths.map((p) => readFileSync(path.join(ROOT, p), "utf8")).join("\n");
-  return [...new Set([...src.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"/g)].map((m) => m[1]))];
+  const keys = new Set();
+  for (const file of relPaths) {
+    const src = readFileSync(path.join(ROOT, file), "utf8");
+    for (const [name, ns] of translatorsIn(src, file)) {
+      for (const [, key] of src.matchAll(new RegExp(`\\b${name}\\(\\s*"([a-zA-Z0-9_.]+)"`, "g"))) {
+        keys.add(ns ? `${ns}.${key}` : key);
+      }
+    }
+  }
+  return [...keys];
 }
 
 const lookup = (messages, dotted) =>
@@ -48,6 +70,8 @@ describe("MEH-2795 — the signup form never renders a raw key", () => {
     expect(keys.length).toBeGreaterThan(20);
     // A key the last step reads (the licence field that anchored this left signup, Sapir 22/11).
     expect(keys).toContain("auth.register.producer.terms.declaration");
+    // A key read through a namespaced translator (the import steps, MEH-297).
+    expect(keys).toContain("auth.register.producer.import.scan_failed");
   });
 
   it.each([
