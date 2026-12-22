@@ -17,7 +17,7 @@ ADR-010, ADR-027 and ADR-030 locked "no transaction fees, no commissions" and al
 4. **Commissions on bookings are allowed.** Paid event registration, a collected rescue bag, and a future purchase made through the site may carry a commission. Free events carry none. This removes LOCK 1 and LOCK 2 of ADR-010 and §2 and §4 of ADR-027.
 5. **The commission is billed to the business once a month.** In this phase the customer's money does not pass through Mehamakor. Prepayment, checkout, or splitting a payment needs a new ADR and a legal check first (Payment Services Law 2023).
 6. **One tools subscription, plus usage packs.** A subscriber pays no commission. WhatsApp message packs are sold separately because each message costs money. A new business gets all tools for a trial period with no credit card.
-7. **Money never buys ranking, exposure, editorial choice, badges or verification — labelled or not.** No display ads, no sale of data, free for readers. Unchanged from ADR-030 §1 and §4 and ADR-010 LOCKs 3–6. "Magazine, not marketplace" stays the brand test.
+7. **Money never buys ranking, exposure, editorial choice, badges or verification — labelled or not.** No display ads, no sale of data, free for readers. Unchanged from ADR-030 §1 and §4 and ADR-010 LOCKs 3–6. "Magazine, not marketplace" stays the brand test. **(Reworded by [ADR-047](./ADR-047-site-today-marketplace-goal.md), 22/12/2026: editorial choice is never bought; a marketplace is the goal.)**
 8. **Numbers are not locked.** Prices, rates, the threshold and the trial length live in PRICING.md and change with Sapir's approval, without a new ADR. Changing points 1–7 needs one.
 
 ## Amendment 14/11/2026 (MEH-3197, Sapir delegated the decisions)

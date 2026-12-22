@@ -33,15 +33,15 @@ describe("HomeHero holds the first paint until the whole hero is parsed", () => 
     expect(links[0].getAttribute("blocking")).toBe("render");
   });
 
-  // MEH-3080 (first screen): the chips row left the hero; the greeting tag is
-  // the last text block now, so the marker must come after it.
-  it("the marker is the last element of the band, after the greeting tag", () => {
+  // The compact hero ends with its single descriptive sentence.
+  it("the marker is the last element of the band, after the subtitle", () => {
     renderHero();
     const marker = document.querySelector(`#${HERO_END_ID}`);
     expect(marker, "the expect link's target must be in the hero").not.toBeNull();
     const band = marker.parentElement;
     expect(band.lastElementChild).toBe(marker);
-    const tag = screen.getByTestId("hero-greeting");
+    const tag = screen.getByTestId("hero-value-line");
+    expect(screen.queryByTestId("hero-greeting")).toBeNull();
     expect(tag.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(marker.hidden).toBe(true);
   });

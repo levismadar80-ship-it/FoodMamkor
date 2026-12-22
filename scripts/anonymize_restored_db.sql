@@ -189,6 +189,9 @@ DELETE FROM oauth_grants;
 -- link. The hash is NOT NULL, so it is replaced by one no token produces.
 UPDATE producer_order_feeds SET
     token_hash = md5('restored-feed-a' || random()::text) || md5('restored-feed-b' || random()::text);
+-- MEH-4232: nor a link to one day's list of orders.
+UPDATE order_handover_links SET
+    token_hash = md5('restored-list-a' || random()::text) || md5('restored-list-b' || random()::text);
 -- MEH-4038: a business's private notes on its customers (an allergy, a
 -- habit) name a real phone; there is no safe fake for what was written.
 DELETE FROM producer_customer_notes;

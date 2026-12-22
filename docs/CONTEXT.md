@@ -1,7 +1,7 @@
 # Mehamakor — Project Context
 
 **Single source of truth for AI assistants and human contributors.**
-**Last reviewed:** 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
+**Last reviewed:** 2026-12-22 (MEH-4777 — §1–2 brought in line with ADR-047) · previously 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
 
 > Tool-specific files (`CLAUDE.md`, the Claude project instructions in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), IDE-specific configs) are thin pointers to this file. When they disagree with this file, this file wins (see Truth Hierarchy below).
 
@@ -9,12 +9,12 @@
 
 ## 1 · What Mehamakor is
 
-Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; staging is `staging.mehamakor.co.il` since MEH-3405) is a Hebrew-RTL editorial directory for Israeli local food businesses. Magazine, not marketplace. Licensing is two-tier (ADR-022, §2): the license decides the badge, not entry.
+Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; staging is `staging.mehamakor.co.il` since MEH-3405) is a Hebrew-RTL editorial directory for Israeli local food businesses. In one sentence: «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» A marketplace is the goal, not the description of today (ADR-047). Licensing is two-tier (ADR-022, §2): the license decides the badge, not entry.
 
-**Founder + developer:** Sapir Levi (solo).
+**Founder + developer:** Sapir Schnapp (ספיר שנפ), the only founder (Sapir, 22/12/2026).
 
-**Site descriptor (locked, see ADR-043)** — what the site is, for search engines and AI (the shared-link card carries the brand sentence, the footer the tagline; table in BRAND.md §1b):
-> במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
+**Site descriptor (locked, see ADR-043)** — what the site is, for search engines and AI (the shared-link card and the footer carry the brand sentence, the tagline has no site surface; table in BRAND.md §1b):
+> במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
 
 **Tagline (locked, see ADR-011):**
 > מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.
@@ -23,7 +23,7 @@ Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; stag
 
 These rules pass through every product decision. If a design choice violates one, STOP and ask.
 
-- **Magazine, not marketplace.** Every design decision passes through this test.
+- **Editorial choice, never bought.** A person decides who appears; money and sales volume never do. Every design decision passes through this test. Mehamakor is not a marketplace yet; becoming one (find, order and pay in one place) is the goal, and ADR-047 says when the word is used. «מגזין» is an internal word.
 - **Base page free; money never buys ranking.** Prices are published from day one, a business is billed only after a results threshold, and booking commissions are allowed; no checkout — customer money does not pass through the site. (See ADR-042 and docs/PRICING.md.)
 - **Manual approval for every business.** No auto-approve at any scale.
 - **Who joins: making or growing what you sell is a preference, not an entry gate (ADR-040, BRAND.md §10).** Level 1 makes or grows what it sells; level 2 also sells others' products; level 3 sells only others' products (a shop, a deli, a restaurant) and joins case by case at Sapir's manual approval. Every level: no industrial brands, and never present others' products as the business's own. Never say or write "only producers / only businesses that make their own food" — a session did, 18/11 (MEH-3407).
@@ -62,8 +62,8 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 - **Voice:** Hebrew RTL — gerund/plural for UI; the reader is addressed gender-neutrally on every surface, brand narrative included (ADR-037, which superseded the feminine-for-narrative half of ADR-014 and ADR-024 §1; ADR-024 §2 owner-noun gender still stands)
 - **Hero direction:** Direction A canonical · Direction B campaign-only with 3 preconditions (see ADR-018)
 - **Component state tokens:** opacity-on-cream + `--fg-muted` only; no new state-color tokens (see ADR-019)
-- **Icons:** three-tier — Phosphor for functional UI, hand-drawn SVG for category glyphs, custom illustration for editorial (see ADR-013). **Lucide FORBIDDEN.**
-- **No emoji in UI / ICU / brand-guidance / editorial surfaces.** Allowed: WhatsApp outbound, share strings, email body. (MEH-657 LOCK v2.)
+- **Icons:** three-tier — Phosphor for functional UI, one geometric set for category glyphs (`CategoryIcons.jsx`, ADR-013 amendment), custom illustration for editorial (see ADR-013). **Lucide FORBIDDEN.**
+- **No emoji on any surface**, WhatsApp, share strings and email included (BRAND.md §3; Sapir 22/11/2026).
 
 ## 6 · Working model
 

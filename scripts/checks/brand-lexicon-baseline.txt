@@ -92,6 +92,12 @@
 #     names it in its body line («אשרו בכפתור «אני מגיע/ה לאסוף»»). Approved
 #     by Sapir (16/12, «מאשרת») and submitted to Meta 15/12 23:21Z. The body
 #     quotes the button label, so it must match it.
+#
+# ADDED 22/12/2026 (pickup-day reminder, MEH-4772)
+#
+#   slash-gender · /ה ×2 (services/whatsapp_template_bodies.py)
+#     product_order_today_v1 repeats v4's button and the line that names it.
+#     Approved word for word by Sapir (22/12, «ומאשרת»).
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
@@ -115,6 +121,8 @@ backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
+backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
+backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 

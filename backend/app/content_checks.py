@@ -146,8 +146,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "admin_review",
             "producer_name description short_description address instagram "
-            "website external_order_form referral_source referral_source_other "
-            "producer_license_number market_stands.label market_stands.opening_hours",
+            "website external_order_form import_source_url referral_source "
+            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(
@@ -264,6 +264,18 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "through menu-import/publish",
             MENU_READER,
         ),
+    ),
+    "POST /register/producer/import/read": (
+        d(
+            "ai_read",
+            "<file>",
+            "the AI reads a menu photo into rows the owner looks over; nothing "
+            "is saved, and she publishes them from the dashboard",
+            MENU_READER,
+        ),
+    ),
+    "POST /register/producer/import/scan": (
+        d("not_content", "url", f"the owner's own website, only read; {CITY_ETC}"),
     ),
     # ── catalog sync (ADR-044) ──────────────────────────────────────────
     "POST /producers/me/catalog-connections/sheet": (
@@ -648,6 +660,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/product-orders/{order_id}/ready": (
         d("private", "note", ORDER_NOTE),
     ),
+    "POST /producers/me/orders/handover-link": (
+        d(
+            "private",
+            "place",
+            "names which of the business's own day lists the link opens",
+        ),
+    ),
     "PUT /producers/me/product-orders/customers/note": (
         d("private", "note", "the business's own note on a customer"),
     ),
@@ -664,6 +683,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "private",
             "search_term",
             "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/{producer_id}/item-click": (
+        d(
+            "not_content",
+            "item",
+            "a product id or a photo URL; counted only if it is the business's own",
         ),
     ),
     "POST /producers/{producer_id}/whatsapp-click": (

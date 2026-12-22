@@ -61,12 +61,11 @@ describe("data-greeting: holidays match lib/hebrew-holidays.js", () => {
     const from = Date.UTC(2026, 7, 15);
     for (let i = 0; i < 730; i++) {
       const iso = new Date(from + i * 86400000).toISOString().slice(0, 10);
-      // 07:30 UTC is 09:30 or 10:30 in Israel: same date, all year.
+      // 07:30 UTC is 09:30 or 10:30 in Israel: morning, same date, all year.
       const got = greetingAt(new Date(`${iso}T07:30:00Z`));
       const holiday = expectedHoliday(iso);
       if (holiday) holidayDays += 1;
-      // Sapir 13/12: an ordinary day has no greeting.
-      const want = holiday ?? null;
+      const want = holiday ?? "morning";
       if (got !== want) mismatches.push(`${iso}: got ${got}, want ${want}`);
     }
     expect(mismatches).toEqual([]);
@@ -81,16 +80,20 @@ describe("data-greeting: holidays match lib/hebrew-holidays.js", () => {
   });
 });
 
-describe("data-greeting: an ordinary day has none, at any hour (Sapir 13/12)", () => {
-  // 10/11/2026 (+02:00) and 07/07/2026 (+03:00): ordinary days. The old
-  // morning / afternoon / evening bands (05, 12, 17, 22) are the edges.
+describe("data-greeting: hour bands in Israel time", () => {
+  // 10/11/2026 (+02:00) and 07/07/2026 (+03:00): ordinary days.
   it.each([
     ["2026-11-10", "+02:00"],
     ["2026-07-07", "+03:00"],
   ])("%s edges", (day, offset) => {
     const at = (hm) => greetingAt(new Date(`${day}T${hm}:00${offset}`));
-    const hours = ["04:59", "05:00", "11:59", "12:00", "16:59", "17:00", "21:59", "22:00", "00:30"];
-    expect(hours.map(at)).toEqual(hours.map(() => null));
+    expect([
+      at("04:59"), at("05:00"), at("11:59"), at("12:00"),
+      at("16:59"), at("17:00"), at("21:59"), at("22:00"), at("00:30"),
+    ]).toEqual([
+      null, "morning", "morning", "afternoon",
+      "afternoon", "evening", "evening", null, null,
+    ]);
   });
 });
 

@@ -11,7 +11,7 @@
  *   - a group buy growing a countdown.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -19,7 +19,8 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, vars) => {
     const key = ns ? `${ns}.${k}` : k;
     const flat = {
-      "home.whats_on.eyebrow": "קרוב לבית",
+      "home.whats_on.more": "עוד",
+      "home.whats_on.lead": "שווקים, סדנאות וחוויות אצל עסקים מקומיים.",
       "home.whats_on.heading": "מה קורה אצל בתי העסק",
       "home.whats_on.all": "לכל מה שקורה",
       "home.whats_on.type.event": "אירוע",
@@ -263,11 +264,11 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     expect(screen.queryByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "התפנה היום" })).toBeNull();
     expect(screen.queryByText("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.")).toBeNull();
-    expect(screen.queryByRole("link", { name: "לכל מה שקורה" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "לכל הסלים" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "עוד: מה קורה אצל בתי העסק" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "עוד: התפנה היום" })).toBeNull();
   });
 
-  it("each row says its own heading, and the two unfamiliar ones explain themselves", async () => {
+  it("uses the same title, lead and navigation link for every shelf", async () => {
     responses.current = {
       [EVENTS]: [event(1, "2026-08-04")],
       [GROUP_BUYS]: [groupBuy(3, "2026-08-02T12:00:00Z")],
@@ -278,33 +279,28 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
     const group = (id) => screen.getByTestId("home-whats-on").querySelector(`[data-group="${id}"]`);
     // The rows are siblings: every heading is an h2, whichever renders first.
-    expect(group("go").querySelector("h2").textContent).toBe("מה קורה אצל בתי העסק");
-    expect(group("go").querySelector("p"), "events need no explanation").toBeNull();
-    expect(group("groupBuy").querySelector("h2").textContent).toBe("קבוצות רכישה");
-    expect(group("groupBuy").querySelector("p").textContent).toBe("קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי");
-    expect(group("rescue").querySelector("h2").textContent).toBe("התפנה היום");
-    expect(screen.getByTestId("home-whats-on").querySelector("h3"), "no row is nested under another").toBeNull();
-    expect(group("rescue").querySelector("p").textContent).toBe("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.");
-    // MEH-2962: the two unfamiliar rows carry a glyph, hidden from assistive
-    // tech (the heading's name stays exactly the text above); the first row,
-    // whose cards carry their own category glyphs, has none.
-    const glyph = (id) => group(id).querySelector('[data-testid="whats-on-group-icon"]');
-    expect(glyph("go"), "the events row has no heading glyph").toBeNull();
-    expect(glyph("groupBuy").getAttribute("aria-hidden")).toBe("true");
-    expect(glyph("rescue").getAttribute("aria-hidden")).toBe("true");
-    expect(group("groupBuy").querySelector("h2").contains(glyph("groupBuy"))).toBe(true);
-    // Three links, three names, three destinations.
-    const link = (name) => screen.getByRole("link", { name }).getAttribute("href");
-    expect(link("לכל מה שקורה")).toBe("/events");
-    expect(link("הצגת כל קבוצות הרכישה")).toBe("/group-buys");
-    expect(link("לכל הסלים")).toBe("/rescue");
-    // DESIGN.md (MEH-2831): each one looks tappable with no hover — a
-    // permanent underline (not `hover:underline`) and an arrow.
-    for (const name of ["לכל מה שקורה", "הצגת כל קבוצות הרכישה", "לכל הסלים"]) {
-      const classes = screen.getByRole("link", { name }).className.split(/\s+/);
-      expect(classes, name).toContain("underline");
-      expect(classes, name).not.toContain("hover:underline");
-      expect(screen.getByRole("link", { name }).querySelector('svg[aria-hidden="true"]'), name).toBeTruthy();
+    const heading = (id) => within(group(id)).getByRole("heading", { level: 2 });
+    const lead = (id) => within(group(id)).getByTestId("whats-on-group-lead");
+    expect(heading("go")).toHaveTextContent(/^מה קורה אצל בתי העסק$/);
+    expect(lead("go")).toHaveTextContent(/^שווקים, סדנאות וחוויות אצל עסקים מקומיים\.$/);
+    expect(heading("groupBuy")).toHaveTextContent(/^קבוצות רכישה$/);
+    expect(lead("groupBuy")).toHaveTextContent(/^קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי$/);
+    expect(heading("rescue")).toHaveTextContent(/^התפנה היום$/);
+    expect(within(screen.getByTestId("home-whats-on")).queryByRole("heading", { level: 3 }), "no row is nested under another").toBeNull();
+    expect(lead("rescue")).toHaveTextContent(/^סלים של מה שלא נמכר היום, במחיר מוזל\. איסוף עצמי\.$/);
+    const destinations = { go: "/events", groupBuy: "/group-buys", rescue: "/rescue" };
+    for (const [id, href] of Object.entries(destinations)) {
+      const shelf = within(group(id));
+      const header = shelf.getByTestId("whats-on-group-header");
+      const link = shelf.getByTestId("whats-on-group-more");
+      expect(header).toContainElement(link);
+      expect(header).toContainElement(heading(id));
+      expect(link).toHaveTextContent(/^עוד$/);
+      expect(link).toHaveAccessibleName(`עוד: ${heading(id).textContent}`);
+      expect(link).toHaveClass("min-h-touch");
+      expect(link).toHaveAttribute("href", href);
+      expect(heading(id).innerHTML, "no icon inside the heading").not.toContain("<svg");
+      expect(shelf.getAllByRole("link").filter((a) => a.getAttribute("href") === href)).toHaveLength(1);
     }
   });
 
@@ -364,14 +360,13 @@ describe("HomeWhatsOn — what one row says", () => {
       a.getAttribute("href"),
       a.hasAttribute("data-intl-link"),
     ]);
-    // Row by row: the event (15.08) before the experience (20.08), their link,
-    // then the group buy and its link.
+    // The shelf destination precedes its cards in each group.
     expect(hrefs).toEqual([
+      ["/events", true],
       ["/events/1", true],
       ["/experiences/2", true],
-      ["/events", true],
-      ["/group-buys/3", true],
       ["/group-buys", true],
+      ["/group-buys/3", true],
     ]);
   });
 
@@ -722,7 +717,7 @@ describe("HomeWhatsOn — what one row says", () => {
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(1));
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     // The card goes to the bag; the «all» link still goes to the list.
-    expect(hrefs).toEqual(["/rescue/5", "/rescue"]);
+    expect(hrefs).toEqual(["/rescue", "/rescue/5"]);
   });
 
   // MEH-3586: a bag row always has an id (the response schema drops one
@@ -739,23 +734,18 @@ describe("HomeWhatsOn — what one row says", () => {
   it("«לכל מה שקורה» goes to the hub", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
-    const all = await screen.findByRole("link", { name: "לכל מה שקורה" });
+    const all = await screen.findByRole("link", { name: "עוד: מה קורה אצל בתי העסק" });
     expect(all.getAttribute("href")).toBe("/events");
   });
 
-  it("carries the eyebrow + 32×1px gold rule + heading of the other home rows", async () => {
+  it("does not add an eyebrow or a second navigation row", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
     expect(await screen.findByTestId("home-whats-on")).toBeTruthy();
-    expect(screen.getByText("קרוב לבית")).toBeInTheDocument();
+    expect(screen.queryByText("קרוב לבית")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeTruthy();
-    // Read the token off the holiday shelf (the «קטגוריות» section that
-    // used to own it is gone, Sapir 11/12) rather than restating it.
-    const read = (f) => fs.readFileSync(path.resolve(__dirname, "..", f), "utf8");
-    const rule = /<span className="inline-block (w-8 h-px bg-accent)" aria-hidden="true" \/>/;
-    const grid = read("app/[locale]/home/HomeHolidayShelf.jsx").match(rule);
-    expect(grid, "control: the holiday shelf still has the gold rule").toBeTruthy();
-    expect(read("components/HomeWhatsOn.jsx")).toContain(grid[1]);
+    const more = screen.getByRole("link", { name: "עוד: מה קורה אצל בתי העסק" });
+    expect(screen.getAllByTestId("whats-on-group-header").some((header) => header.contains(more))).toBe(true);
   });
 });
 

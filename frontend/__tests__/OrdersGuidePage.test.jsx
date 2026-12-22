@@ -59,6 +59,7 @@ describe("the numbers on the page are the backend's", () => {
   it.each([
     ["remindHours", "backend/app/services/product_order_outbox.py", /^REMIND_BUSINESS_AFTER_HOURS = (\d+)$/m],
     ["answerHours", "backend/app/services/product_order_outbox.py", /^ANSWER_HOURS = (\d+)$/m],
+    ["customAnswerHours", "backend/app/services/product_order_custom.py", /^CUSTOM_ANSWER_WINDOW = timedelta\(hours=(\d+)\)$/m],
     ["maxStaff", "backend/app/limits.py", /^MAX_STAFF = (\d+)$/m],
   ])("%s", (key, file, re) => {
     const match = readFileSync(join(ROOT, file), "utf8").match(re);
@@ -70,12 +71,12 @@ describe("the numbers on the page are the backend's", () => {
 describe.each(["he", "en"])("/join/orders in %s", (locale) => {
   it("states each number where the copy says, and leaves no placeholder", async () => {
     const { text } = await page(locale);
-    const { remindHours, answerHours, maxStaff } = ORDERS_GUIDE_NUMBERS;
+    const { remindHours, answerHours, customAnswerHours, maxStaff } = ORDERS_GUIDE_NUMBERS;
     const g = MESSAGES[locale].orders_guide;
-    expect(text).toContain(g.late_body.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours));
+    expect(text).toContain(g.late_body.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours).replace("{customAnswerHours}", customAnswerHours));
     expect(text).toContain(g.faq_staff_a.replace("{maxStaff}", maxStaff));
-    // MEH-4574: the missed-order answer states the same two numbers.
-    expect(text).toContain(g.faq_missed_a.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours));
+    // MEH-4574: the missed-order answer states the same numbers.
+    expect(text).toContain(g.faq_missed_a.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours).replace("{customAnswerHours}", customAnswerHours));
     expect(text).toContain(String(pricingCopyValues().noticeDays));
     expect(text).not.toMatch(/[{}]/);
   });

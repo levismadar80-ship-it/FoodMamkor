@@ -91,8 +91,8 @@ def test_empty_list_clears_like_null():
             ],
             "שעת הסגירה",
         ),
-        ("self_service", "רשימה"),
-        (["self_service"], "אובייקט"),
+        ("self_service", "אחד הפרטים לא תקין"),
+        (["self_service"], "אחד הפרטים לא תקין"),
     ],
 )
 def test_bad_shapes_raise_a_hebrew_message(bad, message):

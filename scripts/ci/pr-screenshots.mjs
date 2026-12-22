@@ -25,6 +25,8 @@
 //           (MEH-3816, 21/12: #7046's admin and dashboard shots all ended on
 //           /login). Without the variable the page opens signed out and the
 //           verdict names the /login it ended on.
+//           The cookie banner is closed on every shot, except on a PR that
+//           changes the banner or its consent code.
 // Does NOT: compare against a baseline (the VRT specs do that), or open
 //           anything but BASE_URL.
 //
@@ -154,12 +156,19 @@ const ROLES = [
   { role: "owner", match: /^\/producer\/dashboard(\/|$)/, email: "demo-owner@example.com", env: "DEMO_OWNER_PASSWORD" },
   {
     role: "consumer",
-    match: /^\/(my-orders|my-group-buys|settings|messages)(\/|$)/,
+    match: /^\/(my-orders|my-group-buys|settings|messages|favorites|cart)(\/|$)/,
     email: "demo-consumer@example.com",
     env: "DEMO_CONSUMER_PASSWORD",
   },
 ];
-const roleFor = (route) => ROLES.find((r) => r.match.test(route)) || null;
+// The role is picked on the path without its locale prefix and query, so
+// «/he/settings» and «/en/admin?x=1» sign in like «/settings» and «/admin»;
+// the page is still opened at the URL as written.
+const rolePath = (route) => {
+  const path = String(route).split(/[?#]/)[0];
+  return path.replace(/^\/(he|en)(?=\/|$)/, "") || "/";
+};
+const roleFor = (route) => ROLES.find((r) => r.match.test(rolePath(route))) || null;
 const FGP = "__Secure-Fgp";
 
 // One browser context per role, so a signed-in page never shares a session
@@ -198,8 +207,20 @@ async function loginOnce(context, account) {
   return session;
 }
 
+const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.env.CHANGED_FILES || "");
+
 async function openPage(browser, contextOptions, account) {
-  const context = await browser.newContext({ locale: "he-IL", ...contextOptions });
+  // Reduced motion: a still of a card halfway through its fade, or an arrow
+  // halfway through its turn, reads as a broken screen (22/12, train 22).
+  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", ...contextOptions });
+  // The consent banner covered cards and prices on every public shot (22/12).
+  // It has its own specs; here it hides the change under review, unless the
+  // banner IS the change.
+  if (!CHANGES_COOKIE_BANNER) {
+    await context.addInitScript(() => {
+      if (window.top === window) localStorage.setItem("cookieConsent", "essential");
+    });
+  }
   const page = await context.newPage();
   if (!account) return page;
   const session = await loginOnce(context, account);
@@ -228,10 +249,26 @@ async function openPage(browser, contextOptions, account) {
   await context.addInitScript((t) => {
     if (window.top !== window) return;
     if (!localStorage.getItem("token")) localStorage.setItem("token", t);
-    localStorage.setItem("cookieConsent", "essential");
   }, session.token);
   console.log(`pr-screenshots: signed in as the demo ${account.role}`);
   return page;
+}
+
+// A full-page shot does not scroll, so loading="lazy" images, the map and
+// reveal-on-scroll blocks stayed empty and read as broken (22/12, first
+// working runs of Visual review). Scroll down once, wait, go back up.
+async function loadBelowTheFold(page) {
+  await page
+    .evaluate(async () => {
+      for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 60; y += window.innerHeight * 0.8, n++) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    })
+    .catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+  await page.waitForTimeout(400);
 }
 
 async function shootState(page, name, used, st, i) {
@@ -303,6 +340,7 @@ async function shoot(browserType, name, contextOptions) {
       const response = await page.goto(BASE + p, { waitUntil: "load", timeout: 30000 });
       status = response ? response.status() : null;
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+      await loadBelowTheFold(page);
     } catch (e) {
       error = e.message.split("\n")[0];
       console.log(`pr-screenshots: ${p} did not load (${error})`);

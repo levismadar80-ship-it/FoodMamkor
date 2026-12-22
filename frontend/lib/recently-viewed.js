@@ -15,6 +15,32 @@ export const STORAGE_KEY = "recently_viewed";
 export const MAX_ENTRIES = 5;
 export const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
+// MEH-3080 (Sapir 22/12): one or two recent views show as a short row under
+// the home search; three or more as the shelf after the businesses. Decided by
+// the STORED count, which an inline script can read before the first paint.
+export const COMPACT_MAX = 2;
+
+/**
+ * @param {number} count fresh stored views
+ * @returns {"none" | "row" | "shelf"}
+ */
+export function recentLayout(count) {
+  if (count <= 0) return "none";
+  return count <= COMPACT_MAX ? "row" : "shelf";
+}
+
+/**
+ * An inline script that un-hides the element right before it when the fresh
+ * stored count is within [min, max]. Same key and TTL as below.
+ * @param {number} min
+ * @param {number} max
+ */
+export function recentPrepaintScript(min, max) {
+  return `(function(s){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"[]"),t=Date.now()-${TTL_MS};` +
+    'var n=Array.isArray(a)?a.filter(function(e){return e&&typeof e==="object"&&e.viewedAt>t}).length:0;' +
+    `if(n>=${min}&&n<=${max})s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)`;
+}
+
 /**
  * Whether a localStorage handle is available.
  * Guards SSR + private-mode quirks where window/localStorage throws on access.

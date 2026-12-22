@@ -32,6 +32,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
+# Nothing by default; each job asks for what it needs (MEH-4765).
+permissions: {}
+
 jobs:
   audit:
     name: Skills supply chain audit

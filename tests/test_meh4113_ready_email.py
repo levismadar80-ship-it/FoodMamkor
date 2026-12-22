@@ -178,7 +178,7 @@ def test_the_business_sees_the_ready_whatsapp_after_the_day_before_reminder(db):
     msgs = customer_messages(db, Shop(db).producer)
     kinds = [m["kind"] for m in msgs]
     assert "ready" in WHATSAPP_KINDS
-    assert kinds.index("ready") == kinds.index("day_before") + 1
+    assert kinds.index("ready") == kinds.index("day_of") + 1
     assert "ready_email" not in kinds  # MEH-4345: a fallback, not a message she gets
     by_kind = {m["kind"]: m["text"] for m in msgs}
     assert by_kind["ready"].startswith("שלום, ההזמנה שלכם מבית העסק ")

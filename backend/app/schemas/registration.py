@@ -36,7 +36,11 @@ from app.schemas.market_stands import (  # MEH-4423
     cap_market_stands,
     stands_follow_flag,
 )
-from app.schemas.partner_stores import LOCATION_MODE_MESSAGE
+from app.schemas.partner_stores import (
+    LOCATION_MODE_MESSAGE,
+    NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
+)
+from app.validation_messages import not_in_list
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
@@ -249,6 +253,23 @@ class ProducerRegister(BaseModel):
     # answer for the "other" choice, bleach-sanitised + capped at the DB width.
     referral_source: str | None = Field(default=None, max_length=40)
     referral_source_other: str | None = Field(default=None, max_length=120)
+    # MEH-3457 (Sapir 21/12): the signup opener's ownership box. Sent only
+    # when she imported from her site or a menu file: when she ticked it, and
+    # the link she gave (none for a file). The router keeps them on the
+    # producer row as the record of who confirmed the content was theirs.
+    import_consented_at: datetime | None = None
+    import_source_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("import_source_url")
+    @classmethod
+    def _import_source_url_is_a_web_link(cls, v: str | None) -> str | None:
+        v = (v or "").strip()
+        if not v:
+            return None
+        if urlparse(v).scheme not in ("http", "https"):
+            raise ValueError("קישור לא תקין")
+        return v
+
     # MEH-293/MEH-479: dietary flags moved to per-product tagging via /settings.
     # Delivery areas
     delivery_areas: list["DeliveryAreaCreate"] = Field(
@@ -401,7 +422,7 @@ class ProducerRegister(BaseModel):
         if not v:
             return None
         if v not in REFERRAL_SOURCE_KEYS:
-            raise ValueError("referral_source לא חוקי")
+            raise not_in_list(REFERRAL_SOURCE_KEYS)
         return v
 
     # MEH-1471: bleach/XSS strip on the free-text "other" answer, same defense as
@@ -490,9 +511,7 @@ class ProducerRegister(BaseModel):
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
             raise ValueError("לא ניתן לבחור גם משלוחים לכל הארץ וגם ערים ספציפיות")
         if self.delivery_nationwide and not self.offers_delivery:
-            raise ValueError(
-                '"לכל הארץ" מסומן, אבל "משלוחים" לא. סמנו "משלוחים", או בטלו את "לכל הארץ".'
-            )
+            raise ValueError(NATIONWIDE_REQUIRES_DELIVERY_MESSAGE)
         return self
 
     @field_validator("delivery_areas", "delivery_cities", mode="before")

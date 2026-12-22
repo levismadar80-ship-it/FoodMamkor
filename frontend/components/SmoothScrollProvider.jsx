@@ -6,6 +6,8 @@ import { useEffect } from "react";
 // the root layout: the import installs its popstate listener on every page, and
 // useTrackRouteLeaves marks a route as visited only when the reader leaves it.
 import { useTrackRouteLeaves } from "@/lib/route-memory";
+import { trackHomeMapHistory } from "@/lib/home-return-position";
+import { restoreScrollTo } from "@/lib/restore-scroll";
 
 /**
  * SmoothScrollProvider (docs/archive/WORLD_CLASS_V2.md #1)
@@ -25,6 +27,7 @@ import { useTrackRouteLeaves } from "@/lib/route-memory";
  */
 export default function SmoothScrollProvider({ children }) {
   useTrackRouteLeaves();
+  useEffect(() => trackHomeMapHistory(y => restoreScrollTo("home", y)), []);
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;

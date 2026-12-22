@@ -124,6 +124,10 @@ OWNER_WINS = (
     # replaces the draft's, so a post never rests on a consent she did not give.
     "social_consent_at",
     "social_consent_source",
+    # MEH-3457: her own tick that the imported site and content are hers. A
+    # draft's record never stands in for hers.
+    "import_consented_at",
+    "import_source_url",
 )
 # The admin's prose stays; hers fills only a blank.
 FILL_IF_BLANK = ("description", "short_description", "owner_bio", "opening_hours")
@@ -146,7 +150,8 @@ DELIVERY_COLUMNS = (
 # a partner-only owner has none (review: her stores were silently dropped).
 # MEH-4368: her cuisine styles follow the same rule — a list she picked wins,
 # an empty one never wipes the draft's.
-PARTNER_STORES_IF_HERS = ("partner_stores", "cuisine_styles")
+# MEH-4145: so do the days ahead she asks customers to order.
+PARTNER_STORES_IF_HERS = ("partner_stores", "cuisine_styles", "order_lead_days")
 # Pickup settings go with the pickup points (producer_locations).
 PICKUP_COLUMNS = (
     "has_physical_location",
@@ -278,6 +283,7 @@ REPLACE_TABLES = frozenset(
         "alert_log",
         "producer_analytics_daily",
         "producer_agent_daily",
+        "producer_item_clicks_daily",
         "producer_search_terms_monthly",
         # AI-visibility test: her page's results, like her analytics rows.
         "ai_visibility_runs",
@@ -299,12 +305,15 @@ REPLACE_TABLES = frozenset(
 # (one queued row per business); the merged page is queued on its own approval.
 # producer_order_feeds (MEH-3962): her private calendar link is a secret made
 # for her old row; she makes a new one on the merged page (one row per business).
+# order_handover_links (MEH-4232): a one-day link to one list of the old row's
+# orders; she makes a new one on the merged page.
 # business_push_subscriptions (MEH-4650): a browser that took new-order pushes
 # for the old row turns the switch on again on the merged page.
 LEFT_TABLES = frozenset(
     {
         "phone_otp_tokens",
         "producer_order_feeds",
+        "order_handover_links",
         "retired_slugs",
         "share_links",
         "oauth_grants",

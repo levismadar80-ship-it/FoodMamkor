@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { hydrated } from "../_hydrated";
 import type { BrowserContext } from "@playwright/test";
 import he from "../../../messages/he.json";
 
@@ -118,6 +119,7 @@ test.describe("manual › /share → /recommend#share (MEH-1160 · MEH-2827)", (
     await page.goto("/recommend#share");
     await expect(scope(page).getByTestId("share-copy")).toBeVisible(FIRST_PAINT);
     const siteUrl = await advertisedSiteUrl(page);
+    await hydrated(scope(page).getByTestId("share-copy"), "the share-copy button");
     await scope(page).getByTestId("share-copy").click();
     await expect.poll(() => readClipboard(page)).toBe(siteUrl);
   });
@@ -138,6 +140,7 @@ test.describe("manual › /share → /recommend#share (MEH-1160 · MEH-2827)", (
     await page.goto("/recommend#share");
     await expect(scope(page).getByTestId("share-native")).toBeVisible(FIRST_PAINT);
     const siteUrl = await advertisedSiteUrl(page);
+    await hydrated(scope(page).getByTestId("share-native"), "the share-native button");
     await scope(page).getByTestId("share-native").click();
     const calls = () =>
       page.evaluate(() => (window as unknown as { __shareCalls: unknown[] }).__shareCalls);
@@ -163,6 +166,7 @@ test.describe("manual › /share → /recommend#share (MEH-1160 · MEH-2827)", (
     await page.goto("/recommend#share");
     await expect(scope(page).getByTestId("share-native")).toBeVisible(FIRST_PAINT);
     const siteUrl = await advertisedSiteUrl(page);
+    await hydrated(scope(page).getByTestId("share-native"), "the share-native button");
     await scope(page).getByTestId("share-native").click();
     await expect.poll(() => readClipboard(page)).toBe(siteUrl);
   });

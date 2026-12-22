@@ -173,6 +173,10 @@ def build() -> dict[str, object]:
         ),  # MEH-3962
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
+        # MEH-4574: a custom request («הזמנה אישית») has its own, longer window.
+        "order_custom_answer_hours": int(
+            product_order_custom.CUSTOM_ANSWER_WINDOW.total_seconds() // 3600
+        ),
         # MEH-4320: numbers the orders guide quotes to businesses.
         "order_day_before_min_notice_hours": int(
             product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600

@@ -43,12 +43,13 @@ frontend/app/globals.css:hex:#25d366
 frontend/app/globals.css:hex:#555
 frontend/app/globals.css:hex:#7201
 frontend/app/globals.css:hex:#e9e3d6
+frontend/app/globals.css:hex:#fff
+frontend/app/globals.css:hex:#fff
 frontend/app/globals.css:hex:#ffffff
 frontend/components/AccountDeleteCard.jsx:bg-black
 frontend/components/AppleAuthButton.jsx:bg-black
 frontend/components/AppleAuthButton.jsx:bg-gray-900
 frontend/components/AppleAuthButton.jsx:ring-black
-frontend/components/BottomNav.jsx:arb:#4b4841
 frontend/components/ChatWidget.jsx:bg-white
 frontend/components/ChatWidget.jsx:ring-white
 frontend/components/ChipScrollRow.jsx:hex:#fff

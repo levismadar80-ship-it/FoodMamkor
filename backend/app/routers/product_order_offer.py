@@ -428,7 +428,7 @@ def get_my_order_menu_preview(
     )
     if row is None:
         # Transient, never added to the session: nothing is written.
-        row = ProducerOrderSettings(**_defaults(producer_id))
+        row = ProducerOrderSettings(**_defaults(db, producer_id))
     body = _menu_body(db, producer, row, utc_now())
     # The buyer's shape requires a business number; before she typed one the
     # preview shows the seller line without it, which is what is missing.

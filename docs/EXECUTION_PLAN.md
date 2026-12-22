@@ -1,5 +1,8 @@
 # 📋 EXECUTION_PLAN.md — מהמקור Pre-Launch & Beyond
 
+> **Historical (May 2026).** Task state is in Linear; brand and product rules are in
+> `docs/CONTEXT.md` and the ADRs. The thesis, fonts and voice below are of that date.
+>
 > **Source of truth** for execution sequencing of all 143 Linear tasks.  
 > Generated: 2026-05-10  
 > Linear MCP relations: 22 blockedBy + 74 relatedTo (96 links applied)  

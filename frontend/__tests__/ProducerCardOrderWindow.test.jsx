@@ -228,9 +228,8 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(screen.getByTestId("card-vacation").textContent).toBe("producer.detail.header.status.vacation");
   });
 
-  // 10/12: WHO sits at the top of the body, HOW at the bottom (mt-auto), so
-  // a sparse card next to a full one shares the row's bottom edge.
-  it("puts the order line in the bottom group, after the name group", () => {
+  // Logistics follow identity directly; a stretched grid cell must not insert a gap.
+  it("puts the order line below the name without a divider or expanding gap", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
     const body = screen.getByTestId("card-body");
@@ -238,22 +237,15 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     const how = screen.getByTestId("card-logistics");
     expect([...body.children]).toEqual(expect.arrayContaining([who, how]));
     expect(who.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(how.className).toContain("mt-auto");
+    expect(how).not.toHaveClass("mt-auto", "border-t");
     expect(how.contains(LINE())).toBe(true);
     expect(who.contains(screen.getByRole("heading", { name: "מאפיית רוח השדה" }))).toBe(true);
   });
 
-  // 11/12 (Sapir): the rating row keeps its height on a card with no rating,
-  // so the category line sits at one height across a phone grid row (the
-  // map card's rule, MEH-1243). Hidden from sight and from screen readers;
-  // from sm up the rating sits beside the name and needs no slot.
-  it("holds an invisible rating slot when the card has no rating", () => {
+  it("does not reserve a blank rating line for an unrated business", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, reviews_count: 0 }} />);
-    const slot = screen.getByTestId("card-rating-slot");
-    expect(slot.getAttribute("aria-hidden")).toBe("true");
-    expect(slot.className).toContain("invisible");
-    expect(slot.className).toContain("sm:hidden");
+    expect(screen.queryByTestId("card-rating-slot")).toBeNull();
     expect(screen.queryByTestId("card-rating")).toBeNull();
   });
 

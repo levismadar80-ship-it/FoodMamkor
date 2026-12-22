@@ -62,14 +62,13 @@ export default async function RescuePage({ params }) {
 
   // MEH-3013: the hub's shared head (photo hero + tab row) — the same frame
   // as /events, /experiences and /group-buys. Copy is the page's own H1 and
-  // lead (Sapir 11/11) plus the hub strip's existing eyebrow (home.whats_on.eyebrow — «קרוב לבית» /
-  // "Close to home"; events.list.eyebrow_events says "EVENTS" in en); no new strings.
+  // lead (Sapir 11/11) plus the shared hub label, independent of homepage shelves.
   // MEH-3076: the group-buys tab's supply, so the tab row is decided on the
   // server (a lone «סלי הפתעה» tab is not drawn). Cached like the sitemap's,
   // and read in parallel with the copy so a slow count adds no serial wait.
-  const [t, tHome, groupBuysCount] = await Promise.all([
+  const [t, tNav, groupBuysCount] = await Promise.all([
     getTranslations({ locale, namespace: "rescue" }),
-    getTranslations({ locale, namespace: "home.whats_on" }),
+    getTranslations({ locale, namespace: "nav" }),
     getHubCount("groupBuys"),
   ]);
 
@@ -78,7 +77,7 @@ export default async function RescuePage({ params }) {
     <div data-testid="rescue-page">
       <HubShell
         active="rescue"
-        eyebrow={tHome("eyebrow")}
+        eyebrow={tNav("hub_near_home")}
         title={t("home.title")}
         subtitle={t("page.lead")}
         serverSupply={{ groupBuys: groupBuysCount }}

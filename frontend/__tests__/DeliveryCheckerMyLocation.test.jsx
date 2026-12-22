@@ -47,7 +47,7 @@ describe("DeliveryChecker «המיקום שלי» (MEH-4017)", () => {
     nominatim({ city: "חיפה" });
     renderChecker();
     fireEvent.click(button());
-    await waitFor(() => expect(result()).toHaveTextContent("כן, מגיעים לחיפה"));
+    await waitFor(() => expect(result()).toHaveTextContent("כן, יש משלוח לחיפה"));
     expect(screen.getByRole("combobox")).toHaveValue("חיפה");
     // Nominatim gets the rounded point, never the raw fix (MEH-3219).
     expect(String(global.fetch.mock.calls[0][0])).not.toContain("34.9983");
@@ -90,7 +90,7 @@ describe("DeliveryChecker «המיקום שלי» (MEH-4017)", () => {
     nominatim({ city: "חיפה" });
     renderChecker();
     fireEvent.click(button());
-    await waitFor(() => expect(result()).toHaveTextContent("כן, מגיעים לחיפה"));
+    await waitFor(() => expect(result()).toHaveTextContent("כן, יש משלוח לחיפה"));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "עכו" } });
     expect(screen.getByRole("combobox")).toHaveValue("עכו");
     expect(result()).toHaveAttribute("data-result", "none");

@@ -54,6 +54,7 @@ const BLOCKS_STRUCTURE = [
   { type: "ol", key: "s21", count: 3 },
   { type: "h3", key: "s22", id: "section-6" },
   { type: "ul", key: "s23", count: 4 },
+  { type: "details", key: "s26", list: { type: "p", key: "s27" } }, // MEH-4232
   { type: "h3", key: "s24", id: "section-7" },
   { type: "ul", key: "s25", count: 2 },
 ];
