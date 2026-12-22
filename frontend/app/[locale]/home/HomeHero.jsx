@@ -8,7 +8,7 @@ import HeroSearch from "@/components/HeroSearch";
 import HomeLocationChip from "./HomeLocationChip";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
-import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
+import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -17,7 +17,7 @@ import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
 export const GREETING_KEYS = ["shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];
 
 // MEH-4519: the URLs live in lib/home-hero-image.js (the server page preloads them).
-export { HERO_IMAGE, HERO_IMAGE_SET_PHONE };
+export { HERO_IMAGE, HERO_PHONE_IMAGE };
 
 // MEH-643: ease-quart curve mirrored for Framer (JS) — same as the .ease-quart
 // CSS utility (MEH-136, globals.css). Reduced-motion honored globally via
@@ -219,7 +219,7 @@ export function HomeHero({ location = null } = {}) {
         <div
           // MEH-2850: both images are CSS variables and the classes pick one —
           // an inline background-image would outrank any class, so the phone
-          // set could never apply. ≥640px: the same w_1920 url as before.
+          // copy could never apply. ≥640px: the same w_1920 url as before.
           // The phone class is gated on <html lang="he"> (layout.js sets it per
           // locale), so /en never matches it and keeps --hero-bg.
           className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)]"
@@ -228,7 +228,7 @@ export function HomeHero({ location = null } = {}) {
           style={/** @type {import("react").CSSProperties} */ ({
             inset: "-5%",
             "--hero-bg": `url(${HERO_IMAGE})`,
-            "--hero-phone": HERO_IMAGE_SET_PHONE,
+            "--hero-phone": `url(${HERO_PHONE_IMAGE})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",

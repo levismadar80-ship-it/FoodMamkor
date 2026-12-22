@@ -32,7 +32,7 @@ import type { Page, Route } from "@playwright/test";
 // REUSES: lib/cloudinary.js — the host match the app itself uses.
 import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 // The URLs the home page preloads and its hero CSS draws (MEH-4519).
-import { HERO_IMAGE, HERO_PHONE_SRCSET } from "../../lib/home-hero-image";
+import { HERO_IMAGE, HERO_PHONE_IMAGE } from "../../lib/home-hero-image";
 
 type ImageAnswer = { status: number; contentType: string; body: Buffer };
 /** Request headers the browser sent (or the Chromium defaults when warming). */
@@ -48,9 +48,7 @@ export const ATTEMPTS = 3;
 const CHROMIUM_IMAGE_ACCEPT = "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";
 
 /** Every hero URL the home page can ask for, on any viewport or DPR. */
-export const HERO_URLS: string[] = [
-  ...new Set([HERO_IMAGE, ...(HERO_PHONE_SRCSET as string).split(",").map((part: string) => part.trim().split(/\s+/)[0])]),
-];
+export const HERO_URLS: string[] = [HERO_IMAGE, HERO_PHONE_IMAGE];
 
 // Answers worth another attempt: a server error, a timeout, a rate limit, or a
 // refusal a CDN can give a burst of requests from one runner.
