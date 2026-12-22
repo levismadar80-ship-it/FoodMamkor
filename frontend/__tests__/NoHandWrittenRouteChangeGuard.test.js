@@ -31,6 +31,10 @@ const QUERY_ONLY_PUSH = {
     reason: "Sapir 22/12: each step of a multi-step screen is a ?step= entry on its own path, so the phone's Back returns a step",
     samePath: "window.history.pushState(null, \"\", `${window.location.pathname}?${params}${window.location.hash}`);",
   },
+  "lib/use-back-closes.js": {
+    reason: "Sapir 22/12: an open sheet or dialog owns one entry on the same address, so the phone's Back closes it",
+    samePath: "__mmOverlay: id, __mmSerial: serial, __mmBelow: below }, \"\", window.location.href);",
+  },
 };
 
 function code(text) {

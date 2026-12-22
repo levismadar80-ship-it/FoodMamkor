@@ -698,7 +698,7 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   if (frame) expect(JSON.parse(frame)).toEqual({ route: "/", width });
 });
 
-test("Back and Forward between list and map keep filters, not transient sheets", async ({ page }) => {
+test("Back closes an open sheet first, then Back and Forward between list and map keep filters", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/producers?has_delivery=1&pickup_points=1");
@@ -721,6 +721,11 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
   await page.getByTestId("header-search-mobile").click();
   await expect(page.getByTestId("header-search-sheet")).toBeVisible();
+  // Sapir 22/12: an open sheet owns one history entry, so the phone's Back
+  // closes it first and stays on the map; the next Back leaves the map.
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.getByTestId("header-search-sheet")).toBeHidden();
+  await expect(chrome("/map")).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
   await expect(chrome("/producers")).toBeAttached();
   await expect(page.getByTestId("header-search-sheet")).toBeHidden();
@@ -736,6 +741,9 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   await page.getByTestId("header-discovery-filters").click();
   const apply = page.getByTestId("filter-sheet-apply-footer").filter({ visible: true });
   await expect(apply).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(apply).toBeHidden();
+  await expect(chrome("/map")).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
   await expect(chrome("/producers")).toBeAttached();
   await expect(apply).toBeHidden();

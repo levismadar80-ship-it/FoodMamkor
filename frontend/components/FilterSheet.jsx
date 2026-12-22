@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -18,6 +18,7 @@ import { facetCountFor } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * Module:   FilterSheet
@@ -287,16 +288,14 @@ export default function FilterSheet({
 
   // History should restore the filters, not a temporary sheet that was open
   // on the page we left. Keep the dismiss behavior identical on every route.
-  useEffect(() => {
-    if (!open) return undefined;
-    // Commit the dismissal before the router caches this page. Otherwise
-    // Forward can bring back the still-open sheet from the hidden tree.
-    const onHistory = () => flushSync(() => onClose());
-    window.addEventListener("popstate", onHistory, true);
-    return () => window.removeEventListener("popstate", onHistory, true);
-  }, [open, onClose]);
+  // The phone's Back closes it through its own history entry (useBackCloses
+  // above, Sapir 22/12), and the dismissal is committed before the router
+  // caches this page: otherwise Forward can bring back the still-open sheet
+  // from the hidden tree.
+  const closeOnBack = useCallback(() => flushSync(() => onClose()), [onClose]);
+  useBackCloses(open, closeOnBack);
 
-  // The listener above can miss its popstate: the router may hide the page
+  // The Back listener can miss its popstate: the router may hide the page
   // (React Activity) before the event reaches it, and hiding runs this
   // component's effect cleanups, which removes the listener mid-dispatch.
   // The sheet then stayed open in the hidden tree and came back on Forward.
