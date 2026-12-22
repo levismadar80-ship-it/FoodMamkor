@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
-import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
+import { forgetRecentlyViewed, getRecentlyViewedIds, recentLayout } from "@/lib/recently-viewed";
 // eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
 import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
@@ -321,8 +321,8 @@ export function useHomePage({
   // (FilterChipsBar.jsx) and /producers' (ProducersClient.jsx:156).
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
-  // MEH-3080: the strip sits near the top now and keeps empty frames until
-  // this is true, so the page below does not move when the cards arrive.
+  // MEH-3080: the shelf (three views and more) keeps empty frames until this
+  // is true, so the page below it does not move when the cards arrive.
   const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
   const userCity = useUserCityInRender();
@@ -416,17 +416,17 @@ export function useHomePage({
       })
       .catch(() => setStats({}));
     // MEH-2863 · v1.5.47: Back from a business page shows the strip she left.
-    // Since MEH-3080 «צפית לאחרונה» sits ABOVE the list, and the business she
-    // just opened is now in storage: re-reading it here added the strip (or a
-    // card) above the list on Back, and the list under her finger moved down
-    // (262px on WebKit 390, which has no scroll anchoring —
-    // 58-back-keeps-the-list, train 11 run 12/12). The next visit reads it.
+    // The business she just opened is now in storage: re-reading it here added
+    // the strip (or a card) on Back, and the page under her finger moved (262px
+    // on WebKit 390, which has no scroll anchoring — 58-back-keeps-the-list,
+    // train 11 run 12/12). The next visit reads it.
     if (shownAgain("mount")) return;
     // Task 13 + MEH-11: load recently viewed producer IDs from
     // localStorage. The helper applies a 7-day TTL and gracefully
     // ignores legacy storage shapes.
     const ids = getRecentlyViewedIds();
-    if (ids.length > 0) {
+    // One or two views show nothing, so nothing is fetched for them.
+    if (recentLayout(ids.length) === "shelf") {
       // MEH-3080: ids the server answers 404 for are forgotten, so the
       // strip reserves room for them once at most. Use the public UUID
       // view even in an admin/owner session: previews are not discovery.
