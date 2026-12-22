@@ -153,10 +153,13 @@ describe("MEH-2849 · the bell sits opposite the card heart", () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const src = fs.readFileSync(path.resolve(__dirname, "../components/ProducerCard.jsx"), "utf8");
-    const at = src.indexOf('data-testid="card-heart"');
+    expect(src).toContain("<CardHeart producer={producer}");
+    const heart = fs.readFileSync(path.resolve(__dirname, "../components/CardHeart.jsx"), "utf8");
+    const at = heart.indexOf('data-testid="card-heart"');
     expect(at, "control: ProducerCard still renders the card-heart").toBeGreaterThan(0);
     // The heart's className is the attribute right after its testid.
-    const heartClass = /className="([^"]*)"/.exec(src.slice(at, at + 400))?.[1] ?? "";
+    // The className is a string or a template literal (shared action button).
+    const heartClass = /className=\{?["`]([^"`]*)["`]/.exec(heart.slice(at, at + 400))?.[1] ?? "";
     const heartSide = /(?:^|\s)(start|end)-2(?:\s|$)/.exec(heartClass)?.[1];
     expect(heartSide, "control: the heart sits in a logical top corner").toMatch(/^(start|end)$/);
     await renderWith(1);

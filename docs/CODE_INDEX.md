@@ -646,7 +646,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `llms-txt.js` | The text of /llms.txt (llmstxt.org): the site summary, the main pages, and one line per approved business, so an AI assistant finds each business page by … |
 | `locate-city.js` | The device's location: `getDeviceFix` (one fix, with denied / timeout / unsupported as error codes; every «קרוב אליי» and map «המיקום שלי» goes through it) and `locateCity` (that fix → the name of the city it is in). |
 | `map-chips.js` | Map filter chips (MEH-14). Category chips: all · meat · produce · dairy · bread (keys). … |
-| `map-city-params.js` | /map's city → GET /producers param, in one place. |
 | `map-offer-marks.js` | MEH-3824 — the small mark on a business's pin while one of the map's offer switches is on (סלי הפתעה · קבוצות רכישה · אירועים · חוויות). … |
 | `map-pin-labels.js` | The business name next to its pin once the map is zoomed in close (Google Maps pattern) — so a pin can be read without tapping it. … |
 | `map-ssr-producers.js` | Fetch a representative batch of businesses server-side, for the sr-only index /map renders so Googlebot can see the businesses the interactive map holds … |
@@ -656,7 +655,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `middleware-exists.js` | Existence checks the middleware runs so a missing recipe or an unservable category × region page answers a REAL 404 instead of a streamed 200 (their … |
 | `mini-map-points.js` | The Leaflet-free half of MiniMap: which points it draws, where it centres, and whether it shows the Waze / Google row. … |
 | `money.js` | The one place that turns agorot (what the API stores) into shekels (what people read). Prices travel as whole agorot. |
-| `motion-features.js` | framer-motion's animation features, as their own chunk. A 'motion.*' element bundles them into whatever imports it; … |
 | `my-orders-merge.js` | MEH-3698 — turn the three buyer lists (product orders, group buys, surprise bags) into the one «ההזמנות שלי» list: one row shape, a kind per row, split into … |
 | `my-orders-nav-cache.js` | MEH-3698 — the session cache key of the «ההזמנות שלי» menu gate, and the one call that drops it after an order, a group-buy join or a bag reservation. |
 | `nav-links.js` | The one place that builds "navigate there" links (Waze + Google Maps) — from a map point, or from a text address when there is no point. … |

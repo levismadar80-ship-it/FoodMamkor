@@ -228,7 +228,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2">{meta}</p>}
+          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{meta}</p>}
           {entry.description && (
             <p className="text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed">{entry.description}</p>
           )}

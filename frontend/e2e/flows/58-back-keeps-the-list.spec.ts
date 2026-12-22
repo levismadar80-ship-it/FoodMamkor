@@ -37,6 +37,7 @@
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
 type BackFrame = {
@@ -351,4 +352,883 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       }
     });
   }
+});
+
+test("home results stay painted and in place when scrolling back toward the categories", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const shelf = page.getByTestId("home-category-grid");
+  const grid = page.getByTestId("home-producers-grid");
+  const card = grid.getByTestId("producer-card").first();
+  await expect(shelf).toBeVisible();
+  await expect(card).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const documentTop = () => card.evaluate((card) => Math.round(card.getBoundingClientRect().top + scrollY));
+  const initialY = await documentTop();
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  expect(Math.abs(await documentTop() - initialY), "hydration must not pull the first card up when the header takes over").toBeLessThanOrEqual(2);
+  const result = await page.evaluate(async () => {
+    const grid = document.querySelector('[data-testid="home-producers-grid"]')!;
+    const shelf = document.querySelector('[data-testid="home-category-grid"]')!;
+    const card = grid.querySelector('[data-testid="producer-card"]')!;
+    const rail = document.querySelector('[data-home-category-overlay]');
+    const seam = shelf.getBoundingClientRect().bottom + scrollY;
+    const painted = () => {
+      for (let node: Element | null = card; node && node !== grid; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (Number(style.opacity) < 0.99 || style.visibility !== "visible") return false;
+      }
+      return true;
+    };
+    const frames = [];
+    for (const y of [Math.max(0, seam - 270), seam + 120, seam + 12, Math.max(0, seam - 270)]) {
+      scrollTo({ top: y, behavior: "instant" });
+      for (let i = 0; i < 6; i++) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        frames.push({
+          docY: Math.round(card.getBoundingClientRect().top + scrollY),
+          same: card.isConnected && grid.querySelector('[data-testid="producer-card"]') === card,
+          painted: painted(),
+          rail: rail?.getAttribute("data-shown") ?? null,
+          fallbackHeight: document.querySelector('[data-home-filter-fallback]')?.getBoundingClientRect().height ?? null,
+        });
+      }
+    }
+    return { frames, compactExpected: !!rail && matchMedia("(max-width: 1023px)").matches, mobile: matchMedia("(max-width: 767px)").matches };
+  });
+  expect(result.frames.every((frame) => frame.same && frame.painted), "cards never unmount or replay an entrance while scrolling").toBe(true);
+  const positions = result.frames.map((frame) => frame.docY);
+  expect(result.mobile ? result.frames.every((frame) => frame.fallbackHeight === 0) : true, "mobile duplicate filter row must be out of flow from the first frame").toBe(true);
+  expect(Math.max(...positions) - Math.min(...positions), `compact category switch must not move the card in the document: ${JSON.stringify(result.frames)}`).toBeLessThanOrEqual(2);
+  // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- the compact shelf deliberately does not exist on desktop
+  if (result.compactExpected) expect(new Set(result.frames.map((frame) => frame.rail))).toEqual(new Set(["true", "false"]));
+});
+
+test("mobile header keeps the same search slot as the group-buy filters load", async ({ page }) => {
+  const viewport = page.viewportSize();
+  // eslint-disable-next-line playwright/no-skipped-test -- this slot is mobile only
+  test.skip(!viewport || viewport.width >= 768, "mobile header");
+  await page.addInitScript(() => {
+    const samples: number[][] = [];
+    (window as Window & { __searchSlot?: number[][] }).__searchSlot = samples;
+    function sample() {
+      const header = document.querySelector('[data-discovery-chrome-route="/group-buys"]');
+      const search = header?.querySelector('[data-testid="header-search-mobile"]');
+      const cluster = header?.querySelector('[data-mobile-discovery-cluster]');
+      if (search && cluster && getComputedStyle(cluster).borderTopWidth === "1px") {
+        const rect = search.getBoundingClientRect();
+        samples.push([rect.x, rect.width, Number(Boolean(header?.querySelector('[data-filter-slot-pending]')))]);
+      }
+      if (samples.length < 300) requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  });
+  await page.route(/\/_next\/static\/.+\.js(?:\?|$)/, async (route) => {
+    // Leave a painted pre-hydration frame; don't block or fake the real scripts.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await route.continue();
+  });
+  await page.goto("/group-buys");
+  await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
+  const samples = await page.evaluate(() => (window as Window & { __searchSlot?: number[][] }).__searchSlot ?? []);
+  expect(samples.some((r) => r[2] === 1), "saw the reserved pre-hydration slot").toBe(true);
+  expect(samples.every((r) => Math.abs(r[0] - samples[0][0]) <= 1 && Math.abs(r[1] - samples[0][1]) <= 1)).toBe(true);
+  await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
+  await page.getByTestId("header-search-mobile").click();
+  await expect(page.getByTestId("offer-scoped-search").getByRole("searchbox")).toBeFocused();
+});
+
+test("mobile home, directory and map show the same active services above categories", async ({ page }) => {
+  const viewport = page.viewportSize();
+  // eslint-disable-next-line playwright/no-skipped-test -- these controls are in the mobile shared header
+  test.skip(!viewport || viewport.width >= 768, "mobile discovery headers");
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const surfaces = [
+    ["/", "home-active-filter-summary", "home-category-grid", "home-hero-filter-button"],
+    ["/producers", "producers-active-refinements", "producers-filter-row", "header-discovery-filters"],
+    ["/map", "map-active-filter-tags", "map-service-row", "header-discovery-filters"],
+  ];
+  let firstLabels: string[] | null = null;
+  for (const [path, stripId, rail, filter] of surfaces) {
+    await page.goto(`${path}?has_delivery=1&pickup_points=1`);
+    const strip = page.getByTestId(stripId).filter({ visible: true });
+    const delivery = strip.locator('[data-filter-key="has_delivery"]');
+    const pickup = strip.locator('[data-filter-key="pickup_points"]');
+    await expect(delivery).toBeVisible();
+    await expect(pickup).toBeVisible();
+    const labels = [await delivery.locator("span[title]").innerText(), await pickup.locator("span[title]").innerText()];
+    // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- home supplies the comparison's canonical pair
+    if (firstLabels) expect(labels).toEqual(firstLabels);
+    firstLabels ??= labels;
+    const after = page.getByTestId(rail).filter({ visible: true }).first();
+    await expect(after).toBeVisible();
+    expect((await strip.boundingBox())!.y).toBeLessThan((await after.boundingBox())!.y);
+    // Home keeps fulfillment in the Area picker, not in its advanced filter
+    // dialog. Count only settings the named control actually exposes.
+    const badge = page.getByTestId(filter);
+    await expect(badge).toHaveAccessibleName("סינון");
+    await delivery.click();
+    await expect(delivery).toHaveCount(0);
+    await expect(pickup).toBeVisible();
+    await expect(badge).toHaveAccessibleName("סינון");
+  }
+});
+
+
+test("mobile card keeps its intact description and place across home, business and Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  const grid = page.getByTestId("home-producers-grid");
+  await expect(grid.getByTestId("producer-card").first()).toBeVisible();
+  const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-mobile-tagline") }).first();
+  // The demo seed writes a description for every business: no tagged card is a failure.
+  await expect(tagged, "a home card must carry its short description").toBeVisible();
+  const context = tagged.getByTestId("card-context");
+  const description = context.getByTestId("card-mobile-tagline");
+  await expect(description).toBeVisible();
+  await expect(context.getByTestId("location-line")).toBeHidden();
+  await expect(tagged.getByTestId("card-description")).toBeHidden();
+  const published = (await description.innerText()).trim();
+  const dimensions = await context.evaluate(el => {
+    const row = el.getBoundingClientRect();
+    const card = el.closest('[data-testid="producer-card"]')!.getBoundingClientRect();
+    return { fits: row.left >= card.left && row.right <= card.right, overflows: el.scrollWidth > el.clientWidth + 1 };
+  });
+  expect(dimensions.overflows).toBe(false);
+  await expect(context.getByTestId("card-place")).toBeVisible();
+  expect(published).not.toMatch(/…$/);
+  expect(dimensions.fits).toBe(true);
+  const heading = tagged.getByRole("heading", { level: 3 });
+  const name = await heading.innerText();
+  await heading.click();
+  const profile = page.getByTestId("producer-header");
+  await expect(profile).toBeVisible();
+  // The full accepted teaser is also present in the business page.
+  await expect(profile.getByText(published, { exact: false }).first()).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(description).toHaveText(published);
+});
+
+
+test("directory keeps the selected category rail, map and sort pinned as results scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  // Use real card data, but keep a selected-category result set tall even if
+  // this environment only has a few businesses in that particular category.
+  const catalog = await page.request.get("/api/producers?limit=16");
+  expect(catalog.ok()).toBe(true);
+  const rows = stableCatalog(await catalog.json());
+  expect(rows.length).toBeGreaterThanOrEqual(6);
+  await page.route(/\/api\/producers\?/, async (route) => {
+    if (!new URL(route.request().url()).searchParams.has("category")) return route.continue();
+    return route.fulfill({ json: rows, headers: { "x-total-count": String(rows.length) } });
+  });
+  await page.goto("/producers");
+  const chrome = page.locator("[data-chrome-track]");
+  const toolbar = page.getByTestId("producers-results-toolbar");
+  const mapLink = toolbar.getByTestId("producers-map-link");
+  const sort = toolbar.getByTestId("producers-sort");
+  const rail = page.getByTestId("producers-filter-row");
+  const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
+  await category.click();
+  await expect(category).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
+  const cards = page.getByTestId("producers-grid").getByTestId("producer-card");
+  await expect(cards.nth(5)).toBeAttached();
+
+  for (const y of [220, 420]) {
+    await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
+    const header = (await chrome.boundingBox())!;
+    const categories = (await rail.boundingBox())!;
+    const actions = (await toolbar.boundingBox())!;
+    expect(categories.y).toBeGreaterThanOrEqual(header.y + header.height - 2);
+    expect(categories.y).toBeLessThanOrEqual(header.y + header.height + 24);
+    expect(actions.y).toBeGreaterThanOrEqual(categories.y + categories.height - 2);
+    await expect(category).toBeInViewport();
+    await expect(mapLink).toBeInViewport();
+    await expect(sort).toBeInViewport();
+  }
+  await expect(page.getByTestId("producers-map-link")).toHaveCount(1);
+  await expect(page.getByTestId("producers-sort")).toHaveCount(1);
+});
+
+
+for (const width of [320, 390]) for (const count of [1, 3]) {
+  test(`a short category list keeps the rail pinned to the end of the page (${width}px, ${count} result)`, async ({ page }) => {
+    // 15/12: with 1–3 results the rail's containing block (producers/page.jsx)
+    // ended under the cards while <main> went on, so the category row slid
+    // under the header over an empty page and the map/sort row stayed alone.
+    await page.setViewportSize({ width, height: 700 });
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    const catalog = await page.request.get("/api/producers?limit=16");
+    expect(catalog.ok()).toBe(true);
+    const rows = stableCatalog(await catalog.json()).slice(0, count);
+    expect(rows).toHaveLength(count);
+    await page.route(/\/api\/producers\?/, async (route) => {
+      if (!new URL(route.request().url()).searchParams.has("category")) return route.continue();
+      return route.fulfill({ json: rows, headers: { "x-total-count": String(rows.length) } });
+    });
+    await page.goto("/producers");
+    const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+    // WebKit core 15/12 (#6576 run 49605435059): a click on the server copy,
+    // before React took the chip over, changed nothing for 20 s; the retry
+    // passed in 4.8 s. Same shape as MEH-4176.
+    await hydrated(category, "category chip");
+    await category.click();
+    await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
+    await expect(page.getByTestId("producers-grid").getByTestId("producer-card")).toHaveCount(count);
+    const maxY = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const measured = [];
+    for (let y = 0; y <= maxY; y += 65) {
+      await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+      await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(Math.min(y, maxY));
+      measured.push(await page.evaluate(() => {
+        const header = document.querySelector("[data-chrome-track]")!.getBoundingClientRect();
+        const controls = document.querySelector('[data-testid="producers-sticky-controls"]')!.getBoundingClientRect();
+        const main = document.getElementById("main-content")!.getBoundingClientRect();
+        return { y: Math.round(scrollY), gap: Math.round(controls.top - header.bottom), mainBelow: Math.round(main.bottom - controls.bottom) };
+      }));
+    }
+    // While page content (not the footer) is still under the rail, the rail is
+    // pinned right under the header. The last 32px of <main> are its own
+    // bottom padding, where the rail starts leaving with the page.
+    const slid = measured.filter(m => m.mainBelow > 40 && (m.gap < -2 || m.gap > 24));
+    expect(slid).toEqual([]);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(category).toBeInViewport();
+    await expect(category).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
+
+test("login and registration keep the shared mobile search and flower geometry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const sizes = [];
+  for (const route of ["/about", "/login", "/register"]) {
+    await page.goto(route, { waitUntil: "domcontentloaded" });
+    const chrome = page.locator("[data-chrome-track]");
+    const flower = chrome.getByTestId("header-home-mobile-symbol");
+    await expect(flower).toBeVisible();
+    await expect(chrome.getByTestId("header-logo-lockup")).toBeHidden();
+    const search = chrome.getByTestId("header-search-mobile");
+    await expect(search).toBeVisible();
+    sizes.push((await chrome.boundingBox())!.height);
+    const before = (await search.boundingBox())!.width;
+    await page.evaluate(() => scrollTo({ top: 360, behavior: "instant" }));
+    expect((await search.boundingBox())!.width).toBeCloseTo(before, 0);
+  }
+  expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+});
+
+
+test("group-buy hero never renders a translation key when home shelf copy changes", async ({ page }) => {
+  await page.goto("/group-buys");
+  await expect(page.getByRole("heading", { level: 1, name: "קבוצות רכישה", exact: true })).toBeVisible();
+  await expect(page.getByText("קרוב לבית", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/home\.whats_on\.eyebrow|nav\.hub_near_home/)).toHaveCount(0);
+});
+
+test("a cached home hero cannot hide the mobile header after browser Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/");
+  const grid = page.getByTestId("home-producers-grid");
+  const cards = grid.getByTestId("producer-card");
+  const compact = page.locator("[data-home-category-overlay]");
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  await expect(cards.first()).toBeVisible();
+  // The demo seed lists more than five businesses, and the phone home has the rail.
+  expect(await cards.count(), "the home list must hold at least five cards").toBeGreaterThanOrEqual(5);
+  expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
+  const card = cards.nth(4);
+  await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const search = page.getByTestId("header-search-mobile");
+  await expect(search).toBeVisible();
+  await expect(compact).toHaveAttribute("data-shown", "true");
+  const width = (await search.boundingBox())!.width;
+
+  // Reproduce a hidden Activity tree holding the previous hero state.
+  await page.evaluate(() => {
+    const hiddenRoute = document.createElement("div");
+    hiddenRoute.style.display = "none";
+    hiddenRoute.dataset.backChromeFixture = "";
+    const oldHero = document.createElement("div");
+    oldHero.dataset.homeSearchEntry = "";
+    oldHero.dataset.searchInView = "true";
+    hiddenRoute.append(oldHero);
+    document.body.append(hiddenRoute);
+  });
+  await expect(search).toBeVisible();
+  await card.getByRole("heading").click();
+  await expect(page.getByTestId("producer-header")).toBeVisible();
+  await page.evaluate(() => {
+    window.addEventListener("popstate", () => {
+      requestAnimationFrame(() => {
+        const chrome = document.querySelector("[data-discovery-chrome-route]");
+        const search = chrome?.querySelector('[data-testid="header-search-mobile"]');
+        document.documentElement.dataset.firstBackChrome = JSON.stringify({
+          route: chrome?.getAttribute("data-discovery-chrome-route"),
+          width: search?.getBoundingClientRect().width,
+        });
+      });
+    }, { once: true });
+  });
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+  await expect(search).toBeVisible();
+  await expect(compact).toHaveAttribute("data-shown", "true");
+  expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
+  // A WebKit full-document restore may not retain the listener from the
+  // departing document. When SPA history does retain it, also pin frame one.
+  const frame = await page.locator("html").getAttribute("data-first-back-chrome");
+  // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- a full-document restore is covered by the visible-width assertions above
+  if (frame) expect(JSON.parse(frame)).toEqual({ route: "/", width });
+});
+
+test("Back and Forward between list and map keep filters, not transient sheets", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers?has_delivery=1&pickup_points=1");
+  const listFilters = page.getByTestId("producers-active-refinements").filter({ visible: true });
+  const mapFilters = page.getByTestId("map-active-filter-tags").filter({ visible: true });
+  const delivery = '[data-filter-key="has_delivery"]';
+  const pickup = '[data-filter-key="pickup_points"]';
+  const chrome = (route: string) => page.locator(`[data-discovery-chrome-route="${route}"]`);
+  await expect(listFilters.locator(delivery)).toBeVisible();
+  await expect(listFilters.locator(pickup)).toBeVisible();
+  await page.getByTestId("producers-map-link").click();
+  await expect(chrome("/map")).toBeAttached();
+  await expect(mapFilters.locator(delivery)).toBeVisible();
+  await expect(mapFilters.locator(pickup)).toBeVisible();
+  await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
+  await page.getByTestId("header-search-mobile").click();
+  await expect(page.getByTestId("header-search-sheet")).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(chrome("/producers")).toBeAttached();
+  await expect(page.getByTestId("header-search-sheet")).toBeHidden();
+  await expect(listFilters.locator(delivery)).toBeVisible();
+  await expect(listFilters.locator(pickup)).toBeVisible();
+  await page.goForward({ waitUntil: "commit" });
+  await expect(chrome("/map")).toBeAttached();
+  await expect(page.getByTestId("header-search-sheet")).toBeHidden();
+  await expect(mapFilters.locator(delivery)).toBeVisible();
+  await expect(mapFilters.locator(pickup)).toBeVisible();
+
+  // The map and filter dialog both lock the same root scroll container.
+  await page.getByTestId("header-discovery-filters").click();
+  const apply = page.getByTestId("filter-sheet-apply-footer").filter({ visible: true });
+  await expect(apply).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(chrome("/producers")).toBeAttached();
+  await expect(apply).toBeHidden();
+  await expect.poll(() => page.evaluate(() => ({
+    root: document.documentElement.style.overflow,
+    body: document.body.style.overflow,
+  }))).not.toEqual(expect.objectContaining({ root: "hidden" }));
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await expect(listFilters.locator(delivery)).toBeVisible();
+  await expect(listFilters.locator(pickup)).toBeVisible();
+  await page.goForward({ waitUntil: "commit" });
+  await expect(chrome("/map")).toBeAttached();
+  await expect(apply).toBeHidden();
+  await expect(mapFilters.locator(delivery)).toBeVisible();
+  await expect(mapFilters.locator(pickup)).toBeVisible();
+});
+
+
+test("mobile business controls do not peek out of the sticky header on scroll or return", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers");
+  // A business with a photo has the gallery controls this test is about.
+  const card = page.getByTestId("producers-grid").getByTestId("producer-card").filter({ has: page.locator("[data-card-photo]") }).first();
+  await expect(card).toBeVisible();
+  await card.getByRole("heading").click();
+  await expect(page.getByTestId("producer-detail-root")).toBeVisible();
+  const actions = page.locator("[data-gallery-actions]").first();
+  await expect(actions, "a business with photos has gallery controls").toHaveCount(1);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(actions).not.toHaveAttribute("data-chrome-clipped", "");
+  await actions.evaluate(el => {
+    const header = document.querySelector("[data-chrome-track]")!;
+    const top = el.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top - header.getBoundingClientRect().bottom + 7, behavior: "instant" });
+  });
+  await expect(actions).toHaveAttribute("data-chrome-clipped", "");
+  await expect(actions).toBeHidden();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(actions).toBeVisible();
+  const search = page.getByTestId("header-search-mobile");
+  await expect(search).toHaveText(/^חיפוש$/);
+  // Every listed business is approved, and an approved page supplies the
+  // assistant and the scoped search (ProducerSections finderEnabled).
+  await expect(page.getByTestId("header-business-assistant").filter({ visible: true })).toHaveCount(1);
+  await expect(search).toBeInViewport();
+  await search.click();
+  await expect(page.getByTestId("business-find-scope")).toHaveText(/^חיפוש אצל .+/);
+  await page.getByTestId("header-search-sheet-close").click();
+});
+
+test("opening the full map from the home preview restores the map section on Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const mini = page.getByTestId("home-minimap").filter({ visible: true });
+  const fullMap = page.getByTestId("map-mobile-shell").filter({ visible: true });
+  const previewMap = mini.locator(".leaflet-container");
+  const link = mini.getByRole("link", { name: /פתחו מפה מלאה/ });
+  await link.scrollIntoViewIfNeeded();
+  await expect(previewMap).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const initialHeight = (await previewMap.boundingBox())!.height;
+  // Capture where the user actually clicked, after the browser’s focus or
+  // Playwright’s automatic scroll-to-target can move the viewport.
+  await link.evaluate(el => el.addEventListener("click", () => {
+    sessionStorage.setItem("qa-minimap-exit-y", String(scrollY));
+  }, { once: true, capture: true }));
+  await link.click();
+  const initialY = await page.evaluate(() => Number(sessionStorage.getItem("qa-minimap-exit-y")));
+  expect(initialY).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\/map(?:\?|$)/);
+  await expect(fullMap).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+  await expect(previewMap).toBeVisible();
+  await expect(previewMap.locator(".leaflet-marker-icon").first()).toBeVisible();
+  await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - initialY)).toBeLessThan(8);
+  expect((await previewMap.boundingBox())!.height).toBe(initialHeight);
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await page.goForward({ waitUntil: "commit" });
+  await expect(fullMap).toBeVisible();
+});
+
+test("group-buy navigation restores the listing header and usable help on Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/group-buys", { waitUntil: "domcontentloaded" });
+  const help = page.getByTestId("group-buys-info");
+  const summary = help.locator("summary");
+  const search = page.getByTestId("header-search-mobile");
+  await expect(summary).toHaveText("איך עובדת קבוצת רכישה?");
+  await summary.click();
+  await expect(help).toHaveAttribute("open", "");
+  await expect(page.getByTestId("group-buys-status-hint")).toBeVisible();
+  await summary.click();
+  await expect(help).not.toHaveAttribute("open", "");
+  await expect(search).toBeVisible();
+  const width = (await search.boundingBox())!.width;
+  await page.locator("[data-chrome-track] nav a").filter({ visible: true }).first().click();
+  await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/group-buys"]')).toBeAttached();
+  await expect(summary).toBeVisible();
+  await expect(help).not.toHaveAttribute("open", "");
+  expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
+});
+
+test("opening the second experience restores that card and the correct header on Back", async ({ page }) => {
+  // The staging demo seed has three public, dated experiences. Do not test the
+  // first card as a fallback: this covers the second card’s route and position.
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/experiences", { waitUntil: "domcontentloaded" });
+  const rows = page.locator('main a[href^="/experiences/"]').filter({
+    has: page.getByRole("heading", { level: 3 }),
+    visible: true,
+  });
+  const second = rows.nth(1);
+  await expect(second).toBeVisible();
+  const href = (await second.getAttribute("href"))!;
+  const title = await second.getByRole("heading", { level: 3 }).innerText();
+  await second.scrollIntoViewIfNeeded();
+  await second.evaluate(el => el.addEventListener("click", () => {
+    sessionStorage.setItem("qa-experience-exit-y", String(scrollY));
+  }, { once: true, capture: true }));
+  await second.click();
+  await expect(page.getByTestId("experience-detail")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(href);
+  const y = await page.evaluate(() => Number(sessionStorage.getItem("qa-experience-exit-y")));
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/experiences"]')).toBeAttached();
+  await expect(second).toHaveAttribute("href", href);
+  await expect(second.getByRole("heading", { level: 3 })).toHaveText(title);
+  await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - y)).toBeLessThan(8);
+  await page.goForward({ waitUntil: "commit" });
+  await expect(page.getByTestId("experience-detail")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(href);
+});
+
+test("home Back works independently for each side of the second card row", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  const cards = page.getByTestId("home-producers-grid").filter({ visible: true }).getByTestId("producer-card");
+  for (const index of [2, 3]) {
+    const card = cards.nth(index);
+    const heading = card.getByRole("heading", { level: 3 });
+    await expect(heading).toBeVisible();
+    const name = await heading.innerText();
+    await heading.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const band = page.getByTestId("header-search-mobile").filter({ visible: true });
+    await expect(band).toBeVisible();
+    const width = (await band.boundingBox())!.width;
+    const start = await card.boundingBox();
+    expect(start).not.toBeNull();
+    // VISTA-inspired evidence: the visual reference and the interaction
+    // contract are separate. Never accept a new design baseline automatically.
+    await testInfo.attach(`card-${index + 1}-reference-before`, {
+      body: await page.screenshot({ animations: "disabled" }), contentType: "image/png",
+    });
+    await heading.click();
+    await expect(page.getByTestId("producer-detail-root").filter({ visible: true })).toBeVisible();
+    await page.goBack({ waitUntil: "commit" });
+    await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+    await expect(heading).toHaveText(name);
+    await testInfo.attach(`card-${index + 1}-observed-after`, {
+      body: await page.screenshot({ animations: "disabled" }), contentType: "image/png",
+    });
+    await expect.poll(async () => Math.abs((await card.boundingBox())!.y - start!.y)).toBeLessThan(8);
+    await expect(card.getByTestId("producer-card-media")).toBeVisible();
+    expect((await band.boundingBox())!.width).toBeCloseTo(width, 0);
+  }
+});
+
+test("home keeps a place control in compact chrome and ends the category rail at the map", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  await expect(page.getByTestId("home-entry-fulfillment-summary")).toHaveText("משלוח או איסוף");
+  const compactPlace = page.getByTestId("header-home-location");
+  const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
+  await cards.nth(4).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(compactPlace).toBeVisible();
+  const categories = page.locator("[data-home-category-overlay]");
+  await expect(categories).toHaveAttribute("data-shown", "true");
+  const y = await page.evaluate(() => scrollY);
+  await expect(compactPlace).toBeInViewport();
+  await compactPlace.click();
+  await expect(page.getByTestId("home-dialog-fulfillment")).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "איך מקבלים?" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);
+  await expect(compactPlace).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+  await page.getByTestId("home-minimap").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  await expect(categories).toHaveAttribute("data-shown", "false");
+});
+
+test("the same mobile map action sits with categories without or with filters", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const shelfMap = page.getByTestId("home-category-actions").getByTestId("home-map-link-inline");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(shelfMap).toBeVisible();
+  await expect(shelfMap).toHaveAttribute("href", "/map");
+  const categories = page.getByTestId("home-all-categories");
+  await expect(categories.locator("svg")).toHaveCount(1);
+  const chromeFace = (control: typeof categories) => control.locator("[data-discovery-action-face]").evaluate(el => {
+    const css = getComputedStyle(el);
+    return {
+      height: Math.round(el.getBoundingClientRect().height),
+      background: css.backgroundColor, border: css.borderTopColor,
+      radius: css.borderTopLeftRadius, size: css.fontSize,
+    };
+  });
+  const compactFace = await chromeFace(categories);
+  expect(compactFace.height).toBeLessThanOrEqual(28);
+  expect(await chromeFace(shelfMap)).toEqual(compactFace);
+  expect((await categories.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await shelfMap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await categories.click();
+  await expect(page.getByTestId("home-category-directory")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(categories).toBeFocused();
+  await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
+  const actions = page.getByTestId("home-category-actions");
+  await expect(actions.getByTestId("home-all-categories")).toBeVisible();
+  const map = actions.getByTestId("home-map-link-inline");
+  await expect(map).toBeVisible();
+  await expect(map).toHaveAttribute("href", /[?&]site_orders=1(?:&|$)/);
+  const href = (await map.getAttribute("href"))!;
+  const filters = new URL(href, page.url()).searchParams;
+  expect(filters.get("verified")).toBe("1");
+  expect(filters.get("site_orders")).toBe("1");
+  await expect(page.getByTestId("home-map-link")).toBeHidden();
+  const order = page.getByTestId("home-active-filter-site_orders");
+  const orderVisual = order.getByTestId("home-active-filter-site_orders-visual");
+  await expect(orderVisual).toBeVisible();
+  expect((await order.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await orderVisual.boundingBox())!.height).toBeLessThan((await order.boundingBox())!.height);
+});
+
+test("home and sticky location open the same single fulfillment picker", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  const entry = page.getByTestId("home-entry-location");
+  const summary = entry.getByTestId("home-entry-fulfillment-summary");
+  const picker = page.getByRole("radiogroup", { name: "איך מקבלים?" });
+  await expect(entry.locator("select, input")).toHaveCount(0);
+  await expect(picker).toHaveCount(0);
+  await summary.click();
+  await expect(picker).toHaveCount(1);
+  await expect(picker.getByRole("radio")).toHaveCount(3);
+  await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  await expect.poll(() => new URL(page.url()).searchParams.get("pickup_points")).toBe("1");
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(summary).toHaveText("איסוף עצמי");
+  await page.getByTestId("home-category-grid").evaluate(el => scrollTo({ top: el.getBoundingClientRect().bottom + scrollY + 130, behavior: "instant" }));
+  // The bar's place button shows only once the hero has reported it left the
+  // view (a frame or more after the scroll). Clicked before that, Playwright
+  // retries with a forced scrollIntoView({ block: "end" }) on this sticky
+  // button, which scrolls the page back to the top: the hero returns, the
+  // button hides again and the click times out (CI burn-in, 18/12).
+  const place = page.getByTestId("header-home-location");
+  await expect(place).toBeVisible();
+  const y = await page.evaluate(() => scrollY);
+  await expect(place).toBeInViewport();
+  await place.click();
+  await expect(picker).toHaveCount(1);
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+});
+
+test("typing a search in the directory keeps it through category and map changes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const query = () => new URL(page.url()).searchParams;
+  const header = page.getByTestId("header-search-mobile");
+  const sheet = page.getByTestId("header-search-sheet");
+  const keyword = "לחם מחמצת";
+  const mapKeyword = "מאפים";
+  await page.goto("/producers");
+  await expect(header).toBeInViewport();
+  await header.click();
+  await sheet.getByRole("combobox").fill(keyword);
+  await sheet.getByTestId("hero-search-submit").click();
+  await expect.poll(() => query().get("q")).toBe(keyword);
+  await expect(header).toContainText(keyword);
+  const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
+  await category.click();
+  await expect.poll(() => query().has("category")).toBe(true);
+  expect(query().get("q")).toBe(keyword);
+  const navMap = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  await expect(navMap).toBeInViewport();
+  await navMap.click();
+  await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
+  await expect(header).toContainText(keyword);
+  await expect(header).toBeInViewport();
+  await header.click();
+  const field = sheet.getByRole("combobox");
+  await expect(field).toHaveValue(keyword);
+  await field.fill(mapKeyword);
+  await sheet.getByTestId("hero-search-submit").click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(() => query().get("q")).toBe(mapKeyword);
+  await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/producers"]')).toBeAttached();
+  await expect(header).toContainText(keyword);
+  await page.goForward({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
+  await expect(header).toContainText(mapKeyword);
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect(page.getByTestId("active-search-chip")).toContainText(mapKeyword);
+});
+
+// Same filters and browser session; compare the shared control, not map pins,
+// cards, home photography or other content that is intentionally different.
+for (const width of [320, 390]) {
+  test(`mobile discovery contract: filter chips match on home, list and map at ${width}px`, async ({ page }, testInfo) => {
+    test.setTimeout(75_000);
+    await page.setViewportSize({ width, height: 760 });
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    const surfaces = [
+      { path: "/", strip: "home-active-filter-summary" },
+      { path: "/producers", strip: "producers-active-refinements" },
+      { path: "/map", strip: "map-active-filter-tags" },
+    ];
+    const measures: unknown[] = [];
+    for (const { path, strip } of surfaces) {
+      await test.step(path, async () => {
+        await page.goto(`${path}?has_delivery=1&pickup_points=1`, { waitUntil: "domcontentloaded" });
+        const row = page.getByTestId(strip).filter({ visible: true });
+        const pills = row.locator('[data-filter-key="has_delivery"], [data-filter-key="pickup_points"]');
+        await expect(pills).toHaveCount(2);
+        await expect(pills.first()).toBeVisible();
+        await expect(pills.last()).toBeVisible();
+        await testInfo.attach(`service-chips-${path === "/" ? "home" : path.slice(1)}-${width}`, {
+          body: await row.screenshot({ animations: "disabled" }), contentType: "image/png",
+        });
+        const chips = await pills.evaluateAll(buttons => buttons.map(button => {
+          const visual = button.querySelector('[data-testid$="-visual"]') ?? button;
+          const label = button.querySelector("span[title]")!;
+          const box = button.getBoundingClientRect();
+          const visualBox = visual.getBoundingClientRect();
+          const style = getComputedStyle(visual);
+          return {
+            key: button.getAttribute("data-filter-key"),
+            label: label.textContent?.trim(),
+            accessible: button.getAttribute("aria-label"),
+            hitHeight: Math.round(box.height),
+            visualHeight: Math.round(visualBox.height),
+            surface: style.backgroundColor,
+            border: style.borderTopWidth,
+            radius: style.borderTopLeftRadius,
+            fits: box.left >= -1 && box.right <= document.documentElement.clientWidth + 1,
+          };
+        }));
+        for (const chip of chips) {
+          expect(chip.fits).toBe(true);
+          expect(chip.hitHeight).toBeGreaterThanOrEqual(44);
+        }
+        measures.push(chips);
+        await row.locator('[data-filter-key="has_delivery"]').click();
+        await expect(row.locator('[data-filter-key="has_delivery"]')).toHaveCount(0);
+        await expect(row.locator('[data-filter-key="pickup_points"]')).toBeVisible();
+        await expect.poll(() => new URL(page.url()).searchParams.has("has_delivery") || new URL(page.url()).searchParams.has("delivery")).toBe(false);
+      });
+    }
+    expect(measures[1], "directory pills should match home").toEqual(measures[0]);
+    expect(measures[2], "map pills should match home").toEqual(measures[0]);
+  });
+}
+
+test("public route headers share one usable search control at phone widths", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const widths: number[] = [];
+  // Compare full clusters: the city slot is part of the cluster on discovery routes.
+  for (const path of ["/producers", "/map", "/events", "/group-buys", "/login"]) {
+    await test.step(path, async () => {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(`[data-discovery-chrome-route="${path}"]`)).toBeAttached();
+      const mobile = page.getByTestId("header-search-mobile").filter({ visible: true });
+      await expect(mobile).toHaveCount(1);
+      await expect(mobile).toHaveAttribute("aria-haspopup", "dialog");
+      await expect.poll(async () => Math.round((await mobile.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      const box = (await mobile.boundingBox())!;
+      widths.push((await page.locator("[data-mobile-discovery-cluster]").filter({ visible: true }).boundingBox())!.width);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(391);
+      await expect(mobile).toBeInViewport();
+      await mobile.click();
+      const sheet = page.getByTestId("header-search-sheet");
+      await expect(sheet).toHaveCount(1);
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    });
+  }
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+});
+
+test("the mobile Area picker is shared by the list and map, with category preserved from the bottom bar", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers", { waitUntil: "domcontentloaded" });
+  const params = () => new URL(page.url()).searchParams;
+  const area = page.getByTestId("header-discovery-location");
+  const picker = page.getByTestId("home-dialog-fulfillment");
+  const advanced = page.getByTestId("header-discovery-filters");
+  const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
+  await category.click();
+  await expect.poll(() => params().has("category")).toBe(true);
+  const categories = params().getAll("category");
+  const sort = page.getByTestId("producers-sort").locator("xpath=..");
+  const mapFace = page.getByTestId("producers-map-link").locator("[data-discovery-action-face]");
+  const sortFace = sort.locator("[data-discovery-action-face]");
+  const face = async (control: typeof mapFace) => control.evaluate(el => ({
+    height: Math.round(el.getBoundingClientRect().height),
+    bg: getComputedStyle(el).backgroundColor,
+    border: getComputedStyle(el).borderTopColor,
+  }));
+  expect(await face(sortFace)).toEqual(await face(mapFace));
+  await expect(area).toBeInViewport();
+  await area.click();
+  await expect(picker).toHaveCount(1);
+  await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect.poll(() => params().get("pickup_points")).toBe("1");
+  await advanced.click();
+  const filter = page.locator("#filter-sheet-panel").filter({ visible: true });
+  await expect(filter).toBeVisible();
+  await expect(filter.locator("input#producers-filter-city, [data-testid='chip-pickup_points']")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const tab = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  await expect(tab).toBeInViewport();
+  await tab.click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
+  await expect.poll(() => params().getAll("category")).toEqual(categories);
+  await expect.poll(() => params().get("pickup_points")).toBe("1");
+  await expect(page.getByTestId("map-service-row").getByText("כל הקטגוריות", { exact: true })).toBeVisible();
+  await expect(area).toBeInViewport();
+  await area.click();
+  await expect(picker).toHaveCount(1);
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await advanced.click();
+  await expect(filter).toBeVisible();
+  await expect(filter.locator("input#map-city-search-mobile, [data-testid='chip-pickup_points']")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect.poll(() => params().getAll("category")).toEqual(categories);
+  await expect.poll(() => params().get("pickup_points")).toBe("1");
+});
+
+test("map area action appears after zoom, keeps the keyword, and cannot replace delivery scope", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const keyword = "לחם";
+  const shell = page.getByTestId("map-mobile-shell");
+  const areaAction = shell.getByTestId("map-search-this-area");
+  const zoom = shell.getByRole("button", { name: "Zoom in", exact: true });
+  const scope = { q: keyword, category: "101", pickup_points: "1" };
+  await page.goto(`/map?${new URLSearchParams(scope)}`);
+  await expect(zoom).toBeVisible();
+  await expect(areaAction).toHaveCount(0);
+  for (let i = 0; i < 4; i++) {
+    await zoom.click();
+    await expect(shell.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  }
+  await expect(areaAction).toHaveText("חפשו באזור זה");
+  await expect(areaAction.locator("svg")).toHaveCount(0);
+  const geo = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname === "/api/producers" && url.searchParams.has("radius_km");
+  });
+  await areaAction.click();
+  const result = new URL((await geo).url()).searchParams;
+  expect(result.get("q")).toBe(keyword);
+  expect(result.get("category")).toBe("101");
+  expect(result.get("pickup_points")).toBe("true");
+  await expect(areaAction).toHaveCount(0);
+
+  const delivery = new URLSearchParams({ q: keyword, city: "חיפה", city_intent: "delivery", has_delivery: "1" });
+  await page.goto(`/map?${delivery}`);
+  await expect(zoom).toBeVisible();
+  await zoom.click();
+  await expect(shell.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  await expect(areaAction).toHaveCount(0);
+  await expect(page.getByTestId("header-discovery-location")).toContainText("חיפה");
+  expect(new URL(page.url()).searchParams.get("city")).toBe("חיפה");
 });

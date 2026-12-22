@@ -17,6 +17,8 @@
     "login": "Sign In",
     "register": "Sign up",
     "add_business": "Add Your Business",
+    "hub_near_home": "Close to home",
+    "business_question": "Run a food business?",
     "mobile_label": "Mobile navigation",
     "profile": "Profile",
     "account": "Account",
@@ -797,21 +799,24 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "From the farm, the bakery and the kitchens near you.",
-      "friday_subtitle": "Shabbat is almost here. What's on your table?",
+      "subtitle": "Order directly from local businesses, for delivery or pickup.",
       "greeting": {
         "shana_tova": "Shana tova",
         "chag": "Happy holiday",
         "chanuka": "Happy Hanukkah",
         "purim": "Happy Purim",
-        "tu_bishvat": "Happy Tu BiShvat"
+        "tu_bishvat": "Happy Tu BiShvat",
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
       },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
-      "surprise_me": "Surprise me",
-      "geo_failure": "We couldn't detect your location — you can pick a city manually"
+      "geo_failure": "We couldn't detect your location — you can pick a city manually",
+      "search_entry_label": "Search for a product or business"
     },
     "search": {
+      "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
       "sr_label": "Search businesses and cities",
       "submit": "Search",
@@ -831,22 +836,28 @@
       "cta_write": "Message {name}"
     },
     "producers": {
+      "day_choose_city": "Choose a city to check delivery days",
+      "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
+      "scoped_map_link": "View results on map",
       "filter_prefix": "Showing: businesses with",
       "filter_showing": "Showing:",
-      "clear_filter": "Clear filter",
       "empty_heading": "No businesses found in this area — yet",
       "empty_subtext": "Try changing the filter, or explore businesses on the map",
+      "empty_heading_filters": "No businesses match these filters",
       "empty_heading_category": "No businesses found in this category — yet",
       "empty_subtext_category": "Try another category, or clear the filter to see all businesses",
       "clear_category_cta": "Clear the filter",
       "explore_map": "Explore on map",
-      "load_more": "{count, plural, one {Show one more business} other {Show # more businesses}}",
+      "load_more": "{count, plural, one {1 more business} other {# more businesses}}",
       "all_businesses": "All businesses →",
       "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",
-      "city_chip": "Businesses in {city}",
+      "city_chip": "Delivery to {city}",
+      "city_chip_nearby": "Businesses in {city}",
+      "delivery_any_destination": "Businesses that offer delivery",
+      "delivery_filter_clear": "Clear delivery filter",
       "day_chip_idle": "Delivery day",
       "day_panel_hint": "Delivery to {city} · pick as many days as you like",
       "day_chip_clear_aria": "Clear delivery-day filter",
@@ -859,15 +870,27 @@
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
-      "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
+      "fallback_day_caption_flexible": "Delivers to {city} by arrangement",
+      "counter": "Showing {shown} of {total}"
     },
     "location": {
-      "label": "Where are you?",
+      "choose_locality": "Choose a town",
+      "fulfillment_prompt": "Delivery or pickup?",
+      "fulfillment_delivery_only": "Delivery only",
+      "fulfillment_pickup_only": "Pickup only",
+      "compact_area": "Area",
+      "fulfillment_and_area": "Choose an area and fulfillment method",
+      "fulfillment_all": "Delivery or pickup",
+      "fulfillment_delivery": "Delivery",
+      "fulfillment_pickup": "Pickup",
+      "try_pickup": "Check pickup in {city}",
+      "label": "Where to?",
+      "delivery_panel_title": "City and delivery",
       "group_label": "Location for the business list",
-      "city": "Delivery to my city",
-      "city_set": "Delivery to {city}",
+      "city": "Choose a city",
+      "city_set": "{city}",
       "near_me": "Near me",
-      "searching": "Searching…"
+      "searching": "Finding location…"
     },
     "seasonal": {
       "heading": "In season now",
@@ -895,12 +918,15 @@
     },
     "cta": {
       "heading": "Have a business? Join us",
+      "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
       "body_l1": "Mehamakor is the home of local food businesses in Israel.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
       "body_l3": "We'd love to meet."
     },
     "whats_on": {
       "eyebrow": "Close to home",
+      "more": "More",
+      "lead": "Markets, workshops and experiences hosted by local businesses.",
       "heading": "What's on at the businesses",
       "all": "Everything that's on",
       "until": "Until {date}",
@@ -1235,7 +1261,6 @@
         "back": "Back to previous page",
         "tab_nav": "Quick profile navigation"
       },
-      "back_label": "← Back",
       "last_updated": "Last updated: {date}",
       "owner_bar": {
         "label": "This is your business page",
@@ -1400,7 +1425,9 @@
         "report_info_link": "Wrong info? Let us know",
         "secondary_phone_default_label": "Second phone",
         "more": "More",
-        "more_aria": "More ways to get in touch"
+        "more_aria": "More ways to get in touch",
+        "less": "Less",
+        "less_aria": "Show fewer ways to get in touch"
       },
       "sticky_bar": {
         "vacation_msg": "Send a message"
@@ -1600,7 +1627,6 @@
         "external_order": "Order form"
       },
       "favorites": {
-        "saved_login_prompt": "Saved — log in to see all your favorites",
         "saved_toast": "Saved to favorites. Want updates from this business? You can turn them on in Favorites.",
         "login_cta": "Log in",
         "remove": "Remove from favorites",
@@ -1709,6 +1735,7 @@
       },
       "save_success": "More hours saved",
       "no_days": "Pick at least one day, or mark it open 24 hours",
+      "fridge_open_card": "Fridge open",
       "open_now_card": {
         "self_service": "The fridge is open now",
         "kitchen": "The kitchen is open now",
@@ -1881,6 +1908,7 @@
       "hero_subtitle": "Buy together and save — local products at a group price",
       "filter_city_label": "Filter by city",
       "filter_city_placeholder": "All cities",
+      "filter_status_label": "Group status",
       "status_open": "Open to join",
       "status_funded": "Reached the goal",
       "status_fulfilled": "Fulfilled",
@@ -2157,10 +2185,10 @@
       "show_area_list": "{count, plural, one {See the delivery area} other {See all delivery areas (# towns)}}",
       "show_less": "Show less",
       "checker": {
-        "label": "Do you deliver to me?",
+        "label": "Check delivery by city",
         "placeholder": "Type a city",
         "yes_nationwide": "Yes, nationwide delivery, including {city}",
-        "yes": "Yes, we deliver to {city}",
+        "yes": "The business lists {city} as a delivery area",
         "no": "Not delivering to {city} yet",
         "my_location": "My location"
       },
@@ -2234,6 +2262,11 @@
     }
   },
   "map": {
+    "applied": {
+      "list_view": "List",
+      "open_matching_list": "Show these results as a list",
+      "near_city": "Near {city}"
+    },
     "client": {
       "loading_map": "Loading map…",
       "title": "Map of businesses",
@@ -4856,6 +4889,8 @@
   },
   "modals": {
     "location": {
+      "clear_location": "Continue without a location filter",
+      "use_saved_city": "Delivery to {city}",
       "title": "Where are you?",
       "subtitle": "Pick a city or share your location — we'll show local businesses near you",
       "search_label": "Search city",
@@ -5105,8 +5140,7 @@
       "submit": "Search"
     },
     "discovery": {
-      "found_count": "{count, plural, =0 {No businesses found} one {1 business found} other {{count} businesses found}}",
-      "all_count": "{count, plural, one {The only business} other {All {count} businesses}}",
+      "result_count": "{count, plural, one {1 business} other {# businesses}}",
       "showing_count": "Showing {loaded} of {total} businesses",
       "all_shown": "{count, plural, one {Showed the only business} other {Showed all {count} businesses}}",
       "loading_more_aria": "Loading more businesses"
@@ -5120,6 +5154,7 @@
     },
     "sort": {
       "label": "Sort:",
+      "short_label": "Sort",
       "aria_label": "Sort businesses",
       "newest": "Newest",
       "top_rated": "Top rated",
@@ -5403,6 +5438,19 @@
     }
   },
   "search": {
+    "offer_scope": {
+      "groups_label": "Search group buys",
+      "groups_placeholder": "Product, business or town",
+      "bags_label": "Search surprise bags",
+      "bags_placeholder": "Bag, item, business or town",
+      "scope_hint": "Searches this list with your current filters.",
+      "submit": "Show results",
+      "site_wide": "Search the whole site",
+      "active_query": "Search: {query}",
+      "no_match": "No results for “{query}” with the current filters.",
+      "clear": "Clear search",
+      "group_how_it_works": "How does a group buy work?"
+    },
     "hero": {
       "submit_aria": "Search",
       "loading": "Loading results…",
@@ -5595,6 +5643,7 @@
       "delivery_pickup_only": "Self-pickup in {city}",
       "delivery_pickup_only_nocity": "Self-pickup",
       "more_questions": "More questions",
+      "fewer_questions": "Fewer questions",
       "wa_suffix": " (WhatsApp)"
     }
   },
@@ -9821,6 +9870,7 @@
       "group_service": "How you get it",
       "group_ordering": "How to order",
       "apply": "Show {count} businesses",
+      "apply_no_count": "Show results",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
     }
@@ -9913,6 +9963,16 @@
     "input_placeholder": "Type a question…",
     "send_label": "Send question",
     "business": {
+      "find_label": "Search this business",
+      "find_at": "Search at {name}",
+      "find_ask": "Ask the AI assistant",
+      "find_global": "Search the whole site",
+      "find_placeholder": "Try: sourdough, delivery, or hours",
+      "find_no_results": "No match on this business page. You can ask the assistant.",
+      "find_delivery": "Delivery and pickup",
+      "find_location": "Location and directions",
+      "find_products": "Products",
+      "find_about": "About the business",
       "page_title": "Ask the AI assistant about {name}",
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
@@ -10901,7 +10961,7 @@
     "meat": "Meat & fish",
     "produce": "Fruit & vegetables",
     "dairy": "Dairy & eggs",
-    "bread": "Bakery & desserts",
+    "bread": "Bakery",
     "pantry": "Pantry",
     "care": "Care & home"
   },

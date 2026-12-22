@@ -25,7 +25,7 @@
  * Related:  components/HomepageMiniMapLazy.jsx (the near-viewport pattern this
  *           mirrors, MEH-2850 C), app/[locale]/home/HomeClient.jsx (the only
  *           consumer), app/[locale]/home/HomeCategoryGrid.jsx:61-67 (the
- *           eyebrow + gold-rule pattern this repeats).
+ *           heading hierarchy).
  * History:  MEH-2859 (creation — replaces app/[locale]/home/
  *           UpcomingEventsPreview.jsx, which showed events alone) ·
  *           MEH-2962 (cards with pictures, three rows; Sapir 12/11).
@@ -35,7 +35,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
 
-import { ArrowLeft, CalendarBlank, ShoppingBag, UsersThree } from "@phosphor-icons/react";
+import { CalendarBlank } from "@phosphor-icons/react";
 
 import Seed from "@/components/brand/Seed";
 // The category glyphs of the date-rail rows (/events, the business page), so a
@@ -72,6 +72,7 @@ import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import useNearViewport from "@/hooks/useNearViewport";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
+import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -537,7 +538,7 @@ function WhatsOnCard({ entry, labels }) {
     >
       <Link
         href={entry.href}
-        className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface-card transition hover:border-primary"
+        className={`group relative flex h-full flex-col ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
       >
         <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
         <div className="flex flex-1 flex-col p-3">
@@ -562,7 +563,7 @@ function WhatsOnCard({ entry, labels }) {
             </span>
             {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}
           </span>
-          <span className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+          <span className="flex items-baseline justify-between gap-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
                 is aria-hidden), so the date itself is said here. sr-only is
                 position:absolute — the card link is `relative` so that a card
@@ -600,30 +601,27 @@ function WhatsOnCard({ entry, labels }) {
 }
 
 /**
- * One row: heading, an optional one-line explanation, the cards, the link.
+ * One row: title and destination link, a lead, then the cards.
  * Every row's heading is an h2: the rows are siblings, and which of them
  * renders first depends on supply.
  */
 function WhatsOnGroup({ group, first, labels }) {
   return (
     <div data-testid="whats-on-group" data-group={group.id} className={first ? "" : "mt-10"}>
-      {/* One size for all three: at 375 the display size broke the first
-          heading over two lines and made the rows under it read as its
-          children rather than its siblings. */}
-      <SectionHeading>
-        {/* The two rows a visitor may not know by name carry the glyph their
-            tool already has in the dashboard (tools/page.js:179, :193). */}
-        {group.Icon && (
-          <group.Icon
-            data-testid="whats-on-group-icon"
-            size="0.9em"
-            className="me-2 inline-block align-[-0.12em] text-primary"
-            aria-hidden="true"
-          />
-        )}
-        {group.heading}
-      </SectionHeading>
-      {group.lead && <p className="mt-1 text-sm text-fg-muted">{group.lead}</p>}
+      {/* The same structure on every shelf. At narrow widths the title may
+          wrap, but the 44px link stays visible and never overlaps it. */}
+      <div className="flex items-baseline justify-between gap-3" data-testid="whats-on-group-header">
+        <SectionHeading className="min-w-0">{group.heading}</SectionHeading>
+        <Link
+          href={group.allHref}
+          aria-label={`${labels.more}: ${group.heading}`}
+          data-testid="whats-on-group-more"
+          className="inline-flex min-h-touch shrink-0 items-center rounded-full bg-primary/10 px-4 text-sm font-semibold text-primary hover:bg-primary/15 focus-ring"
+        >
+          {labels.more}
+        </Link>
+      </div>
+      <p className="text-sm text-fg-muted" data-testid="whats-on-group-lead">{group.lead}</p>
       {/* A phone scrolls the row sideways (the «קטגוריות» strip's own classes,
           HomeCategoryGrid.jsx:77); from lg it is a 3-up grid whose cards keep a
           third of the width — one card does not stretch across the page. */}
@@ -634,19 +632,6 @@ function WhatsOnGroup({ group, first, labels }) {
           <WhatsOnCard key={entry.key} entry={entry} labels={labels} />
         ))}
       </ul>
-      <div className="mt-1">
-        {/* DESIGN.md «Text links look tappable without hover» (MEH-2831): a
-            phone has no hover, so the underline and the arrow are permanent.
-            Same treatment as the home grid's own text link
-            (HomeProducersGrid.jsx:633), and a 44px tap height. */}
-        <Link
-          href={group.allHref}
-          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {group.all}
-          <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-        </Link>
-      </div>
     </div>
   );
 }
@@ -660,14 +645,12 @@ function WhatsOnGroup({ group, first, labels }) {
 export default function HomeWhatsOn({ initialSeed = null }) {
   const tPrice = useTranslations("product_price"); // MEH-4423
   const t = useTranslations("home.whats_on");
-  // MEH-2962: every string a card or a row heading shows already exists under
-  // its own feature — nothing here is new copy.
+  // Feature-specific labels continue to come from their own feature.
   const tEvents = useTranslations("events");
   // MEH-3861: «היום» / «מחר» against one day for both renders.
   const today = useIsraelToday();
   const tGroupBuys = useTranslations("group_buys.list");
   const tRescue = useTranslations("rescue.home");
-  const tProducerGroupBuys = useTranslations("producer.detail.sections.group_buys");
   const locale = useLocale();
   // MEH-3993: the near-viewport sentinel moved to hooks/useNearViewport.js.
   const [sentinelRef, near] = useNearViewport(WHATS_ON_PRELOAD_MARGIN);
@@ -707,28 +690,21 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     {
       id: "go",
       heading: t("heading"),
-      lead: null,
-      all: t("all"),
+      lead: t("lead"),
       allHref: "/events",
       entries: rows.go,
     },
     {
       id: "groupBuy",
-      Icon: UsersThree,
       heading: tGroupBuys("hero_title"),
       lead: tGroupBuys("hero_subtitle"),
-      // Not «לכל מה שקורה» a second time: two links with one name and two
-      // destinations is what a screen-reader's link list cannot tell apart.
-      all: tProducerGroupBuys("show_all"),
       allHref: "/group-buys",
       entries: rows.groupBuy,
     },
     {
       id: "rescue",
-      Icon: ShoppingBag,
       heading: tRescue("title"),
       lead: tRescue("lead"),
-      all: tRescue("all"),
       allHref: "/rescue",
       entries: rows.rescue,
     },
@@ -771,6 +747,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
   );
 
   const labels = {
+    more: t("more"),
     locale,
     // MEH-4110: the rows can be in the first HTML now; their pictures still
     // wait for the strip to come near, so they do not compete with the
@@ -821,12 +798,6 @@ export default function HomeWhatsOn({ initialSeed = null }) {
       className="max-w-7xl mx-auto px-4 section-y border-t border-border"
       data-testid="home-whats-on"
     >
-      {/* The eyebrow + 32×1px gold rule + display heading of the «קטגוריות»
-          section (HomeCategoryGrid.jsx:61-67) — same pattern, no new one. */}
-      <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
-        {t("eyebrow")}
-        <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
-      </span>
       {groups.map((group, index) => (
         <WhatsOnGroup key={group.id} group={group} first={index === 0} labels={labels} />
       ))}

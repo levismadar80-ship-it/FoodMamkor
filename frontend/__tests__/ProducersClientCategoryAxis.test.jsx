@@ -77,6 +77,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -292,8 +293,12 @@ describe("/producers category axis (MEH-1081)", () => {
     // re-select a real category → push carries the id.
     fireEvent.click(within(row).getByText(PANTRY));
     expect(lastPushUrl()).toContain("category=18");
-    // clear everything via the active-strip clear-all → replace, category gone.
-    fireEvent.click(screen.getByText("producers.filters.clear_all"));
+    // Selecting only a category already has a reset in its category row.
+    expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("producers-filters-button"));
+    fireEvent.click(screen.getByTestId("chip-gluten_free"));
+    // With two different refinements, the combined reset is useful.
+    fireEvent.click(screen.getByTestId("producers-clear-all"));
     expect(lastReplaceUrl()).not.toContain("category=");
   });
 });
@@ -436,7 +441,7 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
     // Control: the control line is mounted (the vegetarian tag is on it), so
     // the single match above is not an unrendered line.
-    expect(within(screen.getByTestId("producers-control-line")).getAllByRole("button").length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId("producers-active-refinements")).getAllByRole("button").length).toBeGreaterThan(0);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import api from "@/lib/api";
 import HeroSearch from "@/components/HeroSearch";
@@ -51,8 +51,10 @@ async function focusEmpty() {
     </SWRConfig>,
   );
   expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).not.toContain("/categories");
-  fireEvent.focus(screen.getByRole("combobox"));
-  return screen.findByTestId("hero-search-history");
+  await act(async () => {
+    fireEvent.focus(screen.getByRole("combobox"));
+  });
+  return screen.findByRole("listbox");
 }
 
 describe("popularSearchCategories", () => {
@@ -80,9 +82,10 @@ describe("hero search empty dropdown with categories (Sapir 13/12)", () => {
 
   it("no recent searches: the five categories only, asked for on focus", async () => {
     const list = await focusEmpty();
-    const rows = await within(list).findAllByTestId("hero-search-popular");
+    const categories = await within(list).findByRole("group", { name: "section_categories" });
+    const rows = within(categories).getAllByRole("option");
     expect(rows.map((r) => r.textContent)).toEqual(["ירקות", "לחמים", "בשר", "חלב", "שמנים"]);
-    expect(within(list).queryByText("recent_heading")).toBeNull();
+    expect(within(list).queryByRole("group", { name: "recent_heading" })).toBeNull();
     expect(within(list).getByText("section_categories")).toBeTruthy();
   });
 
@@ -92,6 +95,8 @@ describe("hero search empty dropdown with categories (Sapir 13/12)", () => {
     await within(list).findAllByTestId("hero-search-popular");
     const options = within(list).getAllByRole("option");
     expect(options).toHaveLength(6);
+    expect(within(within(list).getByRole("group", { name: "recent_heading" })).getAllByRole("option")).toHaveLength(1);
+    expect(within(within(list).getByRole("group", { name: "section_categories" })).getAllByRole("option")).toHaveLength(5);
     expect(options[0].textContent.replace("×", "")).toBe("מחמצת");
     const input = screen.getByRole("combobox");
     fireEvent.keyDown(input, { key: "ArrowDown" });

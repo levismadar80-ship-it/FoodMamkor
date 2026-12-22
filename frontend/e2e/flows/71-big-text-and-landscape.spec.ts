@@ -87,6 +87,21 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     expect(await findCoveredControls(page, band)).toEqual(["button[over] covers button[under]"]);
   });
 
+  // The phone home header is a zero-height sticky band whose bar overflows it
+  // (MEH-3080). The band must count the bar, or every control the bar passes
+  // over at the page end reads as covered by it.
+  test("self-test: a zero-height sticky band is as tall as the bar it carries", async ({ page }, info) => {
+    await onlyMobile(info);
+    await page.setContent(`
+      <meta name="viewport" content="width=device-width">
+      <body style="margin:0">
+      <header style="position:sticky;top:0;height:0;overflow:visible">
+        <div style="position:relative;height:120px;width:100%;visibility:hidden"></div>
+      </header>
+      <div style="height:2000px"></div>`);
+    expect((await chromeBands(page)).top).toBe(120);
+  });
+
   // 13/12, staging 9fee771: on /ruach-hasadeh at 200% text the section nav's
   // last pill («ביקורות») was scrolled out of its row (overflow-x), so its
   // centre lay outside the row's box and the hit test found the card under

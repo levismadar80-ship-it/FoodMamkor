@@ -2,14 +2,20 @@
 "use client";
 
 import Image from "next/image";
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
+import { SquaresFour } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
+import CategoryDirectoryDialog from "@/components/CategoryDirectoryDialog";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
+import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
+
+const FEATURED_CATEGORY_LIMIT = 6;
 
 /**
  * The home page's ONE category row (Sapir 11/12, «כמו wolt»: one row of photo
@@ -26,9 +32,11 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
  * the browser reads the URL, so it changes a ring and an element, never the
  * layout (a chip row shown for it moved the page 56px on desktop, CLS 0.134).
  *
- * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of 76px rounded
- * tiles, bled to the screen edges, four in view and the next peeking; from md
- * an equal grid row (6 columns md, 10-column track lg so tiles stay small).
+ * Layout (mobile preview review, 15/12): the shelf shows the first
+ * FEATURED_CATEGORY_LIMIT tiles (phone: one swipeable row; from md an equal
+ * grid row), and «כל הקטגוריות» opens every tile in a dialog (a bottom sheet
+ * on the phone). A tile's href comes from hrefFor, so it keeps the chosen
+ * town, fulfilment and days.
  * A photo with its name under it, no frame (MEH-3061), flat, no scrim
  * (MEH-1183), alt="" since the link's name is the caption (MEH-3191).
  * The phone row is a scroll container, which clips what passes its edge, so
@@ -43,31 +51,62 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
  * scroll the page.
  *
  * Props:
- *   tiles: {key, label, image, glyphSource, href}[] — categoryTiles().
+ *   tiles: {key, label, image, glyphSource, categoryIds}[] — categoryTiles().
  *   activeKeys: Set<string> — the groups a home ?category= URL lights.
- *   onClear(key): a tap on a lit tile.
+ *   hrefFor(key): the list page a tile opens.
+ *   onClear(key): a tap on a lit tile (optional; without it a lit tile stays a link).
+ *   actions: extra controls beside «כל הקטגוריות».
  */
 export const HomeCategoryGrid = forwardRef(
   /**
-   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, href: string, categoryIds: string[]}>, activeKeys: Set<string>, onClear: (key: string) => void }} props
+   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, categoryIds?: string[]}>, activeKeys: Set<string>, hrefFor: (key: string) => string, onClear?: (key: string) => void, actions?: import("react").ReactNode }} props
    * @param {import("react").ForwardedRef<HTMLDivElement>} ref
    */
-  function HomeCategoryGrid({ tiles, activeKeys, onClear }, ref) {
+  function HomeCategoryGrid({ tiles, activeKeys, hrefFor, onClear, actions }, ref) {
     const t = useTranslations();
-    const intent = useIntentPrefetch();
+    const [open, setOpen] = useState(false);
     if (tiles.length === 0) return null;
+    const all = t("producers.filters.category_all");
     return (
-      // MEH-3080 (11/12): data-chat-hide steps the phone chat button aside
-      // while the row is on screen, so it does not catch taps meant for the
-      // last tiles (ChatWidget.jsx, MEH-2835 PR 2); desktop keeps it.
-      <div
-        ref={ref}
-        data-chat-hide=""
-        role="group"
-        aria-label={t("producers.filters.category_label")}
-        className="-mx-4 px-4 mb-4 flex gap-2.5 overflow-x-auto pt-1 pb-2 scrollbar-hide snap-x snap-proximity scroll-px-4 md:mx-0 md:px-0 md:pt-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 lg:grid-cols-10 md:gap-4"
-        data-testid="home-category-grid"
-      >
+      <>
+        <div ref={ref} data-chat-hide="" className="mt-2 pb-4 min-w-0" data-testid="home-category-grid">
+          <div className={`flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
+            <Heading level={3} className="sr-only">{t("search.hero.section_categories")}</Heading>
+            {/* A horizontal shelf may hide cards even when it contains every category. */}
+            <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
+              className={DISCOVERY_ACTION_TARGET}
+              data-testid="home-all-categories">
+              <DiscoveryActionPill>
+                <SquaresFour size={16} aria-hidden="true" />
+                {all}
+              </DiscoveryActionPill>
+            </Pressable>
+            {actions}
+          </div>
+          <div role="group" aria-label={t("producers.filters.category_label")}
+            className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
+            data-testid="home-category-shelf">
+            <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
+          </div>
+        </div>
+        <CategoryDirectoryDialog open={open} onClose={() => setOpen(false)} title={all}>
+          <div className="grid grid-cols-3 gap-3" data-testid="home-category-directory-grid">
+            <CategoryTiles tiles={tiles} activeKeys={activeKeys} hrefFor={hrefFor} directory
+              onClear={onClear ? (key) => { setOpen(false); onClear(key); } : undefined} onNavigate={() => setOpen(false)} />
+          </div>
+        </CategoryDirectoryDialog>
+      </>
+    );
+  },
+);
+
+/**
+ * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, categoryIds?: string[]}>, activeKeys: Set<string>, hrefFor: (key: string) => string, onClear?: (key: string) => void, directory?: boolean, onNavigate?: () => void }} props
+ */
+function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false, onNavigate }) {
+  const intent = useIntentPrefetch();
+  return (
+    <>
         {tiles.map((tile, idx) => {
           const active = activeKeys.has(tile.key);
           const { glyph: LineArt, isFallback } = resolveCategoryGlyph(tile.glyphSource);
@@ -75,47 +114,55 @@ export const HomeCategoryGrid = forwardRef(
             "relative overflow-hidden aspect-square rounded-lg md:rounded-md transition-shadow",
             active ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "",
           ].join(" ");
+          const href = hrefFor(tile.key);
+          const shared = {
+            className: [
+              "group min-w-0 flex flex-col rounded-md focus-ring text-center",
+              directory ? "" : "w-[max(76px,4.75rem)] shrink-0 snap-start md:w-auto",
+            ].join(" "),
+            "data-testid": directory ? "home-category-directory-card" : "home-category-card",
+            "data-key": tile.key,
+            "data-active": active ? "true" : "false",
+            "data-category-active": active ? "true" : undefined,
+          };
           const body = (
             <>
-              {tile.image ? (
-                <span className={frame} data-testid="home-category-image-frame">
-                  <Image
-                    data-testid="home-category-image"
-                    src={tile.image}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1024px) 112px, (min-width: 768px) 16vw, 76px"
-                    className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
-                    priority={idx < 2}
-                  />
+                {tile.image ? (
+                  <span className={frame} data-testid="home-category-image-frame">
+                    <Image
+                      data-testid="home-category-image"
+                      src={tile.image}
+                      alt=""
+                      fill
+                      sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, 76px"}
+                      className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
+                      priority={!directory && idx < 2}
+                    />
+                  </span>
+                ) : (
+                  <span className={["grid place-items-center bg-background text-primary", frame].join(" ")} data-testid="home-category-image-frame">
+                    {isFallback ? (
+                      <LineArt weight="thin" className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
+                    ) : (
+                      <LineArt className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
+                    )}
+                  </span>
+                )}
+                <span
+                  className={[
+                    "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent decoration-1 underline-offset-4",
+                    active ? "text-primary" : "text-text",
+                  ].join(" ")}
+                  data-testid="home-category-caption"
+                  title={tile.label}
+                >
+                  {tile.label}
                 </span>
-              ) : (
-                <span className={["grid place-items-center bg-background text-primary", frame].join(" ")} data-testid="home-category-image-frame">
-                  {isFallback ? (
-                    <LineArt weight="thin" className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
-                  ) : (
-                    <LineArt className="w-12 h-12 max-w-[50%] max-h-[50%]" aria-hidden="true" />
-                  )}
-                </span>
-              )}
-              <span
-                className={[
-                  "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent decoration-1 underline-offset-4",
-                  active ? "text-primary" : "text-text",
-                ].join(" ")}
-                data-testid="home-category-caption"
-              >
-                {tile.label}
-              </span>
             </>
           );
-          const shared = {
-            "data-active": active ? "true" : "false",
-            className: "group shrink-0 w-[76px] snap-start md:w-auto flex flex-col rounded-md focus-ring text-center md:text-start",
-            "data-testid": "home-category-card",
-            "data-key": tile.key,
-          };
-          if (active) {
+          // 13/12: the one lit tile (a home ?category= URL) is a pressed button
+          // that clears it, as a second tap did before.
+          if (active && onClear) {
             return (
               <Pressable key={tile.key} type="button" aria-pressed onClick={() => onClear(tile.key)} {...shared}>
                 {body}
@@ -126,17 +173,17 @@ export const HomeCategoryGrid = forwardRef(
             // MEH-4088: no prefetch on sight; loaded on intent (MEH-2850).
             <Link
               key={tile.key}
+              href={href}
               prefetch={false}
-              {...intent(tile.href)}
-              href={tile.href}
-              onClick={() => trackEvent("home_category_filter", { category: tile.categoryIds })}
+              {...intent(href)}
+              {...(onNavigate ? { onNavigate } : {})}
+              onClick={() => trackEvent("home_category_filter", { category: tile.categoryIds ?? [] })}
               {...shared}
             >
               {body}
             </Link>
           );
         })}
-      </div>
-    );
-  },
-);
+    </>
+  );
+}

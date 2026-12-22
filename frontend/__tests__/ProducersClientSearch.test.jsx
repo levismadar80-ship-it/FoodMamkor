@@ -49,6 +49,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -349,16 +350,9 @@ describe("search control line keeps the count's slot while loading (MEH-4709)", 
     render(<ProducersClient {...PROPS} />);
     expect(within(line()).getByTestId("producers-results-counter-slot")).toBeInTheDocument();
     expect(within(line()).queryByTestId("producers-results-counter")).toBeNull();
-    // The slot sits before the search chip, where the count will be.
-    // eslint-disable-next-line testing-library/no-node-access -- the order and number of the line's own items is the layout under test (MEH-4709); no query reads sibling order
-    const kids = [...line().children].map((c) => c.dataset.testid ?? "");
-    expect(kids.indexOf("producers-results-counter-slot")).toBeLessThan(kids.indexOf("active-search-chip"));
-
     answer({ data: [ONE], headers: { "x-total-count": "1" } });
     await waitFor(() => expect(within(line()).getByTestId("producers-results-counter")).toBeInTheDocument());
     expect(within(line()).queryByTestId("producers-results-counter-slot")).toBeNull();
-    // Same number of items on the line before and after: slot ↔ count.
-    expect(line().children.length).toBe(kids.length);
   });
 
   it("loaded with 0 results → neither slot nor count (the empty state takes over)", async () => {

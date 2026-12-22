@@ -17,6 +17,8 @@
     "login": "כניסה",
     "register": "הרשמה",
     "add_business": "הוסיפו את העסק שלכם",
+    "hub_near_home": "קרוב לבית",
+    "business_question": "יש לכם עסק?",
     "mobile_label": "ניווט מובייל",
     "profile": "פרופיל",
     "account": "חשבון",
@@ -797,21 +799,24 @@
   "home": {
     "hero": {
       "title": "אוכל מקומי, במקום אחד",
-      "subtitle": "ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים",
-      "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
+      "subtitle": "מזמינים ישירות מהמקור, במשלוח או באיסוף עצמי.",
       "greeting": {
         "shana_tova": "שנה טובה",
         "chag": "חג שמח",
         "chanuka": "חנוכה שמח",
         "purim": "פורים שמח",
-        "tu_bishvat": "ט״ו בשבט שמח"
+        "tu_bishvat": "ט״ו בשבט שמח",
+        "morning": "בוקר טוב",
+        "afternoon": "צהריים טובים",
+        "evening": "ערב טוב"
       },
       "main_label": "דף הבית — גלו בתי עסק מקומיים",
       "search_area_label": "חיפוש בתי עסק",
-      "surprise_me": "הפתיעו אותי",
-      "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית"
+      "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית",
+      "search_entry_label": "חפשו מוצר או בית עסק"
     },
     "search": {
+      "delivery_scope": "משלוח ל{city}",
       "placeholder": "לחם מחמצת",
       "sr_label": "חיפוש בתי עסק וערים",
       "submit": "חיפוש",
@@ -831,22 +836,28 @@
       "cta_write": "לכתוב ל{name}"
     },
     "producers": {
+      "day_choose_city": "כדי לבדוק יום משלוח, בחרו עיר",
+      "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
+      "scoped_map_link": "הצגת התוצאות במפה",
       "filter_prefix": "מציג: עסקים עם",
       "filter_showing": "מציג:",
-      "clear_filter": "נקה סינון",
       "empty_heading": "לא מצאנו בתי עסק באזור הזה — עדיין",
       "empty_subtext": "נסו לשנות את הסינון, או גלו בתי עסק על המפה",
+      "empty_heading_filters": "לא נמצאו בתי עסק שמתאימים לסינון",
       "empty_heading_category": "לא מצאנו בתי עסק בקטגוריה הזו — עדיין",
       "empty_subtext_category": "נסו קטגוריה אחרת, או נקו את הסינון כדי לראות את כל העסקים",
       "clear_category_cta": "נקו את הסינון",
       "explore_map": "גלו על המפה",
-      "load_more": "{count, plural, one {הצגת עוד בית עסק אחד} two {הצגת עוד שני בתי עסק} other {הצגת עוד # בתי עסק}}",
+      "load_more": "{count, plural, one {עוד בית עסק אחד} two {עוד שני בתי עסק} other {עוד # בתי עסק}}",
       "all_businesses": "לכל בתי העסק ←",
       "all_businesses_count": "{count, plural, one {בית עסק אחד ←} two {שני בתי עסק ←} other {לכל # בתי העסק ←}}",
       "geo_chip": "בתי עסק בסביבה",
-      "city_chip": "עסקים באזור {city}",
+      "city_chip": "משלוח ל{city}",
+      "city_chip_nearby": "עסקים באזור {city}",
+      "delivery_any_destination": "עסקים שמציעים משלוח",
+      "delivery_filter_clear": "ניקוי סינון משלוח",
       "day_chip_idle": "יום משלוח",
       "day_panel_hint": "משלוח ל{city} · אפשר לבחור כמה ימים",
       "day_chip_clear_aria": "ניקוי סינון ימי משלוח",
@@ -859,15 +870,27 @@
       "region_fallback_header": "אין עדיין משלוחים ל{city} — בתי עסק שמגיעים לאזור {region}:",
       "region_fallback_header_days": "בינתיים — בתי עסק שמגיעים לאזור {region}:",
       "fallback_day_caption": "משלוח ל{city}: {days}",
-      "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
+      "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש",
+      "counter": "מציגים {shown} מתוך {total}"
     },
     "location": {
+      "choose_locality": "בחרו עיר",
+      "fulfillment_prompt": "איך מקבלים?",
+      "fulfillment_delivery_only": "משלוח בלבד",
+      "fulfillment_pickup_only": "איסוף עצמי בלבד",
+      "compact_area": "עיר",
+      "fulfillment_and_area": "בחירת עיר ואופן קבלה",
+      "fulfillment_all": "משלוח או איסוף",
+      "fulfillment_delivery": "משלוח",
+      "fulfillment_pickup": "איסוף עצמי",
+      "try_pickup": "בדקו איסוף עצמי ב{city}",
       "label": "איפה אתם?",
+      "delivery_panel_title": "עיר ומשלוח",
       "group_label": "מיקום לרשימת בתי העסק",
-      "city": "משלוח לעיר שלי",
-      "city_set": "משלוח ל{city}",
+      "city": "בחירת עיר",
+      "city_set": "{city}",
       "near_me": "קרוב אליי",
-      "searching": "בחיפוש…"
+      "searching": "מאתרים מיקום…"
     },
     "seasonal": {
       "heading": "עכשיו בעונה",
@@ -895,12 +918,15 @@
     },
     "cta": {
       "heading": "יש לכם עסק? בואו אלינו",
+      "body_with_count": "{count, plural, one {בית עסק אחד הצטרף עד היום} two {שני בתי עסק הצטרפו עד היום} other {# בתי עסק הצטרפו עד היום}}",
       "body_l1": "מהמקור הוא הבית של בתי עסק מקומיים בישראל — כל עסק נבחר אישית.",
       "body_l2": "תקבלו עמוד משלכם: תמונות, סיפור, וקו ישיר ללקוחות.",
       "body_l3": "חינם להצטרף. נשמח להכיר."
     },
     "whats_on": {
       "eyebrow": "קרוב לבית",
+      "more": "עוד",
+      "lead": "שווקים, סדנאות וחוויות אצל עסקים מקומיים.",
       "heading": "מה קורה אצל בתי העסק",
       "all": "לכל מה שקורה",
       "until": "עד {date}",
@@ -1235,7 +1261,6 @@
         "back": "חזרה לעמוד הקודם",
         "tab_nav": "ניווט מהיר בפרופיל"
       },
-      "back_label": "→ חזרה",
       "last_updated": "עודכן לאחרונה: {date}",
       "owner_bar": {
         "label": "זהו עמוד העסק שלכם",
@@ -1400,7 +1425,9 @@
         "report_info_link": "טעות בפרטים? עדכנו אותנו",
         "secondary_phone_default_label": "טלפון נוסף",
         "more": "עוד",
-        "more_aria": "עוד דרכים ליצירת קשר"
+        "more_aria": "עוד דרכים ליצירת קשר",
+        "less": "פחות",
+        "less_aria": "הצגת פחות דרכי קשר"
       },
       "sticky_bar": {
         "vacation_msg": "שליחת הודעה"
@@ -1600,7 +1627,6 @@
         "external_order": "טופס הזמנות"
       },
       "favorites": {
-        "saved_login_prompt": "שמרתי — התחברו לראות את כל המועדפים",
         "saved_toast": "נשמר במועדפים. רוצה לקבל עדכונים מהעסק הזה? אפשר להפעיל במועדפים.",
         "login_cta": "התחברו",
         "remove": "הסירו מהמועדפים",
@@ -1709,6 +1735,7 @@
       },
       "save_success": "השעות הנוספות נשמרו",
       "no_days": "בחרו לפחות יום אחד, או סמנו שפתוח 24 שעות",
+      "fridge_open_card": "מקרר פתוח",
       "open_now_card": {
         "self_service": "המקרר פתוח עכשיו",
         "kitchen": "המטבח פתוח עכשיו",
@@ -1881,6 +1908,7 @@
       "hero_subtitle": "קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי",
       "filter_city_label": "סננו לפי עיר",
       "filter_city_placeholder": "כל הערים",
+      "filter_status_label": "מצב הקבוצה",
       "status_open": "פתוחות להצטרפות",
       "status_funded": "הגיעו ליעד",
       "status_fulfilled": "הושלמו",
@@ -2157,10 +2185,10 @@
       "show_area_list": "{count, plural, one {לאזור המשלוח} two {לכל אזורי המשלוח (# יישובים)} other {לכל אזורי המשלוח (# יישובים)}}",
       "show_less": "הצגת פחות",
       "checker": {
-        "label": "יש משלוח אליי?",
+        "label": "בדיקת משלוח לפי עיר",
         "placeholder": "הקלידו עיר",
         "yes_nationwide": "כן, יש משלוחים לכל הארץ, כולל {city}",
-        "yes": "כן, מגיעים ל{city}",
+        "yes": "כן, יש משלוח ל{city}",
         "no": "עדיין לא מגיעים ל{city}",
         "my_location": "המיקום שלי"
       },
@@ -2234,6 +2262,11 @@
     }
   },
   "map": {
+    "applied": {
+      "list_view": "רשימה",
+      "open_matching_list": "הצגת התוצאות ברשימה",
+      "near_city": "בסביבת {city}"
+    },
     "client": {
       "loading_map": "טעינת מפה…",
       "title": "מפת בתי עסק",
@@ -4856,6 +4889,8 @@
   },
   "modals": {
     "location": {
+      "clear_location": "ביטול סינון המיקום",
+      "use_saved_city": "ממשיכים עם {city}",
       "title": "מאיפה נתחיל?",
       "subtitle": "בחרו עיר או שתפו מיקום — ונציג בתי עסק מקומיים באזור שלכם",
       "search_label": "חיפוש עיר",
@@ -5102,8 +5137,7 @@
       "submit": "חיפוש"
     },
     "discovery": {
-      "found_count": "{count, plural, =0 {לא נמצאו בתי עסק} one {נמצא בית עסק אחד} two {נמצאו {count} בתי עסק} other {נמצאו {count} בתי עסק}}",
-      "all_count": "{count, plural, one {כל בית עסק} two {כל שני בתי העסק} other {כל {count} בתי העסק}}",
+      "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",
       "showing_count": "מוצגים {loaded} מתוך {total} בתי עסק",
       "all_shown": "{count, plural, one {הצגנו את בית העסק היחיד} two {הצגנו את כל שני בתי העסק} other {הצגנו את כל {count} בתי העסק}}",
       "loading_more_aria": "טעינת בתי עסק נוספים"
@@ -5117,6 +5151,7 @@
     },
     "sort": {
       "label": "מיון:",
+      "short_label": "מיון",
       "aria_label": "מיון בתי עסק",
       "newest": "הצטרפו לאחרונה",
       "top_rated": "הכי מדורגים",
@@ -5400,6 +5435,19 @@
     }
   },
   "search": {
+    "offer_scope": {
+      "groups_label": "חיפוש בקבוצות רכישה",
+      "groups_placeholder": "שם מוצר, בית עסק או עיר",
+      "bags_label": "חיפוש בסלי הפתעה",
+      "bags_placeholder": "שם סל, פריט, בית עסק או עיר",
+      "scope_hint": "החיפוש מתבצע רק בתוצאות שמוצגות עכשיו.",
+      "submit": "הצגת תוצאות",
+      "site_wide": "חיפוש בכל האתר",
+      "active_query": "חיפוש: {query}",
+      "no_match": "לא נמצאו תוצאות עבור «{query}» עם הסינונים הנוכחיים.",
+      "clear": "ניקוי חיפוש",
+      "group_how_it_works": "איך עובדת קבוצת רכישה?"
+    },
     "hero": {
       "submit_aria": "חפשו",
       "loading": "טעינת תוצאות…",
@@ -5588,6 +5636,7 @@
       "delivery_pickup_only": "איסוף עצמי ב{city}",
       "delivery_pickup_only_nocity": "איסוף עצמי",
       "more_questions": "עוד שאלות",
+      "fewer_questions": "פחות שאלות",
       "wa_suffix": " (וואטסאפ)"
     }
   },
@@ -9814,6 +9863,7 @@
       "group_service": "איך מקבלים",
       "group_ordering": "איך מזמינים",
       "apply": "הצגת {count} בתי עסק",
+      "apply_no_count": "הצגת תוצאות",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"
     }
@@ -9906,6 +9956,17 @@
     "input_placeholder": "הקלידו שאלה…",
     "send_label": "שלחו שאלה",
     "business": {
+      "find_label": "חיפוש בעסק",
+      "find_at": "חיפוש אצל {name}",
+      "find_ask": "שאלו את עוזרת ה-AI",
+      "find_global": "חיפוש בכל האתר",
+      "find_placeholder": "למשל: לחם כוסמין, משלוח או שעות",
+      "find_no_results": "לא נמצאה התאמה בעמוד העסק. אפשר לשאול את העוזרת.",
+      "find_delivery": "משלוח ואיסוף",
+      "find_location": "הגעה ומיקום",
+      "find_products": "מוצרים",
+      "find_about": "אודות העסק",
+      "page_title": "שאלו את עוזרת ה-AI על {name}",
       "page_title": "שאלו את עוזרת ה‑AI על {name}",
       "page_other": "כתבו שאלה משלכם…",
       "ask_business": "לשאול את {name} ישירות",
@@ -10890,7 +10951,7 @@
     "meat": "בשר ודגים",
     "produce": "ירקות ופירות",
     "dairy": "חלב וביצים",
-    "bread": "מאפים וקינוחים",
+    "bread": "מאפים",
     "pantry": "מזווה",
     "care": "טיפוח ובית"
   },

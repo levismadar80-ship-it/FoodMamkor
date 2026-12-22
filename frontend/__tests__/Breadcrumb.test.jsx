@@ -11,54 +11,20 @@ const ITEMS = [
   { label: "ערב טעימות" },
 ];
 
-// Sapir 13/12 (staging review, «להוריד מכל הדפים»): no «בית › … › page» trail
-// on any width. What is left is the «→ חזרה» row, the same on phone and desktop,
-// shown only when a page of the site is behind this one.
-describe("Breadcrumb draws no trail, only «→ חזרה» (13/12)", () => {
-  const classesOf = (el) => el.className.split(/\s+/);
-  const setCameFromSite = (value) => {
-    // Navigation API: the first thing HistoryBackLink's read looks at.
-    Object.defineProperty(window, "navigation", { value: { canGoBack: value }, configurable: true });
-  };
+// Sapir 13/12: no «בית › … › page» trail on any width. Sapir 15/12
+// (MEH-3080): no «→ חזרה» button either; the browser's Back does that.
+describe("Breadcrumb draws nothing: no trail, no back button (13/12, 15/12)", () => {
   afterEach(() => {
     cleanup();
     delete window.navigation;
   });
 
-  it("no trail, no crumb links, no breadcrumb landmark", () => {
-    setCameFromSite(true);
-    render(<Breadcrumb items={ITEMS} />);
-    expect(screen.queryByTestId("breadcrumb-nav")).toBeNull();
-    expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.queryByText("ערב טעימות")).toBeNull();
-  });
-
-  it("arrival from a page of the site: one «→ חזרה», on every width", () => {
-    setCameFromSite(true);
-    render(<Breadcrumb items={ITEMS} />);
-    const backs = screen.getAllByTestId("history-back");
-    expect(backs).toHaveLength(1);
-    expect(classesOf(backs[0])).not.toContain("lg:hidden");
-    expect(classesOf(backs[0])).not.toContain("hidden");
-  });
-
-  it("the page's own spacing replaces the default gap", () => {
-    setCameFromSite(true);
-    render(<Breadcrumb items={ITEMS} className="mb-4" />);
-    const cls = classesOf(screen.getByTestId("history-back"));
-    expect(cls).toContain("mb-4");
-    expect(cls).not.toContain("mb-2");
-  });
-
-  it("direct arrival (WhatsApp, Google): nothing at all", () => {
-    setCameFromSite(false);
-    render(<Breadcrumb items={ITEMS} />);
-    expect(screen.queryByTestId("history-back")).toBeNull();
-  });
-
-  it("phoneBack={false}: a page with its own back control gets nothing from here", () => {
-    setCameFromSite(true);
-    const { container } = render(<Breadcrumb items={ITEMS} phoneBack={false} />);
+  it.each([true, false])("a page of the site behind = %s: nothing is drawn", (canGoBack) => {
+    Object.defineProperty(window, "navigation", { value: { canGoBack }, configurable: true });
+    const { container } = render(<Breadcrumb items={ITEMS} className="mb-4" />);
     expect(container.innerHTML).toBe("");
+    expect(screen.queryByTestId("history-back")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

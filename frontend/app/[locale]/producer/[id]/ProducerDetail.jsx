@@ -10,7 +10,6 @@ import { categoryLabel } from "@/lib/category-label";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 
 import Breadcrumb from "@/components/Breadcrumb";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import ImageGallery from "@/components/ImageGallery";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 // MEH-1306: owner-only per-section pencil (self-gating, 0 DOM non-owner).
@@ -58,10 +57,6 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * Refactored in MEH-407 Phase 2.1 — body lives across hooks/, lib/,
  * components/. This file is now compose-only.
  *
- * `hideHistoryBack`: the caller already shows its own way back above the
- * page (the owner's order preview, «→ הזמנות»), so the phone's «→ חזרה»
- * would be a second back link (MEH-3777).
- *
  * `activitiesFixed` (MEH-4181): the draft preview hands its own lists in
  * `initialActivities` and the public reads must not replace them — /events
  * leaves a draft's events out, so the refresh would empty the section.
@@ -82,9 +77,9 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * id, read on the server ([slug]/page.js), so the category links name the
  * category page when it exists; null → /producers?category=<id>.
  *
- * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
+ * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -93,7 +88,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // useSearchParams — for the same reason useProducerData.js:113 does: this
   // route is ISR-static and a render-time search-param read would need a
   // Suspense boundary; an effect also cannot mismatch hydration (MEH-517).
-  // MEH-3019: before paint (like HistoryBackLink's own read), so a map arrival
+  // MEH-3019: before paint, so a map arrival
   // never paints «→ חזרה» for a frame before «חזרה למפה» replaces it.
   // MEH-3856: null until that read — the server HTML and the first client
   // render then carry the row marked data-from-map-only, which globals.css
@@ -228,7 +223,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-6xl mx-auto px-4 pt-6 ${cartCount > 0 ? "pb-24" : "pb-6"}`}
+      className={`max-w-6xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount > 0 ? "pb-24" : "pb-6"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -236,26 +231,12 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           otherwise), in-flow, above the fold. Self-gates on ownership; a
           non-owner viewer gets 0 DOM, so there is no reserved space / CLS. */}
       <OwnerEditBar producer={producer} />
-      {/* MEH-1146 chunk B removed a "→ חזרה" button because the breadcrumb
-          covered the way back. MEH-3019 (Sapir 13/11): on a phone every crumb
-          repeats something already on screen (logo + bottom nav, the category
-          link in the facts line, the h1), so the breadcrumb is desktop only and
-          the phone gets the shared «→ חזרה» instead — shown only when a page of
-          the site is behind this one, and not beside «חזרה למפה» (same place).
-          13/12 (Sapir's staging review): the trail is gone on desktop too, so
-          both widths get the same row: «→ חזרה» or «חזרה למפה», or nothing on
-          a direct arrival. The BreadcrumbList JSON-LD (lib/seo.js) does not
-          read this render. Margins sit on the children, so a direct arrival
-          leaves no empty gap above the gallery. */}
-      {/* MEH-3944: data-map-replaces-back — before paint, globals.css hides
-          the server copy of «→ חזרה» here when the URL says ?from=map, as the
-          line below does after the read. */}
-      <div data-testid="producer-breadcrumb-block" data-map-replaces-back="">
-        {fromMap !== true && !hideHistoryBack && <HistoryBackLink className="mb-2" />}
+      {/* Sapir 15/12 (MEH-3080, from her preview): no «→ חזרה» button on any
+          page; the browser's Back and the site navigation do that, and the
+          scroll / filter return logic is unchanged. «חזרה למפה» below stays:
+          it is a distinct action, shown only on an arrival from the map. */}
+      <div data-testid="producer-breadcrumb-block">
         <Breadcrumb
-          // Draws nothing (13/12); kept so the page states where it sits. The
-          // «→ חזרה» is the line above, because it knows about ?from=map.
-          phoneBack={false}
           items={[
             { href: "/", label: t("producer.detail.breadcrumb_home") },
             ...(primaryCategory
@@ -304,7 +285,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           video={producer.video} // MEH-339
           updatesButton={
             <ProducerUpdatesButton
-              variant="gallery"
+              variant="gallery" businessAction
               producerId={producer.id}
               onOpenAlerts={openAlerts}
               onChanged={remountPanel}
@@ -337,7 +318,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
 
       {/* Two-column layout: main + sticky contact sidebar */}
       <BusinessChatDraftProvider producerId={producer.id}>
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
           <ProducerHeader

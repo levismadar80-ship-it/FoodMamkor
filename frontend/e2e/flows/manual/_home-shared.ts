@@ -4,7 +4,6 @@ import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test"
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import { forwardReal } from "../_forward-real";
-import { hydrated } from "../_hydrated";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -161,12 +160,12 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
  *           `hero-search-history` (inside `header-search-sheet` since
- *           MEH-3080) · `home-location-chip` (Sapir 13/12) · `location-modal-near-me` ·
- *           `location-modal-saved-city` (the one location window, Sapir 14/12) ·
+ *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
+ *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
  *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
- *           `geo-empty-notice` · `day-empty-suggestion` ·
+ *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
  *           `region-fallback` · `fallback-day-caption` · `empty-generic` ·
  *           `producer-card` · `location-line` · `chip-<key>` ·
  *           `chip-subtext-<key>` · `friday-delivery-strip` · `cookie-banner` ·
@@ -252,12 +251,9 @@ export const AXES = Object.fromEntries(
 export type Chip = { key: string; label: string };
 export const HOME_CHIPS = (CHIPS_CONFIG as { key: string }[]).map((c) => ({ ...c, label: AXES[c.key]?.label ?? (he.filter_axes as Record<string, { label: string }>)[c.key].label })) as Chip[];
 
-// MEH-2598: home promotes the shared service trio «משלוח · איסוף עצמי · קנייה
-// במקום» out of CHIPS_CONFIG and files the rest — «מאומת» included — behind the
-// sheet (HomeProducersGrid.jsx:43 PROMOTED_KEYS = SERVICE_CHIP_KEYS). It
-// replaced MEH-2173's «מאומת» + «משלוח» pair. Read from the product constant so
-// the order (PromotedServiceChips renders in SERVICE_CHIP_KEYS order) is too.
-export const PROMOTED = SERVICE_CHIP_KEYS as readonly string[];
+// Home leaves general delivery to the sheet: the destination row already
+// names the serving intent. Other service chips keep their shared order.
+export const PROMOTED = SERVICE_CHIP_KEYS.filter((key: string) => key !== "has_delivery") as readonly string[];
 
 // DENY-lists — the three expectations that cannot be derived from the copy they
 // forbid, so they are literals on purpose (same shape as chunk 2's
@@ -591,8 +587,7 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
-  // Sapir 13/12: the one location ask is the chip at the start of the hero's search.
-  await expect(scope(page).getByTestId("home-location-chip")).toHaveCount(1, FIRST_PAINT);
+  await expect(scope(page).getByTestId("home-location-control")).toHaveCount(1, FIRST_PAINT);
   await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
@@ -646,7 +641,7 @@ export const cards = (page: Page) => scope(page).getByTestId("producer-card");
  * MEH-3080: the sticky category chips (the /producers row). On home they show
  * only once the photo tiles have scrolled away, below lg (Sapir 11/12).
  */
-export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
+const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
 /**
  * The photo tiles at the top of the businesses section open their category
  * page (ADR-046 row 5, 13/12). A home URL that still carries ?category= lights
@@ -826,89 +821,65 @@ export async function settledBackgroundColor(l: Locator): Promise<string> {
   throw new Error(`background-color never settled over 60 samples (last: ${last})`);
 }
 
-export const promotedChip = (page: Page, key: string) => scope(page).getByTestId(`home-promoted-chip-${key}`);
-export const filtersButton = (page: Page) => scope(page).getByTestId("home-filters-button");
+export const filtersButton = (page: Page) => page.locator('[data-testid="home-hero-filter-button"]:visible, [data-testid="header-discovery-filters"]:visible, [data-testid="home-filters-button"]:visible');
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
+export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
 // MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's
 // search sheet, portalled to <body> — open it first with openSearch().
 export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
-/**
- * Tap the header's search control for this viewport and wait for the focused field.
- *
- * The control must be hydrated before the tap (flows/_hydrated.ts, the same
- * gate flows/02 uses on it). `gotoHome` gates on markup that is in the server
- * HTML, so it can return before React owns the header; a tap that lands before
- * React's root listeners are attached has no handler and is lost, so the sheet
- * never mounts ("element(s) not found" for 15 s) and the retry passes. Seen on
- * WebKit core, run 50321834856 (home-03 «arrow keys walk the flat row list»).
- * Reproduced in Chromium at 8x CPU throttle: 3 of 8 taps lost, 0 of 16 with
- * this gate.
- */
+/** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
-  // Scroll until the hero has set <html data-hero-search-past> (a late layout
-  // shift can move the hero after one scroll; the header pill is invisible
-  // until the attribute is there).
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const hero = document.querySelector('[data-testid="home-hero"]');
-          if (!hero) return true;
-          window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY + 40);
-          return document.documentElement.hasAttribute("data-hero-search-past");
-        }),
-      { message: "the header search shows once the hero search has scrolled away", ...FIRST_PAINT },
-    )
-    .toBe(true);
-  // The home page publishes its location after hydration, and only then does
-  // the header wrap the search button in the pill that carries «איפה אתם?»
-  // (desktop: the button is re-parented, so it is a new element; phone: its
-  // label moves into PhoneSearchLines). A click that starts before that lands
-  // on a button that is replaced under the cursor, Playwright retries with a
-  // scroll, the hero comes back into view and the header search hides again
-  // (home-03:710, CI run 50171109292). Wait for the finished header first.
-  // When the page has no location chip of its own the header never gets one.
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const pageHasChip = !!document.querySelector('[data-testid="home-hero"] [data-testid="home-location-chip"]');
-          if (!pageHasChip) return true;
-          const phone = document.querySelector('[data-testid="header-search-mobile"]');
-          const desktop = document.querySelector('[data-testid="header-search"]');
-          const isVisible = (el: Element | null) => !!el && (el as HTMLElement).offsetParent !== null && getComputedStyle(el).visibility !== "hidden";
-          if (isVisible(phone)) return !phone!.hasAttribute("aria-label");
-          return !!desktop?.parentElement?.querySelector('[data-testid="home-location-chip"]');
-        }),
-      { message: "the header search has its location chip (the page published its location)", ...FIRST_PAINT },
-    )
-    .toBe(true);
-  const opener = page
-    .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+  const trigger = page
+    .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true });
-  await hydrated(opener, "the header search control");
+  // A tap that lands before the header hydrates has no handler yet, so the
+  // sheet never opens (WebKit core, staging 3b6468c, 18/12). Tap again until
+  // it does; a sheet that is already open is not tapped, so it never toggles shut.
   // The header is sticky: wait for the control before the click (MEH-3880).
-  await expect(opener).toBeInViewport();
-  await opener.click();
+  await expect(trigger).toBeInViewport(FIRST_PAINT);
+  await expect(async () => {
+    if (!(await searchSheet(page).isVisible())) {
+      await expect(trigger).toBeInViewport();
+      await trigger.click();
+    }
+    await expect(heroSearch(page)).toBeVisible({ timeout: 2_000 });
+  }).toPass(FIRST_PAINT);
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
+/**
+ * MEH-3080 (preview, ADR-046 row 3): pickup left the promoted chip row. On a
+ * phone it is the «איך מקבלים?» choice of the location dialog the hero's place
+ * row opens; on desktop it is the pickup switch of the «סינון» sheet. Both end
+ * closed, and both write the same `pickup_points` axis (use-home-page.js
+ * handleFulfillmentChange / handleToggleChip).
+ */
+export async function setPickupOnly(page: Page, on: boolean): Promise<void> {
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  if (phone) {
+    await scope(page).getByTestId("home-entry-location").click();
+    const choice = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt });
+    await expect(choice).toBeVisible(FIRST_PAINT);
+    const name = on ? he.home.location.fulfillment_pickup_only : he.home.location.fulfillment_all;
+    await choice.getByRole("radio", { name, exact: true }).click();
+    await expect(choice.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    await expect(choice).toBeHidden();
+    return;
+  }
+  await filtersButton(page).click();
+  const pickup = sheetPanel(page).getByTestId("chip-pickup_points");
+  await expect(pickup).toBeVisible(FIRST_PAINT);
+  if ((await pickup.getAttribute("aria-checked")) !== String(on)) await pickup.click();
+  await expect(pickup).toHaveAttribute("aria-checked", String(on));
+  await page.keyboard.press("Escape");
+  await expect(sheetPanel(page)).toBeHidden();
+}
+/** Whether the page holds the pickup filter: its URL mirrors the axes (use-home-page.js, replaceState). */
+export const pickupInUrl = (page: Page) => new URL(page.url()).searchParams.has("pickup_points");
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
-// Sapir 13/12: «איפה אתם?» is a chip at the start of the hero's search; its
-// panel (a sheet on phones, portalled to <body>) holds the two choices.
-export const locationChip = (page: Page) => scope(page).getByTestId("home-location-chip");
-export const nearMe = (page: Page) => page.getByTestId("location-modal-near-me");
-/** Open the hero's location chip, when its panel is not open yet. */
-export async function openLocation(page: Page): Promise<void> {
-  if (await nearMe(page).isVisible()) return;
-  await locationChip(page).click();
-  await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
-}
-/** «קרוב אליי» from the hero's location chip. */
-export async function pressNearMe(page: Page): Promise<void> {
-  await openLocation(page);
-  await nearMe(page).click();
-}
+// MEH-3080 (11/12): near-me lives in the one location control above the list.
+const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {
@@ -1003,10 +974,19 @@ export async function grantGps(context: BrowserContext): Promise<void> {
  */
 const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 
-// MEH-2747: the rescue-bags module is the one block that may sit between the
-// grid and the map (MEH-2648 puts it right after the grid); it renders null
-// unless the pilot is on for the visitor's town.
-const ALLOWED_BETWEEN = ["rescue-home-module"];
+// MEH-2747: the rescue-bags module may sit between the grid and the map
+// (MEH-2648 puts it right after the grid); it renders null unless the pilot is
+// on for the visitor's town. ADR-046 rows 6a/6b (mobile preview, 15/12) put the
+// Friday strip and the personal shelves («להזמין שוב», «המועדפים שלך», «צפית לאחרונה») after
+// the list too, with their same-height placeholders; each hides itself when
+// empty. Anything else between the two is still a stranger.
+const ALLOWED_BETWEEN = [
+  "rescue-home-module",
+  "friday-delivery-strip", "friday-delivery-strip-skeleton",
+  "home-order-again", "home-order-again-placeholder",
+  "home-favorites-strip", "home-favorites-placeholder",
+  "home-recently-viewed", "home-recent-placeholder",
+];
 
 export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {
   return page.evaluate(([skip, allowed]) => {

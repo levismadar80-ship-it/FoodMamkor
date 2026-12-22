@@ -50,9 +50,11 @@ import {
   litTiles,
   litTileButton,
   settledBackgroundColor,
-  promotedChip,
+  setPickupOnly,
+  pickupInUrl,
   filtersButton,
   sheetPanel,
+  counter,
   heroSearch,
   openSearch,
   backToTop,
@@ -171,13 +173,15 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     await expect(layer).toHaveCSS("animation-name", "none");
   });
 
-  // MT:788:2 — headline + subtitle + the greeting tag are readable OVER the photo.
+  // MT:788:2 — headline + the value line are readable OVER the photo.
   //   (MEH-3080 11/12: the chips row left the hero for the location control
-  //   above the list; the greeting tag is the hero's last line now.)
+  //   above the list. ADR-046 row 2 since the preview train: the hero is the
+  //   title and one value sentence, so the greeting tag and the trust line
+  //   left it; the value line now says "direct, delivery or pickup".)
   //   "Readable" / "no glare" is subjective and is NOT asserted; what IS
-  //   asserted is the structural claim underneath it — all three sit inside the
-  //   hero band and none is clipped out of the first viewport.
-  test("the headline, subtitle and greeting tag sit inside the hero band and in the viewport", async ({ page }) => {
+  //   asserted is the structural claim underneath it — both sit inside the
+  //   hero band and neither is clipped out of the first viewport.
+  test("the headline and the value line sit inside the hero band and in the viewport", async ({ page }) => {
     // MEH-2979: the subtitle swaps to home.hero.friday_subtitle Thu 18:00 →
     // Fri 14:00 Israel (lib/friday-mode.js), so an unfrozen clock reds this
     // every week in that window. Pin a weekday noon, as parity.spec.ts does
@@ -189,17 +193,17 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     const hero = scope(page).getByTestId("home-hero");
     await expect(hero).toHaveCount(1, FIRST_PAINT);
     await expect(hero.getByRole("heading", { level: 1, name: HERO.title })).toBeVisible();
-    await expect(hero.getByText(HERO.subtitle, { exact: true })).toBeVisible();
-    // Wed 12:00 is an ordinary day: no greeting since Sapir 13/12 (holidays
-    // only, lib/prehydration-flags-inline.js), so the tag line takes no room.
-    await expect(hero.getByTestId("hero-greeting")).toBeHidden();
+    const value = hero.getByTestId("hero-value-line");
+    await expect(value).toHaveText(HERO.subtitle);
     const vh = await page.evaluate(() => window.innerHeight);
     const heroBox = await box(hero);
     for (const [name, l] of [
       ["h1", hero.getByRole("heading", { level: 1 })],
+      ["value line", value],
     ] as const) {
       const b = await box(l);
       expect(b.y, `${name} starts inside the hero band`).toBeGreaterThanOrEqual(heroBox.y - 1);
+      expect(b.y + b.height, `${name} ends inside the hero band`).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1);
       expect(b.y + b.height, `${name} ends within the first viewport`).toBeLessThanOrEqual(vh + 1);
     }
   });
@@ -391,52 +395,34 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () => {
-  // MT:1418:1 + MT:T12:1 — DRIFT, and it is the largest in this chunk. Both rows
-  //   describe a FLAT chip row (the checklist says 4 chips, the matrix note says
-  //   7). MEH-2173 replaced it with TWO promoted chips plus one «סינון» trigger,
-  //   so the live row is asserted and the counts in the doc are recorded as
-  //   stale in docs/qa/conversion-progress.md. What survives from MEH-1418
-  //   unchanged is the claim under test here: each toggle carries a leading
-  //   aria-hidden glyph and the taxonomy's own label.
-  test("the home filter row is exactly the promoted service chips plus the sheet trigger and the day chip, each promoted chip with an aria-hidden glyph", async ({ page }) => {
+  // MT:1418:1 + MT:T12:1 — DRIFT, twice now. MEH-2173 replaced the flat chip
+  //   row with two promoted chips plus one «סינון» trigger; the preview train
+  //   (MEH-3080, ADR-046 row 3) replaced the promoted chips with ONE location
+  //   control (place, delivery or pickup, days) beside the same trigger. On a
+  //   phone both controls sit under the hero's search (the list's row is the
+  //   desktop one). What survives from MEH-1418 is the claim under test: each
+  //   control's glyph is aria-hidden, so its name is its words alone, and no
+  //   promoted chip is left on any home surface.
+  test("the home controls are the location control plus the sheet trigger, each glyph aria-hidden, and no promoted chip is left", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
-    // MEH-2323 (02/11): `on_site` is data-gated (MEH-2598), so the promoted row
-    // is three chips only when the LOADED feed clears DIET_CHIP_MIN. A bare
-    // gotoHome renders the server's catalog on a live-backend runner (header
-    // ⚠️ block) — staging has < 5 on-site businesses, so CI saw 2 chips. The
-    // fixture feed is what beforeAll censuses, so it must be what loaded.
     await gotoFixtureFeed(page, "/", PRODUCERS);
-    // MEH-3080 (train 11, #6406): until the filter sheet first opens, the
-    // count gates read the SERVER's census of the real catalog
-    // (`initialChipGate`, HomeProducersGrid.jsx `defer`), which page.route
-    // cannot reach; the census in beforeAll is of the fixture. Opening the
-    // sheet once makes the browser read the fixture catalog, so the row is
-    // gated on the feed this spec controls (staging run 49052013199: 2 of 3).
-    await filtersButton(page).click();
-    await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
-    await page.keyboard.press("Escape");
-    await expect(sheetPanel(page)).toBeHidden(FIRST_PAINT);
-    const row = scope(page).getByTestId("home-filter-row");
-    // Counted by testid, not by role: MEH-2537 moved the delivery-day chip into
-    // this row, and its ✕ appears whenever days are set, so a role count would
-    // depend on fixture state rather than on what this test is about.
-    const promoted = row.locator('[data-testid^="home-promoted-chip-"]');
-    await expect(promoted).toHaveCount(PROMOTED.length);
-    // …and in SERVICE_CHIP_KEYS order, the one order all three surfaces share.
-    expect(
-      await promoted.evaluateAll((els) => els.map((el) => el.getAttribute("data-testid"))),
-    ).toEqual(PROMOTED.map((k) => `home-promoted-chip-${k}`));
-    await expect(row.getByTestId("home-filters-button")).toHaveCount(1);
-    await expect(row.getByTestId("delivery-day-chip")).toHaveCount(1);
-    for (const key of PROMOTED) {
-      const chip = promotedChip(page, key);
-      await expect(chip).toBeVisible();
-      await expect(chip).toHaveText(AXES[key].label);
-      // The glyph is present AND hidden from the accessible name.
-      await expect(chip.locator("[aria-hidden='true']")).toHaveCount(1);
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
+    const place = phone ? scope(page).getByTestId("home-entry-location") : scope(page).getByTestId("home-location-city");
+    await expect(place).toBeVisible(FIRST_PAINT);
+    await expect(filtersButton(page)).toHaveCount(1);
+    await expect(filtersButton(page)).toHaveAccessibleName(new RegExp(FILTERS_BTN));
+    for (const control of [place, filtersButton(page)]) {
+      await expect(control.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
     }
-    await expect(filtersButton(page)).toContainText(FILTERS_BTN);
+    await expect(page.locator('[data-testid^="home-promoted-chip-"]')).toHaveCount(0);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
+    if (!phone) {
+      const row = scope(page).getByTestId("home-filter-row");
+      await expect(row.getByTestId("home-location-control")).toHaveCount(1);
+      await expect(row.getByTestId("home-filters-button")).toHaveCount(1);
+    }
   });
 
   // MT:1418:2 — the pre-MEH-1418 label must be gone from every home surface.
@@ -444,16 +430,13 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //   «מאומת» (filter-taxonomy.js:123). The live label is asserted from the
   //   taxonomy, and the DENY-list half of the row — no «מאומתים» — is asserted
   //   as written, since that is the part that is actually a regression guard.
-  //   MEH-2598 (Sapir 29/10, «אחיד, מאומת בסינון») took «מאומת» off the surface
-  //   row: it now lives in the sheet only, so that is where its label is read,
-  //   and the row is asserted NOT to carry it.
+  //   MEH-2598 (Sapir 29/10, «אחיד, מאומת בסינון»): «מאומת» lives in the sheet only.
   test("the verification chip carries the taxonomy label and «מאומתים» appears nowhere on the page", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(promotedChip(page, PROMOTED[0])).toBeVisible(FIRST_PAINT);
-    await expect(promotedChip(page, "verified"), "«מאומת» lives in the sheet, not on the row").toHaveCount(0);
+    await expect(filtersButton(page)).toBeVisible(FIRST_PAINT);
     await filtersButton(page).click();
     await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
     await expect(sheetPanel(page).getByTestId("chip-verified")).toContainText(AXES.verified.label);
@@ -491,15 +474,25 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await filtersButton(page).click();
     const panel = sheetPanel(page);
     await expect(panel).toBeVisible(FIRST_PAINT);
-    const diet = HOME_CHIPS.filter((c) => AXES[c.key]?.group === "diet");
-    const rows = HOME_CHIPS.filter((c) => AXES[c.key]?.group !== "diet");
+    // MEH-3080 (preview, ADR-046 row 3): delivery lives in the location
+    // control's panel, and on a phone pickup does too (the dialog's «איך
+    // מקבלים?»), so the generic «סינון» sheet no longer lists them.
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
+    const locationOwned = phone ? ["has_delivery", "pickup_points"] : ["has_delivery"];
+    for (const key of locationOwned) {
+      await expect(panel.getByTestId(`chip-${key}`), `${key} belongs to the location control`).toHaveCount(0);
+    }
+    const sheetChips = HOME_CHIPS.filter((c) => !locationOwned.includes(c.key));
+    const diet = sheetChips.filter((c) => AXES[c.key]?.group === "diet");
+    const rows = sheetChips.filter((c) => AXES[c.key]?.group !== "diet");
     expect(diet.length, "the diet group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
     expect(rows.length, "the row group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
     // Every top-level home axis is present and labelled, whichever shape it
     // takes. A refinement axis (`parent`, MEH-4379) renders only under its
     // active parent row: closed → absent, open → present and labelled.
-    const children = HOME_CHIPS.filter((c) => AXES[c.key]?.parent);
-    for (const chip of HOME_CHIPS.filter((c) => !AXES[c.key]?.parent)) {
+    const children = sheetChips.filter((c) => AXES[c.key]?.parent);
+    for (const chip of sheetChips.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
     }
     const parents = [...new Set(children.map((c) => String(AXES[c.key].parent)))];
@@ -559,53 +552,58 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await expect(sheetPanel(page).getByTestId(`chip-subtext-${target.key}`)).toBeVisible();
   });
 
-  // MT:T12:4 + MT:T12:5 — inactive vs active chip presentation. Asserted as the
-  //   PRESSED STATE plus a background-colour CHANGE, not as literal hex: the
-  //   row's "white bg / primary-green bg" names design tokens that MEH-2173
-  //   restyled, and a hex literal here would pin a token rather than the state
-  //   machine the row is really about.
-  test("a promoted chip toggles its pressed state and its fill", async ({ page }) => {
-    // Gate on the mount effect having run before touching a chip: the fixture
-    // feed cannot be on screen until `loadProducers` has been called, and that
-    // is the same effect that writes `setChips` from the URL. Clicking before
-    // it lands leaves the click open to being overwritten. The fill reads go
-    // through `settledBackgroundColor`, which waits out the CSS transition
-    // (MEH-3468).
+  // MT:T12:4 + MT:T12:5 — inactive vs active presentation of the pickup
+  //   control. Asserted as the checked STATE plus a background-colour CHANGE,
+  //   not as literal hex. Since the preview train (ADR-046 row 3) the control
+  //   is the location dialog's «איך מקבלים?» choice on a phone and the
+  //   «סינון» sheet's switch on desktop, not a promoted chip.
+  test("the pickup control toggles its checked state and its fill", async ({ page }) => {
+    // Gate on the mount effect having run before touching a control: the
+    // fixture feed cannot be on screen until `loadProducers` has been called,
+    // and that is the same effect that writes `setChips` from the URL. The
+    // fill reads go through `settledBackgroundColor` (MEH-3468).
     await gotoFixtureFeed(page, "/", PRODUCERS);
-    const chip = promotedChip(page, "has_delivery");
-    await expect(chip).toHaveAttribute("aria-pressed", "false");
-    const inactiveFill = await settledBackgroundColor(chip);
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
-    const activeFill = await settledBackgroundColor(chip);
-    expect(activeFill, "an active chip is filled differently from an inactive one").not.toBe(inactiveFill);
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "false");
-    await expect(chip).toHaveCSS("background-color", inactiveFill);
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    let control;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
+    if (phone) {
+      await scope(page).getByTestId("home-entry-location").click();
+      control = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })
+        .getByRole("radio", { name: he.home.location.fulfillment_pickup_only, exact: true });
+    } else {
+      await filtersButton(page).click();
+      control = sheetPanel(page).getByTestId("chip-pickup_points");
+    }
+    await expect(control).toHaveAttribute("aria-checked", "false", FIRST_PAINT);
+    const inactiveFill = await settledBackgroundColor(control);
+    await control.click();
+    await expect(control).toHaveAttribute("aria-checked", "true");
+    const activeFill = await settledBackgroundColor(control);
+    expect(activeFill, "an active control is filled differently from an inactive one").not.toBe(inactiveFill);
+    await expect.poll(() => pickupInUrl(page), { message: "the page holds the pickup filter" }).toBe(true);
   });
 
-  // MT:T12:6 + MT:T12:7 + MT:T12:9 — toggling a chip re-queries with that axis's
-  //   own param, and toggling it off drops the param again.
-  test("toggling a chip adds its query param, toggling it off removes it", async ({ page }) => {
+  // MT:T12:6 + MT:T12:7 + MT:T12:9 — turning pickup on re-queries with that
+  //   axis's own param, and turning it off drops the param again.
+  test("turning pickup on adds its query param, turning it off removes it", async ({ page }) => {
     const seen = await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const before = seen.producers.length;
-    await promotedChip(page, "has_delivery").click();
-    await expect.poll(() => seen.producers.length, { message: "a chip toggle re-queries" }).toBeGreaterThan(before);
+    await setPickupOnly(page, true);
+    await expect.poll(() => seen.producers.length, { message: "a pickup change re-queries" }).toBeGreaterThan(before);
     await expect
-      .poll(() => seen.producers[seen.producers.length - 1].searchParams.has("has_delivery"), {
-        message: "the request carries has_delivery",
+      .poll(() => seen.producers[seen.producers.length - 1].searchParams.has("pickup_points"), {
+        message: "the request carries pickup_points",
       })
       .toBe(true);
     const afterOn = seen.producers.length;
-    await promotedChip(page, "has_delivery").click();
-    await expect(promotedChip(page, "has_delivery")).toHaveAttribute("aria-pressed", "false");
-    // Same `some`-over-the-window framing as the compose row below: a request
-    // fired AFTER the toggle-off must be free of the param. Indexing the last
-    // entry would make this hostage to a trailing re-query.
+    await setPickupOnly(page, false);
+    // `some` over the window: a request fired AFTER the change must be free of
+    // the param. Indexing the last entry would make this hostage to a
+    // trailing re-query.
     await expect
-      .poll(() => seen.producers.slice(afterOn).some((u) => !u.searchParams.has("has_delivery")), {
-        message: "…and a request without the param follows the toggle-off",
+      .poll(() => seen.producers.slice(afterOn).some((u) => !u.searchParams.has("pickup_points")), {
+        message: "…and a request without the param follows the change",
       })
       .toBe(true);
   });
@@ -613,51 +611,46 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   // MT:T12:8 — multi-select: two axes at once compose into ONE request carrying
   //   BOTH params. The row names כשר + אורגני; `organic` was removed outright
   //   (MEH-1259) and `kosher` is verified-only since MEH-986, so the pair used
-  //   here is the live promoted pair — «משלוח» + «איסוף עצמי» since MEH-2598. The claim under test — composition — is
-  //   unchanged; the axes it is asserted on are not.
-  test("two active chips compose into one request carrying both params", async ({ page }) => {
+  //   here is pickup (the location control) and «מאומת» (the «סינון» sheet).
+  //   The claim under test — composition — is unchanged.
+  test("two active filters compose into one request carrying both params", async ({ page }) => {
     const seen = await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    // Gate on the FIRST chip's own state before pressing the second. Clicking both
-    // back-to-back is a race: the second handler can run against the pre-first
-    // render, and the two axes then leave as two single-param requests instead of
-    // one composed one — observed once in 5 runs on the mobile project, which is
-    // exactly the intermittence a spec must not ship with.
-    await promotedChip(page, "pickup_points").click();
-    await expect(promotedChip(page, "pickup_points")).toHaveAttribute("aria-pressed", "true");
+    // Gate on the FIRST axis having been applied before the second is set:
+    // back-to-back, the second handler can run against the pre-first render.
+    await setPickupOnly(page, true);
     await expect
       .poll(() => seen.producers[seen.producers.length - 1]?.searchParams.has("pickup_points"), {
         message: "the first axis is applied before the second is pressed",
       })
       .toBe(true);
-    await promotedChip(page, "has_delivery").click();
-    // `some`, not "the LAST request". The claim under test is that the two axes
-    // leave together on ONE request — which `some` states exactly. Reading the
-    // last entry instead makes the assertion hostage to any trailing re-query the
-    // page fires afterwards (the URL sync in use-home-page runs on its own
-    // schedule), and that is what made this row intermittent on the mobile
-    // project: 2 of 7 runs, always with both chips visibly pressed.
+    await filtersButton(page).click();
+    const verified = sheetPanel(page).getByTestId("chip-verified");
+    await expect(verified).toBeVisible();
+    await verified.click();
+    await expect(verified).toHaveAttribute("aria-checked", "true");
+    // `some`, not "the LAST request": the claim is that the two axes leave
+    // together on ONE request.
     await expect
       .poll(
         () =>
           seen.producers.some(
-            (u) => u.searchParams.has("pickup_points") && u.searchParams.has("has_delivery"),
+            (u) => u.searchParams.has("pickup_points") && u.searchParams.has("verified"),
           ),
         { message: "one request carries BOTH params" },
       )
       .toBe(true);
-    // Both chips read as pressed at the same time — the multi-select claim.
-    await expect(promotedChip(page, "pickup_points")).toHaveAttribute("aria-pressed", "true");
-    await expect(promotedChip(page, "has_delivery")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    expect(pickupInUrl(page), "pickup stays on after the second filter").toBe(true);
   });
 
-  // MT:T12:13 — clearing the CATEGORY leaves the attribute chips standing.
-  test("clearing the category keeps the attribute chips active", async ({ page }) => {
+  // MT:T12:13 — clearing the CATEGORY leaves the attribute filters standing.
+  test("clearing the category keeps the attribute filters active", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length, FIRST_PAINT);
-    await promotedChip(page, "has_delivery").click();
-    await expect(promotedChip(page, "has_delivery")).toHaveAttribute("aria-pressed", "true");
+    await setPickupOnly(page, true);
+    await expect.poll(() => pickupInUrl(page)).toBe(true);
     // MEH-3427: name the precondition, so a category the page does not hold
     // reds here with its cause instead of as a missing clear button.
     await expect(
@@ -668,20 +661,21 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // lit tile is a pressed button, and a tap clears it.
     await litTileButton(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
-    await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect.poll(() => new URL(page.url()).searchParams.has("category"), { message: "the category cleared" }).toBe(false);
+    expect(pickupInUrl(page), "pickup survives a category clear").toBe(true);
   });
 
-  // MT:T12:20 — "load more" still works after a chip-filtered result. DRIFT: the
+  // MT:T12:20 — "load more" still works after a filtered result. DRIFT: the
   //   row calls it «הצגי עוד»; the live label is `home.producers.load_more`
   //   («הצגת עוד 4 בתי עסק» since MEH-3080), read from the JSON so a copy edit moves it.
-  test("load-more expands a chip-filtered grid", async ({ page }) => {
+  test("load-more expands a filtered grid", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await promotedChip(page, "has_delivery").click();
+    await setPickupOnly(page, true);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
+    await expect(counter(page)).toHaveText(
+      PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
+    );
     // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
     await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();
     await expect(cards(page)).toHaveCount(PRODUCERS.length);
@@ -711,7 +705,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     const lit = litTiles(page);
     await expect(lit).toHaveCount(1);
     await expect(
-      scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
+      page.getByTestId("home-active-filter-summary").getByText(cat.name),
       "no second mark for the category in the applied-filters row",
     ).toHaveCount(0);
     await expect(litTileButton(page)).toHaveCount(1);
@@ -729,8 +723,8 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
       .toBe(false);
   });
 
-  // MT:1174:5 — a chip AND a category are both marked (the counter left on
-  //   13/12, Sapir). Sapir 11/12: the category's mark is its lit photo tile.
+  // MT:1174:5 — a chip AND a category are both marked, and the counter keeps
+  //   counting. Sapir 11/12: the category's mark is its lit photo tile.
   test("an active sheet chip is tagged and an active category is lit in its row", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
@@ -757,6 +751,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await page.keyboard.press("Escape");
     await expect(scope(page).getByTestId(`home-active-filter-${nonPromoted.key}`)).toBeVisible();
     await expect(litTiles(page)).toHaveCount(1);
+    await expect(counter(page)).toBeVisible();
   });
 
   // MT:1174:6 — the applied row reads in the RTL direction and nothing overflows.

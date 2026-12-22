@@ -97,7 +97,6 @@ frontend/app/[locale]/verify-email/VerifyEmailClient.jsx
 frontend/components/AddressSearch.jsx
 frontend/components/BackToTop.jsx
 frontend/components/BadgeRow.jsx
-frontend/components/Breadcrumb.jsx
 frontend/components/BusinessChatAfterAnswer.jsx
 frontend/components/BusinessCtaLink.jsx
 frontend/components/ButtonSpinner.jsx
@@ -137,7 +136,7 @@ frontend/components/IosViewportPin.jsx
 frontend/components/KashrutBadgeStrip.jsx
 frontend/components/LanguageToggle.jsx
 frontend/components/Lightbox.jsx
-frontend/components/LocationModalDialog.jsx
+frontend/components/LocationModal.jsx
 frontend/components/LoginPromptGoogle.jsx
 frontend/components/LoginPromptModal.jsx
 frontend/components/MapBottomSheet.jsx

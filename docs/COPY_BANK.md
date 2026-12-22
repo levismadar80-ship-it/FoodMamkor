@@ -48,7 +48,7 @@
 |---|---|
 | **Current** | `קרוב אליי` |
 | **i18n key** | `home.location.near_me` |
-| **Status** | ✅ (MEH-41; MEH-3080 moved it into the hero search as its first segment, HomeLocationChip.jsx, Sapir 13/12) |
+| **Status** | ✅ (MEH-41; MEH-3080 moved it from the hero to the one location row above the businesses list, HomeLocationControl.jsx) |
 | **Why** | Short, location-action verb. |
 | **MEH** | MEH-41 (location feature) |
 

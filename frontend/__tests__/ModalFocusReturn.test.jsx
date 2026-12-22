@@ -50,7 +50,7 @@ vi.mock("next-intl", () => ({
   },
 }));
 
-import LocationModal from "@/components/LocationModalDialog"; // the dialog itself; LocationModal.jsx is its lazy door
+import LocationModal from "@/components/LocationModal";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import ReportButton from "@/components/ReportButton";
 

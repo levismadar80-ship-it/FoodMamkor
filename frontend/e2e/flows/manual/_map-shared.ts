@@ -450,12 +450,33 @@ export function currentTileZooms(shell: Locator): Promise<string> {
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled — unscoped
-export const filtersButton = (shell: Locator) => shell.getByTestId("map-filters-button");
+export const filtersButton = (shell: Locator) =>
+  shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
+export async function openCitySearchIfMobile(page: Page, info: TestInfo) {
+  if (!isDesktop(info)) {
+    await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
+    await page.getByTestId("header-discovery-location").click();
+  }
+}
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
+/** A lit service filter, as each layout shows it. Desktop: the row-2 chip is its
+ * own switch (aria-pressed). Phone (preview discovery bar): a lit chip leaves the
+ * scrolling rail, where it could sit off screen, and becomes an applied-filter
+ * tag at the top of the bar, so it is in one place only (MEH-2425 still holds). */
+export const serviceTag = (shell: Locator, key: "pickup_points" | "has_delivery") =>
+  shell.getByTestId("map-active-filter-tag").filter({ hasText: AXES[key].label });
+export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pickup_points" | "has_delivery", on = true) {
+  if (isDesktop(info)) {
+    await expect(serviceChip(shell, key)).toHaveAttribute("aria-pressed", String(on));
+    return;
+  }
+  await expect(serviceTag(shell, key)).toHaveCount(on ? 1 : 0);
+  await expect(serviceChip(shell, key)).toHaveCount(on ? 0 : 1);
+}
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
 export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });
-export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#map-city-search-mobile");
-export const citySearchList = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop-listbox" : "#map-city-search-mobile-listbox");
+export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
+export const citySearchList = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop-listbox" : "#location-modal-city-listbox");
 export const zoomIn = (shell: Locator) => shell.locator(".leaflet-control-zoom-in");
 export const attribution = (shell: Locator) => shell.locator(".leaflet-control-attribution");
 export const bottomSheet = (shell: Locator) => shell.getByTestId("map-bottom-sheet");
@@ -471,7 +492,7 @@ export const inside = (a: Box, b: Box, tol = 1) =>
 
 /** What is painted at the centre of `l`: "" when it is `l` itself, else the
  *  element that covers it (tag, test id, class), so a red names the culprit. */
-export function hitTestCulprit(l: Locator): Promise<string> {
+function hitTestCulprit(l: Locator): Promise<string> {
   return l.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -785,6 +806,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "per-shell twin of map-sort-select-sheet: the same renderSortSelect in the desktop list header (MEH-4547)" },
+  "map-filters-button": { shell: "desktop", why: "the phone opens the same sheet from the top bar's filter icon, header-discovery-filters, outside the shell (MEH-3080)" },
   // mobile
   "map-key-toggle-mobile": { shell: "phone", why: "per-shell twin of map-key-toggle-desktop" },
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },

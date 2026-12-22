@@ -17,7 +17,7 @@ import { hydrateRoot as hydrate18, createRoot as create18 } from "react-dom/clie
 import * as React19 from "next/dist/compiled/react";
 import { renderToString as render19 } from "next/dist/compiled/react-dom/server.browser";
 import { hydrateRoot as hydrate19, createRoot as create19 } from "next/dist/compiled/react-dom/client";
-import { replayPrehydrationInput, restoreTypedBeforeSubmit, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS } from "@/lib/replay-prehydration-input";
+import { replayPrehydrationInput, restoreTypedBeforeSubmit, startPrehydrationCapture, stopPrehydrationCapture, onEarlyInput, SETTLE_MS, typedBeforeHydration } from "@/lib/replay-prehydration-input";
 import { PREHYDRATION_CAPTURE_KEY, PREHYDRATION_CAPTURE_SCRIPT, PREHYDRATION_EVENT_MARK } from "@/lib/prehydration-capture-inline";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -409,6 +409,14 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     return { fresh, next, field };
   }
 
+  const enterAt = Date.UTC(2026, 7, 2, 12);
+  function freezeEnterClock(onTestFinished) {
+    // The replay expiry checks Date.now(); keep React's async scheduler real.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => vi.useRealTimers());
+    vi.setSystemTime(enterAt);
+  }
+
   // MEH-4710: what the <head> script records for an Enter on a field React
   // does not own yet (jsdom cannot dispatch a trusted keydown).
   function enterPressedOn(field) {
@@ -425,12 +433,14 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     return { submitted, done: () => document.removeEventListener("submit", onSubmit) };
   }
 
-  it("submits, once and with her text, the form that replaced the one her Enter was meant for (MEH-4710)", async () => {
+  it("submits, once and with her text, the form that replaced the one her Enter was meant for (MEH-4710)", async ({ onTestFinished }) => {
+    freezeEnterClock(onTestFinished);
     const { fresh, next, field } = await typeThenRenderAgain("early@example.com");
     enterPressedOn(field);
     const { submitted, done } = recordSubmits();
     await React.act(async () => {
       replayPrehydrationInput(document, { capturedOnly: true });
+      vi.setSystemTime(enterAt + 50);
       replayPrehydrationInput(document, { capturedOnly: true }); // the next 50 ms pass
     });
     done();
@@ -439,7 +449,8 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     fresh.remove();
   });
 
-  it("does not submit a lost Enter once she types again in the new field (MEH-4710)", async () => {
+  it("does not submit a lost Enter once she types again in the new field (MEH-4710)", async ({ onTestFinished }) => {
+    freezeEnterClock(onTestFinished);
     const { fresh, next, field } = await typeThenRenderAgain("early@example.com");
     enterPressedOn(field);
     const { submitted, done } = recordSubmits();
@@ -454,7 +465,8 @@ describe.each(RUNTIMES)("replayPrehydrationInput — $name", ({ React, renderToS
     fresh.remove();
   });
 
-  it("does not submit for an Enter whose form is still in the page (MEH-4710)", async () => {
+  it("does not submit for an Enter whose form is still in the page (MEH-4710)", async ({ onTestFinished }) => {
+    freezeEnterClock(onTestFinished);
     const { container, root } = await hydrateAfterTyping({ email: "early@example.com" });
     enterPressedOn(container.querySelector("#email"));
     const { submitted, done } = recordSubmits();
@@ -694,288 +706,6 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     window[key] = saved;
   });
 
-  // MEH-3080: the window between "React attached its props to the node" and
-  // "React committed the tree". A keystroke there reaches no state: React
-  // restores the rendered "" over it, and the owned-field rule (above) had
-  // already dropped the capture, so nothing could put the text back. Measured
-  // on WebKit under load: the home hero search lost "חלב" in 12 of 12 loads.
-  describe("a keystroke in the props-attached, not-yet-committed window (MEH-3080)", () => {
-    const owned = (input, value) => {
-      input["__reactProps$test"] = { value, onChange: () => {} };
-    };
-    const mount = () => {
-      const input = document.createElement("input");
-      input.type = "text";
-      document.body.append(input);
-      return input;
-    };
-
-    it("module: keeps the text when React restored the rendered value over it", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        owned(input, "");
-        input.value = "לחם";
-        onEarlyInput({ target: input, isTrusted: true });
-        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false); // sync: dropped, as before
-        input.value = ""; // React's controlled-input restore, end of the dispatch
-        vi.runAllTimers();
-        expect(window[PREHYDRATION_CAPTURE_KEY].get(input)).toBe("לחם");
-        input.remove();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("module: control, React took the keystroke, so nothing is captured", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        owned(input, "");
-        input.value = "לחם";
-        onEarlyInput({ target: input, isTrusted: true });
-        owned(input, "לחם"); // React re-rendered with the new state; the DOM keeps the text
-        vi.runAllTimers();
-        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
-        input.remove();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("module: control, a later keystroke supersedes the check", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        owned(input, "");
-        input.value = "ל";
-        onEarlyInput({ target: input, isTrusted: true });
-        input.value = "לח";
-        owned(input, "לח");
-        onEarlyInput({ target: input, isTrusted: true });
-        vi.runAllTimers();
-        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
-        input.remove();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("head script: keeps the text when React restored the rendered value over it", () => {
-      vi.useFakeTimers();
-      const key = PREHYDRATION_CAPTURE_KEY;
-      const saved = window[key];
-      delete window[key];
-      try {
-        const { input: listener } = installHeadScript();
-        const map = window[key];
-        const input = mount();
-        owned(input, "");
-        input.value = "לחם";
-        listener({ target: input, isTrusted: true });
-        expect(map.has(input)).toBe(false);
-        input.value = "";
-        vi.runAllTimers();
-        expect(map.get(input)).toBe("לחם");
-        input.remove();
-      } finally {
-        window[key] = saved;
-        vi.useRealTimers();
-      }
-    });
-
-    it("module: a post-hydration onChange that rejects a character is not re-captured", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        input.value = "ab";
-        owned(input, "ab"); // state already moved off the server-rendered ""
-        input.value = "abx";
-        onEarlyInput({ target: input, isTrusted: true });
-        input.value = "ab"; // the numeric filter / maxLength rejected "x"
-        vi.runAllTimers();
-        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
-        input.remove();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("module: a field detached by a hydration-error replacement is not captured", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        owned(input, "");
-        input.value = "לחם";
-        onEarlyInput({ target: input, isTrusted: true });
-        input.value = "";
-        input.remove();
-        vi.runAllTimers();
-        expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("module: text kept after the window reaches the field a hydration error then renders in its place (MEH-3080 + MEH-4710)", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        input.id = "combined-search";
-        owned(input, "");
-        input.value = "לחם";
-        onEarlyInput({ target: input, isTrusted: true });
-        input.value = ""; // React restored the rendered value over the keystroke
-        vi.runAllTimers();
-        expect(window[PREHYDRATION_CAPTURE_KEY].get(input)).toBe("לחם");
-        // The failed hydration throws the server field away; the client render
-        // puts an empty field with the same id in its place.
-        input.remove();
-        const onChange = vi.fn();
-        const next = document.createElement("input");
-        next.type = "text";
-        next.id = "combined-search";
-        document.body.append(next);
-        next["__reactProps$test"] = { value: "", onChange };
-        next.addEventListener("input", onChange); // stands in for React's onChange dispatch
-        replayPrehydrationInput(document, { capturedOnly: true });
-        expect(onChange).toHaveBeenCalledTimes(1);
-        expect(next.value).toBe("לחם");
-        next.remove();
-        window[PREHYDRATION_CAPTURE_KEY].ids?.clear();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("module: a keystroke marker is cleared once its timer has run", () => {
-      vi.useFakeTimers();
-      try {
-        const input = mount();
-        owned(input, "");
-        input.value = "לחם";
-        onEarlyInput({ target: input, isTrusted: true });
-        vi.runAllTimers();
-        expect(input.__mehLastKeystroke).toBeNull();
-        input.remove();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    describe("head script", () => {
-      /** Runs the real inline script with a capturable listener; `run` gets it. */
-      const withHeadScript = (run) => {
-        vi.useFakeTimers();
-        const key = PREHYDRATION_CAPTURE_KEY;
-        const saved = window[key];
-        delete window[key];
-        try {
-          run(installHeadScript().input, window[key]);
-        } finally {
-          window[key] = saved;
-          vi.useRealTimers();
-        }
-      };
-
-      it("control: React took the keystroke, so nothing is captured", () => {
-        withHeadScript((listener, map) => {
-          const input = mount();
-          owned(input, "");
-          input.value = "לחם";
-          listener({ target: input, isTrusted: true });
-          owned(input, "לחם");
-          vi.runAllTimers();
-          expect(map.has(input)).toBe(false);
-          input.remove();
-        });
-      });
-
-      it("control: a later keystroke supersedes the check", () => {
-        withHeadScript((listener, map) => {
-          const input = mount();
-          owned(input, "");
-          input.value = "ל";
-          listener({ target: input, isTrusted: true });
-          input.value = "לח";
-          owned(input, "לח");
-          listener({ target: input, isTrusted: true });
-          vi.runAllTimers();
-          expect(map.has(input)).toBe(false);
-          input.remove();
-        });
-      });
-
-      it("a field detached by a hydration-error replacement is not captured", () => {
-        withHeadScript((listener, map) => {
-          const input = mount();
-          owned(input, "");
-          input.value = "לחם";
-          listener({ target: input, isTrusted: true });
-          input.value = "";
-          input.remove();
-          vi.runAllTimers();
-          expect(map.has(input)).toBe(false);
-        });
-      });
-
-      it("a post-hydration onChange that rejects a character is not re-captured", () => {
-        withHeadScript((listener, map) => {
-          const input = mount();
-          input.value = "ab";
-          owned(input, "ab");
-          input.value = "abx";
-          listener({ target: input, isTrusted: true });
-          input.value = "ab";
-          vi.runAllTimers();
-          expect(map.has(input)).toBe(false);
-          input.remove();
-        });
-      });
-
-      it("a re-capture after the window also records the id, so a replacement field can inherit it (MEH-4710)", () => {
-        withHeadScript((listener, map) => {
-          const input = mount();
-          input.id = "head-combined";
-          owned(input, "");
-          input.value = "לחם";
-          listener({ target: input, isTrusted: true });
-          input.value = "";
-          vi.runAllTimers();
-          expect(map.get(input)).toBe("לחם");
-          expect(map.ids.get("head-combined")).toBe(input);
-          input.remove();
-        });
-      });
-
-      it("a keystroke marker is cleared once its timer has run", () => {
-        withHeadScript((listener) => {
-          const input = mount();
-          owned(input, "");
-          input.value = "לחם";
-          listener({ target: input, isTrusted: true });
-          vi.runAllTimers();
-          expect(input.__mehLastKeystroke).toBeNull();
-          input.remove();
-        });
-      });
-
-      it("a number field is left alone, as in the module", () => {
-        withHeadScript((listener, map) => {
-          const input = mount();
-          input.type = "number";
-          owned(input, "");
-          input.value = "5";
-          listener({ target: input, isTrusted: true });
-          input.value = "";
-          vi.runAllTimers();
-          expect(map.has(input)).toBe(false);
-          input.remove();
-        });
-      });
-    });
-  });
-
   it("the module drops a capture only for an unmarked trusted event on an owned field", () => {
     const input = document.createElement("input");
     input.type = "text";
@@ -991,5 +721,24 @@ describe("prehydration <head> capture script (MEH-3164)", () => {
     onEarlyInput({ target: input, isTrusted: true }); // a new keystroke after hydration
     expect(window[PREHYDRATION_CAPTURE_KEY].has(input)).toBe(false);
     input.remove();
+  });
+});
+
+// MEH-3080: ProducersClient keeps its in-page search while it holds text typed
+// before hydration; this is the read it makes on its first render.
+describe("typedBeforeHydration (MEH-3080)", () => {
+  it("returns the text typed into a field by its id, and nothing once she types after hydration", () => {
+    const field = document.createElement("input");
+    field.id = "typed-before-hydration-field";
+    document.body.append(field);
+    expect(typedBeforeHydration(field.id)).toBe("");
+    field.value = "לחם";
+    onEarlyInput({ target: field, isTrusted: true }); // React does not own it yet
+    expect(typedBeforeHydration(field.id)).toBe("לחם");
+    expect(typedBeforeHydration("no-such-field")).toBe("");
+    field["__reactProps$test"] = { value: "לחם" };
+    onEarlyInput({ target: field, isTrusted: true }); // a keystroke after hydration
+    expect(typedBeforeHydration(field.id)).toBe("");
+    field.remove();
   });
 });

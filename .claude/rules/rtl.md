@@ -106,7 +106,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `chat` | 9999 | 3 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel + DESKTOP launcher; the dashboard assistant's panel (MEH-3902 — the site chat is off on the dashboard, so the two never share a screen) |
 | `install-prompt` | 9997 | 1 | `components/InstallPrompt.jsx` | PWA install prompt |
 | `modal-interrupt` | 9500 | 1 | `components/LoginPromptModal.jsx` | **interrupt modals** — must sit above an ordinary modal; 6 → 1 in MEH-3096, which moved the outreach dialogs and the group-buy cancel dialog onto the shared `ui/Dialog` (ordinary tier) |
-| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `ui/FullScreenSheet.jsx` (the header search, Sapir 14/12) | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
+| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
 | `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack — **below** both modal tiers, deliberately |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
 | `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
@@ -136,7 +136,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `sticky-bar` | 598 | 4 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; MEH-3043 the event / workshop sign-up bar, same tier (it sits above the BottomNav pill spatially, not by z); MEH-3216 the order bar, which takes the contact bar's place once a product is picked; MEH-4697 the home page's «הזמנה פעילה» bar, same tier and the same place above the pill |
 | `map-picked-card` | 598 | 1 | `map/components/MobileSheetSelectedCard.jsx` | phone map: picked-business card above the sheet's top edge — under the sheet (600) so a dragged sheet covers it, above the markers (400) (MEH-3119) |
 | `dev-badge` | 2 | 1 | `app/[locale]/dev/components/page.jsx` | dev playground card badge |
-| `decor` | 1 | 2 | `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` | decorative texture overlay |
+| `decor` | 1 | 4 | `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` · `globals.css` (photo shade under business actions) · `home/HomeHero.jsx` (phone search entry over the hero photo edge) | decorative overlay, or one step above a photo |
 
 Counts are occurrence counts, not file counts; the number of rows is derived by
 the sync test, never written here.

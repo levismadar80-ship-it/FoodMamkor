@@ -64,8 +64,8 @@ const LEGAL_FOOTER = ["/terms", "/privacy", "/accessibility"];
  *   redirect — only redirects; never in the sitemap
  */
 const ROUTES = {
-  // MEH-4615: linked from the home category row and the category pages' chip row.
-  "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/home/HomeProducersGrid.jsx", "href={CATEGORIES_PAGE_PATH}"] },
+  // MEH-4615: linked from the category pages' chip row (home opens them in a dialog, MEH-3080).
+  "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/producers/[category]/page.js", "href: CATEGORIES_PAGE_PATH"] },
   "": { kind: "home" },
   "/about": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },

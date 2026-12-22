@@ -17,9 +17,9 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LazyMotion, m } from "framer-motion";
-import { Basket, Compass, MapTrifold, Flower, CalendarBlank, User } from "@phosphor-icons/react";
+import { Compass, MapTrifold, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
+import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
 import AccountSheet from "@/components/AccountSheet";
@@ -31,32 +31,18 @@ import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 
-// MEH-4277: the animation features load after the page, not with it. The
-// indicator draws in place at once (initial={false}) and springs from the
-// first tab change on. LazyMotion calls this from a mount effect, which runs
-// at hydration, before `load` on a phone; so it waits for `load` and an idle
-// moment first (the same wait as lib/use-google-sign-in.js). A tab change
-// before then is replayed once the features arrive.
-const IDLE_TIMEOUT_MS = 3000;
-const afterPageLoad = () =>
-  new Promise((resolve) => {
-    const idle = () =>
-      "requestIdleCallback" in window
-        ? window.requestIdleCallback(() => resolve(undefined), { timeout: IDLE_TIMEOUT_MS })
-        : setTimeout(resolve, 0);
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { once: true });
-  });
-const loadMotionFeatures = () =>
-  afterPageLoad()
-    .then(() => import("@/lib/motion-features"))
-    .then((mod) => mod.default);
-
 // MEH-2359 / MEH-2431: subtrees with their own nav, where the pill never
 // renders. Shared by the render gates and the clearance publish (MEH-2490).
 const isAdminRoute = (p) => p === "/admin" || (p || "").startsWith("/admin/");
 // MEH-2490: what those routes publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
+// The flat bar's own height (h-14 + the safe area), sent with the server HTML
+// on phones. The consumers' 4.5rem fallback is the old floating pill (56px +
+// a 16px gutter); without this rule the map, the cookie banner and every other
+// reserve moved by that gutter when the effect below published the real height
+// after hydration (map-banner-controls «does not move when the page hydrates»).
+// md:hidden bar → the rule stops at md, where the var stays absent as before.
+const FLAT_BAR_CLEARANCE = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
 const isOwnerDashboardRoute = (p) =>
   p === "/producer/dashboard" || (p || "").startsWith("/producer/dashboard/");
 // MEH-2927 (pilot B3c): the registration flow. Same shape as the two above —
@@ -66,36 +52,14 @@ const isOwnerDashboardRoute = (p) =>
 // `isProducerDetail` is imported above.
 
 /**
- * Mobile bottom nav — MEH-789 (Phase 6 "Cream Signature" port).
- *
- * Replaces the MEH-20 full-width bottom bar with the signature floating cream
- * pill: 4 DESTINATIONS (גלו · מפה · אודות · חשבון), zero actions. MEH-2965:
- * the third is «אירועים» → /events while any date-bound listing exists. MEH-843:
- * the per-tab solid-green highlight became a green-tint indicator across the 3
- * route tabs + Phosphor fill-on-active + 10.5px DM Sans labels. MEH-852: the
- * indicator is now a SINGLE nav-level capsule that measures the active tab's
- * rect and animates left+width with a DIRECTIONAL liquid-stretch (leading edge
- * springs snappier than width → it elongates along the travel path, then
- * settles; per ADR-023). The active dot was removed — tint + green ink + filled
- * icon already identify the active tab. The account tab mirrors the same quiet
- * tint statically (not on the indicator track — it isn't a route).
- *
- * The account tab is NOT a route — it toggles the light AccountSheet
- * (favorites / settings / language / logout + the quiet "יש לך בית עסק?"
- * entry, MEH-669-gated). Avatar replaces the icon when logged in. md:hidden —
- * desktop keeps the single refined top bar (no bottom nav).
- *
- * Transitional: the legacy hamburger drawer still lives in Header.jsx until
- * the Header minimal-top PR (MEH-789 PR-B), so secondary items are briefly
- * reachable from both.
- *
- * MEH-4059 (Sapir 06/12): the pill is ONE size with its labels shown, at every
- * scroll position. MEH-1014 minimized it on scroll down (labels collapsed,
- * height 56→48px) from a rAF scroll listener; on her iPhone that read as a
- * fault ("the tab bar loses its labels"), and it was a second piece of chrome
- * whose look depended on JS having seen the latest scroll position.
- * DO NOT bring back a scroll-driven size or label state here.
+ * Flat mobile tab bar. Site destinations and icons are independent of the
+ * presentation. One local tint capsule marks the selected tab, with no scroll-
+ * driven changes. Every tab shows its label under the icon, at every scroll
+ * position: Sapir read a tab bar without labels as a fault (MEH-4059, 06/12),
+ * and Apple's HIG and Material both label tab bar items. The account button
+ * is still a dialog toggle, not a route.
  */
+const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
 // MEH-1703 chunk 3: the pill's destination sequence. Order lives HERE and not
 // in the registry because it genuinely differs per shell — the Header renders
 // home/map/whatsOn/about, this pill renders home/map/(whatsOn|about), and no single
@@ -103,25 +67,20 @@ const isOwnerDashboardRoute = (p) =>
 // lib/nav-registry.js). The registry supplies identity — which items exist,
 // their hrefs and their i18n keys — and this array supplies sequence.
 //
-// MEH-2965 (Sapir 12/11): the third slot is ONE slot with two tenants. While
-// any of the four date-bound types has supply it is «אירועים» → the hub;
-// otherwise it is «אודות», as before. Both ids are listed and the registry's
-// `dataGate` / `yieldsTo` pair (resolved in the component) decides which one
-// renders, so the pill never offers an empty hub.
-//
+// Events appear only when the date-bound hub has supply. About stays in the
+// footer, so empty inventory does not substitute an unrelated destination.
 // MEH-3125 (Sapir 14/11): «הזדמנויות» (group buys + rescue bags) is a fifth
 // tab of its own, present only while its group has supply. With both groups
 // in supply the pill is גלו · מפה · אירועים · הזדמנויות · חשבון — the
 // Apple / Material cap of five.
-const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "about", "opportunities"];
+const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "opportunities"];
 // Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
 const BOTTOM_NAV_ICONS = {
   home: Compass,
   map: MapTrifold,
   whatsOn: CalendarBlank,
-  about: Flower,
-  opportunities: Basket,
+
 };
 // MEH-3125: which hub group each gated pill tab opens (lib/hub-landing.js).
 const HUB_GROUP_BY_GATE = {
@@ -131,8 +90,24 @@ const HUB_GROUP_BY_GATE = {
 // MEH-2965 / MEH-3125: each hub tab is current on every route of its own
 // group (isHubPath — segment boundary, so `/eventsx` is not the hub).
 
+// Both glyphs use the same 24px box. Blend outline and fill instead of
+// replacing the SVG or animating the icon's position, size, or rotation.
+function NavGlyph({ Icon, selected, route = false }) {
+  const layer = "pointer-events-none absolute inset-0 motion-safe:transition-opacity motion-safe:duration-[120ms] motion-safe:ease-out";
+  return (
+    <span className="relative z-10 block h-6 w-6 shrink-0" aria-hidden="true"
+      data-bottom-nav-route-icon={route ? "" : undefined}>
+      <Icon size={24} weight="regular" data-nav-outline=""
+        className={`${layer} ${selected ? "opacity-0" : "opacity-100"}`} />
+      <Icon size={24} weight="fill" data-nav-fill=""
+        className={`${layer} ${selected ? "opacity-100" : "opacity-0"}`} />
+    </span>
+  );
+}
+
 export default function BottomNav() {
   const pathname = usePathname();
+  const scopedMapHref = useDiscoveryToolbarState(pathname || "/")?.mapHref;
   const { user, logout } = useAuth();
   const intent = useIntentPrefetch(); // MEH-3628
   const t = useTranslations();
@@ -159,13 +134,12 @@ export default function BottomNav() {
   // with every other consumer on the page, caches the answer per session and
   // starts from the answer the server rendered (MEH-4060), so on a hard load
   // the slot is right from the first frame. Only when the server had no answer
-  // do they start false and fail closed: the slot paints «אודות» first and
-  // swaps once the browser's read lands, rather than offering an empty hub.
+  // do they start false and fail closed, rather than offering an empty hub.
   const showEvents = useEventsNavGate();
   const showExperiences = useExperiencesNavGate();
   const showGroupBuys = useHubNavGate("groupBuys");
   const showRescue = useHubNavGate("rescue");
-  // MEH-3125: one gate per group. «אירועים» (and the «אודות» it displaces)
+  // MEH-3125: one gate per group. «אירועים»
   // answers to events + experiences only; «הזדמנויות» to the other two.
   const supply = { events: showEvents, experiences: showExperiences, groupBuys: showGroupBuys, rescue: showRescue };
   const gateOpen = {
@@ -209,7 +183,9 @@ export default function BottomNav() {
         entry.item.dataGate in HUB_GROUP_BY_GATE
           ? hubLandingHref(supply, HUB_GROUP_BY_GATE[entry.item.dataGate])
           : entry.item.href,
-      Icon: BOTTOM_NAV_ICONS[entry.item.id],
+      Icon: entry.item.id === "opportunities"
+        ? showGroupBuys && showRescue ? Tag : showGroupBuys ? UsersThree : ShoppingBagOpen
+        : BOTTOM_NAV_ICONS[entry.item.id],
       label: t(entry.surface.labelKey),
     }));
   // The fourth tab. Unlike `destinations` above it is NOT dropped when absent:
@@ -226,30 +202,6 @@ export default function BottomNav() {
   if (!accountTab) {
     throw new Error('nav-registry: the bottomNav surface is missing its "account" record');
   }
-
-  // MEH-852: single directional liquid-stretch indicator. A nav-level capsule
-  // (not a per-tab layoutId) measures the ACTIVE route tab's rect and animates
-  // left+width — the leading edge springs snappier than width, so it elongates
-  // along the travel path then contracts (ADR-023). RTL-safe: offsetLeft/Width
-  // are real measured rects, direction-agnostic. Re-measures on resize.
-  const navRef = useRef(null);
-  const tabRefs = useRef([]);
-  const [indicator, setIndicator] = useState(null);
-  const activeRouteIndex = destinations.findIndex((d) => isActive(d.href));
-  useEffect(() => {
-    const measure = () => {
-      const el = tabRefs.current[activeRouteIndex];
-      const nav = navRef.current;
-      if (!el || !nav) return setIndicator(null);
-      setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
-    };
-    measure();
-    const nav = navRef.current;
-    if (!nav || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(nav);
-    return () => ro.disconnect();
-  }, [activeRouteIndex]);
 
   // MEH-1950: publish the pill's EXPANDED clearance (viewport bottom → pill
   // top = safe-area + 16px gutter + expanded pill height) to the
@@ -342,39 +294,15 @@ export default function BottomNav() {
     };
   }, [pathname, noBottomChrome]);
 
-  // Active = green ink (text-primary) over the shared tint indicator; idle =
-  // muted. `relative` keeps icon/label (z-10) above the z-0 capsule.
   const tabCls = (active) =>
     [
-      // MEH-3125: min-w-0, not 64px. Five tabs (with «הזדמנויות») at 64px
-      // pushed «חשבון» off a 320px screen (E2E 43/44); flex-1 shares the
-      // width and the longest label (46px) still fits a 52px tab at 320.
-      "relative w-full min-w-0 flex flex-col items-center justify-center gap-[4px]",
-      "min-h-touch",
-      // NAV — label-clip fix: py-1.5 → py-1. The 22px icon + 4px gap + label
-      // wrapper overflowed the expanded pill's inner box; trimming the tab's
-      // own vertical padding (min-h-touch still guarantees the ≥44px tap
-      // target) recovers the room so all four labels sit fully inside.
-      "rounded-full px-1 py-1 transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring",
-      // MEH-919: inactive label darkened from fg-muted (#5c584f → 3.53 on the
-      // sage nav capsule) to #4b4841 (4.55) for WCAG AA; active stays text-primary.
-      active ? "text-primary" : "text-[#4b4841]",
+      "group relative w-full min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-touch rounded-full focus-ring",
+      "transition-colors duration-fast ease-quart motion-reduce:transition-none",
+      active ? "text-text" : "text-fg-muted",
     ].join(" ");
-  // z-10 lifts icon + label above the z-0 tint capsule.
-  const labelCls = "relative z-10 font-body text-2xs font-semibold leading-none";
-  // Label wrapper (MEH-4059: always shown; MEH-1014's collapse is gone).
-  // NAV — label-clip fix: `leading-none` collapses the wrapper's OWN line-box
-  // strut (it otherwise inherited the 24px base line-height, seating the 10.5px
-  // glyphs at the bottom of a tall strut where `overflow-hidden` clipped their
-  // descenders); `shrink-0` stops the flex column from compressing the wrapper
-  // when the tab is tight (the compression re-introduced the clip); `max-h-4`
-  // → `max-h-5` gives the label a hair of headroom.
-  const labelWrapCls =
-    "relative z-10 block shrink-0 overflow-hidden text-center leading-none max-h-5";
-
-  // Static tint capsule for the account tab (not on the route track — the route
-  // tabs share the single MEH-852 liquid-stretch indicator instead).
-  const capsuleCls = "absolute inset-0 rounded-full bg-primary/10 z-0 pointer-events-none";
+  const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(({ href }) => isActive(href));
+  const slotCount = destinations.length + 1;
+  const slotWidth = `calc((100% - ${slotCount - 1} * var(--bottom-tab-gap)) / ${slotCount})`;
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
   // bottom-16) is the single bottom chrome layer — BottomNav stacked a SECOND
@@ -412,95 +340,59 @@ export default function BottomNav() {
 
   return (
     <>
-      {/* Floating shell — full-width row with ~14px side gutters (px) + a
-          safe-area-inset + 16px bottom gutter; holds the wide pill. */}
-      {/* MEH-1253: this full-width fixed wrapper was a click-SHIELD — the
-          transparent band (side gutters + the safe-area/16px paddingBottom
-          below the pill) swallowed clicks/scroll on page content under it.
-          pointer-events-none here + pointer-events-auto on the <nav> pill lets
-          the band pass events through while the pill stays fully interactive.
-          Same fix as the Header shield (MEH-1251 Chunk B, PR #1805 `8f0d0ffa`).
-          Only ONE wrapper here (no intermediate shell like Header), so one
-          none + one auto suffices. pointer-events only — no visual/layout/z
-          change. */}
-      {/* iOS drift pin: vv-pin (globals.css) re-seats the shell on the screen
-          bottom when iOS 26 leaves fixed layers drifted (IosViewportPin.jsx). */}
+      <style
+        data-flat-bottom-nav=""
+        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${FLAT_BAR_CLEARANCE}}}` }}
+      />
+      {/* Flat, opaque consumer chrome: safe area and the measured reserve
+          continue to protect the cookie banner, toasts and the map. */}
       <div
         ref={shellRef}
-        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav flex justify-center px-[14px] pointer-events-none"
-        // Not drawn until the last tab is parsed (globals.css [data-parse-whole]).
+        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none bg-background"
         data-parse-whole=""
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
+        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        {/* MEH-4161: .nav-pill-glass is a SOLID surface now (no blur — WebKit
-            bug 298709 glitches a blur inside fixed/sticky chrome on iPhone).
-            History: MEH-789 (chunk 3) made it frosted warm glass; shadow kept.
-            MEH-852 size tune: wide pill (w-full, ~14px side margins
-            from the shell px); rounded-full = radius height/2. Tabs flex-1.
-            MEH-4059: one size (h-14), no minimize on scroll. */}
-        <nav
-          ref={navRef}
-          aria-label={t("nav.mobile_label")}
-          data-testid="bottom-nav"
-          className={[
-            // MEH-1253: pointer-events-auto re-enables events on the pill (and
-            // everything inside it — tabs, account button)
-            // after the wrapper shield set pointer-events-none above.
-            "relative w-full flex items-stretch justify-between gap-1 rounded-full nav-pill-glass shadow-lg pointer-events-auto",
-            // MEH-4059: one size, no height transition (see the file header).
-            "h-14 p-1.5",
-          ].join(" ")}
-        >
-          {/* MEH-852: single directional liquid-stretch indicator for the active
-              route tab (replaces the per-tab layoutId capsule). Leading edge
-              (left) springs snappier than width → elongates along travel, then
-              settles. prefers-reduced-motion → instant (MotionConfig, layout.js).
-              rtl-ok: left/width are measured real rects (offsetLeft/offsetWidth),
-              direction-agnostic — not physical Tailwind classes. */}
-          {indicator && (
-            <LazyMotion features={loadMotionFeatures} strict>
-              <m.div
-                aria-hidden="true"
-                className="absolute top-1.5 bottom-1.5 rounded-full bg-primary/10 z-0 pointer-events-none"
-                initial={false}
-                animate={{ left: indicator.left, width: indicator.width }}
-                transition={{
-                  left: { type: "spring", stiffness: 700, damping: 34, mass: 1 },
-                  width: { type: "spring", stiffness: 320, damping: 30, mass: 1 },
+        <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
+          className="relative mx-auto flex h-14 w-full max-w-screen-sm items-stretch justify-between gap-[var(--bottom-tab-gap)] px-4 py-1 [--bottom-tab-gap:0.25rem] pointer-events-auto border-t border-border/50">
+          {/* One moving background, not one fading background per icon. The
+              absolute track shares the links' padding and gap. Logical start
+              follows RTL automatically; a changed set of tabs snaps to fit. */}
+          {selectedIndex >= 0 && (
+            <span key={slotCount} className="pointer-events-none absolute inset-x-4 inset-y-1" aria-hidden="true">
+              <span
+                data-bottom-nav-indicator=""
+                data-selected-index={selectedIndex}
+                className="absolute inset-y-0 motion-safe:transition-[inset-inline-start] motion-safe:duration-[220ms] motion-safe:ease-quart motion-reduce:transition-none"
+                style={{
+                  inlineSize: slotWidth,
+                  insetInlineStart: `calc(${selectedIndex} * (${slotWidth} + var(--bottom-tab-gap)))`,
                 }}
-              />
-            </LazyMotion>
+              >
+                <span className="absolute inset-x-[12%] inset-y-1 rounded-full bg-text/[0.075]" />
+              </span>
+            </span>
           )}
-          {destinations.map((tab, idx) => {
+          {destinations.map((tab) => {
             const active = isActive(tab.href);
+            const href = tab.id === "map" && scopedMapHref ? scopedMapHref : tab.href;
             const Icon = tab.Icon;
+            const selected = active && !sheetOpen;
             return (
               <div
                 key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
                 className="relative flex-1 flex"
               >
                 <Link prefetch={false}
-                  href={tab.href}
+                  href={href}
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
-                  {...(active ? {} : intent(tab.href))}
-                  className={tabCls(active)}
+                  {...(active ? {} : intent(href))}
+                  className={tabCls(selected)}
+                  aria-label={tab.label}
                   aria-current={active ? "page" : undefined}
                 >
-                  {/* MEH-852: the active tint is the shared nav-level indicator
-                      above — no per-tab capsule here anymore. */}
-                  <Icon
-                    size={24}
-                    weight={active ? "fill" : "regular"}
-                    aria-hidden="true"
-                    className="relative z-10"
-                  />
-                  <span className={labelWrapCls}>
-                    <span className={labelCls}>{tab.label}</span>
-                  </span>
+                  <NavGlyph Icon={Icon} selected={selected} route />
+                  <span className={TAB_LABEL_CLS}><span>{tab.label}</span></span>
                 </Link>
               </div>
             );
@@ -520,9 +412,6 @@ export default function BottomNav() {
               }
               className={tabCls(sheetOpen)}
             >
-              {/* MEH-843: same quiet tint as the route tabs, but static — the
-                  account tab is a sheet toggle, not a route, so no layoutId. */}
-              {sheetOpen && <span className={capsuleCls} aria-hidden="true" />}
               {user ? (
                 // Avatar: green token circle + white initial (MEH-20 treatment,
                 // old raw-hex green → bg-primary token); image when one is set.
@@ -530,22 +419,9 @@ export default function BottomNav() {
                 // MEH-3539: decorative — the button's aria-label names the person.
                 <Avatar src={user.avatar_url} name={user.name} size={24} className="z-10" decorative />
               ) : (
-                <User
-                  size={24}
-                  weight={sheetOpen ? "fill" : "regular"}
-                  aria-hidden="true"
-                  className="relative z-10"
-                />
+                <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              <span className={labelWrapCls}>
-                {/* MEH-991 (NAV-14): P6 spec — logged-in label is the user's name
-                    (first word, ellipsized to the tab width); guests keep "חשבון".
-                    block+truncate so it clips inside the flex-1 tab (an inline
-                    span ignores max-width/overflow). */}
-                <span className={`${labelCls} block truncate`}>
-                  {user?.name ? user.name.split(" ")[0] : t("nav.account")}
-                </span>
-              </span>
+              <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>
           </div>
           <span data-parse-end="" hidden />

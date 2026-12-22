@@ -25,8 +25,12 @@ import Pressable from "@/components/ui/Pressable";
  *
  * Geometry REUSES ServiceChipRow (MEH-2046): rounded-md chip, Direction A
  * wash+ring when active, ✓ in place of the glyph (MEH-2500).
+ * snap-start, like the category chips: at the tail of the phone rail (a
+ * snapping scroller) a chip with no snap position of its own was pulled back
+ * to the last category's, and the last service chip stayed cut off at the
+ * edge after it was scrolled to (measured 340/360px, /map).
  */
-export default function PromotedServiceChips({ chips = [], chipState = {}, onToggle, testIdPrefix }) {
+export default function PromotedServiceChips({ chips = [], chipState = {}, onToggle, testIdPrefix, activeElsewhereClass = "" }) {
   const withChipCopy = useChipCopy(); // MEH-2748: words from messages
   const promoted = SERVICE_CHIP_KEYS.map((key) => chips.find((c) => c.key === key))
     .filter(Boolean)
@@ -40,7 +44,7 @@ export default function PromotedServiceChips({ chips = [], chipState = {}, onTog
         onClick={() => onToggle(chip.key)}
         aria-pressed={active}
         data-testid={`${testIdPrefix}-${chip.key}`}
-        className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 ${
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${active ? activeElsewhereClass : ""} ${
           active
             ? "bg-green-50 text-primary border-primary ring-1 ring-primary"
             : "bg-surface text-text border-border hover:border-primary hover:text-primary"

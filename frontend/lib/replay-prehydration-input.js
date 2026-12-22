@@ -220,43 +220,7 @@ export function onEarlyInput(event) {
       forget(old);
       capturedIds().delete(id);
     }
-    keepIfReactLostIt(event);
   }
-}
-
-/**
- * MEH-3080: React attaches its props to a server-rendered node while it
- * renders the tree, BEFORE it commits. A keystroke in that window finds the
- * node "owned", but its onChange sets state on a tree not mounted yet, and
- * React then restores the rendered value over the text. The drop above must not
- * be the end of it: one tick later, if the field is back at the rendered value
- * and no newer keystroke has arrived, the text was lost, so it is captured again
- * for the replay passes that start once hydration commits. If React took the
- * keystroke, the field keeps the text and nothing is captured.
- * Mirrored in lib/prehydration-capture-inline.js.
- * @param {any} event
- */
-function keepIfReactLostIt(event) {
-  const el = event.target;
-  if (!isTextField(el) || !el.isConnected) return;
-  const typed = el.value;
-  el.__mehLastKeystroke = event;
-  setTimeout(() => {
-    if (el.__mehLastKeystroke !== event) return;
-    el.__mehLastKeystroke = null;
-    if (captured.has(el) || !el.isConnected) return;
-    const props = reactProps(el);
-    if (!props || props.value == null || typeof props.onChange !== "function") return;
-    // Only a field the app has not committed yet: its rendered value is still
-    // the server-rendered one. A field whose state already moved off it, and
-    // an onChange that rejects or rewrites a character later, are not this window.
-    if (String(props.value) !== el.defaultValue) return;
-    if (el.value !== String(props.value) || typed === el.value) return;
-    // MEH-4710 carry: the id is recorded too, so a hydration error that
-    // replaces this field next moves the text to the new one.
-    captured.set(el, typed);
-    if (el.id) capturedIds().set(el.id, el);
-  }, 0);
 }
 
 /**
@@ -288,6 +252,22 @@ export function restoreTypedBeforeSubmit(form) {
   for (const el of form.querySelectorAll("input, textarea")) {
     if (reactProps(el)) forget(el);
   }
+}
+
+/**
+ * MEH-3080: the text typed before hydration into the field with this id that
+ * no replay has consumed yet, or "" (none, or on the server). A component that
+ * would stop rendering that field once it hydrates (ProducersClient's fallback
+ * search, which gives way to the Header's) reads this first, so the field she
+ * typed into stays until she submits it instead of vanishing with her text.
+ * @param {string} id
+ * @returns {string}
+ */
+export function typedBeforeHydration(id) {
+  if (!globalScope) return "";
+  const el = capturedIds().get(id);
+  const text = el ? captured.get(el) : undefined;
+  return typeof text === "string" ? text : "";
 }
 
 /** Starts recording pre-hydration values. Runs once at module evaluation. */

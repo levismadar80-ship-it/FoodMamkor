@@ -1,0 +1,137 @@
+"use client";
+
+/**
+ * Purpose: How a page hands its search, filter and location actions to the shared mobile header.
+ */
+import type { ReactNode } from "react";
+import { useMediaQuery } from "@/lib/use-client-store";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+
+type ScopedSearch = (actions: { close: () => void; searchSite: (query: string) => void }) => ReactNode;
+
+type Toolbar = {
+  route: string;
+  scopeLabel?: string;
+  locationLabel?: string;
+  onLocation?: () => void;
+  filterLabel?: string;
+  open?: boolean;
+  onOpen?: () => void;
+  searchQuery?: string;
+  mapHref?: string;
+  searchLabel?: string;
+  scopedSearch?: ScopedSearch;
+  askBusiness?: () => void;
+  onSearch?: (query: string) => void;
+  count?: number;
+  panelId?: string;
+  enabled?: boolean;
+};
+
+const entries = new Map<string, { owner: object; data: Toolbar }>();
+/** A tap on the header's area button that came before the route's page
+ * registered its action (the header hydrates first). The page runs it once
+ * it registers, so the tap is not lost. Kept briefly: a request older than
+ * PENDING_MS is dropped, not replayed on a later visit (MEH-3080). */
+const PENDING_MS = 5_000;
+const pendingLocation = new Map<string, number>();
+
+/** The header's area button: run the route's action, or keep the request
+ * until the page registers one. */
+export function requestDiscoveryLocation(route: string) {
+  const action = entries.get(route)?.data.onLocation;
+  if (action) action();
+  else pendingLocation.set(route, Date.now());
+}
+const chrome = new Map<string, Set<object>>();
+const listeners = new Set<() => void>();
+function publishToolbarState() {
+  for (const listener of listeners) listener();
+}
+function subscribeToToolbar(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** Route pages own filters. The global chrome receives only a label and an
+ * action, never a second copy of their filter state. */
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
+  const owner = useRef({});
+  const action = useRef(onOpen);
+  const place = useRef(onLocation);
+  const hasLocation = Boolean(onLocation);
+  const search = useRef(onSearch);
+  const scope = useRef(scopedSearch);
+  const ask = useRef(askBusiness);
+  const hasAsk = Boolean(askBusiness);
+  const hasScope = Boolean(scopedSearch);
+  const hasFilter = Boolean(onOpen);
+  const hasSearch = Boolean(onSearch);
+  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; scope.current = scopedSearch; ask.current = askBusiness; place.current = onLocation; }, [onOpen, onSearch, scopedSearch, askBusiness, onLocation]);
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const key = owner.current;
+    entries.set(route, {
+      owner: key,
+      data: {
+        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel,
+        onLocation: hasLocation ? () => place.current?.() : undefined,
+        askBusiness: hasAsk ? () => ask.current?.() : undefined,
+        scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
+        onOpen: hasFilter ? () => action.current?.() : undefined,
+        onSearch: hasSearch ? (query) => search.current?.(query) : undefined,
+      },
+    });
+    publishToolbarState();
+    const asked = pendingLocation.get(route);
+    if (asked !== undefined && hasLocation) {
+      pendingLocation.delete(route);
+      if (Date.now() - asked <= PENDING_MS) place.current?.();
+    }
+    return () => {
+      if (entries.get(route)?.owner === key) {
+        entries.delete(route);
+        publishToolbarState();
+      }
+    };
+  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
+  return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => false);
+}
+
+/** Read the route's controls without claiming to be global chrome. */
+export function useDiscoveryToolbarState(route: string) {
+  return useSyncExternalStore(subscribeToToolbar, () => entries.get(route)?.data ?? null, () => null);
+}
+
+export function useHeaderDiscoveryToolbar(route: string) {
+  const owner = useRef({});
+  useLayoutEffect(() => {
+    const key = owner.current;
+    const mounts = chrome.get(route) ?? new Set<object>();
+    mounts.add(key);
+    chrome.set(route, mounts);
+    publishToolbarState();
+    return () => {
+      mounts.delete(key);
+      if (mounts.size === 0) chrome.delete(route);
+      publishToolbarState();
+    };
+  }, [route]);
+  return useDiscoveryToolbarState(route);
+}
+
+/** Open a registered filter panel for the current route only. A desktop
+ * resize dismisses the mobile sheet so its focus trap cannot outlive it. */
+export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen">) {
+  const { route, enabled = true } = options;
+  const [openRoute, setOpenRoute] = useState<string | null>(null);
+  const open = enabled && openRoute === route;
+  const onOpen = useCallback(() => setOpenRoute(route), [route]);
+  const onClose = useCallback(() => setOpenRoute(null), []);
+  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
+  const desktop = useMediaQuery("(min-width: 768px)");
+  // Forget a mobile sheet on navigation or resize. A standalone panel
+  // without connected header controls is also used on desktop.
+  if (openRoute !== null && (!open || (connected && desktop))) setOpenRoute(null);
+  return { connected, open, onClose };
+}

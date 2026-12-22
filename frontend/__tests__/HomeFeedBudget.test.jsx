@@ -243,11 +243,14 @@ describe("the grid's labels say how many", () => {
     return render(<HomeProducersGrid {...props} />);
   }
 
-  // Sapir 13/12: the «מציגים X מתוך Y» counter is gone (a duplicate above the
-  // grid); the button still names what it adds.
-  it("the button names the cards it adds, and there is no counter", async () => {
-    await renderGrid();
+  it("the button names the cards it adds; the counter names the total", async () => {
+    // The counter answers a filter (15/12, preview direction): the plain feed
+    // carries none, a filtered one names its total.
+    const plain = await renderGrid();
     expect(screen.queryByTestId("producers-counter")).toBeNull();
+    plain.unmount();
+    await renderGrid({ chips: { has_delivery: true } });
+    expect(screen.getByTestId("producers-counter").textContent).toContain(`"total":34`);
     expect(screen.getByRole("button", { name: /home\.producers\.load_more/ }).textContent).toContain(
       `"count":${HOME_FIRST_PAGE}`,
     );

@@ -345,6 +345,28 @@ export default function ChipScrollRow({
     prevCategorySetRef.current = categorySet;
   }, [variant, categorySet]);
 
+  // On WebKit, adding the overflow spacer can re-snap an RTL row after
+  // the initial active chip was scrolled into view. Re-align the URL-seeded
+  // category once after that layout, but never override an interacted row.
+  const initialCategoryOverflowAlignedRef = useRef(false);
+  useEffect(() => {
+    if (variant !== "category" || !hasOverflow || initialCategoryOverflowAlignedRef.current || categorySet.size === 0) return undefined;
+    const key = categorySet.values().next().value;
+    const frame = requestAnimationFrame(() => {
+      if (userMovedRowRef.current) return;
+      const chip = chipRefs.current.get(key);
+      const row = scrollRef.current;
+      if (!chip || !row) return;
+      initialCategoryOverflowAlignedRef.current = true;
+      const bounds = chip.getBoundingClientRect();
+      const rail = row.getBoundingClientRect();
+      const rtl = getComputedStyle(row).direction === "rtl";
+      const delta = rtl ? bounds.right - rail.right : bounds.left - rail.left;
+      if (Math.abs(delta) > 1) scrollRowTo(row, row.scrollLeft + delta);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [variant, categorySet, hasOverflow, scrollRef]);
+
   // Toggle: scroll the newly activated chip into view. On mount, scroll to
   // the first already-active chip (e.g. pre-set from URL state).
   useEffect(() => {
@@ -391,6 +413,7 @@ export default function ChipScrollRow({
   // fade at all, exactly as the MEH-1340 conditional divs did.
   /** @type {import("react").CSSProperties & Record<`--${string}`, string>} */
   const fadeVars = {
+    "--chip-category-clearance": `${END_FADE_PX}px`,
     "--chip-fade-start": `${canScrollStart ? START_FADE_PX : 0}px`,
     "--chip-fade-end": `${canScrollEnd ? END_FADE_PX : 0}px`,
   };
@@ -485,7 +508,7 @@ export default function ChipScrollRow({
               tabIndex={chip.key === tabStopKey ? 0 : -1}
               // MEH-764: chips are rounded-md on ALL surfaces (/home, /producers,
               // /map) per DESIGN §Shapes / BRAND §3 (no pill on rectangles).
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${stateClass}`}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${stateClass}`}
               style={stateStyle}
             >
               {/* MEH-2500: a SELECTED category chip swaps its glyph for a ✓.
@@ -496,12 +519,13 @@ export default function ChipScrollRow({
                   1.4.1); the check is the Material filter-chip pattern. It
                   keeps the tint, so the chip still says which category. */}
               {isCategorySelected ? (
-                <span aria-hidden="true" style={{ color: catRing }}>
+                <span className="shrink-0" aria-hidden="true" style={{ color: catRing }}>
                   <Check size={16} weight="bold" />
                 </span>
               ) : (
                 chip.icon && (
                   <span
+                    className="shrink-0"
                     aria-hidden="true"
                     style={!glyphSolidWhite && chip.iconColor ? { color: chip.iconColor } : undefined}
                   >
@@ -509,7 +533,15 @@ export default function ChipScrollRow({
                   </span>
                 )
               )}
-              {chip.label}
+              {variant === "category" ? (
+                // Keep the full label in the accessibility tree. An unusually
+                // long name may ellipsize, but never makes a chip wider than
+                // the screen's usable width (page gutter + the 48px end fade).
+                // The cap is in vw, not %: on a phone the row is content-sized
+                // (shrink-0 inside the rail), so a % cap resolved against the
+                // chips themselves and cut «כל הקטגוריות» to «כל …».
+                <span className="min-w-0 truncate" title={chip.label}>{chip.label}</span>
+              ) : chip.label}
             </Pressable>
           );
         })}
