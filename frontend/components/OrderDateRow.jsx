@@ -28,7 +28,8 @@ import { ORDER_DATE_MAX_DAYS, addDays, readOrderDate } from "@/lib/order-date";
  * @param {{ get: (key: string) => string | null }} searchParams
  */
 export function initOrderDate(searchParams) {
-  return readOrderDate(searchParams.get("available_on") || searchParams.get("order_date"), israelToday());
+  const raw = searchParams.get("available_on") || searchParams.get("order_date");
+  return raw ? readOrderDate(raw, israelToday()) : ""; // no clock read without a date (a prerendered page)
 }
 
 /**
@@ -80,6 +81,8 @@ export default function OrderDateRow({ value, onChange, showTitle = true }) {
           { value: "other", label: t("other") },
         ]}
       />
+      {/* The field and the ✕ wrap together, so the ✕ is never alone on a line. */}
+      <div className="flex items-center gap-2 empty:hidden">
       {choice === "other" && (
         <DateField
           size="sm"
@@ -103,6 +106,7 @@ export default function OrderDateRow({ value, onChange, showTitle = true }) {
           <X size={14} weight="bold" aria-hidden="true" />
         </IconButton>
       )}
+      </div>
     </div>
   );
 }

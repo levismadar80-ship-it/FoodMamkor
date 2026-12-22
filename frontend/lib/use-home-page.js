@@ -620,7 +620,8 @@ export function useHomePage({
         // lands with it. Committing the empty grid first showed the one-line
         // "no delivery" note, then the fallback grid a moment later — the
         // section collapsed and grew back and moved the mini-map (≈ 0.4 CLS).
-        if (rows.length === 0 && params.delivery_city) {
+        // With a date, the city may be served on other days: no «no delivery there yet».
+        if (rows.length === 0 && params.delivery_city && !params.available_on) {
           return fetchRegionFallback(params.delivery_city).then((fallback) => ({ rows, total, fallback }));
         }
         return { rows, total, fallback: undefined };
@@ -647,7 +648,7 @@ export function useHomePage({
   useEffect(() => {
     const city = filters.delivery_city;
     if (producersLoading) return;
-    if (!city || filters.cityIntent === "nearby" || producers.length > 0) {
+    if (!city || filters.available_on || filters.cityIntent === "nearby" || producers.length > 0) {
       setRegionFallback(null);
       return;
     }
@@ -663,7 +664,7 @@ export function useHomePage({
     return () => {
       cancelled = true;
     };
-  }, [producers, producersLoading, filters.delivery_city, filters.cityIntent]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producers, producersLoading, filters.delivery_city, filters.cityIntent, filters.available_on]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sapir 11/12: the home category tiles filter in place again, through
   // handleCategorySelect (HomeCategoryGrid.jsx, inside HomeProducersGrid). The

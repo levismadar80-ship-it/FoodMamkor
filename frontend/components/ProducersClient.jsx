@@ -607,6 +607,7 @@ export default function ProducersClient({
     const next = preserveArea ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery, pickup_points: chips.pickup_points } : CHIPS_DEFAULT;
     setChips(next);
     if (!preserveArea) setDayFilters((dayFilterRef.current = []));
+    setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1); // «מתי?» is in the panel (MEH-4074)
     syncUrl(next, cityFilter, searchQ, categoryFilter);
     fetchFiltered(next, cityFilter, searchQ, categoryFilter);
     trackEvent("producers_chips_clear");

@@ -2,6 +2,8 @@
 import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
+import { israelToday } from "@/lib/israel-date";
+import { readOrderDate } from "@/lib/order-date";
 
 /**
  * Module:   filter-url
@@ -114,9 +116,11 @@ function normalizeCity(value) {
 
 const isCategoryId = (id) => /^\d{1,12}$/.test(id);
 const orderDateValue = (value) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return "";
-  const date = new Date(value + "T00:00:00Z");
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : ""; // guard-ok: validates that the URL date is a real calendar date; no "today" is read
+  if (!value) return ""; // the clock is read only for a date: a clock read while /map is prerendered fails the build
+  const kept = readOrderDate(value, israelToday()); // a past or far date would get 422 and an empty list
+  if (!kept) return "";
+  const date = new Date(kept + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === kept ? kept : ""; // guard-ok: validates that the URL date is a real calendar date
 };
 
 /** Read and write the same fulfillment modes on home, list and map. */
@@ -132,7 +136,7 @@ export function readDiscoveryScope(query, { nearby = false } = {}) {
   const city = normalizeCity(get(CITY_PARAM));
   const marker = get("city_intent");
   const intent = city ? ((marker === "nearby" || (nearby && marker !== "delivery")) && !isOn(get("has_delivery")) && !isOn(get("delivery")) ? "nearby" : "delivery") : "";
-  const orderDate = orderDateValue(get("available_on") || get("order_date")); // old links say order_date;
+  const orderDate = orderDateValue(get("available_on") || get("order_date")); // old links say order_date
   const canonicalDays = getAll(query, "delivery_days");
   const homeDays = getAll(query, "day");
   const rawDays = canonicalDays.length ? canonicalDays : homeDays.length ? homeDays : getAll(query, "delivery_day").slice(0, 1);

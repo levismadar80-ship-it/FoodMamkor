@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
+import { israelToday } from "@/lib/israel-date";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
 
 /**
@@ -53,6 +54,7 @@ vi.mock("next/navigation", () => ({
 }));
 // The empty-results chips (no search needed since PR 6984) call t.has via categoryLabel.
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
@@ -581,5 +583,21 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1).toHaveTextContent("producers.title.search_results");
     expect(h1).not.toHaveTextContent("גבינה");
+  });
+});
+
+// MEH-4074: the date is one of the panel's own choices and is counted on its
+// button, so the panel's «ניקוי הכל» clears it, as on home and the map.
+describe("«ניקוי הכל» in the panel and the date", () => {
+  it("clears the date and keeps the city", () => {
+    const today = israelToday(); // guard-ok: the page's own clock, a valid date at any hour
+    params = { city: "חיפה", available_on: today, kosher: "1" };
+    render(<ProducersClient {...props(items(3))} />);
+    openSheet();
+    for (const button of screen.getAllByRole("button", { name: "filters.sheet.clear" })) fireEvent.click(button);
+    const url = new URLSearchParams(window.location.search);
+    expect(url.has("available_on")).toBe(false);
+    expect(url.has("kosher")).toBe(false);
+    expect(url.get("city")).toBe("חיפה");
   });
 });

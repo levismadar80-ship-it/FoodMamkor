@@ -569,7 +569,10 @@ export function HomeProducersGrid({
         <div>
           {holdResultCount && (
             <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
+              {/* The same sentence as /producers: the count alone once all are shown. */}
+              {visibleCount >= producersTotal
+                ? t("producers.discovery.result_count", { count: producersTotal })
+                : t("producers.discovery.showing_count", { loaded: visibleCount, total: producersTotal })}
             </p>
           )}
         </div>
@@ -757,15 +760,16 @@ export function HomeProducersGrid({
                   zero-result names the category as the cause and clears it in
                   place; only the geographic case escapes to /map. */}
               <h3 className="font-headline-md text-xl font-bold text-text mb-2">
-                {t(filters.category.length ? "home.producers.empty_heading_category" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
+                {t(filters.category.length ? "home.producers.empty_heading_category" : filters.available_on ? "producers.empty.no_open_on_date" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
               </h3>
-              <p className="text-fg-muted mb-5 max-w-md mx-auto">
+              {/* The date's heading already says what to do. */}
+              {(filters.category.length > 0 || !filters.available_on) && <p className="text-fg-muted mb-5 max-w-md mx-auto">
                 {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
-              </p>
-              {filters.category.length ? (
+              </p>}
+              {filters.category.length || filters.available_on ? (
                 <Button
                   type="button"
-                  onClick={onClearCategory}
+                  onClick={filters.category.length ? onClearCategory : () => onWhen("")}
                   variant="primary" size="lg"
                 >
                   {t("home.producers.clear_category_cta")}

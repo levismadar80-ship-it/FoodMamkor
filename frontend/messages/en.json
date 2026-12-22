@@ -899,8 +899,7 @@
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
-      "fallback_day_caption_flexible": "Delivers to {city} by arrangement",
-      "counter": "Showing {shown} of {total}"
+      "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
       "choose_locality": "Choose a town",
@@ -5189,7 +5188,7 @@
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
       "clear_all_show_all": "Clear all and show everything",
-      "no_open_on_date": "No businesses take orders for this date. Try another date"
+      "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
     "catalog_empty": {
       "title": "The list is on the way",
