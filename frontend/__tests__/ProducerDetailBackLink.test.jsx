@@ -59,13 +59,14 @@ afterEach(() => {
   delete window.navigation;
 });
 
-// 13/12 (Sapir's staging review): no trail on any width. 15/12 (Sapir,
-// MEH-3080): no «→ חזרה» button either; only «חזרה למפה» on a map arrival.
-describe("business page: no trail and no «→ חזרה» button (13/12, 15/12)", () => {
-  it("no breadcrumb trail on either width", () => {
+// 13/12 the trail went; 15/12 (Sapir, MEH-3080) it came back on a computer
+// only, and no «→ חזרה» button on any width; only «חזרה למפה» on a map arrival.
+describe("business page: trail on a computer, no «→ חזרה» button (MEH-3080)", () => {
+  it("the trail renders, desktop only, with the category crumb", () => {
     const block = arrive({ canGoBack: true });
-    expect(block.queryByTestId("breadcrumb-nav")).toBeNull();
-    expect(block.queryByRole("link", { name: "מאפים" })).toBeNull();
+    const nav = block.getByTestId("breadcrumb-nav");
+    expect(nav.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+    expect(block.getByRole("link", { name: "מאפים" })).toBeTruthy();
   });
 
   it("direct arrival: no back link at all, on either screen", () => {

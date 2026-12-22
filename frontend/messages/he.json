@@ -962,6 +962,10 @@
       "page_aria": "עמוד {page}",
       "next": "הבא ←"
     },
+    "breadcrumb": {
+      "aria": "נתיב ניווט",
+      "home": "בית"
+    },
     "info_tooltip": {
       "trigger_aria": "מידע נוסף"
     },
@@ -1248,7 +1252,6 @@
     "detail": {
       "loading_fresh": "בטעינה…",
       "not_found": "לא מצאנו את בית העסק הזה. נסו לחפש אותו שוב.",
-      "breadcrumb_home": "בית",
       "back_to_map": "חזרה למפה",
       "google_rating": {
         "chip_count": "{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}} ב-<google></google>",
@@ -4422,7 +4425,6 @@
       "eyebrow_events": "קרוב לבית",
       "eyebrow_experiences": "קרוב לבית",
       "h1_experiences": "חוויות וסדנאות אוכל",
-      "breadcrumb_home": "בית",
       "breadcrumb_events": "אירועים",
       "breadcrumb_experiences": "חוויות",
       "tab_events": "אירועים",
@@ -4488,7 +4490,6 @@
       "organized_by": "מאורגן על ידי",
       "participants_limit": "עד {n, plural, one {משתתף אחד} two {שני משתתפים} other {{n} משתתפים}}",
       "free": "כניסה חופשית",
-      "breadcrumb_home": "בית",
       "breadcrumb_events": "אירועים",
       "organizer_line": "מארגן: {name}",
       "add_to_calendar": "הוספה ליומן",
@@ -4582,7 +4583,6 @@
       "waitlist_cta": "לרשימת ההמתנה בוואטסאפ",
       "waitlist_message": "היי! אשמח להיכנס לרשימת ההמתנה של \"{title}\"",
       "spots_count": "{spots} מתוך {max}",
-      "breadcrumb_home": "בית",
       "breadcrumb_experiences": "חוויות",
       "duration_minutes": "{count, plural, one {דקה אחת} two {שתי דקות} other {{count} דקות}}",
       "duration_minutes_mcp": "{count} דקות",
@@ -5121,7 +5121,6 @@
     },
     "distance_approx": "כ-{n} ק״מ",
     "breadcrumb": {
-      "home": "בית",
       "all": "כל בתי העסק",
       "search": "חיפוש: {q}"
     },
@@ -5497,7 +5496,6 @@
   "favorites": {
     "alerts_aria": "הגדרו התראות",
     "bell_label": "עדכונים",
-    "breadcrumb_home": "בית",
     "breadcrumb_favorites": "מועדפים",
     "title": "המועדפים שלי",
     "empty_title": "עדיין לא שמרתם בתי עסק",

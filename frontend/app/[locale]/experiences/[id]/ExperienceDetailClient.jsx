@@ -266,12 +266,10 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         <div className="lg:col-start-1">
           <Breadcrumb
             items={[
-              { href: "/", label: t("breadcrumb_home") },
               { href: "/experiences", label: t("breadcrumb_experiences") },
               { label: ex.title },
             ]}
             className="mb-3"
-            // «→ חזרה» above shows on every width, so the component adds none.
           />
 
           {justSubmitted && ex.status === "pending" && (

@@ -556,9 +556,26 @@ preview (MEH-3080): the generic back button is gone from every public page
 listings). The browser's Back and the site navigation take the visitor back,
 and the scroll and filter return logic (`lib/use-list-return.js`,
 `lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
-and `components/Breadcrumb.jsx` draws nothing. «חזרה למפה» on the business
-page stays: a distinct action, shown only on an arrival from the map. The
+and `components/Breadcrumb.jsx` draws no back button (its trail, desktop only,
+came back the same day: next paragraph). «חזרה למפה» on the business
+page stays: a distinct action, shown only on an arrival from the map. The second
 paragraph below describes 13–15/12.
+
+**Breadcrumb trail on a computer, nothing on a phone (MEH-3080, 15/12/2026).**
+Sapir approved the trail back from her preview branch, which reverses the
+13/12 decision («להוריד מכל הדפים») that removed it for repeating the header,
+the nav and the h1. `components/Breadcrumb.jsx` is the one owner, on every page
+type (business, event, experience, group buy, recipe, the `/producers` landing
+pages, search results), and it is built so it does not repeat what is on
+screen: «בית» always leads (one label, `common.breadcrumb.home`, added by the
+component); the current page is not drawn, because the h1 under it says it
+(Amazon, Etsy and eBay item pages show the path to the parent only), but stays
+in the markup for screen readers with `aria-current="page"` (NN/g); a page
+right under home (`/producers`, favorites) gets no trail, since «בית» alone says
+what the logo says. Desktop only (`hidden lg:block`): on a phone the trail
+repeats the logo, the bottom nav and the h1 (NN/g, Baymard). There is no
+«→ חזרה» button on any page (Sapir 15/12); the phone's own Back is the way
+back. The BreadcrumbList JSON-LD in `lib/seo.js` is unchanged.
 
 **No breadcrumb trail; «→ חזרה» on every width (13/12/2026, replaced 15/12).**
 Sapir's staging review: the «בית › … › page» trail on desktop repeated the
@@ -1395,7 +1412,7 @@ crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
 bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162),
-and since MEH-4472 the map links on home and `/producers`, the
+`Breadcrumb`, and since MEH-4472 the map links on home and `/producers`, the
 mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1413,8 +1430,8 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip` and `BadgeRow` (business page only; not on cards, MEH-4162).
-It does not work inside a scroller with `overflow` (the pseudo
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
+`Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 
