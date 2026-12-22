@@ -52,7 +52,7 @@ function setup(allProducers) {
       loadProducers: vi.fn(),
       userCity: null,
       setUserCity: vi.fn(),
-      setShowCityPicker: vi.fn(),
+      onNeedCity: vi.fn(),
     }),
   );
   return result;

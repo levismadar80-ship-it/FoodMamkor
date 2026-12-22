@@ -141,7 +141,8 @@ describe("MEH-3597 — where and when, like the bag page", () => {
     fixture.gb = { fulfillment_note: null, pickup_note: "איסוף מהמאפייה", delivery_note: null };
     fixture.producer = producer({ lat: null, lng: null });
     await renderPage();
-    await screen.findByTestId("delivery-checker");
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/p-1"));
+    await act(async () => {});
     expect(screen.queryByTestId("mini-map")).toBeNull();
   });
 

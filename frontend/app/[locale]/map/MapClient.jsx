@@ -24,7 +24,7 @@ import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { isRatingSortEnabled, mapRatingGateSource } from "@/lib/rating-gate";
 import { showToast } from "@/lib/toast";
 // eslint-disable-next-line structural/saved-city-render -- the map is client-only, so no server-drawn frame changes
-import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
+import { useUserCityInRender } from "@/lib/use-user-city";
 import {
   useUserLocationOrigin,
   setUserLocation,
@@ -33,7 +33,6 @@ import {
 } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
 
-import CityPickerModal from "./components/CityPickerModal";
 import FilterChipsBar from "./components/FilterChipsBar";
 import MapCardList from "./components/MapCardList";
 import MapPane from "./components/MapPane";
@@ -123,8 +122,6 @@ export default function MapPage({ initialChipGate = null }) {
   // Shell-level state lifted out of useFirstVisitHints to break
   // the cycle described in commit 11a:
   const userCity = useUserCityInRender();
-  const { setCity: setUserCity } = useUserCity();
-  const [showCityPicker, setShowCityPicker] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
@@ -339,8 +336,7 @@ export default function MapPage({ initialChipGate = null }) {
     categories: feed.categories,
     loadProducers: feed.loadProducers,
     userCity,
-    setUserCity,
-    setShowCityPicker,
+    onNeedCity: () => setLocationModalOpen(true),
   });
   const sync = useMapSync({
     chipState: filters.chipState,
@@ -1249,22 +1245,17 @@ export default function MapPage({ initialChipGate = null }) {
         {!geoSortPending && !cityOriginPending ? originLabel : ""}
       </p>
 
-      {/* MEH-58 Phase 3: city picker overlay for "משלוח אליי" chip when no city saved */}
-      <CityPickerModal
-        open={showCityPicker}
-        onClose={() => setShowCityPicker(false)}
-        onSelectCity={filters.handleCityPickerSelect}
-      />
-
-      {/* MEH-41: location modal — show on first visit when no city saved */}
+      {/* The one place this page asks for a city: the location chip, a denied
+          location, and the delivery chip with no city yet (MEH-3080). */}
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
+        onSelectCity={handleCitySearchSubmit}
         savedCity={userCity}
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}
+        fulfillmentFrom={1024}
         afterCityControls={scopedDelivery && !discovery.orderDate ? (
           <DiscoveryLocationFilters city={filters.urlCity} days={discovery.days} onSelectDay={filters.selectDeliveryDay}
             onClearDays={() => filters.updateDiscovery({ days: [] })} />
