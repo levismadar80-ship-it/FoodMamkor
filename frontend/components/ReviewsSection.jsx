@@ -568,8 +568,9 @@ export default function ReviewsSection({
     const el = sectionRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
+      // ANY entry in view loads; a fast scroll can queue several (MEH-4711).
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();
           fetchPage(1);
         }

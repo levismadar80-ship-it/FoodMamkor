@@ -281,7 +281,9 @@ describe("ProducersClient distance sort (MEH-2294)", () => {
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
     await waitFor(() => expect(distanceCalls().length).toBeGreaterThan(0));
     await waitFor(() => expect(ioCallback).not.toBeNull());
-    act(() => ioCallback([{ isIntersecting: true }]));
+    // A fast scroll on a slow phone delivers both entries in one call. Reading
+    // the first one never loaded page 2 (MEH-4711).
+    act(() => ioCallback([{ isIntersecting: false }, { isIntersecting: true }]));
     await waitFor(() => {
       expect(
         distanceCalls().some(

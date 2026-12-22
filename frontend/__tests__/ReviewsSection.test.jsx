@@ -92,7 +92,8 @@ beforeEach(() => {
       this.cb = cb;
     }
     observe() {
-      this.cb([{ isIntersecting: true }]);
+      // A fast scroll queues two entries in one call; only the last is current (MEH-4711).
+      this.cb([{ isIntersecting: false }, { isIntersecting: true }]);
     }
     disconnect() {}
   };

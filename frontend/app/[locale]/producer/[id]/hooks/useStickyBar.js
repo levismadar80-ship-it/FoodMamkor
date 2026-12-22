@@ -24,7 +24,8 @@ export function useStickyBar({ producerId }) {
     const el = inlineCTARef.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([entry]) => setIsBarVisible(!entry.isIntersecting),
+      // The LAST entry is the current state; a fast scroll can queue several.
+      (entries) => setIsBarVisible(!entries.at(-1).isIntersecting),
       { threshold: 0 },
     );
     io.observe(el);

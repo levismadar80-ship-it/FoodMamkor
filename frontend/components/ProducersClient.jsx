@@ -478,7 +478,10 @@ export default function ProducersClient({
     const el = sentinelRef.current;
     if (!el || !hasMore || hasActiveChips) return;
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) loadNextPage(); },
+      // ANY entry in view loads. A fast scroll on a slow phone delivers «not in
+      // view» and «in view» together, and reading only the first one stopped
+      // the list for good: nothing fires again (MEH-4711).
+      (entries) => { if (entries.some((e) => e.isIntersecting)) loadNextPage(); },
       { rootMargin: "300px" },
     );
     observer.observe(el);
