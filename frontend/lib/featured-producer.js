@@ -50,6 +50,40 @@ function newestPick(candidates) {
   })[0];
 }
 
+const PICKUP_KINDS = new Set(["pickup", "market_stand"]);
+
+/**
+ * How a buyer gets the food, for the band's one line (22/12/2026, Sapir's
+ * decision card). Facts only: a business that set neither gets null.
+ * The pickup city is read off the pickup rows, never off the business's own
+ * city: on 22/12 a third of the businesses with pickup hand over elsewhere.
+ * The visitor's city wins, then the business's own, then the first listed.
+ * @param {any} source a /producers row
+ * @param {string|null} city the visitor's city, when known
+ * @returns {{ delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean }}
+ */
+function reachOf(source, city) {
+  const cities = [
+    ...new Set(
+      (source.locations ?? [])
+        .filter((/** @type {any} */ l) => PICKUP_KINDS.has(l?.kind) && l.city)
+        .map((/** @type {any} */ l) => l.city),
+    ),
+  ];
+  const everywhere = source.delivery_nationwide && !source.delivery_excluded_cities?.length;
+  const reach = everywhere ? "nationwide" : "some";
+  return {
+    delivery: source.delivers ? reach : null,
+    pickupCity: [city, source.city, cities[0]].find((c) => c && cities.includes(c)) ?? null,
+    morePickup: cities.length > 1,
+  };
+}
+
+/** @param {any} row the visitor can get the food: it delivers or has pickup */
+export function canHandOver(row) {
+  return Boolean(row?.delivers || row?.offers_pickup);
+}
+
 /**
  * Newest recommended producer with a usable short_description, mapped to the
  * §10 editorial shape; null ⇒ section self-hides (HomeStaticBlocks.jsx:199).
@@ -67,9 +101,10 @@ function newestPick(candidates) {
  * businesses with a short description and a photo.
  * @param {Array<object>} producers loaded /producers list
  * @param {Date} [now] clock, for tests
+ * @param {string|null} [city] the visitor's city, for the pickup line
  * @returns {?object} editorial object, or null when nothing is featurable
  */
-export function selectFeaturedProducer(producers, now = undefined) {
+export function selectFeaturedProducer(producers, now = undefined, city = null) {
   const eligible = (producers || []).filter((producer) => (producer.short_description || "").trim());
   const recommended = eligible.filter((producer) => producer.is_recommended);
   const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
@@ -90,5 +125,6 @@ export function selectFeaturedProducer(producers, now = undefined) {
     // producer page owns the long description.
     // slug → pretty URL, else the UUID fallback (producerPath, MEH-3707).
     href: producerPath(source),
+    handover: reachOf(source, city),
   };
 }

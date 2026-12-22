@@ -826,7 +826,10 @@
     "featured": {
       "eyebrow": "היכרות",
       "cta_meet": "להכיר את {name}",
-      "cta_write": "לכתוב ל{name}"
+      "cta_write": "לכתוב ל{name}",
+      "delivery_some": "משלוחים לאזורים נבחרים",
+      "pickup_city": "איסוף מ{city}",
+      "pickup_city_more": "איסוף מ{city} ומעוד מקומות"
     },
     "producers": {
       "heading": "בתי עסק מקומיים",

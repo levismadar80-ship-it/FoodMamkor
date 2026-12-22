@@ -28,6 +28,7 @@ describe("selectFeaturedProducer", () => {
       photo: "photo-1.jpg",
       quote: "Goat cheese from our farm", // trimmed
       href: "/havat-hashikma",
+      handover: { delivery: null, pickupCity: null, morePickup: false },
     });
   });
 
@@ -153,5 +154,30 @@ describe("selectFeaturedProducer", () => {
   it("is null-safe on empty / nullish input", () => {
     expect(selectFeaturedProducer([])).toBeNull();
     expect(selectFeaturedProducer(null)).toBeNull();
+  });
+});
+
+// 22/12/2026 (Sapir's decision card): the band says how a buyer gets the food.
+describe("handover facts", () => {
+  /** @param {object} over @param {string|null} [city] */
+  const facts = (over, city = null) => selectFeaturedProducer([{ ...recommended, ...over }], undefined, city)?.handover;
+  const pickup = (city) => ({ kind: "pickup", city });
+
+  it("says nationwide only when no city is excluded", () => {
+    const row = { delivers: true, delivery_nationwide: true };
+    expect(facts(row)?.delivery).toBe("nationwide");
+    expect(facts({ ...row, delivery_excluded_cities: ["חיפה"] })?.delivery).toBe("some");
+    expect(facts({ delivers: true })?.delivery).toBe("some");
+  });
+
+  it("reads the pickup city off the pickup rows, not the business's own city", () => {
+    const row = { city: "חולון", locations: [{ kind: "branch", city: "חולון" }, pickup("באר שבע")] };
+    expect(facts(row)).toMatchObject({ pickupCity: "באר שבע", morePickup: false });
+  });
+
+  it("prefers the visitor's city, then the business's own", () => {
+    const row = { city: "גאולים", locations: [pickup("עלי"), pickup("גאולים"), pickup("ירושלים")] };
+    expect(facts(row, "ירושלים")).toMatchObject({ pickupCity: "ירושלים", morePickup: true });
+    expect(facts(row, "אילת")?.pickupCity).toBe("גאולים");
   });
 });

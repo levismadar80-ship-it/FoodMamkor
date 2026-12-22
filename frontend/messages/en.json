@@ -826,7 +826,10 @@
     "featured": {
       "eyebrow": "Get to know",
       "cta_meet": "Meet {name}",
-      "cta_write": "Message {name}"
+      "cta_write": "Message {name}",
+      "delivery_some": "Delivers to selected areas",
+      "pickup_city": "Pickup in {city}",
+      "pickup_city_more": "Pickup in {city} and other places"
     },
     "producers": {
       "heading": "Local businesses",

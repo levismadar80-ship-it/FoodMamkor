@@ -254,10 +254,10 @@ export function useHomePage({
     /** @type {number|null} */ (initialProducers && Number.isFinite(initialProducersTotal) ? initialProducersTotal : null),
   );
   // MEH-3080: the server's «היכרות» pick, made over the whole list, while the
-  // grid holds the server's cut rows. A client fetch clears it (undefined), and
-  // the pick is made over the rows that fetch brought, as before. Null is a
-  // real answer: nothing to feature.
-  const [featuredSeed, setFeaturedSeed] = useState(initialProducers ? initialFeatured : undefined);
+  // grid holds the server's cut rows. Null is a real answer: nothing to
+  // feature. 22/12/2026: a filter no longer changes it (a grid filter that
+  // matched nothing removed the band); HomeFeaturedForPlace matches the place.
+  const [featuredSeed] = useState(initialProducers ? initialFeatured : undefined);
   // MEH-1487: region fallback — { regionName, producers } when a delivery_city
   // filter returned 0 AND the city belongs to a region in data/regions.js;
   // null otherwise. Drives the "בתי עסק שמגיעים לאזור" section in the empty state.
@@ -612,12 +612,10 @@ export function useHomePage({
   };
 
   // MEH-3080: one setter for a feed the browser fetched: the rows, how many the
-  // API says there are (its X-Total-Count; missing → the rows are all of it),
-  // and the server's featured pick no longer applies.
+  // API says there are (its X-Total-Count; missing → the rows are all of it).
   const showFeed = (rows, total) => {
     setProducers(rows);
     setProducersTotal(Number.isFinite(total) && total >= rows.length ? total : null);
-    setFeaturedSeed(undefined);
   };
 
   const loadProducers = (params = {}) => {
@@ -1204,7 +1202,7 @@ export function useHomePage({
   // existing is_recommended flag (zero schema / zero new endpoint). Pure
   // selection + mapping lives in lib/featured-producer.js (unit-tested);
   // null ⇒ §10 self-hides (HomeStaticBlocks.jsx:199), no fictional content.
-  // MEH-3080: the server's pick while the grid holds its cut rows.
+  // MEH-3080: the server's pick, made over the whole list.
   const featuredProducer = featuredSeed === undefined ? selectFeaturedProducer(producers) : featuredSeed;
 
   // MEH-1269: location-filter chip state — geo and city are mutually exclusive,
@@ -1245,6 +1243,7 @@ export function useHomePage({
     statsLoaded,
     showStatsCounter,
     featuredProducer,
+    geoFilter,
     geoActive,
     cityActive,
     daysActive,

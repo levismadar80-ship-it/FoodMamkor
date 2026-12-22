@@ -7,11 +7,11 @@ import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDel
 import BackToTop from "@/components/BackToTop";
 import HomeWhatsOn from "@/components/HomeWhatsOn";
 import {
-  HomeFeaturedProducer,
   HomeRecentlyViewed,
   HomeFavoritesStrip,
   HomeCTA,
 } from "@/app/[locale]/home/HomeStaticBlocks";
+import HomeFeaturedForPlace from "@/app/[locale]/home/HomeFeaturedForPlace";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
@@ -81,7 +81,7 @@ export default function HomeClient({
     fridayMode, userCity,
     visibleProducers, hasMore, producersTotal,
     statsProducersCount,
-    featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
+    featuredProducer, geoFilter, geoActive, cityActive, daysActive, geoEmptyNotice,
     handleNearMe, handleSurprise, handleDeliveryCta, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
     // MEH-1684: `scrollToProducers` is no longer destructured here — the hero's
     // filled "גלו בתי עסק" button was its only consumer on this page and the
@@ -228,8 +228,9 @@ export default function HomeClient({
       {/* «הכירו את…» (MEH-542, MEH-2441 Sapir 27/10: under the businesses):
           the newest recommended business with a usable short description, or
           (MEH-4406) a weekly rotation of businesses with one and a photo; none
-          → the section hides. No fictional content ever ships. */}
-      <HomeFeaturedProducer featured={featuredProducer} />
+          → the section hides. No fictional content ever ships.
+          22/12/2026: with a known place, one she can get food from. */}
+      <HomeFeaturedForPlace featured={featuredProducer} city={cityActive || userCity} geo={geoFilter} />
 
       {/* Season: one section for the holiday's heading, its story line, its
           shelf of businesses (minus the ones the grid shows) and «עכשיו

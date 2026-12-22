@@ -228,6 +228,28 @@ function HomeProducerStrip({
 }
 
 /**
+ * The band's «how do I get it» line: delivery, pickup, both, or nothing when
+ * the business set neither (22/12/2026, Sapir's decision card).
+ * @param {{ handover?: { delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean } }} props
+ */
+function FeaturedHandover({ handover }) {
+  const t = useTranslations("home.featured");
+  const tDelivery = useTranslations("group_buys.delivery");
+  if (!handover) return null;
+  const { delivery, pickupCity, morePickup } = handover;
+  const parts = [
+    delivery && (delivery === "nationwide" ? tDelivery("nationwide") : t("delivery_some")),
+    pickupCity && t(morePickup ? "pickup_city_more" : "pickup_city", { city: pickupCity }),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return (
+    <p className="text-sm text-background/90" data-testid="home-featured-handover">
+      {parts.join(" · ")}
+    </p>
+  );
+}
+
+/**
  * MEET A PRODUCER (P5 §10) — MEH-542, Direction A · split (design pass lock).
  * A magazine feature on ONE בית עסק — photo beside an editorial story, larger
  * and warmer than a ProducerCard (that stays the grid unit).
@@ -251,6 +273,7 @@ function HomeProducerStrip({
  *   writeHref?: string,   // WhatsApp target; write-CTA hidden without it
  *   id?: string,          // business id — its products row reads it (22/12/2026)
  *   logo?: string | null, // logo URL — the round badge over the photo
+ *   handover?: { delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean },
  * }} props.featured
  */
 export function HomeFeaturedProducer({ featured }) {
@@ -341,6 +364,7 @@ export function HomeFeaturedProducer({ featured }) {
                 {place}
               </p>
             )}
+            <FeaturedHandover handover={featured.handover} />
             {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
             <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
               {featured.name}
