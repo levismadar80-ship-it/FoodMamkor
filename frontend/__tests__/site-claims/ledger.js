@@ -346,7 +346,7 @@ export const SITE_CLAIMS = {
   "business_features.groups.page.lead": {
     sha: "8340c8b419ae",
     claims: [
-      { says: "the page reads as an article: about, owner, products, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders about → owner → products → reviews → delivery → location → fine print" },
+      { says: "the page reads as an article: products, about, owner, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
     ],
   },
@@ -814,7 +814,7 @@ export const SITE_CLAIMS = {
     sha: "5b43db856e05",
     claims: [
       { says: "the business page has its story and photos, and a button to reach it", check: () => hasFeature("gallery_story", "primary_cta") },
-      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders about → owner → products → reviews → delivery → location → fine print" },
+      { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
     ],
   },
   "about.consumer.verification.body_1": {
