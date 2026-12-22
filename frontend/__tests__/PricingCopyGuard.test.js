@@ -192,6 +192,18 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(subscribedCost(bagShare)).toBeLessThan(fees);
     expect(list.subscription.monthly + (fees - 10) * Math.max(percentShare, bagShare)).toBeGreaterThanOrEqual(fees - 10);
     expect(fees % 10).toBe(0);
+    // Fractional percents: 3 − 2.6 must not push the amounts a step too high.
+    const rates = (/** @type {number} */ plain, /** @type {number} */ reduced) =>
+      pricingCopyValues({
+        ...list,
+        subscription: { ...list.subscription, monthly: 49 },
+        commission: { ...list.commission, paidBookingPercent: plain },
+        subscriberCommission: { ...list.subscriberCommission, paidBookingPercent: reduced },
+      });
+    expect(rates(3, 2.6).breakEven).toBe("12250");
+    // The same cost at 490, so cheaper from 500; 163.33 → 170.
+    expect(rates(2, 1.8).breakEvenFees).toBe("500");
+    expect(rates(3, 2.1).breakEvenFees).toBe("170");
     const [year, month, day] = list.effectiveFrom.split("-");
     expect(doc, "docs/PRICING.md as-of date").toContain(`נכון ל-${Number(day)}/${Number(month)}/${year}`);
     expect(pick(/\*\*הודעה מראש:\*\* (\d+) יום/, "notice days")).toBe(list.noticeDays);

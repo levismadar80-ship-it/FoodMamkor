@@ -705,8 +705,8 @@ item's date is `voided`, and so are the rows of an upcoming event / experience
 that is deleted (`events.py`, `experiences.py`); a late cancel and a past item
 stay counted. Test businesses (`is_test`) are recorded like any other and left
 out where the numbers are read (the admin view, MEH-3181). The numbers come from `app/pricing.py`, held
-equal to `frontend/lib/pricing.js` and `docs/PRICING.md` by
-`tests/test_meh3179_pricing_mirror.py`. Adds one table →
+equal to `docs/PRICING.md` by `tests/test_meh3179_pricing_mirror.py`; the site
+reads them through the generated `frontend/lib/server-constants.json`. Adds one table →
 **`EXPECTED_TABLES` 50 → 51**.
 
 **Monthly summary (MEH-3181, `routers/billing.py` → `services/billing_summary.py`).**

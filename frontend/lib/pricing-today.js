@@ -15,13 +15,14 @@ import { cacheLife } from "next/cache";
 import { currentPriceList, pricingCopyValues } from "@/lib/pricing";
 
 /**
- * The ICU values of the list in force today. Re-read every hour, so a new
- * price list shows within about an hour of its first Israel midnight; a copy
- * older than a day is never served.
+ * The ICU values of the list in force today. Re-read every 15 minutes, and a
+ * copy older than an hour is never served. The page around it may be up to an
+ * hour old too, so a new price list shows everywhere within about two hours
+ * of its first Israel midnight.
  * @returns {Promise<ReturnType<typeof pricingCopyValues>>}
  */
 export async function pricingCopyValuesToday() {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   return pricingCopyValues(currentPriceList());
 }
