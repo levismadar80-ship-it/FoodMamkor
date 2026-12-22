@@ -58,7 +58,7 @@ import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
+import { fetchCatalogSnapshot, useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
 import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
@@ -99,6 +99,13 @@ function initDaysFromParams(searchParams) {
     .filter((d, i, a) => DELIVERY_DAYS.includes(d) && a.indexOf(d) === i)
     .slice(0, DELIVERY_DAYS.length);
 }
+
+// MEH-4519: a hand on its way to «סינון» asks for the catalog, so the open-now
+// row (it needs the catalog and the clock) is there when the sheet opens. The
+// waiting useCatalogSnapshot takes the same answer; it handles a failure.
+const askCatalogEarly = () => {
+  fetchCatalogSnapshot().catch(() => {});
+};
 
 export default function ProducersClient({
   initialItems,
@@ -1118,6 +1125,9 @@ export default function ProducersClient({
           <Pressable
             type="button"
             onClick={() => setSheetOpen((v) => !v)}
+            onPointerEnter={askCatalogEarly}
+            onTouchStart={askCatalogEarly}
+            onFocus={askCatalogEarly}
             aria-expanded={sheetOpen}
             aria-controls="filter-sheet-panel"
             data-testid="producers-filters-button"

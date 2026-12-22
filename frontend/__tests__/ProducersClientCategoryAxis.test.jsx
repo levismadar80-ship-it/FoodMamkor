@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1081 (MEH-1077 DISC-04): /producers gains a canonical category axis —
@@ -29,6 +29,7 @@ vi.mock("@/lib/use-catalog-snapshot", async (importOriginal) => {
   return {
     ...catalogSnapshotMock,
     resetCatalogSnapshotCache: real.resetCatalogSnapshotCache,
+    fetchCatalogSnapshot: real.fetchCatalogSnapshot,
     useCatalogSnapshot: (...args) =>
       (realSnapshot.on ? real : catalogSnapshotMock).useCatalogSnapshot(...args),
   };
@@ -508,8 +509,24 @@ describe("/producers — the whole catalog is asked for only when it is needed (
     // The control: the page's own mount reads did run.
     await waitFor(() => expect(api.get.mock.calls.map(([path]) => path)).toContain("/categories"));
     expect(producersCalls()).toHaveLength(0);
-    fireEvent.click(screen.getByTestId("producers-filters-button"));
+    const filters = screen.getByTestId("producers-filters-button");
+    fireEvent.click(filters);
     await waitFor(() => expect(producersCalls()).toHaveLength(1));
+    // Closed and opened again: the same answer, no second request.
+    fireEvent.click(filters);
+    fireEvent.click(filters);
+    await act(async () => {});
+    expect(producersCalls()).toHaveLength(1);
+  });
+
+  it.each(["pointerEnter", "touchStart", "focus"])("%s on the filters button asks before the click, once", async (event) => {
+    render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
+    const filters = screen.getByTestId("producers-filters-button");
+    fireEvent[event](filters);
+    expect(producersCalls()).toHaveLength(1);
+    fireEvent.click(filters);
+    await act(async () => {});
+    expect(producersCalls()).toHaveLength(1);
   });
 
   it("without them (the server read failed) the browser asks on load, as before", async () => {
