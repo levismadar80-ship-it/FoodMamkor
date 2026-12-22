@@ -44,7 +44,7 @@ from app.database import get_db
 from app.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.schemas import GooglePlaceIdIn, GooglePlaceIdOut, GoogleRatingOut
-from app.services.google_profile import text_search_request
+from app.services.google_profile import live_place_id, text_search_request
 from app.utils.clock import israel_today
 
 router = APIRouter(tags=["google-rating"])
@@ -188,7 +188,7 @@ def get_google_rating(
     if row is None:
         raise business_not_found()
 
-    place_id = row[0]
+    place_id = live_place_id(row[0])
     # MEH-2886 chunk 3: the DB is done — give the connection back BEFORE the
     # Google call (timeout 4 s per phase — connect, read — so it can run
     # longer). Holding it across the call let a slow Places API tie up one of

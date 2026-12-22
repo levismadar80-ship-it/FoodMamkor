@@ -133,3 +133,20 @@ def test_wrong_secret_answer_is_logged_as_error(monkeypatch, caplog):
     with caplog.at_level("WARNING", logger="app.services.page_revalidate"):
         assert page_revalidate.send_now() is False
     assert [r.levelname for r in caplog.records] == ["ERROR"]
+
+
+@pytest.mark.parametrize(
+    ("secret", "production", "reported"),
+    [("", True, True), ("s3", True, False), ("", False, False)],
+)
+def test_a_missing_secret_is_reported_only_in_production(
+    monkeypatch, secret, production, reported
+):
+    monkeypatch.setenv("REVALIDATE_SECRET", secret)
+    monkeypatch.setattr(page_revalidate, "is_production", lambda: production)
+    alerts = []
+    monkeypatch.setattr(
+        page_revalidate, "report_ops_alert", lambda *a, **k: alerts.append(a[:2])
+    )
+    assert page_revalidate.report_missing_secret() is reported
+    assert alerts == ([("missing-config", "REVALIDATE_SECRET")] if reported else [])
