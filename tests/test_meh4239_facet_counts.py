@@ -65,6 +65,8 @@ def _turned_on(params, key):
         [("vegan", "true"), ("has_delivery", "true")],
         [("cuisine", "mizrahi")],
         [("q", "גבינה")],
+        [("kosher", "false"), ("delivery_days", "שישי")],
+        [("lat", "32.79"), ("lng", "34.98"), ("radius_km", "50")],
     ],
     ids=lambda p: "&".join(f"{k}={v}" for k, v in p) or "no filter",
 )
@@ -108,6 +110,26 @@ def test_no_numbers_when_the_rows_came_from_a_fallback(client, db, monkeypatch):
     )
     resp = _get(client, [("q", "משהו שאין"), ("facets", "true")])
     assert resp.headers["X-Total-Count"] == "3"
+    assert "X-Facet-Counts" not in resp.headers
+
+
+def test_a_text_search_leaves_out_an_option_that_counts_zero(client, db):
+    """The list would go on to its fallbacks there, so 0 would be a guess."""
+    _seed(db)
+    counts = _counts(client, [("q", "גבינה")])
+    assert "vegan" not in counts
+    assert counts["gluten_free"] == 1
+
+
+def test_a_failed_count_leaves_the_list_standing(client, db, monkeypatch):
+    _seed(db)
+
+    def broken(_filters):
+        raise RuntimeError("count")
+
+    monkeypatch.setattr(search_service, "_facet_changes", broken)
+    resp = _get(client, [("facets", "true")])
+    assert len(resp.json()) == 3
     assert "X-Facet-Counts" not in resp.headers
 
 
