@@ -73,7 +73,7 @@ const ROUTES = ["/", "/producers", "/group-buys", "/events", "/about/process", "
 // fills from ?q=, so both requests are answered that way.
 const HOLIDAY_DAY = new Date("2026-12-08T10:00:00+02:00");
 
-type Probe = { rootPx: number; controls: number; offscreen: string[]; overflowX: number };
+type Probe = { rootPx: number; controls: number; offscreen: string[]; overflowX: number; wide: string[] };
 
 async function scale(page: Page, size: string): Promise<void> {
   await page.evaluate((s) => {
@@ -90,6 +90,7 @@ function probe(page: Page): Promise<Probe> {
       controls: 0,
       offscreen: [] as string[],
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      wide: [] as string[],
     };
     const inScroller = (el: Element) => {
       for (let a = el.parentElement; a; a = a.parentElement) {
@@ -98,6 +99,26 @@ function probe(page: Page): Promise<Probe> {
       }
       return false;
     };
+    // MEH-4800: when the page scrolls sideways with no control outside the
+    // viewport (run 50923838578: 11 px at 768px / 150%, «off-screen: []»), the
+    // failure named nothing. List what reaches past either edge and is not
+    // inside a clipping ancestor or a sideways scroller, so the log says who.
+    // Skipped for sr-only text, which is meant to sit off to the side.
+    if (out.overflowX > 0) {
+      for (const el of document.body.querySelectorAll("*")) {
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0 || (r.right <= W + 0.5 && r.left >= -0.5)) continue;
+        if (el.closest(".sr-only")) continue;
+        let clipped = false;
+        for (let a = el.parentElement; a; a = a.parentElement) {
+          if (getComputedStyle(a).overflowX !== "visible") { clipped = true; break; }
+        }
+        if (clipped) continue;
+        const tid = el.closest("[data-testid]")?.getAttribute("data-testid") || "";
+        out.wide.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} [${Math.round(r.left)}, ${Math.round(r.right)}] @${tid}`);
+        if (out.wide.length >= 8) break;
+      }
+    }
     const sel = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab]";
     for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
@@ -203,7 +224,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           expect(second.offscreen, `control outside the viewport width (${tag})`).toEqual([]);
           expect(
             second.overflowX,
-            `horizontal page scroll (${tag}, px); off-screen: ${JSON.stringify(second.offscreen)}`,
+            `horizontal page scroll (${tag}, px); off-screen: ${JSON.stringify(second.offscreen)}; reaching past the edge: ${JSON.stringify(second.wide)}`,
           ).toBeLessThanOrEqual(0);
           expect(
             first.offscreen,
