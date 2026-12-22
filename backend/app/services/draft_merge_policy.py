@@ -146,7 +146,8 @@ DELIVERY_COLUMNS = (
 # a partner-only owner has none (review: her stores were silently dropped).
 # MEH-4368: her cuisine styles follow the same rule — a list she picked wins,
 # an empty one never wipes the draft's.
-PARTNER_STORES_IF_HERS = ("partner_stores", "cuisine_styles")
+# MEH-4145: so do the days ahead she asks customers to order.
+PARTNER_STORES_IF_HERS = ("partner_stores", "cuisine_styles", "order_lead_days")
 # Pickup settings go with the pickup points (producer_locations).
 PICKUP_COLUMNS = (
     "has_physical_location",

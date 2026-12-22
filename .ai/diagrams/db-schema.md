@@ -149,6 +149,7 @@ erDiagram
         int delivery_days_min "nullable smallint — MEH-3511, business days 1..30, the business default"
         int delivery_days_max "nullable smallint — MEH-3511, business days 1..30, >= min"
         integer delivery_min_order "nullable — MEH-3511, business-wide minimum for delivery; a city's min_order wins"
+        int order_lead_days "nullable smallint — MEH-4145, days ahead to order on any channel, CHECK 1..30; kept equal to the site-order notice"
         string referral_source "nullable — MEH-1471, VARCHAR(40); self-reported attribution English key (admin-only, ProducerAdminOut)"
         string referral_source_other "nullable — MEH-1471, VARCHAR(120); free-text 'other' answer, bleach-sanitised"
         timestamp email_pending_nudge_sent_at "nullable — MEH-1818, tz-aware; day-1 pending-nudge stamp. NULL = not yet nudged. Stamped even when nothing was missing (no email sent), which is what holds the send to exactly once"

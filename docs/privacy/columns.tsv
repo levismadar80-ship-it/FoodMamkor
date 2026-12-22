@@ -570,6 +570,7 @@ producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page
 producers.delivery_zones	business	a business page
+producers.order_lead_days	business	a business page (MEH-4145: how many days ahead to order)
 producers.description	business	a business page
 producers.email_followup_2_sent_at	business	a business page
 producers.email_followup_3_sent_at	business	a business page

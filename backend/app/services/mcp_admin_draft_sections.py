@@ -195,6 +195,7 @@ def _order_view(db: Session, producer: Any, args: dict[str, Any]) -> dict[str, A
         "delivery_fee_ils": producer.delivery_fee,
         "free_delivery_above_ils": producer.free_delivery_above,
         "delivery_min_order_ils": producer.delivery_min_order,
+        "order_days_ahead": producer.order_lead_days,  # MEH-4145
         "opening_hours": producer.opening_hours,
         "delivery_cities": sorted(
             str(c)
@@ -1055,8 +1056,8 @@ SECTION_TOOLS: list[dict[str, Any]] = [
         "admin_update_draft_order_settings",
         "Draft page: hours, payment and delivery",
         "Set a draft page's order hours per weekday, special dates, payment, "
-        "delivery fee / free-delivery threshold / minimum order, opening hours "
-        "text and delivery cities. order_window, special_hours and "
+        "delivery fee / free-delivery threshold / minimum order, days ahead to "
+        "order, opening hours text and delivery cities. order_window, special_hours and "
         "delivery_cities replace the whole value.",
         _ORDER_PROPS,
         [],

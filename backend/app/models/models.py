@@ -551,6 +551,10 @@ class Producer(ProducerNotificationColumns, Base):
     delivery_days_min = Column(SmallInteger, nullable=True)
     delivery_days_max = Column(SmallInteger, nullable=True)
     delivery_min_order = Column(Integer, nullable=True)
+    # MEH-4145: how many days ahead customers order, on any channel (WhatsApp
+    # too). NULL = not stated, the page says nothing. One fact with
+    # producer_order_settings.lead_time_hours (services/product_lead_days.py).
+    order_lead_days = Column(SmallInteger, nullable=True)
     # MEH-1889 chunk A: per-DATE overrides above the weekly axes, shape
     # {"2026-09-22": {"ranges": [{"open": "09:00", "close": "13:00"}],
     #                 "note": "ערב ראש השנה"}} — keys ISO YYYY-MM-DD,
@@ -1033,6 +1037,11 @@ class Producer(ProducerNotificationColumns, Base):
         CheckConstraint(
             "cardinality(cuisine_styles) <= 3",
             name="producer_cuisine_styles_cap",
+        ),
+        # MEH-4145: migration a7c3e9d1f5b8.
+        CheckConstraint(
+            "order_lead_days BETWEEN 1 AND 30",
+            name="producers_order_lead_days_check",
         ),
         # MEH-4463: dismissed dashboard tips. Migration 9b2bfd743731.
         CheckConstraint(

@@ -543,6 +543,8 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
                 producer, "external_order"
             ),  # MEH-4147
             "orders_on_the_site": takes_site_orders,
+            # MEH-4145: the page's «מזמינים לפחות X ימים מראש»; None = not stated.
+            "days_ahead_to_order": getattr(producer, "order_lead_days", None),
         },
         "payment": (producer.payment_info or {}).get("methods") or None,
         "whole_kitchen": {
