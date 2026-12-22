@@ -291,13 +291,14 @@ duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	סננו לפי עיר
+duplicate	2	ספיר שנפ
 duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	סרטון
 duplicate	2	עד {date}
 duplicate	2	עדכון
 duplicate	2	עדכונים בוואטסאפ
 duplicate	2	עדכנו סיסמה
-duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים שנבדקו אישית — שתפו את מהמקור.
+duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל — שתפו את מהמקור.
 duplicate	2	עימוד
 duplicate	2	עסק של מילואימניקים
 duplicate	2	עריכת מתכון
@@ -316,7 +317,7 @@ duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטים
 duplicate	2	פתוחה
-duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון. כל בית עסק נבחר אישית.
+duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
 duplicate	2	צפיות בעמוד
 duplicate	2	צפייה
@@ -474,7 +475,7 @@ duplicate	3	תוכן
 duplicate	3	תיאור קצר
 duplicate	3	תמונה
 duplicate	4	7 הימים האחרונים
-duplicate	4	אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.
+duplicate	4	אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
 duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
