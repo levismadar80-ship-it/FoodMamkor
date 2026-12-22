@@ -3091,6 +3091,18 @@
             "default": false,
             "title": "Owner Confirmed",
             "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": "wolt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           }
         },
         "required": [
