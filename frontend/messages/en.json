@@ -952,9 +952,6 @@
     "cta": {
       "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
-      "body_l1": "Mehamakor is the home of local food businesses in Israel.",
-      "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
-      "body_l3": "We'd love to meet.",
       "body_l1": "Customers find you and order directly from you.",
       "body_l2": "You get a page with your products and prices, orders through the site, reviews, workshops and more.",
       "body_l3": "The page is free, and the tools are free during the launch."

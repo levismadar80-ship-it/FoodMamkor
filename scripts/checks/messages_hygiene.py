@@ -4,6 +4,9 @@ Purpose:  Keep frontend/messages/he.json from growing dead keys and copied
           strings. A ratchet: what is in the baseline today is tolerated, a
           NEW unused key or a NEW duplicated value is red, and a baseline line
           that matches nothing is red too (the file only shrinks).
+          Also red, with no baseline: a key written twice in one object of any
+          frontend/messages/*.json. The parser keeps the last one, so the other
+          is dead text that no other check can see.
 Touches:  nothing on a normal run. Writes the baseline only under
           --update-baseline.
 Does NOT: judge wording (brand-lexicon-guard.sh), punctuation variants
@@ -11,7 +14,8 @@ Does NOT: judge wording (brand-lexicon-guard.sh), punctuation variants
           (frontend/__tests__/en-parity-guard.test.js). One owner per fact.
 Related:  docs/COPY_STYLE.md §0 (rule map), scripts/checks/brand-lexicon-guard.sh
           (the ratchet shape this copies: parsed-0 control, stale-line red).
-History:  MEH-3657 (creation, under MEH-3652).
+History:  MEH-3657 (creation, under MEH-3652). 22/12/2026: repeated keys; two
+          conflict resolutions had kept the old wording beside the new one.
 
 HOW "UNUSED" IS DECIDED, AND WHY IT LEANS TOWARD "USED"
   next-intl keys are read as `t("a.b")` after `useTranslations("ns")`, so a
@@ -80,6 +84,33 @@ def flatten(node: dict, prefix: str = ""):
             yield from flatten(v, key)
         else:
             yield key, v
+
+
+class _Pairs(list):
+    """One JSON object as written: every (key, value), repeats included."""
+
+
+def repeated_keys(repo: Path) -> list[str]:
+    """`<file>: <full key>: <values in order>` for each key an object holds twice."""
+    found: list[str] = []
+
+    def walk(node, prefix: str, name: str) -> None:
+        if isinstance(node, _Pairs):
+            values: dict[str, list] = {}
+            for k, v in node:
+                values.setdefault(k, []).append(v)
+                walk(v, f"{prefix}.{k}" if prefix else k, name)
+            for k, vs in values.items():
+                if len(vs) > 1:
+                    shown = " | ".join("{…}" if isinstance(v, _Pairs) else f"«{v}»" for v in vs)
+                    found.append(f"{name}: {prefix + '.' if prefix else ''}{k}: {shown}")
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, prefix, name)
+
+    for path in sorted((repo / "frontend/messages").glob("*.json")):
+        walk(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_Pairs), "", path.name)
+    return found
 
 
 def source_files(repo: Path) -> list[Path]:
@@ -198,6 +229,13 @@ def run(repo: Path, baseline: Path, label: str = "messages-hygiene") -> int:
     print(f"{label}: {nfiles} source files · {sum(1 for c in current if c.startswith('unused'))} unused keys · "
           f"{sum(1 for c in current if c.startswith('duplicate'))} duplicated values · baseline {len(frozen)} lines")
     rc = 0
+    if repeated := repeated_keys(repo):
+        rc = 1
+        print(f"::error::{label}: a key is written twice in one object of frontend/messages:", file=sys.stderr)
+        for line in repeated:
+            print(f"  - {line}", file=sys.stderr)
+        print("  The site shows only the last one. Keep the approved wording and delete the other line.",
+              file=sys.stderr)
     if new:
         rc = 1
         print(f"::error::{label}: new dead key or copied string in frontend/messages/he.json:", file=sys.stderr)
@@ -233,7 +271,7 @@ def write_baseline(repo: Path, path: Path) -> None:
 def self_test() -> int:
     import tempfile
     ok = 0
-    total = 13
+    total = 16
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp)
         (repo / "frontend/messages").mkdir(parents=True)
@@ -290,13 +328,36 @@ def self_test() -> int:
         for i, (cond, name) in enumerate(checks, 1):
             print(f"  {'ok' if cond else 'FAIL'} {i}  {name}")
             ok += bool(cond)
-        empty = Path(tmp) / "nothing"
-        empty.mkdir()
         import contextlib
         import io
+
+        def guard_rc() -> tuple[int, str]:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                return run(repo, frozen, "control"), err.getvalue()
+
+        # Everything else about the fixture is baselined, so only the repeated
+        # key can turn the run red.
+        frozen = repo / "baseline.txt"
+        write_baseline(repo, frozen)
+        rc_same_name, _ = guard_rc()
+        # The two real shapes of 22/12: a repeat inside a nested object, in en.json too.
+        (repo / "frontend/messages/en.json").write_text(
+            '{"home": {"cta": {"body": "old", "body": "new"}}}', encoding="utf-8")
+        rc_repeat, err = guard_rc()
+        (repo / "frontend/messages/en.json").unlink()
+        for i, (cond, name) in enumerate([
+            (rc_same_name == 0, "one key name in two objects (a.cancel, b.cancel) is not a repeat"),
+            (rc_repeat == 1, "a key twice in one object is red, whatever the baseline says"),
+            ("en.json: home.cta.body: «old» | «new»" in err, "the message names the file, the full key and both texts"),
+        ], 13):
+            print(f"  {'ok' if cond else 'FAIL'} {i}  {name}")
+            ok += bool(cond)
+        empty = Path(tmp) / "nothing"
+        empty.mkdir()
         with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
             rc = run(empty, Path("/dev/null"), "control")
-        print(f"  {'ok' if rc else 'FAIL'} 13  parsed-0 control fails loudly")
+        print(f"  {'ok' if rc else 'FAIL'} 16  parsed-0 control fails loudly")
         ok += bool(rc)
     print(f"self-test: {ok}/{total}")
     return 0 if ok == total else 1
