@@ -230,7 +230,7 @@ describe("AdminExperiencesPage — row reveal (closed / open × 1 / many)", () =
     await renderWith(ROWS);
     fireEvent.click(screen.getByRole("button", { name: "סיור בשוק" }));
     expect(bodyRows()).toHaveLength(4);
-    expect(screen.getByText("₪80 / אדם")).toBeInTheDocument();
+    expect(screen.getByText("80 ₪ / אדם")).toBeInTheDocument();
     expect(screen.queryByText(X.free)).not.toBeInTheDocument();
   });
 });

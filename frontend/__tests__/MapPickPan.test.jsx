@@ -33,7 +33,11 @@ vi.mock("@/lib/toast", () => ({ showToast: toast }));
 const geocodeCity = vi.fn();
 vi.mock("@/lib/places", () => ({ geocodeCity: (...a) => geocodeCity(...a) }));
 
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ setCity: vi.fn() }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/rating-gate", () => ({
   isRatingSortEnabled: () => false,
   mapRatingGateSource: (snap, all) => (Array.isArray(snap) ? snap : all),

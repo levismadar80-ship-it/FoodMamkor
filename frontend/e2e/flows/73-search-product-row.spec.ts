@@ -43,9 +43,9 @@ test.describe("Search results: product row", () => {
     expect(widths.inner).toBe(widths.viewport);
     expect(widths.scroll).toBeLessThanOrEqual(widths.inner + 1);
 
-    const add = bakery.first().getByTestId("search-product-add");
-    await add.click();
-    await expect(add).toContainText("בעגלה: 1");
+    const first = bakery.first();
+    await first.getByTestId("order-add").click();
+    await expect(first.getByTestId("order-qty")).toHaveText("1");
     const saved = await page.evaluate(() =>
       Object.keys(localStorage).filter((k) => k.startsWith("meh_cart_")).map((k) => JSON.parse(localStorage.getItem(k) || "{}").picks),
     );

@@ -1042,6 +1042,23 @@ function RegisterProducerPageBody({ routeKind }) {
           />
         )}
 
+        {/* MEH-3816 (design sweep #59): on a phone the header «כניסה» is
+            hidden and BottomNav is off on register routes, so an owner who
+            already has an account had no way to sign in from here. Same
+            words and destination as /register (RegisterClient.jsx). */}
+        {step === STEP.ACCOUNT && !submitted && !isUpgrade && (
+          <p className="mt-6 text-center text-sm text-fg-muted" data-testid="register-producer-login">
+            {t("auth.register.consumer.have_account")}{" "}
+            <Link
+              href={`/login?redirect=${encodeURIComponent(routePath)}`}
+              data-testid="register-producer-login-link"
+              className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {t("auth.register.consumer.login_link")}
+            </Link>
+          </p>
+        )}
+
         {/* MEH-3656: the organizer door that sat on the removed pre-flight
             screen (MEH-2917). A link — the ROUTE decides the kind (MEH-2773). */}
         {step === STEP.ACCOUNT && !routeIsOrganizer && !submitted && (

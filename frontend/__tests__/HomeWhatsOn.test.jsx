@@ -479,12 +479,12 @@ describe("HomeWhatsOn — what one row says", () => {
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(5));
     const price = (title) =>
       screen.getByText(title).closest('[data-testid="whats-on-row"]').querySelector('[data-testid="whats-on-price"]');
-    expect(price("אירוע 1").textContent).toBe("90₪");
+    expect(price("אירוע 1").textContent).toBe("90\u00A0₪");
     expect(price("אירוע 2").textContent).toBe("כניסה חופשית");
-    expect(price("חוויה 3").textContent).toBe("180₪");
+    expect(price("חוויה 3").textContent).toBe("180\u00A0₪");
     // The group price, with the regular one struck through before it.
-    expect(price("רכישה 4").textContent).toBe("48₪38₪");
-    expect(price("רכישה 4").querySelector(".line-through").textContent).toBe("48₪");
+    expect(price("רכישה 4").textContent).toBe("48\u00A0₪38\u00A0₪");
+    expect(price("רכישה 4").querySelector(".line-through").textContent).toBe("48\u00A0₪");
     expect(price("רכישה 5"), "no price on record ⇒ no price shown, and never «free»").toBeNull();
   });
 
@@ -520,10 +520,10 @@ describe("HomeWhatsOn — what one row says", () => {
     const price = (type, at) =>
       screen.getAllByTestId("whats-on-row").filter((row) => row.dataset.type === type)[at].querySelector('[data-testid="whats-on-price"]');
     // 37.50 is not «38₪», and 38.40 beside it is not a second «38₪».
-    expect(price("groupBuy", 0).textContent).toBe("38.4₪37.5₪");
-    expect(price("groupBuy", 1).textContent).toBe("40₪");
+    expect(price("groupBuy", 0).textContent).toBe("38.4\u00A0₪37.5\u00A0₪");
+    expect(price("groupBuy", 1).textContent).toBe("40\u00A0₪");
     expect(price("groupBuy", 1).querySelector(".line-through")).toBeNull();
-    expect(price("rescue", 0).textContent).toBe("25.5₪");
+    expect(price("rescue", 0).textContent).toBe("25.5\u00A0₪");
   });
 
   it("a basket with no photo shows the business once: the seed alone on the plate", async () => {

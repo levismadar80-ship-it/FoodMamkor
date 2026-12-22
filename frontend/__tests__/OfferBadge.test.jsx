@@ -61,7 +61,9 @@ describe("OfferBadge — the four types", () => {
       <OfferBadge offer={offer({ offer_type: type, threshold_value: value, threshold_unit: unit })} />,
     );
     const expected = O.text_with[type]
-      .replace("{amount}", `${value} ${O.units[unit]}`);
+      // the amount comes from the same message the badge renders, so the
+      // no-break space before ₪ (MEH-3816) is in the expected text too.
+      .replace("{amount}", O.unit_amount[unit].replace("{count}", String(value)));
     // textContent, not a substring match: this is what proves the <bdi> wrapper
     // did not inject an invisible character into the rendered copy. The Unicode
     // isolates would pass a substring check and fail this one.

@@ -78,6 +78,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CaretDown: () => <span />,
   Plus: () => <span />,
   Minus: () => <span />,
+  Trash: () => <span />,
   CaretRight: () => <span />,
 }));
 

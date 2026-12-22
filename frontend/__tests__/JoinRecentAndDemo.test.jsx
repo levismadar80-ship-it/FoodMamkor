@@ -19,8 +19,8 @@ vi.mock("@/i18n/navigation", async () => {
 });
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { success: (...a) => toast(...a), info: (...a) => toast(...a) } }));
-const addToSavedCart = vi.fn(() => ({}));
-vi.mock("@/lib/order-cart-saved", () => ({ addToSavedCart: (...a) => addToSavedCart(...a), readSavedCart: () => null }));
+const saveCart = vi.fn();
+vi.mock("@/lib/order-cart-saved", () => ({ saveCart: (...a) => saveCart(...a), readSavedCart: () => null }));
 
 import RecentBusinesses, { pickRecent, RECENT_MAX } from "@/components/join/RecentBusinesses";
 import JoinLiveDemo from "@/components/join/JoinLiveDemo";
@@ -38,7 +38,7 @@ const ok = (body) => ({ ok: true, json: async () => body });
 beforeEach(() => {
   fetchMock.mockReset();
   toast.mockReset();
-  addToSavedCart.mockClear();
+  saveCart.mockClear();
 });
 
 describe("MEH-4619 · pickRecent", () => {
@@ -89,13 +89,18 @@ describe("MEH-4619 · RecentBusinesses on /join", () => {
 });
 
 describe("MEH-4619 · the live demo card", () => {
-  it("adds to the cart on screen only: no saved cart, no link, a «just a sample» toast", async () => {
+  it("counts on screen only: no saved cart, no link, no pop-up", async () => {
     render(await JoinLiveDemo());
     const card = screen.getByTestId("search-product-card");
     expect(within(card).queryByRole("link", { hidden: true })).toBeNull();
-    fireEvent.click(screen.getByTestId("search-product-add"));
-    expect(addToSavedCart).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith("demo.added");
-    expect(screen.getByTestId("search-product-add").textContent).toContain("in_cart");
+    fireEvent.click(within(card).getByTestId("order-add"));
+    expect(within(card).getByTestId("order-qty").textContent).toBe("1");
+    fireEvent.click(within(card).getByTestId("order-plus"));
+    expect(within(card).getByTestId("order-qty").textContent).toBe("2");
+    fireEvent.click(within(card).getByTestId("order-minus"));
+    fireEvent.click(within(card).getByTestId("order-minus"));
+    expect(within(card).getByTestId("order-add")).toBeTruthy();
+    expect(saveCart).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
   });
 });

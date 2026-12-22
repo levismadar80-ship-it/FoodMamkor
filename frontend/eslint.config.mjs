@@ -318,6 +318,7 @@ export default [
       "structural/clipboard-owner": "warn",
       "structural/map-attribution": "warn",
       "structural/chip-row-gate": "warn",
+      "structural/saved-city-render": "warn",
     },
   },
 

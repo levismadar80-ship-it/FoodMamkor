@@ -390,7 +390,7 @@ export async function pendingCount() {
 /**
  * One business action. Returns the updated order (the server's view).
  * @param {string} orderId
- * @param {"confirm"|"decline"|"propose-change"|"ready"|"handed"|"no-show"|"cancel"} action
+ * @param {"confirm"|"decline"|"propose-change"|"ready"|"handed"|"no-show"|"undo-no-show"|"cancel"} action
  * @param {Record<string, any>} [body]
  */
 export async function act(orderId, action, body = {}) {

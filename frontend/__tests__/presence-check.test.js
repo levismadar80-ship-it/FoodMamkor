@@ -7,6 +7,8 @@ import {
   scoreBand,
   scorePresence,
 } from "@/lib/presence-check";
+import en from "@/messages/en.json";
+import he from "@/messages/he.json";
 
 /** Every question answered with the answer at `pick` (first / last). */
 function answersAt(pick) {
@@ -113,5 +115,20 @@ describe("presence check score", () => {
 
   it("a part's band is its share of the part: 32/40 strong, 19/40 weak, 10/20 partial", () => {
     expect([partBand({ score: 32, max: 40 }), partBand({ score: 19, max: 40 }), partBand({ score: 10, max: 20 })]).toEqual(["strong", "weak", "partial"]);
+  });
+});
+
+// 21/12: two PRs each added a question and the page still promised 11.
+describe("the number of questions the copy promises", () => {
+  it.each([
+    ["he", he],
+    ["en", en],
+  ])("matches the quiz in %s", (_locale, messages) => {
+    const promised = [
+      messages.seo.presence_check.description,
+      messages.seo.presence_check.og_description,
+      messages.presence_check.lead,
+    ].map((text) => parseInt(text, 10));
+    expect(promised).toEqual([QUESTIONS.length, QUESTIONS.length, QUESTIONS.length]);
   });
 });
