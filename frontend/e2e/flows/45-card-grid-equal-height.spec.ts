@@ -124,6 +124,7 @@ test.describe("Home seasonal cards on a phone", () => {
       }),
     );
     const rows = rowsOf(items);
+    expect(rows[0].length, "the first row holds two cards").toBe(2);
     expect(rows.slice(0, -1).map((r) => r.length), "every full row holds two cards").toEqual(
       Array(rows.length - 1).fill(2),
     );
