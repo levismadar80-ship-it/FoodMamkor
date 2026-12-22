@@ -220,17 +220,18 @@ describe("ImageGallery hero size — MEH-2593", () => {
 // Sapir 22/12: the page's way back sits on the start corner of the photo or
 // of the no-photo masthead, opposite the heart / share / bell (end corner).
 describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
-  const back = <button type="button" data-testid="probe-back">back</button>;
+  const back = <span data-testid="probe-back">back</span>;
   it.each([
-    ["no photo (masthead)", 0],
-    ["one photo", 1],
-    ["many photos (with the counter beside it)", 5],
-  ])("%s: the back button is in the start corner", (_label, n) => {
+    ["no photo (masthead)", 0, []],
+    ["one photo", 1, []],
+    ["many photos (with the counter beside it)", 5, ["1/5"]],
+  ])("%s: the back button is in the start corner", (_label, n, counters) => {
     render(<ImageGallery images={urls(n)} backButton={back} />);
     const corner = screen.getByTestId("probe-back").closest('[data-testid="gallery-back-corner"]');
     expect(corner.className).toMatch(/\bstart-3\b/);
     expect(corner.className).not.toMatch(/\bend-3\b/);
-    if (n > 1) expect(within(corner).getByTestId("gallery-counter")).toHaveTextContent(`1/${n}`);
+    const shown = within(corner).queryAllByTestId("gallery-counter").map((el) => el.textContent);
+    expect(shown).toEqual(counters);
   });
 
   it("no back button and one photo: no empty corner", () => {
