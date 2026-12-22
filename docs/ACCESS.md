@@ -85,7 +85,7 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 <!-- last-checked:start -->
 | Service | Account / location | Holds | Trap | Last checked |
 |---|---|---|---|---|
-| **Cloudflare** | Nameservers `ernest`/`gina.ns.cloudflare.com` | **DNS for mehamakor.co.il** (incl. DMARC `p=none`, rua `dmarc@mehamakor.co.il`) | Vercel also shows copies of the email records. They are **inert**; edit DNS in Cloudflare only | 2026-10-26 |
+| **Cloudflare** | Nameservers `ernest`/`gina.ns.cloudflare.com` | **DNS for mehamakor.co.il** (incl. DMARC `p=reject` since 15/12/2026, rua `dmarc@mehamakor.co.il` + Cloudflare DMARC Management) | Vercel also shows copies of the email records. They are **inert**; edit DNS in Cloudflare only | 2026-10-26 |
 | Vercel | team `levismadar80-ship-its-projects` | Frontend, staging protection (config `frontend/vercel.json`) | — | 2026-10-26 |
 | Railway | project `believable-tenderness` (staging + production) | Backend, Postgres, backup cron | Audit log only goes back to ~24/10 2026 | 2026-10-26 |
 | **Resend: two accounts** | `sapir000s` = **mehamakor.co.il verified, production key**; a second account (`levismadar80`) held only `mehamakor.online` and is empty since 20/11/2026 (MEH-3490) | Transactional email | A key made in the wrong account sends nothing from `.co.il`. That is what broke production email on 24/10 | 2026-11-20 |
@@ -219,6 +219,7 @@ is a secret; these are names and where they are read.
 | Google Search Console | verification file | `frontend/public/google1657d3e5988f50c0.html` |
 | OpenStreetMap tiles | `frontend/components/MapComponent.jsx`, `MiniMap.jsx` | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
+| Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). To rotate: a new value in both, then a deploy of both |
 
 **‏`R2_*` and the other script variables are in the env registry (MEH-4234).**
 `docs/env-registry.toml` lists every variable with its owner service, purpose,
