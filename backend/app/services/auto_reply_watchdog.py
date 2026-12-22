@@ -37,6 +37,7 @@ from app.services.whatsapp_templates import (
     WhatsAppTemplate,
 )
 from app.utils.clock import utc_now
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,7 @@ def is_within_business_hours(now: datetime | None = None) -> bool:
     if now is None:
         now = datetime.now(tz)
     elif now.tzinfo is None:
-        now = now.replace(tzinfo=ZoneInfo("UTC")).astimezone(tz)
+        now = as_utc(now).astimezone(tz)
     else:
         now = now.astimezone(tz)
 
@@ -97,7 +98,15 @@ def _decide_template(
     vacation). Keeps routing logic pure + unit-testable. MEH-672: returns
     a `WhatsAppTemplate` instance instead of a (name, params) tuple so the
     param contract is type-checked at the call site."""
-    if vacation_active and vacation_return_date is not None:
+    # MEH-4406: vacation ends by itself after the return date, so a mode
+    # nobody switched off never answers «we're back on <a past date>».
+    moment = now or utc_now()
+    today = as_utc(moment).astimezone(ZoneInfo(BUSINESS_HOURS_TIMEZONE)).date()
+    if (
+        vacation_active
+        and vacation_return_date is not None
+        and vacation_return_date >= today
+    ):
         return VacationResponseHeV2(recipient=VACATION_RECIPIENT)
     if not is_within_business_hours(now):
         return AfterHoursResponseHe()

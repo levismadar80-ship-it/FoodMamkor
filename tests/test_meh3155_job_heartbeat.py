@@ -14,7 +14,9 @@ import pytest
 from app import startup
 from app.services import job_heartbeat
 from app.services import (
+    cart_reminder_job,
     cloudinary_usage_alert,
+    document_expiry_email,
     request_photo_purge,
     social_publisher,
     holiday_campaigns_job,
@@ -109,6 +111,10 @@ def _stub_services(monkeypatch):
     from app.services import product_order_repeat
 
     monkeypatch.setattr(product_order_repeat, "run_due", lambda db: {})
+    # Refs MEH-4069: the hourly cart reminder.
+    from app.services import cart_reminder
+
+    monkeypatch.setattr(cart_reminder, "send_due_reminders", lambda db: {})
     # MEH-3327: the brand-post publisher.
     monkeypatch.setattr(social_publisher, "publish_due_posts", lambda db: 0)
 
@@ -216,6 +222,13 @@ JOBS = [
         "crontab",
         job_heartbeat.OWNER_TOMORROW_CRON,
     ),
+    # MEH-4406: own module (moved out of startup to keep it under the cap).
+    (
+        "run_document_expiry_job",
+        "document-expiry-daily",
+        "crontab",
+        job_heartbeat.DOCUMENT_EXPIRY_CRON,
+    ),
     (
         "_run_product_order_jobs",
         "product-orders-tick",
@@ -234,6 +247,13 @@ JOBS = [
         "order-repeats-hourly",
         "crontab",
         product_order_repeat_job.REPEAT_CRON,
+    ),
+    # Refs MEH-4069: own module, behind the ordering flag like the repeats.
+    (
+        "run_cart_reminders",
+        "cart-reminders-hourly",
+        "crontab",
+        cart_reminder_job.REMINDER_CRON,
     ),
     # MEH-4189: own module, production only.
     (
@@ -278,7 +298,9 @@ def _job(func_name: str):
     for module in (
         startup,
         product_order_repeat_job,
+        cart_reminder_job,
         cloudinary_usage_alert,
+        document_expiry_email,
         holiday_campaigns_job,
         image_mirror,
         request_photo_purge,
@@ -422,6 +444,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "_run_weekly_owner_summary_job" not in triggers
     assert "_run_product_order_jobs" not in triggers  # MEH-3296
     assert "run_order_repeats" not in triggers  # MEH-3933
+    assert "run_cart_reminders" not in triggers  # Refs MEH-4069
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
     assert "run_request_photo_purge" not in triggers  # MEH-4399
@@ -436,6 +459,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "_run_weekly_owner_summary_job",
         "_run_product_order_jobs",
         "run_order_repeats",
+        "run_cart_reminders",
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
         "run_request_photo_purge",

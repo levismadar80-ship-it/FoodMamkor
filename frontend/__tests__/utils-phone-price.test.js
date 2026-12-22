@@ -117,49 +117,49 @@ it("non-numeric string → null", () => {
 });
 
 it("integer → amount then shekel, no space", () => {
-  expect(formatPrice(35)).toBe("35₪");
+  expect(formatPrice(35)).toBe("35\u00A0₪");
 });
 
 it("numeric string coerces", () => {
-  expect(formatPrice("35")).toBe("35₪");
+  expect(formatPrice("35")).toBe("35\u00A0₪");
 });
 
 it("0 → '0₪' (gift/free wording stays at the call site)", () => {
-  expect(formatPrice(0)).toBe("0₪");
+  expect(formatPrice(0)).toBe("0\u00A0₪");
 });
 
 it("unit suffix → 35₪ / יחידה", () => {
-  expect(formatPrice(35, { unit: "יחידה" })).toBe("35₪ / יחידה");
+  expect(formatPrice(35, { unit: "יחידה" })).toBe("35\u00A0₪ / יחידה");
 });
 
 it("a «from» option is not formatting: it adds no prefix (MEH-3158)", () => {
-  expect(formatPrice(35, /** @type {any} */ ({ from: true }))).toBe("35₪");
+  expect(formatPrice(35, /** @type {any} */ ({ from: true }))).toBe("35\u00A0₪");
 });
 
 it("thousands use he-IL grouping", () => {
-  expect(formatPrice(1234)).toBe("1,234₪");
+  expect(formatPrice(1234)).toBe("1,234\u00A0₪");
 });
 
 it("decimals capped at 2", () => {
-  expect(formatPrice(35.567)).toBe("35.57₪");
+  expect(formatPrice(35.567)).toBe("35.57\u00A0₪");
 });
 
 // --- formatPriceRange ---
 
 it("min+max → 35₪–60₪", () => {
-  expect(formatPriceRange(35, 60)).toBe("35₪–60₪");
+  expect(formatPriceRange(35, 60)).toBe("35\u00A0₪–60\u00A0₪");
 });
 
 it("min only → 35₪", () => {
-  expect(formatPriceRange(35, null)).toBe("35₪");
+  expect(formatPriceRange(35, null)).toBe("35\u00A0₪");
 });
 
 it("max only → 60₪", () => {
-  expect(formatPriceRange(null, 60)).toBe("60₪");
+  expect(formatPriceRange(null, 60)).toBe("60\u00A0₪");
 });
 
 it("equal min/max collapse to one value", () => {
-  expect(formatPriceRange(35, 35)).toBe("35₪");
+  expect(formatPriceRange(35, 35)).toBe("35\u00A0₪");
 });
 
 it("neither → null", () => {

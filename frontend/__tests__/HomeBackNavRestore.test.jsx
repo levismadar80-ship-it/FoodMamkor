@@ -19,7 +19,11 @@ vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import { trackEvent } from "@/lib/analytics";
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null, setCity: vi.fn() }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
@@ -98,7 +102,7 @@ describe("useHomePage back-navigation restore (MEH-2714)", () => {
 
   it("a history return the browser already restored is left alone", async () => {
     historyReturn = true;
-    setScrollY(1476); // within tolerance
+    setScrollY(1499); // within a single CSS pixel
     renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
     await flushFrames();
     expect(scrollToSpy).not.toHaveBeenCalled();

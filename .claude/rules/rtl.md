@@ -106,7 +106,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `chat` | 9999 | 3 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel + DESKTOP launcher; the dashboard assistant's panel (MEH-3902 — the site chat is off on the dashboard, so the two never share a screen) |
 | `install-prompt` | 9997 | 1 | `components/InstallPrompt.jsx` | PWA install prompt |
 | `modal-interrupt` | 9500 | 1 | `components/LoginPromptModal.jsx` | **interrupt modals** — must sit above an ordinary modal; 6 → 1 in MEH-3096, which moved the outreach dialogs and the group-buy cancel dialog onto the shared `ui/Dialog` (ordinary tier) |
-| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `ui/FullScreenSheet.jsx` (the header search, Sapir 14/12) | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
+| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
 | `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack — **below** both modal tiers, deliberately |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
 | `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
@@ -119,7 +119,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
 | `account-sheet` | 1057 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12) |
 | `account-scrim` | 1056 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header, the chat launcher and the nav-progress bar like any modal sheet |
-| `header` | 1050 | 1 | `components/Header.jsx` | global sticky header — `sticky`+z ⇒ **its own stacking context** (MEH-1109: 1000 → 1050). It carries no `transform` since MEH-4059 (MEH-4161's `transform-gpu` left the header unpainted for frames on an iPhone); a sheet or menu that must cover the page is still portalled out of it (`HeaderPointerEvents.test.jsx` fails on a `fixed` element inside, or a transform class on the header) |
+| `header` | 1050 | 3 | `components/Header.jsx` · `home/HomeHero.jsx` (the phone and the desktop search, docked in the header on scroll) | global sticky header — `sticky`+z ⇒ **its own stacking context** (MEH-1109: 1000 → 1050). It carries no `transform` since MEH-4059 (MEH-4161's `transform-gpu` left the header unpainted for frames on an iPhone); a sheet or menu that must cover the page is still portalled out of it (`HeaderPointerEvents.test.jsx` fails on a `fixed` element inside, or a transform class on the header) |
 | `chat-launcher-mobile` | 1050 | 1 | `components/ChatWidget.jsx` (inline style) | chat launcher below lg (MEH-2499): above BottomNav/BackToTop, below the account sheet / cookie banner / filter sheet / toasts / install prompt |
 | `autocomplete` | 1010 | 3 | `components/AddressSearch.jsx` · `CitiesAutocomplete.jsx` · `CitySearch.jsx` | autocomplete / combobox suggestion lists. Above Leaflet panes (400), controls (1000) and attribution (1001); below the header. **AddressSearch:** MEH-2093 chunk A, fixing an observed clipping. **CitiesAutocomplete:** MEH-2102, *defensive alignment only*. **CitySearch:** MEH-2108, an observed occlusion — at 1000 it tied with the Leaflet controls and DOM order handed the band to the map |
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
@@ -127,16 +127,16 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome. MapPane's top-centre stack (MEH-2148: ONE stack for the search-area pill and notices), its empty-state card and desktop GPS button; MapKey's "?" control and its panel (MEH-2424, same token on purpose, rendered last so DOM order lifts it). MiniMap's buttons are NOT here: MEH-2148 close-out took them off the page scale (local `z-10` inside an `isolate` wrapper) after they were measured painting over the producer page's sticky contact bar |
 | `save-bloom` | 1040 | 1 | `lib/save-bloom.js` (inline style) | the seeds that open from a heart on save: a fixed clipping layer over the cards and the BottomNav pill, under the header (Sapir 07/12/2026) |
 | `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
-| `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
+| `back-to-top` | 1000 | 2 | `components/BackToTop.jsx` · `app/globals.css` (hides it while the install card shows) | back-to-top button |
 | `hero-suggestions` | 1000 | 2 | `components/HeroSearch.jsx` | home hero search dropdowns |
 | `map-legend` | 800 | 1 | `map/components/MapPane.jsx` | /map desktop legend |
 | `row-menu` | 800 | 1 | `components/admin/AdminRowMenu.jsx` | admin table row menu |
 | `popover` | 800 | 2 | `components/ui/Popover.jsx` | Popover desktop panel (fixed and absolute forms) |
 | `map-sheet` | 600 | 1 | `components/MapBottomSheet.jsx` | map bottom sheet |
-| `sticky-bar` | 598 | 3 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` | sticky contact bar — just under the sheet; MEH-3043 the event / workshop sign-up bar, same tier (it sits above the BottomNav pill spatially, not by z); MEH-3216 the order bar, which takes the contact bar's place once a product is picked |
+| `sticky-bar` | 598 | 4 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; MEH-3043 the event / workshop sign-up bar, same tier (it sits above the BottomNav pill spatially, not by z); MEH-3216 the order bar, which takes the contact bar's place once a product is picked; MEH-4697 the home page's «הזמנה פעילה» bar, same tier and the same place above the pill |
 | `map-picked-card` | 598 | 1 | `map/components/MobileSheetSelectedCard.jsx` | phone map: picked-business card above the sheet's top edge — under the sheet (600) so a dragged sheet covers it, above the markers (400) (MEH-3119) |
 | `dev-badge` | 2 | 1 | `app/[locale]/dev/components/page.jsx` | dev playground card badge |
-| `decor` | 1 | 2 | `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` | decorative texture overlay |
+| `decor` | 1 | 3 | `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` · `globals.css` (photo shade under business actions) | decorative overlay, or one step above a photo |
 
 Counts are occurrence counts, not file counts; the number of rows is derived by
 the sync test, never written here.

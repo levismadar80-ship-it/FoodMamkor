@@ -20,6 +20,7 @@ import {
 } from "@/lib/pending-action";
 import LoginPromptModal from "./LoginPromptModal";
 import {
+  BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
@@ -87,12 +88,25 @@ const VARIANT_CLASS = {
 
 const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
 
+/**
+ * @param {{
+ *   producerId: string,
+ *   onOpenAlerts?: () => void,
+ *   onChanged?: () => void,
+ *   refreshSignal?: unknown,
+ *   variant?: "pill" | "gallery" | "quiet",
+ *   businessAction?: boolean,
+ *   returnPath?: string,
+ * }} props
+ */
 export default function ProducerUpdatesButton({
   producerId,
   onOpenAlerts,
   onChanged,
   refreshSignal,
   variant = "pill",
+  businessAction = false,
+  returnPath,
 }) {
   const t = useTranslations("favorites");
   const tError = useTranslations("error");
@@ -224,8 +238,10 @@ export default function ProducerUpdatesButton({
     if (!on) toggleForIntent();
   }, [prefs, on, busy, loadFailed]);
 
+  // MEH-2526: a page that cannot be reopened after sign-in (the guest order
+  // page lives on a #t= token) names where to come back instead.
   const nextPath =
-    typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
+    returnPath ?? (typeof window !== "undefined" ? window.location.pathname + window.location.search : "/");
 
   return (
     <>
@@ -235,12 +251,16 @@ export default function ProducerUpdatesButton({
         disabled={busy || (Boolean(user) && (prefs === null || loadFailed))}
         aria-pressed={on}
         // The circle carries no visible text, so the label moves to aria-label.
-        aria-label={variant === "gallery" ? t("updates_button.label") : undefined}
+        aria-label={businessAction || variant === "gallery" ? t("updates_button.label") : undefined}
         data-testid="producer-updates-button"
         data-variant={variant}
-        className={VARIANT_CLASS[variant](on)}
+        title={businessAction ? t("updates_button.label") : undefined}
+        className={businessAction ? BUSINESS_ACTION_BUTTON : VARIANT_CLASS[variant](on)}
       >
-        {variant === "gallery" ? (
+        {businessAction ? (
+          <Bell size={BUSINESS_ACTION_SIZE} weight={on ? "fill" : "regular"}
+            className={BUSINESS_ACTION_ICON} aria-hidden="true" />
+        ) : variant === "gallery" ? (
           // MEH-3115: same ink as the heart beside it — text colour while off,
           // green only once on (it read green while off before).
           <span className={OVERLAY_ICON_FACE}>

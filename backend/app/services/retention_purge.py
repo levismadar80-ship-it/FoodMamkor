@@ -16,6 +16,7 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3896: also `share_links`, 90 days after expires_at.
           MEH-4569: also `producer_posts`, 90 days after expires_at.
+          MEH-4232: also `order_handover_links`, once expires_at passed.
           Owner MCP: also `oauth_grants` that can never act again.
           MEH-2638: `outreach_leads` declined or registered more than 180
           days ago are UPDATEd — the suggester's name, email and reason set
@@ -66,8 +67,10 @@ from sqlalchemy.orm import Session
 from app.models.email_events import EmailEvent  # MEH-3839
 from app.models.email_outbox import EmailOutbox  # MEH-3535
 from app.models.share_links import ShareLink  # MEH-3896
+from app.models.order_handover_links import OrderHandoverLink  # MEH-4232
 from app.models.producer_posts import ProducerPost  # MEH-4569
 from app.models.oauth import OAuthGrant  # owner MCP
+from app.models.saved_carts import SavedCart  # Refs MEH-4069
 from app.models.models import (
     AlertLog,
     OutreachLead,
@@ -91,6 +94,9 @@ logger = logging.getLogger(__name__)
 ALERT_LOG_RETENTION_DAYS = 30
 EMAIL_OUTBOX_RETENTION_DAYS = 30  # MEH-3535
 EMAIL_EVENTS_RETENTION_DAYS = 30  # MEH-3839
+# Refs MEH-4069: a signed-in buyer's server cart, 14 days after her last
+# change. The reminder reads 3-48 h and the browser forgets after 7 days.
+SAVED_CART_RETENTION_DAYS = 14
 #: MEH-3896: a short link is dead at expires_at, but the «send me a new link»
 #: request still reads it for PRODUCER_CLAIM_RENEW_GRACE_DAYS (90) after.
 SHARE_LINK_RETENTION_AFTER_EXPIRY = timedelta(days=90)
@@ -134,6 +140,8 @@ class PurgeResult:
     suggesters_erased: int = 0
     second_suggestions_erased: int = 0
     posts_deleted: int = 0
+    saved_carts_deleted: int = 0
+    handover_links_deleted: int = 0
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -478,6 +486,18 @@ def run_purge(
         now - POST_RETENTION_AFTER_EXPIRY,
     )
 
+    carts = _delete_in_batches(
+        db,
+        SavedCart,
+        SavedCart.updated_at,
+        now - timedelta(days=SAVED_CART_RETENTION_DAYS),
+    )
+
+    # MEH-4232: a link to one list of orders; nothing reads it once expired.
+    handover_links = _delete_in_batches(
+        db, OrderHandoverLink, OrderHandoverLink.expires_at, now
+    )
+
     grants = _purge_dead_oauth_grants(db, now)
     suggesters = _erase_old_suggesters(db, today)
     second_suggestions = _erase_old_second_suggestions(db, today)
@@ -498,6 +518,8 @@ def run_purge(
         suggesters,
         second_suggestions,
         posts,
+        carts,
+        handover_links,
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

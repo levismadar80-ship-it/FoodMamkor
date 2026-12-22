@@ -361,6 +361,7 @@ EXEMPT_TABLES = {
     # only at or below the watermark for that reason.
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
     "ai_visibility_runs": "AI-visibility test (13/12): a row is the real Gemini and Claude answers of an admin-started run; do not fabricate AI answers about a business in the demo seed. The owner card is hidden when there is no run, and AiVisibilityCard.test.jsx renders it from a fixture",
+    "producer_item_clicks_daily": "MEH-4623 counts are written only when a visitor opens a product or photo; do not fabricate visitor activity in the demo seed",
     "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
     "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
@@ -432,6 +433,7 @@ EXEMPT_TABLES = {
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",
     "email_events": "MEH-3839 delivery events — written only by the signed Resend webhook at runtime; nothing for a seed to show",
     "producer_order_feeds": "MEH-3962 private calendar link for an owner's orders — made only when the owner presses «ליצירת קישור ליומן»; a seeded row would be a live token no owner holds",
+    "order_handover_links": "MEH-4232 link to one pickup or delivery list, made only when the owner presses the button; a seeded row would be a live token no owner holds",
     "holiday_hours_reminders": "MEH-4568 pre-holiday hours reminder — one row per business per holiday season, written only by the reminder job when it sends and by the owner's answer on the signed link; a seeded row would mark a demo business as already reminded",
     "delivery_waitlist": "MEH-2618 «תודיעו לי כשתגיעו» entries — written only by a visitor's own form submit, like favorites clicks; the demo seed has no visitors",
     # `cities` is EMPTY after a full local seed — measured, not assumed. It is
@@ -445,6 +447,8 @@ EXEMPT_TABLES = {
     "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",
     "social_posts": "MEH-3325 brand-post queue — a row is written only when a consenting business is approved; no screen reads it until MEH-3327 adds the admin queue, which seeds its own row",
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
+    "saved_carts": "MEH-4069 a signed-in buyer's cart, kept only while she asked for the cart reminder; written only by her own order sheet, and deleted 14 days after her last change",
+    "cart_reminder_consents": "MEH-4069 proof that a buyer asked for the cart reminder email (s. 30A); written only by her own tick or switch, so a seeded row would be a consent nobody gave",
 }
 
 

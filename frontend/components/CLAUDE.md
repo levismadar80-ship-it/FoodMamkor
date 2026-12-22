@@ -39,6 +39,11 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
+| Business card photo + action layer (heart over the photo, one contrast source) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
+| The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
+| Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
+| The look of a chip in a discovery bar (category, service, city, «סינון») | `ui/discovery-chip.js` | — |
+| The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
 | Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers or a list row's own tools (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
@@ -71,13 +76,11 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
-| Faint map-contour drawing in a location screen's top corner (decorative) | `ui/MapContourMark.jsx` | — |
-| Full-screen sheet on a phone, panel under the top edge from md (portal, scrim, focus trap, Esc, scroll lock): the header search (the location window, `LocationModal.jsx`, opens over it) | `ui/FullScreenSheet.jsx` | — |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms, MEH-3740) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |
 | Icon button on a photo (heart, share) | `ui/overlay-icon-button.js` | — |
-| Round icon button on a plain card, not a photo (the /map picked card's WhatsApp, heart, Waze, Google) | `ACTION_ICON_BUTTON` in `ui/overlay-icon-button.js` | — |
+| Icon + word in equal columns on a plain card, not a photo (the /map picked card's Waze, Google, WhatsApp / call, heart) | `ACTION_TILE`, `ACTION_TILE_FACE`, `ACTION_TILE_LABEL` in `ui/overlay-icon-button.js` | — |
 | «להמשיך עם Google» — our own Google button, every Google sign-in (MEH-3690) | `ui/GoogleButton.jsx` | — |
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
 | «לתשלום» to the business's own prepay link (new tab, host printed under it) — a bag and a group buy (MEH-3895) | `ui/PrepayButton.jsx` (the pill look comes from `buttonLook` in `ui/Button.jsx`) | `Prepay` |
@@ -98,8 +101,16 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | A link to that «שאלות נפוצות», above the list or on an offer page | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
-| «→ חזרה» to the previous page (no location trail since 13/12) | `HistoryBackLink.jsx` · `Breadcrumb.jsx` (wraps it) | — |
+| Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button since 15/12) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
+| An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
+| The «סינון» button and the map link of a discovery toolbar (home, lists, map) | `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | — |
+| City, «איך מקבלים?» and delivery days inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
+| One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
+| Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
+| The favourite heart on a card | `CardHeart.jsx` | — |
+| The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
+| Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
 | The four popular-city buttons in a city picker (home «שינוי עיר», the /map delivery city) | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי עמוד» request | `ReviewPhotoPicker.jsx` | — |
@@ -172,9 +183,9 @@ when the line is missing.
   (MEH-4088): `CORE_NAMESPACES` plus its folder's `ROUTE_NAMESPACES` entry in
   `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
   (`export default routeMessagesLayout("<folder>")`) and an entry there;
-  `__tests__/RouteMessagesScope.test.jsx` names what is missing. `auth`,
-  `join`, `privacy` and `terms` reach the root only in part (`CORE_SUBTREES`,
-  MEH-4519): a route that reads other keys of them lists the namespace too.
+  `__tests__/RouteMessagesScope.test.jsx` names what is missing. The
+  namespaces in `CORE_SUBTREES` (same file, `producer` among them) reach the
+  root only in part (MEH-4519): a route that reads other keys of one lists it too.
 - **Tab rows — three kinds, pick by what a tab does** (Sapir 06/12, MEH-4375).
   Opens another page → a row of links with an underline and `aria-current`
   (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,

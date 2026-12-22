@@ -61,7 +61,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `git fetch origin` (immediately before) → `git merge origin/staging`
     (default over rebase; never force-push) → confirm expected deletions came
     through → push. Accept-Both on CHANGELOG/HANDOFF only in docs-only PRs.
-    Churn loop → arm auto-merge for the next clean window.
+    Churn loop → add `merge-queue`; the queue tests on the current tip.
     **`bash scripts/merge-staging.sh` does the fetch and merge in one step
     (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
     key (`scripts/git-json-merge.mjs`), and `openapi.json` by regenerating it
@@ -150,15 +150,22 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     pick pages with a `Screenshot pages: /a, /b` body line) and posts the
     status `PR screenshots` on the head (green only for a 2xx shot that ended
     on the asked page, in WebKit 390 and Chromium 1280; a dynamic page needs a
-    real URL on that line). Nobody captures by hand: the comment's artifact
+    real URL on that line; a page behind login, `/admin` or
+    `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
     line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
-    there, and what looks wrong. Its open findings fail the status
-    `Visual review`; a finding that is the design is answered with a
+    there, and what looks wrong; since 21/12 it also runs the visual checks
+    of `critique`, the design principles and `polish` (items 9 to 13,
+    defects only, never taste). Its open findings fail the status
+    `Visual review`, except a problem it marks older than the PR and says why
+    (listed, does not block, 22/12); a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
-    removed and added to run it again. `PR screenshots` and `Visual review`
+    removed and added to run it again. A reviewer that never answered fails
+    the status with its own error text (21/12). It runs over the Claude API
+    with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
+    through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
@@ -207,7 +214,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (`.mergify.yml`), so nothing merges without a full run. A red batch is
     split until the PR that broke it leaves the queue. `run-e2e` stays as an
     optional early run for a risky PR; `pr-evidence-guard.sh` no longer
-    requires it. When a batch is red, quote it as before — each shard's
+    requires it. Since 21/12 (Sapir) a push to a PR no longer starts the
+    suite or `E2E gate` at all: only the batch, `run-e2e`, a push to staging,
+    the nightly and a manual run do (`docs/ci/e2e-queue-only.patch.md`). On a `run-e2e` PR run the suite is cut to the specs the change can reach (MEH-4467, `scripts/ci/e2e-select-specs.mjs` with the route map of the last staging runs; anything it cannot place runs everything; `docs/ci/e2e-smart-select.patch.md`); a queue batch, staging, the nightly and a manual run always run it whole. When a batch is red, quote it as before — each shard's
     `N passed` / `N failed` / `N flaky`, or the `✘` lines — never
     "E2E gate: success". **A gate that aggregated a SKIPPED run is not
     evidence** (MEH-2956). Read per-JOB conclusions, not the run's (a cancelled
@@ -219,7 +228,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 41. **Nothing merges to staging while staging is red — any session, any PR
     (Sapir 11/11).** The only PR that may merge into a red staging is the one
-    that fixes the red, and its body says so.
+    that fixes the red, and its body says so. Its label is `fixes-staging-red`:
+    first in the queue, and `Staging health` passes it and its Mergify draft
+    (docs/DEPLOYMENT.md «only the merge queue writes to `staging`»). A thread
+    puts it on without asking, only on a PR that fixes the red, and reports it
+    (Sapir 22/12, card «כן, מעכשיו בלי לשאול»).
     **Deciding whether staging is red is the hard half, and the obvious test
     is wrong.** "The latest staging run passed" is not it: a run that SKIPPED
     Playwright reports `E2E gate: success`, so the newest green can mean
@@ -290,10 +303,10 @@ A workflow edit runs the frontend legs only when it is `pr-checks.yml` itself,
 the deploy legs only for `deploy.yml`, and the backend legs for any `.github/`
 change (pytest reads the crons). `Playwright E2E` carries no ruleset vote:
 the `E2E gate` aggregator is applied (`docs/ci/e2e-gate.patch.md`), and adding
-it to the ruleset was decided against (ADR-028, amendment 27/07). So with
-auto-merge armed a PR lands on the two gates
-alone — an instruction like "wait for N green E2E runs" is enforced only by
-**not arming auto-merge** until it is checked. A release PR (base `main`) gets
+it to the ruleset was decided against (ADR-028, amendment 27/07). Since
+18/12/2026 only the Mergify queue merges to staging, and it does require
+`E2E gate` on its draft. An instruction like "wait for N green E2E runs" is
+enforced only by **not adding `merge-queue`** until it is checked. A release PR (base `main`) gets
 the same E2E run since 20/11 (MEH-1932); before that GitHub never created one. "Waiting for status / expected"
 right after a push = gates still registering; retry once. Re-measure any
 as-of claim here before acting on it.
@@ -302,7 +315,7 @@ as-of claim here before acting on it.
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
-(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
+(build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
 jobs skip and `CI gate` reads them from that run. A run whose own `Paths
 filter` failed is not read (MEH-4545: its skipped shards made the aggregators
 report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.

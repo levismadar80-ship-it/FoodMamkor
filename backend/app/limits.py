@@ -83,6 +83,10 @@ BUSINESS_DESCRIPTION_MAX = 750
 # the same number), so the owner never writes a line the card hides. Live
 # taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
 BUSINESS_TAGLINE_MAX = 80
+# «מאחורי העסק» (owner_bio): the owner's dashboard and the admin form count
+# against it; the schemas' owner_bio sanitize caps must equal it
+# (length-cap-sync-guard.sh). MEH-1335, read by the forms since MEH-3531.
+OWNER_BIO_MAX = 300
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.
@@ -202,10 +206,12 @@ OWNED_TABLE_CAPS = {
 }
 
 OWNED_TABLE_EXEMPT = {
+    "saved_carts": "one row per buyer per business (unique user_id, producer_id); a buyer holds at most MAX_SAVED_CARTS_PER_USER (services/cart_reminder.py, 409 past it), and the write is rate-limited (Refs MEH-4069)",
     "delivery_areas": "written as the delivery_areas list on ProducerUpdate and as zone cities (services/delivery_zones.py), both capped by MAX_DELIVERY_CITIES",
     "producer_categories": "written only from category_ids, capped at MAX_PRODUCER_CATEGORIES (5, MEH-2925) by _cap_categories_validator",
     "rescue_typical_items": "one row per business (PUT replaces it)",
     "producer_order_feeds": "one row per business (producer_id is the primary key; a new link replaces it)",
+    "order_handover_links": "one row per list (unique business + day + kind + place; a new link replaces it), made only for a list that has orders, and each row is deleted once it expired by the daily retention purge (MEH-4232)",
     "holiday_hours_reminders": "one row per business: the business id is the primary key (MEH-4568)",
     "producer_offers": "history rows: each save deactivates the old offer and inserts one (producer_me.py ~190), so growth is bounded by the PUT /producers/me rate limit",
     "producer_name_change_requests": "409 while one is pending (producer_name_requests.py)",
@@ -228,6 +234,7 @@ OWNED_TABLE_EXEMPT = {
     "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
     "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
     "producer_page_views": "system-written analytics, rate-limited beacon",
+    "producer_item_clicks_daily": "system-written counts, one row per business, day and item; an item is only an existing non-draft product of that business or a photo in its gallery, both already capped, so rows per day are bounded (MEH-4623)",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",

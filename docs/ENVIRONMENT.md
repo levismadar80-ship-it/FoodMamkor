@@ -184,7 +184,7 @@
 |---|---|
 | `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
-| `DEMO_CONSUMER_PASSWORD` | `e2e/flows/_persona-shared.ts` |
+| `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
@@ -208,8 +208,8 @@
 | `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
-| `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +6 |
+| `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +1 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WEBKIT_CORE_WORKFLOW` | `__tests__/WebkitCoreImage.test.js` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
@@ -232,6 +232,7 @@
 | `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |
+| `GITHUB_EVENT_PATH` | `scripts/ci/staging_health.py` |
 | `GITHUB_REF` | `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py`, `scripts/ci/stale_pr_runs.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
@@ -255,6 +256,7 @@
 | `R2_SECRET_ACCESS_KEY` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
 | `RAILWAY_ENVIRONMENT` | `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py`, `backend/scripts/seed_demo_producers.py` +2 |
 | `RAILWAY_SERVICE_NAME` | `.github/scripts/staging_smoke.py` |
+| `RUNNER_TEMP` | `scripts/ci/visual-review.py`, `scripts/ci/visual_review_api.py` |
 | `SENTRY_DSN` | `scripts/backup_production_db.py` |
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
@@ -265,16 +267,17 @@
 
 | משתנה | workflows |
 |---|---|
+| `secrets.ANTHROPIC_API_KEY_CI` | `pr-screenshots.yml` |
 | `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
 | `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml`, `pr-screenshots.yml` |
-| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `recurring-checks.yml` |
+| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
+| `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml`, `pr-screenshots.yml` +1 |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
-| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-reconcile.yml` |
+| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-checks.yml`, `pr-reconcile.yml` |
 | `secrets.MEH_SYNC_APP_ID` | `sync-generated-conflicts.yml` |
 | `secrets.MEH_SYNC_APP_PRIVATE_KEY` | `sync-generated-conflicts.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |

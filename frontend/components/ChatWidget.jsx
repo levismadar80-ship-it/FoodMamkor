@@ -10,7 +10,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import { COLOR } from "@/lib/color-tokens";
-import { useBusinessChatRequest } from "@/lib/business-chat";
+import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
@@ -491,6 +491,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
         onClick={open ? () => setOpen(false) : handleOpen}
         style={launcherStyle}
         data-testid="chat-launcher"
+        data-yield-to-modal=""
         data-stepped-aside={steppedAside ? "true" : undefined}
         inert={steppedAside ? INERT_PRESENT : undefined}
         // MEH-2793: `print:hidden` — a floating chat button has no business on
@@ -530,6 +531,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
           aria-modal="false"
+          data-yield-to-modal=""
           aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_label")}
         >
           {/* Header */}
@@ -586,18 +588,18 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               <BusinessChatAfterAnswer business={business} messages={messages} onAsk={(label) => sendMessage(label)} />
             )}
             {messages.length === 1 && !sending && (!business || (business.prompts || []).length > 0) && (
-              <div className="flex flex-col gap-2 pt-1">
+              <ul className="flex flex-col gap-2 pt-1" data-testid={business ? "business-chat-suggestions" : undefined}>
                 {(business
                   ? (business.prompts || []).map((p) => ({ id: p.id, label: tBusiness(`prompts.${p.id}`, p.values) }))
                   : SUGGESTED_PROMPT_IDS.map((id) => ({ id, label: t(`prompts.${id}`) }))
-                ).map(({ id, label }) => {
-                  return (
-                    <Pressable key={id} type="button" onClick={() => sendMessage(label, business ? undefined : id)}
-                      className="text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
+                ).map(({ id, label }) => (
+                  <li key={id}>
+                    <Pressable type="button" onClick={() => sendMessage(label, business ? undefined : id)}
+                      className="w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
                     >{label}</Pressable>
-                  );
-                })}
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
@@ -607,7 +609,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
             <input
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
-              placeholder={t("input_placeholder")} maxLength={500} /* tighter UX cap on purpose; the server (ChatMessage.content) takes 2000 */ disabled={sending}
+              placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
               className="flex-1 min-w-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               style={{ caretColor: COLOR.primary }}
               autoComplete="off"

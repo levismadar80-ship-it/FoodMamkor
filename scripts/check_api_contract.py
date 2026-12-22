@@ -66,6 +66,7 @@ KNOWN_DYNAMIC_EXPANSIONS: dict[tuple[str, str], list[tuple[str, str]]] = {
         ("POST", "/producers/me/product-orders/{_}/ready"),
         ("POST", "/producers/me/product-orders/{_}/handed"),
         ("POST", "/producers/me/product-orders/{_}/no-show"),
+        ("POST", "/producers/me/product-orders/{_}/undo-no-show"),
         ("POST", "/producers/me/product-orders/{_}/cancel"),
     ],
 }

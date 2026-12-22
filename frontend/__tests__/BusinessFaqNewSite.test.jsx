@@ -35,6 +35,11 @@ vi.mock("next/image", () => ({
 vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children }) => <a>{children}</a> }));
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+// MEH-4619: two async server islands that read the API; their own suite
+// (JoinRecentAndDemo.test.jsx) covers them.
+vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
+vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
+vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-testid="join-type-links" /> }));
 
 import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";
 import JoinPage from "@/app/[locale]/join/page";
@@ -42,7 +47,7 @@ import JoinPage from "@/app/[locale]/join/page";
 const params = { params: Promise.resolve({ locale: "he" }) };
 const Q = "האתר עוד חדש. זה באמת יביא לי לקוחות?";
 const A =
-  "העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אנחנו מספרות על כל עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.";
+  "העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אם אתם מסכימים, נספר עליכם באינסטגרם ובפייסבוק של מהמקור. העמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.";
 const TOOLS = he.pricing.page.tools_link;
 
 // MEH-4459: the «?» after «ChatGPT» is a widget inside the answer; compare
@@ -84,16 +89,13 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     expect(ld.mainEntity.find((e) => e.name === Q)?.acceptedAnswer.text).toBe(A);
   });
 
-  it("/join: fifth question, after cost, licence, no time and integrations, closed on load", async () => {
+  // Sapir 22/12 («לקצר ולאחד», /join was 9.4 phone screens): the question is
+  // answered on the full FAQ only, one tap away through «לכל השאלות».
+  it("/join leaves it to the full FAQ and links there", async () => {
     render(await JoinPage(params));
-    const items = screen.getAllByTestId("join-faq-item");
-    const titles = items.map((d) => d.querySelector("summary h3").textContent);
-    expect(titles.slice(0, 5)).toEqual([
-      he.join.faq.q_cost, he.about_business.faq.license.q, he.join.faq.q_no_time, he.join.faq.q_integrations, Q,
-    ]);
-    expect(items[4].open).toBe(false);
-    expect(withoutTip(items[4].querySelector("p"))).toBe(`${A} ${TOOLS}`);
-    tipFollows(items[4].querySelector("p"));
-    expect(screen.getByTestId("join-faq-tools-new_site").getAttribute("href")).toBe("/join/tools");
+    const titles = screen.getAllByTestId("join-faq-item").map((d) => d.querySelector("summary h3").textContent);
+    expect(titles).not.toContain(Q);
+    expect(titles).toContain(he.join.faq.q_cost); // control: the FAQ rendered
+    expect(screen.getByRole("link", { name: he.join.faq.all_link }).getAttribute("href")).toBe("/about/for-businesses");
   });
 });

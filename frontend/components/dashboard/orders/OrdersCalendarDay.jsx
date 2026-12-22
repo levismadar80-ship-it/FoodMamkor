@@ -75,7 +75,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
         <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>
       </span>
       <span className="flex flex-col items-end gap-0.5 shrink-0">
-        <span className="font-semibold tabular-nums text-text">{shekelsText(toPayAgorot(order))} {MARKET.currencySymbol}</span>
+        <span className="font-semibold tabular-nums text-text">{`${shekelsText(toPayAgorot(order))}\u00A0${MARKET.currencySymbol}`}</span>
         <PaidLine order={order} />
       </span>
     </button>

@@ -263,7 +263,7 @@ jobs:
               exit 0
             fi
             echo "$output"
-            if echo "$output" | grep -qiE "currently building|deploying|was removed|cannot be redeployed"; then
+            if grep -qiE "currently building|deploying|was removed|cannot be redeployed" <<<"$output"; then
               if [ $attempt -lt $attempts ]; then
                 echo "::warning::Attempt $attempt/$attempts — Railway deployment in transient state, retrying in ${delay}s"
                 sleep "$delay"
@@ -338,7 +338,7 @@ jobs:
               exit 0
             fi
             echo "$output"
-            if echo "$output" | grep -qiE "currently building|deploying|was removed|cannot be redeployed"; then
+            if grep -qiE "currently building|deploying|was removed|cannot be redeployed" <<<"$output"; then
               if [ $attempt -lt $attempts ]; then
                 echo "::warning::Attempt $attempt/$attempts — Railway deployment in transient state, retrying in ${delay}s"
                 sleep "$delay"
@@ -394,7 +394,10 @@ jobs:
   # ──────────────────────────────────────────────────────────────────
   deploy-gate:
     name: Deploy gate (required)
-    if: always()
+    # Superseded staging PR runs must not consume a runner to report a failure.
+    # A live run still aggregates all dependency results, including failures.
+    # Mergify requires real success on the PR and the tested batch; it rejects skips.
+    if: ${{ !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') }}
     needs: [changes, lint, api-contract-static]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3

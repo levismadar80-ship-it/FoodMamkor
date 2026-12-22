@@ -8,9 +8,9 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 
-const SCRIPT = `require("./next.config.js").headers().then((r) => {
+const SCRIPT = `const c = require("./next.config.js"); c.headers().then((r) => {
   const h = r.find((x) => x.source === "/(.*)").headers;
-  process.stdout.write("@@" + JSON.stringify(Object.fromEntries(h.map((x) => [x.key, x.value]))));
+  process.stdout.write("@@" + JSON.stringify({ ...Object.fromEntries(h.map((x) => [x.key, x.value])), poweredByHeader: c.poweredByHeader }));
 });`;
 
 const readHeaders = ({ dsn, nodeEnv }) => {
@@ -60,5 +60,18 @@ describe("CSP without 'unsafe-eval' (MEH-4280)", () => {
     expect(bare["Content-Security-Policy"], "control: the enforced CSP is still sent").toContain("default-src 'self'");
     expect(bare["Content-Security-Policy"]).not.toContain("report-uri");
     expect(bare["Content-Security-Policy-Report-Only"]).toBeUndefined();
+  });
+});
+
+// MEH-4775: both came out of the ZAP scan of staging (22/12/2026, MEH-4213).
+describe("response header hardening (MEH-4775)", () => {
+  it("no page may be framed: frame-ancestors 'none' in the CSP, next to X-Frame-Options", () => {
+    const directives = prod["Content-Security-Policy"].split(";").map((d) => d.trim());
+    expect(directives).toContain("frame-ancestors 'none'");
+    expect(prod["X-Frame-Options"]).toBe("DENY");
+  });
+
+  it("Next does not announce itself in X-Powered-By (its default is to send it)", () => {
+    expect(prod.poweredByHeader).toBe(false);
   });
 });

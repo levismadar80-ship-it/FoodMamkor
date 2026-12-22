@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-// MEH-1536: "מגיעים אלייך?" delivery checker. The five answer states are
+// MEH-1536: "בדיקת משלוח לפי עיר" delivery checker. The five answer states are
 // covered here (not only in Playwright) because e2e runs unmocked against real
 // staging data (e2e/CLAUDE.md, MEH-417) — which cannot guarantee a producer
 // exists in every state. These assertions are deterministic and run in the
@@ -11,10 +11,10 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const city = vars?.city ?? "";
     if (key === "checker.yes_nationwide") return `כן, יש משלוחים לכל הארץ, כולל ${city}`;
-    if (key === "checker.yes") return `כן, מגיעים ל${city}`;
+    if (key === "checker.yes") return `כן, יש משלוח ל${city}`;
     if (key === "checker.no") return `עדיין לא מגיעים ל${city}`;
     const map = {
-      "checker.label": "מגיעים אלייך?",
+      "checker.label": "בדיקת משלוח לפי עיר",
       "checker.placeholder": "הקלידי עיר",
       "min_order": "מינימום",
       // search.city_search.* — consumed by the real CitySearch underneath.
@@ -100,17 +100,17 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     setup({ areas: AREAS });
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes");
-    expect(screen.getByText("כן, מגיעים לחיפה")).toBeInTheDocument();
+    expect(screen.getByText("כן, יש משלוח לחיפה")).toBeInTheDocument();
     expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
     // formatPrice canonical shekel format (MEH-1140), dir=ltr isolated.
-    expect(screen.getByText("150₪")).toBeInTheDocument();
+    expect(screen.getByText("150 ₪")).toBeInTheDocument();
   });
 
   it("state 4 — yes without details: no secondary line invented", () => {
     setup({ areas: AREAS });
     check("עתלית");
     expect(result()).toHaveAttribute("data-result", "yes");
-    expect(screen.getByText("כן, מגיעים לעתלית")).toBeInTheDocument();
+    expect(screen.getByText("כן, יש משלוח לעתלית")).toBeInTheDocument();
     expect(screen.queryByText("מינימום", { exact: false })).not.toBeInTheDocument();
   });
 

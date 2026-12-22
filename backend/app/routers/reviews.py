@@ -33,7 +33,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.services.producer_queries import business_not_found
-from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
+from app.config import AI_FAST_MODEL, AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
 from app.services.moderation_prompt import wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
@@ -106,7 +106,7 @@ def _get_ai_client() -> Any:
 
         _ai_client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
         )
         return _ai_client
     except Exception as exc:

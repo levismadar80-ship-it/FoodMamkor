@@ -146,8 +146,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "admin_review",
             "producer_name description short_description address instagram "
-            "website external_order_form referral_source referral_source_other "
-            "producer_license_number market_stands.label market_stands.opening_hours",
+            "website external_order_form import_source_url referral_source "
+            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(
@@ -265,6 +265,18 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             MENU_READER,
         ),
     ),
+    "POST /register/producer/import/read": (
+        d(
+            "ai_read",
+            "<file>",
+            "the AI reads a menu photo into rows the owner looks over; nothing "
+            "is saved, and she publishes them from the dashboard",
+            MENU_READER,
+        ),
+    ),
+    "POST /register/producer/import/scan": (
+        d("not_content", "url", f"the owner's own website, only read; {CITY_ETC}"),
+    ),
     # ── catalog sync (ADR-044) ──────────────────────────────────────────
     "POST /producers/me/catalog-connections/sheet": (
         d("not_content", "url", CITY_ETC),
@@ -312,6 +324,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "PUT /producers/me/rescue/typical-items": (
         d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
         d("not_content", "allergens", PRODUCT_FIXED),
+    ),
+    # Refs MEH-4069: the buyer's own cart, kept for the reminder email.
+    "PUT /users/me/saved-carts/{producer_id}": (
+        d(
+            "not_content",
+            "picks",
+            "product line keys and counts; the email names only the business's own products",
+        ),
     ),
     "PUT /producers/me/dismissed-hints": (
         d(
@@ -372,6 +392,18 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "private",
             "messages.content section",
             "the owner's conversation with her assistant",
+        ),
+    ),
+    # MEH-2109: her press under a change the assistant prepared. `tool` is a
+    # tool name from a fixed list and `confirm_token` a signed token. The text
+    # in `arguments` is saved only through the dashboard's own saves
+    # (mcp_owner_page_writes and its siblings), which run the same AI review as
+    # PUT /producers/me and the product routes.
+    "POST /chat/owner/confirm": (
+        d(
+            "not_content",
+            "arguments confirm_token tool",
+            "a tool name from a fixed list and a signed token; the text in arguments is checked by the dashboard save it runs (same AI review as PUT /producers/me)",
         ),
     ),
     "POST /chat": (
@@ -628,6 +660,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/product-orders/{order_id}/ready": (
         d("private", "note", ORDER_NOTE),
     ),
+    "POST /producers/me/orders/handover-link": (
+        d(
+            "private",
+            "place",
+            "names which of the business's own day lists the link opens",
+        ),
+    ),
     "PUT /producers/me/product-orders/customers/note": (
         d("private", "note", "the business's own note on a customer"),
     ),
@@ -644,6 +683,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "private",
             "search_term",
             "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/{producer_id}/item-click": (
+        d(
+            "not_content",
+            "item",
+            "a product id or a photo URL; counted only if it is the business's own",
         ),
     ),
     "POST /producers/{producer_id}/whatsapp-click": (

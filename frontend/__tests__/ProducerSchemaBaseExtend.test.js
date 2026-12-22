@@ -39,11 +39,10 @@ import {
 // guard checks the coverage.
 // MEH-4652: `website` and `external_order_form` moved to ProducerListOut (the
 // home card names the ordering channel), so they are no longer detail-only.
+// MEH-4622: `instagram`, `facebook` and `reservation_url` moved to
+// ProducerListOut too (the /map picked card shows the business's own main
+// channel, whichever it is), so they left this list.
 const DETAIL_ONLY = [
-  "instagram",
-  "facebook",
-  // MEH-4564: detail-only, like external_order_form (ProducerDetailOut).
-  "reservation_url",
   // MEH-1677: detail-only, verified against the committed field snapshot
   // rather than assumed — producer_contract_snapshot.json has it on
   // ProducerDetailOut and NOT on ProducerListOut.
@@ -57,6 +56,8 @@ const DETAIL_ONLY = [
   // MEH-4390: detail-only — the business page's «משהו שלא ברשימה?» row reads
   // it; the snapshot lists it on ProducerDetailOut and not on ProducerListOut.
   "custom_request_lead_days",
+  // MEH-4145: detail-only — the line in the business page header.
+  "order_lead_days",
   // MEH-4572: detail-only — «הכי מוזמנים» on the business page route; the
   // snapshot lists it on ProducerDetailOut and not on ProducerListOut.
   "popular_product_ids",

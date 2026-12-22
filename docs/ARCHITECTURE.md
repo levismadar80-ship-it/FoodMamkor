@@ -73,6 +73,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 
 ## 4. Linkouts (single source of truth)
 
+- **What we have and where it sits, outside services and Drive included, and every place that says what Mehamakor is → [`docs/MAP.md`](./MAP.md)**
 - DB schema + endpoints → [`docs/DATA.md`](./DATA.md)
 - Branch strategy + deploy → [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md)
 - Security model → [`docs/SECURITY.md`](./SECURITY.md)
@@ -131,6 +132,7 @@ cause was that the existing thing could not be found.
 | Email / WhatsApp / push a user receives | `docs/NOTIFICATIONS.md` — generated (MEH-3594, PR #5052) | `tests/test_meh3594_notifications_map.py` |
 | Analytics event sent to PostHog, and what it measures | `docs/analytics-events.tsv` (MEH-4456) | `tests/test_meh4456_analytics_events.py` |
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
+| Place that says what Mehamakor is (site, AI, emails, outreach) | `docs/MAP.md` §2 | — (kept by hand; the sentences themselves: `frontend/__tests__/adr011-tagline.test.js`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |
 | Repo guard | `scripts/checks/README.md` | — (`scripts/checks/run-all.sh` runs every executable `*.sh`) |
 | Workflow / domain rule | `.claude/rules/` | `scripts/checks/rules-inventory-guard.sh` (no rule silently dropped) |

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import { producerCardTagline } from "@/lib/producer-card-tagline";
 import { CaretRight } from "@phosphor-icons/react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -85,6 +86,9 @@ export default function MapProducerCard({ producer, active, onClick }) {
   // the analytics referrer (ProducerCard.jsx does the same via `referrer`).
   const baseHref = `${producerPath(p)}?from=${MAP_REFERRER}`;
   const category = p.categories?.[0];
+  const categoryName = category?.name ? categoryLabel(tRoot, category) : undefined;
+  const tagline = producerCardTagline(p, categoryName);
+  const metaLabel = tagline || categoryName;
   // MEH-798/MEH-1243: category color + Phosphor glyph drive the meta line + the
   // pin-echo selected state + the no-photo placeholder.
   const { color: categoryColor, icon: CategoryIcon } = styleForProducer(p);
@@ -186,20 +190,20 @@ export default function MapProducerCard({ producer, active, onClick }) {
           {p.name}
         </h3>
 
-        {/* Meta line — category FIRST (muted glyph + truncating text), distance
+        {/* Meta line — short description or category first, distance
             LAST (flex-shrink-0, never truncates). MEH-1296: sits directly under
             the name, above the rating row. The distance <bdi> has no dir override
             so it auto-resolves to RTL and reads digits-first ("1.2 ק״מ"). 🔒 §3. */}
         <p className="text-sm leading-5 text-fg-muted flex items-center min-w-0" data-testid="map-meta-line">
-          {category?.name && (
+          {metaLabel && (
             <span className="inline-flex items-center gap-1 min-w-0">
               <CategoryIcon size={14} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted" />
-              <span className="truncate">{categoryLabel(tRoot, category)}</span>
+              <span dir="auto" className="truncate" data-testid={tagline ? "map-card-tagline" : undefined}>{metaLabel}</span>
             </span>
           )}
           {distanceLabel && (
             <span className="shrink-0 whitespace-nowrap">
-              {category?.name && <span className="mx-1" aria-hidden="true">·</span>}
+              {metaLabel && <span className="mx-1" aria-hidden="true">·</span>}
               <bdi data-testid="map-distance-pill">{distanceLabel}</bdi>
             </span>
           )}

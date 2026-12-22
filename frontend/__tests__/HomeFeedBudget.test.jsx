@@ -52,7 +52,11 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null, setCity: vi.fn() }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn() } }));
@@ -239,11 +243,14 @@ describe("the grid's labels say how many", () => {
     return render(<HomeProducersGrid {...props} />);
   }
 
-  // Sapir 13/12: the «מציגים X מתוך Y» counter is gone (a duplicate above the
-  // grid); the button still names what it adds.
-  it("the button names the cards it adds, and there is no counter", async () => {
-    await renderGrid();
+  it("the button names the cards it adds; the counter names the total", async () => {
+    // The counter answers a filter (15/12, preview direction): the plain feed
+    // carries none, a filtered one names its total.
+    const { unmount } = await renderGrid();
     expect(screen.queryByTestId("producers-counter")).toBeNull();
+    unmount();
+    await renderGrid({ chips: { has_delivery: true } });
+    expect(screen.getByTestId("producers-counter").textContent).toContain(`"total":34`);
     expect(screen.getByRole("button", { name: /home\.producers\.load_more/ }).textContent).toContain(
       `"count":${HOME_FIRST_PAGE}`,
     );

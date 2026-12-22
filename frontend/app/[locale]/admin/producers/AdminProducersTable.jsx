@@ -195,7 +195,8 @@ function RiskBadge({ score, reasoning }) {
   const display = typeof score === "number" ? `${label} (${score})` : label;
   return (
     <span
-      className={`text-xs px-2 py-1 rounded-full ${cls}`}
+      // MEH-3816: one line — a wrapped «אין מידע» split the pill into two clipped blobs.
+      className={`inline-block whitespace-nowrap text-xs px-2 py-1 rounded-full ${cls}`}
       title={reasoning || t("producers.table.risk.no_reasoning")}
     >
       {display}
@@ -351,7 +352,9 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
     // MEH-2587 (40px) → MEH-4482 (44px): below md the actions are plain 16px-tall text links in a narrow
     // column — hard to hit with a thumb. Give each a 40px-tall row there (same
     // target height `.table-stack` gives the other admin tables' actions).
-    <div className="flex gap-3 flex-wrap max-md:gap-y-0 max-md:*:min-h-touch max-md:*:min-w-touch max-md:*:justify-center max-md:*:inline-flex max-md:*:items-center">
+    // MEH-3816 (#42): from md up each action is 32px tall, the desktop floor in
+    // DESIGN.md «Interactive sizing minimums»; it was a bare 16px text line.
+    <div className="flex gap-3 flex-wrap max-md:gap-y-0 max-md:*:min-h-touch max-md:*:min-w-touch max-md:*:justify-center max-md:*:inline-flex max-md:*:items-center md:*:min-h-8 md:*:inline-flex md:*:items-center">
       {/* MEH-745 surfaced approve for two waiting states, `pending` and
           `pending_whatsapp`; the second was removed in MEH-2124, leaving one.
           MEH-1011 Chunk 2: pass the full producer so the approve-422 handler

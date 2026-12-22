@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { ShoppingCart } from "@phosphor-icons/react";
-import { formatEventDate } from "@/lib/format-date";
+import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -13,11 +13,11 @@ import { formatPrice } from "@/lib/utils";
 import { SkeletonList } from "@/components/Skeleton";
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
-import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
+import { buttonLook } from "@/components/ui/Button";
 
 // Status class map; labels resolved via t() in render
 const STATUS_CLS = {
@@ -125,7 +125,6 @@ export default function AdminGroupBuysPage() {
         <div className="space-y-4">
           {items.map((gb) => {
             const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
-            const pct = Math.min(100, Math.round((gb.commits_count / gb.min_participants) * 100));
             return (
               <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">
                 <div className="flex items-start justify-between gap-3 mb-2">
@@ -143,11 +142,14 @@ export default function AdminGroupBuysPage() {
                   <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
                   <span className="text-fg-muted">|</span>
                   <span className="text-fg-muted">
-                    {gb.commits_count} / {gb.min_participants} · {pct}%
+                    {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
+                        minimum of 0 made the percent meaningless; with no minimum the
+                        «of N needed» part is left out. */}
+                    {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
                   </span>
                   <span className="text-fg-muted">|</span>
                   <span className="text-fg-muted text-xs">
-                    {t("group_buys.until", { date: formatEventDate(parseNaiveUtc(gb.deadline), locale, { day: "numeric", month: "numeric", year: "numeric" }) })}
+                    {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
                   </span>
                 </div>
 
@@ -161,7 +163,9 @@ export default function AdminGroupBuysPage() {
                       data-testid={`gb-move-${opt}`}
                       onClick={() => updateStatus(gb, opt)}
                       disabled={updating === gb.id}
-                      className="min-h-touch md:min-h-8 text-xs border border-border px-3 py-1 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
+                      // Design sweep 21/12: drawn as a button, not a status chip,
+                      // so it reads as an action next to the status badge.
+                      className={`${buttonLook("outlined", "sm")} md:min-h-8 disabled:opacity-50`}
                     >
                       {statusLabel(opt)}
                     </Pressable>

@@ -17,7 +17,6 @@ import {
   MP,
   MF,
   NM,
-  CP,
   CARD_EMPTY,
   SHEET,
   FILTERS_BTN,
@@ -59,12 +58,13 @@ import {
   sheetPanel,
   filtersButton,
   serviceChip,
+  serviceTag,
+  expectServiceOn,
   locationModal,
-  cityPicker,
   citySearchInput,
+  openCitySearch,
   box,
   inside,
-  hitTestIsSelf,
   panMap,
   tapMarker,
   installGeo,
@@ -119,7 +119,7 @@ test.describe("manual › /map multi-location epic (MEH-1388)", () => {
   test("the «איסוף עצמי» chip draws every pickup point", async ({ page }, info) => {
     await fitFixtureSpread(page, info);
     const { shell } = await gotoWithCatalog(page, info, "/map?pickup_points=1");
-    await expect(serviceChip(shell, "pickup_points")).toHaveAttribute("aria-pressed", "true");
+    await expectServiceOn(shell, info, "pickup_points");
     await expect(secondaryMarkers(shell)).toHaveCount(1, FIRST_PAINT);
   });
 });
@@ -256,29 +256,30 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   //   the sheet. Desktop: the same two rows + the tag strip once a filter is on.
   // MEH-2425: a lit service chip is NOT repeated as a "× איסוף עצמי" tag under
   //   it (Sapir 27/10 — the same filter in two places). The chip is its own
-  //   off switch; «× נקו הכל» is covered with sheet-only filters in the next test.
+  //   off switch; «נקו הכל» is covered with sheet-only filters in the next test.
   test("category row + service row + «סינון» with no count; a service chip lights itself and adds no count or tag", async ({ page }, info) => {
+    mobileOnly(info, "MEH-3080: desktop has no service chips; delivery and pickup are picked in the city dialog (next test)");
     await stubExternal(page);
     await gotoMap(page);
     const shell = shellOf(page, info);
     await expect(shell.getByRole("toolbar", { name: he.map.chip_scroll.category_aria })).toBeVisible();
     await expect(serviceChip(shell, "has_delivery")).toBeVisible();
     await expect(serviceChip(shell, "pickup_points")).toBeVisible();
-    await expect(filtersButton(shell)).toHaveText(FILTERS_BTN);
+    await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
     await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
 
     // «איסוף עצמי» never asks for a city (ServiceChipRow.test.jsx:234) — the
     // delivery chip would open the CityPickerModal here (MEH-1075 row 8 below).
     await serviceChip(shell, "pickup_points").click();
-    await expect(serviceChip(shell, "pickup_points")).toHaveAttribute("aria-pressed", "true");
+    await expectServiceOn(shell, info, "pickup_points");
     // MEH-2500: a lit service chip is on the bar already, so «סינון» adds no
     // count for it — «סינון · 1» read as a filter hidden in the sheet.
-    await expect(filtersButton(shell)).toHaveText(FILTERS_BTN);
-    await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
-
-    await serviceChip(shell, "pickup_points").click();
-    await expect(serviceChip(shell, "pickup_points")).toHaveAttribute("aria-pressed", "false");
-    await expect(filtersButton(shell)).toHaveText(FILTERS_BTN);
+    await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
+    // The lit chip left the rail for one tag (expectServiceOn checks it is in
+    // one place only); the tag turns it off.
+    await serviceTag(shell, "pickup_points").click();
+    await expectServiceOn(shell, info, "pickup_points", false);
+    await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
   });
 
   // MT:MEH-1075:4 — apply: the sheet closes; the button reads « · 2»; the tag
@@ -310,32 +311,33 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await expect(sheetPanel(page).getByTestId("chip-vegan")).toHaveAttribute("aria-checked", "false");
     await expect(sheetPanel(page).getByTestId("chip-gluten_free")).toHaveAttribute("aria-checked", "true");
 
-    // MT:two-row:m8 — «× נקו הכל» resets every filter and the tag strip goes away.
+    // MT:two-row:m8 — «נקו הכל» resets every filter and the tag strip goes away.
     await page.keyboard.press("Escape");
     await expect(sheetPanel(page)).toHaveCount(0);
     const strip = shell.getByTestId("map-active-filter-tags");
-    await expect(strip.getByTestId("map-clear-all")).toHaveText(MF.clear_all);
+    await expect(strip.getByTestId("map-clear-all")).toHaveText(he.producers.filters.clear_all);
     await strip.getByTestId("map-clear-all").click();
     await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
-    await expect(filtersButton(shell)).toHaveText(FILTERS_BTN);
+    await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
   });
 
-  // MT:MEH-1075:8 — «משלוח» from the sheet with no saved city → CityPickerModal
-  //   opens ABOVE the sheet; picking a city applies the delivery filter (the
-  //   page re-queries with `delivery_city`, the city search carries the city).
-  test("«משלוח» from the sheet with no saved city opens the city picker above it; a city pick applies the filter", async ({ page }, info) => {
-    const { shell, catalog } = await gotoWithCatalog(page, info);
+  // MT:MEH-1075:8 (retired by MEH-3080) — the sheet no longer carries «משלוח».
+  // MEH-3080 (Sapir 15/12): the desktop row is «סינון» + the categories, one
+  //   row, as on the phone; delivery and pickup are picked in the city dialog
+  //   only (no chip, no sheet switch), «הזמנה במהמקור» sits in «סינון».
+  test("desktop: one row, «סינון» then the categories; delivery and pickup are not on the row nor in the sheet", async ({ page }, info) => {
+    desktopOnly(info, "the one-row desktop bar (FilterChipsBar.jsx, DiscoveryBar)");
+    const { shell } = await gotoWithCatalog(page, info);
+    const row = shell.getByTestId("map-desktop-row");
+    await expect(row).toBeVisible();
+    await expect(row.getByTestId("map-filters-button")).toBeVisible();
+    await expect(row.getByRole("toolbar", { name: he.map.chip_scroll.category_aria })).toBeVisible();
+    await expect(shell.getByTestId("map-service-row")).toHaveCount(0);
+    await expect(serviceChip(shell, "has_delivery")).toHaveCount(0);
     await filtersButton(shell).click();
-    await sheetPanel(page).getByTestId("chip-has_delivery").click();
-    const picker = cityPicker(page);
-    await expect(picker).toBeVisible();
-    expect(await hitTestIsSelf(picker.getByRole("heading", { name: CP.heading })), "the picker must be painted above the sheet").toBe(true);
-    const before = catalog.seen.length;
-    await picker.getByRole("button", { name: LOC.popular_cities.jerusalem, exact: true }).click();
-    await expect(cityPicker(page)).toHaveCount(0);
-    await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("delivery_city") === "ירושלים")).toBe(true);
-    await expect(citySearchInput(page, info)).toHaveValue("ירושלים");
-    await expect(serviceChip(shell, "has_delivery")).toHaveAttribute("aria-pressed", "true");
+    const panel = sheetPanel(page);
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("[data-testid='chip-has_delivery'], [data-testid='chip-pickup_points']")).toHaveCount(0);
   });
 
   // MT:MEH-1075:9 — desktop: the sheet is a panel anchored UNDER the button, not
@@ -364,11 +366,9 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)", () => {
-  // MT:MEH-970:1 — ONE floating near-me control on the map, none in the city
-  //   search row; the city search spans the bar. DRIFT: the pill is a circular
-  //   icon button in the bottom-END corner since MEH-1194, not a text pill.
-  // MT:city:5 — mobile: the city search is still full-width (w-full).
-  test("mobile: one near-me control, no crosshair in the search row, city search as wide as the bar", async ({ page }, info) => {
+  // City search moved into the filter sheet; GPS stays on the map and the
+  // category rail remains immediately below the shared Header.
+  test("mobile: one near-me control on the map and one city field in the Area picker", async ({ page }, info) => {
     mobileOnly(info, "the pill is mounted inside the mobile shell only");
     await stubExternal(page);
     await gotoMap(page);
@@ -380,13 +380,12 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     const bar = shell.getByTestId("map-mobile-bar");
     await expect(bar.getByRole("button", { name: MP.aria.center_on_me })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: NM.aria })).toHaveCount(0);
-    const barBox = await box(bar);
-    const barPad = await bar.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
-    });
-    const search = await box(citySearchInput(page, info).locator("xpath=ancestor::div[contains(@class,'relative')][1]"));
-    expect(Math.abs(barBox.width - barPad - search.width), "city search width vs bar inner width").toBeLessThanOrEqual(2);
+    await expect(bar.getByTestId("map-filters-button")).toBeHidden();
+    await expect(citySearchInput(page, info)).toHaveCount(0);
+    await openCitySearch(page, info);
+    const panel = locationModal(page);
+    await expect(panel.getByRole("combobox")).toBeVisible();
+    await expect(citySearchInput(page, info)).toBeVisible();
   });
 
   // MT:MEH-970:2 — businesses nearby: the map flies to the fix (zoom 13) with a
@@ -402,9 +401,12 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(cards(shell)).toHaveCount(PRODUCERS.length);
   });
 
-  // MEH-2506 — the mobile origin is a compact tag UNDER the filter chips (it was
-  //   a full row above them): named after near me, cleared by its ✕.
-  test("mobile: after near me the origin tag sits under the filter chips and clears", async ({ page, context }, info) => {
+  // MEH-2506 — the mobile origin is a compact tag, named after near me and
+  //   cleared by its ✕. The discovery bar (preview, MEH-3080) puts every
+  //   applied filter ABOVE the chip rail, as home and /producers do, so the
+  //   origin tag leads that row now; its ✕'s 44px hit area must stay clear of
+  //   the top bar above and the rail below.
+  test("mobile: after near me the origin tag sits between the top bar and the filter chips, and clears", async ({ page, context }, info) => {
     mobileOnly(info, "the origin tag is the mobile bar's; desktop keeps it by the sort select");
     await grantGps(context, GPS_NEAR);
     const { shell } = await gotoWithCatalog(page, info);
@@ -413,12 +415,15 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await shell.getByTestId("map-near-me-pill").click();
     const label = bar.getByTestId("sort-origin-label");
     await expect(label).toHaveText(MC.sort.origin_gps);
-    const filters = await bar.getByTestId("map-filters-button").boundingBox();
-    const tag = await label.boundingBox();
-    expect(tag!.y).toBeGreaterThan(filters!.y + filters!.height);
-    // …and the ✕'s 44px hit area (negative margin) stays off the filter buttons.
-    const clearBox = await bar.getByTestId("clear-user-location").boundingBox();
-    expect(clearBox!.y, "the ✕ 44px hit area (-my-3) must start below «סינון» — the origin row's mt-3 keeps it clear").toBeGreaterThanOrEqual(filters!.y + filters!.height);
+    const rail = await box(bar.getByTestId("map-service-row"));
+    const header = await box(page.locator("header").first());
+    const tag = (await label.boundingBox())!;
+    expect(tag.y + tag.height, "the origin tag ends above the chip rail").toBeLessThanOrEqual(rail.y);
+    // …and the ✕'s 44px hit area (negative margin) stays off the top bar's
+    // buttons and off the chips.
+    const clearBox = (await bar.getByTestId("clear-user-location").boundingBox())!;
+    expect(clearBox.y, "the ✕ 44px hit area starts below the top bar").toBeGreaterThanOrEqual(header.y + header.height);
+    expect(clearBox.y + clearBox.height, "the ✕ 44px hit area ends above the chip rail").toBeLessThanOrEqual(rail.y + 0.5);
     await bar.getByTestId("clear-user-location").click();
     await expect(bar.getByTestId("sort-origin-label")).toHaveCount(0);
   });
@@ -666,10 +671,16 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     const row = shell.getByRole("toolbar", { name: he.map.chip_scroll.category_aria });
     const overflow = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(overflow, "control: the row must overflow for the spacer to matter").toBeGreaterThan(8);
-    // MEH-3062: on the phone the rail ends with the service chips, so the
-    // last button is «איסוף עצמי» — the chip the end spacer must now clear.
-    const last = row.getByRole("button").last();
-    await expect(last).toHaveAttribute("data-testid", "map-service-chip-pickup_points");
+    // MEH-3062: service chips lead the rail, followed by the category chips.
+    const pickup = serviceChip(shell, "pickup_points");
+    const categories = row.locator("button[data-roving-chip]");
+    const last = categories.last();
+    await expect(pickup).toBeVisible();
+    await expect(last).toBeAttached();
+    expect(await last.evaluate((el) => {
+      const pickupChip = el.closest('[role="toolbar"]')?.querySelector('[data-testid="map-service-chip-pickup_points"]');
+      return !!pickupChip && !!(pickupChip.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })).toBe(true);
     await row.evaluate((el) => el.scrollTo({ left: -el.scrollWidth, behavior: "auto" }));
     await expect.poll(async () => inside(await box(last), await box(row))).toBe(true);
   });
@@ -703,6 +714,7 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     await modal.getByRole("button", { name: LOC.popular_cities.haifa, exact: true }).click();
     await expect(locationModal(page)).toHaveCount(0);
     await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("near_city") === "חיפה")).toBe(true);
+    await openCitySearch(page, info);
     await expect(citySearchInput(page, info)).toHaveValue("חיפה");
   });
 

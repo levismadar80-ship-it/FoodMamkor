@@ -292,6 +292,8 @@ class Report(Base):
             ),
             name="ck_report_target_column",
         ),
+        # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
+        CheckConstraint("char_length(reason) <= 500", name="ck_reports_reason_len"),
         Index(
             "uq_report_business",
             "reporter_id",
@@ -400,6 +402,12 @@ class NewsletterSubscriber(Base):
 
 class ContactMessage(Base):
     __tablename__ = "contact_messages"
+    # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(message) <= 5100", name="ck_contact_messages_message_len"
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(200), nullable=False)
@@ -436,6 +444,13 @@ class ProducerReview(Base):
         CheckConstraint(
             "reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')",
             name="ck_producer_reviews_reply_ai_moderation_status",
+        ),
+        # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
+        CheckConstraint(
+            "char_length(body) <= 500", name="ck_producer_reviews_body_len"
+        ),
+        CheckConstraint(
+            "char_length(reply) <= 1000", name="ck_producer_reviews_reply_len"
         ),
     )
 

@@ -15,7 +15,8 @@ Related:  frontend/app/revalidate.json/route.js (the receiver);
           app/services/indexnow.py (the per-route ping this does NOT copy:
           a global listener cannot miss a write path).
 History:  MEH-4637 (creation, cut Vercel ISR writes: a 60 s timer became an
-          hour plus a refresh on change).
+          hour plus a refresh on change); 22/12/2026 a missing secret in
+          production is an ops alert at boot, not a silent no-op.
 """
 
 from __future__ import annotations
@@ -30,6 +31,9 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services import listing_cache  # MEH-3625
+from app.services.ops_alert import report_ops_alert
+from app.services.outbound_guard import is_production
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +123,10 @@ def _after_commit(session: Session) -> None:
 
 
 def _after_rollback(session: Session) -> None:
+    # MEH-3625 review: a savepoint's rollback undoes one item, not the public
+    # change flushed before it, which the outer commit still saves.
+    if session.in_nested_transaction():
+        return
     session.info.pop(_FLAG, None)
 
 
@@ -149,6 +157,7 @@ _sender = _Sender()
 
 def request_refresh() -> None:
     """Schedule one refresh call; no-op without a secret (local, tests)."""
+    listing_cache.clear()  # MEH-3625: our own copy first, secret or not
     if not _secret():
         return
     _sender.request()
@@ -179,6 +188,26 @@ def send_now() -> bool:
     return True
 
 
+def report_missing_secret() -> bool:
+    """In production, say out loud that no refresh will ever be sent.
+
+    Without the secret every save is a silent no-op, and an owner's change
+    reaches the public page up to an hour late. Production ran like that from
+    the MEH-4637 release until 21/12/2026 with nothing in Sentry; only a wrong
+    secret was reported. Returns True when it reported.
+    """
+    if _secret() or not is_production():
+        return False
+    # A warning, not an error: the SDK turns an error log into a second issue.
+    logger.warning("page_revalidate: REVALIDATE_SECRET is not set in production")
+    report_ops_alert(
+        "missing-config",
+        "REVALIDATE_SECRET",
+        "REVALIDATE_SECRET is not set: business pages show a change up to an hour late",
+    )
+    return True
+
+
 def install() -> None:
     """Register the listeners on every Session. Idempotent."""
     if not event.contains(Session, "after_flush", _after_flush):
@@ -187,3 +216,5 @@ def install() -> None:
         event.listen(Session, "after_rollback", _after_rollback)
         event.listen(Session, "after_bulk_update", _after_bulk)
         event.listen(Session, "after_bulk_delete", _after_bulk)
+    # MEH-3625: the kept list pages are safe only once a save drops them.
+    listing_cache.set_enabled(True)

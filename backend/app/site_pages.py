@@ -82,6 +82,8 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/why-local": _ABOUT,
     "/account-deleted": _FLOW,
     "/business-gone": _FLOW,
+    # MEH-4232: the handover list, opened only from the owner's private link.
+    "/order/handover": _FLOW,
     # MEH-2109: docs for developers connecting an AI assistant, not for a shopper.
     "/mcp": "developer documentation of the public MCP server, not a page for a visitor",
     "/claim": "a business owner claims a listing from its business page",
@@ -112,6 +114,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/oauth/authorize": _FLOW,  # owner MCP consent, opened by Claude/ChatGPT
     "/order-destinations/verify": _FLOW,  # MEH-4432: the e-mailed confirm link
     "/unsubscribe/order-copies": _FLOW,  # MEH-4424: stop order copies
+    "/unsubscribe/cart-reminders": _FLOW,  # Refs MEH-4069: stop cart reminders
     "/unsubscribe/weekly": _FLOW,
     "/unsubscribe/owner": _FLOW,
     "/verify-email": _FLOW,

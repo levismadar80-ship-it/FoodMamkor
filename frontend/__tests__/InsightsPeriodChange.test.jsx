@@ -65,14 +65,14 @@ describe("<PeriodChange> (MEH-4036)", () => {
   });
   it("previous 0: no percent", () => {
     show({ current: 3, previous: { last_30d: 0 }, period: "last_30d" });
-    expect(line().textContent).toBe("ב־30 הימים הקודמים: 0");
+    expect(line().textContent).toBe("ב-30 הימים הקודמים: 0");
     expect(line().textContent).not.toContain("%");
   });
   // MEH-4467 persona walkthrough: 713 views against 1 read «+71,200%».
   // Under 10 in the period before, the count says more than a percent.
   it("a small previous count: the count, no percent", () => {
     show({ current: 713, previous: { last_30d: 1 }, period: "last_30d" });
-    expect(line().textContent).toBe("ב־30 הימים הקודמים: 1");
+    expect(line().textContent).toBe("ב-30 הימים הקודמים: 1");
   });
   it("10 or more before: the percent stays", () => {
     show({ current: 20, previous: { last_30d: 10 }, period: "last_30d" });

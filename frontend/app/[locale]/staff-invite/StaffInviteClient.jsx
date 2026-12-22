@@ -34,6 +34,10 @@ const ORDERS = "/producer/dashboard/orders";
 
 const noSubscription = () => () => {};
 const NOT_FOUND = 404;
+// Design sweep 21/12: a token cut short (a link broken across lines in a mail
+// app) fails the server's length check with 422 and showed the join screen.
+// A token the server cannot even read is as dead as one it does not know.
+const UNREADABLE = 422;
 // Keeps the address left-to-right inside the Hebrew sentence.
 
 /**
@@ -52,7 +56,7 @@ function useInvitePreview(token) {
     previewStaffInvite(token).then(
       // An empty field would print «» in the sentence: keep the old text instead.
       (data) => live && setState({ token, status: data.business_name && data.invited_email ? "ok" : "unknown", data }),
-      (err) => live && setState({ token, status: err?.response?.status === NOT_FOUND ? "gone" : "unknown" }),
+      (err) => live && setState({ token, status: [NOT_FOUND, UNREADABLE].includes(err?.response?.status) ? "gone" : "unknown" }),
     );
     return () => {
       live = false;

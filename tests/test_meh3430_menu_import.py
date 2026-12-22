@@ -41,7 +41,7 @@ def _files(*blobs):
 def fake_reader(monkeypatch):
     seen = {}
 
-    def fake(files):
+    def fake(files, source=None):
         seen["files"] = files
         return [MenuRow(name="לחם מחמצת", price_min=Decimal("32"))]
 
@@ -96,7 +96,7 @@ def test_read_refuses_an_oversized_file(client, db, fake_reader, monkeypatch):
 
 
 def test_read_without_ai_answers_503_not_an_empty_menu(client, db, monkeypatch):
-    monkeypatch.setattr(route, "read_menu", lambda files: None)
+    monkeypatch.setattr(route, "read_menu", lambda files, source=None: None)
     user, _ = _owner(db)
     r = client.post("/producers/me/menu-import/read", files=_files(JPEG), headers=auth_header(user))
     assert r.status_code == 503
@@ -122,7 +122,7 @@ def test_publish_creates_products_for_this_business_only(client, db):
     body = {"products": [_row("לחם שיפון"), _row("פטה כבשים", 18, price_unit="100g")]}
     r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
     assert r.status_code == 201, r.text
-    assert r.json() == {"created": 2, "skipped_duplicates": []}
+    assert r.json() == {"created": 2, "updated": 0, "skipped_duplicates": []}
     mine = {p.name: p for p in db.query(Product).filter(Product.producer_id == producer.id)}
     assert set(mine) == {"לחם שיפון", "פטה כבשים"}
     assert mine["פטה כבשים"].price_unit == "100g"
@@ -136,7 +136,7 @@ def test_publish_skips_names_the_business_already_has(client, db):
     db.commit()
     body = {"products": [_row("לחם  שיפון"), _row("בגט"), _row("בגט")]}
     r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
-    assert r.json() == {"created": 1, "skipped_duplicates": ["לחם  שיפון", "בגט"]}
+    assert r.json() == {"created": 1, "updated": 0, "skipped_duplicates": ["לחם  שיפון", "בגט"]}
 
 
 def test_publish_refuses_a_row_without_a_price(client, db):
@@ -251,14 +251,15 @@ def test_reader_treats_a_cut_off_answer_as_unread(monkeypatch):
 
 
 def test_publish_refuses_fields_the_menu_never_sends(client, db):
-    # Review 18/11: a photo would skip the MEH-3247 ownership check and
-    # ingredients the batch text check, so the body takes the menu fields only.
+    # Review 18/11: ingredients would skip the batch text check, so the body
+    # takes the menu fields only. Since MEH-4590 a photo is one of them, behind
+    # the MEH-3247 ownership check (403), and so are ticked allergens.
     user, producer = _owner(db)
     foreign = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/owner/owner_" + str(uuid.uuid4()) + ".jpg"
-    for extra in ({"image_url": foreign}, {"ingredients": "קמח"}, {"allergens": ["milk"]}):
+    for extra, status in (({"image_url": foreign}, 403), ({"ingredients": "קמח"}, 422), ({"allergens": ["לא קוד"]}, 422)):
         body = {"products": [_row("לחם", **extra)]}
         r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
-        assert r.status_code == 422, extra
+        assert r.status_code == status, extra
     assert db.query(Product).filter(Product.producer_id == producer.id).count() == 0
 
 

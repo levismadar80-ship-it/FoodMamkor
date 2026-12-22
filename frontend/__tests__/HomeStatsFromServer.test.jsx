@@ -15,7 +15,11 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null, setCity: vi.fn() }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
@@ -56,6 +60,7 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
   it("control: with no server stats the first render is the loading state", () => {
     const { result } = renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
     expect(result.current.statsLoaded).toBe(false);
+    expect(result.current.communityProducersCount).toBeNull();
   });
 
   it("server stats are the first render, and the /stats read still replaces them", async () => {
@@ -69,6 +74,7 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
     // No flush: this is the mount commit, with /stats still unanswered.
     expect(result.current.statsLoaded).toBe(true);
     expect(result.current.statsProducersCount).toBe(42);
+    expect(result.current.communityProducersCount).toBe(42);
     expect(api.get.mock.calls.some(([path]) => path === "/stats")).toBe(true);
 
     await act(async () => {
@@ -76,6 +82,7 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
       await Promise.resolve();
     });
     expect(result.current.statsProducersCount).toBe(50);
+    expect(result.current.communityProducersCount).toBe(50);
   });
 
   it("a later visit in the same tab opens on the browser's fresher answer, not the cached shell", async () => {
@@ -95,4 +102,35 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
     );
     expect(result.current.statsProducersCount).toBe(50);
   });
+});
+
+
+it("never substitutes a nonzero filtered list for a missing or zero global count", async () => {
+  const { result } = renderHook(() =>
+    useHomePage({ initialProducers: producers, initialCategories: [], initialProducersTotal: 9 }),
+  );
+  await act(async () => {
+    answerStats({ data: { producers_count: 0, categories_count: 0 } });
+    await Promise.resolve();
+  });
+  expect(result.current.statsProducersCount).toBe(9);
+  expect(result.current.communityProducersCount).toBeNull();
+});
+
+it("only requests GPS once and then reopens location after denial", async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(navigator, "geolocation");
+  const getCurrentPosition = vi.fn((_success, error) => error({ code: 1 }));
+  Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+  try {
+    const { result } = renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    // handleNearMe returns a Promise that settles after the GPS answer.
+    await act(async () => { await result.current.handleNearMe(); });
+    expect(result.current.locationModalOpen).toBe(true);
+    expect(result.current.geoLoading).toBe(false);
+    expect(getCurrentPosition).toHaveBeenCalledOnce();
+  } finally {
+    if (descriptor) Object.defineProperty(navigator, "geolocation", descriptor);
+    else delete navigator.geolocation;
+  }
 });

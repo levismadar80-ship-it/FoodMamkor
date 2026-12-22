@@ -113,7 +113,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     )
     rows += f'<p style="margin:0 0 16px;"><a href="{html.escape(link)}">{html.escape(link)}</a></p>'
     footer = (
-        "מהמקור — אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.<br>"
+        "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>"
         f'<a href="{html.escape(unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>'
     )
     html_body = frame(html.escape(str(campaign.subject)), rows, footer_html=footer)
@@ -122,7 +122,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
             full_subject(campaign),
             *paragraphs,
             link,
-            "מהמקור — אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.",
+            "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
             f"לבטל הרשמה: {unsubscribe_url}",
         ]
     )
@@ -209,6 +209,13 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     send raises. Returns how many Resend accepted."""
     delivered = 0
     emails = recipients(db)
+    campaign_id = campaign.id
+    # MEH-4443: no DB transaction stays open across the sends (each can take
+    # ~20 s, Resend's timeout). Load the row, detach it so reading it in
+    # render() opens nothing, and end the transaction the query began.
+    db.refresh(campaign)
+    db.expunge(campaign)
+    db.commit()
     try:
         for email in emails:
             try:
@@ -217,11 +224,12 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
             except Exception:  # noqa: BLE001 — one address never stops the rest
                 log.exception("[CAMPAIGN] %s: one send raised", campaign.id)
     finally:
-        db.query(HolidayCampaign).filter(HolidayCampaign.id == campaign.id).update(
+        db.query(HolidayCampaign).filter(HolidayCampaign.id == campaign_id).update(
             {"status": "sent", "recipients_count": delivered},
             synchronize_session=False,
         )
         db.commit()
+        db.add(campaign)  # back in the session for the caller; expires on next commit
     log.info("[CAMPAIGN] %s sent: %d of %d", campaign.id, delivered, len(emails))
     return delivered
 

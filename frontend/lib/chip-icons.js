@@ -24,7 +24,6 @@
 import {
   SealCheck,
   Truck,
-  Package,
   Certificate,
   Leaf,
   Carrot,
@@ -38,10 +37,10 @@ import {
   Basket,
   UsersThree,
   CalendarBlank,
-  CookingPot,
   CalendarCheck,
 } from "@phosphor-icons/react";
-import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
+import { Apple, Hive, OliveOil } from "@/components/icons/FoodGlyphs";
+import { ExperienceIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
@@ -50,7 +49,7 @@ import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 const CHIP_ICON_COMPONENTS = {
   verified: SealCheck,
   has_delivery: Truck,
-  pickup_points: Package,  // MEH-2046
+  pickup_points: PickupIcon,  // MEH-2046; one glyph site-wide (lib/fulfillment-icons.js)
   // MEH-4000; the logo's seeds since 15/12 (Sapir's pick over ShoppingBag).
   site_orders: BrandSeedGlyph,
   open_saturday: CalendarCheck,  // MEH-4475
@@ -59,7 +58,9 @@ const CHIP_ICON_COMPONENTS = {
   rescue_today: Basket,
   group_buy: UsersThree,
   event: CalendarBlank,
-  experience: CookingPot,
+  // 15/12: a ticket, not the pot: the pot is the «מוכן» (prepared food)
+  // category glyph, and one icon carries one meaning.
+  experience: ExperienceIcon,
   kosher: Certificate,
   vegan: Leaf,
   // MEH-2169: vegetarian + no_added_sugar had NO entry here, so both rendered
@@ -99,6 +100,11 @@ const CHIP_ICON_COMPONENTS = {
   // checked the business's stock.
   in_season_oil: OliveOil,
   in_season_honey: Hive,
+  // MEH-4406: a fruit or vegetable in season by the product list.
+  // Glyphs already in this module: CategoryIcons would pull every category
+  // glyph into pages and tests that load the chip table.
+  in_season_fruit: Apple,
+  in_season_veg: Carrot,
 };
 
 const CHIP_ICON_SIZE = 16;

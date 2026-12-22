@@ -24,6 +24,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
+// The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
+import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -36,11 +38,6 @@ import SHARED from "@/lib/server-constants.json";
 // REUSES: edit/cards.jsx DescriptionCard (save/dirty/counter contract) +
 // ImagesCard uploadFiles (upload error surface via detailToMessage).
 // ============================================================
-
-// Mirrors the schemas.py owner_bio sanitize cap — equality is mechanically
-// enforced by scripts/checks/length-cap-sync-guard.sh (MEH-1393), so a drift
-// on either side reds the Repo-guards CI job instead of shipping silently.
-const OWNER_BIO_MAX = 300;
 
 // Exported for isolation tests (EditTabOwnerStoryCard.test.jsx) — see CategoriesCard.
 export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {

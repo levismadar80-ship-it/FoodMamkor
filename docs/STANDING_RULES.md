@@ -257,7 +257,10 @@ load only then (code.claude.com/docs/en/memory). So:
   more. It does not subscribe to PR activity just to wait: every bot comment
   and status (Mergify, `Staging health`) wakes the session, which reads as
   polling. No duplicate reminders.
-- **GitHub auto-merge does the waiting (15/12/2026).** A PR that is done
+- **GitHub auto-merge does the waiting (15/12/2026).** _For staging this ended
+  on 18/12/2026: only the Mergify queue can write to `staging`, so use the
+  `merge-queue` label ([DEPLOYMENT.md](./DEPLOYMENT.md) «only the merge queue
+  writes to `staging`»)._ A PR that is done
   (rule 38 self-check, reviewer, evidence lines, and an E2E run that passed
   and is quoted, rule 40) is armed with
   `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge -f merge_method=squash`
@@ -272,7 +275,7 @@ load only then (code.claude.com/docs/en/memory). So:
   `scripts/hooks/token_guard.py` refuses a wait inside the turn: a `sleep`
   over 60 s, `gh run watch`, `gh pr checks --watch`, `watch`, a loop that
   polls CI, and the 4th CI-status read by one session within 10 minutes.
-  Wait by ending the turn (one send_later, a background run, GitHub auto-merge).
+  Wait by ending the turn (one send_later, a background run, the merge queue).
   A wait that is really needed carries `# wait-ok: <reason>`, which is logged.
   A subagent started with no model runs on Sonnet
   (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); a search or
@@ -411,5 +414,5 @@ Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
   name); details in `docs/SECRETS.md` «Google Cloud».
 - Real traffic numbers: Sentry pageloads (Vercel Analytics is empty);
   real-user CLS per route is in Sentry.
-- Linear free plan is at its issue limit (03/12): archive old issues or
-  upgrade before opening new ones.
+- Linear has room for new issues again (Sapir 21/12; the free plan caps
+  non-archived issues at 250, so archive Done cards rather than let it fill).

@@ -21,7 +21,11 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null, setCity: vi.fn() }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
 vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn() } }));
@@ -32,14 +36,20 @@ vi.mock("@/lib/schemas", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api", () => ({
   default: {
-    get: vi.fn((path) => {
+    get: vi.fn((path, config) => {
       const m = /^\/producers\/(.+)$/.exec(path);
+      // The backend allows owners/admins to preview a test record with a
+      // credential, but the anonymous public UUID response is a 404.
+      if (path === "/producers/internal-preview" && config?._noAuth) {
+        return Promise.reject({ response: { status: 404 } });
+      }
       return Promise.resolve({ data: m ? { id: m[1], name: m[1] } : [] });
     }),
   },
 }));
 
 import api from "@/lib/api";
+import { forgetRecentlyViewed } from "@/lib/recently-viewed";
 import { useHomePage } from "@/lib/use-home-page";
 
 const producers = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}` }));
@@ -102,6 +112,17 @@ describe("home shown again (Back) keeps «צפית לאחרונה» as she left 
 
     expect(detailCalls()).toBe(0);
     expect(result.current.recentlyViewed).toEqual([]);
+  });
+
+  it("loads public history without credentials and forgets an internal preview", async () => {
+    recentIds = ["internal-preview", "a"];
+    const { result } = mountInActivity();
+    await waitFor(() => expect(result.current.recentlyViewedSettled).toBe(true));
+    expect(api.get).toHaveBeenCalledWith("/producers/internal-preview", {
+      _noAuth: true, skipAuthRefresh: true,
+    });
+    expect(result.current.recentlyViewed.map((p) => p.id)).toEqual(["a"]);
+    expect(forgetRecentlyViewed).toHaveBeenCalledWith(["internal-preview"]);
   });
 
   it("control: a fresh mount (the next visit) reads storage", async () => {

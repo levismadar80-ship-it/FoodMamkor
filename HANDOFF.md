@@ -4,6 +4,14 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-22 — משקל דף הבית ו-/producers (PR #7145, #7146, #7154, #7212)
+
+**שורה אחת:** ‏שלושת הקיצוצים ב-staging דרך #7171; ‏#7212 מוריד את התקרות ב-`PAGE_BYTE_BUDGETS` (`scripts/checks/lighthouserc.cjs`).
+
+**מה צריך לדעת לפני עבודה:** ‏דף שקורא טקסטים של `producer` מעבר למה שב-`CORE_SUBTREES` (`frontend/lib/client-messages.js`) מוסיף את ה-namespace ל-`ROUTE_NAMESPACES`. בדיקת המשקל על האתר החי אדומה מאז 16/12, ותישאר כך עד גרסה שכוללת את staging.
+
+**הצעד הבא:** ‏אחרי הגרסה הבאה, לוודא ש-`Post-deploy checks` על main ירוק, ואז לסגור את הכרטיס.
+
 ## 2026-12-15 — קבוצות רכישה וסלים בתוך «הזמנות», והצוות מוסר קודים (PR #6102, #6108, #6112, #6114, #6162, #6547, #6560)
 
 **שורה אחת:** ‏`frontend/lib/owner-tool-items.js` בונה את פריטי קבוצות הרכישה והסלים ללוח ההזמנות; לצוות, `loadStaffToolItems` קורא רק נתיבים ש-`require_hand_over_access` פותח, ו-`ToolItemCard` עם `handOver` מציג את הקודים עם «נמסר» בלבד.

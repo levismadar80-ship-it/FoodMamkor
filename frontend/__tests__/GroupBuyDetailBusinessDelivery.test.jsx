@@ -14,7 +14,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetProducerProducersProducerIdGetResponse } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 // MEH-2544: the page's business row is OwnerRow, which links via @/i18n/navigation.
@@ -48,9 +48,12 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בינואר 2099", formatDate: () => "1 בינואר 2099" }));
 // The checker seeds from the saved city; none saved here.
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null }) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({}),
+  useUserCityInRender: () => null,
+}));
 
 const GB = {
   id: "gb-1",
@@ -333,13 +336,24 @@ describe("pickup and delivery as two rows", () => {
 });
 
 // MEH-2857 (Sapir 09/11): the fixed «→ חזרה לקבוצות הרכישה» top link led to a
-// list the visitor may never have seen. «→ חזרה» (HistoryBackLink, its own test
-// file) appears only after an arrival from inside the site. 13/12 (Sapir's
-// staging review): no «בית › קבוצות רכישה › …» trail either, on any width.
-describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", () => {
-  it("no breadcrumb trail", async () => {
+// list the visitor may never have seen. The «→ חזרה» button that replaced it
+// went on 15/12 (Sapir, MEH-3080). The page says where it lives instead:
+// «בית › קבוצות רכישה» on a computer (the trail came back 15/12, MEH-3080).
+describe("group buy page: location trail instead of the fixed list link (MEH-2857, MEH-3080)", () => {
+  // «בית» comes from the component; the title is for screen readers only (the
+  // h1 shows it).
+  it("breadcrumb has 3 items: home, the group-buys list, the title (unlinked, sr-only)", async () => {
     await renderPage();
-    expect(screen.queryByTestId("breadcrumb-nav")).toBeNull();
+    const nav = screen.getByTestId("breadcrumb-nav");
+    const items = within(nav).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByRole("link")).toHaveAttribute("href", "/");
+    expect(items[0]).toHaveTextContent("common.breadcrumb.home");
+    expect(within(items[1]).getByRole("link")).toHaveAttribute("href", "/group-buys");
+    expect(items[1]).toHaveTextContent("group_buys.list.hero_title");
+    expect(within(items[2]).queryByRole("link")).toBeNull();
+    expect(items[2]).toHaveTextContent(GB.title);
+    expect(items[2]).toHaveClass("sr-only");
   });
 
   it("the fixed «→ חזרה לקבוצות הרכישה» link is gone; direct landing shows no «→ חזרה»", async () => {
@@ -348,16 +362,23 @@ describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", ()
     expect(screen.queryByTestId("history-back")).toBeNull();
   });
 
-  // MEH-4603: Breadcrumb now renders its own phone «→ חזרה». This page shows
-  // one on every width, so it passes phoneBack={false}; after an arrival from
-  // inside the site there is exactly one link, never two.
-  it("an arrival from inside the site shows exactly one «→ חזרה»", async () => {
+  // Sapir 15/12 (MEH-3080): no «→ חזרה» button on any page, also after an
+  // arrival from inside the site.
+  it("an arrival from inside the site shows no «→ חזרה» button", async () => {
     Object.defineProperty(window, "navigation", { value: { canGoBack: true }, configurable: true });
     try {
       await renderPage();
-      expect(screen.getAllByTestId("history-back")).toHaveLength(1);
+      expect(screen.queryByTestId("history-back")).toBeNull();
     } finally {
       delete window.navigation;
     }
+  });
+});
+
+describe("the public closing date", () => {
+  it("shows the Israel day for an instant after Israel midnight", async () => {
+    fixture.gb = { deadline: "2098-12-31T23:30:00" };
+    await renderPage();
+    expect(screen.getByText(/deadline_prefix/)).toHaveTextContent("1 בינואר 2099");
   });
 });

@@ -1,0 +1,50 @@
+name: Cancel runs of a closed PR
+
+# A closed or merged PR keeps its queued and running checks: GitHub's
+# `concurrency: cancel-in-progress` cancels a run only when a newer run of the
+# same group starts, and closing a PR starts none. On 21/12/2026, 10 of 112
+# waiting runs belonged to closed PRs and held runners other PRs waited for.
+# This cancels them when the PR closes. Runs of other events (push, schedule,
+# merge-queue drafts) are never touched.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: cancel-closed-pr-runs-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  cancel:
+    # The release PR's head is staging itself; never touch staging's or main's runs.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != 'staging' && github.head_ref != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel this PR's queued and running runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref }}
+          SELF: ${{ github.run_id }}
+        run: |
+          set -u
+          # The runs are found by branch, so another open PR of the branch, or
+          # this one reopened, keeps them: a run cancelled there could also
+          # leave a green gate on a live head. No answer = cancel nothing.
+          open=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="${REPO%%/*}:$BRANCH" --jq length) || exit 0
+          if [ "$open" != "0" ]; then echo "$BRANCH still has an open PR, nothing cancelled"; exit 0; fi
+          ids=$(for s in queued in_progress waiting pending requested; do
+            gh api -X GET "repos/$REPO/actions/runs" -f branch="$BRANCH" -f status="$s" -f event=pull_request -F per_page=100 \
+              --jq '.workflow_runs[].id'
+          done | sort -u | grep -vx "$SELF" || true)
+          n=0
+          for id in $ids; do
+            if gh api -X POST "repos/$REPO/actions/runs/$id/cancel" >/dev/null 2>&1; then n=$((n+1)); fi
+          done
+          echo "cancelled $n run(s) of $BRANCH"

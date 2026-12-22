@@ -50,6 +50,10 @@ vi.mock("@phosphor-icons/react", () => ({
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
+  PersonSimpleWalk: () => null, // 15/12: pickup (lib/fulfillment-icons.js)
+  Ticket: () => null, // 15/12: experiences
+  ChalkboardTeacher: () => null,
+  Crosshair: () => null,
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
@@ -67,6 +71,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -125,7 +130,9 @@ vi.mock("@/components/ChipScrollRow", () => ({
   ),
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn(), clearCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn(), clearCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));

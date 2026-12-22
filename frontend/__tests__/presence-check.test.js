@@ -7,6 +7,8 @@ import {
   scoreBand,
   scorePresence,
 } from "@/lib/presence-check";
+import en from "@/messages/en.json";
+import he from "@/messages/he.json";
 
 /** Every question answered with the answer at `pick` (first / last). */
 function answersAt(pick) {
@@ -24,20 +26,20 @@ describe("presence check score", () => {
     expect(CATEGORY_MAX).toEqual({ found: 40, order: 40, trust: 20 });
   });
 
-  it("best answers everywhere: 100, no gaps, nine strengths", () => {
+  it("best answers everywhere: 100, no gaps, ten strengths", () => {
     const r = scorePresence(answersAt("first"));
     expect(r.score).toBe(100);
     expect(r.band).toBe("strong");
     expect(r.gaps).toEqual([]);
-    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "reviews", "replies"]);
+    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"]);
   });
 
-  it("worst answers everywhere: 0, nine gaps, no strengths, biggest loss first", () => {
+  it("worst answers everywhere: 0, eleven gaps, no strengths, biggest loss first", () => {
     const r = scorePresence(answersAt("last"));
     expect(r.score).toBe(0);
     expect(r.band).toBe("weak");
     expect(r.strengths).toEqual([]);
-    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "reviews", "maps", "products", "hours", "ai", "page", "details", "replies"]);
+    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "products", "hours", "ai", "page", "reviews", "details", "photos", "mentions", "replies"]);
   });
 
   it("no reviews yet: replies keep full points and are neither a gap nor a strength", () => {
@@ -54,13 +56,45 @@ describe("presence check score", () => {
     expect(r.categories.order).toEqual({ score: 31, max: 40 });
   });
 
+  it("no Google profile: photos keep full points and are neither a gap nor a strength", () => {
+    const r = scorePresence({ ...answersAt("first"), photos: "no_profile" });
+    expect(r.score).toBe(100);
+    expect(r.gaps).toEqual([]);
+    expect(r.strengths.map((s) => s.question)).not.toContain("photos");
+  });
+
+  it("a few photos lose 3 of the 5 photo points to the photos fill", () => {
+    const r = scorePresence({ ...answersAt("first"), photos: "few" });
+    expect(r.score).toBe(97);
+    expect(r.gaps).toEqual([{ question: "photos", answer: "few", fill: "photos", lost: 3 }]);
+    expect(r.categories.trust).toEqual({ score: 17, max: 20 });
+  });
+
+  it("a few reviews lose 4 of the 8 review points, replying sometimes loses 2 of 3", () => {
+    const r = scorePresence({ ...answersAt("first"), reviews: "few", replies: "sometimes" });
+    expect(r.score).toBe(94);
+    expect(r.gaps.map((g) => [g.question, g.lost])).toEqual([["reviews", 4], ["replies", 2]]);
+    expect(r.categories.trust).toEqual({ score: 14, max: 20 });
+  });
+
   it("a typical home bakery: Instagram, WhatsApp orders, no prices", () => {
     const r = scorePresence({
       type: "bakery", maps: "unsure", website: "social_only", details: "unsure", ai: "unknown",
-      products: "no_prices", ordering: "whatsapp", hours: "partly", reviews: "few", replies: "sometimes",
+      products: "no_prices", ordering: "whatsapp", hours: "partly", photos: "few", reviews: "few", replies: "sometimes", mentions: "once_twice",
     });
-    expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 10, max: 20 } });
-    expect(r.score).toBe(41);
+    expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 9, max: 20 } });
+    expect(r.score).toBe(40);
+  });
+
+  it("trust is 20: reviews 8, photos 5, mentions 4, replies 3", () => {
+    const full = (id) => Math.max(...QUESTIONS.find((q) => q.id === id).answers.map((a) => a.points));
+    expect([full("reviews"), full("photos"), full("mentions"), full("replies")]).toEqual([8, 5, 4, 3]);
+  });
+
+  it("no outside mentions: loses 4 points to a Mehamakor page that mentions you", () => {
+    const r = scorePresence({ ...answersAt("first"), mentions: "none" });
+    expect(r.score).toBe(96);
+    expect(r.gaps).toEqual([{ question: "mentions", answer: "none", fill: "mentions", lost: 4 }]);
   });
 
   it("the business type is never scored", () => {
@@ -81,5 +115,20 @@ describe("presence check score", () => {
 
   it("a part's band is its share of the part: 32/40 strong, 19/40 weak, 10/20 partial", () => {
     expect([partBand({ score: 32, max: 40 }), partBand({ score: 19, max: 40 }), partBand({ score: 10, max: 20 })]).toEqual(["strong", "weak", "partial"]);
+  });
+});
+
+// 21/12: two PRs each added a question and the page still promised 11.
+describe("the number of questions the copy promises", () => {
+  it.each([
+    ["he", he],
+    ["en", en],
+  ])("matches the quiz in %s", (_locale, messages) => {
+    const promised = [
+      messages.seo.presence_check.description,
+      messages.seo.presence_check.og_description,
+      messages.presence_check.lead,
+    ].map((text) => parseInt(text, 10));
+    expect(promised).toEqual([QUESTIONS.length, QUESTIONS.length, QUESTIONS.length]);
   });
 });

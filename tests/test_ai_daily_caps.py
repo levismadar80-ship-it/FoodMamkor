@@ -52,7 +52,9 @@ GENERATION = {
     # A business (or its admin) presses a button and pays for a generation.
     # MEH-3902: the owner's dashboard assistant; 150/day per business, and a
     # tighter 20/day for the page fill / product read it runs (HEAVY_DAILY).
-    "app.routers.chat_owner",
+    # MEH-2109: the model call moved from chat_owner to this module; it runs
+    # only inside a chat_owner turn, under the same caps.
+    "app.services.owner_assistant_turn",
     "app.services.bio_generator",
     "app.services.description_writer",
     "app.services.form_filler",
@@ -99,6 +101,13 @@ NOT_GENERATION = {
     # /producers is per-IP limited, and the "search" tier of ai_budget caps
     # it at 500 a day on top of the global "fast" ceiling.
     "app.services.llm_query_fallback": "zero-result search, own 500/day ceiling + global fast tier",
+}
+
+# Generation routes anyone may call before an account exists: no business to
+# key on. Each needs a per-IP daily limit AND its own site-wide daily share
+# (ai_budget.allow_share, MEH-4457); the test below holds both.
+OPEN_ROUTES = {
+    "/register/producer/import/read": "MEH-297: menu photo read during sign-up",
 }
 
 # The reference route: capped per business per day since MEH-3401.
@@ -158,6 +167,16 @@ def _has_business_daily_cap(mod: str, func: str) -> bool:
     return "limiter.limiter.hit(" in (seg or "")
 
 
+def _has_open_route_caps(mod: str, func: str) -> bool:
+    per_ip_day = any(
+        lim.key_func is get_real_client_ip and "day" in str(lim.limit)
+        for lim in limiter._route_limits.get(f"{mod}.{func}", [])
+    )
+    node = _info(mod)[2].get(func)
+    seg = ast.get_source_segment(SRC[mod], node) if node is not None else ""
+    return per_ip_day and "ai_budget.allow_share(" in (seg or "")
+
+
 def _generation_routes():
     routes = am.collect_routes(am.load_app())
     out = []
@@ -195,7 +214,9 @@ def test_every_business_ai_generation_route_has_a_daily_cap():
         f"{','.join(sorted(r.methods))} {r.path}"
         for r, m in owner
         if not _has_business_daily_cap(m, r.func)
+        and not (r.path in OPEN_ROUTES and _has_open_route_caps(m, r.func))
     )
+    assert set(OPEN_ROUTES) <= paths, "stale OPEN_ROUTES entry"
     assert not missing, (
         "AI generation route(s) without a per-business daily cap: "
         f"{missing}. Add `@limiter.limit('<N>/day', key_func=_business_key)` "

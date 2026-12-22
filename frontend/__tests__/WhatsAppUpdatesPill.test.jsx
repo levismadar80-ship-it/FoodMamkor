@@ -33,7 +33,7 @@ vi.mock("@phosphor-icons/react", () => {
     ChatCircle: Stub,
     CheckCircle: Stub,
     NavigationArrow: Stub,
-    Package: Stub,
+    Package: Stub, PersonSimpleWalk: Stub, Crosshair: Stub,
     Phone: Stub,
     Truck: Stub,
     Clock: Stub, // MEH-3028: order-cutoff + no-hours fact lines

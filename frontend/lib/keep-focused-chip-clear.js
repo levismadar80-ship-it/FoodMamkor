@@ -15,6 +15,12 @@ export function keepFocusedChipClear(e) {
   if (!lead || lead.contains(e.target) || getComputedStyle(lead).position !== "sticky") return;
   const chip = e.target.getBoundingClientRect();
   const l = lead.getBoundingClientRect();
+  // A lead that is not drawn (display:none — the phone hides the rail's own
+  // «סינון» when the header owns it, MEH-3080) still computes position
+  // sticky, and its empty box sits at x=0: every chip "overlapped" it, so
+  // tapping one scrolled the rail between press and release and the tap
+  // was lost. No box, nothing to clear.
+  if (!l.width) return;
   const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
   const overlap = rtl ? chip.right - l.left : l.right - chip.left;
   if (overlap > 0) e.currentTarget.scrollBy({ left: rtl ? overlap + 8 : -(overlap + 8) });

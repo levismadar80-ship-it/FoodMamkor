@@ -43,7 +43,7 @@ from app.limits import enforce_cap
 from app.models import Product
 from app.rate_limit import limiter
 from app.schemas.catalog import ProductCreate, ProductUpdate
-from app.models.product_orders import PriceUnit
+from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
@@ -66,6 +66,7 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
+from app.validation_messages import client_hint
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
@@ -98,6 +99,7 @@ PAGE_FIELDS = {
     "delivery_fee_ils": "delivery_fee",
     "free_delivery_above_ils": "free_delivery_above",
     "delivery_min_order_ils": "delivery_min_order",
+    "order_days_ahead": "order_lead_days",  # MEH-4145
 }
 # MCP argument → Product column, for update_product / create_product.
 PRODUCT_FIELDS = {
@@ -169,7 +171,7 @@ def _page_validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
         first = exc.errors()[0]
         field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
         message = str(first.get("msg", "")).removeprefix("Value error, ")
-        raise ToolInputError(f"{field}: {message}") from None
+        raise ToolInputError(f"{field}: {message}{client_hint(first)}") from None
 
 
 def _http_message(exc: HTTPException) -> str:
@@ -372,6 +374,7 @@ def _page_snapshot(producer: Any, keys: list[str]) -> dict[str, Any]:
         "delivery_fee_ils": producer.delivery_fee,
         "free_delivery_above_ils": producer.free_delivery_above,
         "delivery_min_order_ils": producer.delivery_min_order,
+        "order_days_ahead": producer.order_lead_days,
     }
     return {key: full[key] for key in keys}
 
@@ -878,8 +881,8 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
         "title": "Change hours, payment or delivery costs",
         "description": (
             "Change order hours per weekday, special dates (holidays), how "
-            "customers pay, and delivery fee / free-delivery threshold / "
-            "minimum order. order_window and special_hours replace the whole "
+            "customers pay, delivery fee / free-delivery threshold / "
+            "minimum order, and how many days ahead customers order. order_window and special_hours replace the whole "
             "week or the whole date list: read get_my_page first and send the "
             "full new value. To remove a value, name it in clear. Preview "
             "first, then confirm with the token."
@@ -943,6 +946,16 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
                 "delivery_fee_ils": {**_SHEKELS, "description": "0 = free delivery."},
                 "free_delivery_above_ils": _SHEKELS,
                 "delivery_min_order_ils": _SHEKELS,
+                "order_days_ahead": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": PRODUCT_LEAD_DAYS_MAX,
+                    "description": (
+                        "Days ahead customers order, shown on the page. When "
+                        "she takes orders on the site it also sets that "
+                        "notice (up to 7 days)."
+                    ),
+                },
                 "clear": {
                     "type": "array",
                     "maxItems": len(PAGE_FIELDS),

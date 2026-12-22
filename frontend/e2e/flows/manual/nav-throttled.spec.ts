@@ -46,12 +46,16 @@ import { layoutSettled } from "../_layout-settled";
  * detail-path prefix; a non-card link under that prefix would also open a
  * detail page, which is what the case needs.
  */
-type List = { name: string; path: string; cards: string; grows?: boolean };
+// `intent`: the card prefetches its page only on intent (pointer, touch or
+// focus), not on sight (ProducerCard, MEH-4088: viewport prefetch on every
+// card cost ~85 KB of JS per load). The warm path is a reader whose finger
+// or pointer rests on the card before the tap.
+type List = { name: string; path: string; cards: string; grows?: boolean; intent?: boolean };
 
 const LISTS: List[] = [
-  { name: "home", path: "/", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])' },
+  { name: "home", path: "/", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])', intent: true },
   // `grows`: infinite scroll — the scroll to the last card loads the next page.
-  { name: "all businesses", path: "/producers", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])', grows: true },
+  { name: "all businesses", path: "/producers", cards: '[data-testid="producer-card"] a[href]:not([href^="http"])', grows: true, intent: true },
   { name: "events", path: "/events", cards: 'main a[href^="/events/"]' },
   { name: "experiences", path: "/experiences", cards: 'main a[href^="/experiences/"]' },
   { name: "group buys", path: "/group-buys", cards: 'a[data-testid="group-buy-card"]' },
@@ -317,7 +321,10 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       // loader at all (MEH-3877: measured 3/3 each way on /experiences). So the
       // click waits for that prefetch: a reader whose card sat on screen a
       // moment, the case MEH-3800 was, and one the control can count on.
+      // A business card prefetches only on intent (MEH-4088), so its warm path
+      // starts with the pointer resting on it; the others prefetch on sight.
       const href = await card.getAttribute("href");
+      if (list.intent) await card.hover();
       await waitForPrefetch(page, prefetched, list, href);
       expectThrottled(list, prefetched, href as string);
 
@@ -335,6 +342,7 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       expect(flash, `${list.name}: footer in view on the detail page for ${flash} of ${samples.length} frames — it opened at the list's offset`).toBe(0);
 
       await page.goBack();
+      await expect(page, `${list.name}: Back preserves the exact entry URL and any query filters`).toHaveURL(fromUrl);
       // MEH-3987: the detail page she came back from is kept alive and hidden,
       // and its «similar» cards match the same selector, last in the DOM.
       await expect(cards.filter({ visible: true }).last()).toBeVisible({ timeout: 60_000 });

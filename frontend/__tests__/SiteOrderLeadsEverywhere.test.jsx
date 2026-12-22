@@ -41,9 +41,16 @@ vi.mock("@/lib/contact-tracking", () => ({
   trackPrimaryCtaClick: vi.fn(),
 }));
 
+// The recipe page's hero and report buttons need a signed-in context; they
+// have their own tests and are not what this check is about.
+vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+vi.mock("@/components/ShareButton", () => ({ default: () => null }));
+vi.mock("@/components/ReportButton", () => ({ default: () => null }));
+
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
 import StickyContactBar from "@/app/[locale]/producer/[id]/components/StickyContactBar";
 import ProductSheet from "@/components/public/ProductSheet";
+import RecipeDetail from "@/components/public/RecipeDetail";
 
 const product = { id: 11, name: "חלה", price_min: 28 };
 const business = {
@@ -52,8 +59,10 @@ const business = {
   phone: "0501234567",
   primary_contact_method: "whatsapp",
   takes_site_orders: true,
+  slug: "maafiyat-bdika",
   products: [product],
 };
+const recipe = { id: "r1", title: "חלה מתוקה", ingredients: "- קמח", instructions: "1. לשים" };
 const orderable = { id: "11", name: "חלה", in_stock: true, price_agorot: 2800 };
 
 beforeEach(() => {
@@ -91,6 +100,13 @@ const SURFACES = {
     leads: "product-sheet-order",
     loud: ["product-sheet-wa-cta", "product-sheet-cta"],
   },
+  // Sapir 21/12: the recipe page names one business, and leads with
+  // ordering when that business takes orders on the site.
+  "components/public/RecipeDetail.jsx": {
+    render: () => render(<RecipeDetail recipe={recipe} producer={business} relatedProducts={[]} />),
+    leads: "recipe-site-order-cta",
+    loud: ["primary-contact-button"],
+  },
 };
 
 // Files that render a business's contact but are not a place to order from,
@@ -103,6 +119,7 @@ const EXEMPT = {
   "components/public/OrderBar.jsx": "the order bar itself; the contact is the round icon beside «להזמנה»",
   "app/[locale]/order/[id]/OrderBusinessLinks.jsx": "after an order exists: contact about that order",
   "app/[locale]/order/[id]/OrderProblemHelp.jsx": "after an order exists: help with a problem",
+  "app/[locale]/order/[id]/OrderPickupDay.jsx": "after an order exists: «הגעתי» / «אאחר קצת» on pickup day (MEH-4773)",
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx":
     "a workshop: WhatsApp only for the waitlist when full; registration follows the method the host chose",
   "app/[locale]/organizers/[slug]/page.js": "an event organiser's page, not a business that takes orders",
@@ -110,8 +127,6 @@ const EXEMPT = {
     "map card: one small contact icon beside a card that opens the business page (Sapir 11/12, MEH-4622)",
   "components/CardFulfillmentLine.jsx":
     "list card text label, not a button; names WhatsApp or the business's site only when the business takes no site orders (MEH-4652, precedence in ProducerCard.test.jsx)",
-  "components/public/RecipeDetail.jsx":
-    "recipe page names one business; leads with its contact even when it takes site orders — open question to Sapir (MEH-4692)",
 };
 
 describe("site orders lead on every business-page surface (MEH-4692)", () => {

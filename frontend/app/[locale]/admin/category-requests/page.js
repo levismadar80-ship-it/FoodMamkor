@@ -115,7 +115,8 @@ export default function AdminCategoryRequestsPage() {
                     {req.id.slice(0, 8)}…
                   </td>
                   <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.business")}>
-                    {req.producer_id ? req.producer_id.slice(0, 8) + "…" : "—"}
+                    {/* MEH-3816: the business's name; the short id only when the name is missing. */}
+                    {req.producer_name || (req.producer_id ? req.producer_id.slice(0, 8) + "…" : "—")}
                   </td>
                   <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.date")}>
                     {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}

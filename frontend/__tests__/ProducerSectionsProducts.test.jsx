@@ -380,7 +380,7 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     );
     // numeric → canonical "35₪" wrapped in dir="ltr" (bidi isolation).
     const ltr = container.querySelector('span[dir="ltr"]');
-    expect(ltr).toHaveTextContent("35₪");
+    expect(ltr).toHaveTextContent("35 ₪");
     // free-text price_range → rendered as-is, NOT force-wrapped in dir="ltr"
     // (which would corrupt the Hebrew "לחבילה").
     const freeText = screen.getByText("מ-30₪ לחבילה");
@@ -485,7 +485,7 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     expect(screen.getByText("מחמצת בהתססה איטית, קמח מלא אורגני")).toBeInTheDocument();
     // numeric price surfaced, bidi-isolated
     const ltr = container.querySelector('span[dir="ltr"]');
-    expect(ltr).toHaveTextContent("25₪");
+    expect(ltr).toHaveTextContent("25 ₪");
   });
 
   it("MEH-1463: empty producer price_range with free-text product price_range → rendered naturally, not dir=ltr", () => {
@@ -525,7 +525,7 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     // The card and the product sheet show the same price (Sapir 31/10: card
     // said «₪₪», sheet said 32₪). The business-wide «מחיר התחלתי» is not
     // this product's price, so it must not sit on this product's card.
-    expect(screen.getByText("99₪")).toBeInTheDocument();
+    expect(screen.getByText("99 ₪")).toBeInTheDocument();
     expect(screen.queryByText("החל מ-25₪")).not.toBeInTheDocument();
   });
 
@@ -544,7 +544,7 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
         }}
       />,
     );
-    expect(screen.getByText("32₪")).toBeInTheDocument();
+    expect(screen.getByText("32 ₪")).toBeInTheDocument();
     expect(screen.queryByText("₪₪")).not.toBeInTheDocument();
   });
 
@@ -687,7 +687,7 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
           }}
         />,
       );
-      expect(screen.getByText("99₪")).toBeInTheDocument();
+      expect(screen.getByText("99 ₪")).toBeInTheDocument();
       expect(screen.queryByText("מ-₪20")).not.toBeInTheDocument();
     });
   });

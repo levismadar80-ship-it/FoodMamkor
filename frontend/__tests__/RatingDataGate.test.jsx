@@ -49,6 +49,7 @@ vi.mock("next/link", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
+  MapTrifold: (p) => <span {...p} />,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -144,7 +145,9 @@ vi.mock("@/lib/producer-filters", () => ({
   openNowChipVisible: () => false,
 }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn(), clearCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn(), clearCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));

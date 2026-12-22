@@ -17,7 +17,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3216 stage 5a
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session, selectinload
@@ -40,9 +40,13 @@ from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services import order_places  # MEH-4205
-from app.services.product_order_customers import customer_order_counts  # MEH-3962
+from app.services.product_order_customers import (  # MEH-3962
+    customer_no_show_counts,
+    customer_order_counts,
+)
 from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_margin import order_margin  # MEH-3962
+from app.models.utc_datetime import as_utc
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -53,7 +57,7 @@ _VISIBLE_PHONE_DIGITS = 2
 
 
 def _aware(value: datetime | None) -> datetime | None:
-    return None if value is None else value.replace(tzinfo=UTC)
+    return None if value is None else as_utc(value)
 
 
 def mask_phone(phone: str) -> str:
@@ -447,6 +451,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
     only: dict[str, str] | None = None,
     *,
     counts: dict[str, int] | None = None,
+    no_shows: dict[str, int] | None = None,
     payments: dict[str, list[dict[str, Any]]] | None = None,
     owner: bool = False,
 ) -> dict[str, Any]:
@@ -459,6 +464,10 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         only = order_places.only_places(db, order.producer)
     if counts is None:
         counts = customer_order_counts(
+            db, order.producer_id, [str(order.customer_phone)]
+        )
+    if no_shows is None:
+        no_shows = customer_no_show_counts(
             db, order.producer_id, [str(order.customer_phone)]
         )
     if payments is None:
@@ -498,6 +507,9 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # Refs MEH-3962: her orders with this business, this one included; the
         # card tags a repeat customer. 0 when the phone was erased.
         "customer_orders": counts.get(str(order.customer_phone), 0),
+        # MEH-4769: her «לא הגיעו» with this business in the last year, the same
+        # number the customers list shows. The buyer never sees it.
+        "customer_no_shows": no_shows.get(str(order.customer_phone), 0),
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),

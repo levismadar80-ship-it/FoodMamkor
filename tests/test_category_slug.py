@@ -23,6 +23,7 @@ import pytest
 
 from app.models.models import Category
 from app.services.category_slug import (
+    CATEGORY_GROUPS,
     NAME_TO_SLUG,
     SLUG_MAX,
     bulk_slugs,
@@ -194,6 +195,35 @@ def test_bulk_slugs_returns_one_entry_per_input_name(db):
 
 
 # ── the two copies of the fixed table ────────────────────────────────────────
+
+
+def test_category_groups_hold_every_category_the_repo_knows():
+    """MEH-3531: the site's category list is generated from CATEGORY_GROUPS, so
+    a seeded or renamed category missing here would vanish from the /map groups.
+
+    Order matters: the list is the display order.
+    """
+    import importlib.util
+    import pathlib
+
+    versions = pathlib.Path(__file__).resolve().parents[1] / "backend/alembic/versions"
+    (path,) = versions.glob("*b3d5f7a9c1e2*.py")
+    spec = importlib.util.spec_from_file_location("rev_b3d5f7a9c1e2", path)
+    assert spec and spec.loader
+    revision = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(revision)
+
+    known = [*NAME_TO_SLUG.values(), *(new for _old, new in revision.RENAMES)]
+    assert len(known) == 21
+    assert list(CATEGORY_GROUPS)[: len(known)] == known
+    assert set(CATEGORY_GROUPS.values()) == {
+        "meat",
+        "produce",
+        "dairy",
+        "bread",
+        "pantry",
+        "care",
+    }
 
 
 def test_fixed_table_matches_the_revision_copy():

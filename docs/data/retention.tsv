@@ -11,6 +11,7 @@ holiday_hours_reminders	keep:one row per business (its season claim and off swit
 oauth_grants	purge:once it can never act again (refresh token expired, or code expired unexchanged)	backend/app/services/retention_purge.py
 phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
 producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py
+producer_item_clicks_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/item_interest.py
 producer_page_views	purge:90d after created_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 producer_posts	purge:90d after expires_at	backend/app/services/retention_purge.py
 producer_agent_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/agent_usage.py
@@ -25,9 +26,12 @@ share_links	purge:90d after expires_at	backend/app/services/retention_purge.py
 user_phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
 social_posts	keep:the record of what Mehamakor posted about a business on its own Instagram and Facebook, kept for a takedown request after the business leaves (producer_id SET NULL)	backend/app/models/social_posts.py
 producer_order_feeds	keep:one row per business, its private calendar link, while the link works; deleted when the owner stops the link or leaves the business, and with the business (ON DELETE CASCADE)	backend/app/services/product_order_feed.py
+order_handover_links	purge:once expires_at passed (24h after the last handover on the list); also deleted when the owner stops the link or leaves the business	backend/app/services/retention_purge.py
 producer_order_destinations	keep:where the business's orders also go, while it keeps them; removed: hard-deleted if it never received an order, else soft-deleted (removed_at) for the cancel fan-out and support; deleted with the business (ON DELETE CASCADE)	backend/app/services/order_destinations.py
 product_order_destination_deliveries	keep:the record of which order copies went to which destination; deleted with the order or the destination (ON DELETE CASCADE)	backend/app/models/order_destinations.py
 product_option_groups	keep:the business's own add-on groups (menu text); deleted with the business (ON DELETE CASCADE)	backend/app/models/catalog.py
 product_option_links	keep:which dishes use which add-on group; deleted with the dish or the group (ON DELETE CASCADE)	backend/app/models/catalog.py
+saved_carts	purge:14d after updated_at	backend/app/services/retention_purge.py
+cart_reminder_consents	keep:proof that a buyer asked for the cart reminder (s. 30A consent) and when she withdrew it (withdrawn_at); deleted with the account (ON DELETE CASCADE)	backend/app/models/saved_carts.py
 ai_visibility_runs	keep:a business's AI-visibility test results, read by its insights card and the next run's comparison; rows go with the business (ON DELETE CASCADE)	backend/app/models/ai_visibility.py
 business_push_subscriptions	keep:one row per browser that hears new orders, while it is on; deleted when turned off, when the push service answers 404/410, and with the business or the account (ON DELETE CASCADE)	backend/app/services/business_push.py

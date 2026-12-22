@@ -13,6 +13,7 @@
     "e2e/**/*.spec.ts",
     "vitest.config.js",
     "e2e/self-skip.eslint.config.mjs",
+    "e2e/_redact-reporter.ts",
     "__tests__/**/*.{js,jsx,ts,tsx}"
   ],
   "project": [

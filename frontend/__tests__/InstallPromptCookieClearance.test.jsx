@@ -1,5 +1,5 @@
 /**
- * MEH-4605 #8 — the install card rides above the cookie banner.
+ * MEH-4605 #8 â€” the install card rides above the cookie banner.
  *
  * The cookie banner floats at --bottom-nav-clearance + 8px and publishes its
  * live height as --cookie-banner-h (CookieBanner.jsx). Every other bottom
@@ -15,6 +15,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 import InstallPrompt from "@/components/InstallPrompt";
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/" }));
@@ -49,7 +51,26 @@ function shownCardClasses() {
   return card.className.split(/\s+/);
 }
 
-describe("MEH-4605 · the install card clears the cookie banner", () => {
+describe("MEH-4605 Â· the install card clears the cookie banner", () => {
+  it("yields to consent and each applied filter until both are gone", () => {
+    const styles = readFileSync("app/globals.css", "utf8");
+    const rule = styles.match(/(body:has\(\.cookie-banner[^{}]+)\{\s*display: none;/);
+    expect(rule).not.toBeNull();
+    const selector = rule[1].trim();
+    shownCardClasses();
+    const card = screen.getByRole("dialog");
+    expect(card.matches(selector)).toBe(false);
+    const { rerender } = render(<div className="cookie-banner" />);
+    expect(card.matches(selector)).toBe(true);
+    const city = <AppliedFilterPill label="חיפה" onRemove={() => {}} />;
+    rerender(<>{city}<AppliedFilterPill label="משלוח" onRemove={() => {}} /></>);
+    expect(card.matches(selector)).toBe(true);
+    rerender(city);
+    expect(card.matches(selector)).toBe(true);
+    rerender(null);
+    expect(card.matches(selector)).toBe(false);
+  });
+
   it("phone: its bottom offset is the nav clearance + 24px + the banner's live height", () => {
     const phone = shownCardClasses().filter((c) => c.startsWith("bottom-["));
     expect(phone).toHaveLength(1);

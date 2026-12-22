@@ -64,8 +64,8 @@ const LEGAL_FOOTER = ["/terms", "/privacy", "/accessibility"];
  *   redirect — only redirects; never in the sitemap
  */
 const ROUTES = {
-  // MEH-4615: linked from the home category row and the category pages' chip row.
-  "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/home/HomeProducersGrid.jsx", "href={CATEGORIES_PAGE_PATH}"] },
+  // MEH-4615: linked from the category pages' chip row (home opens them in a dialog, MEH-3080).
+  "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/producers/[category]/page.js", "href: CATEGORIES_PAGE_PATH"] },
   "": { kind: "home" },
   "/about": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },
@@ -97,6 +97,8 @@ const ROUTES = {
   "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
+  // MEH-4619: one page per food type, linked from the row at the bottom of /join.
+  "/join/for/[type]": { kind: "family", sitemap: "joinTypePath(t.slug)", linkedFrom: ["components/join/JoinTypeLinks.jsx", "joinTypePath(type.slug)"] },
   // MEH-4407: the presence check, reached from outreach messages only for now,
   // so noindex and out of the sitemap until it gets a place on /join.
   "/join/check": { kind: "noindex" },
@@ -160,6 +162,7 @@ const ROUTES = {
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },
+  "/order/handover": { kind: "noindex" }, // MEH-4232: opened only by the link the owner sends
   "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
@@ -175,6 +178,7 @@ const ROUTES = {
   "/unsubscribe/order-copies": { kind: "noindex" },
   "/unsubscribe/weekly": { kind: "noindex" },
   "/unsubscribe/owner": { kind: "noindex" },
+  "/unsubscribe/cart-reminders": { kind: "noindex" }, // Refs MEH-4069
   "/verify-email": { kind: "noindex" },
   "/p/[slug]": { kind: "redirect" },
 };

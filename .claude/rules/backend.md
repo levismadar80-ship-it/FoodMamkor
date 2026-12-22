@@ -24,7 +24,7 @@ Distance queries use the **Haversine formula in raw SQL** against
 `producer_locations.lat` / `producer_locations.lng` float columns — the
 nearest row per business (`producer_queries.py::haversine_min_km`, MEH-1402),
 with **no fallback** to the legacy `producers.lat/lng` mirror since MEH-1938
-chunk 5a (the mirror carries `LEGACY(2026-10-15)` ahead of its drop). PostGIS is not
+chunk 5a (the mirror carries a `LEGACY` marker ahead of its drop). PostGIS is not
 installed on Railway's stock PostgreSQL — adding it would break the
 deploy. **Never add PostGIS.** `scripts/checks/prose-rules-guard.sh` (R4) fails a geoalchemy2 import,
 a postgis `CREATE EXTENSION` or a postgis/geoalchemy dependency. _(Platform claim,
@@ -39,12 +39,15 @@ as of 2026-08-03 and unverifiable from the sandbox, which cannot reach Railway.)
 and builds each client for real. Since anthropic 1.0 the SDK runs on httpx2
 and raises `TypeError` at construction on a plain `httpx.Client` (the bump to
 2.10, #5154). `DefaultHttpxClient` is the SDK's own re-export, so it follows
-whatever HTTP package the SDK uses. Pass `timeout=` to it, not to httpx.
+whatever HTTP package the SDK uses. Pass `timeout=` to it, not to httpx:
+`config.AI_HTTP_TIMEOUT_S` unless the call has its own (MEH-4443: the SDK
+default is 600 s x 3 tries, inside the request's open DB transaction;
+`tests/test_meh4443_outside_call_timeouts.py` fails a client without one).
 
 ```python
 anthropic.Anthropic(
     api_key=settings.anthropic_api_key,
-    http_client=anthropic.DefaultHttpxClient(),
+    http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
 )
 ```
 
@@ -82,3 +85,4 @@ Fail-open if `RESEND_API_KEY` is unset. **Never revert to `smtplib`.** An `impor
 
 Which doc a backend PR updates is the one table in workflow.md rule 11
 (DATA.md, `.ai/diagrams/`, STATE_MACHINES, SYSTEM_MAP).
+- **MCP tools:** a new or changed tool follows «Token budget» in [docs/MCP.md](../../docs/MCP.md) (answer ≤ 20 KB, paged, nulls, short errors, card fields, `?tools=`).

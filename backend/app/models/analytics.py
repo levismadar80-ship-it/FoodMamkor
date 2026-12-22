@@ -334,3 +334,36 @@ class ProducerSearchTermMonthly(Base):
     contacted = Column(Integer, nullable=False, server_default="0")
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class ProducerItemClickDaily(Base):
+    """How often visitors opened each product and each photo on one business's
+    page, one row per business × Israel day × kind × item (MEH-4623).
+
+    `kind` is "product" (the product sheet opened) or "photo" (a gallery photo
+    opened large). `item` is the product id, or for a photo the first 16 hex
+    of the SHA-256 of its URL: the URL itself is not stored, and a photo the
+    owner removes simply stops matching. Written by services/item_interest.py
+    only (POST /producers/{id}/item-click), read by the owner's insights card
+    «מה מעניין אצלכם». The browser sends one open per item per page load;
+    bots, the owner and admins are not counted.
+
+    # DO NOT add a per-request or per-person column (an IP, a user, a list of
+    #        open times): the table holds counts per item and day.
+    """
+
+    __tablename__ = "producer_item_clicks_daily"
+
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    day = Column(Date, primary_key=True)  # Israel calendar day
+    kind = Column(String(8), primary_key=True)  # "product" | "photo"
+    item = Column(String(36), primary_key=True)
+    clicks = Column(Integer, nullable=False, server_default="0")
+    # MEH-4460 base rule. They hold the time of the first and the latest
+    # open of this item that day, with nothing about who opened it.
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)

@@ -55,6 +55,7 @@ from app.services.rescue_reminders import (
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
+from app.models.utc_datetime import as_utc
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +153,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
     """Queue tomorrow's email for every business that has orders then.
     Returns how many were queued."""
     at = now or utc_now()
-    local = at.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
+    local = as_utc(at).astimezone(ISRAEL_TZ)
     if not due(local):
         return 0
     today = local.date()

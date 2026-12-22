@@ -26,13 +26,15 @@
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Package, Truck, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
+import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { handoverOptions } from "@/lib/handover-options";
-import { useUserCity } from "@/lib/use-user-city";
+// eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; the rows and their count do not read it (handoverOptions.test.js)
+import { useUserCityInRender } from "@/lib/use-user-city";
 import { useNow } from "@/lib/use-israel-today";
 import { getPrimaryContactHref, isWhatsAppPrimary } from "@/lib/contact-method";
 import { useNextDateText } from "@/components/NextDeliveryLine";
@@ -91,7 +93,7 @@ function titleKey(options) {
  * @returns {HandoverOption[]}
  */
 function useHandoverOptions(producer, enabled) {
-  const { city } = useUserCity();
+  const city = useUserCityInRender();
   const now = useNow();
   return useMemo(
     () => (enabled && isWhatsAppPrimary(producer) ? handoverOptions(producer, { city, now }) : []),
@@ -185,7 +187,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
 function OptionRow({ option, date, onPick }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
-  const Icon = option.kind === "pickup" ? Package : Truck;
+  const Icon = option.kind === "pickup" ? PickupIcon : DeliveryIcon;
   const place = { place: option.place || "" };
   const name =
     option.kind === "pickup"

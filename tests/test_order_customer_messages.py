@@ -31,6 +31,7 @@ def test_the_owner_sees_the_seven_messages_in_order(client, db, flag_on):
         ("received", "email"),  # MEH-4066
         ("confirmed", "whatsapp"),
         ("day_before", "whatsapp"),
+        ("day_of", "whatsapp"),  # MEH-4772
         ("ready", "whatsapp"),  # MEH-4113
         ("change_proposed", "whatsapp"),
         ("closed", "whatsapp"),

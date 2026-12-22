@@ -12,7 +12,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { collectFlaky, run, cardTitle, dueDate, keyInTitle, FIND_OPEN, CREATE, COMMENT, linearGql } from "../flaky-to-linear.mjs";
+import { collectFlaky, run, cardTitle, cardBody, dueDate, keyInTitle, readEntries, FIND_OPEN, CREATE, COMMENT, linearGql } from "../flaky-to-linear.mjs";
+import { entryFor } from "../vitest-flaky-reporter.mjs";
 
 const result = (status, message) => ({ status, ...(message ? { error: { message } } : {}) });
 const t = (projectName, status, results) => ({ projectName, status, results });
@@ -175,4 +176,42 @@ test("linearGql: a GraphQL error is thrown, not swallowed", async () => {
 test("cardTitle and dueDate", () => {
   assert.equal(cardTitle({ key: "a.spec.ts:1", projects: [], title: "x" }), "E2E flaky: a.spec.ts:1 x [GREEN · e2e]");
   assert.equal(dueDate(new Date("2026-12-31T23:00:00Z")), "2027-01-14");
+});
+
+// MEH-4763: vitest flakes arrive as entries (vitest-flaky-reporter.mjs output).
+const VITEST_ENTRY = {
+  kind: "vitest",
+  key: "StructuralLintRules.test.js:41",
+  file: "__tests__/StructuralLintRules.test.js",
+  line: 41,
+  title: "structural lint > rule set",
+  projects: [],
+  error: "passed on attempt 2 (retry 1 in the merge queue)",
+};
+
+test("readEntries: merges shard files, one entry per key, rejects a non-array", () => {
+  const files = { a: JSON.stringify([VITEST_ENTRY]), b: JSON.stringify([VITEST_ENTRY, { ...VITEST_ENTRY, key: "X.test.js:9" }]), bad: "{}" };
+  const got = readEntries(["a", "b"], (p) => files[p]);
+  assert.deepEqual(got.map((e) => e.key), ["StructuralLintRules.test.js:41", "X.test.js:9"]);
+  assert.throws(() => readEntries(["bad"], (p) => files[p]), /JSON array/);
+});
+
+test("vitest entry: its own title prefix and a vitest repro line", () => {
+  assert.equal(cardTitle(VITEST_ENTRY), "Unit flaky: StructuralLintRules.test.js:41 structural lint > rule set [GREEN · vitest]");
+  const body = cardBody(VITEST_ENTRY, "https://run");
+  assert.match(body, /npx vitest run __tests__\/StructuralLintRules\.test\.js --retry=0/);
+  assert.doesNotMatch(body, /playwright/);
+});
+
+test("entryFor: only a test vitest marks flaky becomes an entry", () => {
+  const tc = (diag) => ({
+    name: "rule set",
+    fullName: "structural lint > rule set",
+    module: { moduleId: "/repo/frontend/__tests__/StructuralLintRules.test.js" },
+    location: { line: 41, column: 3 },
+    diagnostic: () => diag,
+  });
+  assert.equal(entryFor(tc({ flaky: false, retryCount: 0 }), "/repo/frontend"), null);
+  assert.equal(entryFor(tc(undefined), "/repo/frontend"), null);
+  assert.deepEqual(entryFor(tc({ flaky: true, retryCount: 1 }), "/repo/frontend"), VITEST_ENTRY);
 });

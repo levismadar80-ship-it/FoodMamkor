@@ -138,11 +138,11 @@ describe("the buyer's status page (MEH-3974)", () => {
 
   it("waiting with an exact price: the amount as is", () => {
     status({ items: [EXACT] });
-    expect(screen.getByText(/^לתשלום לבית העסק/).textContent).toBe("לתשלום לבית העסק: 216 ₪");
+    expect(screen.getByText(/^לתשלום לבית העסק/).textContent).toBe("לתשלום לבית העסק: 216\u00A0₪");
   });
 
   it("confirmed with a final price: the final amount, no «עד»", () => {
     status({ items: [RANGE], status: "confirmed", final_total_agorot: 20_000 });
-    expect(screen.getByText(/^לתשלום לבית העסק/).textContent).toBe("לתשלום לבית העסק: 200 ₪");
+    expect(screen.getByText(/^לתשלום לבית העסק/).textContent).toBe("לתשלום לבית העסק: 200\u00A0₪");
   });
 });

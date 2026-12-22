@@ -16,7 +16,10 @@ import { MagnifyingGlass, ClockCounterClockwise } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
+import { useRotatingSearchExample } from "@/lib/use-search-examples";
 import { categoryLabel } from "@/lib/category-label";
+import { useApi } from "@/lib/use-api";
+import { popularSearchCategories } from "@/lib/home-categories";
 import api from "@/lib/api";
 import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -24,8 +27,6 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
-import { useApi } from "@/lib/use-api";
-import { popularSearchCategories } from "@/lib/home-categories";
 import IconButton from "@/components/ui/IconButton";
 
 /**
@@ -36,11 +37,8 @@ import IconButton from "@/components/ui/IconButton";
  * Two dropdown states:
  *   empty + focused + recent exist    → recent searches (🕐, localStorage)
  *   ≥2 chars typed                    → live autocomplete (producers / categories / cities)
- * MEH-3257: the "popular searches" fallback (empty + no recent) is gone —
- * one IP could steer it (Sapir 14/11).
- * Sapir 13/12: empty + focused also offers five categories in a fixed order
- * (lib/home-categories.js popularSearchCategories), under the recent ones.
- * They come from /categories, read on the first focus, never from search logs.
+ * MEH-3257: never use search-log trends. Approved static category shortcuts
+ * may appear for an empty query even without recent searches.
  *
  * MEH-1684: the submit control is a CIRCLE (rounded-full) — it is the single
  * filled-primary control of the hero zone now that the "גלו בתי עסק" button is
@@ -53,9 +51,6 @@ import IconButton from "@/components/ui/IconButton";
 const RECENT_KEY = "mehamakor_recent_searches";
 const MAX_RECENT = 5;
 const DEBOUNCE_MS = 300;
-// MEH-1684: rotating-placeholder cadence. ~3.5s is slow enough to finish
-// reading a Hebrew example query before it swaps.
-const ROTATE_MS = 3500;
 const MAX_PER_SECTION = 5;
 // MEH-1685: total visible suggestions across ALL sections (Baymard choice-
 // paralysis threshold). Three sections × MAX_PER_SECTION used to reach 15.
@@ -64,7 +59,7 @@ const MAX_TOTAL_MOBILE = 8;
 const MAX_TOTAL_DESKTOP = 10;
 // MEH-1685: thumbnail renders at 40px; 80px delivered = 2× for retina.
 const THUMB_PX = 80;
-const EMPTY_RESULT = { producers: [], products: [], cities: [], categories: [] };
+const EMPTY_RESULT = { producers: [], products: [], cities: [], categories: [], forQuery: null, forAsTyped: false };
 
 /**
  * MEH-1685: split a total budget across sections round-robin, so each
@@ -151,7 +146,11 @@ export default function HeroSearch({
   srLabel,
   className = "",
   takeFocus = false,
-  leading = null,
+  showEmptyGuide = false,
+  initialValue = "",
+  onDraftChange = undefined,
+  onSearch = undefined,
+  resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -164,10 +163,11 @@ export default function HeroSearch({
   const inputId = `${uid}-input`;
   const listboxId = `${uid}-listbox`;
   const rowId = (i) => `${uid}-row-${i}`;
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const [results, setResults] = useState(EMPTY_RESULT);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [keyboardSelected, setKeyboardSelected] = useState(false);
   const [loading, setLoading] = useState(false);
   // MEH-3415: «לחפש בכל זאת» — re-run the query with no keyboard-layout
   // re-read. Any new keystroke clears it (see onChange).
@@ -187,9 +187,6 @@ export default function HeroSearch({
     () => recentOverride ?? parseRecent(storedRecentRaw),
     [recentOverride, storedRecentRaw]
   );
-  // MEH-1684: rotating placeholder. `phIdx` is 0 on the server and on the first
-  // client paint, so SSR and hydration agree; only the interval advances it.
-  const [phIdx, setPhIdx] = useState(0);
   const [isFocused, setIsFocused] = useState(false);
   // MEH-1685: viewport drives the total suggestion cap. Starts on the
   // stricter mobile cap; the dropdown only renders after typing, i.e. after
@@ -198,28 +195,11 @@ export default function HeroSearch({
   const isDesktop = useMediaQuery("(min-width: 768px)") === true;
   const containerRef = useRef(null);
   const inputRef = useRef(null);
-  const abortRef = useRef(null);
 
-  // MEH-1684: rotating placeholder (Bobcat pattern — example queries teach what
-  // the field accepts). Paused while the field is focused or holds text, so it
-  // never moves under someone who is reading or typing.
-  // REUSES: components/BackToTop.jsx:71 — matchMedia reduced-motion read.
-  const rotateCount = Array.isArray(placeholders) ? placeholders.length : 0;
-  const rotationPaused = isFocused || value !== "";
-  useEffect(() => {
-    if (rotateCount < 2 || rotationPaused) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(
-      () => setPhIdx((i) => (i + 1) % rotateCount),
-      ROTATE_MS
-    );
-    return () => clearInterval(id);
-  }, [rotateCount, rotationPaused]);
-
-  // Falls back to the static `placeholder` when no rotation list is supplied,
-  // so every existing caller keeps its current behaviour.
-  const activePlaceholder =
-    rotateCount > 0 ? placeholders[phIdx % rotateCount] : placeholder;
+  const activePlaceholder = useRotatingSearchExample(placeholders, {
+    paused: isFocused || value !== "",
+    fallback: placeholder,
+  });
 
   // Under two characters there is no autocomplete: drop the last answer
   // during render (MEH-4467), so typing back up to two characters never
@@ -230,10 +210,8 @@ export default function HeroSearch({
   useEffect(() => {
     const q = value.trim();
     if (q.length < 2) return;
+    const controller = new AbortController();
     const handle = setTimeout(() => {
-      abortRef.current?.abort?.();
-      const controller = new AbortController();
-      abortRef.current = controller;
       setLoading(true);
       api
         .get("/search", {
@@ -245,11 +223,20 @@ export default function HeroSearch({
         // MEH-3415: remember which query these results answer, so the
         // correction note never pairs one query's correction with another's
         // text during the debounce.
-        .then((r) => setResults({ ...(r.data || EMPTY_RESULT), forQuery: q }))
-        .catch(() => setResults(EMPTY_RESULT))
-        .finally(() => setLoading(false));
+        .then((r) => {
+          if (!controller.signal.aborted) setResults({ ...(r.data || EMPTY_RESULT), forQuery: q, forAsTyped: asTyped });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setResults({ ...EMPTY_RESULT, forQuery: q, forAsTyped: asTyped });
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
     }, DEBOUNCE_MS);
-    return () => clearTimeout(handle);
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
   }, [value, asTyped]);
 
   // Outside-click closes dropdown.
@@ -264,7 +251,10 @@ export default function HeroSearch({
   // MEH-1685: the ONE capped view of the results — both the rendered rows and
   // the keyboard model read from it, so arrow keys can never land on a row
   // that was sliced away.
+  const trimmed = value.trim();
+  const resultsAreCurrent = results.forQuery === trimmed && results.forAsTyped === asTyped;
   const visible = useMemo(() => {
+    if (!resultsAreCurrent) return EMPTY_RESULT;
     const producers = results.producers.slice(0, MAX_PER_SECTION);
     const categories = results.categories.slice(0, MAX_PER_SECTION);
     const cities = results.cities.slice(0, MAX_PER_SECTION);
@@ -277,7 +267,7 @@ export default function HeroSearch({
       categories: categories.slice(0, cCap),
       cities: cities.slice(0, cityCap),
     };
-  }, [results, isDesktop]);
+  }, [results, resultsAreCurrent, isDesktop]);
 
   // Flat rows for keyboard navigation in autocomplete mode.
   const flatRows = useMemo(() => {
@@ -296,8 +286,9 @@ export default function HeroSearch({
 
   // Empty-state rows (recent searches) as keyboard-navigable options,
   // so the dropdown is one listbox model in both states (ARIA APG combobox).
-  // Sapir 13/12: five categories under the recent searches, read on the
-  // first focus only (no request for a visitor who never opens the search).
+  // Sapir 13/12 (#6455, kept on the 6576 design 19/12): five categories under
+  // the recent searches, read on the first focus only (no request for a
+  // visitor who never opens the search), never from search logs.
   const { data: categoriesData } = useApi(isFocused || isOpen ? "/categories" : null);
   const popular = useMemo(
     () => popularSearchCategories(/** @type {{ id: number, name: string, slug?: string | null }[] | undefined} */ (categoriesData)),
@@ -312,17 +303,19 @@ export default function HeroSearch({
   );
 
   // Derived open/mode flags (used by both the keyboard handler and render).
-  const trimmed = value.trim();
   const isAutocomplete = trimmed.length >= 2;
   const hasAutoResults = flatRows.length > 0;
   const showAutocomplete = isOpen && isAutocomplete;
   const showEmpty = isOpen && !isAutocomplete && emptyRows.length > 0;
+  const showGuide = showEmptyGuide && !trimmed && recentSearches.length === 0;
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
-  // Keep the highlighted index within the currently-shown row set — during
-  // render, not in an effect (MEH-4467).
-  if (highlightIdx > navRows.length - 1 && highlightIdx !== 0) setHighlightIdx(0);
+  // A stale highlight must never turn into a selection of the first suggestion.
+  if (highlightIdx >= navRows.length && highlightIdx !== -1) {
+    setHighlightIdx(-1);
+    setKeyboardSelected(false);
+  }
 
   // Unified selection dispatch — autocomplete rows navigate, query rows search.
   const selectRow = (row) => {
@@ -335,19 +328,21 @@ export default function HeroSearch({
 
   const handleFocus = () => {
     setIsOpen(true);
-    setHighlightIdx(0);
+    setHighlightIdx(isAutocomplete ? -1 : 0);
+    setKeyboardSelected(false);
     // MEH-1684: freeze the rotating placeholder for as long as the field is
     // focused (blur re-arms it — see handleBlur).
     setIsFocused(true);
   };
 
-  const submitRaw = (q = value.trim()) => {
-    if (!q) return;
+  const submitRaw = (q = value.trim(), unscoped = false) => {
+    if (!q) { onSearch?.(""); return; }
     const next = pushRecent(q);
     setRecentSearches(next);
     setValue(q);
     setIsOpen(false);
-    router.push(`/producers?q=${encodeURIComponent(q)}`);
+    if (onSearch) onSearch(q);
+    else router.push(unscoped ? `/producers?q=${encodeURIComponent(q)}` : resultsHref(q));
   };
 
   const navigate = (row) => {
@@ -358,11 +353,16 @@ export default function HeroSearch({
     } else if (row.kind === "category") {
       submitRaw(row.data.name);
     } else if (row.kind === "city") {
-      submitRaw(row.data);
+      submitRaw(row.data, true);
     }
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === "Enter" && onSearch && initialValue && !value.trim() && highlightIdx === 0) {
+      e.preventDefault();
+      submitRaw("");
+      return;
+    }
     if (!isOpen) {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -372,20 +372,30 @@ export default function HeroSearch({
     }
 
     // One keyboard model for both dropdown states (autocomplete + recent):
-    // ArrowUp/Down move the active option, Enter selects it,
+    // ArrowUp/Down move the active option; Enter selects it or submits typed text,
     // Escape closes, Delete removes the active recent query (APG combobox).
     if (navRows.length > 0) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        setKeyboardSelected(true);
         setHighlightIdx((i) => Math.min(i + 1, navRows.length - 1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setHighlightIdx((i) => Math.max(i - 1, 0));
+        setKeyboardSelected(true);
+        setHighlightIdx((i) => i < 0 ? navRows.length - 1 : Math.max(i - 1, 0));
       } else if (e.key === "Enter") {
         e.preventDefault();
         const row = navRows[highlightIdx];
-        if (row) selectRow(row);
-        else submitRaw();
+        if (row && (!isAutocomplete || keyboardSelected)) {
+          selectRow(row);
+        } else {
+          // Keep direct navigation for an unambiguous exact business name,
+          // never for a fuzzy suggestion (including a pointer hovering its row).
+          const name = trimmed.toLocaleLowerCase();
+          const exact = navRows.filter((r) => r.kind === "producer" && r.data.name?.trim().toLocaleLowerCase() === name);
+          if (exact.length === 1) selectRow(exact[0]);
+          else submitRaw();
+        }
       } else if (e.key === "Escape") {
         setIsOpen(false);
       } else if (e.key === "Delete" && navRows[highlightIdx]?.kind === "recent") {
@@ -405,9 +415,8 @@ export default function HeroSearch({
   let cursor = 0;
 
   return (
+    <>
     <div ref={containerRef} className={`relative flex items-center gap-2 min-w-0 ${className}`}>
-      {/* Sapir 13/12: the home page's «איפה אתם?» rides at the pill's start. */}
-      {leading}
       {srLabel && (
         <label htmlFor={inputId} className="sr-only">
           {srLabel}
@@ -424,9 +433,11 @@ export default function HeroSearch({
         value={value}
         onChange={(e) => {
           setValue(e.target.value);
+          onDraftChange?.(e.target.value);
           setAsTyped(false);
           setIsOpen(true);
-          setHighlightIdx(0);
+          setHighlightIdx(e.target.value.trim().length >= 2 ? -1 : 0);
+          setKeyboardSelected(false);
         }}
         onFocus={handleFocus}
         // MEH-1684: blur only re-arms the placeholder rotation — the dropdown
@@ -439,7 +450,7 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base rounded-full"
+        className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
         autoComplete="off"
         name="q"
         enterKeyHint="search"
@@ -449,7 +460,7 @@ export default function HeroSearch({
         aria-autocomplete="list"
         aria-controls={listboxId}
         aria-activedescendant={
-          isOpen && navRows.length > 0
+          isOpen && highlightIdx >= 0 && navRows.length > 0
             ? rowId(Math.min(highlightIdx, navRows.length - 1))
             : undefined
         }
@@ -481,19 +492,20 @@ export default function HeroSearch({
           role="listbox"
           data-testid="hero-search-dropdown"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl max-h-[70vh] overflow-auto text-start"
-          dir="rtl"
         >
-          {!loading && !asTyped && results.corrected_query && results.forQuery === trimmed && (
+          {!loading && !asTyped && resultsAreCurrent && results.corrected_query && (
             <SearchCorrectionNote
               corrected={results.corrected_query}
               original={trimmed}
               onSearchAsTyped={() => {
                 setAsTyped(true);
                 setLoading(true);
+                setHighlightIdx(-1);
+                setKeyboardSelected(false);
               }}
             />
           )}
-          {loading && !hasAutoResults && (
+          {(loading || !resultsAreCurrent) && !hasAutoResults && (
             <p className="px-3 py-3 text-xs text-fg-muted">{t("loading")}</p>
           )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
@@ -503,14 +515,15 @@ export default function HeroSearch({
               here and submitted lands on /producers, which already does this
               well (FilterEmptyState: category chips + clear-all), so the way
               out is simply a door to that surface rather than a new pattern. */}
-          {!loading && !hasAutoResults && (
+          {!loading && resultsAreCurrent && !hasAutoResults && (
             <div className="px-3 py-3">
               <p className="text-xs text-fg-muted">
                 {t("no_results_for")} &quot;{trimmed}&quot;
               </p>
               <p className="mt-1 text-xs text-fg-muted">{t("no_results_hint")}</p>
               <Link
-                href={`/producers?q=${encodeURIComponent(trimmed)}`}
+                href={resultsHref(trimmed)}
+                {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
               >
                 {t("no_results_cta")}
@@ -601,12 +614,11 @@ export default function HeroSearch({
         <div
           id={listboxId}
           role="listbox"
-          data-testid="hero-search-history"
+          data-testid="hero-search-discovery"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
-          dir="rtl"
         >
           {recentSearches.length > 0 && (
-          <Section title={t("recent_heading")}>
+          <Section title={t("recent_heading")} testId="hero-search-history">
             {recentSearches.map((q, i) => (
               <li
                 key={q}
@@ -650,19 +662,26 @@ export default function HeroSearch({
           </Section>
           )}
           {popular.length > 0 && (
-            <Section title={t("section_categories")}>
+            <Section title={t("section_categories")} testId="hero-search-categories">
               {popular.map((c, j) => {
                 const i = recentSearches.length + j;
                 return (
-                  <Row
+                  <li
                     key={`popular-${c.id}`}
                     id={rowId(i)}
-                    active={i === highlightIdx}
-                    onSelect={() => navigate({ kind: "category", data: c })}
-                    onHover={() => setHighlightIdx(i)}
+                    role="option"
+                    aria-selected={i === highlightIdx}
+                    className={`flex items-center px-3 py-2.5 text-sm cursor-pointer min-h-touch ${
+                      i === highlightIdx ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
+                    }`}
+                    onMouseEnter={() => setHighlightIdx(i)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      navigate({ kind: "category", data: c });
+                    }}
                   >
                     <span data-testid="hero-search-popular">{categoryLabel(tRoot, c)}</span>
-                  </Row>
+                  </li>
                 );
               })}
             </Section>
@@ -670,6 +689,12 @@ export default function HeroSearch({
         </div>
       )}
     </div>
+    {showGuide && (
+      <p className="mt-2 px-3 text-sm text-fg-muted" data-testid="hero-search-empty-guide">
+        {[t("section_producers"), t("section_categories"), t("section_cities")].join(" · ")}
+      </p>
+    )}
+    </>
   );
 }
 
@@ -711,17 +736,19 @@ function ProducerThumb({ name, image }) {
   );
 }
 
-function Section({ title, children }) {
+/** @param {{title: string, children: import("react").ReactNode, testId?: string}} props */
+function Section({ title, children, testId }) {
   return (
-    <div className="py-1">
+    <div role="group" aria-label={title} data-testid={testId} className="py-1">
       {/* MEH-1103: uppercase/tracking-wider dropped (MEH-867 rule — Hebrew has
           no uppercase and letter-spacing harms RTL legibility). Refs MEH-1073 T10. */}
-      <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted" aria-hidden="true">
+      <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted">
         {title}
       </div>
-      {/* Audit 14/12 (axe aria-required-children/-parent): the options sit in
-          a named group, which a listbox may hold; a plain list may not. */}
-      <ul role="group" aria-label={typeof title === "string" ? title : undefined} className="py-1">{children}</ul>
+      {/* Audit 14/12 (axe aria-required-children/-parent): the options belong
+          to the named group above, which a listbox may hold; a list between
+          the two would cut them off from it. */}
+      <ul role="presentation" className="py-1">{children}</ul>
     </div>
   );
 }

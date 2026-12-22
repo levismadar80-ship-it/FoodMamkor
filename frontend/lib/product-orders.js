@@ -90,6 +90,22 @@ export function groupOrders(orders, now = new Date()) {
   return lists;
 }
 
+/**
+ * MEH-4774: taken on, the hand-over window is over, and the business has not
+ * said yet whether the order was handed over or nobody came. The review
+ * request and the no-show count wait for that answer. Never closed for her:
+ * a guess would ask a buyer who did not come to write a review. A parcel is
+ * left out: its slot is the day it is sent, and it is still on its way after.
+ * @param {any[]} orders
+ * @param {Date} [now]
+ */
+export function pastDueOrders(orders, now = new Date()) {
+  return (orders ?? []).filter(
+    (order) =>
+      ["confirmed", "ready"].includes(order.status) && order.fulfilment !== "shipping" && new Date(handoverOf(order).end) <= now,
+  );
+}
+
 /** Whole shekels when round, else two decimals. */
 export function shekelsText(agorot) {
   if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
@@ -390,7 +406,7 @@ export async function pendingCount() {
 /**
  * One business action. Returns the updated order (the server's view).
  * @param {string} orderId
- * @param {"confirm"|"decline"|"propose-change"|"ready"|"handed"|"no-show"|"cancel"} action
+ * @param {"confirm"|"decline"|"propose-change"|"ready"|"handed"|"no-show"|"undo-no-show"|"cancel"} action
  * @param {Record<string, any>} [body]
  */
 export async function act(orderId, action, body = {}) {

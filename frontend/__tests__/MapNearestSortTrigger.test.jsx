@@ -53,7 +53,11 @@ vi.mock("next-intl", () => ({
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
 
-vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({}) }));
+vi.mock("@/lib/use-user-city", () => ({
+  readUserCity: () => null,
+  useUserCity: () => ({}),
+  useUserCityInRender: () => null,
+}));
 vi.mock("@/lib/rating-gate", () => ({
   isRatingSortEnabled: () => false,
   mapRatingGateSource: (snap, all) => (Array.isArray(snap) ? snap : all),
@@ -292,11 +296,11 @@ describe("MEH-2014 — the clear affordance", () => {
     const clears = screen.getAllByTestId("clear-user-location");
     expect(clears).toHaveLength(2);
     // MEH-2415: the clear control is the ✕ of ONE chip that also carries the
-    // origin label — icon-only, so its accessible name must be the clear copy.
+    // origin label; its accessible name is the clear copy, not the label.
     for (const btn of clears) {
       expect(btn).toHaveAccessibleName("נקו את המיקום השמור");
-      expect(btn).toHaveTextContent("");
-      expect(btn.parentElement.querySelector('[data-testid="sort-origin-label"]')).not.toBeNull();
+      // 15/12: the whole applied-filter pill is the clear button, its label inside.
+      expect(btn.querySelector('[data-testid="sort-origin-label"]')).not.toBeNull();
     }
     await act(async () => {
       fireEvent.click(clears[0]);

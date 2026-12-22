@@ -24,6 +24,7 @@
 * `frontend/components/owner-assistant/OwnerAssistantPanel.jsx` — השיחה, שאלות לחיצה לפי מסך, והמדידה.
 * `frontend/components/owner-assistant/OwnerAssistantCard.jsx` — מה שתשובה פותחת בשיחה: `frontend/components/PageFillReview.jsx`, `frontend/components/MenuImport.jsx`, `frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx`, `frontend/components/producer/DraftSubmitBanner.jsx`.
 * `frontend/components/owner-assistant/OwnerAssistantNudge.jsx` — השורה בבית לוח הבקרה.
+* `backend/app/services/owner_assistant_tools.py` + `backend/app/services/owner_assistant_turn.py` — MEH-2109: כלי ה-MCP של בית העסק גם בעוזרת. היא קוראת את העמוד בכלים, ושינוי חוזר רק כתצוגה מקדימה. `frontend/components/owner-assistant/OwnerAssistantChangeCard.jsx` מציג «אישור השינוי» / «ביטול», והכפתור שולח ל-`POST /chat/owner/confirm`. המודל לא יכול לאשר בעצמו.
 * `backend/app/routers/chat_owner_photo.py` + `backend/app/services/product_photo_reader.py` — העלאת התמונה (אותו מסלול של `backend/app/routers/upload.py`) והצעת השם. `frontend/lib/owner-photos.js` שולח את התמונות ובוחר את השורה, ו-`frontend/components/owner-assistant/OwnerAssistantPhotoCard.jsx` הוא הכרטיס.
 * `frontend/lib/owner-assistant-store.js` — השיחה בדפדפן, שבוע.
 * `frontend/components/PageFillReview.jsx` — סקירת השדות ושמירה, משותפת ל-`frontend/components/PageFillPanel.jsx` ולעוזרת.
@@ -34,6 +35,7 @@
 **Flags.** אין. בלי `ANTHROPIC_API_KEY` חוזרת הודעת «לא זמינה». מסך «סלי הפתעה» נכנס להנחיה רק כשהפיילוט פעיל.
 
 **טסטים**
+* `tests/test_meh2109_owner_assistant_tools.py` + `frontend/__tests__/OwnerAssistantChange.test.jsx` — קריאה בכלי, שינוי שלא נשמר עד הכפתור, אישור שהמודל שולח בעצמו נזרק, הכפתור מחיל פעם אחת ורק עם אותם ערכים, טוקן של בעלת עסק אחרת לא עובר, שינוי אחד בכל פעם, ואין שדה confirm בכלים שהמודל רואה.
 * `tests/test_owner_assistant.py` — 401 / 403, מה שחסר ואיפה משלימים בנתונים, טקסט של בעלת העסק לא סוגר את התגית, נתיב שלא ברשימה לא מגיע למודל, המילוי והמוצרים קוראים רק את המילים שלה ולא שומרים, כרטיס לא מוכר לא נפתח, שליחה לבדיקה רק לטיוטה, נושא לא מוכר הופך ל-other, אנגלית, תקרה יומית למילוי ולמוצרים, תעבורת צ'אט האתר לא מכבה את העוזרת, שיחה ארוכה שומרת את המוצרים האחרונים, וכל דף בלוח הבקרה ברשימה או מוחרג עם סיבה.
 * `tests/test_meh4013_owner_photo.py` — תמונת מוצר: 401 / 403, בדיקת בייטים, התמונה חוזרת בכל מצב (כשל, בלי מפתח, תקרה, HEIC), תפריט מזוהה כתפריט, תקרה משותפת עם קריאת המוצרים, תקרה של תמונות ביום לכל עסק, 404 בלי עסק, והתמונה מתקבלת בנתיב הוספת המוצר שלה.
 * `frontend/__tests__/OwnerAssistantPhotos.test.jsx` — 0 / 1 / כמה תמונות, יותר מ-5, מחיר חובה לפני «הוספה», תפריט, כשל העלאה, בלי מפתח, תמונה שלא עלתה לצד תמונות שעלו, מחיר שהוקלד נשמר אחרי סגירה ופתיחה, והודעת הפרטיות.

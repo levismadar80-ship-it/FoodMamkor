@@ -12,7 +12,7 @@ Related:  routers/producer_me_review.py get_review_invite_link (the owner's
 History:  MEH-4026 (creation).
 """
 
-from datetime import timedelta, timezone
+from datetime import timedelta
 from uuid import UUID
 
 import structlog
@@ -27,6 +27,7 @@ from app.schemas.reviews import AdminReviewInviteLinkOut
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
+from app.models.utc_datetime import as_utc
 
 router = APIRouter(prefix="/admin/producers", tags=["admin"])
 logger = structlog.get_logger("admin_review_link")
@@ -61,9 +62,7 @@ def create_admin_review_link(
     # Read before minting so the shown date is never later than the token's exp.
     # Aware UTC, like share_links.py:85 — a naive value reaches the browser
     # without «Z» and is read as local time.
-    expires_at = utc_now().replace(tzinfo=timezone.utc) + timedelta(
-        days=REVIEW_INVITE_TTL_DAYS
-    )
+    expires_at = as_utc(utc_now()) + timedelta(days=REVIEW_INVITE_TTL_DAYS)
     url = review_invite_url(producer)
     # MEH-4026: ids only — the URL carries a working token.
     logger.info(

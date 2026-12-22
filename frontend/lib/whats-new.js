@@ -38,6 +38,15 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.49 (21/12): the nine lines held from 1.5.48 (docs/release/whats-new-held.md,
+  // now deleted), shipped under Sapir's 21/12 06:54 approval («מאשרת את מה
+  // שתחליט»): i0 prepay_deposit, i1 staff_accounts, i2 partner_stores,
+  // i3 standing_orders, i4 restock_alerts, i5 weekly_summary, i6–i8
+  // product_orders. The English lines are the release thread's translation.
+  // i9 product_details: Wolt import wording approved by Sapir on 21/12.
+  // i10 delivery_areas, i11 products, i12 product_orders: the lines of
+  // docs/release/whats-new-pending.md, moved here verbatim on 22/12.
+  { version: "1.5.49", key: "v1_5_49", date: "2026-12-22", items: 13 },
   // 1.5.48 (21/12): everything merged to staging between 12/12 and 21/12
   // (the Mergify queue). The eight pending lines were not approved in time
   // for the 10:00 release, so they moved to docs/release/whats-new-held.md

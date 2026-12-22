@@ -26,10 +26,8 @@ const BACK_KEY = /(?:^|\.)back(?:_[a-z_]+)?$/;
 const EXEMPT_FILES = new Set([
   "app/[locale]/events/[id]/EventDetailClient.jsx",
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx",
-  "components/HistoryBackLink.jsx",
 ]);
 const EXEMPT_KEYS = new Set([
-  "producer.detail.back_label", // HistoryBackLink, #4422
   "events.detail.back_to_all", "events.detail.all_events", // #4422
   "experiences.detail.back_to_all", "experiences.detail.all_experiences", // #4422
   "group_buys.detail.back_to_list_arrow", // unused key, no caller
@@ -112,5 +110,15 @@ describe("MEH-3060 — back links are <BackLink>", () => {
       const messages = JSON.parse(fs.readFileSync(path.join(ROOT, "messages", `${lang}.json`), "utf8"));
       expect(arrowedBackLabels(messages), lang).toEqual([]);
     }
+  });
+});
+
+describe("Public browsing has no generic history back row", () => {
+  it("leaves history to the browser, not a second control in app chrome", () => {
+    const sources = ["app", "components"].flatMap((dir) => walk(path.join(ROOT, dir)));
+    const offenders = sources
+      .filter((file) => /\bHistoryBackLink\b|\b(?:window\.)?history\.back\s*\(|\brouter\.back\s*\(|data-history-back-only/.test(fs.readFileSync(file, "utf8")))
+      .map((file) => path.relative(ROOT, file));
+    expect(offenders).toEqual([]);
   });
 });

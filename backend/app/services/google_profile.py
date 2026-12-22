@@ -40,6 +40,38 @@ _TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 # the owner picks her own profile, she does not need the number to choose.
 _SEARCH_FIELD_MASK = "places.id,places.displayName,places.formattedAddress"
 _DETAILS_URL = "https://places.googleapis.com/v1/places/{place_id}"
+# Google's answer for a place ID it does not know: 404 NOT_FOUND for an
+# obsolete ID (the place closed or moved), 400 INVALID_ARGUMENT for a
+# malformed one (developers.google.com/maps/documentation/places/web-service/place-id).
+# A bad or expired API key is ALSO a 400 INVALID_ARGUMENT (reason
+# API_KEY_INVALID, measured 21/12), so a 400 counts only when its message
+# names the place ID and no ErrorInfo reason blames the key.
+
+
+def _place_is_gone(resp: Any) -> bool:
+    if resp.status_code == 404:
+        return True
+    if resp.status_code != 400:
+        return False
+    try:
+        err = (resp.json() or {}).get("error") or {}
+    except Exception:  # noqa: BLE001 — an unreadable 400 is not proof the place is gone
+        return False
+    reasons = [
+        str(d.get("reason") or "")
+        for d in err.get("details") or []
+        if isinstance(d, dict)
+    ]
+    if any(r.startswith("API_KEY") for r in reasons):
+        return False
+    if err.get("status") != "INVALID_ARGUMENT":
+        return False
+    message = str(err.get("message") or "").strip().lower()
+    return message.startswith(
+        ("not a valid place id", "invalid place id", "the provided place id is invalid")
+    )
+
+
 _DETAILS_FIELD_MASK = (
     "id,displayName,nationalPhoneNumber,internationalPhoneNumber,"
     "websiteUri,regularOpeningHours.weekdayDescriptions"
@@ -47,6 +79,10 @@ _DETAILS_FIELD_MASK = (
 _TIMEOUT_SECONDS = 4.0
 MAX_CANDIDATES = 3
 _MIN_NAME_OVERLAP = 3
+
+# The staging seed keeps this ID to exercise the mapped-data shape. It is not
+# a Google record and must never leave the app or count as a live link.
+DEMO_GOOGLE_PLACE_ID = "ChIJDemoRuachHasadeh0000000000"
 
 SAME = "same"
 DIFFERENT = "different"
@@ -66,6 +102,13 @@ def available() -> bool:
     """True when the server has a Places key. Without one the tool says
     «לא זמין» and makes no call."""
     return bool(settings.google_places_api_key)
+
+
+def live_place_id(place_id: str | None) -> str | None:
+    """Keep actual Places identifiers; the known demo fixture is not a link."""
+    if not place_id or place_id == DEMO_GOOGLE_PLACE_ID:
+        return None
+    return place_id
 
 
 def _headers(mask: str) -> dict[str, str]:
@@ -131,8 +174,18 @@ def search_candidates(query: str) -> list[dict[str, Any]] | None:
 def fetch_details(place_id: str) -> PlaceDetails | None:
     """Live details for one place. None = no key, unknown place or a Google
     error. NEVER cached."""
-    if not available():
-        return None
+    details, _gone = fetch_details_or_gone(place_id)
+    return details
+
+
+def fetch_details_or_gone(place_id: str) -> tuple[PlaceDetails | None, bool]:
+    """Like fetch_details, and also says whether Google no longer knows the
+    place: (None, True) when Google answers 400 or 404 for the ID (the place
+    closed or moved and got a new ID, or the ID was never valid), so a linked
+    profile that is gone is not reported as «Google is down». (None, False)
+    is no key or a Google outage. NEVER cached."""
+    if not available() or live_place_id(place_id) is None:
+        return None, False
     try:
         resp = httpx.get(
             _DETAILS_URL.format(place_id=place_id),
@@ -141,18 +194,22 @@ def fetch_details(place_id: str) -> PlaceDetails | None:
         )
         if resp.status_code != 200:
             log.info("[google_profile] Details %s — fail-quiet", resp.status_code)
-            return None
+            return None, _place_is_gone(resp)
         data = resp.json()
     except Exception as exc:  # noqa: BLE001 — fail-quiet on any network/JSON error
         log.warning("[google_profile] Details failed: %s", exc)
-        return None
+        return None, False
     hours = (data.get("regularOpeningHours") or {}).get("weekdayDescriptions") or []
-    return PlaceDetails(
-        place_id=place_id,
-        name=(data.get("displayName") or {}).get("text"),
-        phone=data.get("nationalPhoneNumber") or data.get("internationalPhoneNumber"),
-        website=data.get("websiteUri"),
-        hours=[str(h) for h in hours],
+    return (
+        PlaceDetails(
+            place_id=place_id,
+            name=(data.get("displayName") or {}).get("text"),
+            phone=data.get("nationalPhoneNumber")
+            or data.get("internationalPhoneNumber"),
+            website=data.get("websiteUri"),
+            hours=[str(h) for h in hours],
+        ),
+        False,
     )
 
 

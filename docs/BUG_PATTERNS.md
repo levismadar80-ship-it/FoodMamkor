@@ -388,16 +388,6 @@ away by the failed hydration, wherever the mismatch sits in the tree. A field
 React removed in a commit (she navigated away) is not carried, and a field
 she typed into after the replacement keeps her new text.
 
-**The MEH-3080 window carries too:** a keystroke after React attached its
-props to the server node but before it committed finds the field "owned", yet
-reaches no state, and React restores the rendered value over it. One tick
-later that text is captured again (`keepIfReactLostIt`, and `keep` in the
-`<head>` script), and the re-capture records the field's id like any other, so
-a hydration error that then replaces the field moves it to the new one
-(test: "text kept after the window reaches the field a hydration error then
-renders in its place"). One mechanism, one id map: a second capture path that
-skipped the id would lose the text exactly when both failures meet.
-
 **Enter during hydration:** an Enter pressed while React is hydrating can
 itself set off the failed hydration. React throws the form away inside that
 keydown, before the browser submits it, so no submit event ever fires. The
@@ -414,3 +404,22 @@ days (17/12). Next reports one through `reportError`, which the browser SDK
 records, so the bug needs a mismatch that so far only the tests made. The
 load guard prints its problems into the job log when a test already failed,
 so the next red names the mismatch.
+
+---
+
+## A dead Google Place ID answers 400, and it looks like an outage (MEH-4463)
+
+**Pattern:** Google answers a Place ID it no longer knows with 404
+`NOT_FOUND`, or with 400 `INVALID_ARGUMENT` and a message about the ID. Code
+that treats every non-200 as «Google is down» tells the owner to try again
+later, forever. Code that treats every 400 as «the place is gone» tells her to
+reconnect when the fault is ours, such as a bad field mask, whose message also
+contains the word «places».
+
+**Fix:** `_place_is_gone` in `backend/app/services/google_profile.py` reads the
+status and how the message starts, never a loose word search.
+
+**Demo data:** the seeded demo business carries `DEMO_GOOGLE_PLACE_ID`, which
+Google has never known. `live_place_id()` treats it as no connection, so
+staging and the E2E run never call Google for it. A new route that reads
+`google_place_id` goes through `live_place_id()`.

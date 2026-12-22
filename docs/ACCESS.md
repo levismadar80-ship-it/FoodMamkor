@@ -2,6 +2,8 @@
 
 > **Last reviewed: 2026-10-26** (after the Railway incident of 21–22/10).
 > Next review: **2027-01-26** (quarterly; procedure in §6).
+> **Filled from the repo: 2026-12-20** (secrets, apps and services added since
+> October; §10). The rows marked `unchecked` wait for the live review of §6.
 
 **The rule:** every grant gets a row here **in the same session it is granted**:
 a GitHub App, a collaborator, a token, a third-party account. That includes grants
@@ -27,15 +29,21 @@ Secret **values** never go here. Names, scopes and owners only.
 
 ## 2. GitHub Apps installed on the account
 
-| App | Owner | Repos | Permissions | Purpose |
-|---|---|---|---|---|
-| Claude | Anthropic | — | — | Claude Code cloud sessions + `claude-review.yml` |
-| Claude Design Import | Anthropic | — | — | Design import |
-| Linear, Linear Code | Linear | — | — | Issue ↔ PR linking, auto-close |
-| Railway App | Railway | — | — | Auto-deploy on push |
-| Vercel | Vercel | — | — | Frontend deploys |
-| ~~`mehamakor-cc`~~ | Sapir | — | — | **Deleted 2026-12-03** on Sapir's word (purpose never recorded; held Workflows RW on all repos) |
-| `mehamakor-vrt-bot` (App ID 6049358) | Sapir, created 2026-12-03 | **FoodMamkor only** | Contents RW · Pull requests RW · Metadata R. No webhook, no Workflows | `vrt-update.yml` push token, so the gates run on a baseline regen (MEH-4249). Secrets `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` |
+<!-- last-checked:start -->
+| App | Owner | Repos | Permissions | Purpose | Last checked |
+|---|---|---|---|---|---|
+| Claude | Anthropic | All repositories (installation 130800958) | — | Claude Code cloud sessions + `claude-review.yml` | 2026-12-20 |
+| Claude Design Import | Anthropic | — | — | Design import. **Not in the installed list on 20/12**: removed, or never on this account | 2026-12-20 |
+| Linear, Linear Code | Linear | All repositories (123966444, 129644364) | — | Issue ↔ PR linking, auto-close | 2026-12-20 |
+| Railway App | Railway | All repositories (122444075) | — | Auto-deploy on push | 2026-12-20 |
+| Vercel | Vercel | All repositories (122439498) | — | Frontend deploys | 2026-12-20 |
+| **`mehamakor-cc`** | Sapir (`levismadar80-ship-it`), created 2026-09-02 | **All repositories, current and future** | Contents RW · Pull requests RW · **Workflows RW** · Metadata R. No webhook | **Deleted 2026-12-03** on Sapir's word (purpose never recorded; held Workflows RW on all repos). Not in the installed list on 20/12 | 2026-12-20 |
+| **`mehamakor-sync`** | Sapir (`levismadar80-ship-it`), created 2026-12-20 by the Chrome thread | **FoodMamkor only** (installation 195147619; first saved as "All repositories" by a misclick and switched back before any key existed) | Contents RW · Metadata R. No webhook. App ID 6309312 | Pushes the staging merge into queued PRs whose only conflicts are generated files (`sync-generated-conflicts.yml`, MEH-4440). Secrets `MEH_SYNC_APP_ID` and `MEH_SYNC_APP_PRIVATE_KEY` (both set 20/12) | 2026-12-20 |
+| `mehamakor-vrt-bot` (App ID 6049358) | Sapir (owned by the account), created 2026-12-03 | Selected repositories, FoodMamkor only (installation 188802354) | Contents RW · Pull requests RW · Metadata R. No webhook, no Workflows | `vrt-update.yml` push token, so the gates run on a baseline regen (MEH-4249, PR #5806). Secrets `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY`. The only other GitHub App on the account on 20/12, so `mehamakor-sync` is not a duplicate | unchecked |
+| Mergify | Mergify | Selected repositories (installation 190496710) | unchecked | The staging merge queue since 13/12/2026 (`.mergify.yml`, MEH-4440) | 2026-12-20 |
+| ChatGPT Codex Connector | OpenAI | All repositories (installation 192523650) | Read and write on actions, code, issues, pull requests, **workflows** | Sapir uses it from ChatGPT and keeps it as is (20/12). Not recorded until 20/12. It can edit `.github/workflows/**` | 2026-12-20 |
+| ~~Cursor~~ | Anysphere | **Uninstalled by Sapir 2026-12-20** (was all repositories, installation 192063497) | unchecked | Sapir's editor. Not recorded until 20/12 | 2026-12-20 |
+<!-- last-checked:end -->
 
 ## 3. OAuth apps and personal tokens (account `levismadar80-ship-it`)
 
@@ -50,11 +58,12 @@ No fine-grained tokens, no SSH/GPG keys, no deploy keys, no repo webhooks (26/10
 
 ## 4. GitHub Actions secrets (names only)
 
-Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -u`.
+Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -u`, held by `scripts/checks/access-register-guard.sh`. Compared with the repo's Settings page on 2026-12-20: 23 secrets, no environment secrets; 22 after `ANTHROPIC_API_KEY` was deleted the same day.
 
 | Secret | Used for | Rotated |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`) | 2026-10-26 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | CI adversarial reviewer (`claude-review.yml`, off until MEH-569), and `Visual review` only while `ANTHROPIC_API_KEY_CI` is not set. Runs on Smadar's Claude account (Sapir, 2026-12-22) and uses that account's quota | 2026-12-22 |
+| `ANTHROPIC_API_KEY_CI` | The visual reviewer in `pr-screenshots.yml` (`scripts/ci/visual_review_api.py`), one Claude API request per run. A key of the Console workspace `ci-visual-review` in the levismadar80 org (§5c), with its own monthly cap so it cannot use up the site's credit. Created by Sapir | 2026-12-22 |
 | `RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN` | `deploy.yml` redeploys | 2026-10-24 |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | E2E against protected staging; `deploy.yml` "Probe staging" API contract probe (MEH-2404) | — |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD` | E2E logins (staging) | — |
@@ -62,25 +71,43 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
 | `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374) | — |
 | `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow) | — |
+| `MEH_SYNC_APP_ID`, `MEH_SYNC_APP_PRIVATE_KEY` | GitHub App `mehamakor-sync` (§2): `sync-generated-conflicts.yml`. Without both the workflow exits with a notice | both set 2026-12-20 |
+| `VERCEL_TOKEN` | `post-deploy-checks.yml`: rolls production back when the post-deploy render check fails twice (`scripts/checks/vercel_rollback.mjs`) | unchecked |
+| `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml`: a real iPhone run at BrowserStack, by hand only (free minutes, MEH-4167) | unchecked |
+| `K6_CLOUD_TOKEN`, `K6_CLOUD_PROJECT_ID`, `K6_CLOUD_STACK_ID` | `load-test.yml`: k6 load test against staging, by hand only, results in Grafana Cloud (MEH-3564) | unchecked |
+| `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` | GitHub App `mehamakor-vrt-bot` (§2): `vrt-update.yml` once PR #5806 (MEH-4249) merges; until then no workflow on staging reads them | set by 2026-12-20 |
+| ~~`ANTHROPIC_API_KEY`~~ | Leftover: `claude-review.yml` stopped reading it in PR #842 (switch to `CLAUDE_CODE_OAUTH_TOKEN`) and no workflow has read it since. Deleted 2026-12-20 on Sapir's word. The site's key is the Railway one (§5c) | 2026-12-20 |
 
 Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 `backend/.env.example`. This file does not repeat them.
 
 ## 5. External accounts: where each thing lives
 
-| Service | Account / location | Holds | Trap |
-|---|---|---|---|
-| **Cloudflare** | Nameservers `ernest`/`gina.ns.cloudflare.com` | **DNS for mehamakor.co.il** (incl. DMARC `p=none`, rua `dmarc@mehamakor.co.il`) | Vercel also shows copies of the email records. They are **inert**; edit DNS in Cloudflare only |
-| Vercel | team `levismadar80-ship-its-projects` | Frontend, staging protection | — |
-| Railway | project `believable-tenderness` (staging + production) | Backend, Postgres, backup cron | Audit log only goes back to ~24/10 2026 |
-| **Resend: two accounts** | `sapir000s` = **mehamakor.co.il verified, production key**; a second account (`levismadar80`) held only `mehamakor.online` and is empty since 20/11/2026 (MEH-3490) | Transactional email | A key made in the wrong account sends nothing from `.co.il`. That is what broke production email on 24/10 |
-| Anthropic | three Claude accounts, three separate Console orgs: **§5c** | `ANTHROPIC_API_KEY` (Railway), CI reviewer token, plan API credits | Credits cannot be moved or pooled between orgs. Which org and key: §5c |
-| Cloudflare R2 | token scoped to Object R/W on `mehamakor-backups` only | DB backups | — |
-| Cloudinary | `Root` key disabled; app key rotated 24/10 | Images | — |
-| Google Cloud | project "My First Project" | Places API key (rating line) | Needs 2-step verification on the Google account before the console opens |
-| Meta (WhatsApp) | developers.facebook.com app | Webhook | Verify token is checked only on re-verification. Copy it from Railway if the webhook is ever edited · **Who owns which Meta asset: §5b** |
-| Linear, Sentry, PostHog | Sapir | Tasks, errors, analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` |
-| ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it |
+<!-- last-checked:start -->
+| Service | Account / location | Holds | Trap | Last checked |
+|---|---|---|---|---|
+| **Cloudflare** | Nameservers `ernest`/`gina.ns.cloudflare.com` | **DNS for mehamakor.co.il** (incl. DMARC `p=reject` since 15/12/2026, rua `dmarc@mehamakor.co.il` + Cloudflare DMARC Management) | Vercel also shows copies of the email records. They are **inert**; edit DNS in Cloudflare only | 2026-10-26 |
+| Vercel | team `levismadar80-ship-its-projects` | Frontend, staging protection (config `frontend/vercel.json`) | — | 2026-10-26 |
+| Railway | project `believable-tenderness` (staging + production) | Backend, Postgres, backup cron | Audit log only goes back to ~24/10 2026 | 2026-10-26 |
+| **Resend: two accounts** | `sapir000s` = **mehamakor.co.il verified, production key**; a second account (`levismadar80`) held only `mehamakor.online` and is empty since 20/11/2026 (MEH-3490) | Transactional email | A key made in the wrong account sends nothing from `.co.il`. That is what broke production email on 24/10 | 2026-11-20 |
+| Anthropic | three Claude accounts, three separate Console orgs: **§5c** | `ANTHROPIC_API_KEY` (Railway), CI reviewer token, plan API credits | Credits cannot be moved or pooled between orgs. Which org and key: §5c | 2026-12-16 |
+| Cloudflare R2 | token scoped to Object R/W on `mehamakor-backups` only | DB backups | — | 2026-10-26 |
+| Cloudinary | `Root` key disabled; app key rotated 24/10 | Images | — | 2026-10-26 |
+| Google Cloud | project "My First Project" | Places API key (rating line) | Needs 2-step verification on the Google account before the console opens | 2026-10-26 |
+| Meta (WhatsApp) | developers.facebook.com app | Webhook | Verify token is checked only on re-verification. Copy it from Railway if the webhook is ever edited · **Who owns which Meta asset: §5b** | 2026-11-22 |
+| Linear, Sentry, PostHog | Sapir | Tasks, errors (`frontend/sentry.server.config.js` and its siblings), analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` | 2026-10-26 |
+| ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it | 2026-10-26 |
+| Cloudflare Workers | Sapir's Cloudflare account | `uptime-probe` (uptime checks that open GitHub issues), `image-cache` (serves R2 image copies on `img.mehamakor.co.il`); code and deploy steps in `infra/cloudflare/` | A Worker's secrets live only in the Cloudflare dashboard; the `uptime-probe` token is in §9 | unchecked |
+| Google Apps Script | Sapir's Google account | `linear-backup.gs` (Linear cards to Drive), `outreach-queue.gs` (daily outreach queue, in the leads sheet's script project), and the leads-sheet sync that calls `/internal/leads-sync` (`LEADS_SYNC_TOKEN`, `docs/SECRETS.md`) | Values sit in each project's Script properties, never in the repo (`infra/apps-script/README.md`) | unchecked |
+| Google Postmaster Tools | levismadar80 Google account | Gmail spam-complaint and delivery data for `mehamakor.co.il` (verified 22/12/2026, MEH-3842) | Verified by a `google-site-verification` TXT at the domain root in Cloudflare; keep the record. Low volume can leave the graphs empty | 2026-12-22 |
+| Dependabot | GitHub built-in (`.github/dependabot.yml`) | Dependency update PRs | Commands are posted by a person, never by Claude (workflow rule 35) | unchecked |
+| BrowserStack | unchecked | Real iPhone runs (§4) | Free plan: 100 minutes at sign-up | unchecked |
+| Grafana Cloud (k6) | unchecked | Load test results (§4) | — | unchecked |
+| Better Stack | unchecked | Seen as a Claude connector on 20/12; what it monitors is unchecked | — | unchecked |
+| Metricool | Sapir | Instagram / Facebook post scheduling (MEH-3324) | Nothing posts automatically; see §5b | unchecked |
+| Claude cloud environments | Sapir's Claude accounts | Setup script (`scripts/hooks/thread-setup.sh`), allowed hosts, environment secrets for threads | A secret set there is not in any repo file; list the names in the next review | unchecked |
+| claude.ai connectors | Sapir's Claude accounts | Linear, Google Drive / Gmail / Calendar, Vercel, Railway, Cloudinary, Canva, Figma, Sentry, Notion and others | Each account has its own set; an expired sign-in shows in the app, not here | unchecked |
+<!-- last-checked:end -->
 
 ### 5b. Meta: business portfolios and assets (MEH-3710; remapped 16/12/2026)
 
@@ -170,7 +197,7 @@ an empty credit stops requests; it never bills.
 
 | Claude account | Console org | Credit on 16/12 | Card | Used for |
 |---|---|---|---|---|
-| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month |
+| levismadar80 | Smadar's Individual Org | $87.17 of $100, expires 2026-12-29 | Amex on file, auto-reload off | **The site** (decided by Sapir 16/12): key `mehamakor-site-2`, set as `ANTHROPIC_API_KEY` in Railway production by Sapir on 16/12 (deploy defc1d2c, `/api/health` 200). The unused first key `mehamakor-site` was deleted by Sapir on 16/12. Older key `SMADAR` (user key, expires 2027-01-11). About $13 a month. Planned 22/12, waits for Sapir: workspace `ci-visual-review` with a monthly cap, for `ANTHROPIC_API_KEY_CI` (the CI visual reviewer), so CI cannot spend the site's credit |
 | topaz000s | Mehamakor | $100, expires 2027-01-16 | none | Key `topaz-api-key`: $200.90 in December, **what runs on it is not yet identified**. Not the site |
 | sint12345 | not read yet | unknown | unknown | unknown |
 
@@ -194,6 +221,7 @@ is a secret; these are names and where they are read.
 | Google Search Console | verification file | `frontend/public/google1657d3e5988f50c0.html` |
 | OpenStreetMap tiles | `frontend/components/MapComponent.jsx`, `MiniMap.jsx` | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
+| Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). To rotate: a new value in both, then a deploy of both |
 
 **‏`R2_*` and the other script variables are in the env registry (MEH-4234).**
 `docs/env-registry.toml` lists every variable with its owner service, purpose,
@@ -215,15 +243,25 @@ Paste into Claude in Chrome on Sapir's browser:
 > log for the last 3 months. Report every item that is live but missing from
 > the file, every row that is no longer live, and any sign-in or action from an
 > IP or device that is not Sapir's usual one.
+>
+> Also read, the same way: the Cloudflare Workers list, the Mergify dashboard,
+> BrowserStack and Grafana Cloud accounts, each Claude account's connectors and
+> cloud environments (secret names only), and the Apps Script projects. Report
+> each as live / missing from the file / in the file but gone.
+
+Every row checked gets today's date in its «Last checked» cell; a row nobody
+could check keeps `unchecked`.
 
 Then Claude Code updates this file (a docs-only PR), including `Last reviewed:`.
 
 ## 7. Open items (26/10)
 
-- [x] `mehamakor-cc`: deleted 2026-12-03 (Sapir). Replaced, for the one job a
-  bot needs, by `mehamakor-vrt-bot` (FoodMamkor only, no Workflows permission).
 - [ ] `mehamakor-bot`: record its purpose, or remove it as a collaborator if unused.
 - [ ] GitHub iOS holds `admin:org`. Fine if intentional; revoke if the app isn't used.
+- [x] `mehamakor-cc`: deleted 2026-12-03 (Sapir; confirmed again 20/12). Replaced, for the one job a
+  bot needs, by `mehamakor-vrt-bot` (FoodMamkor only, no Workflows permission).
+- [x] (20/12) ChatGPT Codex Connector: Sapir's, kept on all repositories. Cursor: uninstalled by Sapir 2026-12-20.
+- [x] (20/12) `ANTHROPIC_API_KEY` repo secret: unused since PR #842, deleted on Sapir's word 2026-12-20 (22 secrets remain). `VRT_BOT_*` stay for PR #5806.
 
 ## 8. Repo visibility: Sapir switches it by hand
 
@@ -262,7 +300,7 @@ When an item is renewed, change its date here in a docs-only PR.
 | Domain `mehamakor.com` | 2027-05-05 (Galcomm panel, 20/11/2026) | Sapir (Galcomm account) | Not in this register until 20/11/2026 (MEH-3492). Nameservers are Vercel's; it was a lame delegation with no zone in our team, a takeover gap, until it was added to project `food-mamkor` as a 308 redirect to `mehamakor.co.il` (apex + `www`). Auto-renew not configured. Transfer lock is on |
 | Domain `mehamakor.online` | 2027-04-08 (RDAP, registrar Galcomm / Communigal) | Sapir (Galcomm account) | **Renew once**, before 2027-04-08, then turn auto-renew off so it lapses about April 2028 (decided 20/11/2026, MEH-3490). It only 308-redirects to `mehamakor.co.il`; its email DNS is locked (SPF `-all`, null MX, DMARC `p=reject`). Transfer lock is on (Galcomm panel, 20/11/2026); auto-renew is not configured |
 | Classic token `git-bash` (§3) | 2027-05-02 | Sapir | GitHub → Settings → Developer settings → Tokens → Regenerate |
-| `CLAUDE_CODE_OAUTH_TOKEN` (§4, rotated 2026-10-26) | unknown | Sapir | `claude setup-token`, then replace the Actions secret |
+| `CLAUDE_CODE_OAUTH_TOKEN` (§4, Smadar's Claude account, replaced 2026-12-22) | 2027-12-22 (a `setup-token` token lasts one year; the exact day was not read) | Sapir | `claude setup-token`, then replace the Actions secret |
 | `frontend/public/.well-known/security.txt` `Expires` (MEH-3303) | 2027-10-31 | Claude | Set a new `Expires` less than a year ahead (RFC 9116); the test in `SecurityTxt.test.js` fails once it lapses |
 | עוסק פטור yearly ceiling (admin billing screen, pricing calculator; MEH-3739) | 2027-01-01 | Claude | Each January, once the Tax Authority's VAT amounts table shows the new year, update the amount and the year in `backend/app/pricing.py` (`EXEMPT_DEALER_CEILING_*`) and `frontend/lib/pricing-calculator.js` (`EXEMPT_DEALER_CEILING_*`) together (`PricingCeilingSync.test.js` fails when they differ), then move this date a year on. Until then the copy names the year it is for |
 | `WHATSAPP_ACCESS_TOKEN` (Railway, production + staging; MEH-4132) | unknown — a System User token does not expire; a user token lasts 60 days. Staging's expired on 01/12/2026 | Sapir (Meta Business Settings → System users) | Generate a new token, replace it in Railway. `/api/health/whatsapp` (uptime, every 30 min) answers `token_invalid` the hour it dies |
@@ -273,3 +311,20 @@ When an item is renewed, change its date here in a docs-only PR.
 | Anthropic plan credit, org «Smadar's Individual Org» (§5c) | 2026-12-29 | Sapir (claude.ai → Billing) | The site's credit. A new monthly grant arrives with the plan cycle; if it does not, the site's AI answers fail open (no moderation, offline chat). Check the balance in the Console, never click Add funds |
 | Anthropic plan credit, org «Mehamakor» (§5c) | 2027-01-16 | Sapir | $100 granted 16/12; key `topaz-api-key` burns it. No card on the org, so nothing can be charged |
 <!-- expiry-register:end -->
+
+## 10. How this file stays current (20/12/2026, Sapir: «שנהיה בבקרה על זה»)
+
+Three layers, all free. Same idea as GitLab's single `tech_stack.yml` and a
+quarterly access review: one list, a machine check where the code can see the
+thing, a person where it cannot.
+
+| Layer | What it catches | Where |
+|---|---|---|
+| **PR guard** (blocking) | A workflow that reads a GitHub secret, a new Worker under `infra/cloudflare/`, a new `infra/apps-script/*.gs`, or a vendor config file (Mergify, Dependabot, Vercel, Sentry …) with no entry in a table row here | `scripts/checks/access-register-guard.sh` (Repo guards). It prints the file and line and the name to add |
+| **Weekly issue** (warning) | A row in §2 or §5 whose «Last checked» is `unchecked` or older than 120 days | `scripts/checks/access-staleness.sh`: on the Monday run of `recurring-checks.yml` it prints WARNING, and the job files it in the issue «בדיקה שבועית: אזהרות בריפו». On a PR it only prints counts |
+| **Quarterly review** (person + Claude in Chrome) | What leaves no trace in the repo: an app installed by hand, a connector, a collaborator, a token | §6 |
+
+**When you add something** (a session or Sapir by hand): add its row the same
+day, in the section it belongs to, with the date in «Last checked». Names only,
+never a value. A secret's value lives in the platform that uses it, nowhere
+else (OWASP Secrets Management Cheat Sheet).

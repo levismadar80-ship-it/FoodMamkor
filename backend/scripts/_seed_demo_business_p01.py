@@ -22,6 +22,7 @@ from app.models.models import (  # noqa: E402  # imports must follow sys.path.in
     User,
 )
 from app.routers.rescue import RESERVE_CLOSES_BEFORE_END  # noqa: E402  # imports must follow sys.path.insert (script shim)
+from app.services.google_profile import DEMO_GOOGLE_PLACE_ID  # noqa: E402
 from app.utils.clock import ISRAEL_TZ  # noqa: E402  # imports must follow sys.path.insert (script shim)
 
 # ============================================================================
@@ -68,9 +69,9 @@ DEMO_PRODUCER = {
     "primary_contact_method": "whatsapp",
     # MEH-1706 §2 item 6 — MEH-1490's Google rating row is live-fetch and
     # data-gated on this column, so with it NULL the row is silent on the
-    # flagship. Syntactically valid placeholder: real Place IDs are opaque
-    # `ChIJ`-prefixed strings, and nothing here calls the Google API.
-    "google_place_id": "ChIJDemoRuachHasadeh0000000000",
+    # flagship. The placeholder is for fixture coverage only; do not forward
+    # it to Google or treat it as a live link.
+    "google_place_id": DEMO_GOOGLE_PLACE_ID,
     # MEH-1706 §2 item 7 — OwnerCard (MEH-1335). `owner_bio` caps at 300 chars
     # at the app layer; this is well under.
     "owner_bio": (

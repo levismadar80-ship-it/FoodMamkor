@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-533 routes. admin: 173 · verified business owner: 11 · business owner: 105 · signed in: 104 · anyone (sign-in optional): 20 · anyone: 120
+550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -231,10 +231,14 @@
 | GET | `/auth/verify-email` | anyone | 10 per 1 minute |
 | POST | `/business-suggestions` | anyone (sign-in optional) | 5 per 1 hour |
 | GET | `/calendar/orders/{token}.ics` | anyone | 60 per 1 minute |
+| POST | `/cart-reminders/unsubscribe` | anyone | 20 per 1 hour |
+| GET | `/cart-reminders/unsubscribe/one-click` | anyone | 60 per 1 hour |
+| POST | `/cart-reminders/unsubscribe/one-click` | anyone | 300 per 1 hour |
 | GET | `/categories` | anyone | 60 per 1 minute |
 | POST | `/category-requests` | anyone (sign-in optional) | 5 per 1 hour |
 | POST | `/chat` | anyone | 30 per 1 hour; 10 per 1 minute |
 | POST | `/chat/owner` | business owner | 150 per 1 day; 120 per 1 hour; 20 per 1 minute |
+| POST | `/chat/owner/confirm` | business owner | 120 per 1 hour; 20 per 1 minute |
 | POST | `/chat/owner/product-photo` | business owner | 40 per 1 hour |
 | GET | `/cities` | anyone | 60 per 1 minute |
 | POST | `/cities/match` | anyone | 30 per 1 minute |
@@ -386,6 +390,9 @@
 | DELETE | `/producers/me/orders-calendar` | business owner | 10 per 1 hour |
 | GET | `/producers/me/orders-calendar` | business owner | 60 per 1 minute |
 | POST | `/producers/me/orders-calendar` | business owner | 10 per 1 hour |
+| DELETE | `/producers/me/orders/handover-link` | business owner | 120 per 1 hour |
+| GET | `/producers/me/orders/handover-link` | business owner | 60 per 1 minute |
+| POST | `/producers/me/orders/handover-link` | business owner | 120 per 1 hour |
 | GET | `/producers/me/orders/prep` | signed in | 120 per 1 minute |
 | POST | `/producers/me/page-fill/read` | business owner | 20 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/posts` | business owner | 120 per 1 minute |
@@ -420,6 +427,7 @@
 | POST | `/producers/me/product-orders/{order_id}/propose-change` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
 | GET | `/producers/me/products` | business owner | — |
 | POST | `/producers/me/products` | business owner | 60 per 1 hour |
 | GET | `/producers/me/products/ordering` | business owner | 120 per 1 minute |
@@ -473,6 +481,7 @@
 | POST | `/producers/{producer_id}/contact-click` | anyone | 10 per 1 minute |
 | POST | `/producers/{producer_id}/delivery-waitlist` | anyone (sign-in optional) | 10 per 1 minute |
 | GET | `/producers/{producer_id}/google-rating` | anyone | 60 per 1 minute |
+| POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}/order-menu` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/report` | signed in | 5 per 1 hour |
@@ -488,6 +497,7 @@
 | GET | `/producers/{slug}/recipes/{recipe_id}` | anyone | 120 per 1 minute |
 | POST | `/product-orders` | anyone (sign-in optional) | 20 per 1 hour |
 | POST | `/product-orders/custom` | anyone (sign-in optional) | 20 per 1 hour |
+| POST | `/product-orders/handover-list` | anyone | 60 per 1 minute |
 | POST | `/product-orders/phone-code` | anyone | 5 per 1 hour |
 | POST | `/product-orders/quote` | anyone | 60 per 1 minute |
 | POST | `/product-orders/status` | anyone (sign-in optional) | 60 per 1 minute |
@@ -500,6 +510,8 @@
 | PUT | `/products/{product_id}/variants` | signed in | 60 per 1 hour |
 | GET | `/push-vapid-key` | anyone | — |
 | GET | `/recipes/in-season` | anyone | 120 per 1 minute |
+| POST | `/register/producer/import/read` | anyone | 4 per 1 hour; 8 per 1 day |
+| POST | `/register/producer/import/scan` | anyone | 6 per 1 hour; 20 per 1 day |
 | GET | `/register/producer/prefill/{token}` | anyone | 30 per 1 hour |
 | PATCH | `/registrations/{registration_id}/attendance` | signed in | 60 per 1 minute |
 | GET | `/registrations/{token}` | anyone | 30 per 1 minute |
@@ -538,6 +550,9 @@
 | POST | `/upload/request-photo` | anyone | 10 per 1 hour |
 | POST | `/upload/review-photo` | signed in | 15 per 1 hour |
 | PATCH | `/users/me` | signed in | 10 per 1 hour |
+| DELETE | `/users/me/cart-reminder` | signed in | 30 per 1 hour |
+| GET | `/users/me/cart-reminder` | signed in | 120 per 1 minute |
+| PUT | `/users/me/cart-reminder` | signed in | 30 per 1 hour |
 | GET | `/users/me/email-status` | signed in | 60 per 1 minute |
 | GET | `/users/me/favorites` | signed in | — |
 | DELETE | `/users/me/favorites/{producer_id}` | signed in | 60 per 1 minute |
@@ -549,6 +564,8 @@
 | PATCH | `/users/me/password` | signed in | 5 per 1 hour |
 | GET | `/users/me/product-orders` | signed in | 60 per 1 minute |
 | GET | `/users/me/saved` | signed in | — |
+| DELETE | `/users/me/saved-carts/{producer_id}` | signed in | 240 per 1 hour |
+| PUT | `/users/me/saved-carts/{producer_id}` | signed in | 240 per 1 hour |
 | GET | `/users/me/saved/ids` | signed in | — |
 | DELETE | `/users/me/saved/{item_type}/{item_id}` | signed in | 60 per 1 minute |
 | POST | `/users/me/saved/{item_type}/{item_id}` | signed in | 60 per 1 minute |

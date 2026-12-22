@@ -265,16 +265,17 @@ def test_the_review_view_selects_unstamped_and_expired_picks(db, client):
 
 
 def test_the_boundary_is_the_window_not_a_guess(db, client):
-    """Just inside and just outside 365 days, so an off-by-a-lot cannot pass."""
+    """MEH-4406: the list shows picks within 30 days of their 365-day end.
+    Just outside and just inside day 335, so an off-by-a-lot cannot pass."""
     admin = _admin(db)
     now = datetime.now(timezone.utc)
 
     inside = make_producer(db, name="יום לפני הגבול")
     inside.is_recommended = True
-    inside.recommended_at = now - timedelta(days=364)
+    inside.recommended_at = now - timedelta(days=334)
     outside = make_producer(db, name="יום אחרי הגבול")
     outside.is_recommended = True
-    outside.recommended_at = now - timedelta(days=366)
+    outside.recommended_at = now - timedelta(days=336)
     db.commit()
 
     due = _due_names(client, admin)

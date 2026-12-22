@@ -26,6 +26,8 @@ order_date_filter	the order-date filter was used on the business list
 own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
 owner_assistant_ask	a business owner asked the dashboard assistant a question
 owner_assistant_card	the dashboard assistant answered with something to apply (fields, products, photos or an action)
+owner_assistant_change	the dashboard assistant prepared a change to the business that waits for the owner to confirm (with the tool)
+owner_assistant_change_answer	a business owner confirmed or dropped a change the dashboard assistant prepared (applied: whether it was saved)
 owner_assistant_open	the dashboard assistant was opened
 owner_assistant_photo	a business owner sent photos to the dashboard assistant
 owner_assistant_saved	a business owner saved what the dashboard assistant suggested
@@ -36,6 +38,7 @@ presence_check_completed	the online-presence check on /join was finished (score 
 presence_check_cta	the call to action after the presence check was clicked (score and band)
 presence_check_help	the draft-page request link («שלחו קישור», to /recommend?mine=1) under the presence check result was clicked (score and band)
 producer_register_error	business sign-up failed on submit (with the step the error surfaced on)
+producer_register_import	a new business continued the sign-up with details read from its website (`link`) or its menu photo (`menu`), with the number of products read
 producer_register_step_viewed	a step of the business sign-up form was viewed
 producer_register_submitted	the business sign-up form was submitted
 producers_category_filter	a category was picked on the business list

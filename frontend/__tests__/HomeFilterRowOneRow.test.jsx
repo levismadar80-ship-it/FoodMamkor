@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, renderHook, act } from "@testing-library/react";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, renderHook, act, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { useHomePage } from "@/lib/use-home-page";
-import { renderToString } from "react-dom/server";
 import { trackEvent } from "@/lib/analytics";
 
 /**
@@ -40,7 +41,9 @@ vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p })
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/use-user-city", () => ({
-  useUserCity: () => ({ city: null, setCity: vi.fn() }),
+  readUserCity: () => null,
+  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
@@ -87,26 +90,26 @@ const props = (overrides = {}) => ({
 
 const row = () => screen.getByTestId("home-filter-row");
 
-describe("MEH-2537 — one row", () => {
-  it("holds «סינון», the two promoted chips and the day chip, in that order", () => {
+// 15/12: delivery days moved from the generic «סינון» into the delivery panel
+// behind the place pill (HomeDiscoverySeam, the preview's last word on it).
+function openDeliveryPanel(p) {
+  const view = render(<HomeProducersGrid {...p} filterSheetOpen={false} />);
+  fireEvent.click(screen.getByTestId("home-location-city"));
+  view.rerender(<HomeProducersGrid {...p} filterSheetOpen />);
+  return view;
+}
+
+describe("the compact row keeps dates inside the delivery panel", () => {
+  it("the row holds the place pill and «סינון» only; the day chip is not in the row", () => {
     render(<HomeProducersGrid {...props()} />);
-    const order = [
-      "home-filters-button",
-      // MEH-2598: the shared service trio (on_site is data-gated, and this
-      // fixture's catalog carries none, so two of the three render).
-      "home-promoted-chip-has_delivery",
-      "home-promoted-chip-pickup_points",
-      "delivery-day-chip",
-    ].map((id) => screen.getByTestId(id));
-    for (const el of order) expect(row().contains(el)).toBe(true);
-    for (let i = 1; i < order.length; i++) {
-      // DOCUMENT_POSITION_FOLLOWING: order[i] comes after order[i-1].
-      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
+    expect(row()).toContainElement(screen.getByTestId("home-filters-button"));
+    expect(screen.queryByTestId("delivery-day-chip")).toBeNull();
+    // the fallback place pill (no location slot passed) + «סינון»
+    expect(within(row()).getAllByRole("button")).toHaveLength(2);
   });
 
   it("opens the day panel OUTSIDE the row (an in-row panel is clipped by the scroll rail)", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה" })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה" }));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     const panel = screen.getByTestId("delivery-day-panel");
     expect(row().contains(panel)).toBe(false);
@@ -116,7 +119,7 @@ describe("MEH-2537 — one row", () => {
 
   it("a tap inside the moved panel picks the day and keeps the panel open", () => {
     const p = props({ cityActive: "חיפה" });
-    render(<HomeProducersGrid {...p} />);
+    openDeliveryPanel(p);
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     const pill = screen.getByTestId("delivery-day-pill-שישי");
     fireEvent.mouseDown(pill);
@@ -125,40 +128,38 @@ describe("MEH-2537 — one row", () => {
     expect(screen.queryByTestId("delivery-day-panel")).not.toBeNull();
   });
 
-  it("server HTML already has the in-row chip shape (no shift when the host mounts)", () => {
-    const html = renderToString(<HomeProducersGrid {...props()} />);
-    // parsed, so the check is about classes, not attribute order
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const root = doc.querySelector('[data-testid="delivery-day-row"]');
-    expect(root.classList.contains("shrink-0")).toBe(true);
-    expect(root.classList.contains("mb-6")).toBe(false);
-    expect(doc.querySelector('[data-testid="delivery-day-chip"]').classList.contains("py-2.5")).toBe(true);
+  it("uses the large touch target in the sheet after mount", () => {
+    // The day chip appears once a place is set; before that the panel asks for the city.
+    openDeliveryPanel(props({ cityActive: "חיפה" }));
+    const day = screen.getByTestId("delivery-day-chip");
+    expect(day).toHaveClass("min-h-touch");
+    expect(screen.getByRole("dialog")).toContainElement(day);
   });
 
   it("many days: the value chip and its ✕ stay in the row; the panel still opens below it", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה", daysActive: ["שני", "רביעי", "שישי"] })} />);
-    expect(row().contains(screen.getByTestId("delivery-day-chip"))).toBe(true);
-    expect(row().contains(screen.getByTestId("delivery-day-clear"))).toBe(true);
+    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שני", "רביעי", "שישי"] }));
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-chip"));
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-clear"));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(row().contains(screen.getByTestId("delivery-day-panel"))).toBe(false);
   });
 
   it("one day, closed: the value chip and its ✕ sit in the row, no panel", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה", daysActive: ["שישי"] })} />);
-    expect(row().contains(screen.getByTestId("delivery-day-clear"))).toBe(true);
+    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שישי"] }));
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-clear"));
     expect(screen.getByTestId("delivery-day-chip").textContent).toContain("שישי");
     expect(screen.queryByTestId("delivery-day-panel")).toBeNull();
   });
 
   it("one day, open: the panel opens below the row with that day pressed", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה", daysActive: ["שישי"] })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שישי"] }));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(row().contains(screen.getByTestId("delivery-day-panel"))).toBe(false);
     expect(screen.getByTestId("delivery-day-pill-שישי").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("a tap outside both the chip and the panel still closes it", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה" })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה" }));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     fireEvent.mouseDown(document.body);
     expect(screen.queryByTestId("delivery-day-panel")).toBeNull();
@@ -180,18 +181,38 @@ describe("MEH-2537 — chip taps are measured", () => {
     expect(trackEvent).toHaveBeenCalledWith("home_chip_toggle", { chip: "verified", active: false, source: "sheet" });
   });
 
-  it("a promoted chip tap is tagged as the row, a sheet switch is not", () => {
+  it("service switches call the same sheet handler once", () => {
     const p = props({ filterSheetOpen: true });
     render(<HomeProducersGrid {...p} />);
-    fireEvent.click(screen.getByTestId("home-promoted-chip-has_delivery"));
-    expect(p.onToggleChip).toHaveBeenLastCalledWith("has_delivery", "row");
-    fireEvent.click(document.querySelector('#filter-sheet-panel [data-testid="chip-vegan"]'));
-    expect(p.onToggleChip).toHaveBeenLastCalledWith("vegan");
+    fireEvent.click(screen.getByTestId("chip-pickup_points"));
+    expect(p.onToggleChip).toHaveBeenCalledExactlyOnceWith("pickup_points");
+  });
+});
+
+describe("MEH-3080 — no choice twice: the entry row's dialog owns delivery and pickup", () => {
+  // The desktop VRT shot caught «עיר ומשלוח» turning into «בחרו עיר» on hydration.
+  it("the server's first frame already holds the shared entry row", () => {
+    const html = renderToString(<HomeProducersGrid {...props()} />);
+    expect(html).toContain('data-testid="home-bar-location"');
+    expect(html).not.toContain('data-testid="home-location-control"');
+  });
+
+  it("with the shared entry row, «סינון» does not repeat «איסוף עצמי» or «משלוח»", () => {
+    // Production always mounts the header, which connects the "/" chrome and
+    // makes the page use the shared entry row (DiscoveryEntryRow → LocationModal).
+    function HeaderStub() { useHeaderDiscoveryToolbar("/"); return null; }
+    render(<><HeaderStub /><HomeProducersGrid {...props({ filterSheetOpen: true })} /></>);
+    expect(screen.getByTestId("home-bar-location")).toBeTruthy();
+    expect(document.getElementById("filter-sheet-panel")).not.toBeNull();
+    expect(screen.queryByTestId("chip-pickup_points")).toBeNull();
+    expect(screen.queryByTestId("chip-has_delivery")).toBeNull();
   });
 });
 
 describe("MEH-2537 — the lg+ sheet opens toward the page, not off it", () => {
-  it("home's sheet aligns to the trigger's START edge (the trigger leads the row)", () => {
+  // MEH-3080: «סינון» now sits at the row's start, right after the city
+  // (one desktop row on every discovery page), so it opens from its START edge.
+  it("home's sheet aligns to the trigger's START edge («סינון» sits right after the city)", () => {
     render(<HomeProducersGrid {...props({ filterSheetOpen: true })} />);
     const panel = document.getElementById("filter-sheet-panel");
     expect(panel.className).toContain("lg:start-0");
@@ -199,86 +220,11 @@ describe("MEH-2537 — the lg+ sheet opens toward the page, not off it", () => {
   });
 });
 
-describe("MEH-2537 — a focused chip is not left under the sticky «סינון»", () => {
-  // jsdom has no layout: stub the lead as sticky and give each node a rect.
-  const rects = new Map();
-  let gcs;
-  beforeEach(() => {
-    gcs = vi.spyOn(window, "getComputedStyle").mockImplementation(() => ({ position: "sticky", direction: "rtl" }));
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
-      return rects.get(this) ?? { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
-    });
-    // spyOn (not assignment) so restoreAllMocks puts jsdom's member back.
-    if (!Element.prototype.scrollBy) Element.prototype.scrollBy = () => {};
-    vi.spyOn(Element.prototype, "scrollBy").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    rects.clear();
-  });
-
-  it("scrolls a focused chip out from under the lead (RTL: positive scrollBy)", () => {
+describe("home discovery controls do not clip at small widths", () => {
+  it("does not make the compact action groups horizontally scrollable", () => {
     render(<HomeProducersGrid {...props()} />);
-    const lead = row().firstElementChild;
-    const chip = screen.getByTestId("home-promoted-chip-has_delivery");
-    rects.set(lead, { left: 276, right: 375 });
-    rects.set(chip, { left: 200, right: 290 }); // 14px under the lead
-    fireEvent.focus(chip);
-    expect(row().scrollBy).toHaveBeenCalledWith({ left: 22 });
-  });
-
-  it("/en is LTR: the lead is on the LEFT and the scroll goes the other way", () => {
-    gcs.mockImplementation(() => ({ position: "sticky", direction: "ltr" }));
-    render(<HomeProducersGrid {...props()} />);
-    const lead = row().firstElementChild;
-    const chip = screen.getByTestId("home-promoted-chip-has_delivery");
-    rects.set(lead, { left: 0, right: 99 });
-    rects.set(chip, { left: 120, right: 210 }); // clear of the lead
-    fireEvent.focus(chip);
-    expect(row().scrollBy).not.toHaveBeenCalled();
-    rects.set(chip, { left: 85, right: 175 }); // 14px under it
-    fireEvent.focus(chip);
-    expect(row().scrollBy).toHaveBeenCalledWith({ left: -22 });
-  });
-
-  it("leaves a chip that is already clear alone", () => {
-    render(<HomeProducersGrid {...props()} />);
-    const lead = row().firstElementChild;
-    const chip = screen.getByTestId("home-promoted-chip-has_delivery");
-    rects.set(lead, { left: 276, right: 375 });
-    rects.set(chip, { left: 172, right: 268 });
-    fireEvent.focus(chip);
-    expect(row().scrollBy).not.toHaveBeenCalled();
-  });
-
-  it("ignores focus inside the portalled day panel (React bubbles it through the portal)", () => {
-    render(<HomeProducersGrid {...props({ cityActive: "חיפה" })} />);
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    const lead = row().firstElementChild;
-    const pill = screen.getByTestId("delivery-day-pill-שישי");
-    rects.set(lead, { left: 276, right: 375 });
-    rects.set(pill, { left: 300, right: 360 });
-    fireEvent.focus(pill);
-    expect(row().scrollBy).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when the lead is not sticky (lg+)", () => {
-    gcs.mockImplementation(() => ({ position: "relative", direction: "rtl" }));
-    render(<HomeProducersGrid {...props()} />);
-    const lead = row().firstElementChild;
-    const chip = screen.getByTestId("home-promoted-chip-has_delivery");
-    rects.set(lead, { left: 276, right: 375 });
-    rects.set(chip, { left: 200, right: 290 });
-    fireEvent.focus(chip);
-    expect(row().scrollBy).not.toHaveBeenCalled();
-  });
-});
-
-// MEH-2574: on iPhone the rail rubber-banded past its start edge, dragging the
-// sticky «סינון» off the glass. Shown failing: without the class this is red.
-describe("MEH-2574 — the rail stops at its edges", () => {
-  it("the filter row turns off horizontal overscroll (no iOS bounce)", () => {
-    render(<HomeProducersGrid {...props()} />);
-    expect(row().className.split(/\s+/)).toContain("overscroll-x-none");
+    expect(row()).toHaveClass("flex");
+    expect(row()).not.toHaveClass("overflow-x-auto");
+    expect(screen.queryByTestId("delivery-day-chip")).toBeNull();
   });
 });

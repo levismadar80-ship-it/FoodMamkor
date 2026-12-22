@@ -54,7 +54,6 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("next/dynamic", () => ({ default: () => (props) => <div data-testid="mini-map" data-lat={props.lat} /> }));
 vi.mock("@/components/ShareButton", () => ({ default: () => <button type="button">share</button> }));
-vi.mock("@/components/HistoryBackLink", () => ({ default: () => null }));
 let inlineButtonInView = false;
 vi.mock("@/components/RegistrationOverlays", () => ({
   useInView: () => inlineButtonInView,
@@ -166,8 +165,8 @@ describe("RescueOfferPage — an available bag", () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");
     expect(screen.getByTestId("rescue-offer-title").textContent).toBe("מאפיית ההצלה");
-    expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25 ₪");
-    expect(screen.getByTestId("rescue-offer-worth").textContent).toBe("50 ₪");
+    expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25\u00A0₪");
+    expect(screen.getByTestId("rescue-offer-worth").textContent).toBe("50\u00A0₪");
     expect(screen.getByTestId("rescue-offer-stock").textContent).toBe("נשארו 3 סלים");
     expect(screen.getByTestId("rescue-offer-address").textContent).toBe("הנביאים 10, חיפה");
     expect(screen.getByTestId("mini-map").dataset.lat).toBe("32.79");
@@ -175,7 +174,7 @@ describe("RescueOfferPage — an available bag", () => {
     expect(screen.getByTestId("rescue-offer-cancel").textContent).toContain("אפשר לבטל בחינם עד");
     expect(screen.getByTestId("rescue-offer-business").getAttribute("href")).toBe("/hatzala");
     expect(screen.getByTestId("rescue-offer-rating")).toBeTruthy();
-    expect(screen.getByTestId("sticky-bar").textContent).toContain("25 ₪ · איסוף עד");
+    expect(screen.getByTestId("sticky-bar").textContent).toContain("25\u00A0₪ · איסוף עד");
     expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
   });
 
@@ -198,7 +197,7 @@ describe("RescueOfferPage — an available bag", () => {
   it("a range of worth reads as a line, not a struck figure", async () => {
     await renderWith(offer({ value_max_agorot: 7000 }));
     expect(screen.queryByTestId("rescue-offer-worth")).toBeNull();
-    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50–70 ₪");
+    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50–70\u00A0₪");
   });
 
   it("no worth above the price → no worth at all (never a made-up discount)", async () => {

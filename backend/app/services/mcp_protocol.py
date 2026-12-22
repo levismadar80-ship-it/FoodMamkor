@@ -21,6 +21,7 @@ History:  MEH-2109 (creation); owner MCP chunk A (03/12/2026): McpServer, so
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -40,6 +41,7 @@ from app.services import (
     mcp_orders,
 )
 from app.services.mcp_directory import ToolInputError
+from app.services.mcp_output_docs import OUTPUT_DOCS
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.3.0"}
 # MEH-2109: the logo and site every server names in its serverInfo (MCP
@@ -62,7 +64,7 @@ SERVER_ICONS: list[dict[str, Any]] = [
 ]
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
-    "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
+    "food businesses in Israel: farms, bakeries, home kitchens, "
     "cheese makers, honey, olive oil and more. Every business was approved by "
     "a person. Besides the businesses it lists their upcoming events, open "
     "group buys, rescue bags of surplus food and recipes. Search in Hebrew for best results (e.g. query 'גבינות', city "
@@ -71,7 +73,9 @@ INSTRUCTIONS = (
     "takes orders on the site, get_order_menu shows what can be ordered and "
     "when, and quote_order prices a cart; the order itself is sent on the "
     "business page; the business confirms it (some automatically) and is "
-    "paid directly."
+    "paid directly. "
+    "In a read tool's answer, a field missing from an item has no "
+    "value; [] still means none."
 )
 
 INVALID_REQUEST = -32600
@@ -221,6 +225,10 @@ class McpServer:
     # MEH-2109: MCP Apps views (services/mcp_apps.py), uri -> (html, _meta).
     ui_resources: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     validators: dict[str, Any] = field(init=False, repr=False, compare=False)
+    # Tools marked readOnlyHint: their answers drop null fields (_compact).
+    read_only: frozenset[str] = field(init=False, repr=False, compare=False)
+    # Tools an MCP Apps card draws: their text leaves out card-only fields.
+    card_tools: frozenset[str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # MEH-2109: one compiled validator per tool, built once at import.
@@ -231,6 +239,24 @@ class McpServer:
                 tool["name"]: jsonschema_rs.validator_for(tool["inputSchema"])
                 for tool in self.tools
             },
+        )
+        object.__setattr__(
+            self,
+            "read_only",
+            frozenset(
+                tool["name"]
+                for tool in self.tools
+                if (tool.get("annotations") or {}).get("readOnlyHint") is True
+            ),
+        )
+        object.__setattr__(
+            self,
+            "card_tools",
+            frozenset(
+                tool["name"]
+                for tool in self.tools
+                if ((tool.get("_meta") or {}).get("ui") or {}).get("resourceUri")
+            ),
         )
 
 
@@ -245,8 +271,92 @@ def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any
     return dict(_HANDLERS)
 
 
-def _tool_result(payload: dict[str, Any], *, is_error: bool) -> dict[str, Any]:
-    text = json.dumps(payload, ensure_ascii=False)
+# A null that is an answer, not a gap: its line in OUTPUT_DOCS says so
+# (rule-5a review, 19/12). «spots_left: null» is «no limit», a free event's
+# price is null, a product with no available_days sells every day. These
+# stay in the answer; a null that only means «none / not stated» goes.
+_MEANINGFUL_NULL = re.compile(
+    r"no limit|no cap|free|already open|any hour|every day|general fee|"
+    r"surprise bag|סגור זמנית|main address|will be gone|removed|not declared|"
+    r"for once|one-off|by arrangement|one price|stars only|for a delivery|"
+    r"for a pickup|auto_confirm|always_open|not shown|unless it is live|"
+    r"several dates",
+    re.IGNORECASE,
+)
+
+
+def _null_means_something(docs: dict[str, str], path: str) -> bool:
+    """True when the field's doc gives its null a meaning of its own."""
+    return bool(_MEANINGFUL_NULL.search(docs.get(path, "")))
+
+
+def _compact(value: Any, docs: dict[str, str], prefix: str) -> Any:
+    """`value` without the null fields of the objects inside it, except a
+    field whose doc gives its null a meaning. Lists keep every item. []
+    stays: «none» (allergens: []) is not «not declared» (null)."""
+    if isinstance(value, dict):
+        out = {}
+        for key, sub in value.items():
+            path = f"{prefix}{key}"
+            sub = _compact(sub, docs, f"{path}.")
+            if sub is not None or _null_means_something(docs, path):
+                out[key] = sub
+        return out
+    if isinstance(value, list):
+        base = f"{prefix[:-1]}[]."
+        return [
+            _compact(item, docs, base) if isinstance(item, (dict, list)) else item
+            for item in value
+        ]
+    return value
+
+
+def compact_read_result(tool: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """A read-only tool's answer, lighter for the model (Topaz 19/12/2026):
+    inside the answer, a null field is left out. A search of nine businesses
+    was ~10 KB, much of it null on every card. The answer's own top-level
+    fields always stay, so `results: []`, `next_offset: null` still read as
+    said, and so does a null whose doc gives it a meaning (spots_left: null =
+    no limit). Never for a tool that writes: a preview's null is «will be
+    cleared» and must show (preview-then-apply)."""
+    docs = OUTPUT_DOCS.get(tool, {})
+    return {key: _compact(sub, docs, f"{key}.") for key, sub in payload.items()}
+
+
+# Topaz 19/12/2026: an answer the model reads is a cost on every call. Over
+# this, a tool needs paging or a tighter answer; tests/conftest.py fails any
+# tool call in the suite that goes over it, and production logs a warning.
+# Claude Code stops at 25,000 tokens; this keeps a wide margin under it.
+MAX_RESULT_BYTES = 20_000
+
+
+# Fields only the MCP Apps card draws (a photo, a map point). The model reads
+# the text; the card reads structuredContent, which keeps them (Topaz
+# 19/12/2026: a concise answer for the model, MCP Apps' content/structured
+# split). An image URL alone is ~130 bytes on every card.
+_CARD_ONLY_FIELDS = frozenset({"image", "lat", "lng"})
+
+
+def _without_card_fields(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _without_card_fields(sub)
+            for key, sub in value.items()
+            if key not in _CARD_ONLY_FIELDS
+        }
+    if isinstance(value, list):
+        return [_without_card_fields(item) for item in value]
+    return value
+
+
+def _tool_result(
+    payload: dict[str, Any], *, is_error: bool, card: bool = False
+) -> dict[str, Any]:
+    text = json.dumps(
+        _without_card_fields(payload) if card else payload, ensure_ascii=False
+    )
+    if len(text.encode()) > MAX_RESULT_BYTES:
+        logger.warning("mcp result over budget bytes=%d", len(text.encode()))
     result: dict[str, Any] = {
         "content": [{"type": "text", "text": text}],
         "isError": is_error,
@@ -301,7 +411,12 @@ def _run_tool(
     try:
         # The result is shaped inside the try: a handler that returns a value
         # JSON cannot hold (a date) is a crash, not an error with its text.
-        return _tool_result(server.handlers[name](ctx, arguments), is_error=False), "ok"
+        payload = server.handlers[name](ctx, arguments)
+        if name in server.read_only:
+            payload = compact_read_result(name, payload)
+        return _tool_result(
+            payload, is_error=False, card=name in server.card_tools
+        ), "ok"
     except ToolInputError as exc:
         # A tool-level error the model can read and correct (spec: isError).
         return _tool_result({"error": str(exc)}, is_error=True), "input_error"

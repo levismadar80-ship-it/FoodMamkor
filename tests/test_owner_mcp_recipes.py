@@ -72,7 +72,7 @@ def test_list_shows_her_recipes_with_ids_and_status(client, db):
         f"/bakery-mcp-recipes/recipes/{shown.id}"
     )
     [waiting] = [r for r in out["recipes"] if r["status"] == "pending"]
-    assert waiting["url"] is None
+    assert waiting.get("url") is None
 
 
 def test_add_publishes_only_after_the_confirm(client, db, monkeypatch):

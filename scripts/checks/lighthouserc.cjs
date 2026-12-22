@@ -45,7 +45,9 @@
  * Base URL: LHCI_BASE_URL (default production). post-deploy-checks.yml runs
  * this on production only; since 20/12 e2e.yml also runs it, warn-only, on a
  * PR's own build at http://localhost:3000 (shard 2, one run per page), where
- * no secret exists. It never reads VERCEL_AUTOMATION_BYPASS_SECRET: Lighthouse
+ * no secret exists. That build stays under these production lines (seed data,
+ * no Sentry), so the PR gate is a comparison with staging instead:
+ * page-weight-gate.mjs (MEH-4088, docs/ci/page-weight-gate.patch.md). It never reads VERCEL_AUTOMATION_BYPASS_SECRET: Lighthouse
  * applies extra headers to EVERY request the page makes (Chrome
  * Network.setExtraHTTPHeaders), so the staging bypass secret would reach
  * Cloudinary, Google, PostHog and Sentry. A staging run is a local one-off
@@ -114,9 +116,11 @@ function eventsInSitemap(origin) {
  * payload regression still goes red. THE LINES ONLY GO DOWN: each cut from
  * the follow-up card lowers its page's line in the same PR. A page not listed
  * keeps the site line.
+ * MEH-4519 (22/12): /producers down 40 KiB, the full catalog it no longer
+ * downloads on load (42.5 KB measured on a local build).
  */
 const SITE_BYTE_BUDGET = 1300 * 1024;
-const PAGE_BYTE_BUDGETS = { "/": 1430 * 1024, "/producers": 1455 * 1024 };
+const PAGE_BYTE_BUDGETS = { "/": 1430 * 1024, "/producers": 1415 * 1024 };
 
 /** `matchingUrlPattern` for exactly one page path (no query, optional trailing slash). */
 function pagePattern(path) {

@@ -43,12 +43,11 @@ function returningVisitor(ids: string[]): Stored {
       pwa_visits: "5",
       // A place she picked for distances («מרחק מ…»), MEH-2506.
       user_location: JSON.stringify({ lat: 32.794, lng: 34.989, source: "city", city: "חיפה" }),
-      // She left the home page on «קרוב אליי» (Sapir 13/12): the list near
-      // her replaces the default one in the same slot after load.
-      mehamakor_home_near_me: String(Date.now()),
       // The session ended (api.js removes `token`, keeps this): the case
       // that moved the home page.
       fav_strip_hint: "1",
+      // MEH-4697: the «להזמין שוב» shelf had cards last visit.
+      order_again_hint: "1",
       // She contacted the first business (its page reads these after the load).
       [`wa_clicked_${ids[0]}`]: "1",
       [`contacted_${ids[0]}`]: "phone",

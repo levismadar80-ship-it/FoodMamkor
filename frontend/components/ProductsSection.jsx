@@ -32,7 +32,7 @@ import { prepareUpload } from "@/lib/prepare-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
-// MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
+// MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
@@ -42,6 +42,7 @@ import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import MenuImport from "@/components/MenuImport";
+import { clearPendingImport, usePendingImportRows } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
@@ -138,6 +139,9 @@ function clearFieldError(setErrors, field) {
  *   topProductId?: string | number | null,
  *   onTopProductChange?: ((change: { top_product_id: string | number | null, top_product_name: string | null }) => void) | null,
  *   takesOrders?: boolean,
+ *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
+ *   onOpenDelivery?: (() => void) | null,
+ *   accountEmail?: string | null,
  * }} [props]
  */
 export default function ProductsSection({
@@ -152,12 +156,20 @@ export default function ProductsSection({
   onTopProductChange = null,
   // MEH-4572: add-ons are picked only in a site order, so they show only then.
   takesOrders = false,
+  // MEH-4590: delivery rows found in a catalog go to the delivery card.
+  onDelivery = null,
+  onOpenDelivery = null,
+  accountEmail = null,
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
   const tPrice = useTranslations("product_price"); // MEH-2924
   const [products, setProducts] = useState(null);
+  // MEH-297: products a new owner imported at signup, waiting for her review.
+  const signupRows = usePendingImportRows(accountEmail);
+  const [cameFromSignup, setCameFromSignup] = useState(false);
+  if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
   const [uploading, setUploading] = useState(false);
@@ -586,7 +598,9 @@ export default function ProductsSection({
     return () => window.removeEventListener("keydown", onKey);
   }, [confirmDuplicate, saving]);
 
-  if (loading) return null;
+  // MEH-4590: only the first read draws nothing. A reload keeps the list, and
+  // the import with its result, on screen until the new rows arrive.
+  if (loading && !products) return null;
 
   return (
     <div
@@ -620,9 +634,18 @@ export default function ProductsSection({
           Steps aside while a product form is open; a review in progress stays. */}
       {products && !loadError && (
         <MenuImport
+          // MEH-297: rows imported at signup open straight in review; the key
+          // remounts it when they appear after the first render.
+          // MEH-3457: only on the way in. Publishing clears the rows, and a
+          // remount then would wipe the summary and the delivery offer.
+          key={cameFromSignup ? "signup" : "own"}
           productCount={products.length}
           hidden={adding || editingId !== null}
+          initialRows={signupRows}
+          onClosed={signupRows ? clearPendingImport : undefined}
           onPublished={() => setReloadKey((k) => k + 1)}
+          onDelivery={onDelivery}
+          onOpenDelivery={onOpenDelivery}
         />
       )}
 

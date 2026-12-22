@@ -38,7 +38,6 @@ pair	guides.getting_found.body.s0.i0
 pair	guides.pricing_calculator.empty_event
 pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
-pair	join.faq.a_google
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
 pair	order_repeat.sheet_hint
@@ -55,6 +54,11 @@ pair	privacy.sections.third_parties.items.google
 pair	process.matrix.groupA_desc
 pair	rescue.faq.items.pay.a
 pair	settings.locations.errors.primary_must_be_branch
+pair	shopper_faq.items.how.a
+pair	shopper_faq.items.my_area.a
+pair	shopper_faq.items.pay.a
+pair	shopper_faq.items.pickup.a
+pair	shopper_faq.items.who.a
 pair	sweep_tail.messages.intro
 pair	terms.meta_description
 pair	terms.sections.age.body
@@ -174,7 +178,6 @@ sibling	guides.index.meta_title	guides.index.intro
 sibling	guides.index.meta_title	guides.index.meta_description
 sibling	guides.index.meta_title	guides.index.og_description
 sibling	mcp_docs.sections.data.title	mcp_docs.sections.data.body
-sibling	modals.install_prompt.aria_label	modals.install_prompt.android_subtitle
 sibling	my_orders.guest_link.title	my_orders.guest_link.verify_description
 sibling	orders_guide.after_steps.day_before.title	orders_guide.after_steps.day_before.body
 sibling	phone_verify.code_label	phone_verify.description

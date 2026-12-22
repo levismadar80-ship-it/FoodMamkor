@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { openDrawn } from "./_drawn-page";
 
 /**
  * MEH-3874 — /producers: the next page of results never pushes the site footer
@@ -65,7 +66,7 @@ test.describe("MEH-3874 /producers: the next page lands with the footer off scre
       },
     );
 
-    await page.goto("/producers");
+    await openDrawn(page, "/producers");
     const cards = page.locator('[data-testid="producers-grid"] > *');
     await expect(cards, "the first page holds 24 businesses (the seed has more)").toHaveCount(PAGE_SIZE);
     const before = await page.evaluate(() => (window as unknown as { __meh3874: { sum: number } }).__meh3874.sum);
@@ -113,5 +114,92 @@ test.describe("MEH-3874 /producers: the next page lands with the footer off scre
       { still: STILL_FRAMES, max: MAX_FRAMES },
     );
     expect(after - before, "layout shift from the scroll to the settled append").toBeLessThanOrEqual(LIMIT);
+  });
+
+  test("footer already in view when the page lands: it stays where it is (MEH-4711)", async ({ page }) => {
+    // MEH-4711: a fast scroll on a slow backend reaches the footer before the
+    // next page lands (the mobile tap-steal sweep steps a screen every 250 ms;
+    // staging answered in 2-11 s). The room under the list cannot help then:
+    // the footer is already on screen. What holds it is the browser's scroll
+    // anchor, and the anchor was the list's own box, whose top never moves, so
+    // the footer jumped out of view (CLS 0.420, footer 422/305 → 0/0, the same
+    // numbers on staging and locally). The footer must be the anchor instead.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __meh4711: { sum: number; n: number } };
+      w.__meh4711 = { sum: 0, n: 0 };
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as Array<PerformanceEntry & { value: number; hadRecentInput: boolean }>) {
+          if (e.hadRecentInput) continue;
+          w.__meh4711.sum += e.value;
+          w.__meh4711.n += 1;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let asked = false;
+    await page.route(
+      (url) => url.pathname.endsWith("/producers") && url.searchParams.get("offset") === String(PAGE_SIZE),
+      async (route) => {
+        asked = true;
+        await held;
+        await route.continue();
+      },
+    );
+
+    await openDrawn(page, "/producers");
+    const cards = page.locator('[data-testid="producers-grid"] > *');
+    await expect(cards).toHaveCount(PAGE_SIZE);
+    // Ask for the next page the way the test above does: the last card's
+    // bottom just above the screen's edge, repeated until the list's scroll
+    // observer (attached after hydration) has asked.
+    const toLastCard = () =>
+      page.evaluate((gap) => {
+        const last = document.querySelector('[data-testid="producers-grid"]')!.lastElementChild!;
+        const r = last.getBoundingClientRect();
+        scrollTo(0, Math.max(0, scrollY + r.bottom - innerHeight + gap));
+      }, CARD_BOTTOM_ABOVE_EDGE);
+    await expect
+      .poll(async () => {
+        await toLastCard();
+        return asked;
+      }, { message: "scrolling to the last card asks for the next page", timeout: 15_000 })
+      .toBe(true);
+    // The footer's top 40% of the screen down, with the room above it in view:
+    // where the sweep stood when it failed on staging (footer at y 422 of 727).
+    const footerTop = () =>
+      page.evaluate(() => Math.round(document.querySelector("footer[data-site-footer]")!.getBoundingClientRect().top));
+    await page.evaluate(() => {
+      const r = document.querySelector("footer[data-site-footer]")!.getBoundingClientRect();
+      scrollBy(0, r.top - Math.round(innerHeight * 0.58));
+    });
+    const top = await footerTop();
+    const edge = await page.evaluate(() => innerHeight);
+    expect(top, "control: the footer is on screen before the page lands").toBeLessThan(edge);
+    const before = await page.evaluate(() => (window as unknown as { __meh4711: { sum: number } }).__meh4711.sum);
+
+    release();
+    await expect.poll(() => cards.count(), { timeout: 15_000 }).toBeGreaterThan(PAGE_SIZE);
+    const after = await page.evaluate(
+      ({ still, max }) =>
+        new Promise<number>((resolve) => {
+          const w = window as unknown as { __meh4711: { sum: number; n: number } };
+          let last = w.__meh4711.n;
+          let quiet = 0;
+          let frames = 0;
+          const tick = () => {
+            frames += 1;
+            quiet = w.__meh4711.n === last ? quiet + 1 : 0;
+            last = w.__meh4711.n;
+            if (quiet >= still || frames >= max) resolve(w.__meh4711.sum);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+      { still: STILL_FRAMES, max: MAX_FRAMES },
+    );
+    expect(after - before, "layout shift while the next page lands under a footer in view").toBeLessThanOrEqual(LIMIT);
+    expect(Math.abs((await footerTop()) - top), "the footer stays where the visitor saw it").toBeLessThanOrEqual(2);
   });
 });

@@ -549,6 +549,88 @@ const chipRowGate = {
   },
 };
 
+/*
+ * saved-city-render (MEH-3857, as an AST rule since MEH-3531). The city a
+ * visitor saved lives in her browser only, so whatever it paints moves after
+ * the load. lib/use-user-city.js hands out no city by default: a component
+ * reads it with readUserCity() when she taps. Two ways back to painting it are
+ * reported, and pass only with an eslint-disable that says why nothing moves:
+ *   - importing useUserCityInRender (also a whole-module import or re-export);
+ *   - calling readUserCity(), or handing it to a hook, while rendering: in the
+ *     body of a component or hook, or in a callback of useState / useMemo /
+ *     useEffect … (an effect paints after the load too).
+ * This replaced a list of files (SavedCityConsumersGuard.test.js), which had
+ * the home page down as «applied only when she taps» while it also painted.
+ * Not seen: readUserCity() inside a helper that a component calls in render.
+ */
+const CITY_MODULE = /(^|\/)use-user-city(\.js)?$/;
+const RUNS_INLINE = new Set(["map", "flatMap", "filter", "find", "findIndex", "some", "every", "reduce", "forEach", "sort"]);
+const calleeName = (call) => {
+  const c = unchain(call.callee);
+  return c.type === "Identifier" ? c.name : c.type === "MemberExpression" && !c.computed ? c.property.name : "";
+};
+const savedCityRender = {
+  meta: {
+    type: "problem",
+    docs: { description: "The saved city is read on a tap, not painted after the load" },
+    schema: [],
+    messages: {
+      render: "The saved city is unknown to the server, so what it paints moves after the load. Read it with readUserCity() inside the tap handler, or use <CitySearch suggestSavedCity>. If nothing can move, add eslint-disable-next-line structural/saved-city-render -- <why>.",
+      readInRender: "readUserCity() runs while rendering (or in an effect), so what it paints moves after the load. Call it inside the tap handler. If nothing can move, add eslint-disable-next-line structural/saved-city-render -- <why>.",
+    },
+  },
+  create(context) {
+    const reads = new Set();
+    const isFn = (n) => /Function/.test(n.type);
+    const enclosing = (n) => {
+      let p = n.parent;
+      while (p && !isFn(p)) p = p.parent;
+      return p;
+    };
+    const duringRender = (node) => {
+      for (let fn = enclosing(node); fn; fn = enclosing(fn)) {
+        const parent = fn.parent;
+        if (parent.type === "CallExpression") {
+          const name = calleeName(parent);
+          const inline = parent.callee === fn || RUNS_INLINE.has(name);
+          if (inline) continue;
+          // useCallback hands back a handler; every other hook runs its callback.
+          return name !== "useCallback" && /^(use[A-Z]|memo$|forwardRef$)/.test(name);
+        }
+        if (parent.type === "ExportDefaultDeclaration" && !fn.id) return true;
+        const name = fn.id ? fn.id.name : parent.type === "VariableDeclarator" && parent.id.type === "Identifier" ? parent.id.name : "";
+        return /^(use)?[A-Z]/.test(name);
+      }
+      return false;
+    };
+    const wholeModule = (n) => {
+      if (n.source && CITY_MODULE.test(n.source.value)) context.report({ node: n, messageId: "render" });
+    };
+    return {
+      ImportDeclaration(n) {
+        if (!CITY_MODULE.test(n.source.value)) return;
+        for (const s of n.specifiers) {
+          const name = s.type === "ImportSpecifier" ? s.imported.name ?? s.imported.value : null;
+          if (name === "useUserCityInRender" || s.type === "ImportNamespaceSpecifier") context.report({ node: s, messageId: "render" });
+          if (name === "readUserCity") for (const v of context.sourceCode.getDeclaredVariables(s)) reads.add(v);
+        }
+      },
+      ExportNamedDeclaration: wholeModule,
+      ExportAllDeclaration: wholeModule,
+      "Program:exit"() {
+        for (const v of reads) {
+          for (const { identifier: id } of v.references) {
+            const call = id.parent.type === "CallExpression" ? id.parent : null;
+            const called = call && call.callee === id;
+            const toHook = call && !called && /^use[A-Z]/.test(calleeName(call));
+            if (toHook || (called && duringRender(call))) context.report({ node: id, messageId: "readInRender" });
+          }
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
   rules: {
@@ -561,5 +643,6 @@ export default {
     "clipboard-owner": clipboardOwner,
     "map-attribution": mapAttribution,
     "chip-row-gate": chipRowGate,
+    "saved-city-render": savedCityRender,
   },
 };
