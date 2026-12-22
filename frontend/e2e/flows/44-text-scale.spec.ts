@@ -159,7 +159,15 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
       await page.waitForLoadState("domcontentloaded");
       await expect(page.locator("main").first()).toBeVisible({ timeout: 15_000 });
       // eslint-disable-next-line playwright/no-conditional-in-test -- same route gate: only "/" carries the holiday shelf
-      if (path === "/") await bringHolidayShelfIntoView(page);
+      if (path === "/") {
+        await bringHolidayShelfIntoView(page);
+        // The featured business changes from run to run, so whether its line
+        // held a long word was luck (22/12: red only on some runs). Every run
+        // now measures the line that overflowed, in whichever business shows.
+        await page.getByTestId("home-featured-quote").evaluateAll((nodes) => {
+          for (const node of nodes) node.textContent = "מתקן משותף, חלק מהמוצרים טבעוניים/צמחוניים.";
+        });
+      }
       for (const p of passes) {
         const tag = `${p.width}px, ${p.scale} text`;
         await page.setViewportSize({ width: p.width, height: p.height });
