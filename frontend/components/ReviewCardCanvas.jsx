@@ -37,6 +37,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DownloadSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import * as Sentry from "@/lib/sentry-capture";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -390,6 +391,8 @@ export default function ReviewCardCanvas({ producer }) {
       quoted,
       producer?.name || "",
       t("caption_link", { url: `${SITE_HOST}/p/${producer?.slug || ""}` }),
+      // Sapir 22/12/2026: the caption tags Mehamakor's Instagram.
+      t("owner.tag_line", { handle: INSTAGRAM_HANDLE }),
     ]
       .filter(Boolean)
       .join("\n");

@@ -166,13 +166,15 @@ export default async function JoinPage({ params }) {
               <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
+          {/* MEH-4590 (Sapir 22/12): one link to the signup opener, where the
+              draft request is one way of four (site, menu, Wolt, draft). */}
           <BusinessCtaLink
-            href="/recommend?mine=1"
+            href="/register/producer?import=1"
             hideForProducer
-            data-testid="join-hero-draft-cta"
+            data-testid="join-hero-import-cta"
             className="mx-auto mt-1 flex w-fit min-h-touch items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"
           >
-            <span className="underline underline-offset-4">{t("draft.hero_cta")}</span>
+            <span className="underline underline-offset-4">{t("import_link")}</span>
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>

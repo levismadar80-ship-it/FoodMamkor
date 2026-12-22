@@ -23,6 +23,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, DownloadSimple, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 // MEH-1250: retire native alert() on the async upload-error path (toast idiom).
@@ -421,7 +422,10 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
 
   const caption = `${t("caption_prefix")}\n${t("caption_from", { name: producer.name, city: producer.city || t("default_country") })} — ${
     producer.categories?.map((c) => c.name).join(", ") || ""
-  }\n${producer.short_description || producer.description?.slice(0, 100) || ""}\n${t("caption_link", { url: `${SITE_HOST}/p/${producer.slug || ""}` })}`;
+  }\n${producer.short_description || producer.description?.slice(0, 100) || ""}\n${t("caption_link", { url: `${SITE_HOST}/p/${producer.slug || ""}` })}${
+    // Sapir 22/12/2026: the owner's caption tags Mehamakor; the admin card is our own post.
+    isOwner ? `\n${t("owner.tag_line", { handle: INSTAGRAM_HANDLE })}` : ""
+  }`;
 
   const copyCaption = () => {
     // MEH-1428: this had no rejection path at all — `navigator.clipboard` is

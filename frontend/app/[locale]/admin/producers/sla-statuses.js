@@ -2,7 +2,7 @@
 /**
  * Module:   sla-statuses
  * Purpose:  The one answer to "is this row waiting on the admin, and therefore
- *           accruing the «עד 3 ימי עסקים» clock". Read by the per-row badge
+ *           accruing the 3-business-day clock". Read by the per-row badge
  *           (`WaitingBadge`) and by the queue counter (`QueueSlaSummary`).
  * Touches:  nothing — a bare constant, no hooks, no I/O.
  * Does NOT: decide which statuses need a PHOTO review before approval. That is
