@@ -15,13 +15,13 @@ import en from "../messages/en.json";
 import server from "../lib/server-constants.json";
 import { BANNER_ADVANCE_DAYS, DASHBOARD_ADVANCE_DAYS } from "../lib/holidays";
 
-const TWICE = { he: { 2: /פעמיים|שתי|שני/ }, en: { 2: /twice|two/i } };
+const TWICE = { he: { 2: /פעמיים|(^|[^א-ת])(שתי|שני) (אי-הגעות|סלים)/ }, en: { 2: /twice|two (no-shows|bags|pickups)/i } };
 const WEEKS = {
   he: { 21: /שלושה שבועות/, 28: /ארבעה שבועות/ },
   en: { 21: /three weeks/i, 28: /four weeks/i },
 };
 const EVERY = { he: { 7: /פעם בשבוע/ }, en: { 7: /one a week|once a week/i } };
-const days = (n) => ({ he: new RegExp(`(^|\\D)${n} יום`), en: new RegExp(`(^|\\D)${n} days`, "i") });
+const days = (n) => ({ he: new RegExp(`(^|\\D)${n} (יום|הימים)`), en: new RegExp(`(^|\\D)${n} days`, "i") });
 const words = (table, n) => ({ he: table.he[n], en: table.en[n] });
 
 const NO_SHOW = [
@@ -32,6 +32,7 @@ const NO_SHOW = [
   "rescue_guide.faq_no_show_a",
   "group_buys.faq.items.no_show.a",
   "group_buys_guide.faq_no_show_a",
+  "error.api.group_buy_join_blocked_no_shows",
 ];
 
 const ROWS = [
@@ -41,11 +42,8 @@ const ROWS = [
   ["claim_link_days", days(server.claim_link_days), ["claim.invalid.body", "admin.producers.table.draft_claim.message", "admin.help.topics.draft_invite.steps.3"]],
   ["draft_preview_link_days", days(server.draft_preview_link_days), ["admin.producers.draft_preview.intro"]],
   ["new_rescue_alert_every_days", words(EVERY, server.new_rescue_alert_every_days), ["rescue_guide.customer_after"]],
-  [
-    "max_staff",
-    { he: new RegExp(`(^|\\D)${server.max_staff} אנשים`), en: new RegExp(`(^|\\D)${server.max_staff} people`, "i") },
-    ["dashboard.producer.whats_new.releases.v1_5_15.i0"],
-  ],
+  ["order_no_show_limit", words(TWICE, server.order_no_show_limit), ["dashboard.producer.orders.actions.no_show_lead"]],
+  ["order_no_show_window_days", days(server.order_no_show_window_days), ["dashboard.producer.orders.actions.no_show_lead"]],
   ["DASHBOARD_ADVANCE_DAYS", words(WEEKS, DASHBOARD_ADVANCE_DAYS), ["guides.seasonal_calendar.body.s4.i0"]],
   ["BANNER_ADVANCE_DAYS", words(WEEKS, BANNER_ADVANCE_DAYS), ["guides.seasonal_calendar.body.s4.i1"]],
 ];

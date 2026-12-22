@@ -40,8 +40,9 @@ and a content inventory of every place a text appears
 When the definition changes, walk this table from top to bottom. Kept by hand:
 a new place that describes the site adds its row in the same PR. The full order
 of steps: [decisions/README.md](./decisions/README.md) «When a decision changes».
-A replaced sentence is blocked everywhere in the repo by
-`retired-wording-guard.sh`.
+A replaced sentence is blocked in every living file by
+`retired-wording-guard.sh`; history (old decisions, audits, the copy bank,
+the changelog) keeps the words of its time.
 
 | Who reads it | Where | Held in | Kept true by |
 |---|---|---|---|

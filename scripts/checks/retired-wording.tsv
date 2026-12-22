@@ -10,9 +10,9 @@
 descriptor-near-home	קרוב לבית, במקום אחד	the definition in ADR-047	Sapir 22/12/2026, ADR-047	אוכל טוב קרוב לבית, במקום אחד	-
 buy-directly	קונים ישירות מהם	«ההזמנה והתשלום ישירות מול בית העסק»	Sapir 22/12/2026, ADR-047	מוצאים אוכל וקונים ישירות מהם	-
 descriptor-en	near you, all in one place	the English definition in seo.home.description	Sapir 22/12/2026, ADR-047	Good food near you, all in one place	-
-chosen-personally	שבחרנו אישית|נבדק(ו|ת|ים)?[[:space:]]+אישית	«שבחרנו», «אנחנו מאשרות כל בית עסק לפני שהוא עולה לאתר»	Sapir 22/12/2026, ADR-047	בתי עסק שבחרנו אישית	-
-two-founders	ספיר וטופז|המייסדות של|ממייסדות|אחותי טופז|two founders	one founder: «ספיר», «המייסדת»	Sapir 22/12/2026	ספיר וטופז, המייסדות של מהמקור	-
+chosen-personally	שבחרנו אישית|נבדק(ו|ת|ים)?[[:space:]]+אישית|hand-picked by us|we personally chose	«שבחרנו», «אנחנו מאשרות כל בית עסק לפני שהוא עולה לאתר»	Sapir 22/12/2026, ADR-047	בתי עסק שבחרנו אישית	-
+two-founders	ספיר וטופז|המייסדות של מהמקור|ממייסדות מהמקור|אחותי טופז|two founders|Sapir (\+|and|&) Topaz	one founder: «ספיר», «המייסדת»	Sapir 22/12/2026	ספיר וטופז, המייסדות של מהמקור	-
 founder-surname	ספיר לוי|Sapir Levi	ספיר שנפ	Sapir 22/12/2026	ספיר לוי	-
-approval-deadline	עד 3 ימי עסקים	«בדרך כלל תוך 3 ימי עסקים» (nothing in the code enforces a deadline)	Sapir 22/12/2026, MEH-4779	נאשר את העמוד עד 3 ימי עסקים	זמן מענה
-every-business-checked	כל בית עסק נבדק	«אנחנו מאשרות כל בית עסק»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	כל בית עסק נבדק ידנית	-
-verified-review	ביקורת מאומתת|ביקורות מאומתות	«ביקורת» (nobody verifies the purchase)	Sapir 22/12/2026, MEH-4779	12 ביקורות מאומתות	-
+approval-deadline	עד (3|שלושה) ימי עסקים	«בדרך כלל תוך 3 ימי עסקים» (nothing in the code enforces a deadline)	Sapir 22/12/2026, MEH-4779	נאשר את העמוד עד 3 ימי עסקים	זמן מענה|משלוח|החזר|זיכוי
+every-business-checked	כל בית עסק נבדק|every business is checked	«אנחנו מאשרות כל בית עסק»; «מאומת» only where documents were checked	Sapir 22/12/2026, ADR-022	כל בית עסק נבדק ידנית	-
+verified-review	ביקורת מאומתת|ביקורות מאומתות|verified reviews?	«ביקורת» (nobody verifies the purchase)	Sapir 22/12/2026, MEH-4779	12 ביקורות מאומתות	-
