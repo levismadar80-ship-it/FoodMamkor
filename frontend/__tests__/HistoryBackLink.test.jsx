@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-vi.mock("next-intl", () => ({ useTranslations: (ns) => (key) => `${ns}.${key}` }));
+vi.mock("next-intl", () => ({ useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key) }));
 
 import HistoryBackLink, { cameFromInsideSite } from "@/components/HistoryBackLink";
 

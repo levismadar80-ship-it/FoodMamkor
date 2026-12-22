@@ -63,7 +63,7 @@ export function cameFromInsideSite(win = typeof window === "undefined" ? undefin
 }
 
 export default function HistoryBackLink({ className = "" }) {
-  const t = useTranslations("producer.detail");
+  const t = useTranslations();
   // MEH-3944: null until the read below. The server HTML and the first client
   // render then carry the button marked data-history-back-only, which
   // globals.css shows only when the inline flags script found a page of the
@@ -91,12 +91,12 @@ export default function HistoryBackLink({ className = "" }) {
       // inline box the next inline item (the category chip) sat on the same
       // line, touching it. Block-level here, so no page can put it back.
       onClick={() => window.history.back()}
-      aria-label={t("aria.back")}
+      aria-label={t("producer.detail.aria.back")}
       data-testid="history-back"
       data-history-back-only={show === null ? "" : undefined}
       className={`flex w-fit items-center min-h-touch text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded ${className}`}
     >
-      {t("back_label")}
+      {t("producer.detail.back_label")}
     </Pressable>
   );
 }

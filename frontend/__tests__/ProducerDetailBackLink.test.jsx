@@ -77,7 +77,7 @@ describe("business page: «→ חזרה» on every width, no trail (MEH-3019, 13
   it("arrival from inside the site: «→ חזרה», on phone and desktop alike", () => {
     const block = arrive({ canGoBack: true });
     const back = block.getByTestId("history-back");
-    expect(back.textContent).toBe("back_label");
+    expect(back.textContent).toBe("producer.detail.back_label");
     expect(classesOf(back).some((c) => c === "hidden" || c === "lg:hidden")).toBe(false);
   });
 
