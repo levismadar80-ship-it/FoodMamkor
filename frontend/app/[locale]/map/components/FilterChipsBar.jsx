@@ -146,7 +146,7 @@ function FilterChipsBarLayout({
       variant="category"
       data-chip-gate="visibleCategoryChips" chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
-      // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
+      // marks each selected chip, and "כל" only when none is).
       activeKeys={new Set(chipState.categoryKeys)}
       onChipClick={onCategoryChipClick}
       className={className}
