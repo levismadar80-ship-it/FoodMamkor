@@ -806,7 +806,7 @@ export function buildOrganizationNode() {
     sameAs: BRAND_SAME_AS,
     // MEH-2192: a named founder is the E-E-A-T signal the card asked for —
     // the value is the /about signature, never a second spelling.
-    // MEH-3323: two founders — schema.org `founder` takes an array.
+    // schema.org `founder` takes an array; one founder today (MEH-4779).
     founder: FOUNDERS.map(({ name }) => ({ "@type": "Person", name })),
     // MEH-2109 (ora phase 1, "Organization schema completeness"): how to reach
     // us, and the country only. Mehamakor has no storefront, so no street

@@ -22,7 +22,6 @@ import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import Breadcrumb from "@/components/Breadcrumb";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
@@ -214,19 +213,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
       <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
-          {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there
-              is one inside the site. MEH-2989: the breadcrumb below is desktop
-              only — on a phone it repeated «חזרה» and the «אירועים» tab. */}
-          <HistoryBackLink />
           <Breadcrumb
             items={[
-              { href: "/", label: t("breadcrumb_home") },
               { href: "/events", label: t("breadcrumb_events") },
               { label: event.title },
             ]}
             className="mb-3"
-            // «→ חזרה» above shows on every width, so the component adds none.
-            phoneBack={false}
           />
           {/* MEH-2675: a known category opens the events list filtered to it
               (?category= deep link, EventsClient.jsx); a legacy value outside

@@ -54,6 +54,8 @@ GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older p
 
 **On a PR, E2E runs when the diff touches the frontend or backend paths, or with the `run-e2e` label (MEH-2956; label-only from MEH-2779 until then).** `E2E gate` then requires `success` from a suite the paths said should run: `skipped` or `cancelled` no longer pass. The history of the label-only period follows. Running it on every push of every PR, behind that one-at-a-time queue, made jobs wait up to 14 hours (measured 4–6/11/2026), and most were cancelled before anyone read them. Now a PR gets the suite when someone adds the `run-e2e` label (and on every later push while the label stays). Adding any other label does not start it. A push to `staging` still runs it; a burst of merges collapses to one running and one pending run (workflow-level group `e2e-staging-push`). A UI PR that needs the VRT verdict (workflow rule 23) adds the label once its code is ready.
 
+**Only the related specs on a labeled PR (MEH-4467, Sapir 15/12).** A full staging run records which pages each spec opens (`frontend/e2e/flows/_route-map.ts`, on when `E2E_ROUTE_MAP` is set) and uploads the map as `e2e-route-map-<shard>`. On a PR run, `scripts/ci/e2e-select-specs.mjs --base HEAD^1` maps the changed files to the specs that reach them and runs only those, on as few shards as they need (Lighthouse then runs on shard 1). A change it cannot place (shared code, config, a missing map) runs the whole suite; a change that reaches no spec skips the suite and `E2E gate` passes on mode `none`. A Mergify batch (`mergify/merge-queue/*`), a push to staging, the nightly and a manual run always run everything. The workflow half is `docs/ci/e2e-smart-select.patch.md`.
+
 ### Adding a new test
 
 1. Create `frontend/e2e/flows/NN-my-feature.spec.ts`
@@ -130,6 +132,18 @@ fails above it; every other page fails at 0.1. A row can also take a `query`
 pattern, so it covers one state of a page (for example home with `?city=`) and not every load; no live row uses it since MEH-3887's was removed, and the self-test holds the matching with a row of its own. The list only shrinks: a fix
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
+
+### Client navigation does not move the page — `flows/74-home-nav-no-shift.spec.ts` (MEH-3080)
+
+The load guard reads shifts during a page load; a shift when a client
+navigation commits is outside it. Spec 74 (phone, Chromium) checks that
+`#main-content` starts at the same y on home and every discovery page, then
+taps from one to another with the next route's payload held 900 ms (so the
+commit lands past Chrome's 500 ms input window) and requires every frame to
+keep `#main-content` in place, no layout shift from it or the bottom bar, the
+home photo at y0, and the bar's highlight under the current tab (RTL and
+`/en`). The rule for code: anything in the layout (header, bottom bar) keeps
+its flow height on every route, and an animated move uses `transform`.
 
 ### Empty held space — `flows/72-no-empty-hold.spec.ts` (MEH-3847)
 

@@ -38,6 +38,7 @@ presence_check_completed	the online-presence check on /join was finished (score 
 presence_check_cta	the call to action after the presence check was clicked (score and band)
 presence_check_help	the draft-page request link («שלחו קישור», to /recommend?mine=1) under the presence check result was clicked (score and band)
 producer_register_error	business sign-up failed on submit (with the step the error surfaced on)
+producer_register_import	a new business continued the sign-up with details read from its website (`link`) or its menu photo (`menu`), with the number of products read
 producer_register_step_viewed	a step of the business sign-up form was viewed
 producer_register_submitted	the business sign-up form was submitted
 producers_category_filter	a category was picked on the business list

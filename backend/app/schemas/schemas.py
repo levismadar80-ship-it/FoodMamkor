@@ -9,6 +9,7 @@ from pydantic import (
     Field,
 )
 
+from app.validation_messages import BAD_DATE, invalid_value, not_in_list
 from app.constants import CONTACT_METHODS
 from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
@@ -64,6 +65,29 @@ EMAIL_MAX_LENGTH = 200
 MAX_ORDER_RANGES_PER_DAY = 3
 
 
+_DAY_LABELS = {
+    "sunday": "ביום ראשון",
+    "monday": "ביום שני",
+    "tuesday": "ביום שלישי",
+    "wednesday": "ביום רביעי",
+    "thursday": "ביום חמישי",
+    "friday": "ביום שישי",
+    "saturday": "בשבת",
+}
+
+
+def _date_label(key: str) -> str:
+    """An ISO date as a person writes it: 2026-09-05 → 5.9.2026."""
+    d = date.fromisoformat(key)
+    return f"{d.day}.{d.month}.{d.year}"
+
+
+def _day_label(key: str) -> str:
+    """«ביום ראשון» for a weekday key, «בתאריך 22.9.2026» for a special date.
+    The key itself is a storage value and never reaches the sentence (MEH-1943)."""
+    return _DAY_LABELS.get(key) or f"בתאריך {_date_label(key)}"
+
+
 def _validate_order_day(day: str, hours: Any) -> list[dict[str, str]]:
     """Validate ONE day's ranges and return them normalised.
 
@@ -77,33 +101,30 @@ def _validate_order_day(day: str, hours: Any) -> list[dict[str, str]]:
     # Legacy single dict → one-element list. Done before any other check so
     # both shapes take exactly one validation path.
     ranges = [hours] if isinstance(hours, dict) else hours
+    when = _day_label(day)
     if not isinstance(ranges, list) or not ranges:
-        raise ValueError(f"היום {day} חייב לכלול לפחות טווח אחד")
+        raise ValueError(f"{when} צריך להגדיר לפחות טווח שעות אחד")
     if len(ranges) > MAX_ORDER_RANGES_PER_DAY:
-        raise ValueError(f"אפשר להגדיר עד {MAX_ORDER_RANGES_PER_DAY} טווחים ביום {day}")
+        raise ValueError(f"{when} אפשר להגדיר עד {MAX_ORDER_RANGES_PER_DAY} טווחי שעות")
 
     day_ranges: list[dict[str, str]] = []
     prev_close: str | None = None
     for entry in ranges:
         if not isinstance(entry, dict) or "open" not in entry or "close" not in entry:
-            raise ValueError(f"היום {day} חייב לכלול שעת פתיחה ושעת סגירה")
+            raise ValueError(f"{when} חסרה שעת פתיחה או שעת סגירה")
         open_t, close_t = entry["open"], entry["close"]
         if not (isinstance(open_t, str) and _HHMM_REGEX.match(open_t)) or not (
             isinstance(close_t, str) and _HHMM_REGEX.match(close_t)
         ):
-            raise ValueError(
-                f"שעה לא תקינה ליום {day} — הפורמט חייב להיות HH:MM (24 שעות)"
-            )
+            raise ValueError(f"{when} יש שעה לא תקינה. כותבים שעות ודקות, למשל 09:00")
         if close_t <= open_t:
-            raise ValueError(f"שעת הסגירה חייבת להיות אחרי שעת הפתיחה ביום {day}")
+            raise ValueError(f"{when} שעת הסגירה צריכה להיות אחרי שעת הפתיחה")
         # One comparison covers BOTH ordering and overlap: a later range that
         # starts before the previous one ended is either out of order or
         # overlapping, and neither is representable. Adjacency
         # (next.open == prev.close) is allowed.
         if prev_close is not None and open_t < prev_close:
-            raise ValueError(
-                f"הטווחים ביום {day} חייבים להיות ממוינים לפי השעה ובלי חפיפה"
-            )
+            raise ValueError(f"{when} טווחי השעות צריכים להיות לפי הסדר ובלי חפיפה")
         prev_close = close_t
         day_ranges.append({"open": open_t, "close": close_t})
     return day_ranges
@@ -126,12 +147,12 @@ def _payment_methods(raw: Any) -> list[str]:
     if raw is None:
         return []
     if not isinstance(raw, list):
-        raise ValueError("אמצעי התשלום חייבים להיות רשימה")
+        raise invalid_value("payment methods must be a list")
     if len(raw) > 2 * len(PAYMENT_METHODS):
         raise ValueError("יותר מדי אמצעי תשלום")
     unknown = [m for m in raw if m not in PAYMENT_METHODS]
     if unknown:
-        raise ValueError(f"אמצעי תשלום לא מוכר: {unknown[0]}")
+        raise not_in_list(PAYMENT_METHODS)
     return [m for m in PAYMENT_METHODS if m in raw]
 
 
@@ -139,7 +160,7 @@ def _payment_note(raw: Any) -> str | None:
     if raw is None:
         return None
     if not isinstance(raw, str):
-        raise ValueError("ההערה על התשלום חייבת להיות טקסט")
+        raise invalid_value("the payment note must be a string")
     note = raw.strip()
     if not note:
         return None
@@ -161,10 +182,12 @@ def _payment_info_validator(v: Any) -> dict[str, Any] | None:
     if v is None:
         return None
     if not isinstance(v, dict):
-        raise ValueError("פרטי התשלום חייבים להיות אובייקט")
+        raise invalid_value("payment_info must be an object")
     extra = set(v) - _PAYMENT_INFO_KEYS
     if extra:
-        raise ValueError(f"שדה לא מוכר בפרטי התשלום: {sorted(extra)[0]}")
+        raise invalid_value(
+            f"unknown payment_info keys: {', '.join(sorted(map(str, extra)))}"
+        )
     timing = v.get("timing")
     if timing is not None and timing not in PAYMENT_TIMINGS:
         raise ValueError("מתי משלמים: יש לבחור אחת מהאפשרויות")
@@ -214,14 +237,11 @@ def _order_window_validator(v: Any) -> dict[str, Any] | None:
     if v is None:
         return None
     if not isinstance(v, dict):
-        raise ValueError("חלון הזמנות חייב להיות אובייקט של ימים")
+        raise invalid_value("order_window must be an object keyed by weekday")
     normalized: dict[str, list[dict[str, str]]] = {}
     for day, hours in v.items():
         if day not in _ORDER_WINDOW_DAYS:
-            raise ValueError(
-                f"מפתח יום לא תקין: {day} — חייב להיות אחד מ: "
-                + ", ".join(sorted(_ORDER_WINDOW_DAYS))
-            )
+            raise not_in_list(_ORDER_WINDOW_DAYS)
         normalized[day] = _validate_order_day(day, hours)
     return normalized
 
@@ -248,19 +268,19 @@ def _validate_special_date(key: Any, entry: Any) -> dict[str, Any]:
     dates?".
     """
     if not isinstance(key, str) or not _ISO_DATE_REGEX.match(key):
-        raise ValueError(f"תאריך לא תקין: {key} — הפורמט חייב להיות YYYY-MM-DD")
+        raise ValueError(BAD_DATE)
     try:
         # Shape is not reality: the regex accepts 2026-02-30 and 2026-13-01,
         # and only this call rejects them.
         date.fromisoformat(key)
     except ValueError:
-        raise ValueError(f"תאריך לא תקין: {key} — הפורמט חייב להיות YYYY-MM-DD")
+        raise ValueError(BAD_DATE)
 
     if not isinstance(entry, dict) or "ranges" not in entry:
-        raise ValueError(f"התאריך {key} חייב לכלול רשימת טווחים")
+        raise invalid_value(f"{key} must be an object with a ranges list")
     ranges = entry["ranges"]
     if not isinstance(ranges, list):
-        raise ValueError(f"התאריך {key} חייב לכלול רשימת טווחים")
+        raise invalid_value(f"{key} must be an object with a ranges list")
 
     # [] is the CLOSED marker, so it must not reach _validate_order_day — that
     # function rejects an empty list ("at least one range"), which is the right
@@ -272,7 +292,7 @@ def _validate_special_date(key: Any, entry: Any) -> dict[str, Any]:
     note = entry.get("note")
     if note is not None:
         if not isinstance(note, str):
-            raise ValueError(f"הערה לא תקינה לתאריך {key}")
+            raise invalid_value(f"the note of {key} must be a string")
         cleaned = sanitize_text(note, max_length=SPECIAL_NOTE_MAX_LENGTH)
         if cleaned:
             day["note"] = cleaned
@@ -303,8 +323,8 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
     Ranges are validated by `_validate_order_day`, REUSED VERBATIM rather than
     reimplemented, so `special_hours` and `order_window` cannot drift on what a
     valid range is (HH:MM 24h, close>open, ascending + non-overlapping, ≤3).
-    Its messages interpolate the key, which here is the date — "היום 2026-09-22
-    חייב לכלול שעת פתיחה ושעת סגירה" reads correctly.
+    Its messages name the key through `_day_label`, which here is the date:
+    «בתאריך 22.9.2026 חסרה שעת פתיחה או שעת סגירה».
 
     Retention (MEH-1889 chunk B, Sapir's ruling ג): a date older than
     `israel_today() - 30` is REJECTED on write, and readers ignore past dates.
@@ -322,7 +342,7 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
     if v is None:
         return None
     if not isinstance(v, dict):
-        raise ValueError("שעות מיוחדות חייבות להיות אובייקט של תאריכים")
+        raise invalid_value("special_hours must be an object keyed by date")
     if len(v) > MAX_SPECIAL_DATES:
         raise ValueError(f"אפשר להגדיר עד {MAX_SPECIAL_DATES} תאריכים מיוחדים")
     normalized = {key: _validate_special_date(key, entry) for key, entry in v.items()}
@@ -333,8 +353,8 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
         # this order: shape first, then policy.
         if date.fromisoformat(key) < oldest_allowed:
             raise ValueError(
-                f"התאריך {key} כבר עבר — אפשר להגדיר שעות מיוחדות רק לתאריכים "
-                f"מה-{_SPECIAL_HOURS_RETENTION_DAYS} הימים האחרונים ואילך"
+                f"התאריך {_date_label(key)} ישן מדי. אפשר להגדיר שעות מיוחדות "
+                f"לתאריכים עתידיים או מ-{_SPECIAL_HOURS_RETENTION_DAYS} הימים האחרונים"
             )
     return normalized
 
@@ -372,12 +392,12 @@ def _extra_hours_validator(v: Any) -> list[dict[str, Any]] | None:
     if v is None:
         return None
     if not isinstance(v, list):
-        raise ValueError("שעות נוספות חייבות להיות רשימה")
+        raise invalid_value("extra_hours must be a list")
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for item in v:
         if not isinstance(item, dict):
-            raise ValueError("כל שירות בשעות הנוספות חייב להיות אובייקט")
+            raise invalid_value("each extra_hours item must be an object")
         kind = item.get("kind")
         if kind not in EXTRA_HOURS_KINDS:
             raise ValueError("סוג השירות בשעות הנוספות לא תקין")
@@ -450,10 +470,7 @@ _ALLOWED_CONTACT_METHODS = frozenset(CONTACT_METHODS)
 
 def _contact_method_validator(value: str | None) -> str | None:
     if value is not None and value not in _ALLOWED_CONTACT_METHODS:
-        raise ValueError(
-            "primary_contact_method חייב להיות אחד מ: "
-            + ", ".join(sorted(_ALLOWED_CONTACT_METHODS))
-        )
+        raise not_in_list(_ALLOWED_CONTACT_METHODS)
     return value
 
 
@@ -1234,6 +1251,7 @@ from app.schemas.site import (  # noqa: E402
     ProducerViewIn as ProducerViewIn,
     SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
     ProductCardOut as ProductCardOut,
+    ItemClickIn as ItemClickIn,  # MEH-4623
     ProductHit as ProductHit,
     ProfileUpdate as ProfileUpdate,
     SavedEventOut as SavedEventOut,

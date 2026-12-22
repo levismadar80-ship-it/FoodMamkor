@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import { useTranslations } from "next-intl";
 
 /**
@@ -98,18 +99,18 @@ function SkeletonLine({ width = "100%", height = "14px", className = "" }) {
 }
 
 /**
- * ProducerCard-shaped skeleton. Matches the Phase B anatomy so we don't
- * regress CLS: square image on mobile → 4:3 on desktop, body of name +
+ * ProducerCard-shaped skeleton. Matches the flat white card (Sapir 15/12)
+ * so we don't regress CLS: a 4:3 photo, body of name +
  * location + description + pills + footer rows, no icon grid.
  */
 function SkeletonProducerCard() {
   return (
     <div
-      className="bg-surface-card border border-border rounded-none overflow-hidden flex flex-col"
+      className={`${CARD_SURFACE} flex flex-col`}
       aria-hidden="true"
     >
-      <div className="bg-background w-full aspect-square lg:aspect-[4/3]" />
-      <div className="p-4 flex-1 flex flex-col gap-2">
+      <div className="bg-background w-full aspect-[4/3]" />
+      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
         <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
         <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
         <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />

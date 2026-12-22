@@ -128,25 +128,11 @@ describe("home grid", () => {
       .toBe(`/recommend?city=${encodeURIComponent("חיפה")}`);
   });
 
-  it("1 business → one quiet line after the list, and no empty-state link", () => {
+  it("does not advertise recommendations at the end of a populated home listing", () => {
     const one = [{ id: 1, name: "א" }];
     render(<HomeProducersGrid {...baseProps} producers={one} visibleProducers={one} filters={noFilters} />);
-    const line = screen.getByTestId("home-recommend-line");
-    expect(line).toHaveTextContent("מכירים בית עסק שצריך להיות כאן?");
-    expect(line.tagName).toBe("P");
-    const link = screen.getByTestId("recommend-link-home");
-    expect(line.contains(link)).toBe(true);
-    expect(link).toHaveTextContent(LABEL);
-    expect(link.getAttribute("href")).toBe("/recommend");
-    expect(screen.queryByTestId("recommend-link-home-empty")).toBeNull();
-  });
-
-  it("the line comes after «הפתיעו אותי», the last thing in the section (Sapir 13/11)", () => {
-    const one = [{ id: 1, name: "א" }];
-    render(<HomeProducersGrid {...baseProps} producers={one} visibleProducers={one} filters={noFilters} hasProducers onSurprise={() => {}} />);
-    const line = screen.getByTestId("home-recommend-line");
-    const surprise = screen.getByRole("button", { name: "הפתיעו אותי" });
-    expect(surprise.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("recommend-link-home")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("recommend-link-home-empty")).not.toBeInTheDocument();
   });
 });
 
@@ -184,6 +170,6 @@ describe("RecommendClient prefill from the query", () => {
 
   it("the subtitle is copy row 8, word for word", () => {
     render(<RecommendClient />);
-    expect(screen.getByText("ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שעברו אצלנו בדיקה.")).toBeInTheDocument();
+    expect(screen.getByText("ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק, ומצרפות רק בתי עסק שאישרנו.")).toBeInTheDocument();
   });
 });

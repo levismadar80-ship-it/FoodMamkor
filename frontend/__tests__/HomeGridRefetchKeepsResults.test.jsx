@@ -5,7 +5,7 @@
  * the grid and moved the mini-map below it up and back (≈ 0.4 CLS, phone).
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
@@ -60,6 +60,17 @@ describe("HomeProducersGrid refetch (MEH-3821)", () => {
     render(<HomeProducersGrid {...props({ producers: [], visibleProducers: [], producersLoading: true })} />);
     expect(screen.getByTestId("skeleton-grid")).toBeInTheDocument();
     expect(screen.queryByTestId("home-producers-results")).toBeNull();
+  });
+
+  it("keeps painted cards independent of reveal effects and later rows", () => {
+    const { rerender } = render(<HomeProducersGrid {...props()} />);
+    const grid = screen.getByTestId("home-producers-grid");
+    const first = screen.getAllByTestId("card")[0];
+    expect(within(grid).getAllByTestId("card")[0]).toBe(first);
+    expect(grid.className).not.toContain("auto-rows-fr");
+    const expanded = [...rows, { id: "c", name: "גימל" }, { id: "d", name: "דלת" }];
+    rerender(<HomeProducersGrid {...props({ producers: expanded, visibleProducers: expanded })} />);
+    expect(screen.getAllByTestId("card")[0]).toBe(first);
   });
 
   it("a refetch after the first paint keeps the cards, dimmed and busy; no skeleton", () => {

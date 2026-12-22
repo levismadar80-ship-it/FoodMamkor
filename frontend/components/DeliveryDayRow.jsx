@@ -142,9 +142,9 @@ const sortByWeek = (days) =>
  * the host mounts, which is before any tap can open the panel. Both surfaces
  * pass both props.
  */
-export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDays, inRow = false, panelHost = null }) {
+export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDays, inRow = false, panelHost = null, largeTapTarget = false, sheetRow = false, autoOpen = false }) {
   const t = useTranslations();
-  const [open, setOpen] = useState(false);
+  const [expanded, setOpen] = useState(false);
   const chipRef = useRef(null);
   const rootRef = useRef(null);
   const panelRef = useRef(null);
@@ -154,12 +154,17 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   const panelId = `delivery-day-panel-${useId()}`;
 
   const hasCity = Boolean(cityActive);
+  const inlineDays = autoOpen && hasCity;
+  const open = inlineDays || expanded;
+  const DayControl = inlineDays ? "div" : Pressable;
   // MEH-2036: tolerate a null/undefined prop so a surface that has not yet
   // hydrated renders the idle chip rather than throwing on .length.
   // The `hasCity &&` guard preserves the MEH-1771 rule that a day is never
   // shown as active without a city, even if one leaks in through the prop.
   const selected = hasCity ? sortByWeek(daysActive || []) : [];
   const hasDays = selected.length > 0;
+  const idleSheetValue = sheetRow && hasCity && !inlineDays && !hasDays
+    ? t("producers.personal_match.diet.none") : null;
 
   // If the city changes under an open panel — cleared by the city ✕ or
   // "נקו הכל", or switched to another city — the panel's microcopy names a
@@ -185,9 +190,9 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   // document listeners. No focus trap on purpose — this is a disclosure, not a
   // dialog, and trapping focus in it would be the heavier a11y contract.
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || inlineDays) return undefined;
     const onKeyDown = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented || sheetRow) return;
       setOpen(false);
       chipRef.current?.focus();
     };
@@ -202,7 +207,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onMouseDown);
     };
-  }, [open]);
+  }, [open, inlineDays, sheetRow]);
 
   const daysFull = selected.join(" · ");
   const chipLabel = !hasDays
@@ -217,8 +222,9 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   // Only override the accessible name when the VISIBLE one has dropped day
   // names. Below the threshold the visible text is already complete, and an
   // aria-label there would shadow it for no gain.
-  const chipAriaLabel =
-    hasDays && selected.length > DAYS_CHIP_INLINE_MAX ? daysFull : undefined;
+  const chipAriaLabel = sheetRow && (hasDays || idleSheetValue)
+    ? `${t("home.producers.day_chip_idle")}: ${hasDays ? daysFull : idleSheetValue}`
+    : hasDays && selected.length > DAYS_CHIP_INLINE_MAX ? daysFull : undefined;
 
   const handleChipClick = () => {
     if (!hasCity) {
@@ -251,6 +257,13 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   return (
     <div
       ref={rootRef}
+      onKeyDown={sheetRow && open && !inlineDays ? (event) => {
+        if (event.key !== "Escape") return;
+        // Escape closes the disclosure first, not its surrounding filter sheet.
+        event.stopPropagation();
+        setOpen(false);
+        chipRef.current?.focus();
+      } : undefined}
       className={inRow ? "shrink-0" : "mb-6"}
       data-testid="delivery-day-row"
       data-ghost={hasCity ? "false" : "true"}
@@ -261,11 +274,9 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
           and its own activation. The wrapper carries the colour so the two
           halves read as a single control. */}
       <div
-        className={`inline-flex items-center rounded-full border text-sm transition-colors ${
-          hasDays
-            ? "bg-primary text-white border-primary"
-            : "bg-surface text-text border-border hover:bg-green-50"
-        }`}
+        className={sheetRow ? "flex w-full items-center text-sm text-text" :
+          `inline-flex items-center rounded-full border text-sm transition-colors ${hasDays
+            ? "bg-primary text-white border-primary" : "bg-surface text-text border-border hover:bg-green-50"}`}
       >
         {/* aria-controls is dropped while closed, because the panel it names is
             not in the DOM then and a reference to an absent id resolves nowhere
@@ -278,33 +289,33 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
             the closed-state assertions in flows/27 and the component suite
             ("0 pills when closed") count 7 and pass only if they were weakened.
             That trades a dangling attribute for a weaker test. */}
-        <Pressable
-          ref={chipRef}
-          type="button"
-          onClick={handleChipClick}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
+        <DayControl
+          {...(!inlineDays && {
+            ref: chipRef, type: "button", onClick: handleChipClick,
+            "aria-expanded": open, "aria-controls": open ? panelId : undefined,
+          })}
           aria-label={chipAriaLabel}
           data-testid="delivery-day-chip"
-          className={`inline-flex items-center gap-1.5 ${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            hasDays ? "ps-3 pe-1" : "ps-3 pe-3"
-          }`}
+          className={sheetRow
+            ? "flex min-w-0 flex-1 items-center gap-2 min-h-touch rounded-md text-start font-medium hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            : `inline-flex items-center gap-1.5 ${largeTapTarget ? "min-h-touch " : ""}${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${hasDays ? "ps-3 pe-1" : "ps-3 pe-3"}`}
         >
           <CalendarBlank size={14} weight="bold" aria-hidden="true" />
-          <span>{chipLabel}</span>
-          {open ? (
+          <span className={sheetRow ? "min-w-0 flex-1" : undefined}>{sheetRow && hasDays ? <>{t("home.producers.day_chip_idle")}: {chipLabel}</> : chipLabel}</span>
+          {idleSheetValue && <span className="text-fg-muted">{idleSheetValue}</span>}
+          {!inlineDays && (open ? (
             <CaretUp size={12} weight="bold" aria-hidden="true" />
           ) : (
             <CaretDown size={12} weight="bold" aria-hidden="true" />
-          )}
-        </Pressable>
+          ))}
+        </DayControl>
         {hasDays && (
           <IconButton
             type="button"
             onClick={handleClearClick}
             label={t("home.producers.day_chip_clear_aria")}
             data-testid="delivery-day-clear"
-            className={`inline-flex items-center justify-center min-w-11 ps-1 pe-2 ${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
+            className={sheetRow ? "inline-flex items-center justify-center min-w-11 min-h-touch rounded-md focus-visible:ring-2 focus-visible:ring-primary" : `inline-flex items-center justify-center min-w-11 ps-1 pe-2 ${largeTapTarget ? "min-h-touch " : ""}${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
           >
             <X size={12} weight="bold" aria-hidden="true" />
           </IconButton>

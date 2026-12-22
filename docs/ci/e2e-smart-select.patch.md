@@ -1,8 +1,8 @@
 # MEH-4467 — a PR runs only the E2E specs its change can reach
 
-> Status: **pending** (register row `e2e-smart-select`). Prepared 15/12/2026,
-> applied after the 16/12 release, through the GitHub web editor (Chrome
-> keeper) on Sapir's word, then checked byte for byte by sha256.
+> Status: **applied** (register row `e2e-smart-select`). Prepared 15/12/2026,
+> rebuilt on the 21/12 staging file, applied through the GitHub web editor on
+> Sapir's word (decision card, 20/12), then checked byte for byte by sha256.
 
 ## Why
 
@@ -10,7 +10,12 @@ Sapir, 15/12/2026, chose «smart tests only» on a decision card: a PR runs the
 E2E specs related to the files it changes; the full suite runs once on
 staging; the repo stays user-owned (no org, no native merge queue, no
 Mergify) and GitHub auto-merge stays the merge tool. It replaces the
-«one E2E per PR in the Mergify queue» plan of 09/12 (Mergify is not used).
+«one E2E per PR in the Mergify queue» plan of 09/12.
+
+Since then the Mergify queue came back (batches of 5, MEH-4440, #6730). A
+queue batch is the last check before staging, so it runs the **full** suite:
+a link the selection missed is caught there, and staging stays green
+(rule 41). The saving is on every PR run before the queue.
 
 Industry: test impact analysis. GitLab picks E2E tests from source paths
 recorded while the suite ran (docs.gitlab.com/development/testing_guide/end_to_end);
@@ -43,14 +48,17 @@ change (checked 15/12, Playwright 1.46+ release notes).
    newest staging run where both shards uploaded one (any error leaves no
    map → full), run the selector against
    `HEAD^1` (the base tip of the merge commit), expose its four outputs.
-   If the selector itself fails, the mode is full.
+   If the selector itself fails, the mode is full. A Mergify queue batch
+   (`mergify/merge-queue/*`) is always full.
 2. `e2e` job: `mode == none` skips the job; `selected` runs only
    `E2E_SPECS` (read through `env`, never interpolated into the script) on
    1, 2 or 4 shards; every other event is unchanged. Full runs (non-PR) set
    `E2E_ROUTE_MAP`; a shard that passed uploads `e2e-route-map-<shard>`
    (14 days). A failed shard uploads nothing, since it may have stopped
    before its later pages.
-3. `e2e-report`: the shard count follows the selection.
+3. `e2e-report`: the shard count follows the selection. The warn-only
+   Lighthouse step, which runs on shard 2 of a PR, runs on shard 1 when the
+   selection has only one shard.
 4. `e2e-gate`: a skipped suite is accepted when the selection is `none`.
    Every other case is as before (`check_ran`).
 
@@ -74,10 +82,15 @@ nightly, staging pushes (always full), private mode's label rule.
 
 - YAML parses (`python3 -c 'import yaml; yaml.safe_load(...)'`).
 - `WF_DIR=<copy> bash scripts/checks/e2e-gate-selftest.sh` → `GUARD PASS`.
-- Base file sha256 = `origin/staging` 9dd718981 `e2e.yml`:
-  `72a786d14b163f1f439d0b6271a30b3ef13e31c351da670e89b67661721623ef`.
+- `bash -n` on the three changed step scripts.
+- Base file sha256 = `origin/staging` 2a25a12c2 `e2e.yml` (21/12):
+  `14965acb0a5e00d387f4bbac961f694aa39cc3274c2c0640b72dd908a3a34aa5`.
+  The 15/12 base (`72a786d1…`) changed under it (#6727 postgres mirror,
+  #6730 and #6908 Mergify batches, #6770 WebKit image); the patch was
+  re-merged on the new file, two conflicts settled by keeping both sides
+  (the queue-batch draft rule and flaky flag, and the selection).
 - Patched file sha256:
-  `5e8d99f42c7f4ba7307480658461b264009d7e099af95459d7a59b7bee3b7cda`
+  `e871c6940edb217ee27447197227d62eb7ddf4c834fdf24beec10cdba03e9603`
   (project files `ci-patches/meh-4467-e2e-smart-select.e2e.yml`).
 
 ## Applying
@@ -97,8 +110,8 @@ nightly, staging pushes (always full), private mode's label rule.
 ## The diff
 
 ```diff
---- a/e2e.yml	2026-12-15 20:21:44.570258007 +0000
-+++ b/e2e.yml	2026-12-15 20:35:26.018360684 +0000
+--- a/e2e.yml
++++ b/e2e.yml
 @@ -111,6 +111,13 @@
          frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || steps.filter.outputs.frontend }}
          backend: ${{ steps.filter.outputs.backend }}
@@ -113,7 +126,7 @@ nightly, staging pushes (always full), private mode's label rule.
        steps:
          # MEH-3507 (Sapir 20/11): skip the nightly suite when staging has not
          # moved since a nightly or manual run that executed the Chromium suite
-@@ -213,6 +220,59 @@
+@@ -213,6 +220,70 @@
              if [ -z "$rest" ]; then only=true; else only=false; fi
              echo "only=$only" >> "$GITHUB_OUTPUT"
              echo "frontend files that are not unit tests: ${rest:-none} -> only=$only"
@@ -159,8 +172,19 @@ nightly, staging pushes (always full), private mode's label rule.
 +        - name: Select E2E specs (MEH-4467)
 +          id: select
 +          if: github.event_name == 'pull_request'
++          env:
++            HEAD_REF: ${{ github.head_ref }}
 +          run: |
-+            out=$(node scripts/ci/e2e-select-specs.mjs --base HEAD^1 --map "$RUNNER_TEMP/route-map.ndjson" 2> "$RUNNER_TEMP/select-reasons.txt") || out="mode=full"
++            # A Mergify queue batch is the last check before staging: it runs
++            # the full suite, so a missed link in the selection is caught there
++            # and staging stays green (rule 41).
++            case "$HEAD_REF" in
++              mergify/merge-queue/*)
++                echo "queue batch: full suite" > "$RUNNER_TEMP/select-reasons.txt"
++                out="mode=full" ;;
++              *)
++                out=$(node scripts/ci/e2e-select-specs.mjs --base HEAD^1 --map "$RUNNER_TEMP/route-map.ndjson" 2> "$RUNNER_TEMP/select-reasons.txt") || out="mode=full" ;;
++            esac
 +            printf '%s\n' "$out" | tee -a "$GITHUB_OUTPUT"
 +            cat "$RUNNER_TEMP/select-reasons.txt"
 +            {
@@ -173,7 +197,7 @@ nightly, staging pushes (always full), private mode's label rule.
  
    e2e:
      # NOTE (MEH-1044): job name kept verbatim although the target is now
-@@ -226,7 +286,7 @@
+@@ -226,7 +297,7 @@
      # the two blob reports into ONE verdict. `e2e-gate` still reads
      # `needs.e2e.result`, which GitHub aggregates over the matrix: any red
      # shard is red.
@@ -182,7 +206,7 @@ nightly, staging pushes (always full), private mode's label rule.
      runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
      timeout-minutes: 30
      needs: filter
-@@ -237,7 +297,9 @@
+@@ -237,7 +308,9 @@
          # local backend and its own runner IP, so nothing is shared and the
          # per-IP limits stay per shard. Staging/nightly keep 2: they share the
          # real staging backend (pool 10+5, MEH-2398), so they do not double load.
@@ -193,28 +217,28 @@ nightly, staging pushes (always full), private mode's label rule.
      # MEH-2895: one queue PER SHARD, so the two halves of one run go in
      # parallel. The shared-backend protection stays: at most one run's shard N
      # at a time, so at most two suites hit Railway staging together.
-@@ -292,7 +354,8 @@
+@@ -292,7 +365,8 @@
        github.actor != 'dependabot[bot]' &&
        (github.event.action != 'labeled' || github.event.label.name == 'run-e2e') &&
-       !github.event.pull_request.draft &&
+       (!github.event.pull_request.draft || startsWith(github.head_ref, 'mergify/merge-queue/')) &&
 -      needs.filter.outputs.nightly_unchanged != 'true'
 +      needs.filter.outputs.nightly_unchanged != 'true' &&
 +      needs.filter.outputs.e2e_mode != 'none'
  
      # MEH-2973: PR runs test against a throwaway backend on localhost:8080,
      # seeded from the same scripts as staging; every other event keeps Railway
-@@ -493,9 +556,17 @@
-         # Playwright jobs executed was red (5/5), each on 1–2 of ~1,550 tests,
-         # and rule 41 then froze every PR. A test that FAILS both attempts is
-         # still red everywhere.
--        run: npx playwright test ${{ github.event_name == 'pull_request' && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2 }}
-+        #
+@@ -500,9 +574,17 @@
+         # gets its Linear card, as on staging, instead of ejecting the whole
+         # batch (6894 left the queue for Favorites D1 on 19/12, 430 passed, 1
+         # flaky). A test that fails both attempts still fails the batch.
+-        run: npx playwright test ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2 }}
 +        # MEH-4467: on a PR whose selection is `selected`, only those specs run
-+        # (E2E_SPECS, read through env: a file name is PR content). The full
-+        # runs record the route map the next PRs select from.
++        # (E2E_SPECS, read through env: a file name is PR content). A queue
++        # batch always runs the full suite (Select step). The full runs record
++        # the route map the next PRs select from.
 +        run: |
 +          read -r -a SPEC_ARGS <<< "${E2E_SPECS:-}"
-+          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2) }}
++          npx playwright test "${SPEC_ARGS[@]}" ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && '--fail-on-flaky-tests' || '' }} --shard=${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 2) }}
          working-directory: frontend
          env:
 +          E2E_SPECS: ${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_specs || '' }}
@@ -222,7 +246,22 @@ nightly, staging pushes (always full), private mode's label rule.
            PLAYWRIGHT_BASE_URL: http://localhost:3000
            CI: "true"
            # MEH-999: unlock the authenticated specs. global-setup.ts provisions
-@@ -562,6 +633,18 @@
+@@ -562,10 +644,13 @@
+       # (scripts/checks/lighthouserc.cjs, measured on production); one run
+       # per page, so the timing lines are noisy and stay warnings. A line
+       # this build crosses prints a ::warning:: and never fails the job.
++      # MEH-4467: a PR whose E2E selection runs on one shard has no shard 2,
++      # so there it runs on shard 1.
+       - name: Lighthouse budget (warn-only, this PR's build)
+         id: lighthouse-pr
+         if: >-
+-          always() && github.event_name == 'pull_request' && matrix.shard == 2 &&
++          always() && github.event_name == 'pull_request' &&
++          matrix.shard == ((needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total == '1') && 1 || 2) &&
+           steps.e2e-run.outcome != 'cancelled' && steps.e2e-run.outcome != 'skipped'
+         continue-on-error: true
+         timeout-minutes: 8
+@@ -618,6 +703,18 @@
            # A "re-run failed jobs" attempt uploads the same name again.
            overwrite: true
  
@@ -241,7 +280,7 @@ nightly, staging pushes (always full), private mode's label rule.
        - name: Upload Playwright report
          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
          if: failure()
-@@ -894,7 +977,7 @@
+@@ -950,7 +1047,7 @@
      name: E2E report (merged shards)
      runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
      timeout-minutes: 10
@@ -250,7 +289,7 @@ nightly, staging pushes (always full), private mode's label rule.
      if: >-
        always() && needs.e2e.result != 'skipped' &&
        needs.e2e.result != 'cancelled'
-@@ -930,7 +1013,7 @@
+@@ -986,7 +1083,7 @@
          id: coverage-floor
          working-directory: frontend
          env:
@@ -259,7 +298,7 @@ nightly, staging pushes (always full), private mode's label rule.
          run: |
            mkdir -p playwright-report merged-blobs
            PARTIAL=""
-@@ -1592,6 +1675,9 @@
+@@ -1679,6 +1776,9 @@
            OTHER_LABEL: ${{ github.event.action == 'labeled' && github.event.label.name != 'run-e2e' }}
            # Dependabot is excluded from the suite by the job's own `if:`.
            IS_DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}
@@ -269,7 +308,7 @@ nightly, staging pushes (always full), private mode's label rule.
          run: |
            set -euo pipefail
            fail=0
-@@ -1626,9 +1712,9 @@
+@@ -1713,9 +1813,9 @@
            # is a legitimate reason to accept `skipped`; every other case, `e2e`
            # was supposed to run and must show `success`.
            # MEH-2956 adds backend/app (and the rest of the backend filter) on PRs.

@@ -334,6 +334,10 @@ class RescueReview(Base):
         CheckConstraint(
             "rating >= 1 AND rating <= 5", name="rescue_reviews_rating_check"
         ),
+        # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
+        CheckConstraint(
+            "char_length(comment) <= 500", name="ck_rescue_reviews_comment_len"
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

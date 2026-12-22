@@ -23,6 +23,7 @@ from pydantic import (
 from app.cuisine_styles import MAX_CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
+    NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
     MAX_PARTNER_STORES,
     normalize_partner_stores,
 )
@@ -42,8 +43,10 @@ from app.limits import (
     MAX_SMALL_LIST,
     cap_list,
 )
+from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX  # MEH-4145
 from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
+from app.validation_messages import invalid_value, not_in_list
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     MAX_DELIVERY_MONEY,
@@ -301,9 +304,7 @@ class ProducerAdminCreate(BaseModel):
         # Both fields carry defaults (False/False), so a payload naming only
         # delivery_nationwide would otherwise reach the DB and 500.
         if self.delivery_nationwide and not self.offers_delivery:
-            raise ValueError(
-                '"לכל הארץ" מסומן, אבל "משלוחים" לא. סמנו "משלוחים", או בטלו את "לכל הארץ".'
-            )
+            raise ValueError(NATIONWIDE_REQUIRES_DELIVERY_MESSAGE)
         return self
 
     @field_validator("images", mode="before")
@@ -586,6 +587,8 @@ class ProducerUpdate(BaseModel):
     delivery_days_min: int | None = None
     delivery_days_max: int | None = None
     delivery_min_order: int | None = None
+    # MEH-4145: «מזמינים לפחות X ימים מראש», 1..30. Explicit null clears.
+    order_lead_days: int | None = None
 
     # MEH-1297: cap categories (admin/owner update); 5 since MEH-2925. None passes through.
     @field_validator("category_ids")
@@ -662,7 +665,7 @@ class ProducerUpdate(BaseModel):
     def _validate_dietary_scope(cls, v: str | None) -> str | None:
         allowed = {"unknown", "some", "all"}
         if v not in allowed:
-            raise ValueError(f"scope חייב להיות אחד מ: {', '.join(sorted(allowed))}")
+            raise not_in_list(allowed)
         return v
 
     @field_validator("grass_fed", "has_delivery", "organic_certified")
@@ -671,14 +674,18 @@ class ProducerUpdate(BaseModel):
         # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
         # Omit the field to leave it unchanged.
         if v is None:
-            raise ValueError("הערך חייב להיות true או false")
+            raise invalid_value(
+                "null is not allowed; omit the field to leave it unchanged"
+            )
         return v
 
     @field_validator("reservist_owned")
     @classmethod
     def _reject_null_reservist_owned(cls, v: bool | None) -> bool | None:
         if v is None:
-            raise ValueError("reservist_owned חייב להיות true או false")
+            raise invalid_value(
+                "null is not allowed; omit the field to leave it unchanged"
+            )
         return v
 
     @field_validator("gluten_free_facility", "lactose_free_facility")
@@ -686,7 +693,7 @@ class ProducerUpdate(BaseModel):
     def _validate_facility_scope(cls, v: str | None) -> str | None:
         allowed = {"unknown", "shared", "dedicated"}
         if v not in allowed:
-            raise ValueError(f"מתקן חייב להיות אחד מ: {', '.join(sorted(allowed))}")
+            raise not_in_list(allowed)
         return v
 
     @field_validator("availability_state")
@@ -696,9 +703,7 @@ class ProducerUpdate(BaseModel):
         # state (an admin form resubmitting a legacy row's unchanged value must
         # still save), so it lives in admin.py, not here.
         if v is not None and v not in AVAILABILITY_STATES:
-            raise ValueError(
-                f"availability_state חייב להיות אחד מ: {', '.join(AVAILABILITY_STATES)}"
-            )
+            raise not_in_list(AVAILABILITY_STATES)
         return v
 
     @field_validator("order_window")
@@ -826,6 +831,15 @@ class ProducerUpdate(BaseModel):
             raise ValueError("מינימום הזמנה גבוה מדי")
         return v
 
+    @field_validator("order_lead_days")
+    @classmethod
+    def _order_lead_days_meh4145(cls, v: int | None) -> int | None:
+        if v is not None and not 1 <= v <= PRODUCT_LEAD_DAYS_MAX:
+            raise ValueError(
+                f"מספר הימים להזמנה מראש צריך להיות בין 1 ל-{PRODUCT_LEAD_DAYS_MAX}"
+            )
+        return v
+
     @model_validator(mode="after")
     def _days_range_meh3511(self) -> Self:
         delivery_time.check_range(self.delivery_days_min, self.delivery_days_max)
@@ -876,12 +890,16 @@ class ProducerUpdate(BaseModel):
             "sells_at_markets" in self.model_fields_set
             and self.sells_at_markets is None
         ):
-            raise ValueError("ערך לא תקין ל«דוכן בשוק»")
+            raise invalid_value(
+                "null is not allowed; omit the field to leave it unchanged"
+            )
         if self.by_arrangement and hp is False:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         # MEH-2447: explicit null would hit the NOT NULL column as a 500.
         if "by_arrangement" in self.model_fields_set and self.by_arrangement is None:
-            raise ValueError("ערך לא תקין ל«בתיאום מראש»")
+            raise invalid_value(
+                "null is not allowed; omit the field to leave it unchanged"
+            )
         # MEH-2447: no place left → no arrangement left either, so a stale True
         # never outlives the place it described.
         if hp is False and "by_arrangement" not in self.model_fields_set:
@@ -910,9 +928,7 @@ class ProducerUpdate(BaseModel):
         # this partial update", which is the effective-state guard's job
         # (services/delivery_validation.py), not this one.
         if dn and od is False:
-            raise ValueError(
-                '"לכל הארץ" מסומן, אבל "משלוחים" לא. סמנו "משלוחים", או בטלו את "לכל הארץ".'
-            )
+            raise ValueError(NATIONWIDE_REQUIRES_DELIVERY_MESSAGE)
         return self
 
     @model_validator(mode="after")

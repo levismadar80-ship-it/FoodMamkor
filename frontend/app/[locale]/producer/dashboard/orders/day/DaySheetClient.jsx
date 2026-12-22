@@ -8,6 +8,7 @@
  *           between days that have orders and print the page.
  * Touches:  GET /producers/me/product-orders (confirmed, ready — via
  *           loadAcceptedOrders) · GET /producers/me/orders/prep.
+ *           MEH-4232: one place's list also carries HandoverLinkCard (owner only).
  * Does NOT: group or sort the orders (lib/order-day.js) or draw them
  *           (components/dashboard/orders/OrderDaySheet.jsx).
  * History:  MEH-4201 (creation; delivery days stage 3b)
@@ -27,10 +28,13 @@ import { SkeletonList } from "@/components/Skeleton";
 import { isolate } from "@/lib/bidi";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
+import HandoverLinkCard from "@/components/dashboard/orders/HandoverLinkCard";
 import Link from "@/components/ui/Link";
 import { useRouter } from "@/i18n/navigation";
 import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
+import { useAuth } from "@/lib/auth-context";
+import { handoverListOf } from "@/lib/order-handover";
 import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
@@ -121,6 +125,10 @@ export default function DaySheetClient() {
   const canSplit = Boolean(whole) && !filtered && placeCount(whole) > 1;
   const pointHref = canSplit ? (/** @type {string} */ label) => `${dayHref}${dayPlaceQuery(dayGroupScope("point", label))}` : null;
   const zoneHref = canSplit ? (/** @type {string} */ label) => `${dayHref}${dayPlaceQuery(dayGroupScope("zone", label))}` : null;
+  // MEH-4232: one list can be sent to whoever hands it over. The owner only:
+  // the link opens buyers' details without an account, and the route refuses staff.
+  const { user } = useAuth();
+  const handover = groups && groups.count > 0 && user?.role === "producer" ? handoverListOf(day, scope) : null;
   const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 print:p-0 space-y-4" data-testid="order-day-page">
@@ -160,6 +168,7 @@ export default function DaySheetClient() {
           </Link>
         </p>
       )}
+      {handover && <HandoverLinkCard key={JSON.stringify(handover)} list={handover} />}
       {!orders && !failed && <SkeletonList />}
       {failed && (
         <div className="space-y-2" data-testid="order-day-failed">

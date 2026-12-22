@@ -62,6 +62,7 @@ FILL_FROM_OTHER = (
     "established_year",
     "price_range",
     "google_place_id",
+    "order_lead_days",  # MEH-4145
 )
 # Move as one: a second phone without its label, or a city without its map pin,
 # would be half of the other page's answer.

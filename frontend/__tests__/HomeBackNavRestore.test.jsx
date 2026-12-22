@@ -102,7 +102,7 @@ describe("useHomePage back-navigation restore (MEH-2714)", () => {
 
   it("a history return the browser already restored is left alone", async () => {
     historyReturn = true;
-    setScrollY(1476); // within tolerance
+    setScrollY(1499); // within a single CSS pixel
     renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
     await flushFrames();
     expect(scrollToSpy).not.toHaveBeenCalled();

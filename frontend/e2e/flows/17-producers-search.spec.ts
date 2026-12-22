@@ -1,36 +1,28 @@
 import { test, expect } from "./_cloudinary-stub";
 
-// MEH-822: the /producers in-page free-text search (added in MEH-820). Smokes
-// the three states of the search box: submit writes ?q= + shows the active
-// search chip, clearing drops ?q= + the chip, and ?focus=1 autofocuses the
-// input on load. Complements 02-search (hero → /producers) and
-// 16-producers-browse (the directory listing); this file owns the in-page
-// search box on /producers.
-//
-// No mocks (MEH-417): runs against the live preview. Assertions avoid
-// requiring DB results — the search chip and ?q= are driven by search state,
-// not by whether the term matches a producer.
-//
-// MEH-990: the chip's leading 🔍 glyph became a Phosphor MagnifyingGlass icon
-// (aria-hidden, Emoji LOCK), so the old `getByRole("button", { name: /🔍.../ })`
-// locator no longer matches. Locate the chip by its stable
-// `data-testid="active-search-chip"` instead (e2e dir convention: prefer
-// data-testid over Hebrew/glyph text).
+// The listing uses the same header search as the homepage. This suite
+// checks the public route with no fixtures; no particular business is needed.
+async function openSearch(page: import("@playwright/test").Page) {
+  // A tap before hydration is dropped and the sheet never opens (WebKit core
+  // 15/12, #6576: «header-search-sheet» not found for 15 s, green on retry).
+  await page.waitForFunction(() => (window as unknown as { __revealReady?: boolean }).__revealReady === true);
+  await expect(page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible')).toBeInViewport();
+  await page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible').click();
+  await expect(page.getByTestId("producers-search-form")).toHaveCount(0);
+  return page.getByTestId("header-search-sheet");
+}
+
 test.describe("Producers search", () => {
   const TERM = "לחם";
 
   test("typing a term + Enter sets ?q= and shows the search chip", async ({ page }) => {
     await page.goto("/producers");
-    const input = page.locator("#producers-search-input:visible").first();
-    // MEH-967: #producers-search-input renders in both the desktop + mobile
-    // responsive containers (ProducersClient — one hidden per viewport), so the
-    // bare id matched 2 elements and flaked (MEH-924, dup accepted by design).
-    // Scope to the visible variant + .first() — repo idiom for "two responsive
-    // variants, one hidden" (cf. 05-map-navigation, 14-language-toggle).
-    await expect(input).toBeVisible({ timeout: 15_000 });
-
+    const sheet = await openSearch(page);
+    const input = sheet.getByRole("combobox");
+    await expect(input).toBeFocused({ timeout: 15_000 });
     await input.fill(TERM);
-    await input.press("Enter");
+    await sheet.getByTestId("hero-search-submit").click();
+    await expect(sheet).toHaveCount(0);
 
     await page.waitForURL(/[?&]q=/, { timeout: 20_000 });
     expect(new URL(page.url()).searchParams.get("q")).toBe(TERM);
@@ -45,17 +37,12 @@ test.describe("Producers search", () => {
 
   test("clearing the term + submit drops ?q= and the search chip", async ({ page }) => {
     await page.goto(`/producers?q=${encodeURIComponent(TERM)}`);
-    const input = page.locator("#producers-search-input:visible").first();
-    // MEH-967: scope to the visible #producers-search-input variant + .first()
-    // (desktop/mobile dup, one hidden per viewport — MEH-924). Same as sibling tests.
-    await expect(input).toBeVisible({ timeout: 15_000 });
-    // Input seeds from ?q= on load (ProducersClient: searchInput ← searchQ).
+    const sheet = await openSearch(page);
+    const input = sheet.getByRole("combobox");
     await expect(input).toHaveValue(TERM);
-
     await input.fill("");
     await input.press("Enter");
-
-    await expect(input).toHaveValue("");
+    await expect(sheet).toHaveCount(0);
     await page.waitForURL((url) => !new URL(url).searchParams.has("q"), {
       timeout: 20_000,
     });
@@ -71,7 +58,11 @@ test.describe("Producers search", () => {
   // without racing hydration: an empty ?q= is dropped once the page is live.
   test("an empty ?q= (a pre-hydration submit) is dropped from the URL", async ({ page }) => {
     await page.goto("/producers?q=");
-    await expect(page.locator("#producers-search-input:visible").first()).toBeVisible({ timeout: 15_000 });
+    // The page is live once its search control is: the top-bar search (the
+    // in-page form is not rendered while it is connected, MEH-3080).
+    await expect(
+      page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible').first(),
+    ).toBeVisible({ timeout: 15_000 });
     await page.waitForURL((url) => !new URL(url).searchParams.has("q"), { timeout: 20_000 });
     // The router must hold the clean URL too, or its next history write puts
     // «?q=» back (a review finding: a replaceState carrying Next's own state
@@ -101,12 +92,7 @@ test.describe("Producers search", () => {
 
   test("/producers?focus=1 autofocuses the search input on load", async ({ page }) => {
     await page.goto("/producers?focus=1");
-    const input = page.locator("#producers-search-input:visible").first();
-    // MEH-967: #producers-search-input renders in both the desktop + mobile
-    // responsive containers (ProducersClient — one hidden per viewport), so the
-    // bare id matched 2 elements and flaked (MEH-924, dup accepted by design).
-    // Scope to the visible variant + .first() — repo idiom for "two responsive
-    // variants, one hidden" (cf. 05-map-navigation, 14-language-toggle).
+    const input = page.getByTestId("header-search-sheet").getByRole("combobox");
     await expect(input).toBeVisible({ timeout: 15_000 });
     await expect(input).toBeFocused({ timeout: 10_000 });
   });

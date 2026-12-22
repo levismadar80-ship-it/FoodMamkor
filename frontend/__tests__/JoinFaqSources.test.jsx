@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import he from "../messages/he.json";
 
@@ -50,17 +50,15 @@ describe("/join FAQ answers explain, they do not cite (MEH-4459)", () => {
     expect(outside).toEqual([]);
   });
 
-  it("the ChatGPT «?» in the new-site answer opens our guide's «what we do» list, same tab", async () => {
+  // Sapir 22/12 («לקצר ולאחד»): the Google and new-site answers, with their
+  // «?» tips, left /join; the full FAQ keeps them (BusinessFaqNewSite.test.jsx).
+  it("/join keeps the five questions that stop a signup, money first and the exit last", async () => {
     render(await JoinPage(params));
-    const answer = [...document.querySelectorAll("details")].find((d) =>
-      d.textContent.includes(he.about_business.faq.chatgpt_tip_after),
-    );
-    expect(answer).toBeTruthy();
-    fireEvent.click(within(answer).getByTestId("join-feature-tip-button"));
-    const a = within(answer).getByTestId("join-feature-tip-source");
-    expect(a.getAttribute("href")).toBe("/about/for-businesses/guides/self-check#what-we-do");
-    expect(a.getAttribute("target")).toBeNull();
-    expect(a.textContent).toBe(he.about_business.faq.chatgpt_how_link);
+    const titles = screen.getAllByTestId("join-faq-item").map((d) => d.querySelector("summary h3").textContent);
+    expect(titles).toEqual([
+      he.join.faq.q_cost, he.join.faq.q_integrations, he.join.faq.q_orders, he.join.faq.q_customers, he.join.faq.q_leave,
+    ]);
+    expect(screen.getByRole("link", { name: he.join.faq.all_link }).getAttribute("href")).toBe("/about/for-businesses");
   });
 
 });

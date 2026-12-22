@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 
@@ -22,16 +23,11 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns ? `${ns}.${k}` : k}${v?.name ? `:${v.name}` : ""}`,
 }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...p }) => (
-    <a href={href} {...p}>
-      {children}
-    </a>
-  ),
+  default: ({ children, href, ...p }) => createElement("a", { href, ...p }, children),
 }));
 vi.mock("next/image", () => ({
-  default: ({ alt, src, className, onError, ...p }) => (
-    <img alt={alt} src={src} className={className} onError={onError} data-testid={p["data-testid"]} />
-  ),
+  default: ({ alt, src, className, onError, ...p }) =>
+    createElement("img", { alt, src, className, onError, "data-testid": p["data-testid"] }),
 }));
 vi.mock("@/components/FadeInSection", () => ({
   default: ({ children, className }) => <div className={className}>{children}</div>,

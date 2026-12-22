@@ -602,6 +602,9 @@ class ProducerDetailOut(ProducerListOut):
     # and how many days ahead a request must be. None = it does not. Set by
     # the business page route only (product_order_custom.custom_request_lead_days).
     custom_request_lead_days: int | None = None
+    # MEH-4145: «מזמינים לפחות X ימים מראש» on the business page. None = not stated.
+    # Inherited by the owner and admin shapes, whose delivery card edits it.
+    order_lead_days: int | None = None
     # MEH-4572: «הכי מוזמנים» — up to 4 product ids the business's customers
     # ordered most, site and hand-added orders (services/popular_products.py). Business page
     # route only, and only while it takes site orders; [] everywhere else.
@@ -774,6 +777,10 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # no binding declaration was made (admin-created / imported producers).
     declared_at: datetime | None = None
     declaration_version: str | None = None
+    # MEH-3457: the signup import's ownership record, admin-only like the
+    # declaration pair above (services/import_consent.py stamps it).
+    import_consented_at: datetime | None = None
+    import_source_url: str | None = None
     # MEH-1011: producer request-changes trail — admin-only (never on the
     # public ProducerDetailOut/ListOut). `requested_changes` = the admin's
     # free-text completion feedback; `changes_requested_at` = tz-aware stamp.

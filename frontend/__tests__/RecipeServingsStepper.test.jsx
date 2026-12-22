@@ -9,7 +9,11 @@ import { readFileSync } from "node:fs";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import RecipeDetail from "@/components/public/RecipeDetail";
 
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href }) => <a href={href}>{children}</a>,
+  // The shared Breadcrumb (MEH-3080) prefetches a crumb's page on intent.
+  useRouter: () => ({ prefetch: () => {} }),
+}));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? ` ${Object.values(v).join(" ")}` : ""}`,
 }));

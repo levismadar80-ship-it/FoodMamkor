@@ -1,7 +1,7 @@
 // MEH-4232 — the day sheet for ONE place only: a pickup-point host or a driver
 // gets her own group, never another place's buyers (data minimisation).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -11,6 +11,9 @@ let search = "d=2026-12-04";
 // Reuse setup.js's shared locale-aware Link/router test stand-in.
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-03" }));
+let role = "producer";
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { role } }) }));
+vi.mock("@/lib/order-handover", async (orig) => ({ ...(await orig()), loadHandoverLink: () => Promise.resolve({ active: false, expires_at: null }) }));
 const accepted = vi.fn();
 const prep = vi.fn();
 vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAcceptedOrders: () => accepted() }));
@@ -48,6 +51,7 @@ function show(query) {
 }
 
 beforeEach(() => {
+  role = "producer";
   accepted.mockReset();
   prep.mockReset();
   prep.mockResolvedValue([{ day: "2026-12-04", lines: [{ product_id: "p", variant_id: null, name: "עוגת א", variant_name: null, confirmed: 99 }] }]);
@@ -280,5 +284,29 @@ describe("DaySheetClient with ?point= / ?zone=", () => {
     expect(screen.queryByTestId("order-day-row")).toBeNull();
     expect(screen.queryByTestId("order-day-pack")).toBeNull();
     expect(screen.queryByTestId("order-day-print")).toBeNull();
+  });
+});
+
+describe("the link to one list (HandoverLinkCard on the day sheet)", () => {
+  it("one place: the owner is offered a link; the whole day and an empty place are not", async () => {
+    accepted.mockResolvedValue([A, B, B2, Z]);
+    const { unmount } = show("d=2026-12-04&point=" + encodeURIComponent("נקודה ב"));
+    expect(await screen.findByTestId("handover-link")).toHaveTextContent(he.dashboard.producer.orders.day.handover.body_pickup);
+    unmount();
+    const wholeDay = show("d=2026-12-04");
+    await screen.findByText("אורנה אלפא");
+    expect(screen.queryByTestId("handover-link")).toBeNull();
+    wholeDay.unmount();
+    show("d=2026-12-04&point=" + encodeURIComponent("אין כזו"));
+    await screen.findByTestId("order-day-page");
+    await waitFor(() => expect(accepted).toHaveBeenCalledTimes(3));
+    expect(screen.queryByTestId("handover-link")).toBeNull();
+  });
+  it("a staff member sees the list but no link: the route refuses her", async () => {
+    role = "consumer";
+    accepted.mockResolvedValue([A, B, B2, Z]);
+    show("d=2026-12-04&zone=" + encodeURIComponent("אזור צפון"));
+    await screen.findByText("זהבה זטא");
+    expect(screen.queryByTestId("handover-link")).toBeNull();
   });
 });

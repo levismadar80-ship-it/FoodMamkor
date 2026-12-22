@@ -513,17 +513,17 @@ def test_an_unknown_offer_type_is_422_with_the_hebrew_message(client, db, owner)
 
     Two assertions, and the second is the one with teeth. A bare `== 422` would
     pass against a validator that rejected EVERY type, including the four that
-    already worked — so this also pins that the message enumerates the live
-    vocabulary and that `custom` is inside it. The message is built by
-    interpolating OFFER_TYPES, so a type added to the tuple appears here for
+    already worked — so this also pins that the error's `ctx.allowed` (MEH-1943:
+    the keys are for the client, never in the sentence) lists the live
+    vocabulary and that `custom` is inside it. It is built from OFFER_TYPES, so a type added to the tuple appears here for
     free; a type added to the DB CHECK alone would not, and this is where that
     drift surfaces.
     """
     user, _ = owner
     res = _put(client, user, _offer(offer_type="not_a_real_type"))
     assert res.status_code == 422, res.text
-    assert "סוג הטבה חייב להיות אחד מ" in res.text, res.text
+    assert "הערך שנבחר לא ברשימה" in res.text, res.text
     assert "custom" in res.text, (
         "the 422 must enumerate the live vocabulary including `custom` — if "
-        "this fails, the message and OFFER_TYPES have drifted apart"
+        "this fails, ctx.allowed and OFFER_TYPES have drifted apart"
     )

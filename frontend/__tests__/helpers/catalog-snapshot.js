@@ -37,5 +37,6 @@ export function resetCatalogSnapshot() {
 
 export const catalogSnapshotMock = {
   useCatalogSnapshot: () => ({ catalog: snapshotState.catalog, status: snapshotState.status, complete: true }),
+  fetchCatalogSnapshot: () => Promise.resolve({ catalog: snapshotState.catalog, complete: true }),
   resetCatalogSnapshotCache: () => {},
 };

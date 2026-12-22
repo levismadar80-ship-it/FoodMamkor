@@ -43,11 +43,11 @@ vi.mock("@/app/[locale]/producer/[id]/hooks/useStickyBar", () => ({
 
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 
-function arrive({ canGoBack, search = "", hideHistoryBack = false }) {
+function arrive({ canGoBack, search = "" }) {
   window.history.replaceState(null, "", `/producer/p1${search}`);
   Object.defineProperty(window, "navigation", { configurable: true, value: { canGoBack } });
   state.producer = { id: "p1", name: "מאפיית הגבעה", images: [], categories: [{ id: "bakery", name: "מאפים" }] };
-  render(<ProducerDetail hideHistoryBack={hideHistoryBack} />);
+  render(<ProducerDetail />);
   return within(screen.getByTestId("producer-breadcrumb-block"));
 }
 
@@ -59,13 +59,14 @@ afterEach(() => {
   delete window.navigation;
 });
 
-// 13/12 (Sapir's staging review): no trail on any width; the «→ חזרה» row
-// is the same on phone and desktop.
-describe("business page: «→ חזרה» on every width, no trail (MEH-3019, 13/12)", () => {
-  it("no breadcrumb trail on either width", () => {
+// 13/12 the trail went; 15/12 (Sapir, MEH-3080) it came back on a computer
+// only, and no «→ חזרה» button on any width; only «חזרה למפה» on a map arrival.
+describe("business page: trail on a computer, no «→ חזרה» button (MEH-3080)", () => {
+  it("the trail renders, desktop only, with the category crumb", () => {
     const block = arrive({ canGoBack: true });
-    expect(block.queryByTestId("breadcrumb-nav")).toBeNull();
-    expect(block.queryByRole("link", { name: "מאפים" })).toBeNull();
+    const nav = block.getByTestId("breadcrumb-nav");
+    expect(nav.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+    expect(block.getByRole("link", { name: "מאפים" })).toBeTruthy();
   });
 
   it("direct arrival: no back link at all, on either screen", () => {
@@ -74,11 +75,10 @@ describe("business page: «→ חזרה» on every width, no trail (MEH-3019, 13
     expect(block.queryByTestId("back-to-map")).toBeNull();
   });
 
-  it("arrival from inside the site: «→ חזרה», on phone and desktop alike", () => {
+  it("arrival from inside the site: still no «→ חזרה» button", () => {
     const block = arrive({ canGoBack: true });
-    const back = block.getByTestId("history-back");
-    expect(back.textContent).toBe("back_label");
-    expect(classesOf(back).some((c) => c === "hidden" || c === "lg:hidden")).toBe(false);
+    expect(block.queryByTestId("history-back")).toBeNull();
+    expect(block.queryByRole("button")).toBeNull();
   });
 
   it("arrival from the map: «חזרה למפה» on both screens, and no «→ חזרה» beside it", () => {
@@ -93,12 +93,6 @@ describe("business page: «→ חזרה» on every width, no trail (MEH-3019, 13
     arrive({ canGoBack: false });
     const cls = classesOf(screen.getByTestId("producer-breadcrumb-block"));
     expect(cls.filter((c) => /^m[bty]?-/.test(c))).toEqual([]);
-  });
-
-  // MEH-3777: the owner's order preview shows «→ הזמנות» above the page.
-  it("a caller with its own back link: no «→ חזרה», even from inside the site", () => {
-    const block = arrive({ canGoBack: true, hideHistoryBack: true });
-    expect(block.queryByTestId("history-back")).toBeNull();
   });
 });
 

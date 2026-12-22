@@ -6,6 +6,8 @@ import { brandNameFor } from "@/lib/constants";
 import { buildOrganizationNode, serializeJsonLd } from "@/lib/seo";
 import { buildAlternates, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import HubFaq from "@/components/HubFaq";
+import { SHOPPER_FAQ } from "@/lib/shopper-faq";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -66,7 +68,9 @@ export default async function AboutPage({ params }) {
       />
       {/* MEH-4459: the date is formatted here, on the server, so the client
           component needs no useLocale (its tests mock next-intl without it). */}
-      <AboutClient updated={pageUpdated("about", locale)} />
+      {/* MEH-4406: the shopper FAQ is a server component (FAQPage JSON-LD in
+          the first HTML), handed to the client page as a slot. */}
+      <AboutClient updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} />} />
     </>
   );
 }
