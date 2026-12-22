@@ -53,6 +53,11 @@ from app.utils.clock import israel_today, utc_now
 from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
 
 
+def _false_flag() -> Any:
+    """A NOT NULL boolean that starts False, in Python and in the DB (MEH-4443 C2)."""
+    return Column(Boolean, nullable=False, default=False, server_default="false")
+
+
 class City(Base):
     """MEH-213: canonical Israeli city list seeded from data.gov.il.
     Used to validate delivery_cities on producers — free text is forbidden
@@ -234,9 +239,7 @@ class Producer(ProducerNotificationColumns, Base):
     # is verification_tier/verified_at only (ADR-022). Do not re-add.
     # MEH-18: manual "מומלץ" (recommended) badge toggled by admins. Separate
     # from the "verified" trust badge — recommended ≈ editorial pick.
-    is_recommended = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
+    is_recommended = _false_flag()
     # MEH-1494 chunk A: the editor's pick gets a DATE and a REASON (TripAdvisor
     # Travelers' Choice = 12-month window; MICHELIN re-inspects every 12-18
     # months and withdraws stars). Both nullable, NO backfill — rows already
@@ -366,7 +369,7 @@ class Producer(ProducerNotificationColumns, Base):
     # this column by 97669fe803f5 (Phase 1) and dropped by 9849fab1637a.
     # price_range is the single price-label field; do not re-add an alias.
     price_range = Column(String(100), nullable=True)  # "מ-₪20" / "מ-₪65/ק״ג"
-    grass_fed = Column(Boolean, nullable=False, default=False, server_default="false")
+    grass_fed = _false_flag()
     # «עסק של מילואימניקים»: the owner declares that one of the owners serves
     # in the IDF reserves. Self-declared (no document is collected or stored),
     # drives a badge only, never ranking (ADR-027/030). NOT NULL + server
@@ -374,9 +377,7 @@ class Producer(ProducerNotificationColumns, Base):
     reservist_owned = Column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    organic_certified = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
+    organic_certified = _false_flag()
     # MEH-1508 chunk 1 (schema only): business-level dietary scope — distinguishes
     # "one tagged product" (product-level flags, on Product in models/catalog.py) from "the whole catalog".
     # VARCHAR + app-level validation (no PG enum), like availability_state.
@@ -400,12 +401,8 @@ class Producer(ProducerNotificationColumns, Base):
     )  # unknown | shared | dedicated
     # MEH-293/MEH-479: dietary flags moved to products.is_X (canonical) and
     # ProducerListOut.has_X_products (aggregated, computed at attach time).
-    has_delivery = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
-    pickup_points = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
+    has_delivery = _false_flag()
+    pickup_points = _false_flag()
     # values: "כשר" / "לא כשר" / "כשר למהדרין"
     kosher = Column(String(50), nullable=True)
     # MEH-530: manufacturer license number (Ministry of Health). Nullable at the
@@ -498,9 +495,7 @@ class Producer(ProducerNotificationColumns, Base):
     # the admin "out of range" grey state rather than 500ing the GET.
     risk_score = Column(Integer, nullable=True)
     risk_reasoning = Column(Text, nullable=True)
-    is_available_today = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )  # producer self-marks daily
+    is_available_today = _false_flag()  # producer self-marks daily
     # MEH-12: durable availability status (vs. the per-day is_available_today above).
     # Values: "available" (default) | "full" | "vacation". Rendered as a
     # colored-dot badge on ProducerCard + ProducerDetail.
@@ -665,10 +660,8 @@ class Producer(ProducerNotificationColumns, Base):
     search_embedding = deferred(Column(JSON, nullable=True))
     search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
-    phone_verified = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
-    ambassador = Column(Boolean, nullable=False, default=False, server_default="false")
+    phone_verified = _false_flag()
+    ambassador = _false_flag()
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
     kashrut_verified_at = Column(UtcDateTime, nullable=True)
     kashrut_expires_at = Column(UtcDateTime, nullable=True)
@@ -1134,7 +1127,7 @@ class User(Base):
     )
     google_id = Column(String(200), unique=True, nullable=True)
     apple_id = Column(String(200), unique=True, nullable=True)
-    is_blocked = Column(Boolean, nullable=False, default=False, server_default="false")
+    is_blocked = _false_flag()
     # MEH-2952 (MEH-2892 §C.3): a test identity for the post-release smoke.
     # Same rules as Producer.is_test: NOT NULL + server default false
     # (revision b8cb5480552f), written only by the seed script and an admin
@@ -1150,7 +1143,7 @@ class User(Base):
     last_active_at = Column(UtcDateTime, nullable=True, index=True)
     # MEH-143: one account / multiple roles. True once the user has ever
     # registered a producer, even if role is later changed by admin.
-    is_producer = Column(Boolean, nullable=False, default=False, server_default="false")
+    is_producer = _false_flag()
     # MEH-138: profile photo. Populated from Google OAuth picture on first
     # login, or via manual upload through POST /upload/avatar.
     avatar_url = Column(String, nullable=True)
@@ -1206,9 +1199,7 @@ class User(Base):
     # (or pre-MEH-305 user) — fail-open, no token rejection.
     password_changed_at = Column(DateTime(timezone=True), nullable=True, default=None)
     # MEH-192: email verification. Token is cleared on successful verify.
-    email_verified = Column(
-        Boolean, nullable=False, default=False, server_default="false"
-    )
+    email_verified = _false_flag()
     # MEH-3301 (D14): WhatsApp alerts go only to a phone the user verified
     # with a code (user_phone_otp_tokens). `phone_verified_at` is when THIS
     # `phone` was verified — a phone change clears it. `whatsapp_consent_at`
