@@ -589,6 +589,23 @@ business. Search engines still get the path from the BreadcrumbList JSON-LD in
 `lib/seo.js`, which is unchanged. Before 13/12 the trail showed from `lg` up
 (MEH-4603, 11/12).
 
+**Dashboard pages are `<DashboardPage template=…>` (MEH-4480, 08/12/2026).**
+`components/ui/DashboardPage.jsx` is the whole shell of a dashboard page: the
+width, `px-4 py-10`, and the `<PageHeader>` (its props pass straight through).
+The page picks a template, never a width:
+- `list` — things the business made (events, recipes, reviews). `max-w-3xl`.
+- `form` — create or edit one thing. `max-w-2xl`, one column of fields.
+- `settings` — a tool's settings, cards stacked. `max-w-3xl`.
+- `day` — today's work, one column to scan (surprise bags; orders and group
+  buys once their thread moves them). `max-w-3xl`.
+- `overview` — a hub of cards or numbers side by side (insights, share kit;
+  home and tools later). `max-w-5xl`.
+Model: Shopify Polaris `Page` (title, back action, one primary action, narrow
+or full width). Until 08/12 the pages used three widths and three paddings for
+the same kind of page. Guard: ESLint `design-system/dashboard-page-template`
+(a dashboard `page.js` that imports PageHeader directly; gated by the eslint
+ratchet). Codemod: `scripts/codemods/dashboard-page.mjs <template> <file>`.
+
 **Section headings are text only; icons lead fact lines (MEH-3028, 13/11/2026).**
 No icon inside a `<SectionHeading>`, anywhere on the site. An icon marks one
 *kind* of fact on the line that states it, and goes through
