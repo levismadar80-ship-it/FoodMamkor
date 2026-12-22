@@ -9,6 +9,6 @@
 export const instant = false;
 
 /** @param {{ children: import("react").ReactNode }} props */
-export default function EditLayout({ children }) {
+export default function AdminProducerEditLayout({ children }) {
   return children;
 }
