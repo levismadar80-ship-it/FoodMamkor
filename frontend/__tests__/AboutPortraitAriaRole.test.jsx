@@ -44,8 +44,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
  */
 
 vi.mock("next-intl", () => ({
-  useTranslations: (ns) => {
-    const t = (key) => {
+  useTranslations: (ns) => (key) => {
     const full = ns ? `${ns}.${key}` : key;
     const map = {
       "about.consumer.story.image_aria": "תמונה של ספיר, מייסדת מהמקור",
@@ -55,10 +54,6 @@ vi.mock("next-intl", () => ({
       "about.img.story_alt": "תוצרת צבעונית בסלים בשוק איכרים",
     };
     return map[full] ?? full;
-    };
-    // 22/12: the duo's credit line is a rich string (links to the businesses).
-    t.rich = (key) => (ns ? `${ns}.${key}` : key);
-    return t;
   },
 }));
 

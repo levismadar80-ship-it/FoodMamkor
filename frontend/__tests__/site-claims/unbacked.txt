@@ -80,6 +80,7 @@ about.consumer.verification.heading 3fc3027bda5d
 about.exit.benefits 6efbea1ddf83
 about.exit.story be28d646b36e
 about.img.duo_caption 0a188c83ba85
+about.img.duo_rear_alt 01826df9875c
 about.img.story_alt 39db6dbb80f1
 about.img.story_caption 22c9da1e2056
 about.updated_at a59898b4e65c
