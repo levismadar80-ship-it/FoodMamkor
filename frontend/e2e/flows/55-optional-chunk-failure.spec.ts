@@ -46,6 +46,10 @@ async function blockChatChunk(page: Page) {
 }
 
 test.describe("MEH-3946 a chat chunk that fails to load does not take the page down", () => {
+  // The handlers read every script of the page; one still downloading when the
+  // test ends would throw «Response has been disposed» into a passed test.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
   test("chat chunk blocked: the page stays, with no launcher", async ({ page }) => {
     const blocked = await blockChatChunk(page);
     await page.goto("/producers", { waitUntil: "load" });

@@ -36,7 +36,7 @@
  *           after Back grew the held page height by 1085px, WebKit).
  */
 import { test, expect } from "./_cloudinary-stub";
-import { openDrawn } from "./_drawn-page";
+import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { stableCatalog } from "./_stable-catalog";
 import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
@@ -643,17 +643,27 @@ test("group-buy hero never renders a translation key when home shelf copy change
 test("a cached home hero cannot hide the mobile header after browser Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  await page.goto("/");
   const grid = page.getByTestId("home-producers-grid");
   const cards = grid.getByTestId("producer-card");
   const compact = page.locator("[data-home-category-overlay]");
-  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  await expect(cards.first()).toBeVisible();
-  // The demo seed lists more than five businesses, and the phone home has the rail.
-  expect(await cards.count(), "the home list must hold at least five cards").toBeGreaterThanOrEqual(5);
-  expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
   const card = cards.nth(4);
-  await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  // The rail shows itself from a frame after the scroll, so a page the browser
+  // stopped drawing never shows it. Such a page is opened again; one that draws
+  // and still has no rail fails below.
+  await onDrawnPage(async () => {
+    await openDrawn(page, "/");
+    await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+    await expect(cards.first()).toBeVisible();
+    // The demo seed lists more than five businesses, and the phone home has the rail.
+    expect(await cards.count(), "the home list must hold at least five cards").toBeGreaterThanOrEqual(5);
+    expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
+    await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await installFrame(page);
+    await page.evaluate(async () => {
+      const frame = (window as unknown as { __drawnFrame: () => Promise<void> }).__drawnFrame;
+      for (let f = 0; f < 3; f++) await frame();
+    });
+  });
   // Home's one search docks into the header row (Sapir 15/12).
   const search = page.getByTestId("home-search-entry").filter({ visible: true });
   await expect(search).toBeVisible();
