@@ -16,7 +16,7 @@ const mapScope = (qs) => readDiscoveryScope(new URLSearchParams(qs), { nearby: t
 function renderMap(loadProducers) {
   return renderHook(() => useMapFilters({
     allProducers: [], categories: [], loadProducers, userCity: "חיפה",
-    setUserCity: vi.fn(), setShowCityPicker: vi.fn(),
+    setUserCity: vi.fn(), onNeedCity: vi.fn(),
   }));
 }
 

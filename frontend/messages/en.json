@@ -41,6 +41,7 @@
       "process": "Our process",
       "faq_businesses": "FAQ for Businesses",
       "guides": "Guides for businesses",
+      "tools": "All the tools for businesses",
       "ai_manage_page": "Manage your page with AI assistants",
       "ai_order": "Search and order with AI assistants",
       "developers": "Connect your AI assistant",
@@ -472,6 +473,8 @@
           "link_body": "Paste a link and we read the details and products from it",
           "menu_title": "I have a menu or price list",
           "menu_body": "A photo or a PDF, and we fill in the products",
+          "wolt_title": "I have a store on Wolt",
+          "wolt_body": "Upload screenshots, and we fill in the products and prices",
           "or": "or",
           "regular": "Regular sign-up",
           "owner_confirm": "The business and its content (names, descriptions and prices) are ours, and we approve importing them",
@@ -832,7 +835,7 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "Order directly from local businesses, for delivery or pickup.",
+      "subtitle": "Cakes, fruit, vegetables, oils and more, straight from the businesses",
       "greeting": {
         "shana_tova": "Shana tova",
         "chag": "Happy holiday",
@@ -844,7 +847,7 @@
         "evening": "Good evening"
       },
       "main_label": "Home — discover local businesses",
-      "search_area_label": "Search businesses",
+      "search_area_label": "Search",
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
@@ -865,7 +868,10 @@
     "featured": {
       "eyebrow": "Get to know",
       "cta_meet": "Meet {name}",
-      "cta_write": "Message {name}"
+      "cta_write": "Message {name}",
+      "delivery_some": "Delivers to selected areas",
+      "pickup_city": "Pickup in {city}",
+      "pickup_city_more": "Pickup in {city} and more pickup points"
     },
     "producers": {
       "day_choose_city": "Choose a city to check delivery days",
@@ -952,9 +958,6 @@
     "cta": {
       "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
-      "body_l1": "Mehamakor is the home of local food businesses in Israel.",
-      "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
-      "body_l3": "We'd love to meet.",
       "body_l1": "Customers find you and order directly from you.",
       "body_l2": "You get a page with your products and prices, orders through the site, reviews, workshops and more.",
       "body_l3": "The page is free, and the tools are free during the launch."
@@ -1955,6 +1958,7 @@
       "status_hint_funded": "These groups reached the minimum, and the group price is unlocked. You can still join until the group is full or the deadline passes. Participants contact the business to arrange their order.",
       "status_hint_fulfilled": "The orders were delivered to the participants.",
       "empty_title": "No active group-buys yet",
+      "add_cta": "Start a group buy",
       "empty_subtitle": "When businesses open group-buys, you'll find them here"
     },
     "card": {
@@ -2345,15 +2349,6 @@
       "invalid_search": "Invalid search",
       "radius_too_small": "Move the map before searching",
       "radius_too_large": "Area too large — zoom in to search"
-    },
-    "city_picker": {
-      "heading": "Where to deliver?",
-      "subheading": "Choose a city to filter by delivery",
-      "other": {
-        "label": "Other city",
-        "placeholder": "Type city name…"
-      },
-      "skip": "Skip"
     },
     "popup": {
       "whatsapp_greeting": "Hi! I found you on Mehamakor — {name}"
@@ -4755,7 +4750,9 @@
       "story_caption": "A farmers' market. Where it all began.",
       "story_alt": "Colourful produce in baskets at a farmers' market",
       "duo_caption": "The produce speaks for itself. That's the point.",
-      "duo_rear_alt": "A glass bottle of olive oil with olives"
+      "duo_rear_alt": "Olive oil bottles and tins from Meshek 24 on a wooden table in the grove",
+      "duo_front_alt": "A hand holding a jar of Meshek Dvir honey in front of rows of jar lids",
+      "duo_credit": "Pictured: <rear>Meshek 24</rear> and <front>Meshek Dvir</front>."
     },
     "signature": {
       "name": "Sapir Schnapp",
@@ -5460,8 +5457,12 @@
     "error_generic": "Something went wrong. Try again in a moment.",
     "own": {
       "title": "We'll make you a sample page",
-      "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "subtitle": "You can send a link to your Instagram, Google Maps or website, which helps us. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
       "field_city_label": "City (optional)",
+      "field_instagram_label": "Instagram (optional)",
+      "field_website_label": "Your own website (optional)",
+      "field_email_label": "Email (optional)",
+      "field_facebook_label": "Facebook (optional)",
       "field_photos_label": "Photos (optional, up to 3)",
       "field_photos_hint": "Photos of your products or your place. They help us make a page that looks like your business.",
       "field_more_links_label": "More links, one per line (optional)",
@@ -5711,6 +5712,7 @@
         "section_subtitle": "Ready-made posts for Instagram and WhatsApp status. Download, upload, done.",
         "download_story": "Download story card",
         "copy_caption": "Copy caption",
+        "tag_line": "We're on Mehamakor {handle}",
         "copied": "Caption copied",
         "review_title": "A review to share",
         "pick_review": "Pick a review",
@@ -5866,9 +5868,9 @@
       "title": "No time for forms? We'll prepare a draft for you",
       "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
       "cta": "Write to us",
-      "cta_own": "Send a link",
-      "hero_cta": "Prepare a draft for me"
+      "cta_own": "Send a link"
     },
+    "import_link": "Have a website, a menu or a Wolt store?",
     "video": {
       "eyebrow": "A short video",
       "heading": "A business page, on a phone",
@@ -5962,6 +5964,16 @@
         }
       },
       "note": "You don't have to choose: put the page link in your Instagram bio."
+    },
+    "tools_link": "All the tools, and two you can try without signing up",
+    "free_tools": {
+      "heading": "Try now, no sign-up",
+      "check_title": "How easily can customers find you?",
+      "check_text": "12 questions, about a minute. You get a score and a list of what to add so customers find you and order.",
+      "check_link": "Take the check",
+      "calc_title": "What to charge for a product?",
+      "calc_text": "Work out a price per unit from ingredients, packaging, working time and the profit you want.",
+      "calc_link": "Open the calculator"
     }
   },
   "about_business": {
@@ -9539,13 +9551,10 @@
         "diet_found": "Diet labels written on the menu. Tick the ones that are true for this product.",
         "wolt_button": "Import from Wolt",
         "wolt_title": "Have a store on Wolt?",
-        "wolt_how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
         "wolt_prices": "These are the prices as they appear on Wolt. You can keep them or change any price before publishing.",
-        "pick_screenshots": "Choose screenshots",
         "photos_note": "We won't take photos from the screenshots. You can add your own original photo to each product.",
         "whatsapp_button": "Import from a WhatsApp catalog",
         "whatsapp_title": "Have a catalog on WhatsApp?",
-        "whatsapp_how": "Open your catalog in WhatsApp Business. If it has collections, go into each one. Take a screenshot each time you scroll, until every product shows. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
         "already": "{count, plural, one {One product is already on your page and won't be added again.} other {# products are already on your page and won't be added again.}}",
         "match_same": "This product is already on your page.",
         "match_similar": "Your page already has \"{name}\". Is it the same product?",
@@ -9794,6 +9803,11 @@
         "reauth_prompt": "To confirm the deletion, sign in again with {provider}."
       }
     }
+  },
+  "screenshot_import": {
+    "wolt_how": "Open your store in the Wolt app, scroll from top to bottom and take screenshots. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
+    "whatsapp_how": "Open your catalog in WhatsApp Business. If it has collections, go into each one. Take a screenshot each time you scroll, until every product shows. Overlapping screenshots are fine. You can pick up to 20 screenshots at once.",
+    "pick": "Choose screenshots"
   },
   "process": {
     "meta": {
@@ -12625,15 +12639,16 @@
   "cart": {
     "title": "My carts",
     "intro": "One cart per business. Each order goes straight to that business.",
-    "total": "Total {sum}",
-    "total_estimate": "Total about {sum}",
     "min_short": "Add {sum} more to reach this business's minimum order.",
     "some_gone": "Some products can no longer be ordered, so they are not shown here.",
     "all_gone": "The products in this cart can no longer be ordered.",
     "not_taking": "This business is not taking orders on the site right now.",
     "continue": "Continue the order",
     "clear": "Empty the cart",
-    "kept_note": "Carts are kept in this browser for 7 days.",
+    "clear_confirm_title": "Empty the cart of «{name}»?",
+    "clear_confirm_body": "This action cannot be undone.",
+    "clear_confirm_yes": "Empty",
+    "clear_confirm_no": "Cancel",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
   },

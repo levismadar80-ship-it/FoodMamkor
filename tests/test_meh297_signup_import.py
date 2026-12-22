@@ -191,8 +191,9 @@ def test_scan_of_an_unreachable_site_says_why(client, monkeypatch):
 def fake_reader(monkeypatch):
     seen: dict[str, object] = {}
 
-    def fake(files):
+    def fake(files, source=None):
         seen["files"] = files
+        seen["source"] = source
         return [MenuRow(name="לחם מחמצת", price_min=Decimal("32"))]
 
     monkeypatch.setattr(route, "read_menu", fake)
@@ -214,6 +215,49 @@ def test_read_returns_rows_before_any_account(client, fake_reader):
     assert r.status_code == 200, r.text
     assert r.json()["rows"][0]["name"] == "לחם מחמצת"
     assert [m for m, _ in fake_reader["files"]] == ["image/jpeg"]
+
+
+def test_read_tells_the_reader_the_files_are_wolt_screenshots(client, fake_reader):
+    # MEH-4590: the signup Wolt way sends source=wolt with each batch.
+    r = client.post(
+        "/register/producer/import/read",
+        files=[("files", ("s.png", JPEG, "image/jpeg"))],
+        data={"owner_confirmed": "true", "source": "wolt"},
+    )
+    assert r.status_code == 200, r.text
+    assert fake_reader["source"] == "wolt"
+
+
+def test_read_of_a_plain_menu_names_no_source(client, fake_reader):
+    r = client.post(
+        "/register/producer/import/read",
+        files=[("files", ("m.jpg", JPEG, "image/jpeg"))],
+        data={"owner_confirmed": "true"},
+    )
+    assert r.status_code == 200, r.text
+    assert fake_reader["source"] is None
+
+
+def test_read_refuses_a_source_that_is_not_wolt(client, fake_reader):
+    # A closed list: no URL or other platform name reaches the reader.
+    r = client.post(
+        "/register/producer/import/read",
+        files=[("files", ("m.jpg", JPEG, "image/jpeg"))],
+        data={"owner_confirmed": "true", "source": "https://wolt.com/x"},
+    )
+    assert r.status_code == 422
+    assert "files" not in fake_reader
+
+
+def test_one_wolt_store_of_four_reads_fits_the_hourly_limit(client, fake_reader):
+    # MEH-4590: 20 screenshots are 4 reads of 5; all four must pass.
+    for _ in range(4):
+        r = client.post(
+            "/register/producer/import/read",
+            files=[("files", ("s.png", JPEG, "image/jpeg"))],
+            data={"owner_confirmed": "true", "source": "wolt"},
+        )
+        assert r.status_code == 200, r.text
 
 
 def test_read_stops_when_the_signup_share_of_the_day_is_spent(client, fake_reader, monkeypatch):
