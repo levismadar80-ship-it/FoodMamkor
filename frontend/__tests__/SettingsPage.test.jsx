@@ -231,10 +231,13 @@ const producerUser = {
  */
 // The password card is a closed row until its button is tapped (23/12).
 const openPasswordForm = () => fireEvent.click(screen.getByRole("button", { name: `${NS_PASSWORD}.heading` }));
+const currentField = () => screen.queryByLabelText(new RegExp(`${NS_PASSWORD}.current_label`));
+const newField = () => screen.queryByLabelText(`${NS_RESET}.password_aria`);
+const confirmField = () => screen.queryByLabelText(new RegExp(`${NS_PASSWORD}.confirm_label`));
 const fillPasswordForm = () => {
-  fireEvent.change(document.getElementById("sec-current"), { target: { value: "old-pass" } });
-  fireEvent.change(document.getElementById("pw-new"), { target: { value: "new-pass-123" } });
-  fireEvent.change(document.getElementById("sec-confirm"), { target: { value: "new-pass-123" } });
+  fireEvent.change(currentField(), { target: { value: "old-pass" } });
+  fireEvent.change(newField(), { target: { value: "new-pass-123" } });
+  fireEvent.change(confirmField(), { target: { value: "new-pass-123" } });
 };
 
 describe("SettingsPage", () => {
@@ -351,13 +354,13 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.getByRole("heading", { name: `${NS_PASSWORD}.oauth_heading` })).toBeInTheDocument();
     expect(screen.queryByText(`${NS_PASSWORD}.oauth_body`)).not.toBeInTheDocument();
-    expect(document.getElementById("sec-current")).toBeNull();
+    expect(currentField()).not.toBeInTheDocument();
     expect(screen.queryByText(`${NS_PASSWORD}.forgot_link`)).not.toBeInTheDocument();
 
     openPasswordForm();
-    expect(document.getElementById("sec-current")).toHaveFocus();
-    expect(document.getElementById("pw-new")).toBeInTheDocument();
-    expect(document.getElementById("sec-confirm")).toBeInTheDocument();
+    expect(currentField()).toHaveFocus();
+    expect(newField()).toBeInTheDocument();
+    expect(confirmField()).toBeInTheDocument();
     expect(screen.getByText(`${NS_PASSWORD}.forgot_link`)).toBeInTheDocument();
   });
 
@@ -365,12 +368,12 @@ describe("SettingsPage", () => {
     paramsRef.current = new URLSearchParams("tab=security");
     render(<SettingsPage />);
     openPasswordForm();
-    fireEvent.change(document.getElementById("sec-current"), { target: { value: "old-pass" } });
+    fireEvent.change(currentField(), { target: { value: "old-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "settings.security.common.cancel" }));
-    expect(document.getElementById("sec-current")).toBeNull();
+    expect(currentField()).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: `${NS_PASSWORD}.heading` })).toHaveFocus();
     openPasswordForm();
-    expect(document.getElementById("sec-current")).toHaveValue("");
+    expect(currentField()).toHaveValue("");
   });
 
   it("security: a refused password change keeps the form open with the error", async () => {
@@ -381,7 +384,7 @@ describe("SettingsPage", () => {
     fillPasswordForm();
     fireEvent.click(screen.getByRole("button", { name: `${NS_PASSWORD}.submit_cta` }));
     expect(await screen.findByText("הסיסמה הנוכחית שגויה")).toBeInTheDocument();
-    expect(document.getElementById("sec-current")).toHaveValue("old-pass");
+    expect(currentField()).toHaveValue("old-pass");
     expect(screen.queryByText(`${NS_PASSWORD}.save_toast`)).not.toBeInTheDocument();
   });
 
@@ -427,11 +430,11 @@ describe("SettingsPage", () => {
 
     // Saved: the row closes, says so, and the next opening starts empty.
     expect(await screen.findByText(`${NS_PASSWORD}.save_toast`)).toBeInTheDocument();
-    expect(document.getElementById("sec-current")).toBeNull();
+    expect(currentField()).not.toBeInTheDocument();
     openPasswordForm();
-    expect(document.getElementById("sec-current")).toHaveValue("");
-    expect(document.getElementById("pw-new")).toHaveValue("");
-    expect(document.getElementById("sec-confirm")).toHaveValue("");
+    expect(currentField()).toHaveValue("");
+    expect(newField()).toHaveValue("");
+    expect(confirmField()).toHaveValue("");
   });
 
   // NOTE — the "logout button calls logout + routes home" case that sat here
