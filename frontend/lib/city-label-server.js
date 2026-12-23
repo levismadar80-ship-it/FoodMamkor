@@ -1,6 +1,4 @@
 // @ts-check
-import "server-only";
-
 /**
  * Module:   city-label-server
  * Purpose:  placeNamesFor(locale) for the layout, and cityLabelFor(locale,
@@ -10,6 +8,7 @@ import "server-only";
  * History:  MEH-4467 (creation).
  */
 
+import "server-only";
 import { cityLabel } from "@/lib/city-label";
 import DATA from "@/data/place-names-en.json";
 
