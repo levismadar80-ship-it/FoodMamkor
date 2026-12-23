@@ -141,7 +141,15 @@ export default function PresenceCheck() {
   const [step, setStep] = useState(INTRO);
   // Sapir 22/12: each question is a history entry, so the phone's own Back
   // returns to the previous question instead of leaving the check.
-  const stepTo = useHistoryStep({ key: "q", step, setStep });
+  const moveTo = useHistoryStep({ key: "q", step, setStep });
+  // Every button here can be tapped scrolled down (the opening screen is longer
+  // than a phone), so the next screen starts from its top. Scroll before the
+  // move: the entry being left keeps its scroll, and Back would restore it.
+  /** @param {number} next */
+  const stepTo = (next) => {
+    window.scrollTo({ top: 0 });
+    moveTo(next);
+  };
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
   const t = useTranslations("presence_check");
   // What the opening screen gave (MEH-4407 prefill); kept for Back to it.
@@ -200,7 +208,6 @@ export default function PresenceCheck() {
     // Back from the result to change an answer: that check was finished, not left in the middle.
     if (nextStep < QUESTIONS.length && !scored.current) saveProgress({ step: nextStep, answers: next, start });
     stepTo(nextStep);
-    window.scrollTo({ top: 0 });
   };
 
   const restart = () => {
@@ -208,7 +215,6 @@ export default function PresenceCheck() {
     setStart(null);
     scored.current = false;
     stepTo(0);
-    window.scrollTo({ top: 0 });
   };
 
   /** @param {Start} given */
