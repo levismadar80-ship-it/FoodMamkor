@@ -511,8 +511,21 @@ export const SITE_CLAIMS = {
     ],
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
+  "about_business.faq.revenue_model.a": {
+    sha: "833f4e2d9239",
+    // The coming subscription and what we will not sell are stated intent; no code holds them.
+    claims: [
+      { says: "only a business we already bring results to pays: a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+    ],
+  },
+  "join.benefits.direct_text": {
+    sha: "24879740f3a0",
+    claims: [
+      { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
+    ],
+  },
   "about_business.faq.new_site.a": {
-    sha: "5129066e0f59",
+    sha: "f711062f05e7",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
@@ -1054,7 +1067,7 @@ export const SITE_CLAIMS = {
   // in presence_check.lead: neither page asks for an account.
   "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
   "join.video.real_pages_link": {
-    sha: "41f36cb0920b",
+    sha: "ebba8443419a",
     claims: [
       { says: "it opens the list of businesses", check: "vitest:__tests__/JoinStepNumerals.test.jsx::under the video, one link opens the list of real business pages" },
       { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
@@ -1373,7 +1386,7 @@ export const SITE_CLAIMS = {
   },
   // The delivery apps' commission is about others; no code holds it (reported).
   "pricing.page.compare_body": {
-    sha: "e32ab94aa628",
+    sha: "dab3ccee972d",
     claims: [
       { says: "a free sign-up is never counted toward a fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
       { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
