@@ -7,6 +7,7 @@ import MapProducerCard from "@/components/MapProducerCard";
 import { ArrangementHeading } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
+import { VisitRouteRow } from "./VisitRoute"; // MEH-4784
 import { SkeletonStyles } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
@@ -42,6 +43,9 @@ export default function MapCardList({
   visibleProducers,
   hoveredProducerId,
   activeProducerId,
+  // MEH-4784: the pin she tapped (a branch, a pickup point), null for a pick
+  // from the list. Belongs to the active row only.
+  selectedLocation = null,
   cardRefs,
   onCardMouseEnter,
   onCardMouseLeave,
@@ -112,6 +116,7 @@ export default function MapCardList({
           />
           {/* MEH-3824: the picked business's bag today, under its card only. */}
           {activeProducerId === p.id && <MapRescueRow producer={p} />}
+          {activeProducerId === p.id && <VisitRouteRow producer={p} location={selectedLocation} />}
         </div>
         </Fragment>
       ))}

@@ -604,6 +604,12 @@ export const SITE_CLAIMS = {
       { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
     ],
   },
+  "about.consumer.can_do.items.route": {
+    sha: "3e591ae37d68",
+    claims: [
+      { says: "a route takes up to 4 businesses", check: () => /MAX_ROUTE_STOPS = 4;/.test(readFileSync(path.join(FRONTEND, "lib/visit-route.js"), "utf8")) },
+    ],
+  },
   "about.consumer.can_do.items.orders": {
     sha: "c751b744ddf9",
     claims: [

@@ -8,6 +8,7 @@ import Pressable from "@/components/ui/Pressable";
 import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
 import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
+import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
 
 // The gap between the card and the sheet's top edge, and what it adds to the
 // edge the map controls ride (card height + this gap, on both sides).
@@ -155,7 +156,12 @@ export default function MobileSheetSelectedCard({
           producer={selectedProducer}
           location={selectedLocation}
           lead={<MapPickedCardActions producer={selectedProducer} part="contact" />}
-          actions={<MapPickedCardActions producer={selectedProducer} part="save" />}
+          actions={
+            <>
+              <VisitRouteTile producer={selectedProducer} location={selectedLocation} />
+              <MapPickedCardActions producer={selectedProducer} part="save" />
+            </>
+          }
         />
         {/* MEH-3824: the bag today, when there is one (price, window, link). */}
         <div className="empty:hidden px-2 pb-2">

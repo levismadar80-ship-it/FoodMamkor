@@ -23,7 +23,7 @@ import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 export { WHAT_YOU_CAN_DO_ID };
 
 /** One key per line under about.consumer.can_do.items, in reading order. */
-export const WHAT_YOU_CAN_DO_ITEMS = ["alerts", "orders", "restock", "waitlist", "payment", "app"];
+export const WHAT_YOU_CAN_DO_ITEMS = ["alerts", "route", "orders", "restock", "waitlist", "payment", "app"];
 
 export default function WhatYouCanDo() {
   const t = useTranslations("about.consumer.can_do");
