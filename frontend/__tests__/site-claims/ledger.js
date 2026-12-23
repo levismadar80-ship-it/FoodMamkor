@@ -696,7 +696,7 @@ export const SITE_CLAIMS = {
     sha: "275af7d44b07",
     claims: [{ says: "the site is read only after this tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: nothing is read until she ticks that it is hers" }],
   },
-  "presence_check.link.scanning": { sha: "04d123b92371", noClaim: "a progress label while the scan runs" },
+  "presence_check.link.scanning": { sha: "a17cee13bb2f", noClaim: "a progress label while the scan runs" },
   "presence_check.link.suggested": {
     sha: "79de692cd973",
     claims: [{ says: "another answer can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: the found answers are pre-selected and she can pick another" }],
@@ -734,7 +734,7 @@ export const SITE_CLAIMS = {
   "presence_check.shot.cta": { sha: "ef6b89747798", noClaim: "a button or progress label" },
   "presence_check.shot.replace": { sha: "7eb41845481d", noClaim: "a button or progress label" },
   "presence_check.shot.picked": { sha: "9db27500fb5c", noClaim: "a button or progress label" },
-  "presence_check.shot.reading": { sha: "6eb39e2f9e2f", noClaim: "a button or progress label" },
+  "presence_check.shot.reading": { sha: "9e6b948436aa", noClaim: "a button or progress label" },
   "presence_check.shot.owner": {
     sha: "0e20b0e85007",
     claims: [

@@ -12342,7 +12342,7 @@
       "label": "You can paste the link to your website here",
       "hint": "We'll mark some answers from what the site says, and you confirm or change them.",
       "owner": "This is my business's website",
-      "scanning": "Checking the site...",
+      "scanning": "Checking the site…",
       "suggested": "Marked from your website. You can pick another answer.",
       "failed": "We couldn't read the site, so nothing was marked from it."
     },
@@ -12366,7 +12366,7 @@
       "replace": "Change the image",
       "picked": "Image selected",
       "owner": "This is my business's menu or price list",
-      "reading": "Reading the image...",
+      "reading": "Reading the image…",
       "suggested": "Marked from the image you uploaded. You can pick another answer.",
       "failed": "We couldn't read the image, so nothing was marked from it."
     },
