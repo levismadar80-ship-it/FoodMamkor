@@ -643,6 +643,7 @@ test("group-buy hero never renders a translation key when home shelf copy change
 test("a cached home hero cannot hide the mobile header after browser Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await openDrawn(page, "/"); // run 51152116561: no frames, so the reveal never ran
   const grid = page.getByTestId("home-producers-grid");
   const cards = grid.getByTestId("producer-card");
   const compact = page.locator("[data-home-category-overlay]");
