@@ -45,7 +45,7 @@ admin.producers.slug_confirm.intro	18
 admin.reports.flagged.subtitle	16
 admin.settings.checklist.intro	21
 admin.settings.sections.friday_hint	22
-admin.settings.sections.vacation_hint	21
+admin.settings.sections.vacation_hint	19
 admin.social_posts.subtitle	23
 admin.whatsapp_failures.blocked.subtitle	16
 admin.whatsapp_failures.stuck_hint	17
@@ -94,7 +94,7 @@ dashboard.producer.orders.feed.sync_note	16
 dashboard.producer.orders.fill.intro	17
 dashboard.producer.orders.intro.body	15
 dashboard.producer.orders.month.download_note	17
-dashboard.producer.orders.past_due.hint	15
+dashboard.producer.orders.past_due.hint	16
 dashboard.producer.orders.settings.advanced_hint	18
 dashboard.producer.orders.settings.custom_hint	16
 dashboard.producer.orders.settings.lead	17
@@ -161,6 +161,11 @@ group_buys.delivery.waitlist.whatsapp_hint	15
 group_buys.detail.cancel_body_funded	18
 group_buys.detail.member_next_open	17
 group_buys.list.status_hint_funded	22
+guides.pricing_calculator.ai_fill.intro	26
+guides.pricing_calculator.fields.feePct.helper	15
+guides.pricing_calculator.fields_kg.wastePct.helper	15
+guides.pricing_calculator.intro	20
+guides.pricing_calculator.vat.helper	23
 my_orders.guest_link.add_phone_description	15
 my_orders.guest_link.verify_description	24
 option_groups.upsell_tip	15

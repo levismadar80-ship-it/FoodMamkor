@@ -38,7 +38,7 @@ SCREENS = (
     "dashboard.", "admin.", "settings.", "auth.register.", "group_buys.dashboard.",
     "rescue.dashboard.", "rescue.schedule.", "recipes.form.", "events.form.",
     "experiences.new.", "contact_channels.", "contact_fields.", "forms.", "producer.offer.",
-    "sweep_tail.followers.", "sweep_tail.alert_prefs.",
+    "sweep_tail.followers.", "sweep_tail.alert_prefs.", "guides.pricing_calculator.",
 )
 HELP_KEY = re.compile(
     r"(^|_)(subtitle|intro|desc|description|lead|hint|help|helper|body|blurb|caption|where|note|paragraph)(_nationwide|_many)?$"
@@ -52,9 +52,11 @@ READ_PAGES = (
     "process.", "rescue_guide.", "seo.", "shopper_faq.", "social_consent.", "stories.", "terms.",
 )
 # For a search engine or a screen reader, an example inside a field, a FAQ
-# answer someone opened, or the consent line of a sign-in button.
+# answer someone opened, the consent line of a sign-in button, or the note a
+# filter option opens from its ⓘ (FilterSheet.jsx chipSubtext).
 NOT_ON_SCREEN = re.compile(
     r"(^|[._])(meta|og|aria|alt)(_|\.|$)|_aria$|_alt$|placeholder|\.faq\.|\.oauth_terms|collection_notice|consent"
+    r"|^filter_axes\.\w+\.subtext$"
 )
 HELP_PROP = re.compile(r"(?:\bhelp=\{|<WhatsThis\s+content=\{)([^\n]*)")
 CALL = re.compile(r"\b(\w+)\(([^()]*)\)")
@@ -77,22 +79,20 @@ def behind_mark(sources: list[str]) -> set[str]:
 
 
 def shown(value: str) -> str:
-    """What one reader sees: of a plural or a select, only the `other` branch."""
+    """What one reader sees: of a plural or a select, one branch, the longest."""
     while m := re.search(r"\{\s*\w+\s*,\s*(?:plural|select|selectordinal)\s*,", value):
-        depth, i, branch, word, other = 1, m.end(), m.end(), "", ""
+        depth, i, branch, longest = 1, m.end(), m.end(), ""
         while i < len(value) and depth:
             if value[i] == "{":
                 if depth == 1:
-                    word, branch = value[branch:i].strip(), i + 1
+                    branch = i + 1
                 depth += 1
             elif value[i] == "}":
                 depth -= 1
                 if depth == 1:
-                    if word.endswith("other"):
-                        other = value[branch:i]
-                    branch = i + 1
+                    longest = max(longest, value[branch:i], key=words)
             i += 1
-        value = value[:m.start()] + other + value[i:]
+        value = value[:m.start()] + longest + value[i:]
     return value
 
 
@@ -199,7 +199,10 @@ def self_test() -> int:
             {"cakes.meta_description": long, "nav.cart_aria": long, "x.name_placeholder": long}, {}, 0),
         "consent line green": ({"producer.a.consent_line": long}, {}, 0),
         "plural counts one branch": (
-            {"map.count": "{n, plural, one {" + short + "} other {{x} " + "מילה " * 12 + "}} סוף"}, {}, 0),
+            {"map.count": "{n, plural, one {" + short[5:] + "} other {{x} " + "מילה " * 12 + "}} סוף"}, {}, 0),
+        "long empty state of a plural red": ({"map.count": "{n, plural, =0 {" + long + "} other {# עסקים}}"}, {}, 1),
+        "note behind a filter's ⓘ green": ({"filter_axes.site_orders.subtext": long}, {}, 0),
+        "form inside a guide red": ({"guides.pricing_calculator.intro": long}, {}, 1),
         "plural with a long branch red": ({"map.count": "{n, plural, one {עסק} other {" + long + "}}"}, {}, 1),
         "frozen green": ({"dashboard.a.hint": long}, {"dashboard.a.hint": 15}, 0),
         "frozen and longer red": ({"dashboard.a.hint": long + " עוד"}, {"dashboard.a.hint": 15}, 1),

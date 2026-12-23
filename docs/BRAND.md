@@ -216,7 +216,7 @@ Phrasings that survived to production once and must be caught in review:
 **מותר** — אותו משפט עצמו, בתפקיד התיאור, מתחת לכותרת שמדווחת על המצב:
 
 - `title: "עדיין אין קבוצות רכישה"`
-- `description: "מחיר קבוצתי נמוך ללקוחות שלכם: אתם קובעים כמה צריכים להצטרף ועד מתי. …"` (the live string since MEH-4124; it also drops «סיטונאי», which promised a wholesale price, and the singular «שלך»)
+- `description: "מחיר נמוך יותר ללקוחות שמזמינים יחד. אתם קובעים כמה צריכים להצטרף ועד מתי. …"` (the live string, shortened in the MEH-4237 follow-up; since MEH-4124 it also drops «סיטונאי», which promised a wholesale price, and the singular «שלך»)
 
 **נימוק להכרעת מיקום ה-CTA:** ב-מהמקור אין action bar קבוע בעמודי הדשבורד — הכפתור העליון קיים בחלק מהעמודים בלבד. ה"עקביות במיקום" ש-Carbon מגן עליה לא קיימת כאן ממילא, ולכן נשאר רק החיסרון שלה: בעלת עסק מול מסך ריק בלי מוצא.
 

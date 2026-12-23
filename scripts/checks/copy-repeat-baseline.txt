@@ -50,7 +50,6 @@ pair	privacy.sections.third_parties.items.google
 pair	process.matrix.groupA_desc
 pair	rescue.faq.items.pay.a
 pair	settings.locations.errors.primary_must_be_branch
-pair	settings.locations.form.address_unresolved
 pair	shopper_faq.items.how.a
 pair	shopper_faq.items.my_area.a
 pair	shopper_faq.items.pay.a
