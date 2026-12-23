@@ -26,7 +26,7 @@ import {
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
-import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * ProfileCompletenessCard — MEH-288.
@@ -285,15 +285,16 @@ function EmailResend({ t }) {
       {resendError && (
         <InlineMessage data-testid="completeness-email-error">{resendError}</InlineMessage>
       )}
-      <Pressable
-        type="button"
+      {/* Outlined, like the code button above it: the row is always open, and
+          the filled button belongs to the next step. */}
+      <Button
+        variant="outlined"
         onClick={handleResend}
-        disabled={resendSending}
+        loading={resendSending}
         data-testid="completeness-email-resend"
-        className={`${PRIMARY_BTN} disabled:opacity-50`}
       >
         {t("email_resend")}
-      </Pressable>
+      </Button>
     </div>
   );
 }
