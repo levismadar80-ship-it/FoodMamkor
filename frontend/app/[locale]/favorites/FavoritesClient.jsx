@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Heart, HeartStraight } from "@phosphor-icons/react";
+import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
@@ -420,7 +420,7 @@ export default function FavoritesClient() {
               (MEH-685 precedent: the favorites toast picked the same icon). */}
           <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
         </div>
-        <SectionHeading size="content" className="mb-2">
+        <SectionHeading size="tool" className="mb-2">
           {t("empty_title")}
         </SectionHeading>
         {/* MEH-1628: exactly ONE helper paragraph. The isFirstVisit tip block
@@ -466,7 +466,7 @@ export default function FavoritesClient() {
     if (items.length === 0) return null;
     return (
       <section aria-labelledby="favorites-h-past" data-testid="favorites-section-past">
-        <SectionHeading id="favorites-h-past" size="content" className="text-fg-muted mb-4">
+        <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
           {t("past_heading")}
         </SectionHeading>
         <div className="border-t border-border opacity-80">
@@ -504,8 +504,7 @@ export default function FavoritesClient() {
         items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      <PageTitle kind="page" className="mb-8 inline-flex items-center gap-2">
-        <Heart size={24} weight="fill" className="text-primary" aria-hidden="true" />
+      <PageTitle kind="tool" className="mb-6">
         {t("title")}
       </PageTitle>
 
@@ -532,7 +531,7 @@ export default function FavoritesClient() {
           <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
             <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
           </div>
-          <SectionHeading size="content" className="mb-2">
+          <SectionHeading size="tool" className="mb-2">
             {t("empty_all_title")}
           </SectionHeading>
           <p className="text-fg-muted mb-6 max-w-md mx-auto">{t("empty_all_subtitle")}</p>
@@ -582,7 +581,7 @@ export default function FavoritesClient() {
                 .filter(([, body]) => body)
                 .map(([key, body]) => (
                   <section key={key} aria-labelledby={`favorites-h-${key}`} data-testid={`favorites-section-${key}`}>
-                    <SectionHeading id={`favorites-h-${key}`} size="content" className="mb-4">
+                    <SectionHeading id={`favorites-h-${key}`} size="tool" className="mb-4">
                       {t(`filter_${key}`)}
                     </SectionHeading>
                     {body}

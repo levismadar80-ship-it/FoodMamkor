@@ -4,13 +4,17 @@
  *
  * Module:   SectionHeading
  * Purpose:  A section's h2 takes its size from a named ROLE, never from
- *           classes written at the call site. Two roles (DESIGN.md «Section
+ *           classes written at the call site. Three roles (DESIGN.md «Section
  *           headings»):
  *             size="page"    (default) a row on a front / landing page — home,
  *                            /about, /about/process, /join. headline-lg,
  *                            Frank Ruhl 900, 32px.
  *             size="content" a section inside a content page — business page,
  *                            event, recipe, legal pages. Frank Ruhl 700, 24px.
+ *             size="tool"    a section under a 24px tool title (PageTitle
+ *                            kind="tool"): /favorites, /my-orders. DM Sans
+ *                            700, 18px, the same as a settings card title, so
+ *                            a section never reads as big as its page.
  *           Card, sheet, dialog and form-step titles are not section headings
  *           and stay out of this component.
  * Does NOT: take a size, weight or family class — `className` is for layout
@@ -32,13 +36,14 @@
 const SECTION_HEADING_ROLES = {
   page: "font-headline-lg text-headline-lg font-bold",
   content: "font-headline-md text-2xl font-bold",
+  tool: "font-body-lg text-body-lg font-bold leading-snug",
 };
 export const SECTION_HEADING_CLASSES = `${SECTION_HEADING_ROLES.page} text-text`;
 
 // A text-* class that is a colour, not a size step.
 const COLOR = /(^|\s)text-(?!(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headline-|body-|label-|center|start|end|left|right|balance|pretty|wrap|nowrap|ellipsis|clip|\[))[a-z]/;
 
-/** @param {{ as?: import("react").ElementType, size?: "page" | "content", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props */
+/** @param {{ as?: import("react").ElementType, size?: "page" | "content" | "tool", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props */
 export default function SectionHeading({ as: Tag = "h2", size = "page", className = "", children, ...rest }) {
   const role = SECTION_HEADING_ROLES[size] || SECTION_HEADING_ROLES.page;
   const ink = COLOR.test(className) ? "" : " text-text";

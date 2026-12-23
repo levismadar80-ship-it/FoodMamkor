@@ -33,6 +33,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import SectionHeading from "@/components/ui/SectionHeading";
 
 const PROVIDER_LABEL = { google: "Google", apple: "Apple" };
 const APPLE_JS =
@@ -113,7 +114,7 @@ function AdminNotice({ isSuper }) {
   const t = useTranslations("settings.security.danger_zone");
   return (
     <section className="bg-surface border border-danger-200 rounded-lg p-6" data-testid="delete-admin-notice">
-      <h2 className="font-semibold text-danger-700 mb-1">{t("heading")}</h2>
+      <SectionHeading size="tool" className="text-danger-700 mb-1">{t("heading")}</SectionHeading>
       <p className="text-sm text-fg-muted">{t(isSuper ? "super_admin_blocked" : "admin_blocked")}</p>
     </section>
   );
@@ -177,18 +178,23 @@ export default function AccountDeleteCard() {
 
   return (
     <section className="bg-surface border border-danger-200 rounded-lg p-6">
-      <h2 className="font-semibold text-danger-700 mb-1">{t("heading")}</h2>
-      <p className="text-sm text-fg-muted mb-4">{t("body")}</p>
-
-      {!open && (
-        <Pressable
-          type="button"
-          onClick={() => setOpen(true)}
-          className="border border-danger-400 text-danger-600 px-5 py-2 rounded-md text-sm font-medium hover:bg-danger-50 transition"
-        >
-          {t("delete_cta")}
-        </Pressable>
-      )}
+      {/* From md the button sits at the end of the text's row, as in the
+          other security cards; on a phone it stays under the text. */}
+      <div className="md:flex md:items-center md:justify-between md:gap-8">
+        <div>
+          <SectionHeading size="tool" className="text-danger-700 mb-1">{t("heading")}</SectionHeading>
+          <p className="text-sm text-fg-muted">{t("body")}</p>
+        </div>
+        {!open && (
+          <Pressable
+            type="button"
+            onClick={() => setOpen(true)}
+            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-danger-400 text-danger-600 px-5 py-2 rounded-md text-sm font-medium hover:bg-danger-50 transition"
+          >
+            {t("delete_cta")}
+          </Pressable>
+        )}
+      </div>
 
       {open && (
         <form
@@ -196,7 +202,7 @@ export default function AccountDeleteCard() {
             e.preventDefault();
             if (emailMatch && businessReady && !provider) submit({ password });
           }}
-          className="space-y-3"
+          className="mt-4 space-y-3"
         >
           {isOwner && business.name !== null && <OwnerWarning name={business.name} />}
           {isOwner && business.failed && <InlineMessage size="xs">{tCommon("error_retry")}</InlineMessage>}

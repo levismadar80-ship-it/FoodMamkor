@@ -48,8 +48,6 @@ const ALLOWED = {
   "app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx": 1,
   "app/[locale]/register/producer/steps/DetailsStep.jsx": 1,
   "app/[locale]/register/producer/steps/StoryStep.jsx": 1,
-  "app/[locale]/settings/page.jsx": 3, // account settings cards
-  "components/AccountDeleteCard.jsx": 2, // the settings delete card, moved out of settings/page.jsx (MEH-3248): same 2 h2s, not new ones
   "components/CategoryRequestModal.jsx": 1, // dialog title
   "components/ClosingCtaBand.jsx": 1, // closing band
   "components/EditAccordionCard.jsx": 1, // accordion card title
