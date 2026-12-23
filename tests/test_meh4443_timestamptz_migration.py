@@ -1,7 +1,9 @@
 """MEH-4443 C3: revision 7c3e9a1d5b20 (instant columns become timestamptz).
 
-1. Its frozen COLUMNS list is exactly the models' UtcDateTime columns, and
-   each is timezone-aware in the models now.
+1. Every column of its frozen COLUMNS list is a UtcDateTime column in the
+   models, and each of those is timezone-aware now. That the list missed none
+   is read from the database in 2: a table created by a later revision is
+   born `timestamptz` and is not in the list.
 2. On a scratch database: the ALTER rewrites no table (users keeps its
    relfilenode), the column turns `timestamptz`, a stored value keeps its
    instant, and downgrade turns it back the same way.
@@ -56,16 +58,20 @@ def _columns() -> dict[str, tuple[str, ...]]:
     return module.COLUMNS
 
 
-def test_frozen_list_is_the_models_utc_columns():
-    frozen = {(t, c) for t, cols in _columns().items() for c in cols}
-    models = {
+def _model_utc_columns() -> set[tuple[str, str]]:
+    return {
         (t.name, c.name)
         for t in Base.metadata.tables.values()
         for c in t.columns
         if isinstance(c.type, UtcDateTime)
     }
+
+
+def test_frozen_list_is_the_models_utc_columns():
+    frozen = {(t, c) for t, cols in _columns().items() for c in cols}
+    models = _model_utc_columns()
     assert len(frozen) == 184  # control: the list was read
-    assert frozen == models
+    assert frozen <= models, sorted(frozen - models)
     for table, column in models:
         assert Base.metadata.tables[table].c[column].type.timezone is True, (
             table,
@@ -117,10 +123,16 @@ def test_no_rewrite_same_instant_and_the_israel_day():
         "SELECT data_type FROM information_schema.columns "
         "WHERE table_name = 'users' AND column_name = 'created_at'"
     )
+    naive_sql = text(
+        "SELECT table_name, column_name FROM information_schema.columns "
+        "WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'"
+    )
     value_sql = text("SELECT created_at::text FROM users WHERE email = 'c3@c3.test'")
     try:
         _alembic(url, "upgrade", PARENT)
         with engine.begin() as conn:
+            naive = {tuple(row) for row in conn.execute(naive_sql)}
+            assert ("users", "created_at") in naive  # control: the query finds them
             conn.execute(
                 text(
                     "INSERT INTO users (id, email, name, created_at) VALUES "
@@ -140,6 +152,9 @@ def test_no_rewrite_same_instant_and_the_israel_day():
                 "table was rewritten"
             )
             assert conn.execute(type_sql).scalar_one() == "timestamp with time zone"
+            naive = {tuple(row) for row in conn.execute(naive_sql)}
+            missed = naive & _model_utc_columns()
+            assert not missed, f"left naive by the revision: {sorted(missed)}"
             assert conn.execute(value_sql).scalar_one() == "2026-06-30 22:30:00+00"
             assert _israel_day(conn, aware=True) == date(2026, 7, 1)
             assert _israel_day(conn, aware=False) == date(2026, 7, 1)
