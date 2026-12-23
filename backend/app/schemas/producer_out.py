@@ -278,6 +278,9 @@ class ProducerListOut(BaseModel):
     # count and the owner's switch. Never a tag on the page (Sapir 08/12).
     kashrut_none_declared_at: datetime | None = Field(default=None, exclude=True)
     no_kashrut_certificate: bool = False
+    # MEH-2572: ?kosher=true's own answer for this row, so the site counts the
+    # «כשרות מאומתת» switch without a clock or a second copy of the rule.
+    has_current_kashrut: bool = False
     # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
     cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
@@ -427,6 +430,7 @@ class ProducerListOut(BaseModel):
             self.kashrut_expires_at,
         )
         self.no_kashrut_certificate = status == "no_certificate"
+        self.has_current_kashrut = status == "certified"  # MEH-2572
         return self
 
     @model_validator(mode="after")

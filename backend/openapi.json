@@ -19762,6 +19762,11 @@
             "title": "Grass Fed",
             "type": "boolean"
           },
+          "has_current_kashrut": {
+            "default": false,
+            "title": "Has Current Kashrut",
+            "type": "boolean"
+          },
           "has_delivery": {
             "default": false,
             "title": "Has Delivery",
@@ -22265,6 +22270,11 @@
             "title": "Grass Fed",
             "type": "boolean"
           },
+          "has_current_kashrut": {
+            "default": false,
+            "title": "Has Current Kashrut",
+            "type": "boolean"
+          },
           "has_delivery": {
             "default": false,
             "title": "Has Delivery",
@@ -23330,6 +23340,11 @@
           "grass_fed": {
             "default": false,
             "title": "Grass Fed",
+            "type": "boolean"
+          },
+          "has_current_kashrut": {
+            "default": false,
+            "title": "Has Current Kashrut",
             "type": "boolean"
           },
           "has_delivery": {
@@ -25666,6 +25681,11 @@
           "grass_fed": {
             "default": false,
             "title": "Grass Fed",
+            "type": "boolean"
+          },
+          "has_current_kashrut": {
+            "default": false,
+            "title": "Has Current Kashrut",
             "type": "boolean"
           },
           "has_delivery": {

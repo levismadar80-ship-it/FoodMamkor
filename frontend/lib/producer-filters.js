@@ -38,7 +38,6 @@ import {
 // MEH-2131: the SHIPPED Asia/Jerusalem order-window evaluator (MEH-1546), not
 // a second one written for this ticket. See openNowChipVisible below for why
 // the client is allowed to read a clock here at all.
-import { isKashrutCurrent } from "@/lib/badges";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { CATALOG_PAGE_MAX, catalogLengthComplete } from "@/lib/catalog-complete";
 
@@ -119,11 +118,12 @@ export const GATED_AXIS_PREDICATES = {
     p.vegetarian_scope === "all" ||
     p.vegan_scope === "all",
   // MEH-4237: a trust switch shows once one business carries it (gateMin 1 in
-  // filter-taxonomy.js). MEH-2572: the badge layer's own tests, so a licence
-  // or certificate past its date does not keep a switch that matches nobody
-  // (server: verified_current_condition, _kosher_condition).
+  // filter-taxonomy.js). MEH-2572: the server's own answers, so a licence or
+  // certificate past its date does not keep a switch that matches nobody.
+  // DO NOT check a date here: this runs while /map prerenders, where a clock
+  // read fails the build.
   verified: (p) => p.verification_tier === "verified",
-  kosher: (p) => isKashrutCurrent(p),
+  kosher: (p) => !!p.has_current_kashrut,
   no_kashrut_certificate: (p) => !!p.no_kashrut_certificate, // MEH-4476
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,

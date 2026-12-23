@@ -183,7 +183,7 @@ function items(n, extra = 0, window = WINDOW) {
       name: `עם חלון ${i}`,
       categories: [],
       order_window: window,
-      kashrut_verified_at: "2026-11-25T10:00:00Z",
+      has_current_kashrut: true,
     });
   }
   for (let i = 0; i < extra; i += 1) {

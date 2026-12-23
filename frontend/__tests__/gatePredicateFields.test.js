@@ -46,11 +46,11 @@ const TRUTHY = {
     qty_left: 2,
   },
   // MEH-4237: the vegan / vegetarian gates also read the business-wide
-  // declaration, and verified reads the tier, kosher a timestamp.
+  // declaration, and verified reads the tier.
   vegan_scope: "all",
   vegetarian_scope: "all",
   verification_tier: "verified",
-  kashrut_verified_at: "2026-11-25T10:00:00Z",
+  has_current_kashrut: true,
 };
 
 /** The fields `predicate` reads from a producer. */

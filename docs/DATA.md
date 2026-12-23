@@ -2242,6 +2242,7 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                DetailOut — kept only on ProducerAdminOut/OwnerOut).
                                                MEH-4372 (MEH-4367): ?kosher_level=mehadrin («מהדרין ומעלה») and ?kashrut_dairy=dairy|meat|parve
                                                MEH-4476: ?no_kashrut_certificate=true («בלי תעודת כשרות») = kashrut_none_declared_at set AND no current certificate (services/kashrut_status.py). Only true filters.
+                                               MEH-2572: every row carries has_current_kashrut (derived, no column) = the ?kosher=true answer for that business; the site counts the «כשרות מאומתת» switch from it.
                                                narrow VERIFIED, unexpired kashrut only: the level reads admin-granted kashrut_badges ∩
                                                trust_tier.MEHADRIN_AND_ABOVE {mehadrin, badatz}; the dairy mark is the owner's own
                                                producers.kashrut_dairy. Any other value → 422.
