@@ -30,8 +30,8 @@ import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } fr
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { useKeyedRead } from "@/lib/use-keyed-read";
+import ListLoadError from "@/components/ui/ListLoadError";
 import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
-import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import Link from "@/components/ui/Link";
 
@@ -135,16 +135,7 @@ export default function ProducerDashboardBillingPage() {
       title={t("billing.title")}
     >
       {read.error ? (
-        <div
-          role="alert"
-          data-testid="billing-error"
-          className="rounded-lg border border-border bg-surface p-5 text-center"
-        >
-          <p className="mb-3 text-fg-muted">{t("billing.load_error")}</p>
-          <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
-            {t("section_errors.retry_cta")}
-          </Button>
-        </div>
+        <ListLoadError message={t("billing.load_error")} onRetry={() => setAttempt((n) => n + 1)} testId="billing-error" className="py-5" />
       ) : null}
       {read.loading && <p className="py-6 text-center text-fg-muted">{t("loading_data")}</p>}
       {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}

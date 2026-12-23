@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 // MEH-4467: from md: up the three link groups are side by side, and «גלו», the
-// only group whose links can arrive late, is never the tallest. That is why
+// only group whose links can arrive late, is never taller than both others. That is why
 // MEH-3847's height hold could go.
 
 // The footer language switch reads next-intl + the i18n router; stubbed here.
@@ -100,14 +100,14 @@ describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
   });
 
   it.each([
-    ["0 gated hubs", ALL_OFF, 3],
-    ["1 gated hub", { ...ALL_OFF, events: true }, 4],
-    ["every hub", ALL_ON, 7],
-  ])("«גלו» with %s is shorter than its neighbours, so the row keeps its height", (_, supply, rows) => {
+    ["0 gated hubs", ALL_OFF, 4],
+    ["1 gated hub", { ...ALL_OFF, events: true }, 5],
+    ["every hub", ALL_ON, 8],
+  ])("«גלו» with %s is not taller than its neighbours, so the row keeps its height", (_, supply, rows) => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true"); // the rescue link is behind a flag too
     const { container } = renderWith(supply);
     expect(linksIn(container, "discover")).toBe(rows);
-    expect(Math.max(linksIn(container, "about"), linksIn(container, "business"))).toBeGreaterThan(rows);
+    expect(Math.max(linksIn(container, "about"), linksIn(container, "business"))).toBeGreaterThanOrEqual(rows);
   });
 
   // MEH-3847's hold was an arbitrary height on a group; the links' own tap

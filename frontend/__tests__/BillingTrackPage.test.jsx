@@ -186,7 +186,7 @@ describe("a launch joiner", () => {
 describe("after the notice", () => {
   it.each([
     [{ track: "commission", reduced_rate: true }, "עמלה מופחתת", "1.5%"],
-    [{ track: "commission", reduced_rate: false }, "עמלה על הזמנה", "4.5%"],
+    [{ track: "commission", reduced_rate: false }, "עמלה של 4.5%", "4.5%"],
     [{ track: "page_only", reduced_rate: false, state: "page_only" }, "רק העמוד", "4.5%"],
   ])("shows the track that runs: %o", async (extra, name, percent) => {
     await show({ ...LAUNCH, state: "active", track_starts_on: "2027-03-01", ...extra });

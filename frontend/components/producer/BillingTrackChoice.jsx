@@ -41,7 +41,7 @@ export function TrackLabel({ account, track }) {
   // The two names the price page already uses.
   const tPricing = useTranslations("pricing.page");
   if (track === "page_only") return tPricing("stay_title");
-  if (track === "commission" && !account.reduced_rate) return tPricing("fee_price");
+  if (track === "commission" && !account.reduced_rate) return tPricing("fee_price", { percent: account.prices.paid_booking_percent });
   return t(`track.${trackKey(track, account.reduced_rate)}`);
 }
 
