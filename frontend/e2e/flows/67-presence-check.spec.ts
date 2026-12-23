@@ -149,20 +149,29 @@ test.describe("presence check (/join/check)", () => {
   // 23/12: the opening screen is longer than a phone, so its start button is
   // tapped scrolled down; the first question was left above the screen.
   test("on a phone the question is in view after the start and after «חזרה»", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 390, height: 560 });
     await page.goto("/he/join/check");
     const social = page.getByTestId("presence-place-social");
     await hydrated(social, "the opening question");
     await social.click();
     await page.getByTestId("presence-start").click();
     const title = page.locator("#presence-q-title");
-    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    const question = page.getByTestId("presence-question");
+    await expect(question).toHaveAttribute("data-question", "type");
     await expect(title).toBeInViewport();
-    await page.getByTestId("presence-answer-dairy").click();
-    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
-    await page.getByTestId("presence-back").scrollIntoViewIfNeeded();
+    // The last answer is below this short screen, so the question is left
+    // scrolled down; «חזרה» uses the browser's history, which would bring
+    // that scroll back.
+    await page.getByTestId("presence-answer-other").click();
+    await expect(question).toHaveAttribute("data-question", "maps");
     await page.getByTestId("presence-back").click();
-    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    await expect(question).toHaveAttribute("data-question", "type");
+    // The browser restores a scroll position after the question is drawn.
+    const scrolled = await page.evaluate(async () => {
+      for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+      return window.scrollY;
+    });
+    expect(scrolled).toBe(0);
     await expect(title).toBeInViewport();
   });
 

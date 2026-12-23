@@ -143,12 +143,12 @@ export default function PresenceCheck() {
   // returns to the previous question instead of leaving the check.
   const moveTo = useHistoryStep({ key: "q", step, setStep });
   // Every button here can be tapped scrolled down (the opening screen is longer
-  // than a phone), so the next screen starts from its top. The phone's own Back
-  // keeps the browser's scroll.
+  // than a phone), so the next screen starts from its top. Scroll before the
+  // move: the entry being left keeps its scroll, and Back would restore it.
   /** @param {number} next */
   const stepTo = (next) => {
-    moveTo(next);
     window.scrollTo({ top: 0 });
+    moveTo(next);
   };
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
   const t = useTranslations("presence_check");
