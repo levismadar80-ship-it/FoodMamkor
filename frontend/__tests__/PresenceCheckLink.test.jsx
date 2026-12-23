@@ -165,13 +165,16 @@ it("no website, no Google: the website is marked, and the photos on Google are n
   expect(screen.getByTestId("presence-suggested")).toBeInTheDocument();
   fireEvent.click(screen.getByTestId("presence-next"));
   const asked = [];
+  /** @type {Record<string, unknown>} */
+  const marked = {};
   while (screen.queryByTestId("presence-question")) {
     asked.push(question().dataset.question);
-    if (question().dataset.question === "ordering") expect(pressed()).toEqual(["presence-answer-whatsapp"]);
+    marked[question().dataset.question] = pressed();
     expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 11");
     fireEvent.click(within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")));
   }
   expect(asked).toEqual(["details", "ai", "products", "ordering", "hours", "reviews", "replies", "mentions"]);
+  expect(marked.ordering).toEqual(["presence-answer-whatsapp"]);
   expect(screen.getByTestId("presence-result")).toBeInTheDocument();
 });
 

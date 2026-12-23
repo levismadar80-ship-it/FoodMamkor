@@ -16,6 +16,7 @@
 import { useMemo } from "react";
 import { QUESTIONS } from "@/lib/presence-check";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
+import { useNow } from "@/lib/use-israel-today";
 
 export const PROGRESS_KEY = "mehamakor.presence_check";
 export const SCORE_KEY = "mehamakor.presence_score";
@@ -86,10 +87,10 @@ export function saveProgress({ step, answers, start }, now = Date.now()) {
 export const clearProgress = () => drop(PROGRESS_KEY);
 
 /**
- * @param {string | null} raw @param {number} [now]
+ * @param {string | null} raw @param {number} now
  * @returns {Progress | null}
  */
-export function parseProgress(raw, now = Date.now()) {
+export function parseProgress(raw, now) {
   const data = parseFresh(raw, PROGRESS_DAYS, now);
   if (!data) return null;
   const answers = knownAnswers(data.answers);
@@ -120,5 +121,6 @@ const readSavedCheck = () => window.localStorage.getItem(PROGRESS_KEY);
 /** The unfinished check on this device, null on the server and while hydrating. */
 export function useSavedProgress() {
   const raw = useStoredValue(readSavedCheck, null);
-  return useMemo(() => (raw ? parseProgress(raw) : null), [raw]);
+  const now = useNow().getTime();
+  return useMemo(() => (raw ? parseProgress(raw, now) : null), [raw, now]);
 }

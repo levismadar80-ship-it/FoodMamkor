@@ -41,14 +41,14 @@ it("first visit: nothing to continue, and no earlier score on the result", () =>
 });
 
 it("a check left in the middle continues at the same question with its answers and picks", () => {
-  const first = renderHe(<PresenceCheck />);
+  const { unmount } = renderHe(<PresenceCheck />);
   tap("presence-place-social");
   tap("presence-start");
   tap("presence-answer-dairy");
   tap("presence-answer-unsure");
   tap("presence-next"); // the website, marked from the opening question
   expect(question().dataset.question).toBe("details");
-  first.unmount();
+  unmount();
   window.history.replaceState(null, "", "/he/join/check");
 
   renderHe(<PresenceCheck />);
@@ -62,10 +62,10 @@ it("a check left in the middle continues at the same question with its answers a
 });
 
 it("«start over» forgets the unfinished check", () => {
-  const first = renderHe(<PresenceCheck />);
+  const { unmount } = renderHe(<PresenceCheck />);
   tap("presence-start");
   tap("presence-answer-dairy");
-  first.unmount();
+  unmount();
   window.history.replaceState(null, "", "/he/join/check");
   renderHe(<PresenceCheck />);
   tap("presence-resume-forget");
