@@ -13,7 +13,7 @@ const humanCheck = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/human-check", () => ({ humanCheck }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }) => <a href={href}>{children}</a>,
+  Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/",
 }));
