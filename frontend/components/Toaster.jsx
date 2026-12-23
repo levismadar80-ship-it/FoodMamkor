@@ -97,7 +97,7 @@ export default function Toaster() {
             <Pressable
               type="button"
               onClick={t.action.onClick}
-              className="-my-3 -me-3 min-h-[44px] px-3 underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
+              className="-my-3 -me-3 min-h-touch px-3 underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
               data-testid="toast-action"
             >
               {t.action.label}

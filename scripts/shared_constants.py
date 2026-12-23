@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import typing
 from dataclasses import asdict
 from typing import get_args
 from pathlib import Path
@@ -35,7 +36,15 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import allergens, auth, constants, cuisine_styles, limits, pricing, site_pages
+    from app import (
+        allergens,
+        auth,
+        constants,
+        cuisine_styles,
+        limits,
+        pricing,
+        site_pages,
+    )
     from app.models import (
         producer_faqs,
         producer_posts,
@@ -65,6 +74,7 @@ def build() -> dict[str, object]:
         category_slug,
         delivery_validation,
         draft_preview,
+        human_check,
         password_policy,
         product_order_create,
         product_order_custom,
@@ -230,6 +240,9 @@ def build() -> dict[str, object]:
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
         "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
+        # The forms with a robot check (MEH-4467): the name a form asks for a
+        # token under is the one the server expects.
+        "human_check_forms": list(typing.get_args(human_check.Form)),
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,
         "google_min_reviews": google_rating.MIN_REVIEWS,

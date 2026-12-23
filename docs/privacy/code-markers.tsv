@@ -56,6 +56,7 @@ env:NEXT_PUBLIC_SENTRY_DSN	sentry	browser error reports
 env:NEXT_PUBLIC_SENTRY_ENV	sentry	environment tag on error reports
 env:NEXT_PUBLIC_SITE_URL	none	our own site address
 env:NEXT_PUBLIC_SUPPORT_PHONE	none	our support number shown on the site
+env:NEXT_PUBLIC_TURNSTILE_SITE_KEY	cloudflare	loads the robot check in the browser when a public form is sent
 env:NEXT_RUNTIME	none	runtime name
 env:NODE_ENV	none	environment name
 env:OTP_TEST_CODE	none	test-only login code
@@ -88,6 +89,7 @@ env:SKIP_ENV_VALIDATION	none	build flag
 env:SUPER_ADMIN_EMAIL	none	protects one account from demotion
 env:TEST_URL	none	test runner address
 env:TRUSTED_PROXY	none	which proxy IP header to trust
+env:TURNSTILE_SECRET_KEY	cloudflare	asks Cloudflare whether a public form was sent by a person; sends only the one-time token
 env:VAPID_PRIVATE_KEY	push	signs web push messages
 env:VAPID_PUBLIC_KEY	push	web push subscription
 env:VAPID_SUBJECT	push	web push contact
@@ -240,3 +242,4 @@ pip:structlog	none	logs
 pip:uvicorn	none	server
 pip:webauthn	none	passkeys, checked on our server
 host:calendar.google.com	none	opens Google Calendar's «add by URL» page with the owner's own feed link; nothing personal is in that link (MEH-3962)
+host:challenges.cloudflare.com	cloudflare	the robot check on public forms (Turnstile)

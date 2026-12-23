@@ -582,6 +582,14 @@ status = "active"
 set_in = []
 purpose = "PostHog host; code default (EU) used."
 
+[vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY]
+owner = "site"
+integration = "http"
+secret = false
+status = "active"
+set_in = ["vercel:production+preview"]
+purpose = "Cloudflare Turnstile site key for the hidden robot check on public forms (MEH-4467); public by design. Unset = no script is loaded and no token is sent. Inlined at build, so a change needs a redeploy. Set BEFORE TURNSTILE_SECRET_KEY. Not set yet on 23/12/2026: `set_in` is where it goes. Sapir approved the name 23/12/2026."
+
 [vars.NEXT_PUBLIC_POSTHOG_KEY]
 owner = "site"
 integration = "posthog"
@@ -837,6 +845,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
+
+[vars.TURNSTILE_SECRET_KEY]
+owner = "api"
+integration = "http"
+secret = true
+status = "active"
+set_in = ["railway:api:production"]
+purpose = "Cloudflare Turnstile secret: the API checks that a public form was sent by a person (services/human_check.py, MEH-4467). Unset = the check is off. Not set yet on 23/12/2026: `set_in` is where it goes. Set it LAST, after the CSP and the site key are live, or every public form answers 403; to turn the check off, remove this one first. Not set on staging (scripts there post straight to the API). Sapir approved the name 23/12/2026."
 
 [vars.REVALIDATE_SECRET]
 owner = "api"

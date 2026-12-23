@@ -18,7 +18,7 @@
  *           wrong number says why once she leaves the field
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -43,6 +43,8 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   const t = useTranslations("producer.detail.order_sheet");
   const apiError = useTranslations("error.api");
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
+  // MEH-4467: the robot check's tick box, when there is one, shows in here.
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Baymard 20/12: a wrong number said in words, not only a grey button.
@@ -60,7 +62,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     setBusy(true);
     setError(null);
     try {
-      await askPhoneCode(producerId, phone);
+      await askPhoneCode({ producerId, phone }, box.current);
       setSentTo(phone.trim());
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("code_failed"));
@@ -70,7 +72,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   };
 
   return (
-    <div className="space-y-3">
+    <div ref={box} className="space-y-3">
       <div className="flex items-end gap-2">
         <Input
           label={t("phone")}
