@@ -203,7 +203,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
         commission: { ...list.commission, paidBookingPercent: plain },
         subscriberCommission: { ...list.subscriberCommission, paidBookingPercent: reduced },
       });
-    expect(rates(3, 2.6).breakEven).toBe("12250");
+    expect(rates(3, 2.6).breakEven).toBe("12,250");
     // The same cost at 490, so cheaper from 500; 163.33 → 170.
     expect(rates(2, 1.8).breakEvenFees).toBe("500");
     expect(rates(3, 2.1).breakEvenFees).toBe("170");

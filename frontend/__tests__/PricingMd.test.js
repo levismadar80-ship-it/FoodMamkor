@@ -32,7 +32,7 @@ describe("buildPricingMd", () => {
 
   it("prices a product order, as the page does", () => {
     const t = /** @type {any} */ (translator());
-    expect(buildPricingMd(t, false)).toContain(t("fee_item_order", pricingCopyValues()));
+    expect(buildPricingMd(t, false, pricingCopyValues())).toContain(t("fee_item_order", pricingCopyValues()));
   });
 
   it("with rescue bags off, prices no bag — the same rule the page follows", () => {
