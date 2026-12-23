@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import createMiddleware from "next-intl/middleware";
 import { HOME_PATHS, AGENT_LINKS } from "./lib/agent-links.cjs";
 import { NextResponse } from "next/server";
+import { adminHostRoute } from "./lib/admin-host";
 import { businessHostTarget } from "./lib/business-host";
 import { isOwnerPreview } from "./lib/owner-preview";
 import { routing } from "./i18n/routing";
@@ -343,6 +344,18 @@ export function markdownTwin(request) {
   return res;
 }
 
+/**
+ * MEH-4467: 307 to a page on another of our addresses. A <Link> asks with
+ * fetch (a prefetch, or a click), and the browser blocks a fetch that is sent
+ * to another origin and reports it to Sentry through the CSP: ten reports for
+ * one admin list. A 404 there makes Next open the link as a full page load,
+ * which then gets the 307. Sec-Fetch-Dest is the browser's own header.
+ */
+function leaveHost(request, target) {
+  if (request.headers.get("sec-fetch-dest") === "empty") return new NextResponse(null, { status: 404 });
+  return NextResponse.redirect(target, 307);
+}
+
 export default async function middleware(request) {
   // MEH-2298: API calls never reach locale routing or the slug check.
   if (request.nextUrl.pathname.startsWith("/api/")) return apiPassThrough(request);
@@ -352,6 +365,11 @@ export default async function middleware(request) {
     request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search,
   );
   if (businessTarget) return NextResponse.redirect(businessTarget, 307);
+  // MEH-4467: the admin address serves the admin screens only (lib/admin-host.js).
+  const adminRoute = adminHostRoute(
+    request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search,
+  );
+  if (adminRoute && "redirect" in adminRoute) return leaveHost(request, adminRoute.redirect);
   if (isAgentMcpRequest(request)) return agentMcpRewrite(request);
   const twin = markdownTwin(request);
   if (twin) return twin;
@@ -517,9 +535,9 @@ export default async function middleware(request) {
     return res;
   }
 
-  // A preview URL is never indexed, whatever the streamed metadata says: the
+  // A preview URL, and any page on the admin address, is never indexed, whatever the streamed metadata says: the
   // header does not depend on where Next places the robots <meta>.
-  if (ownerPreview) intlResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (ownerPreview || adminRoute) intlResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
   return intlResponse;
 }
 

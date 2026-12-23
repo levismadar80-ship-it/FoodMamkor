@@ -8,15 +8,18 @@
  * Does NOT: serve pages or hold a session. The sign-in lives per host
  *           (localStorage + host-only cookies), so the owner dashboard stays on
  *           the main domain; two hosts would mean two sign-ins.
- * Related:  middleware.js (the only caller).
+ * Related:  middleware.js, lib/admin-host.js (shares hostOf and MAIN_ORIGIN).
  */
 import { MARKET } from "./site-region";
 
 const BUSINESS_HOST = `business.${MARKET.siteDomain}`;
-const MAIN_ORIGIN = `https://${MARKET.siteDomain}`;
+export const MAIN_ORIGIN = `https://${MARKET.siteDomain}`;
 
 /** What the bare address opens, per locale prefix. @type {Record<string, string>} */
 const LANDING = { "/": "/join", "/he": "/join", "/en": "/en/join" };
+
+/** The host without case or port. @param {string | null} hostHeader */
+export const hostOf = (hostHeader) => (hostHeader || "").toLowerCase().replace(/:\d+$/, "");
 
 /**
  * Where a request on the business address goes, or null on any other host.
@@ -28,7 +31,6 @@ const LANDING = { "/": "/join", "/he": "/join", "/en": "/en/join" };
  * @returns {string | null}
  */
 export function businessHostTarget(hostHeader, pathname, search) {
-  const host = (hostHeader || "").toLowerCase().replace(/:\d+$/, "");
-  if (host !== BUSINESS_HOST) return null;
+  if (hostOf(hostHeader) !== BUSINESS_HOST) return null;
   return `${MAIN_ORIGIN}${LANDING[pathname] ?? pathname}${search}`;
 }
