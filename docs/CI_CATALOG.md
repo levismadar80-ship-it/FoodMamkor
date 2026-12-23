@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-32 workflows · 30 פעילים · 2 כבויים ב-GitHub · 14 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
+33 workflows · 31 פעילים · 2 כבויים ב-GitHub · 15 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -55,8 +55,9 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `dependency-audit.yml` | Dependency Audit | חולשות ידועות (CVE) בחבילות Python ו-npm, כשקבצי התלויות משתנים ופעם בשבוע. | PR → staging/main רק כשקבצים מסוימים השתנו<br>תזמון `0 3 * * 1` UTC<br>ידני | 2 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR; ריצה שבועית, thread תחזוקה | פעיל |
 | `e2e.yml` | E2E Tests | כל בדיקות Playwright בדפדפן: ב-PR רק בבאץ׳ של תור המיזוג (Mergify) או עם תווית run-e2e (מ-21/12; עם התווית רצות רק הבדיקות שהשינוי נוגע בהן, לפי מפת הדפים מריצות staging, MEH-4467; הבאץ׳ תמיד מלא), בכל push ל-staging שנוגע ב-frontend, ובלילה (Chromium + WebKit). ב-PR גם תקציב Lighthouse על הבנייה של ה-PR, אזהרה בלבד. | PR → staging/main (opened, synchronize, reopened, labeled, ready_for_review)<br>push → staging<br>ידני<br>תזמון `30 1 * * *`, `30 2 * * 0` UTC | 7 | רק ב-PR | לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health | ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות | פעיל |
 | `i18n-icu-parity.yml` | ICU plural parity (he ↔ en) | צורות רבים זהות בעברית ובאנגלית בקבצי התרגום. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
+| `migration-timing.yml` | Migrations on a copy of staging | מריץ את המיגרציות החדשות של ה-PR על עותק של ה-DB של staging: כמה זמן כל אחת לקחה, אילו טבלאות נכתבו מחדש, והאם נכשלה על נתונים אמיתיים. | PR רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (מי שממזג PR עם מיגרציה קורא את הסיכום קודם) | ה-thread שפתח את ה-PR | פעיל |
 | `skills-audit.yml` | Skills Supply Chain Audit | שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
-| `squawk.yml` | squawk on new migrations | ב-PR שמוסיף מיגרציה: squawk קורא את ה-SQL ומסמן פעולה שנועלת טבלה בזמן שהאתר עובד (scripts/ci/squawk-new-revisions.sh). | PR רק כשקבצים מסוימים השתנו | 1 | כן | לא | ה-thread שפתח את ה-PR | פעיל |
+| `squawk.yml` | squawk on new migrations | בודק את ה-SQL של כל מיגרציה חדשה ב-PR (squawk): פקודה שתנעל טבלה בייצור, עמודת NOT NULL בלי ברירת מחדל, מחיקת עמודה או טבלה. | PR רק כשקבצים מסוימים השתנו | 1 | כן | לא (מי שממזג PR עם מיגרציה קורא את התוצאה קודם) | ה-thread שפתח את ה-PR | פעיל |
 | `vrt-update.yml` | VRT baseline update | מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית. | ידני<br>PR (labeled) | 1 | כן | לא | ה-thread שביקש | פעיל |
 
 ### אחרי מיזוג
@@ -121,15 +122,15 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1749 (58%) · L1 1031 (34%) · L2 231 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1766 (58%) · L1 1034 (34%) · L2 233 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 116 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 117 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1633 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1031 | `Backend tests (pytest)` | PR שנוגע ב-backend |
-| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 160 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1649 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1034 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 162 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
 | L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
@@ -218,6 +219,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`link-check-budget-guard.sh`](../scripts/checks/link-check-budget-guard.sh) | Run the self-test of scripts/link-check.mjs, so the crawl after a staging deploy stays a small sample and not the whole site (MEH-2864). | Repo guards |
 | [`lint-ratchet.mjs`](../scripts/checks/lint-ratchet.mjs) | Fail when Knip finds more unused files, exports or dependencies than the frozen baseline (MEH-1868). | `pr-checks.yml` |
 | [`live_security_headers.py`](../scripts/checks/live_security_headers.py) | After a deploy, confirm the LIVE site still sends the security headers frontend/next.config.js sets (CSP, HSTS, frame, sniff, referrer) on the HTML and that the API answers with the backend set too. tests/test_meh2750_security_headers.py pins the backend in… | `post-deploy-checks.yml` |
+| [`long-dash-guard.sh`](../scripts/checks/long-dash-guard.sh) | No long dash (—) in text a person reads: the message files, the Hebrew strings in the frontend code and in the server's emails and errors. | Repo guards |
 | [`ltr-placement-guard.sh`](../scripts/checks/ltr-placement-guard.sh) | FAIL when one JSX element carries both dir="ltr" and a class that places it among its RTL neighbours by inline start/end: an offset (start-*, end-*, -start-*, -end-*) or a margin (ms-*, me-*). | Repo guards |
 | [`map-attribution-guard.sh`](../scripts/checks/map-attribution-guard.sh) | Fail when a map turns off the control that shows the OpenStreetMap credit (MEH-1633). | Repo guards |
 | [`market-hardcode-guard.sh`](../scripts/checks/market-hardcode-guard.sh) | Ratchet: the count of market literals (the Israel time zone, the ILS currency code, the ₪ sign, a place-search country filter, the 972 calling code as a string) per source file may only go down. | Repo guards |

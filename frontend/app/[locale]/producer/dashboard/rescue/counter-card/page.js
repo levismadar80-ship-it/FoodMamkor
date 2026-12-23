@@ -1,17 +1,12 @@
 // @ts-check
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Basket, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-icons/react/ssr";
 
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import BackLink from "@/components/ui/BackLink";
 import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 /** One row per step; the icon tells the step apart at a glance from the till. */
 const STEPS = [
@@ -73,8 +68,11 @@ function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
  *           as a secondary line, the payment line framed at the foot) · MEH-4314
  *           (the business's name on the brand row)
  */
-export default async function CounterCardPage() {
+/** @param {{ params: Promise<{ locale: string }> }} props */
+export default async function CounterCardPage({ params }) {
   if (!rescueBagsEnabled()) notFound();
+  // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
+  setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.counter_card");
 
   return (

@@ -188,7 +188,8 @@ describe("MEH-1711 — the whitelist survives (why the map is imported, not deri
     // Structural: one owner. If KashrutBadgeStrip's map changes, this import
     // changes with it — there is no second copy to drift.
     expect(CODE_TO_KEY.chalak).toBe("chalak");
-    expect(CODE_TO_KEY["organic-kosher"]).toBe("organic_kosher");
+    // MEH-4159: gone from the map, so a stored one is never rendered.
+    expect(CODE_TO_KEY["organic-kosher"]).toBeUndefined();
     expect(CODE_TO_KEY["not-a-real-code"]).toBeUndefined();
   });
 });
