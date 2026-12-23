@@ -1094,8 +1094,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   `border-s-2` → three of its products with a photo (photo, name, price, each
   opening the business page; `home/HomeFeaturedProducts.jsx`; the server reads
   them with the page, `lib/featured-products-ssr.js`, so the band has its final
-  height from the first paint, and only a business picked for the visitor's
-  city is read when the band nears the screen; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
+  height from the first paint, and a business picked for the visitor's place
+  is shown only together with its products; no row when none has a photo) → "להכיר את {name}" as a filled cream pill (`Button` variant
   `onDark`), full width on a phone (Sapir 22/12/2026, after Etsy «Featured
   shop» and Airbnb's host card; was an underlined text link). No sub-heading,
   no long description (the producer page owns the story). Missing photo or a

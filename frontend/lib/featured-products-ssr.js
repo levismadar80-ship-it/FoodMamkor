@@ -25,9 +25,8 @@ const isBusiness = (json) => FeaturedBusinessSchema.safeParse(json).success;
 const tileOf = (product) => Object.fromEntries(TILE_FIELDS.map((field) => [field, product[field]]));
 
 /**
- * The band's business with its products, for the first HTML. An empty list
- * means "no row"; no `products` at all means the read failed and the browser
- * asks for them itself.
+ * The band's business with its products, for the first HTML. An empty list,
+ * or none at all when the read failed, means no row.
  * @template {{ id?: string } | null} F
  * @param {F} featured
  * @returns {Promise<F>}

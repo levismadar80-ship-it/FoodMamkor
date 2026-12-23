@@ -7,20 +7,11 @@ import { render, screen, within, fireEvent } from "@testing-library/react";
  * business's products with photo and price, its logo, and a filled button.
  *
  * Cells (5-state rule): products 0 → no row · 1 → one tile · many → at most
- * three, photo-less ones left out · read on its way → a reserved
- * slot · a payload off the contract → no row. Logo: none → no badge · one →
+ * three, photo-less ones left out · a payload off the contract → no row. Logo: none → no badge · one →
  * badge.
  */
-const apiState = vi.hoisted(() => ({ data: undefined, error: undefined, calls: [] }));
-vi.mock("@/lib/use-api", () => ({
-  useApi: (path, options) => {
-    apiState.calls.push({ path, options });
-    return { data: apiState.data === undefined ? undefined : options.transform(apiState.data), error: apiState.error };
-  },
-}));
 const serverFirstJson = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server-first-json", () => ({ serverFirstJson }));
-vi.mock("@/hooks/useNearViewport", () => ({ default: () => [{ current: null }, true] }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns ? `${ns}.${k}` : k}${v?.name ? `:${v.name}` : ""}`,
 }));
@@ -86,10 +77,10 @@ describe("pickFeaturedProducts", () => {
 });
 
 describe("HomeFeaturedProducts", () => {
-  it("reads the business by id and shows one tile per product, each opening its page", () => {
-    apiState.data = business([product("עגבניות"), product("חסה")]);
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
-    expect(apiState.calls.at(-1).path).toBe(`/producers/${ID}`);
+  const row = (products) => render(<HomeFeaturedProducts href="/the-garden" products={products} />);
+
+  it("one tile per product, each opening the business page", () => {
+    row([product("עגבניות"), product("חסה")]);
     const tiles = screen.getAllByTestId("home-featured-product");
     expect(tiles).toHaveLength(2);
     expect(tiles[0]).toHaveAttribute("href", "/the-garden");
@@ -97,51 +88,22 @@ describe("HomeFeaturedProducts", () => {
   });
 
   it("one product: one tile", () => {
-    apiState.data = business([product("חסה")]);
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
+    row([product("חסה")]);
     expect(screen.getAllByTestId("home-featured-product")).toHaveLength(1);
   });
 
   it("a free-text price shows as the business page shows it", () => {
-    apiState.data = business([product("עוגה", { price_min: null, price_max: null, price_range: "מ-250 ₪" })]);
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
+    row([product("עוגה", { price_min: null, price_max: null, price_range: "מ-250 ₪" })]);
     expect(within(screen.getByTestId("home-featured-product")).getByText("מ-250 ₪")).toBeInTheDocument();
   });
 
-  it("no product with a photo: no row at all", () => {
-    apiState.data = business([product("a", { image_url: null })]);
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
-    expect(screen.queryByTestId("home-featured-products")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-featured-products-slot")).not.toBeInTheDocument();
-  });
-
-  it("while the read is on its way, a reserved slot holds the row's place", () => {
-    apiState.data = undefined;
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
-    expect(screen.getByTestId("home-featured-products-slot")).toBeInTheDocument();
+  it.each([["an empty list", []], ["no list", undefined]])("%s: no row and no reserved place (207px jump, 23/12/2026)", (_name, products) => {
+    const { container } = row(products);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 
 describe("the products come with the page (207px jump, 23/12/2026)", () => {
-  const read = (path) => apiState.calls.filter((c) => c.path === path).length;
-
-  it("none with a photo: no reserved place from the first frame, and no read", () => {
-    apiState.data = undefined;
-    apiState.calls.length = 0;
-    render(<HomeFeaturedProducer featured={{ id: ID, name: "הגינה", quote: "ירקות", href: "/the-garden", products: [] }} />);
-    expect(screen.getByTestId("home-featured-cta")).toBeInTheDocument();
-    expect(screen.queryByTestId("home-featured-products-slot")).not.toBeInTheDocument();
-    expect(read(`/producers/${ID}`)).toBe(0);
-  });
-
-  it("with photos: the tiles are there from the first frame, and no read", () => {
-    apiState.data = undefined;
-    apiState.calls.length = 0;
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" initial={[product("חסה"), product("גזר")]} />);
-    expect(screen.getAllByTestId("home-featured-product")).toHaveLength(2);
-    expect(read(`/producers/${ID}`)).toBe(0);
-  });
-
   it("the server read: the tiles' fields only, and an empty list when no product has a photo", async () => {
     serverFirstJson.mockResolvedValueOnce(business([product("חסה", { description: "ארוך" }), product("b", { image_url: null })]));
     const { products } = await withFeaturedProducts({ id: ID, name: "הגינה" });
@@ -168,7 +130,6 @@ describe("HomeFeaturedProducer band (22/12/2026)", () => {
   };
 
   it("shows the logo badge when the business has one, and none without", () => {
-    apiState.data = business([]);
     const { unmount } = render(<HomeFeaturedProducer featured={{ ...FEATURED, logo: "https://res.cloudinary.com/demo/image/upload/v1/logo.png" }} />);
     expect(screen.getByTestId("home-featured-logo")).toBeInTheDocument();
     unmount();
@@ -177,14 +138,12 @@ describe("HomeFeaturedProducer band (22/12/2026)", () => {
   });
 
   it("a logo that fails to load is taken away, never a broken glyph", () => {
-    apiState.data = business([]);
     render(<HomeFeaturedProducer featured={{ ...FEATURED, logo: "https://res.cloudinary.com/demo/image/upload/v1/gone.png" }} />);
     fireEvent.error(screen.getByTestId("home-featured-logo"));
     expect(screen.queryByTestId("home-featured-logo")).not.toBeInTheDocument();
   });
 
   it("the meet link is a filled pill, full width on a phone", () => {
-    apiState.data = business([]);
     render(<HomeFeaturedProducer featured={FEATURED} />);
     const cta = screen.getByTestId("home-featured-cta");
     expect(cta).toHaveAttribute("href", "/the-garden");

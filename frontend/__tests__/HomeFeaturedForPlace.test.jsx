@@ -6,13 +6,18 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 
-const get = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api", () => ({ default: { get } }));
+// Two reads: the list of businesses, then one business's products.
+const { get, getOne } = vi.hoisted(() => ({ get: vi.fn(), getOne: vi.fn() }));
+vi.mock("@/lib/api", () => ({
+  default: { get: (path, options) => (path === "/producers" ? get(path, options) : getOne(path)) },
+}));
+// The products' choice has its own test; here: whose, and when.
+vi.mock("@/lib/featured-products", () => ({ pickFeaturedProducts: (data) => data?.products ?? [] }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <span data-href={href} {...p}>{children}</span> }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock("@/app/[locale]/home/HomeFeaturedProducts", () => ({
-  default: ({ initial }) => <i data-testid="products" data-from={initial ? `server:${initial.length}` : "browser"} />,
+  default: ({ products }) => <i data-testid="products">{(products ?? []).map((p) => p.name).join()}</i>,
 }));
 
 import he from "@/messages/he.json";
@@ -44,6 +49,7 @@ const heading = () => screen.getByRole("heading", { level: 3 });
 describe("HomeFeaturedForPlace", () => {
   beforeEach(() => {
     get.mockReset();
+    getOne.mockReset().mockResolvedValue({ data: {} });
     cache.current = new Map();
   });
 
@@ -65,18 +71,32 @@ describe("HomeFeaturedForPlace", () => {
     expect(screen.getByTestId("home-featured-handover")).toHaveTextContent("משלוחים לכל הארץ");
   });
 
-  it("the server's products stay with her business only: another one is read in the browser", async () => {
-    const mine = { ...SEED, id: row(1).id, products: [] };
+  it("the server's own pick keeps the products it came with, and is not read again", async () => {
     get.mockResolvedValue({ data: [row(1, { delivers: true })] });
-    const { unmount } = show({ city: "חיפה", featured: mine });
+    show({ city: "חיפה", featured: { ...SEED, id: row(1).id, products: [{ name: "חלה" }] } });
     await waitFor(() => expect(heading()).toHaveTextContent("עסק 1"));
-    expect(screen.getByTestId("products")).toHaveAttribute("data-from", "server:0");
-    unmount();
-    cache.current = new Map();
+    expect(screen.getByTestId("products")).toHaveTextContent("חלה");
+    expect(getOne).not.toHaveBeenCalled();
+  });
+
+  it("another business is shown only together with its products, never before them", async () => {
+    let answer = (/** @type {any} */ _v) => {};
     get.mockResolvedValue({ data: [row(2, { delivers: true })] });
-    show({ city: "חיפה", featured: mine });
+    getOne.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    show({ city: "חיפה" });
+    await waitFor(() => expect(getOne).toHaveBeenCalledWith(`/producers/${row(2).id}`));
+    expect(heading()).toHaveTextContent(SEED.name);
+    answer({ data: { products: [{ name: "גבינה" }] } });
     await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
-    expect(screen.getByTestId("products")).toHaveAttribute("data-from", "browser");
+    expect(screen.getByTestId("products")).toHaveTextContent("גבינה");
+  });
+
+  it("the products' read fails: the business shows without the row", async () => {
+    get.mockResolvedValue({ data: [row(2, { delivers: true })] });
+    getOne.mockRejectedValueOnce(new Error("down"));
+    show({ city: "חיפה" });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
+    expect(screen.getByTestId("products")).toBeEmptyDOMElement();
   });
 
   it("keeps the excluded cities through the feed schema: not «לכל הארץ»", async () => {

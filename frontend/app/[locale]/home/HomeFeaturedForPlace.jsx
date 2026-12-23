@@ -9,7 +9,8 @@
  *           made, the same for everyone.
  * Touches:  GET /producers (delivery_city + pickup_points, which the API
  *           reads as «delivers there OR pickup there»; or lat/lng/radius_km),
- *           only when a place is known.
+ *           only when a place is known, then GET /producers/{id} for the
+ *           products of a business the server did not pick.
  * Does NOT: ask for a location, guess one from the IP, or follow the grid's
  *           category and attribute filters (the band used to, and vanished
  *           when they matched nothing).
@@ -18,17 +19,34 @@
  * History:  22/12/2026 (creation, Sapir's decision card)
  */
 
+import api from "@/lib/api";
 import { reachesPlace, selectFeaturedProducer } from "@/lib/featured-producer";
+import { pickFeaturedProducts } from "@/lib/featured-products";
 import { ProducersFeedSchema } from "@/lib/schemas";
 import { useApi } from "@/lib/use-api";
 import { HomeFeaturedProducer } from "./HomeStaticBlocks";
 
 const NEAR_RADIUS_KM = 30;
 
-/** @param {unknown} data @returns {any[]} */
-function feedRows(data) {
+/**
+ * The business to show for a place, products included, or null when nobody
+ * reaches it. Business and products land in one answer: a business shown before
+ * its products had to hold their place, and that place closed when it had none
+ * with a photo, 207px of the page with it (23/12/2026).
+ * @param {unknown} data a GET /producers answer
+ * @param {{ city: string|null, geo: {lat: number, lng: number}|null, radiusKm: number }} place
+ * @param {any} featured the server's pick, which already came with its products
+ */
+async function businessForPlace(data, place, featured) {
   const parsed = ProducersFeedSchema.safeParse(data);
-  return parsed.success ? parsed.data : [];
+  const reachable = (parsed.success ? parsed.data : []).filter((/** @type {any} */ row) => reachesPlace(row, place));
+  if (reachable.length === 0) return null;
+  const matched = selectFeaturedProducer(reachable, undefined, place.geo ? null : place.city);
+  if (!matched) return null;
+  if (matched.id === featured.id && featured.products) return { ...matched, products: featured.products };
+  // No answer for the products: the band shows without the row.
+  const products = await api.get(`/producers/${matched.id}`).then((res) => pickFeaturedProducts(res.data), () => []);
+  return { ...matched, products };
 }
 
 /**
@@ -42,22 +60,14 @@ export default function HomeFeaturedForPlace({ featured, city = null, geo = null
     params: geo
       ? { lat: geo.lat, lng: geo.lng, radius_km: NEAR_RADIUS_KM }
       : { delivery_city: city, pickup_points: true },
-    transform: feedRows,
-    view: "featured-feed",
+    transform: (rows) => businessForPlace(rows, { city, geo, radiusKm: NEAR_RADIUS_KM }, featured),
+    view: "featured-for-place",
     // Another city: the last business stays until the new answer, so the band
     // does not jump back to the weekly pick in between.
     keepPreviousData: true,
   });
-  const place = { city, geo, radiusKm: NEAR_RADIUS_KM };
-  // First read on its way, or it failed: the pick for everyone.
-  const rows = known && !error ? (data ?? []) : [];
-  const reachable = rows.filter((/** @type {any} */ row) => reachesPlace(row, place));
-  // Not called with no rows: the weekly pick reads the clock, and a clock read
-  // while the page is prerendered fails the build (Cache Components).
-  const matched = reachable.length > 0 ? selectFeaturedProducer(reachable, undefined, geo ? null : city) : null;
-  // The same business as the server's pick keeps the products it came with.
-  const products = matched?.id === featured?.id ? featured?.products : undefined;
-  const shown = matched ? { ...matched, products } : featured;
+  // First read on its way, it failed, or nobody reaches her: the pick for everyone.
+  const shown = (known && !error && data) || featured;
   // A key per business: a failed photo or logo never carries over to the next.
   return <HomeFeaturedProducer key={shown?.id} featured={shown} />;
 }
