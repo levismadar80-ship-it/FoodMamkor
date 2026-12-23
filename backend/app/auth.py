@@ -7,7 +7,7 @@ from uuid import UUID
 
 import bcrypt
 import structlog
-from fastapi import BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from joserfc import jwt as jose_jwt
 from joserfc.errors import JoseError
@@ -594,3 +594,51 @@ def require_verified_producer(user: User = Depends(require_producer)) -> User:
             detail=_EMAIL_UNVERIFIED_DETAIL,
         )
     return user
+
+
+# ---------------------------------------------------------------------------
+# The refresh cookie (MEH-4467): the one place that names, writes, reads and
+# deletes it. The `__Secure-` prefix (ASVS 5.0 V3.3.1) makes a browser refuse
+# a cookie of this name from a plain-http page.
+# ---------------------------------------------------------------------------
+REFRESH_COOKIE = "__Secure-Refresh"
+# LEGACY(2027-02-28, MEH-4467): people signed in before the rename hold the
+# cookie under this name for up to 14 days after the release. Then the read
+# below, both deletes and this constant go.
+LEGACY_REFRESH_COOKIE = "refresh_token"
+
+# Path is part of a cookie's identity: a delete with another path is a no-op.
+_REFRESH_PATH = "/api/auth"
+
+
+def _delete_refresh(response: Response, name: str) -> None:
+    response.delete_cookie(
+        name, path=_REFRESH_PATH, httponly=True, secure=True, samesite="lax"
+    )
+
+
+def set_refresh_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=REFRESH_COOKIE,
+        value=token,
+        max_age=settings.refresh_token_expire_days * 24 * 3600,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+        path=_REFRESH_PATH,
+    )
+    # A browser that still holds the old name must not keep a second, older
+    # session next to the new one.
+    _delete_refresh(response, LEGACY_REFRESH_COOKIE)
+
+
+def read_refresh_cookie(request: Request) -> str | None:
+    """The new name wins; the old one is read only when the new is absent."""
+    return request.cookies.get(REFRESH_COOKIE) or request.cookies.get(
+        LEGACY_REFRESH_COOKIE
+    )
+
+
+def delete_refresh_cookie(response: Response) -> None:
+    _delete_refresh(response, REFRESH_COOKIE)
+    _delete_refresh(response, LEGACY_REFRESH_COOKIE)

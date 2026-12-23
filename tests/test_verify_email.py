@@ -141,7 +141,7 @@ class TestVerifyLinkSignsIn:
         assert body["token_type"] == "bearer"
         assert resp.headers["cache-control"] == "no-store"
         cookies = resp.headers.get_list("set-cookie")
-        assert any(c.startswith("refresh_token=") for c in cookies)
+        assert any(c.startswith("__Secure-Refresh=") for c in cookies)
         # The marker is spent: the reply deletes it.
         assert any(
             c.startswith(f"{SIGNUP_MARKER}=") and "max-age=0" in c.lower()
@@ -195,7 +195,7 @@ class TestVerifyLinkSignsIn:
     def test_a_browser_with_a_session_keeps_it(self, client, db):
         marker, token, _ = self._register(client, db)
         resp = self._verify(
-            client, token, {SIGNUP_MARKER: marker, "refresh_token": "someone-else"}
+            client, token, {SIGNUP_MARKER: marker, "__Secure-Refresh": "someone-else"}
         )
         assert resp.status_code == 200
         assert "access_token" not in resp.json()

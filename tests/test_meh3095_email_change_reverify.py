@@ -74,7 +74,7 @@ class TestEmailChangeNeedsANewVerification:
         # The link proves the address. It never signs anyone in: no browser
         # holds a signup marker for this token.
         assert "access_token" not in res.json()
-        assert "refresh_token" not in res.cookies
+        assert "__Secure-Refresh" not in res.cookies
         db.refresh(user)
         assert user.email_verified is True
         assert user.email == "new3@test.com"

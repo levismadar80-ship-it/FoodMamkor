@@ -79,7 +79,7 @@ sequenceDiagram
         BE-->>FE: 401 Invalid credentials
     else all good
         BE->>BE: create_access_token(user.id, fp_hash)<br/>HS256, 15min exp, userFingerprint claim (MEH-327)
-        BE-->>FE: {access_token, token_type: "bearer"}<br/>+ Set-Cookie: refresh_token (14d, HttpOnly)<br/>+ Set-Cookie: __Secure-Fgp (14d, HttpOnly, MEH-327)
+        BE-->>FE: {access_token, token_type: "bearer"}<br/>+ Set-Cookie: __Secure-Refresh (14d, HttpOnly)<br/>+ Set-Cookie: __Secure-Fgp (14d, HttpOnly, MEH-327)
         FE->>FE: store in auth-context<br/>+ localStorage
     end
 ```
@@ -97,7 +97,7 @@ sequenceDiagram
     FE->>A: navigator.credentials.get (fingerprint / face / PIN)
     alt device answered
         FE->>BE: POST /auth/passkey/login/verify {ticket, credential}
-        BE-->>FE: Token + refresh_token + __Secure-Fgp
+        BE-->>FE: Token + __Secure-Refresh + __Secure-Fgp
     else cancelled or device lost
         FE->>A: recovery-code form on /login
         FE->>BE: POST /auth/passkey/login/recovery {ticket, code}
@@ -173,7 +173,7 @@ sequenceDiagram
 
     Note over AX: 401 on non-skip URL →<br/>refresh flow starts.<br/>Concurrent 401s share<br/>one refreshPromise.
 
-    AX->>BE: POST /auth/refresh<br/>(no body; refresh_token cookie auto-attached<br/>because withCredentials: true)
+    AX->>BE: POST /auth/refresh<br/>(no body; __Secure-Refresh cookie auto-attached<br/>because withCredentials: true)
     BE->>BE: decode_refresh_token(cookie)<br/>validate scope=refresh, exp, tv
     BE->>DB: SELECT User WHERE id=sub
     alt user not found / blocked / tv drift
@@ -182,7 +182,7 @@ sequenceDiagram
         AX-->>C: Show toast + redirect /login
     else valid
         BE->>BE: generate_fingerprint()<br/>create_access_token (15min, fp hash in claim)<br/>create_refresh_token (14d, rotated)
-        BE-->>AX: {access_token}<br/>+ Set-Cookie: refresh_token (new, 14d, HttpOnly)<br/>+ Set-Cookie: __Secure-Fgp (new, 14d, HttpOnly, MEH-327)
+        BE-->>AX: {access_token}<br/>+ Set-Cookie: __Secure-Refresh (new, 14d, HttpOnly)<br/>+ Set-Cookie: __Secure-Fgp (new, 14d, HttpOnly, MEH-327)
         AX->>AX: localStorage.setItem("token", access_token)
         AX->>BE: Retry original request<br/>with new Bearer token + __Secure-Fgp cookie
         BE-->>C: Original response (transparent to user)
@@ -197,7 +197,7 @@ account holds at once. Writers: `POST /auth/logout-all-devices`, owner-invite ac
 **Email change (MEH-3425).** A successful `PATCH /users/me` that changes the
 email bumps `token_version` (same effect as logout-all): every other device's
 access and refresh tokens fail the `tv` check above. The device that made the
-change gets a fresh `refresh_token` + `__Secure-Fgp` cookie in the same
+change gets a fresh `__Secure-Refresh` + `__Secure-Fgp` cookie in the same
 response, so its next refresh succeeds. Wrong current passwords are capped at
 5/hour per account (`services/email_change_guard.py`), under a row lock.
 

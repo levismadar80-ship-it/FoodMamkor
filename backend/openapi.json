@@ -45475,7 +45475,7 @@
     },
     "/auth/logout": {
       "post": {
-        "description": "MEH-326: clear the HttpOnly refresh-token cookie.\n\nNo auth required — stale-cookie holders (expired access token but\nvalid refresh cookie) must still be able to log out cleanly.\nPath must match _set_refresh_cookie exactly or the browser won't\ndelete the cookie (Path is part of the cookie identity).",
+        "description": "MEH-326: clear the HttpOnly refresh-token cookie.\n\nNo auth required — stale-cookie holders (expired access token but\nvalid refresh cookie) must still be able to log out cleanly.\nThe cookie's name and Path live in app/auth.py.",
         "operationId": "logout_auth_logout_post",
         "responses": {
           "204": {
@@ -46128,7 +46128,7 @@
     },
     "/auth/refresh": {
       "post": {
-        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads `refresh_token` from cookies. On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
+        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads the refresh cookie (app/auth.py). On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
         "operationId": "refresh_token_auth_refresh_post",
         "responses": {
           "200": {

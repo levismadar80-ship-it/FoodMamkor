@@ -456,7 +456,7 @@ class TestAuth:
         assert "token_type" not in body
         # And neither refresh_token nor __Secure-Fgp cookies are set.
         cookies = resp.headers.get_list("set-cookie")
-        assert not any(c.startswith("refresh_token=") for c in cookies)
+        assert not any(c.startswith("__Secure-Refresh=") for c in cookies)
         assert not any(c.startswith("__Secure-Fgp=") for c in cookies)
 
     def test_register_three_branches_have_identical_response_bytes(
@@ -537,7 +537,7 @@ class TestAuth:
         # cookie, same name, same attributes, same value length.
         shapes = [_signup_cookie_shape(r) for r in (r_new, r_pw, r_g, r_a)]
         assert shapes[0] == shapes[1] == shapes[2] == shapes[3]
-        assert shapes[0][0] == "signup_marker"
+        assert shapes[0][0] == "__Secure-SignupMarker"
 
     def test_login_returns_jwt(self, client, db):
         make_user(db, email="bob@test.com", password="Zx7Yp9Mq2Lr4")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
@@ -884,7 +884,7 @@ class TestAuth:
         assert "token_type" not in body
         assert "whatsapp_sent" not in body
         cookies = resp.headers.get_list("set-cookie")
-        assert not any(c.startswith("refresh_token=") for c in cookies)
+        assert not any(c.startswith("__Secure-Refresh=") for c in cookies)
         assert not any(c.startswith("__Secure-Fgp=") for c in cookies)
 
     def test_register_producer_three_branches_identical_response_bytes(
@@ -977,7 +977,7 @@ class TestAuth:
         # cookie, same name, same attributes, same value length.
         shapes = [_signup_cookie_shape(r) for r in (r_new, r_pw, r_g, r_a)]
         assert shapes[0] == shapes[1] == shapes[2] == shapes[3]
-        assert shapes[0][0] == "signup_marker"
+        assert shapes[0][0] == "__Secure-SignupMarker"
 
     def test_register_producer_collision_creates_no_producer_row(
         self, client, db, monkeypatch

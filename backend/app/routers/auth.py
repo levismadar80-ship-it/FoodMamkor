@@ -20,10 +20,13 @@ from app.auth import (
     create_access_token,
     create_refresh_token,
     decode_refresh_token,
+    delete_refresh_cookie,
     generate_fingerprint,
     get_current_user,
     hash_fingerprint,
     hash_password,
+    read_refresh_cookie,
+    set_refresh_cookie,
     verify_password,
 )
 from app.config import settings
@@ -118,14 +121,9 @@ def _set_refresh_cookie(response: Response, user: User) -> None:
     Path is scoped to /api/auth so the cookie isn't sent on unrelated
     /api/* requests. No `domain` attribute — host-only is more secure.
     """
-    response.set_cookie(
-        key="refresh_token",
-        value=create_refresh_token(user.id, user.token_version),  # type: ignore[arg-type]
-        max_age=settings.refresh_token_expire_days * 24 * 3600,
-        httponly=True,
-        secure=True,
-        samesite="lax",
-        path="/api/auth",
+    set_refresh_cookie(
+        response,
+        create_refresh_token(user.id, user.token_version),  # type: ignore[arg-type]
     )
 
 
@@ -167,7 +165,7 @@ def refresh_token(
 ) -> Token:
     """MEH-326: rotate access + refresh tokens via the HttpOnly cookie.
 
-    No request body. Reads `refresh_token` from cookies. On success:
+    No request body. Reads the refresh cookie (app/auth.py). On success:
     issues a new access token (returned in JSON body) AND rotates the
     refresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie
     absent / decode failure / user not found / token_version drift) or
@@ -177,7 +175,7 @@ def refresh_token(
     this code, so we strictly require the `tv` claim (unlike access
     tokens which fail-open on missing `tv` for backward compat).
     """
-    cookie = request.cookies.get("refresh_token")
+    cookie = read_refresh_cookie(request)
     if not cookie:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="לא מחובר")
     claims = decode_refresh_token(cookie)
@@ -236,16 +234,9 @@ def logout(request: Request, response: Response) -> None:
 
     No auth required — stale-cookie holders (expired access token but
     valid refresh cookie) must still be able to log out cleanly.
-    Path must match _set_refresh_cookie exactly or the browser won't
-    delete the cookie (Path is part of the cookie identity).
+    The cookie's name and Path live in app/auth.py.
     """
-    response.delete_cookie(
-        "refresh_token",
-        path="/api/auth",
-        httponly=True,
-        secure=True,
-        samesite="lax",
-    )
+    delete_refresh_cookie(response)
     # MEH-327: path must match _set_fingerprint_cookie exactly.
     response.delete_cookie(
         "__Secure-Fgp",
