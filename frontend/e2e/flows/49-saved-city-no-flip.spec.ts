@@ -53,6 +53,15 @@ async function recordCityButton(page: import("@playwright/test").Page, ids: stri
   return () => page.evaluate(() => [...new Set((window as unknown as { __seen: string[] }).__seen)]);
 }
 
+/**
+ * GET /producers is 120/minute per IP, and the PR burn-in repeats this spec ×10
+ * from one IP: 2 of 310 runs got 429 on /map (23/12). So the two pages that read
+ * it run in the first repeats only. REUSES: 57-order-journey.spec.ts CODE_REPEATS.
+ */
+const LIST_REPEATS = 3;
+const READS_PRODUCERS = new Set(["/producers", "/map"]);
+const overListLimit = (path: string) => READS_PRODUCERS.has(path) && test.info().repeatEachIndex >= LIST_REPEATS;
+
 /** The lists that share the city button, with the desktop's own row. */
 const LISTS = [
   ["/producers", "producers-bar-location"],
@@ -155,6 +164,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const ids = ["header-discovery-location", "map-tablet-bar-location", row];
 
     test(`${path}: the city button offers the saved city from the first frame, and one tap applies it`, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
+      test.skip(overListLimit(path), "the list route's 120/minute per IP");
       await saveCity(page, "חיפה");
       const seen = await recordCityButton(page, ids);
       await page.goto(path);
@@ -169,6 +180,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
 
     if (path === "/group-buys") continue; // reads no city from its link
     test(`${path}: no offer over a city the link names`, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
+      test.skip(overListLimit(path), "the list route's 120/minute per IP");
       await saveCity(page, "חיפה");
       const seen = await recordCityButton(page, ids);
       await page.goto(`${path}?city=עכו`);
