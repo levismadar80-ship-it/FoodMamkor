@@ -849,6 +849,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
 | `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |
 | `join.video.aria` *(new)* | `סרטון: ככה נראה עמוד של בית עסק במהמקור` |
+| `join.video.real_pages_link` *(MEH-4619, chosen 11/12)* | `לראות עמודים אמיתיים של בתי עסק` |
 | `join.features.eyebrow` *(new)* | `מה מקבלים` |
 | `join.features.heading` *(new)* | `ממלאים פרטים פעם אחת. העמוד עובד בשבילכם.` |
 | `join.features.shelf_aria` *(new)* | `החלקים` |

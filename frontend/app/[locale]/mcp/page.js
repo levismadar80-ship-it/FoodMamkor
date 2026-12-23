@@ -30,9 +30,6 @@ import InstallLinks from "@/components/mcp/InstallLinks";
 import McpGuide from "@/components/mcp/McpGuide";
 import { MCP_GOAL_SCRIPT } from "@/lib/mcp-goal-inline";
 
-// @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
-export const instant = false;
-
 const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
 // The owner server (OAuth): a business connects its own assistant to its account.
 const MCP_OWNER_URL = `https://${MARKET.siteDomain}/api/mcp/owner`;

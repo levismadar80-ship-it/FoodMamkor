@@ -468,13 +468,13 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             {t("cta.explore")}
             <ArrowLeft size={20} aria-hidden="true" />
           </Link>
-          <h2 className="mt-7 font-headline-md font-bold text-xl leading-snug">{t("cta.heading")}</h2>
+          <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
           <div className="mt-1 flex flex-wrap gap-x-5">
             <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
             <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
           </div>
           <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
-            <h2 className="font-headline-md font-bold text-xl leading-snug">{t("contact.heading")}</h2>
+            <SectionHeading size="content" className="text-background leading-snug">{t("contact.heading")}</SectionHeading>
             <div className="mt-1 flex flex-wrap gap-x-5">
               <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
               <CloseLink href="/messages">{t("messages_link")}</CloseLink>
