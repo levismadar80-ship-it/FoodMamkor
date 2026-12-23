@@ -82,7 +82,7 @@ function ScoreRing({ score, band }) {
 function CategoryBars({ categories }) {
   const t = useTranslations("presence_check.result");
   return (
-    <ul className="mx-auto flex max-w-md flex-col gap-3" data-testid="presence-categories">
+    <ul className="flex flex-col gap-3" data-testid="presence-categories">
       {CATEGORIES.map((c) => {
         const { score, max } = categories[c];
         return (
@@ -159,7 +159,7 @@ function Strengths({ strengths }) {
   const t = useTranslations("presence_check.result");
   if (strengths.length === 0) return null;
   return (
-    <section className="mx-auto mt-8 max-w-md" aria-labelledby="presence-strengths-title" data-testid="presence-strengths">
+    <section className="mt-8" aria-labelledby="presence-strengths-title" data-testid="presence-strengths">
       <Heading level={3} id="presence-strengths-title" className="mb-2">{t("strengths_heading")}</Heading>
       <ul className="flex flex-col gap-1.5 text-sm">
         {strengths.map((s) => (

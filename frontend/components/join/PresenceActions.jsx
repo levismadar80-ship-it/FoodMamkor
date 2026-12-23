@@ -64,10 +64,10 @@ export function PresenceSignup({ score, band, gaps }) {
       {/* The /join draft card, word for word: one way to ask for a page, one form. */}
       <div className="bg-surface-card px-5 py-6" data-testid="presence-help">
         <Heading level={3} className="mb-2">{tj("title")}</Heading>
-        <p className="mx-auto mb-3 max-w-md text-sm leading-relaxed text-fg-muted">{tj("body")}</p>
+        <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-fg-muted">{tj("body")}</p>
         <Link
           href={DRAFT_REQUEST}
-          className={buttonLook("text")}
+          className={buttonLook("outlined")}
           onClick={() => trackEvent("presence_check_help", { score, band })}
           data-testid="presence-help-request"
         >
