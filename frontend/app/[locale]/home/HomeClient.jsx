@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModal";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
@@ -107,6 +108,7 @@ export default function HomeClient({
   const fulfillment = discoveryFulfillmentMode(chips);
   // A city picked in the search bar filters in place, with no scroll to the list.
   const heroCityOptions = { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" };
+  useNoteChosenWay(fulfillment);
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
   const homeOrders = useHomeOrders();
