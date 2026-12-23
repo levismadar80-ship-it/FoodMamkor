@@ -103,7 +103,7 @@ export default function Toaster() {
                 dismissToast(t.key);
                 t.action.onClick();
               }}
-              className="-my-3 -me-3 min-h-11 px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+              className="-my-3 -me-3 min-h-11 px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}
