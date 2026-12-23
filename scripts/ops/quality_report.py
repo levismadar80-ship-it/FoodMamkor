@@ -36,6 +36,8 @@ COMPLEX = 20
 CHURN_DAYS = 90
 TOP = 10
 
+PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", BASELINES, ".github/workflows/pr-checks.yml"]
+
 Snapshot = dict[str, str]
 
 
@@ -49,8 +51,7 @@ def is_source(path: str) -> bool:
 
 def snapshot(commit: str) -> Snapshot:
     """path -> text of the product source and the ratchet baselines at `commit`."""
-    paths = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", BASELINES, ".github/workflows/pr-checks.yml"]
-    there = [p for p in paths if git("ls-tree", "--name-only", commit, "--", p)]
+    there = [p for p in PATHS if git("ls-tree", "--name-only", commit, "--", p)]
     out: Snapshot = {}
     with tarfile.open(fileobj=io.BytesIO(git("archive", commit, "--", *there))) as tar:
         for member in tar:
@@ -67,14 +68,19 @@ def rows(snap: Snapshot, name: str) -> list[str] | None:
 
 
 def by_rule(snap: Snapshot, name: str) -> dict[str, int] | None:
-    """rule -> total, from a `file<TAB>rule<TAB>count` baseline."""
+    """rule -> total in product source, from a `file<TAB>rule<TAB>count` baseline.
+
+    Tests and generated files are left out: both joined or left a baseline when
+    its settings changed, which read as debt rising (tests, 401 lint rows) or
+    falling (a generated file, 1,494 unused exports)."""
     data = rows(snap, name)
     if data is None:
         return None
     totals: Counter[str] = Counter()
     for line in data:
-        _, rule, count = line.split("\t")
-        totals[rule] += int(count)
+        path, rule, count = line.split("\t")
+        if is_source(path):
+            totals[rule] += int(count)
     return dict(totals)
 
 
@@ -113,7 +119,7 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
         "backend_complex": sum(s > COMPLEX for s in functions),
         "frontend_complex": (eslint or {}).get(COGNITIVE),
         "clones": None if clones is None else len(clones),
-        "eslint": None if eslint is None else sum(n for rule, n in eslint.items() if rule in rules),
+        "eslint": None if eslint is None or not rules else sum(n for rule, n in eslint.items() if rule in rules),
         "dead": None if dead is None else sum(dead.values()),
         "frontend_coverage": json.loads(coverage)["globalPct"] if coverage else None,
         "backend_coverage": int(floor.group(1)) if floor else None,
@@ -129,7 +135,7 @@ LABELS = [
     ("clones", "זוגות קבצים עם קוד מועתק", -1),
     ("eslint", "חריגות ישנות מכללי הקוד באתר (רק כללים שנמדדו גם אז)", -1),
     ("dead", "קוד שאף אחד לא משתמש בו באתר", -1),
-    ("frontend_coverage", "אחוז הקוד באתר שהבדיקות עוברות בו", 1),
+    ("frontend_coverage", "רף הכיסוי באתר, באחוזים", 1),
     ("backend_coverage", "רף הכיסוי בשרת, באחוזים", 1),
 ]
 
@@ -167,7 +173,7 @@ def releases(since: str) -> tuple[int, int] | None:
     """(releases, of them hotfixes) on main. A hotfix is counted by its title only."""
     if subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=ROOT, capture_output=True, check=False).returncode:
         return None
-    log = git("log", "--first-parent", f"--since={since}T00:00:00Z", "--format=%s %b%x00", "origin/main").decode()
+    log = git("log", "--first-parent", f"--since={since}T00:00:00Z", "--format=%s%x00", "origin/main").decode()
     entries = [e for e in log.split("\0") if e.strip()]
     return len(entries), sum("hotfix" in e.lower() for e in entries)
 
@@ -195,6 +201,10 @@ def main() -> int:
     old = git("rev-list", "-1", "--first-parent", f"--before={since}T00:00:00Z", head).decode().strip()
     if not old:
         print(f"quality report: no commit older than {since}", file=sys.stderr)
+        return 2
+    gone = [p for p in PATHS if not git("ls-tree", "--name-only", head, "--", p)]
+    if gone:  # a moved folder would otherwise read as code that shrank
+        print(f"quality report: {', '.join(gone)} is not there any more; fix PATHS and SOURCE in this script", file=sys.stderr)
         return 2
     now = snapshot(head)
     hot = hot_files(now, churn(head, (args.today - dt.timedelta(days=CHURN_DAYS)).isoformat()))

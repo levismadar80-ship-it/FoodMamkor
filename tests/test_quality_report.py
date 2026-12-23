@@ -11,6 +11,7 @@ spec.loader.exec_module(mod)
 
 ESLINT = "scripts/checks/eslint-ratchet-baseline.tsv"
 CLONES = "scripts/checks/clone-baseline.txt"
+SKELETON = {f"{p}/.keep" if "." not in p else p: "" for p in mod.PATHS}
 
 
 def _commit(repo: Path, when: str, files: dict[str, str], message: str = "x") -> None:
@@ -41,14 +42,15 @@ def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
         "backend/app/a.py": "x = 1\n",
         "backend/app/gone.py": "x = 1\n",
         CLONES: "# header\n2 a|b\n1 a|c\n",
-        ESLINT: "# header\na.js\told/rule\t4\nb.js\told/rule\t1\n",
+        ESLINT: "# header\nfrontend/lib/a.js\told/rule\t4\nfrontend/lib/b.js\told/rule\t1\n",
+        **SKELETON,
     })
     _commit(tmp_path, "2026-12-20T12:00:00Z", {
         "backend/app/a.py": tangled,
         "frontend/app/big.jsx": "//\n" * 1001,
         "frontend/lib/generated/api.ts": "//\n" * 5000,
         CLONES: "# header\n2 a|b\n",
-        ESLINT: "a.js\told/rule\t3\na.js\tnew/rule\t90\na.js\tsonarjs/cognitive-complexity\t7\n",
+        ESLINT: "frontend/lib/a.js\told/rule\t3\nfrontend/__tests__/a.test.js\told/rule\t50\nfrontend/lib/a.js\tnew/rule\t90\nfrontend/lib/a.js\tsonarjs/cognitive-complexity\t7\n",
     }, "Hotfix v1.0.1")
     subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=tmp_path, check=True)
 
@@ -58,12 +60,26 @@ def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
     assert _row(report, "קבצים מעל") == ["0", "1", "עלה ב-1, הורע"]  # the generated file is not counted
     assert _row(report, "פונקציות מסובכות") == ["0", "1", "עלה ב-1, הורע"]
     assert _row(report, "זוגות קבצים") == ["2", "1", "ירד ב-1, השתפר"]
-    assert _row(report, "חריגות ישנות") == ["5", "3", "ירד ב-2, השתפר"]  # new/rule brought its own debt
+    assert _row(report, "חריגות ישנות") == ["5", "3", "ירד ב-2, השתפר"]  # new/rule and the tests brought their own debt
     assert _row(report, "נקודות סיבוך") == ["אין נתון", "7", "אין למה להשוות"]
     assert _row(report, "קוד שאף אחד") == ["אין נתון", "אין נתון", "אין למה להשוות"]
     hot = [ln for ln in report.splitlines() if ln.startswith("| `")]
     assert hot == ["| `frontend/app/big.jsx` | 1 | 1,001 |", "| `backend/app/a.py` | 2 | 43 |", "| `backend/app/gone.py` | 1 | 1 |"]
     assert "עליות לאוויר ב-30 הימים האחרונים: 1, מתוכן 1" in report
+
+
+def test_a_source_folder_that_moved_stops_the_report(tmp_path, monkeypatch, capsys):
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    _commit(tmp_path, "2026-11-01T12:00:00Z", SKELETON)
+    (tmp_path / "frontend/hooks/.keep").rename(tmp_path / "frontend/.moved")
+    _commit(tmp_path, "2026-12-20T12:00:00Z", {})
+
+    monkeypatch.setattr(mod, "ROOT", tmp_path)
+    monkeypatch.setattr("sys.argv", ["quality_report.py", "--today", "2026-12-31"])
+    assert mod.main() == 2
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert "frontend/hooks" in out.err
 
 
 def test_a_shallow_checkout_says_so_instead_of_reporting(tmp_path, monkeypatch, capsys):
