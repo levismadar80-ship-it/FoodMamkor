@@ -17,15 +17,19 @@
 
 import { useEffect, useRef } from "react";
 import { isOpenOrder, readStatus } from "@/lib/buyer-order";
+import { dialogOpen } from "@/lib/dialog-open";
 
 const CHECK_EVERY_MS = 30_000;
 const TOO_MANY = 429;
 const SERVER_ERROR = 500;
 
-const dialogOpen = () => document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]') !== null;
+// After failures in a row the next checks are skipped: 1, 3, 7, then 9 (5 minutes).
+const MOST_SKIPPED = 9;
 
-/** The link stopped working (expired, signed out): asking again changes nothing. */
+/** The link stopped working (expired, signed out), or the answer is not an
+ * order this page can read: asking again changes nothing. */
 const isFinal = (/** @type {any} */ err) => {
+  if (Array.isArray(err?.issues)) return true; // zod
   const code = err?.response?.status;
   return Boolean(code) && code < SERVER_ERROR && code !== TOO_MANY;
 };
@@ -54,6 +58,8 @@ export default function useOrderLive(order, refOf, onFresh) {
     if (!open) return undefined;
     let live = true;
     let busy = false;
+    let failures = 0;
+    let skip = 0;
     const check = async () => {
       const ref = latest.current.refOf();
       if (!live || busy || !ref || document.visibilityState !== "visible" || dialogOpen()) return;
@@ -61,15 +67,21 @@ export default function useOrderLive(order, refOf, onFresh) {
       const started = epoch.current;
       try {
         const read = await readStatus(ref);
+        failures = 0;
         if (!live || epoch.current !== started || dialogOpen()) return;
         if (JSON.stringify(read) !== JSON.stringify(latest.current.order)) latest.current.onFresh(read);
       } catch (err) {
         if (isFinal(err)) live = false;
+        failures += 1;
+        skip = Math.min(2 ** failures - 1, MOST_SKIPPED);
       } finally {
         busy = false;
       }
     };
-    const timer = setInterval(check, CHECK_EVERY_MS);
+    const timer = setInterval(() => {
+      if (skip > 0) skip -= 1;
+      else void check();
+    }, CHECK_EVERY_MS);
     document.addEventListener("visibilitychange", check);
     return () => {
       live = false;

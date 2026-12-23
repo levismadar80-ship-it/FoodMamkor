@@ -482,6 +482,12 @@ export default function OrderStatusClient({ orderId }) {
     setOrder(fresh);
   });
 
+  // Her own cancel or accept: the last news is over.
+  const showOwn = (/** @type {any} */ next) => {
+    setNews("");
+    setOrder(next);
+  };
+
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
@@ -494,7 +500,7 @@ export default function OrderStatusClient({ orderId }) {
           <Skeleton count={2} testId="order-status-loading" />
         </div>
       )}
-      {ready && <OrderStatusView order={order} onChange={setOrder} refOf={() => /** @type {object} */ (ref.current)} />}
+      {ready && <OrderStatusView order={order} onChange={showOwn} refOf={() => /** @type {object} */ (ref.current)} />}
     </div>
   );
 }

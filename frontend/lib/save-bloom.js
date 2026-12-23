@@ -6,7 +6,8 @@
  *           seeds, a turning ring), one per save, in a fixed order.
  * Does NOT: save anything or decide when a save happened (components/CardHeart.jsx and
  *           components/FavoriteButton.jsx call
- *           it on a save only; an unsave stays quiet). Does not colour the
+ *           it on a save only; an unsave stays quiet; the order page plays the
+ *           flower once for an order just sent, app/[locale]/order/[id]/OrderStatusClient.jsx). Does not colour the
  *           heart: it stays green (MEH-643).
  * Related:  lib/brand-seeds.js (seed shape + logo colours) ·
  *           components/BrandLoader.jsx (the other seed animation).

@@ -40,16 +40,17 @@ const order = (over = {}) => ({
 });
 
 const answer = (over) => vi.mocked(api.post).mockResolvedValue({ data: order(over) });
-const mount = async () => {
+const mount = async (cache = new Map()) => {
   window.location.hash = `#t=${TOKEN}`;
-  render(
+  const view = render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <SWRConfig value={{ provider: () => new Map() }}>
+      <SWRConfig value={{ provider: () => cache }}>
         <OrderStatusClient orderId={ID} />
       </SWRConfig>
     </NextIntlClientProvider>,
   );
   await wait(0);
+  return view;
 };
 const wait = (ms = EVERY) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const status = () => screen.getByTestId("order-status").dataset.status;
@@ -116,6 +117,18 @@ describe("the page follows the order", () => {
     expect(screen.getByTestId("order-cancel-confirm")).toBeTruthy();
   });
 
+  it("a card that leaves the page usable (the install card, the chat) holds nothing up", async () => {
+    await mount();
+    const card = document.createElement("div");
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "false");
+    document.body.append(card);
+    answer({ status: "confirmed" });
+    await wait();
+    expect(status()).toBe("confirmed");
+    card.remove();
+  });
+
   it("an answer that started before the buyer's own action does not bring the old state back", async () => {
     answer({ status: "change_proposed", proposal: { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null } });
     await mount();
@@ -139,8 +152,41 @@ describe("the page follows the order", () => {
     expect(status()).toBe("pending");
     expect(screen.queryByText(text.failed)).toBeNull();
     answer({ status: "confirmed" });
+    await wait(); // one check is skipped after a failure
+    expect(status()).toBe("pending");
     await wait();
     expect(status()).toBe("confirmed");
+  });
+
+  it("asks less and less while the server fails, and at once on return to the tab", async () => {
+    await mount();
+    vi.mocked(api.post).mockRejectedValue({ response: { status: 503 } });
+    await wait(EVERY * 20); // checks 1, 3, 7 and 15
+    expect(api.post).toHaveBeenCalledTimes(5);
+    answer({ status: "ready" });
+    await seeTab(true);
+    expect(status()).toBe("ready");
+  });
+
+  it("an answer that is not an order stops the asking", async () => {
+    await mount();
+    vi.mocked(api.post).mockResolvedValue({ data: { nothing: true } });
+    await wait(EVERY * 5);
+    expect(api.post).toHaveBeenCalledTimes(2);
+    expect(status()).toBe("pending");
+  });
+
+  it("the news goes quiet after the buyer's own cancel", async () => {
+    await mount();
+    answer({ status: "confirmed" });
+    await wait();
+    expect(screen.getByTestId("order-news").textContent).toBe(text.confirmed);
+    answer({ status: "cancelled", can_cancel: false });
+    fireEvent.click(screen.getByTestId("order-cancel"));
+    fireEvent.click(screen.getByTestId("order-cancel-confirm"));
+    await wait(0);
+    expect(status()).toBe("cancelled");
+    expect(screen.getByTestId("order-news").textContent).toBe("");
   });
 
   it("a link that died meanwhile stops the asking and keeps the page", async () => {
@@ -160,9 +206,20 @@ describe("the page follows the order", () => {
   });
 });
 
+describe("a business read that failed before", () => {
+  it("is asked again without sending a page that is showing back to its loader", async () => {
+    const cache = new Map();
+    const first = await mount(cache);
+    first.unmount();
+    vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
+    const reads = vi.mocked(api.get).mock.calls.length;
+    await mount(cache);
+    expect(vi.mocked(api.get).mock.calls.length).toBeGreaterThan(reads);
+    expect(screen.getByTestId("order-status")).toBeTruthy();
+  });
+});
+
 describe("the flower of an order just sent", () => {
-  // The business read fails here, so this also holds the page to one mount:
-  // the block that asks for it again used to send the page back to its loader.
   it("opens once, over the step the order is on", async () => {
     markOrderSent(`/order/${ID}#t=${TOKEN}`);
     await mount();
