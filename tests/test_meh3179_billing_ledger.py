@@ -15,6 +15,7 @@ from datetime import timedelta
 
 import pytest
 
+from app import pricing
 from app.models.billing import BillableEvent
 from app.models.models import GroupBuyCommit, ProducerLocation, Registration
 from app.services import billing_ledger
@@ -89,7 +90,8 @@ class TestRegistrations:
             owner.producer_id,
         )
         assert (row.base_amount_agorot, row.fee_agorot) == (20000, 1000)
-        assert (row.status, row.quantity, row.price_list_version) == ("counted", 1, 1)
+        assert (row.status, row.quantity) == ("counted", 1)
+        assert row.price_list_version == pricing.current_price_list().version
 
     def test_free_event_signup_is_counted_with_no_fee(self, client, db):
         owner = _owner(db)
