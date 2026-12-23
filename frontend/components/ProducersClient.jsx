@@ -449,6 +449,15 @@ export default function ProducersClient({
     if (observedQuery.current === queryString) return;
     observedQuery.current = queryString; restoreFromUrl();
   }, [queryString, restoreFromUrl]);
+  // MEH-4100: the first draw judges ?order_date= by the server's day, which a cached page can keep past
+  // midnight. When the visitor's own day answers differently, the URL is read again, as on Back.
+  const judgedDay = useRef(today);
+  useEffect(() => {
+    if (judgedDay.current === today) return;
+    judgedDay.current = today;
+    if (initOrderDate(new URLSearchParams(window.location.search), today) === orderDateRef.current) return;
+    appliedQuery.current = null; restoreFromUrl();
+  }, [today, restoreFromUrl]);
   useEffect(() => {
     window.addEventListener("popstate", restoreFromUrl);
     return () => window.removeEventListener("popstate", restoreFromUrl);
