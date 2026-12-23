@@ -530,12 +530,21 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.stay_body": {
-    sha: "ab235bbfc7d2",
+    sha: "0fe5268a1d1b",
     claims: [
       { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "product orders go on", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
       { says: "a new paid sign-up or group buy cannot be opened", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "what was already booked carries on", check: "pytest:tests/test_meh3180_billing_state.py::TestWhatIsNeverClosed::test_a_running_paid_event_can_still_be_cancelled" },
       { says: "customers keep reaching the business directly", check: () => Boolean(contactHref("whatsapp", SAMPLE)) },
+    ],
+  },
+  "pricing.page.stay_note": {
+    sha: "44d9562194b2",
+    claims: [
+      { says: "product orders go on, with the commission of a business without a subscription", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
+      { says: "only a month that reaches the threshold is billed", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },
 
@@ -897,7 +906,7 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "b9c4bc0bc1ff",
+    sha: "44584dc8a708",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
       { says: "a business that picks no plan keeps its page, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },

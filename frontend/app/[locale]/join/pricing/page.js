@@ -228,6 +228,7 @@ export default async function PricingPage({ params }) {
               {t("stay_title")}: {t("stay_price")}
             </p>
             <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
+            <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
           </div>
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}
