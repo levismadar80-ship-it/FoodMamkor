@@ -634,7 +634,7 @@ describe("place hint, said once (MEH-2931)", () => {
 
   it("the he copy names what the page shows, not «ניווט» or «קואורדינטות»", async () => {
     const he = (await import("../messages/he.json")).default.settings.locations.form;
-    for (const k of ["place_hint_exact", "place_hint_approximate", "address_unresolved", "coords_summary"]) {
+    for (const k of ["place_hint_exact", "place_hint_approximate", "address_unresolved", "address_unresolved_map", "coords_summary"]) {
       expect(he[k]).not.toMatch(/ניווט|קואורדינטות/);
     }
     expect(he.more_summary).toContain("דיוק");
@@ -883,7 +883,7 @@ describe("LocationsEditor — dragging the pin", () => {
     const map = await screen.findByTestId("mini-map");
     expect(map).toHaveAttribute("data-lat", "32.57");
     expect(screen.getByTestId("location-pin-hint")).toBeInTheDocument();
-    expect(screen.getByTestId("location-address-unresolved")).toBeInTheDocument();
+    expect(screen.getByTestId("location-address-unresolved")).toHaveTextContent(/address_unresolved_map$/);
     expect(screen.getByTestId("location-lat")).toHaveValue("");
 
     dropPin();
@@ -921,7 +921,7 @@ describe("LocationsEditor — dragging the pin", () => {
     await waitFor(() =>
       expect(apiMock.get).toHaveBeenCalledWith("/cities/center", { params: { name: "זכרון יעקב" } }),
     );
-    expect(screen.getByTestId("location-address-unresolved")).toBeInTheDocument();
+    expect(screen.getByTestId("location-address-unresolved")).toHaveTextContent(/address_unresolved$/);
     expect(screen.queryByTestId("mini-map")).toBeNull();
     expect(screen.getByTestId("location-lat")).toBeInTheDocument();
   });

@@ -1341,7 +1341,8 @@ function AddressState({ geocoded, unresolved, confirmLabel, pin, pinDragged, map
           // MEH-2931: a fact the owner must act on, not a footnote.
           className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2 text-start"
         >
-          {tForm("address_unresolved")}
+          {/* No map (the town has no known centre) → the line points at the fields. */}
+          {pin ? tForm("address_unresolved_map") : tForm("address_unresolved")}
         </p>
       )}
       {pin && (

@@ -9685,6 +9685,7 @@
         "address_placeholder": "e.g. 12 Ha'atzmaut St",
         "address_confirmed": "Location found: {location}",
         "address_unresolved": "We couldn't find this address. You can save it as is, or enter the exact location yourself below. Surprise bags need an exact location.",
+        "address_unresolved_map": "We couldn't find this address. You can save it as is, or mark the spot on the map. Surprise bags need an exact location.",
         "address_pin_adjusted": "Location adjusted manually on the map",
         "address_pin_drag_hint": "You can drag the pin to fine-tune the location",
         "place_hint_exact": "The business page shows the town, and the map pin sits at the exact location. A surprise bag also shows the full address, so customers know where to come.",
