@@ -108,11 +108,12 @@ function InlineBold({ text, idBase, refs = undefined }) {
 }
 
 // Sapir 9/12/2026: the industry name of an item, small, after it; linked to
-// its source (our own file where there is one) when it has an href.
-function GuideTerm({ term, newWindow, whatsThis }) {
+// its source (our own file where there is one) when it has an href. In brackets
+// after a text; `alone` on its own line, where brackets would close nothing.
+function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   return (
     <span className="ms-1 text-sm font-normal text-text/60" data-testid="guide-term">
-      (
+      {alone ? null : "("}
       {term.href ? (
         <Link href={term.href} target="_blank" rel="noopener noreferrer">
           <bdi>{term.label}</bdi>
@@ -122,7 +123,7 @@ function GuideTerm({ term, newWindow, whatsThis }) {
         // bdi: a Latin term inside Hebrew keeps its own order (MEH-3429).
         <bdi>{term.label}</bdi>
       )}
-      )
+      {alone ? null : ")"}
       {term.tip ? <FeatureTip label={whatsThis} text={term.tip} describedBy={undefined} /> : null}
     </span>
   );
@@ -204,7 +205,7 @@ function renderBlock(block, i) {
               not announce (axe nested-interactive). */}
           {block.term ? (
             <div className="-ms-1 mb-2">
-              <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} />
+              <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} alone />
             </div>
           ) : null}
           {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis, refs: block.refs }, `${i}-list`)}

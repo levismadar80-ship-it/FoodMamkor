@@ -131,7 +131,7 @@ describe("ProductWeekdaysField", () => {
 
   it("names each day chip in full for a screen reader", () => {
     render(withIntl(<Field initial={bit(FRI)} />));
-    expect(screen.getByRole("button", { name: "שישי (ו׳)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "ו׳, שישי" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
 

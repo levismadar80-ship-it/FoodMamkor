@@ -28,11 +28,12 @@ import { CHIP, CHIP_ON as ON, CHIP_OFF as OFF } from "@/components/ui/ToggleChip
 const ROW_CHIP = CHIP.replace("min-w-11", "min-w-0").replace("px-3", "px-0");
 
 /**
- * The chip shows «א׳» and is read «ראשון (א׳)»: someone who asks for a button
- * by the letters on it finds it only when its name holds them (WCAG 2.5.3).
+ * The chip shows «א׳» and is read «א׳, ראשון»: someone who asks for a button by
+ * the letters on it finds it only when its name holds them (WCAG 2.5.3). Not in
+ * brackets: axe drops bracketed text from a name before it compares.
  * @param {string} long @param {string} short
  */
-const dayName = (long, short) => (long.includes(short) ? long : `${long} (${short})`);
+const dayName = (long, short) => `${short}, ${long}`;
 
 /**
  * @param {{ labelledBy: string, value: number | null | undefined, onChange: (mask: number | null) => void,
