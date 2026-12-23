@@ -156,7 +156,7 @@ workflow closes it.
 
 ## Cross-references
 
-- `docs/SLO.md` — the reliability target, the slowness and 5xx alerts, and the check after a release.
+- `docs/SLO.md` — the reliability target, speed in visitors' browsers, the slowness and 5xx alerts, and the check after a release.
 - `.claude/rules/observability.md` — dashboard-receipt protocol for **events that did fire**; this doc handles the **events that didn't fire** case.
 - `docs/BUG_SEVERITY.md` — SEV-1..SEV-4 SLAs referenced in §6.
 - `docs/SECURITY.md` — TRAP 9 baseline + cert / TLS handling.

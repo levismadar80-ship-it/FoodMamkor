@@ -30,6 +30,9 @@ def test_self_test_passes():
         (("after", "--before", "35760,0,10", "--after", "400,0,0"), "NOT ENOUGH DATA", 4),
         (("budget", "--last28", "508260,960,4500"), "LOW", 3),
         (("budget", "--last28", "1000,5,0"), "SPENT", 1),
+        (("vitals", "--last28", "3911,1943,0.025,1320,120"), "MET", 0),
+        (("vitals", "--last28", "3911,1943,0.025,1320,476"), "MISSED", 3),
+        (("vitals", "--last28", "3911,1943,0.025,10,120"), "NOT ENOUGH DATA", 4),
     ],
 )
 def test_verdict_and_exit_code(args, verdict, code):
