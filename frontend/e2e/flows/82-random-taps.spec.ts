@@ -108,10 +108,12 @@ test.describe("random taps: self-tests", () => {
 
   test("self-test: a tab that crashes is found", async ({ page }) => {
     const cdp = await page.context().newCDPSession(page);
-    const walking = walkOver(page, BUTTON(""));
-    await page.getByRole("button").waitFor();
-    cdp.send("Page.crash").catch(() => {}); // never answers: the tab is gone
-    expect((await walking).problems.join("\n")).toMatch(/the tab crashed/);
+    // On a tap, so it is the walk's own page that dies, not one it is leaving.
+    page.on("console", (m) => {
+      if (m.text() === "crash now") cdp.send("Page.crash").catch(() => {}); // never answers: the tab is gone
+    });
+    const walk = await walkOver(page, BUTTON("console.log('crash now')"));
+    expect(walk.problems.join("\n")).toMatch(/the tab crashed/);
   });
 
   test("self-test: one seed makes one walk, another seed another", () => {

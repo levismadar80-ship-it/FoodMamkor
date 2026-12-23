@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import fs from "node:fs";
 import path from "node:path";
 import type { Page, Request, Route } from "@playwright/test";
@@ -239,8 +240,9 @@ export async function randomWalk(
       const did = await unlessFrozen(act(page, random).catch((e: Error) => `lost (${e.message.split("\n")[0].slice(0, 80)})`));
       walk.steps.push(did === FROZEN ? "lost (no answer yet)" : did);
       if (did !== FROZEN && !did.startsWith("lost")) walk.acted += 1;
-      // eslint-disable-next-line playwright/no-wait-for-timeout -- the pace of the finger: the time between two random steps is the input, no outcome is awaited
-      if (!crashed) await page.waitForTimeout(STEP_PAUSE_MS).catch(() => {});
+      // Not page.waitForTimeout: under a trace (CI's first attempt) that takes a
+      // snapshot, which waits for a frozen page to come back and hides the freeze.
+      await sleep(STEP_PAUSE_MS);
       const state = crashed ? "the tab crashed" : await health(page);
       const errors = [...newHydration(), ...reported().filter((e) => !isHydration(e))];
       if (state === "ok" && errors.length === 0) continue;
