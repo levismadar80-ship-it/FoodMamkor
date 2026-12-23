@@ -1,13 +1,14 @@
 # Patch — new workflow `migration-timing.yml`: a PR's migrations run on a copy of staging (MEH-4458)
 
-> **Status: pending.** Prepared 08/12/2026. Sapir asked for it on 08/12 in the thread
+> **Status: applied — 23/12/2026** (ordinary PR). Prepared 08/12/2026. Changed on
+> applying: the Postgres image comes from `mirror.gcr.io` like the other jobs, the setup-uv pin moved, and the workflow file itself was added to `paths`, so a change to it runs it.
+> A step keeps row values out of the Postgres container log and out of the restore errors. Sapir asked for it on 08/12 in the thread
 > «Prepare the site to run in another country» («ואת הדבר ששווה להעתיק בהמשך תוסיף»,
 > then «אז תתקן את זה גם עכשיו»). The file to paste is
 > [`migration-timing.yml`](./migration-timing.yml), byte for byte, as
 > `.github/workflows/migration-timing.yml` (the sandbox cannot write
 > `.github/workflows/**`). sha256 of the prepared file:
-> `dd396c3a966d16831f647296bc83420fee9e38a707a5213a307d267d374c493e`.
-> The register row moves to `applied` in the PR that carries the workflow.
+> `2c90b8cc4e945612aa09b3d536d45e0921916a4e2041a982053b8f8df6dbab98`.
 
 ## 1 · Why
 
@@ -34,6 +35,9 @@ guideline is 3 minutes or less for a regular migration and 10 for post-deploy
   3. `pg_dump` staging piped into `pg_restore` on the empty service database (no
      dump file exists at any point, nothing is uploaded), then `vacuumdb
      --analyze-only` so row counts and the planner match real tables.
+     First, a step silences the database container's own log: GitHub prints it when
+     the job ends, and Postgres writes the failing row there. Restore errors show
+     the table name only.
   4. `migration-timing.sh --target … --max-seconds 180`: `alembic upgrade +1`
      until head, timing each, and naming each existing table whose
      `relfilenode` changed (a rewrite). The table goes to the job summary. A branch

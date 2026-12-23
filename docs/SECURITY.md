@@ -539,6 +539,10 @@ each access token to a browser-only HttpOnly cookie via SHA-256 hash.
    claim. Mismatch or absent cookie → `401`. This gate runs **before**
    `_maybe_bump_last_active` so rejected tokens never write to the DB.
 
+**Held by** `tests/test_meh1641_stolen_token.py` (MEH-1641): a token without the
+cookie gets 401, and every `create_access_token` call in `backend/app` passes
+`fingerprint_hash`. Why the session was not moved to a cookie: ADR-048.
+
 **`__Secure-Fgp` cookie spec:**
 
 | Attribute | Value | Reason |

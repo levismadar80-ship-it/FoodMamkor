@@ -1,6 +1,6 @@
 # ADR-017: JWT access token in localStorage (refresh token in HttpOnly cookie)
 
-**Status:** Accepted · Supersedes ADR-001
+**Status:** Superseded by ADR-048 · Supersedes ADR-001
 **Date:** 2026-05-23
 **Deciders:** Sapir Levi
 **Source:** MEH-686 audit Y1 finding; ADR-001 title misrepresented actual state
