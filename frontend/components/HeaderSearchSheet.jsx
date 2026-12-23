@@ -94,6 +94,9 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         data-testid="header-search-sheet"
         className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
       >
+        {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
+            Above the field: the suggestions open with it and cover what is below. */}
+        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
         <div className="flex items-start gap-2">
           <div className="relative flex-1 min-w-0" role={businessMode ? undefined : "search"}>
             {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
@@ -125,8 +128,6 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
           {scopeSearchLabel ?? t("chat.business.find_label")}
         </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
-        {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
-        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
       </div>
     </div>,
     document.body

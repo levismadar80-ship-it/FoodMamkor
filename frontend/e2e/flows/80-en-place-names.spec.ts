@@ -117,6 +117,15 @@ test("a town typed in English is found in the search box and on the results page
   const town = names[foldPlace(business!.city!)];
   await page.goto("/en/producers");
   const sheet = await openSearch(page);
+  // The suggestions open with the field; the notice that says what English
+  // finds must not be under them.
+  await expect(sheet.getByRole("option").first()).toBeVisible();
+  const uncovered = await sheet.getByTestId("en-search-notice").evaluate((el) =>
+    [...el.children].every((child) => {
+      const box = child.getBoundingClientRect();
+      return child.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    }));
+  expect(uncovered, "the English notice is not covered").toBe(true);
   await sheet.getByRole("combobox").fill(town);
   const row = sheet.getByRole("option").filter({ has: page.locator(`bdi:text-is("${business!.city}")`) });
   await row.first().click();
