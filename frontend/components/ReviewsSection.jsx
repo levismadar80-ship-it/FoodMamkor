@@ -7,7 +7,7 @@ import { EyeSlash, Star } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
 import { useLatestRef } from "@/lib/use-latest-ref";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, errorMessage } from "@/lib/errors";
 import {
   CONTACTED_EVENT,
   contactedMethodLocal,
@@ -32,6 +32,7 @@ import { seedColorFor } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
@@ -431,6 +432,7 @@ export default function ReviewsSection({
   // Page 1's read has ended (with an answer or an error); until then a star
   // tapped on the contact row waits for it (ReviewInviteCard `waiting`).
   const [firstReadDone, setFirstReadDone] = useState(false);
+  const [loadError, setLoadError] = useState("");
   // The answer is about one account: sign-out or a switch drops it. Signing
   // in resolves after the read started, so null -> id keeps it.
   const [answerFor, setAnswerFor] = useState(user?.id ?? null);
@@ -528,11 +530,13 @@ export default function ReviewsSection({
     if (inFlightRef.current) return; // HOT-018: drop overlapping requests
     inFlightRef.current = true;
     setLoading(true);
+    setLoadError("");
     // MEH-3836: page 1 joins the header quote's read (lib/reviews-page.js).
     const read =
       p === 1
         ? readFirstReviewsPage(producerId)
-        : api.get(`/producers/${producerId}/reviews`, { params: { page: p } }).then((r) => r.data);
+        : // guard-ok: read's own .catch below records the failure
+          api.get(`/producers/${producerId}/reviews`, { params: { page: p } }).then((r) => r.data);
     read
       .then((data) => {
         const r = { data };
@@ -558,7 +562,7 @@ export default function ReviewsSection({
         setPage(p);
         if (p === 1) setCanWriteFirst(r.data?.can_write_first === true);
       })
-      .catch(() => {})
+      .catch((err) => setLoadError(errorMessage(err, tError)))
       .finally(() => {
         inFlightRef.current = false;
         setLoading(false);
@@ -629,9 +633,11 @@ export default function ReviewsSection({
     try {
       // MEH-1428 chunk 2: the key is sent only when a token exists, so the
       // WhatsApp-click path posts exactly the body it always did.
-      // MEH-3034: photo_urls always goes with the form, so removing the last
-      // photo ([]) removes it on the server too.
-      const base = { stars, body, photo_urls: photos };
+      // MEH-3034: photo_urls goes with an opened review, so removing its last
+      // photo ([]) removes it on the server too. MEH-3625: a form that never
+      // loaded a review sends no empty list; one saved before (the read
+      // failed, or it is on a later page) would lose its photos.
+      const base = photos.length > 0 || prefilledFrom ? { stars, body, photo_urls: photos } : { stars, body };
       const payload = inviteToken ? { ...base, review_token: inviteToken } : base;
       const r = await api.post(`/producers/${producerId}/reviews`, payload);
       // MEH-3221: one review per user per business, so the previous one is
@@ -743,6 +749,8 @@ export default function ReviewsSection({
           <SkeletonReviewRows count={Math.min(total, INITIAL_VISIBLE)} label={t("loading")} />
           {total > INITIAL_VISIBLE && <div className="mt-4 min-h-touch" aria-hidden="true" data-testid="reviews-show-more-slot" />}
         </>
+      ) : loadError && reviews.length === 0 && total > 0 ? (
+        <ListLoadError message={loadError} onRetry={() => fetchPage(1)} testId="reviews-load-error" className="py-6" />
       ) : reviews.length === 0 ? (
         isOwner ? (
           <>

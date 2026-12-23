@@ -343,8 +343,9 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     try {
       const r = await api.get(`${basePath}/product-groups`);
       if (Array.isArray(r.data)) current = r.data;
-    } catch {
-      // keep the loaded list; the PUT below still answers for it
+    } catch (err) {
+      fail(err); // saving the page's older list could delete a newer group
+      return false;
     }
     const known = new Set(current.map((g) => nameKey(g.name)));
     const added = list.filter((g) => !g.id && !known.has(nameKey(g.name)));

@@ -10,6 +10,7 @@
 * `backend/app/models/saved_carts.py` — הטבלאות `saved_carts` ו-`cart_reminder_consents`.
 * `backend/app/services/cart_reminder.py` — שמירת הסל, ההסכמה, מי זכאית, המייל.
 * `backend/app/services/cart_reminder_job.py` — המשימה השעתית (20 אחרי כל שעה, 09:20–19:20).
+* `frontend/components/CartReminderSetting.jsx` — המתג ב-/settings. קריאה שנכשלה מציגה «נסו שוב» במקום טעינה בלי סוף (MEH-3625).
 * `frontend/lib/saved-cart-server.js` — העתקת הסל לשרת, מ-`frontend/lib/order-cart-saved.js`.
 * `frontend/components/public/OrderSheetCartReminder.jsx` — תיבת הסימון בגיליון ההזמנה.
 * `frontend/components/CartReminderSetting.jsx` — המתג ב-/settings.

@@ -168,6 +168,18 @@ describe("CartReminderSetting (/settings)", () => {
     expect(await screen.findByText(t.error)).toBeTruthy();
   });
 
+  it("a failed read says so and offers a retry, not a loading row for ever", async () => {
+    auth.value = { user: { id: "u1", email_verified: true }, loading: false };
+    vi.mocked(api.get).mockRejectedValue({ response: { status: 500, data: {} } });
+    renderWith(<CartReminderSetting />);
+    const retry = await screen.findByTestId("cart-reminder-load-error-retry");
+    expect(screen.queryByTestId("settings-cart-reminder-switch")).toBeNull();
+    vi.mocked(api.get).mockResolvedValue({ data: { on: true } });
+    fireEvent.click(retry);
+    expect(await screen.findByTestId("settings-cart-reminder-switch")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("cart-reminder-load-error")).toBeNull();
+  });
+
   it("an unverified address reads why, and the switch is disabled", async () => {
     auth.value = { user: { id: "u1", email_verified: false }, loading: false };
     vi.mocked(api.get).mockResolvedValue({ data: { on: false } });

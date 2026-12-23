@@ -10,7 +10,9 @@
  *           it in `onRetry` (a self-retrying list would feed a 429).
  * Used by:  /producers (ProducersClient.jsx), the /map sidebar (MapCardList.jsx), and the
  *           owner lists: events, experiences, a recipe's products, product
- *           groups (ProductOrganizer.jsx), rescue bags (RescueTab.jsx).
+ *           groups (ProductOrganizer.jsx), rescue bags (RescueTab.jsx);
+ *           a customer's alert choices (AlertPrefsPanel.jsx) and cart
+ *           reminder (CartReminderSetting.jsx); a business's reviews.
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  * @example

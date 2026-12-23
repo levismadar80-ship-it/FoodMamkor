@@ -58,7 +58,7 @@
 * `backend/app/services/rescue_reminders.py` — תזכורת הבוקר של יום האיסוף, 08:00 שעון ישראל, פעם ביום (MEH-3702), ותזכורת הערב שלפני, 20:00, לחלון שנגמר עד 08:00 (MEH-3805).
 * `backend/app/services/rescue_schedule.py` · `backend/app/schemas/rescue_schedule.py` — הלוח הקבוע: שמירה, דילוג, והפרסום של כל שעה (MEH-3703).
 * `frontend/components/dashboard/RescueScheduleStrip.jsx` · `frontend/components/dashboard/RescueScheduleForm.jsx` — השורה מתחת למונים ודף הלוח (MEH-3703).
-* `frontend/components/dashboard/RescueTab.jsx` — הזמנות, סלים, מיקומים או לוח שלא נטענו מציגים הודעה עם «נסו שוב», לא «אין» (MEH-3625). כשההזמנות לא ידועות, המונים מציגים «–». הבדיקה: `frontend/__tests__/FailedListIsNotEmpty.test.jsx`.
+* `frontend/components/dashboard/RescueTab.jsx` — הזמנות, סלים, מיקומים או לוח שלא נטענו מציגים הודעה עם «נסו שוב», לא «אין» (MEH-3625). כשההזמנות לא ידועות, המונים מציגים «–». הבדיקה: `frontend/__tests__/FailedListIsNotEmpty.test.jsx`. תכולת הסל והאלרגנים נשמרות כרשימה שלמה, לכן בלי טעינה מוצלחת אין שדה ואין שמירה (`frontend/__tests__/NoSaveAfterFailedLoad.test.jsx`).
 
 **טסטים**
 * `tests/test_rescue.py` · `tests/test_rescue_pilot.py` · `tests/test_rescue_migration.py`

@@ -195,6 +195,19 @@ describe("«הצעת קבוצות» (MEH-3478)", () => {
     expect(onChange.mock.calls.at(-1)[0].find((p) => p.id === "d").group_id).toBeNull();
   });
 
+  it("a failed re-read of the groups saves nothing: the page's older list could delete a newer group", async () => {
+    mount();
+    await ready(2);
+    api.post.mockResolvedValueOnce({ data: SUGGESTION });
+    fireEvent.click(screen.getByRole("button", { name: O.suggest_cta }));
+    const preview = await screen.findByTestId("group-suggestion");
+    api.get.mockRejectedValueOnce({ response: { status: 503, data: {} } });
+    fireEvent.click(within(preview).getByRole("button", { name: O.suggest_save }));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalled());
+    expect(api.put).not.toHaveBeenCalled();
+    expect(screen.getByTestId("group-suggestion")).toBeInTheDocument();
+  });
+
   // Review findings (rule 5a): «ביטול» must not undo the owner's own work, and
   // a product deleted meanwhile must not break it.
   async function applied(onChangeHolder) {

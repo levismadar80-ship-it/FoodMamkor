@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown, CaretRight, ClipboardText } from "@phosphor-icons/react";
 import ReviewEvidence from "./ReviewEvidence";
 import GooglePlaceLink from "./GooglePlaceLink";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 
@@ -39,6 +40,8 @@ export default function AdminReviewChecklist({
   items,
   itemsError,
   onReloadItems,
+  checksRead,
+  onReloadChecks,
   saving,
   producer,
   onGooglePlaceLinked,
@@ -107,6 +110,8 @@ export default function AdminReviewChecklist({
             </p>
           )}
 
+          {checksRead === "failed" && <AdminLoadError onRetry={onReloadChecks} testId="review-checks-error" />}
+
           {list.length > 0 && (
             <ul className="mt-2 space-y-2 max-w-xl">
               {list.map((item) => {
@@ -118,6 +123,7 @@ export default function AdminReviewChecklist({
                       className="flex items-start gap-2 text-xs"
                       boxClassName="mt-0.5"
                       checked={isChecked}
+                      disabled={checksRead !== "ok"}
                       onChange={() => onToggleItem(item.id)}
                     >
                       <span className="flex flex-col">
