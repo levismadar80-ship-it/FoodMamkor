@@ -7,8 +7,8 @@
 # Touches:  backend/mutants/ (mutmut's scratch copy, gitignored) and the local
 #           test database (TEST_DATABASE_URL). Nothing else.
 # Does NOT: choose the files or the tests — [tool.mutmut] in
-#           backend/pyproject.toml does. Does not run in CI (too slow for a
-#           PR job); the weekly repo-health scan and PR threads run it.
+#           backend/pyproject.toml does. Does not run on a PR (two hours);
+#           PR threads run it, and recurring-checks.yml (job mutation) monthly.
 # Related:  scripts/mutation/report.py (the scoring), docs/research/mutation-testing.md,
 #           .claude/rules/testing.md «Mutation testing».
 # History:  MEH-3295 (creation; MEH-558 was the auth.py-only pilot).
