@@ -536,7 +536,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   // 22/12: smooth scrolling took the wheel, so a mouse over the open panel
   // moved the page and the panel's last filters could not be reached.
   test("the mouse wheel over an open «סינון» scrolls the panel, not the page", async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } });
+    // 500 high: with the demo data's few choices the panel is only a little
+    // taller than its frame at 600, and has less than the 50px below to scroll.
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 } });
     try {
       const page = await ctx.newPage();
       await page.goto("/producers");
