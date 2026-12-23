@@ -508,6 +508,12 @@ jobs:
           restore-keys: |
             ${{ steps.nextjs-key.outputs.lock }}
 
+      # The cache is for compiled code. fetch-cache holds the API's answers from
+      # the run that saved it, and each run seeds its own ids: the link crawl
+      # met six links to events of another run's database (23/12).
+      - name: Drop another run's API answers
+        run: rm -rf frontend/.next/cache/fetch-cache
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
@@ -1001,6 +1007,12 @@ jobs:
           key: ${{ steps.nextjs-key.outputs.key }}
           restore-keys: |
             ${{ steps.nextjs-key.outputs.lock }}
+
+      # The cache is for compiled code. fetch-cache holds the API's answers from
+      # the run that saved it, and each run seeds its own ids: the link crawl
+      # met six links to events of another run's database (23/12).
+      - name: Drop another run's API answers
+        run: rm -rf frontend/.next/cache/fetch-cache
 
       - name: Build frontend
         if: steps.select.outputs.specs != ''
@@ -1505,6 +1517,12 @@ jobs:
           restore-keys: |
             ${{ steps.nextjs-key.outputs.lock }}
 
+      # The cache is for compiled code. fetch-cache holds the API's answers from
+      # the run that saved it, and each run seeds its own ids: the link crawl
+      # met six links to events of another run's database (23/12).
+      - name: Drop another run's API answers
+        run: rm -rf frontend/.next/cache/fetch-cache
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
@@ -1773,6 +1791,12 @@ jobs:
           key: ${{ steps.nextjs-key.outputs.key }}
           restore-keys: |
             ${{ steps.nextjs-key.outputs.lock }}
+
+      # The cache is for compiled code. fetch-cache holds the API's answers from
+      # the run that saved it, and each run seeds its own ids: the link crawl
+      # met six links to events of another run's database (23/12).
+      - name: Drop another run's API answers
+        run: rm -rf frontend/.next/cache/fetch-cache
 
       - name: Build frontend
         run: npm run build
