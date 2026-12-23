@@ -13,6 +13,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/events.py` · `backend/app/routers/registrations.py` · `backend/app/services/registration_waitlist.py` (רשימת המתנה לאירוע מלא, MEH-3314)
+* `frontend/lib/owner-lists.js` · `frontend/components/dashboard/EndedSection.jsx` — הסדר ב«האירועים שלי»: הפעילים קודם, התאריך הקרוב למעלה; מה שעבר או בוטל בחלק סגור בסוף. טסט: `frontend/__tests__/OwnerListsActiveFirst.test.jsx`.
 * `frontend/components/RegistrationsList.jsx` · `frontend/lib/registrations-export.js` — רשימת הנרשמים בלוח הבקרה, ו«ייצוא CSV» שמוריד אותה לקובץ (MEH-3576). שומר: `frontend/__tests__/RegistrationsExport.test.jsx`.
 * `backend/app/services/registration_emails.py` — מיילי ההרשמה (אישור, בעלים, ביטול, תזכורת MEH-3312, רשימת המתנה והצעת מקום MEH-3314).
 * `frontend/app/[locale]/events/EventsClient.jsx`
