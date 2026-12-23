@@ -75,16 +75,21 @@ def _answered_kosher(p: Any) -> bool:
     owner's one way to answer: KashrutCard). A pending one counts: she has
     answered, and asking again while the team checks it would ask twice. Certificate badges for organic
     or olive oil ride the same table and do not count."""
+    from app.services.kashrut_status import kashrut_current
     from app.services.trust_tier import CERT_BADGE_CODES
 
-    if getattr(p, "kashrut_verified_at", None):
+    verified_at = getattr(p, "kashrut_verified_at", None)
+    if kashrut_current(verified_at, getattr(p, "kashrut_expires_at", None)):
         return True
+    # MEH-2572: a lapsed certificate's approved request answers nothing; only
+    # a new one that waits does.
+    answering = ("pending",) if verified_at else ("pending", "approved")
     # MEH-4476: «בלי תעודת כשרות» is her answer too; asking again after it
     # would ask twice.
     if getattr(p, "kashrut_none_declared_at", None):
         return True
     return any(
-        getattr(r, "status", None) in ("pending", "approved")
+        getattr(r, "status", None) in answering
         and getattr(r, "badge_code", None) not in CERT_BADGE_CODES
         for r in getattr(p, "kashrut_requests", None) or []
     )

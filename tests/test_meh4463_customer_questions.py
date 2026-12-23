@@ -1,8 +1,10 @@
 """MEH-4463: which customer questions a business page does not answer yet."""
 
+from datetime import timedelta
 from types import SimpleNamespace as NS
 
 from app.services.customer_questions import QUESTION_IDS, missing_questions
+from app.utils.clock import utc_now
 
 
 def cat(slug):
@@ -95,6 +97,18 @@ def test_no_allergens_tick_answers_the_question():
 def test_verified_kashrut_answers_kosher():
     b = business(kashrut_verified_at="2026-01-01", payment_info={"bit": True})
     assert "kosher" not in missing_questions(b)
+
+
+def test_a_lapsed_certificate_is_asked_about_again_until_a_new_one_is_sent():
+    """MEH-2572: its badge is off the page, so nothing there answers."""
+    lapsed = dict(kashrut_verified_at=utc_now() - timedelta(days=400),
+                  kashrut_expires_at=utc_now() - timedelta(days=1))
+    old = NS(status="approved", badge_code="rabanut")
+    new = NS(status="pending", badge_code="rabanut")
+    assert "kosher" in missing_questions(business(**lapsed, kashrut_requests=[old]))
+    assert "kosher" not in missing_questions(business(**lapsed, kashrut_requests=[old, new]))
+    current = lapsed | {"kashrut_expires_at": utc_now() + timedelta(days=1)}
+    assert "kosher" not in missing_questions(business(**current, kashrut_requests=[old]))
 
 
 def test_cosmetics_never_asked_kosher_or_allergens_but_asked_ingredients():
