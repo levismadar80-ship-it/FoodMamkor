@@ -53,7 +53,6 @@ from app.models import (  # noqa: E402
 )
 from app.models.models import Event, ProducerReview, User  # noqa: E402
 from app.services.producer_queries import create_primary_branch_location  # noqa: E402
-from app.utils.clock import israel_today  # noqa: E402
 
 # ============================================================================
 # RESET — names of the ACCUMULATED TEST businesses to delete (substring match
@@ -219,7 +218,6 @@ DEMO_BUSINESSES = [
     },
     {
         "slug": "kaveret-ayal",
-        "in_season": True,
         "name": "כוורת הדבש של איל",
         "contact_name": "איל רם",
         "category": "דבש",
@@ -242,7 +240,6 @@ DEMO_BUSINESSES = [
     },
     {
         "slug": "hagina-rotem",
-        "in_season": True,
         "name": "הגינה של רותם",
         "contact_name": "רותם לביא",
         "category": "ירקות",
@@ -309,7 +306,6 @@ DEMO_BUSINESSES = [
     },
     {
         "slug": "beit-habad-zeitun",
-        "in_season": True,
         "name": "בית הבד של זייתון",
         "contact_name": "סאמי זייתון",
         "category": "שמנים",
@@ -584,7 +580,6 @@ ARCHETYPE_BUSINESSES = [
     # 7/8 — facebook-primary. Second dashboard-only channel, same reason as 6.
     {
         "slug": "arugot-noam",
-        "in_season": True,
         "name": "חוות ערוגות נועם",
         "contact_name": "נועם ברקת",
         "category": "ירקות",
@@ -872,12 +867,6 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
         availability_state="accepting_orders",
         has_physical_location=True,
         avg_rating=avg,
-        # Four rows carry the editor's mark, so «עכשיו בעונה» (home, from three
-        # businesses) shows on a freshly seeded backend in any month. Without
-        # it flows/45 skipped all of its cases in CI.
-        in_season_until=(
-            israel_today() + timedelta(days=365) if biz.get("in_season") else None
-        ),
         reviews_count=reviews_count,
     )
     # Kashrut (MEH-1260 model): badge code + verified/expiry stamps. A future
