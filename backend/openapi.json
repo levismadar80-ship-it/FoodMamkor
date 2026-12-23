@@ -18165,6 +18165,36 @@
         "title": "PhoneCodeIn",
         "type": "object"
       },
+      "PhoneKnownIn": {
+        "additionalProperties": false,
+        "properties": {
+          "phone": {
+            "maxLength": 20,
+            "minLength": 9,
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "PhoneKnownIn",
+        "type": "object"
+      },
+      "PhoneKnownOut": {
+        "description": "MEH-3684: whether this browser may order to the phone without a code.",
+        "properties": {
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "known"
+        ],
+        "title": "PhoneKnownOut",
+        "type": "object"
+      },
       "PrepAddOnOut": {
         "properties": {
           "confirmed": {
@@ -58606,7 +58636,7 @@
     },
     "/product-orders": {
       "post": {
-        "description": "Send an order request. The phone is proved with a code, except for a\nlogged-in buyer ordering to her own verified account phone (MEH-3680).",
+        "description": "Send an order request. The phone is proved with a code, except for a\nlogged-in buyer ordering to her own verified account phone (MEH-3680) and\na guest whose browser proved this phone in the last 30 days (MEH-3684).",
         "operationId": "send_order_product_orders_post",
         "requestBody": {
           "content": {
@@ -58781,6 +58811,53 @@
           }
         },
         "summary": "Send Order Phone Code",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/phone-known": {
+      "post": {
+        "description": "MEH-3684: may this browser order to this phone without a code? Answers\nfrom the caller's own cookie, so it says nothing about any other phone.\nA read, sent as POST so the phone stays out of the URL.",
+        "operationId": "phone_known_product_orders_phone_known_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneKnownIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneKnownOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Phone Known",
         "tags": [
           "product-orders"
         ]

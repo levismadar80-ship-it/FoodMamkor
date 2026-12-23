@@ -21,7 +21,9 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3617 (a line may
           on a day one of the products is not made is refused); daily stock
           (27/11: a line past its product's or variant's day limit is refused);
           MEH-3933 (`repeat_id`: an order the weekly-repeat job makes, with no
-          phone code; `repeat_weekly`: the buyer's first order starts one)
+          phone code; `repeat_weekly`: the buyer's first order starts one);
+          MEH-3684 (`device`: a guest whose browser spent a code to this phone
+          in the last 30 days sends without a new one)
 """
 
 import base64
@@ -61,6 +63,7 @@ from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
 from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
+from app.services import product_order_device  # MEH-3684
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
@@ -155,6 +158,9 @@ class Created:
     # and sent nothing new. Decided under the phone lock, so two concurrent
     # retries cannot both read «new».
     replayed: bool = False
+    # MEH-3684: the code row a GUEST spent on this order, for the cookie that
+    # remembers her device. None on a replay, a codeless order or an account's.
+    guest_proof_id: Any = None
 
 
 def status_token_for(idempotency_key: str) -> str:
@@ -490,16 +496,38 @@ def _codeless_orders_left(db: Session, phone: str) -> bool:
     return int(count or 0) < phone_codes.CODES_PER_PHONE_PER_HOUR
 
 
-def _phone_proof(
-    db: Session, body: OrderCreateIn, user: User | None, phone: str, repeat_id: Any
+def guest_device_proves(
+    db: Session, user: User | None, device: str | None, phone: str
+) -> bool:
+    """MEH-3684: a guest whose browser spent a code to this phone in the last
+    30 days, within the same hourly bound as every codeless order. Also the
+    answer of POST /product-orders/phone-known, so the form and the order
+    cannot disagree."""
+    return (
+        user is None
+        and product_order_device.proves(db, device, phone)
+        and _codeless_orders_left(db, phone)
+    )
+
+
+def _phone_proof(  # noqa: PLR0913 — each way a phone can be proved
+    db: Session,
+    body: OrderCreateIn,
+    user: User | None,
+    phone: str,
+    repeat_id: Any,
+    device: str | None = None,
 ) -> ProductOrderPhoneCode | None:
     """The code row that proves `phone`, or None when her account already
-    does (MEH-3680), or when it is a week of her weekly repeat (MEH-3933:
-    proved when she asked for it). A missing code is refused without
-    counting a wrong try."""
+    does (MEH-3680), when her device does (MEH-3684), or when it is a week of
+    her weekly repeat (MEH-3933: proved when she asked for it). A missing code
+    is refused without counting a wrong try."""
     if repeat_id is not None:
         return None
     if account_phone_verified(user, phone) and _codeless_orders_left(db, phone):
+        return None
+    # A code she typed anyway is checked, and starts the 30 days again.
+    if body.code is None and guest_device_proves(db, user, device, phone):
         return None
     if body.code is None:
         raise HTTPException(
@@ -557,13 +585,18 @@ def _refuse_own_business(body: OrderCreateIn, user: User | None) -> None:
     own_business.refuse_own_business(user, body.producer_id)
 
 
-def _check_buyer(
-    db: Session, body: OrderCreateIn, user: User | None, phone: str, repeat_id: Any
+def _check_buyer(  # noqa: PLR0913 — the same facts _phone_proof reads
+    db: Session,
+    body: OrderCreateIn,
+    user: User | None,
+    phone: str,
+    repeat_id: Any,
+    device: str | None = None,
 ) -> ProductOrderPhoneCode | None:
     """What only a buyer's own order is checked for: the phone proof, then
     the phone's standing (no-shows, open orders). MEH-4200: an order the
     business adds itself skips both — the business chose to take it."""
-    code_row = _phone_proof(db, body, user, phone, repeat_id)
+    code_row = _phone_proof(db, body, user, phone, repeat_id, device)
     _check_phone_standing(db, phone, utc_now(), repeat_id)
     return code_row
 
@@ -585,6 +618,11 @@ def spend_code(
         )
     if user is not None:
         user_phone_verify.keep_order_proved_phone(user, phone)
+
+
+def guest_proof_id(code_row: ProductOrderPhoneCode | None, user: User | None) -> Any:
+    """MEH-3684: what her browser may remember. An account keeps its own proof."""
+    return code_row.id if code_row is not None and user is None else None
 
 
 def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
@@ -614,6 +652,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     via_app: str | None = None,
     free_items: Sequence[FreeLineIn] = (),
     check_only: bool = False,
+    device: str | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -634,6 +673,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     MEH-2109: `via_app` is the AI app a buyer sent it from (the customer MCP
     server), written in the same transaction; every check runs as for her.
 
+    MEH-3684: `device` is the browser's cookie (product_order_device), passed
+    only by the site's own buyer route; a guest it remembers sends no code.
+
     MEH-4518: `free_items` are the owner's lines that are not on the menu.
     They join after the checks that belong to a product (day, lead time,
     daily stock) and count in the total and its cap."""
@@ -651,7 +693,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # Nothing is written before this line: a wrong code commits its own try.
     # MEH-3680: a logged-in buyer ordering to her own verified phone already
     # proved it; everyone else proves it with a code, as before.
-    code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id)
+    code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id, device)
 
     producer, row = _locked_business(db, body.producer_id)
     now = utc_now()
@@ -760,7 +802,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     _settle_born_order(db, row, order, lines, subtotal, owner)
     spend_code(db, code_row, user, phone)
     db.commit()
-    return Created(order, token)
+    return Created(order, token, guest_proof_id=guest_proof_id(code_row, user))
 
 
 def check_order(

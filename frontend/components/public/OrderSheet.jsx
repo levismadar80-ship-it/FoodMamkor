@@ -93,6 +93,7 @@ import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
+import { useKnownPhone } from "@/lib/use-known-phone"; // MEH-3684
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -200,7 +201,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // elsewhere, or the hourly bound) — from here on she proves it with a code.
   const [codeAsked, setCodeAsked] = useState(false);
   // MEH-4200: the owner's own order asks no code, so the field shows none.
-  const verified = manual || (!codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone));
+  // MEH-3684: a guest who proved this phone on this device skips it too.
+  const known = useKnownPhone(form.phone, !signedIn && !manual && !inert);
+  const verified = manual || (!codeAsked && (known || (Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone))));
   // Auth can resolve after the sheet opened: fill what is still empty.
   useEffect(() => {
     if (!me) return;
