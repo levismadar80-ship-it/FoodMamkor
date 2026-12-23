@@ -26,7 +26,7 @@ export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, wh
       {!whatsappSent && (
         <div
           role="status"
-          className="bg-background border border-border text-fg-muted rounded-md px-4 py-3 mb-6 text-sm text-end"
+          className="bg-background border border-border text-fg-muted rounded-md px-4 py-3 mb-6 text-sm text-start"
         >
           {t("auth.register.producer.success.whatsapp_warning")}
         </div>
