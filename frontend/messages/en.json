@@ -2982,8 +2982,8 @@
         "hide": "Hide from page",
         "show": "Show on page",
         "hidden_badge": "Hidden from the page",
-        "hide_aria": "Hide {name} from the page",
-        "show_aria": "Show {name} on the page",
+        "hide_aria": "Hide from page: {name}",
+        "show_aria": "Show on page: {name}",
         "price": "Price",
         "price_aria": "Change the price of {name}",
         "no_price": "No price"
