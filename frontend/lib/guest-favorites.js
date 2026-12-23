@@ -9,6 +9,7 @@
  * Related:  lib/use-guest-heart.js, app/[locale]/favorites/GuestFavorites.jsx.
  *           Named in /privacy (sections.cookies.storage_10).
  */
+import { cancelFavoriteOnLogin, clearPendingAction, readPendingAction } from "@/lib/post-login-action";
 import { notifyClientStore } from "@/lib/use-client-store";
 
 export const GUEST_FAVORITES_KEY = "guest_favorites";
@@ -64,9 +65,22 @@ export function addGuestFavorite(id) {
   return writeIds([String(id), ...ids]);
 }
 
+/**
+ * What a sign-in moves to the account: the list, and the one business the
+ * browser could not keep (post-login-action.js), tapped last.
+ * @returns {string[]} newest first
+ */
+export function getIdsToMove() {
+  const pending = readPendingAction();
+  const ids = getGuestFavoriteIds();
+  if (pending?.verb !== "favorite" || !ID.test(pending.payload)) return ids;
+  return [pending.payload, ...ids.filter((id) => id !== pending.payload)];
+}
+
 /** @param {Array<string | number>} gone */
 export function forgetGuestFavorites(gone) {
   const drop = new Set(gone.map(String));
+  drop.forEach(cancelFavoriteOnLogin);
   // Read fresh on every call: another tab may have saved since.
   const before = getGuestFavoriteIds();
   const after = before.filter((id) => !drop.has(id));
@@ -75,6 +89,7 @@ export function forgetGuestFavorites(gone) {
 
 /** Sign-out and account deletion (not an expired session). */
 export function clearGuestFavorites() {
+  clearPendingAction();
   writeIds([]);
 }
 

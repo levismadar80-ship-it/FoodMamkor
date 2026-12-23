@@ -116,7 +116,10 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     {showLogin && <LoginPromptModal open reason="favorite"
       nextPath={window.location.pathname + window.location.search}
       onSignedIn={() => setShowLogin(false)}
-      onClose={() => setShowLogin(false)} />}
+      onClose={() => {
+        guest.dismiss();
+        setShowLogin(false);
+      }} />}
     </>
   );
 }

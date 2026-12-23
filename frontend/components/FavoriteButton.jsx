@@ -303,7 +303,10 @@ function ProducerFavoriteButton({
         open={showLoginModal}
         reason="favorite"
         onSignedIn={() => setShowLoginModal(false)}
-        onClose={() => setShowLoginModal(false)}
+        onClose={() => {
+          guest.dismiss();
+          setShowLoginModal(false);
+        }}
         message={t("login_prompt_message")}
         nextPath={nextPath}
       />

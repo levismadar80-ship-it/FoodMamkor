@@ -31,7 +31,7 @@ vi.mock("@/i18n/navigation", async () => ({
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
-vi.mock("@/components/LoginPromptModal", () => ({ default: ({ open }) => (open ? <div role="dialog" /> : null) }));
+vi.mock("@/components/LoginPromptModal", () => ({ default: ({ open, onClose }) => (open ? <div role="dialog"><i onClick={onClose}>close</i></div> : null) }));
 vi.mock("@/components/ProducerCard", async () => {
   const { default: CardHeart } = await import("@/components/CardHeart");
   return { default: ({ producer }) => <div data-testid="producer-card">{producer.name}<CardHeart producer={producer} /></div> };
@@ -47,6 +47,7 @@ import {
   forgetGuestFavorites,
   getGuestFavoriteIds,
 } from "@/lib/guest-favorites";
+import { readPendingAction } from "@/lib/post-login-action";
 import { mergeGuestFavorites } from "@/lib/guest-favorites-merge";
 import { ensureFavoritesLoaded, isFavorited, resetFavoritesCache } from "@/lib/favorites-cache";
 
@@ -136,6 +137,19 @@ describe.each([
 });
 
 describe("moving to the account", () => {
+  it("a full browser list: the tapped business is saved after signing in, and dropped when the dialog is closed", async () => {
+    for (let i = 0; i < GUEST_FAVORITES_MAX; i += 1) addGuestFavorite(`b${i}`);
+    render(<CardHeart producer={{ id: "extra" }} />);
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("close"));
+    expect(readPendingAction()).toBeNull();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect((await mergeGuestFavorites(ME)).moved).toBe(GUEST_FAVORITES_MAX + 1);
+    expect(posted().at(-1)).toBe("extra");
+    expect(readPendingAction()).toBeNull();
+  });
+
   it("sends every save, oldest first, and empties the browser", async () => {
     ["a", "b", "c"].forEach(addGuestFavorite);
     expect(await mergeGuestFavorites(ME)).toEqual({ moved: 3, kept: 0 });
@@ -237,6 +251,19 @@ describe("/favorites signed out", () => {
     fireEvent.click(screen.getAllByTestId("card-heart")[0]);
     await waitFor(() => expect(screen.queryAllByTestId("producer-card")).toHaveLength(n - 1));
     expect(accountCalls()).toEqual([]);
+  });
+
+  it("one slow read does not hold the other cards; an emptied heart leaves focus on the page", async () => {
+    ["slow", "fast"].forEach(addGuestFavorite);
+    api.get.mockImplementation((url) =>
+      url.endsWith("slow") ? new Promise(() => {}) : Promise.resolve({ data: { id: "fast", name: "עסק fast" } }));
+    render(<FavoritesClient />);
+    expect(await screen.findAllByTestId("producer-card")).toHaveLength(1);
+    const heartButton = screen.getByTestId("card-heart");
+    heartButton.focus();
+    fireEvent.click(heartButton);
+    expect(screen.queryByTestId("producer-card")).toBeNull();
+    expect(screen.getByTestId("guest-favorites")).toHaveFocus();
   });
 
   it("a business that left the site is dropped; a failed read keeps its place and offers a retry", async () => {

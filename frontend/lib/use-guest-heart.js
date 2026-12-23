@@ -16,6 +16,7 @@ import {
   isGuestFavorite,
   takeSignInHint,
 } from "@/lib/guest-favorites";
+import { cancelFavoriteOnLogin, enqueueFavoriteOnLogin } from "@/lib/post-login-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { playSaveBloom } from "@/lib/save-bloom";
 import { showToast } from "@/lib/toast";
@@ -25,8 +26,9 @@ const TOAST_ID = "guest-favorite";
 
 /**
  * @param {string | number} producerId
- * @returns {{ saved: boolean, toggle: (heart?: any) => boolean }} toggle
- *   returns false when the browser kept nothing; the caller asks to sign in.
+ * @returns {{ saved: boolean, toggle: (heart?: any) => boolean, dismiss: () => void }}
+ *   toggle returns false when the browser kept nothing: the caller asks to sign
+ *   in, and the business is saved right after. dismiss: she closed that dialog.
  */
 export function useGuestHeart(producerId) {
   const tButton = useTranslations("favorites.button");
@@ -42,7 +44,10 @@ export function useGuestHeart(producerId) {
       showToast.success(tButton("removed_toast"), { id: TOAST_ID });
       return true;
     }
-    if (!addGuestFavorite(producerId)) return false;
+    if (!addGuestFavorite(producerId)) {
+      enqueueFavoriteOnLogin(String(producerId));
+      return false;
+    }
     playSaveBloom(heart);
     const hint = takeSignInHint();
     showToast.success(hint ? tGuest("sign_in_hint") : tButton("saved_toast"), {
@@ -56,5 +61,7 @@ export function useGuestHeart(producerId) {
     return true;
   };
 
-  return { saved, toggle };
+  const dismiss = () => cancelFavoriteOnLogin(String(producerId));
+
+  return { saved, toggle, dismiss };
 }

@@ -91,7 +91,7 @@
     },
     "toasts": {
       "favoritesMoved": "Your favorites were added to your account",
-      "favoritesNotAllMoved": "Some favorites haven't reached your account yet. They're saved in this browser, and we'll try again next time you open the site.",
+      "favoritesNotAllMoved": "Moving your favorites to your account wasn't completed. What didn't move is still saved in this browser, and we'll try again next time you open the site.",
       "sessionExpired": "Your session expired. Please sign in again",
       "loginAgainCta": "Sign in"
     },
@@ -1810,7 +1810,7 @@
       "page_title": "Updates and offers",
       "tile_sub": "A short update for followers, and an offer for customers",
       "card_title": "Write an update",
-      "intro": "Something new customers should know? A few words are enough. It shows on your page, and people who saved your business get a notification.",
+      "intro": "Something new customers should know? A few words are enough. It shows on your page, and people who asked for your updates get a notification.",
       "not_approved_note": "Your business isn't on the site yet. An update you post now shows on your page once it's approved.",
       "cap_reached": "You already have {max} live updates. To post a new one, delete one of them.",
       "body_label": "What would you like to share?",
@@ -6016,7 +6016,7 @@
       },
       "analytics": {
         "q": "How will I know if this is even working for me?",
-        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
+        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to favourites in their account. No need to guess, you can see it."
       },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
@@ -6286,7 +6286,7 @@
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The favorites you saved without an account are sent to us only when you sign in; the list then moves to your account and is removed from the browser. The rest is not sent. You can delete what is on your device in your browser settings."
+        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The favorites you saved without an account are sent to us when you open the favorites page, so we can show it. When you sign in, the list moves to your account and is removed from the browser. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",

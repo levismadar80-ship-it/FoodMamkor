@@ -11,7 +11,7 @@
  * Does NOT: offer updates (the bell needs an account) or the type chips (a
  *           guest saves businesses only).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HeartStraight } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -22,7 +22,7 @@ import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { useStoredValue } from "@/lib/use-client-store";
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
-import { SkeletonProducerGrid } from "@/components/Skeleton";
+import { SkeletonProducerCard, SkeletonProducerGrid } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -80,11 +80,15 @@ export default function GuestFavorites() {
     let alive = true;
     const missing = (idsKey ? idsKey.split(",") : []).filter((id) => typeof byId[id] !== "object");
     if (!missing.length) return undefined;
-    Promise.all(missing.map(async (id) => [id, await loadBusiness(id)])).then((rows) => {
-      if (!alive) return;
-      setById((/** @type {any} */ known) => ({ ...known, ...Object.fromEntries(rows) }));
-      forgetGuestFavorites(rows.filter(([, b]) => b === "gone").map(([id]) => id));
-    });
+    // Each card shows as it arrives, in its own place: one slow read of up to
+    // 30 does not hold the others.
+    for (const id of missing) {
+      loadBusiness(id).then((business) => {
+        if (!alive) return;
+        setById((/** @type {any} */ known) => ({ ...known, [id]: business }));
+        if (business === "gone") forgetGuestFavorites([id]);
+      });
+    }
     return () => {
       alive = false;
     };
@@ -92,9 +96,21 @@ export default function GuestFavorites() {
   }, [idsKey, attempt]);
 
   const failed = ids.some((id) => byId[id] === "failed");
-  const businesses = ids.map((id) => byId[id]).filter((b) => b && typeof b === "object");
+  const shown = ids.filter((id) => byId[id] === undefined || typeof byId[id] === "object");
+  const businesses = shown.filter((id) => byId[id]);
   // Cards on screen stay there while a retry or another tab's save loads.
   const loading = !businesses.length && ids.some((id) => byId[id] === undefined);
+
+  // An emptied heart takes its card, and the focused button on it, off the page.
+  /** @type {import("react").RefObject<any>} */
+  const page = useRef(null);
+  const count = useRef(ids.length);
+  useEffect(() => {
+    if (ids.length < count.current && document.activeElement === document.body) {
+      page.current?.focus({ preventScroll: true });
+    }
+    count.current = ids.length;
+  }, [ids.length]);
 
   const retry = () => {
     setById((/** @type {any} */ known) =>
@@ -104,7 +120,7 @@ export default function GuestFavorites() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8" data-testid="guest-favorites">
+    <div ref={page} tabIndex={-1} className="max-w-7xl mx-auto px-4 py-8 outline-none" data-testid="guest-favorites">
       <Breadcrumb items={[{ label: t("breadcrumb_favorites") }]} className="mb-4" />
       <PageTitle kind="tool" className="mb-6">
         {t("title")}
@@ -126,9 +142,9 @@ export default function GuestFavorites() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
-            {businesses.map((business) => (
-              <ProducerCard key={business.id} producer={business} />
-            ))}
+            {shown.map((id) =>
+              byId[id] ? <ProducerCard key={id} producer={byId[id]} /> : <SkeletonProducerCard key={id} />,
+            )}
           </div>
           {failed && (
             <div className="text-center py-12" data-testid="guest-favorites-error">

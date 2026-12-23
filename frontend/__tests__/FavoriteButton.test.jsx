@@ -226,6 +226,18 @@ describe("FavoriteButton", () => {
   // MEH-1748: a real UUID — the hearts cache parses the generated FavoriteOut.
   const PID = "4a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
 
+  it("a save still on its way for one map pin does not lock or fill the next one", async () => {
+    const api = (await import("@/lib/api")).default;
+    mockUser.current = { id: 1, name: "Test" };
+    api.post.mockImplementationOnce(() => new Promise(() => {}));
+    const { rerender } = render(<FavoriteButton producerId={PID} variant="gallery" />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("button")).toBeDisabled();
+    rerender(<FavoriteButton producerId="5a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d" variant="gallery" />);
+    expect(screen.getByRole("button")).toBeEnabled();
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("does NOT fetch /users/me/favorites directly (reads via favorites-cache)", async () => {
     const api = (await import("@/lib/api")).default;
     api.get.mockClear();

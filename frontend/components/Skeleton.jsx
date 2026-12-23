@@ -103,7 +103,7 @@ function SkeletonLine({ width = "100%", height = "14px", className = "" }) {
  * so we don't regress CLS: a 4:3 photo, body of name +
  * location + description + pills + footer rows, no icon grid.
  */
-function SkeletonProducerCard() {
+export function SkeletonProducerCard() {
   return (
     <div
       className={`${CARD_SURFACE} flex flex-col`}

@@ -23,8 +23,7 @@ import {
 } from "@/lib/favorites-cache";
 import {
   forgetGuestFavorites,
-  getGuestFavoriteIds,
-  isGuestFavorite,
+  getIdsToMove,
 } from "@/lib/guest-favorites";
 
 const AT_ONCE = 4;
@@ -62,13 +61,13 @@ async function run(ids, session) {
     await Promise.all(
       batch.map(async (id) => {
         // Un-hearted while waiting its turn.
-        if (!isGuestFavorite(id)) return;
+        if (!getIdsToMove().includes(id)) return;
         const result = await moveOne(id);
         if (session !== favoritesSession()) return;
         if (result === "moved") {
           // Un-hearted while its save was on the way: her DELETE may have
           // reached the server first, so it is sent again after the save.
-          if (!isGuestFavorite(id)) await api.delete(`/users/me/favorites/${id}`).catch(() => {});
+          if (!getIdsToMove().includes(id)) await api.delete(`/users/me/favorites/${id}`).catch(() => {});
           else moved += 1;
         } else {
           notMoved.push(id);
@@ -101,7 +100,7 @@ export function mergeGuestFavorites(user) {
   if (!user) return Promise.resolve(NOTHING);
   // An owner's own business has no heart to remove it with.
   if (user.producer_id) forgetGuestFavorites([user.producer_id]);
-  const ids = getGuestFavoriteIds();
+  const ids = getIdsToMove();
   if (!ids.length) return Promise.resolve(NOTHING);
   const session = favoritesSession();
   if (running?.session === session) return running.promise;
