@@ -202,6 +202,35 @@ def _snippet(text: str, name_norm: str) -> str:
     return ""
 
 
+def _cites_business(src: list[dict[str, str]], markers: dict[str, Any]) -> bool:
+    """One of the sources is the business's own web address."""
+    for s in src:
+        url = s["url"].lower()
+        host = _host(url)
+        if host in markers["hosts"] or any(p in url for p in markers["paths"]):
+            return True
+        # Grounding often hides the real address behind a redirect and puts
+        # the site in the title instead.
+        if any(h and h in s["title"].lower() for h in markers["hosts"]):
+            return True
+    return False
+
+
+def _place_in_list(text: str, name: str) -> tuple[int | None, list[str]]:
+    """(the business's place in the answer's list, the other names in it)."""
+    items = _list_items(text)
+    position = None
+    competitors: list[str] = []
+    for i, item in enumerate(items, start=1):
+        if name and name in _fold_name(item):
+            position = position or i
+            continue
+        lead = _lead_name(item)
+        if lead and lead not in competitors:
+            competitors.append(lead)
+    return position, competitors
+
+
 def analyze_answer(
     text: str, sources: Iterable[dict[str, str]], markers: dict[str, Any]
 ) -> dict[str, Any]:
@@ -221,28 +250,8 @@ def analyze_answer(
     # A short name («דבש») matches ordinary words: then only the business's
     # own web address among the sources counts.
     named = len(name) >= _MIN_NAME and name in text_norm
-    cited = False
-    for s in src:
-        url = s["url"].lower()
-        host = _host(url)
-        if host in markers["hosts"] or any(p in url for p in markers["paths"]):
-            cited = True
-        # Grounding often hides the real address behind a redirect and puts
-        # the site in the title instead.
-        if any(h and h in s["title"].lower() for h in markers["hosts"]):
-            cited = True
-
-    items = _list_items(text)
-    position = None
-    competitors: list[str] = []
-    for i, item in enumerate(items, start=1):
-        if name and name in _fold_name(item):
-            position = position or i
-            continue
-        lead = _lead_name(item)
-        if lead and lead not in competitors:
-            competitors.append(lead)
-
+    cited = _cites_business(src, markers)
+    position, competitors = _place_in_list(text, name)
     return {
         "mentioned": named or cited,
         "position": position,
@@ -334,6 +343,17 @@ def _top_sources(answered: list[dict[str, Any]]) -> list[str]:
     )
 
 
+def _asked_questions(
+    questions: list[dict[str, str]], per_question: dict[str, list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """The numbers of every question that got at least one answer."""
+    return [
+        _question_numbers(q, per_question[q["id"]])
+        for q in questions
+        if q["id"] in per_question
+    ]
+
+
 def summarize_answers(
     questions: list[dict[str, str]], results: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -347,11 +367,7 @@ def summarize_answers(
     uncounted = {q["id"] for q in questions if q["kind"] != "discovery"}
     per_model = _by(answered, "model")
     per_question = _by(answered, "question_id")
-    by_q = [
-        _question_numbers(q, per_question[q["id"]])
-        for q in questions
-        if q["id"] in per_question
-    ]
+    by_q = _asked_questions(questions, per_question)
     discovery = [q for q in by_q if q["kind"] == "discovery"]
     return {
         "models": {

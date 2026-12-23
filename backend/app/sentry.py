@@ -261,6 +261,24 @@ def _is_mcp_protocol_answer(value: dict[str, Any]) -> bool:
     )
 
 
+def _what_happened(event: dict[str, Any]) -> list[str]:
+    """The error's type and innermost frame, or the log line's format string."""
+    values = _exception_values(event)
+    if not values:
+        logentry = event.get("logentry") or {}
+        message = logentry.get("message") or event.get("message") or ""
+        return [str(message), str(event.get("logger") or "")]
+    innermost = values[-1]
+    parts = [str(innermost.get("type") or "")]
+    frames = ((innermost.get("stacktrace") or {}).get("frames")) or []
+    if frames:
+        top = frames[-1]
+        parts.append(str(top.get("module") or top.get("filename") or ""))
+        parts.append(str(top.get("function") or ""))
+        parts.append(str(top.get("lineno") or ""))
+    return parts
+
+
 def _event_fingerprint(event: dict[str, Any]) -> str:
     """Stable grouping key for an event dict. Pure — no DB, no network.
 
@@ -276,21 +294,7 @@ def _event_fingerprint(event: dict[str, Any]) -> str:
     if isinstance(explicit, (list, tuple)):
         parts.extend(str(p) for p in explicit if p != "{{ default }}")
 
-    values = _exception_values(event)
-    if values:
-        innermost = values[-1]
-        parts.append(str(innermost.get("type") or ""))
-        frames = ((innermost.get("stacktrace") or {}).get("frames")) or []
-        if frames:
-            top = frames[-1]
-            parts.append(str(top.get("module") or top.get("filename") or ""))
-            parts.append(str(top.get("function") or ""))
-            parts.append(str(top.get("lineno") or ""))
-    else:
-        logentry = event.get("logentry") or {}
-        parts.append(str(logentry.get("message") or event.get("message") or ""))
-        parts.append(str(event.get("logger") or ""))
-
+    parts.extend(_what_happened(event))
     parts.append(str(event.get("transaction") or ""))
     return hashlib.sha1("|".join(parts).encode("utf-8", "replace")).hexdigest()
 
