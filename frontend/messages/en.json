@@ -91,7 +91,8 @@
       "publish_gate": "Please verify your email address first to publish."
     },
     "toasts": {
-      "favoriteSaved": "Saved to favorites",
+      "favoritesMoved": "Your favorites were added to your account",
+      "favoritesNotAllMoved": "Not all your favorites moved to your account. They're saved on this device, and we'll try again on your next visit.",
       "sessionExpired": "Your session expired. Please sign in again",
       "loginAgainCta": "Sign in"
     },
@@ -159,7 +160,7 @@
       "loading": "Loading…",
       "title": "Sign in to Mehamakor",
       "welcome": "Good to see you again",
-      "reason_favorites": "Sign in to see your favorites.",
+      "reason_favorites": "Once you sign in, you'll see all your favorites.",
       "hero_overlay": "Fresh · Local · From the source",
       "value_save": "Save businesses",
       "value_rate": "Write reviews",
@@ -1845,7 +1846,7 @@
       "page_title": "Updates and offers",
       "tile_sub": "A short update for followers, and an offer for customers",
       "card_title": "Write an update",
-      "intro": "Something new customers should know? A few words are enough. It shows on your page, and people who saved your business get a notification.",
+      "intro": "Something new customers should know? A few words are enough. It shows on your page, and people who asked for your updates get a notification.",
       "not_approved_note": "Your business isn't on the site yet. An update you post now shows on your page once it's approved.",
       "cap_reached": "You already have {max} live updates. To post a new one, delete one of them.",
       "body_label": "What would you like to share?",
@@ -5803,6 +5804,12 @@
       "description": "The list updates by itself, and you can see it without signing in.",
       "og_title": "Businesses I saved on Mehamakor",
       "og_description": "Open the link to see the list."
+    },
+    "guest": {
+      "see_list": "See favorites",
+      "sign_in_hint": "Saved to favorites. Sign in to see them on your other devices too.",
+      "kept_here": "Your favorites are saved only on this device. Sign in to see them on your other devices too.",
+      "have_account": "Already saved businesses in your account? Sign in to see them."
     }
   },
   "report": {
@@ -6238,7 +6245,7 @@
       },
       "analytics": {
         "q": "How will I know if this is even working for me?",
-        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
+        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to favourites in their account. No need to guess, you can see it."
       },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
@@ -6506,6 +6513,7 @@
         "storage_2": "Your choice in the cookie banner.",
         "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score and what was missing are kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
+        "storage_12": "Businesses you saved to favorites without signing in.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
@@ -6513,7 +6521,7 @@
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
         "storage_10": "If you ordered without signing in and confirmed your phone with a WhatsApp code: a mark that the phone was confirmed on this device. It is valid for 30 days, so you do not need a code for every order.",
         "storage_11": "The visit route you built on the map: the businesses you chose, their order, and where they are on the map.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location, the invitation link to manage a business, the mark that your phone was confirmed and the businesses on your visit route are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
+        "storage_outro": "This information is saved on your device. Your sign-in, your location, the invitation link to manage a business, the mark that your phone was confirmed and the businesses on your visit route are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The favorites you saved without an account are sent to us when you open the favorites page, so we can show it. When you sign in, the list moves to your account and is removed from the browser. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",

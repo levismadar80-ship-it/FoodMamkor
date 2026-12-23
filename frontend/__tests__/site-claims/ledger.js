@@ -336,6 +336,16 @@ export const SITE_CLAIMS = {
       { says: "we post about a business on Instagram and Facebook only with its consent", check: "pytest:tests/test_meh3326_social_consent.py::test_registration_stores_consent_only_when_ticked" },
     ],
   },
+  // MEH-4785: a guest's saves stay in the browser, so only account saves are counted.
+  "about_business.faq.analytics.a": {
+    sha: "be3366d279ee",
+    claims: [
+      { says: "the dashboard counts this week's page views and contact clicks", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
+      { says: "a visitor's city comes from a signed-in account", check: "pytest:tests/test_analytics.py::TestProducerViewTracking::test_view_beacon_records_city_from_logged_in_user" },
+      { says: "the dashboard lists the cities of the visitors", check: "pytest:tests/test_analytics.py::TestProducerAnalytics::test_analytics_top_cities_aggregation" },
+      { says: "the dashboard counts the accounts that saved the business", check: "pytest:tests/test_analytics.py::TestProducerAnalytics::test_analytics_follower_counts" },
+    ],
+  },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
     sha: "b3f9fbcefb9a",

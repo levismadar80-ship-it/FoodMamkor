@@ -166,6 +166,9 @@ export default function Footer({ year }) {
     // skeleton — and only for someone about to tap. prefetch={false} stays.
     { href: "/producers", label: t("nav.footer.producers"), intentPrefetch: true },
     { href: "/map", label: t("nav.map") },
+    // MEH-4785: a guest on a computer has no account menu, so this is her way
+    // back to what she saved.
+    { href: "/favorites", label: t("nav.favorites") },
     ...(showEvents ? [{ href: "/events", label: t("nav.footer.events") }] : []),
     // MEH-1918: data-gated — the experiences link joins "גלו" only once
     // /experiences has real supply (see lib/use-experiences-nav-gate.js). It

@@ -254,9 +254,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {/* MEH-2982: signed-in only, like the desktop dropdown. A guest
-              tap used to bounce to /login with no explanation; the registry
-              now gives both rows audience "auth" (nav-registry.js). */}
+          {/* MEH-4785: guests too. Their saves live in the browser. */}
           {row("favorites") && (
             <li className={liCls}>
               <Link href={row("favorites").item.href} onClick={onClose} className={rowCls}>

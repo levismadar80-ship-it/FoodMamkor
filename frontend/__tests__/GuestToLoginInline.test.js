@@ -1,8 +1,6 @@
 // MEH-2233: the inline guest redirect on /favorites must land where the
 // client redirect (loginHrefBackHere) does, and must leave a stored session alone.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { GUEST_TO_LOGIN_SCRIPT } from "@/lib/guest-to-login-inline";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 
@@ -47,10 +45,5 @@ describe("guest-to-login inline script (MEH-2233)", () => {
     const storage = { getItem: () => { throw new Error("SecurityError"); } };
     new Function("localStorage", "location", GUEST_TO_LOGIN_SCRIPT)(storage, { pathname: "/favorites", search: "", replace });
     expect(replace).not.toHaveBeenCalled();
-  });
-
-  it("the /favorites page renders the script", () => {
-    const src = readFileSync(join(__dirname, "..", "app", "[locale]", "favorites", "page.js"), "utf8");
-    expect(src).toMatch(/__html:\s*GUEST_TO_LOGIN_SCRIPT/);
   });
 });

@@ -278,7 +278,6 @@ duplicate	2	נסי שוב
 duplicate	2	נרות וארומה
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
-duplicate	2	נשמר למועדפים
 duplicate	2	סבונים טבעיים
 duplicate	2	סה״כ
 duplicate	2	סויה
