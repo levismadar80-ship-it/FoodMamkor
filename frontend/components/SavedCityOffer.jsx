@@ -42,9 +42,9 @@ export function savedCityOffer(savedCity, chosen) {
  * texts and globals.css shows the right one from the first frame. The «?» sits
  * outside the truncated name: a long city keeps the mark that says «offered,
  * not chosen».
- * `pointer-events-none`: these spans are swapped when `pending` ends. A finger
- * that was on one of them at that moment lost its tap, because a browser sends
- * no click when the pressed element is gone. The press belongs to the button,
+ * `pointer-events-none`: these spans are swapped when `pending` ends. A mouse
+ * press on one of them at that moment was lost, because a browser sends no
+ * click when the pressed element is gone. The press belongs to the button,
  * which stays (e2e/flows/86-press-while-loading.spec.ts).
  * `maxWidth` caps the offered name where a long one would push out what stands
  * beside it. `twoLines` lets a chosen long city wrap to a second line, as the
