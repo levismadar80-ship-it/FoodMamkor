@@ -379,6 +379,22 @@ export const SITE_CLAIMS = {
   "about.consumer.contact.heading": { sha: "83ddc3921328", noClaim: "a question; the links under it answer" },
 
   // the business-features list
+  "business_features.more_tools": {
+    sha: "34b67e077d40",
+    noClaim: "a row label: opens the rest of the tools; the number is counted from the list itself",
+  },
+  "business_features.total_line": {
+    sha: "73e338b26318",
+    claims: [
+      { says: "the number is the tools a business sees", check: "vitest:__tests__/JoinFeatures.test.jsx::shows the derived count once, under the heading — never per panel" },
+      { says: "free in the launch period", check: () => currentPriceList().phase === "launch" },
+      { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "join.compare.more_rows": {
+    sha: "4504a00ad2c1",
+    noClaim: "a row label: opens the rest of the comparison; the number is counted from the rows",
+  },
   "business_features.groups.page.lead": {
     sha: "8340c8b419ae",
     claims: [

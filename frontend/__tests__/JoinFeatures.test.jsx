@@ -170,6 +170,14 @@ describe("panel", () => {
     expect(within(more).queryByTestId("join-tile")).toBeNull();
   });
 
+  it("a list opened in one group is closed in the next one", () => {
+    renderFeatures();
+    fireEvent.click(cardButton("contact"));
+    within(panel()).getByTestId("join-more-tools").setAttribute("open", "");
+    fireEvent.click(cardButton("return"));
+    expect(within(panel()).getByTestId("join-more-tools")).not.toHaveAttribute("open");
+  });
+
   // MEH-3981: a ✓ item with its own explainer page links to it, and only that item.
   it("the orders item links to /join/orders; no other item has a guide link", () => {
     renderFeatures();
