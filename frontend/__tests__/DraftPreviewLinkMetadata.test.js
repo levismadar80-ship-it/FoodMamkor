@@ -76,7 +76,7 @@ describe("draft-preview link card (MEH-4376)", () => {
   it("uses the English title and site image on /en", async () => {
     fetchMock.mockReturnValue(ok({ name: "Morning Bakery", images: [] }));
     const card = await meta(CODE, "en");
-    expect(card.openGraph.title).toBe("Morning Bakery's site on Mehamakor");
+    expect(card.openGraph.title).toBe("Morning Bakery's shop on Mehamakor");
     expect(card.openGraph.images[0].url).toBe("/og-image-en.jpg");
   });
 

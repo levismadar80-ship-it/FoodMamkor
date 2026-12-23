@@ -691,7 +691,7 @@ export const GUIDE_CLAIMS = {
   "guides.self_check.body.b16.i5": {
     sha: "3cfe57931fa5",
     claims: [
-      { says: "llms.txt lists the businesses with a link to each", check: "vitest:__tests__/LlmsTxtBusinesses.test.js::0 businesses → no businesses section, pages still there" },
+      { says: "llms.txt lists the businesses with a link to each", check: "vitest:__tests__/LlmsTxtBusinesses.test.js::many → one line each; no slug falls back to /producer/<id>; no name is skipped" },
     ],
   },
 };

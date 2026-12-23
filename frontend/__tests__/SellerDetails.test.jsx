@@ -103,7 +103,7 @@ describe("the dashboard's business number field", () => {
     wrap(<BusinessIdField value="" onChange={() => {}} />);
     fireEvent.click(screen.getByTestId("order-help-business_id_number"));
     expect(document.body.textContent).toContain("חוק הגנת הצרכן (סעיף 14ג)");
-    expect(document.body.textContent).toContain("באתר שלכם הוא לא מופיע.");
+    expect(document.body.textContent).toContain("בחנות שלכם הוא לא מופיע.");
     expect(screen.getByTestId("orders-business-id")).toBeTruthy();
   });
 });

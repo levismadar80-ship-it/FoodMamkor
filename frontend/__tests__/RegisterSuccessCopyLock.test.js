@@ -70,7 +70,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // English is a translation of it, not a separately-approved string.
     expect(S_EN.title).toBe("You're signed up. A few short items left");
     expect(S_EN.body).toBe(
-      "Next step: complete your profile in the dashboard and send it for review.",
+      "Next step: complete your shop in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
       "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",

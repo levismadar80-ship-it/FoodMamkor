@@ -64,7 +64,7 @@ describe("claimMetadata (MEH-3403)", () => {
   it("uses the English title on /en", async () => {
     fetchMock.mockReturnValue(ok({ name: "Morning Bakery", image: null }));
     const m = await claimMetadata(Promise.resolve({ locale: "en", token: TOKEN }));
-    expect(m.openGraph.title).toBe("Morning Bakery's site on Mehamakor");
+    expect(m.openGraph.title).toBe("Morning Bakery's shop on Mehamakor");
   });
 
   it("falls back to the site image when the business has no photo", async () => {
