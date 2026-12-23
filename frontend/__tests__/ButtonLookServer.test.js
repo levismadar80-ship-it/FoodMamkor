@@ -11,8 +11,11 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "..");
 
 function offends(src) {
-  if (/^\s*["']use client["']/m.test(src)) return false;
-  return /import\s[^;]*\bbuttonLook\b[^;]*from\s+["'][^"']*\/ui(\/Button)?["']/.test(src);
+  if (/^["']use client["']/m.test(src)) return false;
+  // one statement at a time: a single pattern over the whole file backtracks
+  return src
+    .split(";")
+    .some((s) => s.includes("import ") && s.includes("buttonLook") && /\/ui(\/Button)?["']$/.test(s.trimEnd()));
 }
 
 function walk(dir, out = []) {
@@ -41,7 +44,7 @@ describe("buttonLook on the server", () => {
 
   it("the shared file itself stays usable on the server", () => {
     const src = fs.readFileSync(path.join(ROOT, "components/ui/button-look.js"), "utf8");
-    expect(src).not.toMatch(/^\s*["']use client["']/m);
+    expect(src).not.toMatch(/^["']use client["']/m);
     expect(src).not.toMatch(/^import /m);
   });
 });

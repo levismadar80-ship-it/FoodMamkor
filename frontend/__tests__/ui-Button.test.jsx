@@ -87,16 +87,17 @@ describe("ui/Button", () => {
           המשך
         </Button>,
       );
-      const held = screen.getByText("המשך").closest(".invisible");
-      expect(held).not.toBeNull();
+      const held = screen.getByText("המשך");
+      expect(held).toHaveClass("invisible");
       expect(held).toContainElement(screen.getByTestId("lead"));
       expect(held).toContainElement(screen.getByTestId("trail"));
-      expect(held.querySelector(".button-spinner")).toBeNull();
+      expect(held.innerHTML).not.toContain("button-spinner");
       // the logo's five seeds, in the button's own colour (Sapir 23/12/2026)
-      const mark = document.querySelector("svg.button-spinner");
-      expect(mark.querySelectorAll("path")).toHaveLength(5);
-      expect(mark).toHaveAttribute("fill", "currentColor");
-      expect(mark).toHaveAttribute("aria-hidden", "true");
+      const [mark, ...rest] = screen.getByRole("button").innerHTML.match(/<svg[^>]*button-spinner[^>]*>/g);
+      expect(rest).toEqual([]);
+      expect(screen.getByRole("button").innerHTML.match(/<path /g)).toHaveLength(5);
+      expect(mark).toContain('fill="currentColor"');
+      expect(mark).toContain('aria-hidden="true"');
     });
 
     it("is not dimmed while it works; a disabled button is", () => {
@@ -117,7 +118,7 @@ describe("ui/Button", () => {
       expect(btn).toHaveTextContent("קוראים את התפריט…");
       expect(btn).not.toHaveAttribute("aria-label");
       expect(screen.queryByText("בחירת קובץ")).toBeNull();
-      expect(btn.querySelector(".invisible")).toBeNull();
+      expect(btn.innerHTML).not.toContain("invisible");
     });
 
     it("never adds the `relative` utility, which would beat a caller's `absolute`", () => {
