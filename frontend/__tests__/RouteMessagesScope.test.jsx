@@ -107,6 +107,14 @@ function readsBeyondSubtrees(ns, text) {
   return false;
 }
 
+/**
+ * MEH-4467: `getTranslations({ …, namespace: "x" })` is next-intl/server. It
+ * runs only on the server, which has every message, so it is not a read the
+ * browser needs a namespace for. Only that call is dropped; every other
+ * literal in the file still counts.
+ */
+const withoutServerReads = (text) => text.replace(/\bgetTranslations\(\{[^{}]*\}\)/g, "");
+
 const perFile = new Map();
 /**
  * Client namespaces one file needs from outside the root provider's whole
@@ -115,7 +123,7 @@ const perFile = new Map();
  */
 function fileReads(f) {
   if (!perFile.has(f)) {
-    const text = src.get(f);
+    const text = withoutServerReads(src.get(f));
     perFile.set(
       f,
       NAMESPACES.filter(
@@ -199,6 +207,13 @@ describe("route message namespaces (MEH-4088)", () => {
     const banner = src.get(path.join(ROOT, "components/VerifyBanner.jsx"));
     expect(readRe.get("auth").test(banner)).toBe(true);
     expect(readsBeyondSubtrees("auth", banner)).toBe(false);
+  });
+
+  it("control: a server read is dropped, a client read next to it is not", () => {
+    const server = 'getTranslations({ locale, namespace: "events.list.host_gate" })';
+    expect(readRe.get("events").test(withoutServerReads(server))).toBe(false);
+    expect(readRe.get("events").test(withoutServerReads(`${server}; useTranslations("events.list")`))).toBe(true);
+    expect(readRe.get("events").test(withoutServerReads(`${server}; const k = "events.list.title"`))).toBe(true);
   });
 
   it("the root layout and its error / not-found / loading read only core namespaces", () => {

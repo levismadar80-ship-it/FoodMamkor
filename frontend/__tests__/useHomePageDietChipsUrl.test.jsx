@@ -101,7 +101,7 @@ describe("homepage attribute chips → /producers deep-link (MEH-1774)", () => {
     const UNGATED = [
       "kosher", "has_delivery", "verified",
       "pickup_points",  // MEH-2130 — see the note above
-      "free_delivery",  // MEH-4074: the panel hides it when the server counts 0
+      "free_delivery",  // MEH-4074: gated at 1, on the delivery terms
       // MEH-4379: shown only under their parent, never on a row of their own.
       "kosher_mehadrin", "kashrut_dairy", "kashrut_meat", "kashrut_parve",
     ];
