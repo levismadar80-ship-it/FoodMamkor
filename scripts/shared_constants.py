@@ -129,7 +129,7 @@ def build() -> dict[str, object]:
         "prepay_timings": list(payment_link.PREPAY_TIMINGS),
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
-        "current_price_list_version": pricing.CURRENT_PRICE_LIST_VERSION,
+        "current_price_list_version": pricing.SITE_PRICE_LIST_VERSION,
         "billing_phase": pricing.BILLING_PHASE,
         # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,

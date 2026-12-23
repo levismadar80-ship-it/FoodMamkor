@@ -762,6 +762,13 @@ Below that, nothing is sent; once `BILLING_PHASE` is `billing`, nothing is
 sent. Repeats each month the rule holds. Writes nothing; the same numbers are
 on `/admin/billing`.
 
+**Monthly statement (MEH-3180, `services/billing_statement.py`).** What one
+business would owe for one month by terms §11: commission, subscription fee,
+the launch joiner's twelve months, the trial days, cancelling and refunds. A
+pure calculation with no reader yet; it stores and charges nothing. The price
+list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
+the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
+
 **Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
