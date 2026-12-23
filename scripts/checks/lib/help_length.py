@@ -1,10 +1,13 @@
 """
 Module:   help_length
-Purpose:  Keep the working screens (owner dashboard, admin, forms) from filling
-          up with explanations again: a help-like string in he.json longer than
-          MAX_WORDS sits behind a «?» or ⓘ, or is written shorter. A ratchet:
-          the long ones that were on screen on 23/12/2026 are frozen with their
-          length, a NEW one or a LONGER one is red.
+Purpose:  Keep the screens from filling up with explanations again. A string in
+          he.json longer than MAX_WORDS sits behind a «?» or ⓘ, or is written
+          shorter. On an owner, admin or form screen (SCREENS) only the
+          help-like keys count. Everywhere else, customer screens, toasts and
+          errors included, every key counts, unless it belongs to a page people
+          come to read or to consent text (READ_PAGES, NOT_ON_SCREEN). A new
+          namespace is covered from its first day. A ratchet: the long ones of
+          23/12/2026 are frozen with their length, a NEW or LONGER one is red.
 Touches:  nothing on a normal run. Writes the baseline under --update-baseline.
 Does NOT: see a page. How many words a screen really shows is measured by
           scripts/qa/text-sweep.mjs (monthly, docs/ops/recurring-checks.md);
@@ -40,6 +43,19 @@ SCREENS = (
 HELP_KEY = re.compile(
     r"(^|_)(subtitle|intro|desc|description|lead|hint|help|helper|body|blurb|caption|where|note|paragraph)(_nationwide|_many)?$"
 )
+# Pages people come to read, consent and legal text, and conversations. The cold
+# read (testing.md «Rule 5a») asks the four questions of COPY_STYLE.md §9 there.
+READ_PAGES = (
+    "about.", "about_badges.", "about_business.", "about_why_local.", "accessibility.", "business_features.",
+    "chat.", "directory.disclaimer.", "group_buys_guide.", "guides.", "join.", "join_types.", "mcp_docs.",
+    "oauth_authorize.", "orders_guide.", "owner_assistant.", "presence_check.", "pricing.", "privacy.",
+    "process.", "rescue_guide.", "seo.", "shopper_faq.", "social_consent.", "stories.", "terms.",
+)
+# For a search engine or a screen reader, an example inside a field, a FAQ
+# answer someone opened, or the consent line of a sign-in button.
+NOT_ON_SCREEN = re.compile(
+    r"(^|[._])(meta|og|aria|alt)(_|\.|$)|_aria$|_alt$|placeholder|\.faq\.|\.oauth_terms|collection_notice|consent"
+)
 HELP_PROP = re.compile(r"(?:\bhelp=\{|<WhatsThis\s+content=\{)([^\n]*)")
 CALL = re.compile(r"\b(\w+)\(([^()]*)\)")
 TRANSLATOR = re.compile(r"\b(\w+)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*[\"']([\w.]+)[\"']")
@@ -60,15 +76,43 @@ def behind_mark(sources: list[str]) -> set[str]:
     return keys
 
 
+def shown(value: str) -> str:
+    """What one reader sees: of a plural or a select, only the `other` branch."""
+    while m := re.search(r"\{\s*\w+\s*,\s*(?:plural|select|selectordinal)\s*,", value):
+        depth, i, branch, word, other = 1, m.end(), m.end(), "", ""
+        while i < len(value) and depth:
+            if value[i] == "{":
+                if depth == 1:
+                    word, branch = value[branch:i].strip(), i + 1
+                depth += 1
+            elif value[i] == "}":
+                depth -= 1
+                if depth == 1:
+                    if word.endswith("other"):
+                        other = value[branch:i]
+                    branch = i + 1
+            i += 1
+        value = value[:m.start()] + other + value[i:]
+    return value
+
+
+def words(value: str) -> int:
+    # A dash or a bullet standing alone is not a word.
+    return sum(any(c.isalnum() for c in w) for w in re.sub(r"<[^>]*>", " ", shown(value)).split())
+
+
+def counts(key: str) -> bool:
+    if key.startswith(SCREENS):
+        return bool(HELP_KEY.search(key.rpartition(".")[2]))
+    return not key.startswith(READ_PAGES) and not NOT_ON_SCREEN.search(key)
+
+
 def scan(flat: dict[str, str], hidden: set[str]) -> dict[str, int]:
     hits = {}
     for key, value in flat.items():
-        if not key.startswith(SCREENS) or not HELP_KEY.search(key.rpartition(".")[2]):
+        if not counts(key) or ".help." in key or key in hidden:
             continue
-        if ".help." in key or key in hidden:
-            continue
-        # A dash or a bullet standing alone is not a word.
-        n = sum(any(c.isalnum() for c in w) for w in re.sub(r"<[^>]*>", " ", value).split())
+        n = words(value)
         if n > MAX_WORDS:
             hits[key] = n
     return hits
@@ -94,12 +138,12 @@ def run() -> int:
     frozen = {k: int(n) for k, n in (ln.split("\t") for ln in read_baseline(BASELINE))}
     new = verdict(current, frozen)
     gone = [k for k in frozen if k not in current]
-    print(f"help-length: {len(current)} explanations over {MAX_WORDS} words on screen · baseline {len(frozen)}")
+    print(f"help-length: {len(current)} lines over {MAX_WORDS} words on screen · baseline {len(frozen)}")
     if gone:
         # A notice, not a failure: another PR that shortens a line should not go red for it.
         print(f"  {len(gone)} baseline lines are fixed. Shrink it: bash scripts/checks/help-length-guard.sh --update-baseline")
     if new:
-        print(f"::error::help-length: an explanation over {MAX_WORDS} words printed on a working screen "
+        print(f"::error::help-length: a line over {MAX_WORDS} words printed on a screen "
               "(docs/COPY_STYLE.md §9):", file=sys.stderr)
         for k in new:
             print(f"  {k} ({current[k]} words) = {flat[k]}", file=sys.stderr)
@@ -120,7 +164,7 @@ def write_baseline(accept_new: bool) -> int:
         return 1
     BASELINE.write_text(
         "# Written by scripts/checks/help-length-guard.sh --update-baseline (MEH-4237 follow-up)\n"
-        "# Long explanations that are printed on a working screen, with their word count.\n"
+        "# Long lines that are printed on a screen, with their word count.\n"
         "# Only shrinks, except for a line that must stay visible (COPY_STYLE.md §9).\n"
         + "".join(f"{k}\t{n}\n" for k, n in sorted(hits.items())),
         encoding="utf-8",
@@ -145,7 +189,18 @@ def self_test() -> int:
         "same ending on another card red": ({"dashboard.b.days_hint": long}, {}, 1),
         "nationwide variant red": ({"dashboard.b.zones_hint_nationwide": long}, {}, 1),
         "help group green": ({"events.form.help.title_body": long}, {}, 0),
-        "public page not read": ({"about.a.body": long}, {}, 0),
+        "page people read not counted": ({"about.a.body": long, "join.a.body": long}, {}, 0),
+        "customer screen red, any key": ({"favorites.guest.kept_here": long}, {}, 1),
+        "toast red": ({"reviews.contact_first_toast": long}, {}, 1),
+        "error red": ({"error.api.some_limit": long}, {}, 1),
+        "a namespace nobody listed red": ({"brand_new.screen.line": long}, {}, 1),
+        "owner screen, not a help key green": ({"dashboard.a.confirm": long}, {}, 0),
+        "search text, reader label, example green": (
+            {"cakes.meta_description": long, "nav.cart_aria": long, "x.name_placeholder": long}, {}, 0),
+        "consent line green": ({"producer.a.consent_line": long}, {}, 0),
+        "plural counts one branch": (
+            {"map.count": "{n, plural, one {" + short + "} other {{x} " + "מילה " * 12 + "}} סוף"}, {}, 0),
+        "plural with a long branch red": ({"map.count": "{n, plural, one {עסק} other {" + long + "}}"}, {}, 1),
         "frozen green": ({"dashboard.a.hint": long}, {"dashboard.a.hint": 15}, 0),
         "frozen and longer red": ({"dashboard.a.hint": long + " עוד"}, {"dashboard.a.hint": 15}, 1),
     }

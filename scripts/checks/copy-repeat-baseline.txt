@@ -5,14 +5,13 @@ pair	about_why_local.taste_body
 pair	accessibility.sections.commitment.body
 pair	accessibility.sections.gaps.body
 pair	admin.business_events.intro
-pair	admin.business_experiences.intro
 pair	admin.outreach.call_script
 pair	admin.outreach.wa_templates.professional_body
 pair	admin.producers.about_hints.lead_time
 pair	admin.producers.about_hints.order_days
 pair	admin.producers.about_hints.year
 pair	admin.producers.consent_publish.intro
-pair	admin.producers.draft_preview.intro
+pair	admin.producers.form.fields.in_season_until_hint
 pair	admin.producers.form.fields.recommended_note_hint
 pair	admin.producers.kashrut_grant.intro
 pair	auth.register.producer.description_placeholder.winter
@@ -24,7 +23,6 @@ pair	dashboard.producer.dietaryScope.conflict_gluten
 pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
-pair	diet_pages.pages.vegetarian.intro_types
 pair	events.list.subtitle
 pair	group_buys_guide.setup_2_body
 pair	guides.customer_messages.body.s8
@@ -39,7 +37,6 @@ pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
-pair	order_repeat.sheet_hint
 pair	order_status.no_show
 pair	orders_guide.after_wa
 pair	orders_guide.faq_shabbat_a
@@ -53,6 +50,7 @@ pair	privacy.sections.third_parties.items.google
 pair	process.matrix.groupA_desc
 pair	rescue.faq.items.pay.a
 pair	settings.locations.errors.primary_must_be_branch
+pair	settings.locations.form.address_unresolved
 pair	shopper_faq.items.how.a
 pair	shopper_faq.items.my_area.a
 pair	shopper_faq.items.pay.a
@@ -116,7 +114,6 @@ sibling	admin.producers.draft_products.live_title	admin.producers.draft_products
 sibling	admin.producers.form.fields.license_label	admin.producers.form.fields.license_required_hint
 sibling	admin.producers.kashrut_grant.cert_label	admin.producers.kashrut_grant.intro
 sibling	admin.producers.kashrut_grant.expires_label	admin.producers.kashrut_grant.intro
-sibling	admin.producers.orders_on_behalf.consent_label	admin.producers.orders_on_behalf.intro
 sibling	admin.producers.orders_on_behalf.title	admin.producers.orders_on_behalf.intro
 sibling	admin.producers.review_link.title	admin.producers.review_link.intro
 sibling	admin.recipes.title	admin.recipes.subtitle
@@ -135,7 +132,6 @@ sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.b
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.bulk_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.business_min_label	dashboard.producer.delivery.business_min_hint
-sibling	dashboard.producer.delivery.fee_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.free_above_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.zone_cities_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.zone_free_above_label	dashboard.producer.delivery.fill_intro
@@ -190,6 +186,7 @@ sibling	privacy.meta_title	privacy.meta_description
 sibling	process.meta.og_title	process.meta.description
 sibling	process.meta.title	process.meta.description
 sibling	recommend.field_name_label	recommend.subtitle
+sibling	recommend.own.title	recommend.own.subtitle
 sibling	region_only_pages.h1	region_only_pages.meta_description
 sibling	region_pages.meta_title	region_pages.meta_description
 sibling	rescue.dashboard.leftover_qty_label	rescue.dashboard.leftover_donated_help

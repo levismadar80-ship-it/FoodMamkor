@@ -42,7 +42,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
 | Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page). A repeat built from two different keys is review only |
-| A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
+| A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen, and any new line over 14 words on a customer screen, toast or error; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
 
 Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
 
@@ -270,8 +270,11 @@ Wikipedia's «Signs of AI writing».
 
 Sapir, on the line under «משלוח חינם» in the filter panel: «לא כדאי לעשות את
 זה בסימן … כדי לא להוסיף סתם מלל». §7 asks whether a sentence repeats. This
-section asks whether it has to be on screen at all. It covers the owner
-dashboard, admin, forms and filter panels, not pages people come to read.
+section asks whether it has to be on screen at all. It covers every screen a
+person does something on: the owner dashboard, admin, forms, filter panels and,
+since the evening of 23/12, customer screens, pop-up messages and errors. Pages
+people come to read (guides, FAQ, /join, /about) have no word limit; the four
+questions at the end of this section are asked of them instead.
 
 For each line of explanation, the first answer that fits decides:
 
@@ -287,6 +290,12 @@ For each line of explanation, the first answer that fits decides:
 
 An explanation longer than 14 words is almost always number 4.
 
+On a customer screen, before a «?»: cut what the button beside it already does,
+what happens anyway, and a second reason. «אפשר לכתוב ביקורת עד 90 יום אחרי
+הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר
+בעמוד, ואז תוכלו לכתוב» became «אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית
+העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב».
+
 - Never a hover-only tip: a phone has no hover. The «?» opens in place on tap.
 - A picture of the thing (a channel's logo beside its field) replaces the
   sentence that describes it.
@@ -294,3 +303,16 @@ An explanation longer than 14 words is almost always number 4.
 Industry: Shopify's Polaris says help text must not repeat the label and is
 often not needed; GOV.UK (DWP) keeps a field's hint to a few words. What decides
 if a field stays right is visible, never inside a tip.
+
+**Four questions for every text, pages people read included** (Sapir 23/12/2026,
+«בכללי לאתר»). The cold read (`.claude/rules/testing.md` «Rule 5a») asks them:
+
+1. **Short:** which words can go without the reader losing anything?
+2. **Scannable:** does someone who reads only the headings and the first words of
+   each paragraph still get it?
+3. **Main point first:** is the answer in the first sentence?
+4. **Plain:** is there a word a customer or a business owner would not say?
+
+Nielsen Norman Group measured a concise version of one site 58% more usable and a
+scannable one 47% (nngroup.com, «Concise, SCANNABLE, and Objective», 1997; the
+numbers are from a search summary, the page itself was not reachable from here).

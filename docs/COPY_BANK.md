@@ -645,8 +645,8 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 ### Registration success — tier trust line
 | Field | Value |
 |---|---|
-| **Current (he)** | `כל בית עסק במהמקור נבדק לפני שהוא עולה: זהות וסיפור. תג 'מאומת' מתווסף כשמוגש מסמך רישוי או פטור רשמי, ואנחנו בודקות אותו.` (MEH-4321, Sapir «מאשרת» 05/12) |
-| **en** | `Every business on Mehamakor goes through a personal introduction — identity, story, and a conversation. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.` (⏳ en pending Sapir review) |
+| **Current (he)** | `אנחנו מאשרות כל בית עסק לפני שהוא עולה. תג «מאומת» מתווסף אחרי שבדקנו מסמך רישוי או פטור רשמי.` (shortened 23/12, MEH-4237; before it MEH-4321, 05/12) |
+| **en** | `We approve every business before it goes live. A “Verified” badge is added after we check an official licensing or exemption document.` |
 | **i18n key** | `auth.register.producer.success.tier_trust` |
 | **Status** | 🕐 key-only — pending S7 register port (06A/06B) to render; Sapir closes after mobile smoke |
 | **Why** | Replaces the pre-ADR-022 "checks every business" over-claim (which no longer existed verbatim in code). Per-tier honest framing: personal vetting for all; the מאומת badge is document-gated. Source MEH-758 / ADR-022 / S11-FINAL. |
