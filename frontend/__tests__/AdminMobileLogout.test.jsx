@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 // MEH-2533: below md the header avatar menu is hidden and BottomNav is gated
 // off /admin (MEH-2359), so the admin layout carries its own «התנתקות» —
@@ -54,7 +54,7 @@ describe("MEH-2533 logout on the mobile admin", () => {
   it("both «home» links lead to the public site (MEH-4467)", () => {
     authState.user = { id: "c1", role: "consumer" };
     const { unmount } = render(<AdminLayout><div /></AdminLayout>);
-    expect(screen.getByTestId("access-denied").querySelector("a")).toHaveAttribute("href", "https://public.example");
+    expect(within(screen.getByTestId("access-denied")).getByRole("link")).toHaveAttribute("href", "https://public.example");
     unmount();
     authState.user = { id: "a1", role: "admin", name: "ספיר" };
     render(<AdminLayout><div /></AdminLayout>);
