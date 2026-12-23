@@ -16,7 +16,7 @@
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  * @example
- * <ListLoadError message={t("map.errors.load_failed")} onRetry={retry} testId="producers-load-error" />
+ * <ListLoadError message={loadFailedText} onRetry={retry} testId="producers-load-error" />
  */
 
 import { useTranslations } from "next-intl";

@@ -825,8 +825,8 @@ export default function ProducerDashboardPage() {
 
       {/* Keyed: when a refetch flips the order the two move, they are not
           drawn again (a typed search would be lost). */}
-      {(numbersFirst ? [["numbers", numbers], ["search", search]] : [["search", search], ["numbers", numbers]])
-        .map(([key, block]) => <Fragment key={key}>{block}</Fragment>)}
+      {(numbersFirst ? ["numbers", "search"] : ["search", "numbers"])
+        .map((key) => <Fragment key={key}>{key === "numbers" ? numbers : search}</Fragment>)}
 
       {isApproved && welcomeCard}
       {news}

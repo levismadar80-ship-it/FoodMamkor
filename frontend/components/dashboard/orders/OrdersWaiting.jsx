@@ -22,9 +22,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 
-import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
+import ShowMore from "@/components/ui/ShowMore";
 import { dayLabel, groupOrders, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import OrderCard, { isUnpriced, useLineText } from "./OrderCard";
 import OrdersBulkSelect from "./OrdersBulkSelect";
@@ -111,9 +111,13 @@ function WaitingList({ orders, onChanged, payLink }) {
         )}
       </ul>
       {orders.length > SHOWN && (
-        <Button variant="text" size="sm" aria-expanded={all} onClick={() => setAll(!all)} data-testid="orders-waiting-all">
-          {all ? t("customers.show_less") : t("waiting.show_all", { count: orders.length })}
-        </Button>
+        <ShowMore
+          size="inline"
+          expanded={all}
+          onClick={() => setAll(!all)}
+          label={all ? t("customers.show_less") : t("waiting.show_all", { count: orders.length })}
+          data-testid="orders-waiting-all"
+        />
       )}
     </>
   );

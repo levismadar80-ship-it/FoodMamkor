@@ -125,6 +125,7 @@
 | `DB_POOL_SIZE` | `database.py` |
 | `DB_POOL_TIMEOUT` | `database.py` |
 | `EDGE_PROXY_SECRET` | `rate_limit.py` |
+| `EMAIL_MARKETING_FROM_ADDRESS` | `services/holiday_campaigns.py` |
 | `ENV` | `logging_config.py`, `sentry.py`, `services/job_heartbeat.py` |
 | `GIT_BRANCH` | `routers/health.py` |
 | `GIT_SHA` | `routers/health.py` |
