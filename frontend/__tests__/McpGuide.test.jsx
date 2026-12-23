@@ -48,6 +48,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("McpGuide", () => {
   it("puts every panel, address and step in the server HTML", () => {
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
     const html = renderToString(<McpGuide {...PROPS} />);
     for (const goal of GOALS) {
       expect(html).toContain(`panel ${goal}`);
@@ -124,7 +125,7 @@ describe("McpGuide", () => {
     render(
       <>
         <McpGuide {...PROPS} />
-        {/* eslint-disable-next-line design-system/no-html-anchor -- stands in for the footer's Link */}
+        {/* eslint-disable-next-line design-system/no-html-anchor, @next/next/no-html-link-for-pages -- stands in for the footer's Link */}
         <a href="/mcp#business" onClick={(event) => event.preventDefault()}>
           footer
         </a>

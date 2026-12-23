@@ -146,6 +146,7 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
         <div data-mcp-pick="" className="mb-5">
           <PillChoice label={labels.connectTitle} hideLabel options={apps} value={picked} onChange={setApp} testId="mcp-assistant" />
         </div>
+        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role */}
         <ol
           role="list" // list-none drops the list in Safari + VoiceOver
           data-testid="mcp-steps"

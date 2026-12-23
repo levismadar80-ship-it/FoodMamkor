@@ -1,6 +1,6 @@
 // MEH-3506: an answer not gone over for half a year asks «is it still right?».
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
@@ -33,7 +33,6 @@ beforeEach(() => {
   api.post.mockReset().mockImplementation(async (url) => ({ data: url.endsWith("/check") ? conflicts : { detail: "confirmed" } }));
   api.put.mockReset();
 });
-afterEach(cleanup);
 
 describe("an old answer in the owner's list", () => {
   it.each([[[], 0], [["b"], 1], [["a", "b", "c"], 3], [undefined, 0]])("ids %j draw %i lines", async (stale, count) => {
