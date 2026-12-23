@@ -514,7 +514,9 @@ const METRIC_CORNERS = [
 // No overflow-hidden: InfoTooltip's bubble is absolute inside the cell and
 // would be clipped. Each cell rounds its own outer corners instead.
 const METRIC_GROUP = "grid gap-px rounded-lg border border-border bg-border";
-const METRIC_CELL = "bg-surface p-4 md:p-5";
+// Rows shared across the grid (label, number, change, link): a label that takes
+// two lines beside a one-line one no longer pushes its number down alone.
+const METRIC_CELL = "bg-surface p-4 md:p-5 grid grid-rows-subgrid row-span-4 gap-y-0 justify-items-start";
 
 function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period, corner }) {
   const locale = useLocale();
