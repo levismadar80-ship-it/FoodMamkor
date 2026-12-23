@@ -5,10 +5,7 @@ with staging, edit many files the same way) has a script here. A thread runs it 
 the step by hand. Sapir, 16/12/2026: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
 
 Why: every hand step is a tool call whose output the model reads in full. A script does the same
-work in one call and prints only what matters (a failure, a count, a link). Anthropic's Claude
-Code guidance is the same: give the agent the commands it should run, and keep repeated
-workflows as files in the repo (code.claude.com/docs/en/best-practices). Industry calls the
-shared set a «golden path» (Spotify engineering blog, 2020).
+work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
 
 ## The index
 
