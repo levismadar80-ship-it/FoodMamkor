@@ -8,9 +8,9 @@
  *           skips those already answered), then the result (PresenceResult).
  *           The answers stay on this device; only a website link
  *           she chose to give is sent, to be read (PresenceOpening).
- * Touches:  PostHog only (`presence_check_started`, `presence_check_question`
- *           for each question shown, `presence_check_completed`; never an
- *           answer), through trackEvent, which sends nothing without cookie consent; localStorage through
+ * Touches:  PostHog only (`presence_check_started` with the kinds of places
+ *           picked, `presence_check_question` for each question shown,
+ *           `presence_check_completed`; never an answer to a question), through trackEvent, which sends nothing without cookie consent; localStorage through
  *           lib/presence-saved.js (an unfinished check, the last score).
  * Does NOT: score (lib/presence-check.js does). The intro is
  *           the whole server HTML; the server reads no query (`?q=` is only the
@@ -224,6 +224,7 @@ export default function PresenceCheck() {
     setStart(null);
     scored.current = false;
     counted.current.clear();
+    trackEvent("presence_check_started", { places: "" });
     stepTo(0);
   };
 
@@ -237,6 +238,8 @@ export default function PresenceCheck() {
 
   const resume = () => {
     if (!saved) return;
+    // Counted on the visit that began it.
+    for (const { id } of QUESTIONS.slice(0, saved.step + 1)) counted.current.add(id);
     setAnswers(saved.answers);
     setStart(saved.start);
     // A question saved before may no longer need asking: go on from the next one that does.

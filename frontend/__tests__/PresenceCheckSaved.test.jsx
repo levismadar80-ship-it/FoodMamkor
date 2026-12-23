@@ -3,6 +3,7 @@
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderHe } from "./helpers/render-with-he";
+import { trackEvent } from "@/lib/analytics";
 import PresenceCheck from "@/components/join/PresenceCheck";
 import { PROGRESS_KEY, SCORE_KEY, parseProgress, saveScore } from "@/lib/presence-saved";
 
@@ -107,8 +108,25 @@ it("Back past «restart» to the last question asks what is open instead of fail
 
 it("an unfinished check is offered for 14 days, and a broken value is ignored", () => {
   const now = Date.UTC(2026, 11, 23);
-  const raw = (at) => JSON.stringify({ at, step: 2, answers: { type: "dairy", maps: "gone" }, start: null });
+  const raw = (at, v = 2) => JSON.stringify({ v, at, step: 2, answers: { type: "dairy", maps: "gone" }, start: null });
   expect(parseProgress(raw(now - 13 * DAY), now)).toEqual({ step: 2, answers: { type: "dairy" }, start: null });
   expect(parseProgress(raw(now - 15 * DAY), now)).toBeNull();
+  // Before 23/12 «with reviews» did not say how many: such a check is not continued.
+  expect(parseProgress(raw(now - DAY, 1), now)).toBeNull();
   expect(parseProgress("{", now)).toBeNull();
+});
+
+it("a continued check does not count its start or its earlier questions again", () => {
+  const { unmount } = renderHe(<PresenceCheck />);
+  tap("presence-place-none");
+  tap("presence-start");
+  tap("presence-answer-dairy");
+  unmount();
+  window.history.replaceState(null, "", "/he/join/check");
+  renderHe(<PresenceCheck />);
+  trackEvent.mockClear();
+  tap("presence-resume-go");
+  expect(question().dataset.question).toBe("maps");
+  tap("presence-answer-no");
+  expect(trackEvent.mock.calls).toEqual([["presence_check_question", { question: "ordering" }]]);
 });

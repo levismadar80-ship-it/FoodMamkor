@@ -24,6 +24,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PROGRESS_DAYS = 14;
 const SCORE_DAYS = 365;
 const MAX_SCORE = 100;
+// Up when an answer changes its meaning: an unfinished check from before is
+// then dropped, not read wrongly. 2 (23/12): the maps answer says how many reviews.
+const PROGRESS_VERSION = 2;
 
 /** @typedef {import("@/components/join/PresenceOpening").Start} Start */
 /** @typedef {{ step: number, answers: Record<string, string>, start: Start | null }} Progress */
@@ -81,7 +84,7 @@ function knownStart(raw) {
 export function saveProgress({ step, answers, start }, now = Date.now()) {
   // The business name the site gave stays in memory only.
   const kept = start && { places: start.places, url: start.url, owner: start.owner, suggested: start.suggested, origin: start.origin, failed: start.failed };
-  write(PROGRESS_KEY, { at: now, step, answers, start: kept });
+  write(PROGRESS_KEY, { v: PROGRESS_VERSION, at: now, step, answers, start: kept });
 }
 
 export const clearProgress = () => drop(PROGRESS_KEY);
@@ -92,7 +95,7 @@ export const clearProgress = () => drop(PROGRESS_KEY);
  */
 export function parseProgress(raw, now) {
   const data = parseFresh(raw, PROGRESS_DAYS, now);
-  if (!data) return null;
+  if (data?.v !== PROGRESS_VERSION) return null;
   const answers = knownAnswers(data.answers);
   const step = Number.isInteger(data.step) && data.step > 0 && data.step < QUESTIONS.length ? data.step : null;
   if (step === null || Object.keys(answers).length === 0) return null;

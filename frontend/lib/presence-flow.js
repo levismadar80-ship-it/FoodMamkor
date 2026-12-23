@@ -48,8 +48,8 @@ export function suggestFromPlaces(places) {
   return out;
 }
 
-/** The places that show a business's details, so two of them can disagree. */
-const LISTINGS = ["site", "social", "maps", "ordering"];
+/** The picked places that show a business's details, so two of them can disagree. Maps has its own question. */
+const LISTINGS = ["site", "social", "ordering"];
 
 /**
  * Answers that need no question of their own (Sapir 23/12: a shorter check for
@@ -71,7 +71,11 @@ export function settledAnswers({ places, suggested }, answers) {
   else if (places.includes("social") && !places.includes("site")) out.website = "social_only";
   // Wolt or another ordering site: customers already order online.
   if (places.includes("ordering")) out.ordering = "online";
-  const listed = LISTINGS.filter((p) => p !== "maps" && places.includes(p)).length + (maps === "no" ? 0 : 1);
+  // A website or a page she tells us about only now is a place too; until she
+  // answers, it may be one, so the number of questions can shrink but not grow.
+  const toldLater = !places.includes("site") && !places.includes("social") && (out.website ?? answers.website) !== "no";
+  const picked = LISTINGS.filter((p) => places.includes(p)).length;
+  const listed = picked + (maps === "no" ? 0 : 1) + (toldLater ? 1 : 0);
   if (places.length > 0 && listed < 2) out.details = "one_place";
   if (maps === "no") out.photos = "no_profile";
   // The maps answer says how many reviews there are.

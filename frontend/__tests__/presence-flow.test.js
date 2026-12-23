@@ -78,6 +78,10 @@ describe("skipped questions", () => {
     expect(settle(["social"], { maps: "no" }).details).toBe("one_place");
     expect(settle(["social"], { maps: "unsure" }).details).toBeUndefined();
     expect(settle(["social", "ordering"], { maps: "no" }).details).toBeUndefined();
+    // A website she tells us about only in the website question counts too.
+    expect(settle(["whatsapp"], { maps: "yes_reviews", website: "yes" }).details).toBeUndefined();
+    expect(settle(["maps"], { maps: "yes_reviews", website: "social_only" }).details).toBeUndefined();
+    expect(settle(["maps"], { maps: "yes_reviews", website: "no" }).details).toBe("one_place");
   });
 
   it("what the opening question said is not asked again", () => {

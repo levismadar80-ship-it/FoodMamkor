@@ -771,9 +771,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.lead": {
-    sha: "2b268517006b",
+    sha: "aa9bc42edf16",
     claims: [
-      { says: "usually up to ten questions", check: "vitest:__tests__/presence-flow.test.js::how many questions each kind of business is asked" },
+      { says: "about ten questions", check: "vitest:__tests__/presence-flow.test.js::how many questions each kind of business is asked" },
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -815,7 +815,7 @@ export const SITE_CLAIMS = {
   "presence_check.q.replies.title": { sha: "5340b71e674b", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.details.a.yes": { sha: "859ed8d7293d", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.details.a.unsure": { sha: "cdc1fddab42f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
-  "presence_check.q.details.a.one_place": { sha: "65c94d04500a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.details.a.one_place": { sha: "0b5c5fed0bc1", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.maps.a.yes_reviews": { sha: "286676921a94", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.result.works.ordering": { sha: "664b4f441e70", noClaim: "a strength named from her own answers; it says nothing about the site" },
   "presence_check.q.maps.a.yes_few_reviews": { sha: "98db2d4296bc", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
