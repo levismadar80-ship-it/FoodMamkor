@@ -13,7 +13,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED, STEP } from "../registerProducerShared";
 
 /** @param {Record<string, any>} props */
-export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, requestFocus, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
+export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
   return (
     <div className="space-y-4" data-testid="register-frame-category">
       <h2 id="register-category-heading" className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.category.title"), STEP.CATEGORY)}</h2>
@@ -85,7 +85,6 @@ export default function CategoryStep({ agreedToTerms, declarationConfirmed, erro
         loading={loading}
         missingAbove={fieldErrors.category_ids ? 1 : 0}
         onBack={() => { setStepError(""); setError(""); setStep(STEP.DETAILS); }}
-        requestFocus={requestFocus}
         runRequiredGate={runRequiredGate}
         setAgreedToTerms={setAgreedToTerms}
         setDeclarationConfirmed={setDeclarationConfirmed}

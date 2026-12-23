@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>,
+  Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/register/producer",
 }));

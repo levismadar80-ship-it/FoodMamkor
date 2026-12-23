@@ -26,7 +26,7 @@ import MissingCount from "./MissingCount";
  * One required consent row, with its message under it.
  * @param {{ id: string, error: string, checked: boolean, onChange: (e: any) => void, children: any }} props
  */
-function ConsentBox({ id, error, children, ...box }) {
+function RequiredConsent({ id, error, children, ...box }) {
   return (
     <div>
       <Checkbox
@@ -52,7 +52,7 @@ function ConsentBox({ id, error, children, ...box }) {
  * `beforeSubmit` runs first and returns false to stop (the step's own gate,
  * e.g. the category + license checks); `onBack` is the step's back action.
  */
-export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, missingAbove = 0, onBack, requestFocus, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
+export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, missingAbove = 0, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
   // Pressed once: every box still empty is marked until it is ticked.
   const [attempted, setAttempted] = useState(false);
   const missing = [
@@ -96,7 +96,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
     // that). Registration must not be blocked by an analytics
     // question.
     if (missing.length > 0) {
-      requestFocus(`register-consent-${missing[0]}`);
+      document.getElementById(`register-consent-${missing[0]}`)?.focus();
       return;
     }
     handleSubmit();
@@ -108,7 +108,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           consent (chrome, plural), the binding licensing declaration
           (first-person), and the conditional grower declaration. ADR-014
           voice separation; each locked string is its own verbatim key. */}
-      <ConsentBox
+      <RequiredConsent
         id="register-consent-terms"
         error={termsError}
         checked={agreedToTerms}
@@ -119,9 +119,9 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.tos_link")}</Link>{" "}
           {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.privacy_link")}</Link>
         </span>
-      </ConsentBox>
+      </RequiredConsent>
 
-      <ConsentBox
+      <RequiredConsent
         id="register-consent-declaration"
         error={declarationError}
         checked={declarationConfirmed}
@@ -130,10 +130,10 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.declaration")}
         </span>
-      </ConsentBox>
+      </RequiredConsent>
 
       {farmerDeclarationRequired && (
-        <ConsentBox
+        <RequiredConsent
           id="register-consent-farmer"
           error={farmerError}
           checked={farmerConfirmed}
@@ -142,7 +142,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           <span className="leading-relaxed text-fg-muted">
             {t("auth.register.producer.terms.farmer_declaration")}
           </span>
-        </ConsentBox>
+        </RequiredConsent>
       )}
 
       {/* MEH-3326: optional, unticked — consent to one post about the
