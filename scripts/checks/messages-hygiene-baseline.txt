@@ -114,6 +114,7 @@ duplicate	2	העלו תפריט
 duplicate	2	העמוד שלכם
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
+duplicate	2	העתקת הקישור
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
@@ -125,6 +126,7 @@ duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
+duplicate	2	הקישור לרשימה כבר לא פעיל
 duplicate	2	הקלידו שם עיר…
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה הכי חשוב בפרופיל: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
@@ -169,6 +171,7 @@ duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
 duplicate	2	ייתכן שהקישור פג תוקף או נפתח רק חלקית. נסו שוב מהמייל, או פנו אלינו.
 duplicate	2	יציאה מרשימת ההמתנה
+duplicate	2	יצירת קישור לרשימה
 duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון

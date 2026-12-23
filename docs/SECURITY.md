@@ -1254,6 +1254,13 @@ A business can let up to 5 people handle its orders, and nothing else.
 - **Where it could leak.** Clarity and Sentry replay keep the page address with its hash, so neither runs on `/order/…` (`components/ClarityScript.jsx`, `lib/sentry-replay-gate.js`); Sentry events and PostHog redact `#t=` (`lib/claim-token.js`).
 - **Accepted risk.** Whoever the owner forwards it to can read the list until it expires, as with a printed sheet. No login is asked of a driver: the short life, the single list and the stop button bound it. The WhatsApp text asks not to pass it on.
 
+## 17b-favorites. A shared favourites link (MEH-4783)
+
+- **The link is the credential.** `GET /shared-favorites/<token>` and its page `/favorites/shared/<token>` have no login. The token is `secrets.token_urlsafe(16)` (128 bits), one row per user in `favorite_share_links`. It is stored as is, not hashed, because the user copies it again later; it opens only a list of public businesses. No expiry: «הפסקת השיתוף» deletes the row, and a new share is a new token. Deleting the account deletes it.
+- **What it shows.** The public business cards of the live saved businesses. Never who the owner is, and never their saved events, experiences or recipes. Unknown, stopped and blocked-owner links get the same 404 body.
+- **Where it could leak.** `private, no-store`, noindex, `no-referrer`. The token is redacted from backend Sentry events and access-log URLs (`backend/app/utils/pii.py`) and from Sentry and PostHog in the browser (`lib/claim-token.js`); Clarity and Sentry replay do not start on the page, nor on `/login?redirect=` from it, and a tab that opened a shared list stays without Clarity. A Clarity already running in the tab is not stopped.
+- **Accepted risk.** Whoever the link is forwarded to sees the list until its owner stops it; the share panel says that anyone who opens it sees the list.
+
 ## 17b-0. The owner links her own Google profile (MEH-3641)
 
 An owner can set `producers.google_place_id` herself (`PUT /producers/me/google-profile`), and that id is what switches on the public Google-rating line. The risk is borrowing a stranger's rating.

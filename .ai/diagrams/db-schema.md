@@ -21,6 +21,7 @@
 ```mermaid
 erDiagram
     users ||--o{ favorites : "saves"
+    users ||--o| favorite_share_links : "shares favorites (MEH-4783)"
     users ||--o{ saved_items : "saves (MEH-2556)"
     producers ||--o{ delivery_waitlist : "waited_for_by (MEH-2618)"
     users |o--o{ delivery_waitlist : "left_while_signed_in (SET NULL)"

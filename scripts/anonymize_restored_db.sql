@@ -188,6 +188,8 @@ DELETE FROM admin_recovery_codes;
 DELETE FROM rescue_no_show_tombstones;
 -- MEH-3896: a restored copy must not honour a live preview/claim link.
 DELETE FROM share_links;
+-- MEH-4783: nor a link that shows a real person's saved businesses.
+DELETE FROM favorite_share_links;
 -- Owner MCP: a restored copy must not keep an AI app connected to a real
 -- business (the tokens are hashes, but the connection list is personal).
 DELETE FROM oauth_grants;

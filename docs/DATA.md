@@ -552,6 +552,8 @@ delivery_areas (id, producer_id FK, city, min_order int, delivery_day,
   -- App-validated on DeliveryAreaCreate only — no DB CHECK, same reasoning as
   -- the producer-level pair above (bad payload → clean 422, not a 500).
 favorites      (user_id FK, producer_id FK, PK(both), created_at)
+favorite_share_links (user_id PK FK users ON DELETE CASCADE, token varchar(32) UNIQUE, created_at, updated_at)
+  -- MEH-4783 (b3f7d2a9c6e1): one row while the user shares their favourites; stopping deletes it.
 
 -- producer_followers (MEH-2392) and referral_clicks (MEH-2393): dropped in
 -- e5b2d8f4a913. users.referral_code (+ ix_users_referral_code): dropped in
@@ -2670,6 +2672,17 @@ POST   /producers/{id}/contact-click              public    — 10/min, body {me
 GET    /favorites                  auth
 POST   /favorites/{producer_id}    auth
 DELETE /favorites/{producer_id}    auth — MEH-3222: also deletes her FavoriteAlert row for that business (alerts need a favorite); re-favoriting starts with alerts off
+```
+
+Sharing the list with a link (`app/routers/favorites_share.py`, MEH-4783):
+
+```
+GET    /users/me/favorites-share   auth, 60/min — {token | null}; null = not shared
+POST   /users/me/favorites-share   auth, 20/hour — the caller's one link; a live one is returned as is
+DELETE /users/me/favorites-share   auth, 20/hour, 204 — deletes the row, so the link is dead for good
+GET    /shared-favorites/{token}   public, 300/min, no-store, noindex — {businesses: [ProducerListOut]}: the owner's
+                                   live saved businesses, newest first; never who the owner is. Unknown, stopped,
+                                   blocked owner: the same 404 favorites_share_not_found
 ```
 
 ### Home products — removed

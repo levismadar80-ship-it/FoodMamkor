@@ -18,9 +18,12 @@
 
 * `frontend/components/producer/AlertReachLine.jsx` — בטופס «מוצר חדש» בלוח הבקרה: כמה לקוחות יקבלו הודעה על מוצר חדש, מ-`GET /producers/me/alert-reach`. הספירה והשליחה משתמשות באותה שאילתה ובאותה בדיקת ערוץ (`alert_reach` ב-`backend/app/routers/alerts.py`, MEH-4281).
 
+* `frontend/app/[locale]/favorites/FavoritesShare.jsx` · `frontend/app/[locale]/favorites/shared/[token]/page.js` · `backend/app/routers/favorites_share.py` — שיתוף בתי העסק השמורים בקישור (MEH-4783). קישור אחד למשתמש; הרשימה חיה ולצפייה בלבד, בלי שם, ובלי אירועים, חוויות ומתכונים. «הפסקת השיתוף» מוחקת את השורה, והקישור מת לתמיד; שיתוף חדש הוא קישור חדש. ה-token מוסתר מ-Sentry, PostHog ו-Clarity (`frontend/lib/claim-token.js`).
+
 **Flags.** אין.
 
 **טסטים**
+* `tests/test_meh4783_favorites_share.py` · `frontend/__tests__/FavoritesShare.test.jsx` · `frontend/__tests__/SharedFavoritesPage.test.jsx` — קישור פעיל, נעצר, ריק, חסום ולא קיים, והפאנל בכל מצב (MEH-4783).
 * `frontend/__tests__/GuestToLoginInline.test.js` — היעד שווה ל-`loginHrefBackHere`, ‏token שמור או אחסון חסום נשארים בדף.
 * `frontend/e2e/flows/31-favorites-journey-d.spec.ts`
 * `frontend/__tests__/useFavoriteProducersReserve.test.jsx` — רמז בלי התחברות שמורה לא שומר מקום.

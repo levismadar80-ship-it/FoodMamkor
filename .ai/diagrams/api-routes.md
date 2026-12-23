@@ -72,6 +72,7 @@ graph LR
     App --> ProductOrderPayments[product_order_payments.router<br/>/producers/me/product-orders/:id/payments POST · /producers/me/product-orders/:id/payments/:payment_id DELETE<br/>MEH-3962 the business's payment log (deposit, balance), owner or staff, 240/hour; paid in full sets paid_at. 404 while the flag is off]
     App --> NameRequests[producer_name_requests.router<br/>/producers/me/name-change-requests<br/>/admin/name-change-requests]
     App --> Favorites[favorites.router<br/>/users/me/favorites/*]
+    App --> FavoritesShare[favorites_share.router<br/>/users/me/favorites-share, /shared-favorites/token, MEH-4783]
     App --> Saved[saved_items.router<br/>/users/me/saved/* MEH-2557]
     App --> Events[events.router<br/>/events/* (POST with repeat_weekly_until makes one row per week, MEH-4082)]
     App --> Experiences[experiences.router<br/>/experiences/*<br/>MEH-2476: host carries her public business<br/>MEH-4019: by_arrangement + interested sign-ups]
@@ -163,6 +164,8 @@ graph TD
 
     Favorites[/favorites page] --> ListFavs[GET /users/me/favorites<br/>🔑 skips not-live businesses MEH-2513]
     Favorites --> AddFav[POST /users/me/favorites/{id}<br/>🔑 404 for an organizer MEH-2465<br/>or a not-live business MEH-2513]
+    Favorites --> ShareFavs[GET/POST/DELETE /users/me/favorites-share<br/>🔑 one link per user, MEH-4783]
+    SharedFavs[/favorites/shared/token page] --> ReadShared[GET /shared-favorites/token<br/>public, no owner name, MEH-4783]
     Favorites --> DelFav[DELETE /users/me/favorites/{id}<br/>🔑 also deletes her FavoriteAlert row · MEH-3222]
     Favorites --> ListSaved[GET /users/me/saved<br/>🔑 recipes/events/experiences, public only MEH-2557]
     Favorites --> SavedIds[GET /users/me/saved/ids<br/>🔑 hearts cache]

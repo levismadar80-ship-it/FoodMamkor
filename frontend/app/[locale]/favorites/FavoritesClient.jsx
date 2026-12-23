@@ -24,6 +24,7 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import RecipeCard from "@/components/public/RecipeCard";
 import SaveButton from "@/components/SaveButton";
+import FavoritesShare from "./FavoritesShare";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -504,9 +505,11 @@ export default function FavoritesClient() {
         items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      <PageTitle kind="tool" className="mb-6">
-        {t("title")}
-      </PageTitle>
+      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears. */}
+      <div className="mb-6 flex min-h-touch items-center justify-between gap-3">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        {!loading && <FavoritesShare count={visibleFavorites.length} />}
+      </div>
 
       {loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
