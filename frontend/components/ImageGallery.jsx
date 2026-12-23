@@ -25,6 +25,7 @@ import { previewPhotoUrl } from "@/lib/cloudinary";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
+import usePhotoSwipe from "@/lib/use-photo-swipe";
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -127,8 +128,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   const tCommon = useTranslations("common.aria"); // MEH-3271: sheet ✕
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const touchStartX = useRef(null);
-  const touchEndX = useRef(null);
   // Keep a ref to the currently displayed image so Lightbox can return focus to it
   const imageButtonRef = useRef(null);
   // MEH-1247: the specific trigger element that opened the lightbox. The desktop
@@ -139,31 +138,12 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // on open and restore focus to it on close (WAI-ARIA dialog pattern).
   const triggerRef = useRef(null);
 
-  const handleTouchStart = useCallback((e) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchEndX.current = null;
-  }, []);
-
-  const handleTouchMove = useCallback((e) => {
-    touchEndX.current = e.touches[0].clientX;
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
-    const diff = touchStartX.current - touchEndX.current;
-    const threshold = 50;
-    if (Math.abs(diff) > threshold) {
-      if (diff > 0) {
-        // Swiped left → next (RTL: previous visual)
-        setCurrent((c) => (c + 1) % images.length);
-      } else {
-        // Swiped right → previous (RTL: next visual)
-        setCurrent((c) => (c - 1 + images.length) % images.length);
-      }
-    }
-    touchStartX.current = null;
-    touchEndX.current = null;
-  }, [images.length]);
+  const showNext = useCallback(() => setCurrent((c) => (c + 1) % images.length), [images.length]);
+  const showPrev = useCallback(
+    () => setCurrent((c) => (c - 1 + images.length) % images.length),
+    [images.length]
+  );
+  const swipe = usePhotoSwipe({ onNext: showNext, onPrev: showPrev });
 
   // MEH-1047: open the lightbox at a specific image. The desktop editorial
   // grid cells open at their own index; the mobile carousel opens at `current`.
@@ -462,9 +442,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       className={`relative h-[min(78vw,340px)] md:h-[380px] md:rounded-xl overflow-hidden bg-background-alt${single ? "" : " md:hidden"}`}
       style={previewBackground(images[current])}
       data-testid="gallery-carousel"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      {...swipe}
     >
       <Pressable
         ref={imageButtonRef}
