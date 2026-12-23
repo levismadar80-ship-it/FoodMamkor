@@ -1473,6 +1473,17 @@ body:has([aria-modal="true"]:not(
     }
   }
 }
+/* The same rhythm, faster, for a button that works (ButtonSpinner). */
+@layer components {
+  .button-spinner path {
+    animation: brand-loader-seed 1.1s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .button-spinner path {
+      animation: none;
+    }
+  }
+}
 @keyframes brand-loader-reveal {
   to {
     opacity: 1;

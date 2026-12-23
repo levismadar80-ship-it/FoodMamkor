@@ -2,8 +2,9 @@
  * MEH-3068 — loading states come from two owners:
  *   - a loading bar / box: <SkeletonBlock> (or a shaped skeleton) in
  *     components/Skeleton.jsx — the only file that may write `animate-pulse`;
- *   - a spinner: components/ButtonSpinner.jsx — the only file that may write
- *     `animate-spin` (ui/Button renders it too).
+ *   - a button that works: components/ButtonSpinner.jsx (ui/Button renders it
+ *     too). Since 23/12 it is the logo's seeds lighting up, so no file at all
+ *     may write `animate-spin`, a turning ring of its own.
  * Before 13/11: 35 hand-written pulse bars in 16 files (four colours) and six
  * hand-made spinners (an inline SVG, a spinning border, spinning Crosshair and
  * CircleNotch icons).
@@ -46,7 +47,8 @@ describe("LoadingGuard (MEH-3068)", () => {
   it("scans a real corpus (control)", () => {
     expect(files.length).toBeGreaterThan(200);
     expect(byRel[PULSE_OWNER]).toMatch(/animate-pulse/);
-    expect(byRel[SPIN_OWNER]).toMatch(/animate-spin/);
+    expect(byRel[SPIN_OWNER]).toMatch(/SEED_PATH/);
+    expect(byRel[SPIN_OWNER]).toMatch(/button-spinner/);
     for (const f of Object.keys(EXEMPT_PULSE)) expect(byRel[f]).toMatch(/animate-pulse/);
   });
 
@@ -58,9 +60,8 @@ describe("LoadingGuard (MEH-3068)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("animate-spin only in ButtonSpinner.jsx", () => {
+  it("no turning ring anywhere", () => {
     const offenders = files
-      .filter((f) => f.rel !== SPIN_OWNER)
       .filter((f) => /animate-spin/.test(f.src))
       .map((f) => f.rel);
     expect(offenders).toEqual([]);
