@@ -23,7 +23,7 @@ import hashlib
 import hmac
 import logging
 from datetime import datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select, text, tuple_, update
@@ -93,6 +93,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "brand_post_failed": True,
     # orders
     "order_new_order": True,
+    "order_copy": False,
     "order_business_reminder": False,
     "order_buyer_cancelled": True,
     "order_buyer_cant_come": False,
@@ -192,6 +193,30 @@ RESEND_COOLDOWN = timedelta(minutes=10)
 # with this it loses the log row instead.
 _LOCK_TIMEOUT_MS = 500
 
+# Emails to a business that hold a customer's name, phone or address.
+CUSTOMER_DETAIL_KINDS = frozenset(
+    {
+        "access_request",
+        "order_new_order",
+        "order_buyer_cancelled",
+        "order_repeat_skipped_business",
+        "order_repeat_stopped_business",
+        "prepay_refund",
+        "group_buy_joined",
+        "group_buy_funded",
+        "owner_new_registration",
+        "registration_cancelled",
+        "owner_new_interest",
+    }
+)
+
+
+class Account(NamedTuple):
+    email: str
+    producer_id: Any
+    business: str | None
+
+
 ResendOutcome = Literal[
     "sent", "not_found", "not_allowed", "too_soon", "unreadable", "failed"
 ]
@@ -276,13 +301,33 @@ def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:
     return out
 
 
-def _can_resend(row: EmailLog, status: Status) -> bool:
-    """A spam complaint is a «stop», so that email is never sent again."""
+def _can_resend(row: EmailLog, status: Status, account: Account | None) -> bool:
+    """A spam complaint is a «stop», so that email is never sent again. One
+    with a customer's details goes again only to an account that still runs a
+    business and still has that address (it may have been detached since)."""
+    if not (row.resend_email_id and EMAIL_KINDS.get(str(row.kind), False)):
+        return False
+    if status == "complained":
+        return False
+    if row.kind not in CUSTOMER_DETAIL_KINDS:
+        return True
     return bool(
-        row.resend_email_id
-        and EMAIL_KINDS.get(str(row.kind), False)
-        and status != "complained"
+        account
+        and account.producer_id
+        and address_hash(account.email) == row.recipient_hash
     )
+
+
+def _accounts(db: Session, rows: list[EmailLog]) -> dict[Any, Account]:
+    ids = {r.user_id for r in rows if r.user_id}
+    return {
+        user_id: Account(email, producer_id, business)
+        for user_id, email, producer_id, business in db.query(
+            User.id, User.email, User.producer_id, Producer.name
+        )
+        .outerjoin(Producer, Producer.id == User.producer_id)
+        .filter(User.id.in_(ids))
+    }
 
 
 def _matching(q: str) -> Any:
@@ -341,27 +386,24 @@ def list_emails(  # noqa: PLR0913 — one argument per query parameter
         .all()
     )
     statuses = _statuses(db, rows)
-    accounts = {
-        user_id: (email, business)
-        for user_id, email, business in db.query(User.id, User.email, Producer.name)
-        .outerjoin(Producer, Producer.id == User.producer_id)
-        .filter(User.id.in_({r.user_id for r in rows if r.user_id}))
-    }
+    accounts = _accounts(db, rows)
     items = []
     for row in rows:
-        email, business = accounts.get(row.user_id, (None, None))
+        account = accounts.get(row.user_id)
         # The account may have changed its address since: show the one the
         # email went to only when it is still the same.
-        same = bool(email) and address_hash(email) == row.recipient_hash
+        same = account and address_hash(account.email) == row.recipient_hash
         items.append(
             {
                 "id": row.id,
                 "created_at": row.created_at,
                 "kind": row.kind,
-                "recipient": email if same else f"***@{row.recipient_domain or '***'}",
-                "business_name": business,
+                "recipient": account.email
+                if account and same
+                else f"***@{row.recipient_domain or '***'}",
+                "business_name": account.business if account else None,
                 "status": statuses[row.id],
-                "can_resend": _can_resend(row, statuses[row.id]),
+                "can_resend": _can_resend(row, statuses[row.id], account),
                 "resent_at": row.resent_at,
             }
         )
@@ -406,7 +448,8 @@ def resend(db: Session, log_id: UUID) -> ResendOutcome:
     row = db.get(EmailLog, log_id)
     if row is None:
         return "not_found"
-    if not _can_resend(row, _statuses(db, [row])[row.id]):
+    account = _accounts(db, [row]).get(row.user_id)
+    if not _can_resend(row, _statuses(db, [row])[row.id], account):
         return "not_allowed"
     email_id, kind, previous = str(row.resend_email_id), str(row.kind), row.resent_at
     now = utc_now()

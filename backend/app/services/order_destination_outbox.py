@@ -220,7 +220,9 @@ def _compose_copy(
             subject,
             body,
             test,
-            f"order_{row.kind}",
+            # MEH-3404: its own kind, so the admin cannot send it again to an
+            # address the business has since removed or that unsubscribed.
+            "order_copy",
             headers=_unsubscribe_headers(token),
         )
         return owner_lane._Message(mail)

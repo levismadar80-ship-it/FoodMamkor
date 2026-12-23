@@ -3964,6 +3964,7 @@
         "brand_post_live": "פוסט על העסק עלה לרשתות, לעסק",
         "brand_post_failed": "פוסט לרשתות לא עלה, לאדמין",
         "order_new_order": "הזמנה חדשה, לעסק",
+        "order_copy": "עותק של הזמנה, לכתובת נוספת של העסק",
         "order_business_reminder": "תזכורת על הזמנה, לעסק",
         "order_buyer_cancelled": "הלקוח ביטל הזמנה, לעסק",
         "order_buyer_cant_come": "הלקוח לא יכול להגיע לאיסוף, לעסק",

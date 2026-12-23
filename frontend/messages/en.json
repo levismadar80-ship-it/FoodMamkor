@@ -3964,6 +3964,7 @@
         "brand_post_live": "Post about a business went live",
         "brand_post_failed": "Social post failed",
         "order_new_order": "New order for a business",
+        "order_copy": "Copy of an order, to the business's extra address",
         "order_business_reminder": "Order reminder for a business",
         "order_buyer_cancelled": "Customer cancelled an order",
         "order_buyer_cant_come": "Customer can't make the pickup",

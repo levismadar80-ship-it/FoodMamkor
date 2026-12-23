@@ -912,6 +912,13 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "same",
     ),
+    # MEH-3404: only an email that was really sent has a Resend id to send again,
+    # and a test cause is never sent.
+    ("services/email_log.py", "resend", "send_email_result"): (
+        1,
+        NONE,
+        "an admin sends one logged email again; test-caused sends are never logged",
+    ),
     # --- schedulers / unwired ---
     # MEH-4148: the admin's morning digest. Its lines were written only by
     # notifiers that skip a test cause before `defer`, and the overdue line

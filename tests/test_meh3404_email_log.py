@@ -59,7 +59,7 @@ def _rows(db):
     return db.query(EmailLog).order_by(EmailLog.created_at).all()
 
 
-def _send(to=OWNER, kind="order_new_order", subject="הזמנה חדשה מרונית"):
+def _send(to=OWNER, kind="order_received", subject="הזמנה חדשה מרונית"):
     return email_module.send_email_result(to, subject, "גוף המייל", kind=kind)
 
 
@@ -88,7 +88,7 @@ def test_a_sent_email_writes_one_row_without_address_or_words(db, outbox):
     user = make_user(db, email=OWNER)
     assert _send(to="Owner@Farm.co.il") == "sent"
     [row] = _rows(db)
-    assert (row.kind, row.outcome, row.user_id) == ("order_new_order", "sent", user.id)
+    assert (row.kind, row.outcome, row.user_id) == ("order_received", "sent", user.id)
     assert row.resend_email_id in outbox
     stored = " ".join(str(getattr(row, c.name)) for c in EmailLog.__table__.columns)
     assert "owner@" not in stored.lower()
@@ -284,6 +284,33 @@ def test_a_security_email_is_never_sent_again(client, db, outbox, admin_headers)
         "email_log_not_resendable",
     )
     assert len(outbox) == 1
+
+
+def test_customer_details_go_again_only_to_who_still_runs_the_business(
+    client, db, outbox, admin_headers
+):
+    producer = make_producer(db, name="משק")
+    owner = make_user(db, email=OWNER, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    _send(kind="order_new_order")
+    [row] = _rows(db)
+    assert _list(client, admin_headers)[0]["can_resend"] is True
+
+    owner.producer_id = None
+    db.commit()
+    assert _list(client, admin_headers)[0]["can_resend"] is False
+    assert _resend(client, admin_headers, row.id).status_code == 409
+    assert len(outbox) == 1
+
+
+def test_a_copy_to_an_extra_address_is_never_sent_again(
+    client, db, outbox, admin_headers
+):
+    """It may have been removed, paused or unsubscribed since."""
+    _send(to="partner@farm.co.il", kind="order_copy")
+    [row] = _rows(db)
+    assert _resend(client, admin_headers, row.id).status_code == 409
 
 
 def test_a_spam_complaint_stops_that_email(client, db, outbox, admin_headers):

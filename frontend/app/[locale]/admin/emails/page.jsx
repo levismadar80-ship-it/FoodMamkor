@@ -61,7 +61,7 @@ function EmailRow({ row, onResend }) {
         {row.business_name && <span className="block font-medium">{row.business_name}</span>}
         <span dir="ltr" className="text-fg-muted [overflow-wrap:anywhere]">{row.recipient}</span>
       </td>
-      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("emails.columns.when")}>
+      <td className="px-5 py-3 text-xs text-fg-muted whitespace-nowrap" data-label={t("emails.columns.when")}>
         {formatDate(row.created_at, locale, "dateTime")}
       </td>
       <td className="px-5 py-3 text-xs" data-label={t("emails.columns.status")}>
@@ -80,7 +80,13 @@ function EmailRow({ row, onResend }) {
       </td>
       <td className="px-5 py-3" data-cell="actions" data-empty={row.can_resend ? undefined : ""}>
         {row.can_resend && (
-          <Button variant="outlined" size="sm" onClick={() => onResend(row)} data-testid="email-resend">
+          <Button
+            variant="outlined"
+            size="sm"
+            className="whitespace-nowrap"
+            onClick={() => onResend(row)}
+            data-testid="email-resend"
+          >
             {t("emails.resend")}
           </Button>
         )}
