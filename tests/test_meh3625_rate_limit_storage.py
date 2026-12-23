@@ -6,6 +6,7 @@ two threads could start the same Timer: «threads can only be started once», a
 5.8.0 with the same lock; `app/rate_limit_storage.py` goes when it ships.
 """
 
+import itertools
 import threading
 import time
 
@@ -65,9 +66,25 @@ def test_hits_at_the_same_moment_all_count():
     assert storage.get("k") == HITS
 
 
-def test_the_library_alone_still_breaks():
+class _FakeTimer:
+    """A Timer that runs nothing. Starting a real one twice corrupts Python
+    3.13's thread list, and pytest then crashes on exit."""
+
+    def __init__(self, *_args):
+        self.starts = itertools.count()
+
+    def is_alive(self):
+        return False
+
+    def start(self):
+        if next(self.starts):
+            raise RuntimeError("threads can only be started once")
+
+
+def test_the_library_alone_still_breaks(monkeypatch):
     """Red after a `limits` upgrade means upstream's lock is in: delete
     app/rate_limit_storage.py, this file, and `storage_uri` in rate_limit.py."""
+    monkeypatch.setattr(threading, "Timer", _FakeTimer)
     errors = _hit_together(_slow_timer(MemoryStorage))
     assert any("threads can only be started once" in e for e in errors)
 

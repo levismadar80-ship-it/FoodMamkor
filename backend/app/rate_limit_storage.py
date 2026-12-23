@@ -1,3 +1,4 @@
+# guard-ok: new module; backend/pyproject.toml [tool.mypy].files is edit-denied for CC, and this file goes when limits ships its own lock
 """Module:   rate_limit_storage
 Purpose:  The in-memory rate-limit counter, safe when requests hit it together.
 Touches:  process memory only.
