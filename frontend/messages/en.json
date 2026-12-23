@@ -442,6 +442,7 @@
           "title": "You're signed up. A few short items left",
           "body": "Next step: complete your profile in the dashboard and send it for review.",
           "next": "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+          "next_organizer": "Finish these in your dashboard to send your page for review: at least one photo, a few words about the market or events (if you have not written them yet), at least one upcoming event, and WhatsApp number verification.",
           "cta": "To my dashboard",
           "heading": "We've got your details",
           "signature": "Warmly, Sapir",

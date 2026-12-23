@@ -1279,6 +1279,7 @@ function RegisterProducerPageBody({ routeKind }) {
             — identical body across new-email / collision branches. */}
         {step === STEP.CONFIRM && didUpgrade && (
           <ConfirmUpgradedStep
+            isOrganizer={isOrganizer}
             router={router}
             shareRegisterInvite={shareRegisterInvite}
             t={t}

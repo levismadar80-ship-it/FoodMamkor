@@ -261,7 +261,7 @@ function buildDraftRows(producer) {
     // The OTP card opens inside this row — no navigation.
     { key: "phone_verified", done: !missing.has(MISSING_PHONE_VERIFIED), inline: true },
     // MEH-3660: only while the owner's email is unconfirmed (a Google signup
-    // never sees it). Last, so the resend comes after the page work.
+    // never sees it). Last in the list, and open from the start.
     ...(missing.has(MISSING_EMAIL_VERIFIED) ? [{ key: "email_verified", done: false, inline: true }] : []),
   ];
 }
@@ -319,7 +319,8 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
  * edit). The FIRST row not done is the open one — tinted, with one button
  * (or, for the WhatsApp row, the OTP card itself). Every other row not done is
  * a plain label link. One open row at a time is the Shopify setup-guide shape; the
- * WhatsApp code row is the exception and stays open while undone (MEH-3886).
+ * WhatsApp code row (MEH-3886) and the email row are the exceptions: both stay
+ * open while undone.
  */
 /** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
 function DismissRow({ row, onDismiss, text }) {
@@ -338,7 +339,9 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
         // depends on no other step, and as a grey line behind «מוצר» it left an
         // owner with no button to press (Farmerim, 26/11). Google Business
         // Profile and Airbnb keep their verify action reachable at any point.
-        const alwaysOpen = Boolean(openContent) && r.key === "phone_verified" && !r.done;
+        // The email row too (23/12): sign-up ends with «not arrived? send it
+        // again from the dashboard», and VerifyBanner leaves the job to this row.
+        const alwaysOpen = Boolean(openContent) && SHARED_GATE_LABELS.has(r.key) && !r.done;
         if (r.key === openKey || alwaysOpen) {
           return (
             <li
