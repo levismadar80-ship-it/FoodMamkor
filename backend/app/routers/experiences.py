@@ -1,7 +1,7 @@
 """
 Public + authenticated routes for the experiences (community workshops) feature.
 
-  POST /experiences/validate   — real-time Claude check, no auth, no persistence
+  POST /experiences/validate   — real-time Claude check, signed in, no persistence
   GET  /experiences            — public: only approved + upcoming
   GET  /experiences/count      — public: how many the listing would return
   GET  /experiences/mine       — current user's submissions (any status)
@@ -202,7 +202,7 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
     }
 
 
-# ---------- Real-time validate (no auth, no persistence) ----------
+# ---------- Real-time validate (signed in, no persistence) ----------
 
 
 # MEH-4457: this route's share of the daily "fast" ceiling (3,000).

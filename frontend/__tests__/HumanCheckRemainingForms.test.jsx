@@ -124,3 +124,34 @@ it("the duplicate check does not ask about a phone that changed while the token 
     vi.useRealTimers();
   }
 });
+
+it("typing another phone takes the old check's box away", async () => {
+  vi.useFakeTimers();
+  try {
+    humanCheck.mockReturnValue(new Promise(() => {}));
+    const { rerender } = render(<RegisterIdentityCheck phone="0501234567" />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    const [first] = humanCheck.mock.calls.map((c) => c[1]);
+    expect(first).toBeInTheDocument();
+    rerender(<RegisterIdentityCheck phone="0507654321" />);
+    expect(first).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("asking the owner for access sends its own token", async () => {
+  api.post.mockResolvedValueOnce({ data: { match: { owner_email: "o***@example.com" } } });
+  render(<RegisterIdentityCheck phone="0501234567" requester={{ name: "דנה", email: "dana@example.com" }} />);
+  fireEvent.click(await screen.findByTestId("register-identity-check-request", {}, { timeout: 3000 }));
+  await waitFor(() => expect(api.post).toHaveBeenLastCalledWith("/producer-access-request", expect.any(Object), TOKEN));
+  expect(humanCheck).toHaveBeenLastCalledWith("access_request", expect.any(HTMLElement));
+});
+
+it("the pricing text sends the token", async () => {
+  render(<PricingAiFill t={(k) => k} onDraft={vi.fn()} now={{}} />);
+  fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "עוגה ב-100 שקל" } });
+  fireEvent.click(screen.getByTestId("pricing-ai-read"));
+  await waitFor(() => expect(api.post).toHaveBeenCalledWith("/pricing/ai-fill", expect.any(Object), TOKEN));
+  expect(humanCheck).toHaveBeenCalledWith("pricing_fill", expect.any(HTMLElement));
+});

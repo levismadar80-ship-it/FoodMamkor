@@ -36,7 +36,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { humanCheck } from "@/lib/human-check";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
@@ -154,7 +154,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       const fields = err.response?.status === 422 ? fieldsFrom(detail) : [];
       const own = { name: "name_short", phone: "phone_invalid", email: "email_invalid" };
       if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
-      else setBanner((detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
+      else setBanner(robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.
       if (detail?.code === "registration_session_required") {

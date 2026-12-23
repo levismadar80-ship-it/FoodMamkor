@@ -68,9 +68,12 @@ function useIdentityMatch(phone, signedIn, hostRef) {
   useEffect(() => {
     if (!phoneOk && !signedIn) return undefined;
     let cancelled = false;
+    // Its own box, taken away when she types on: old checks never pile up.
+    const box = document.createElement("div");
     const timer = setTimeout(() => {
+      hostRef.current?.appendChild(box);
       Promise.resolve()
-        .then(() => humanCheck("identity_check", hostRef.current))
+        .then(() => humanCheck("identity_check", box))
         // Typed on while the check ran: a newer request is on its way.
         .then((human) => (cancelled ? null : api.post("/producer-identity-check", { phone: checked }, ...human)))
         .then((res) => {
@@ -82,6 +85,7 @@ function useIdentityMatch(phone, signedIn, hostRef) {
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      box.remove();
     };
   }, [key, checked, phoneOk, signedIn, hostRef]);
 

@@ -212,7 +212,7 @@ class TestExperienceSubmission:
 
 
 class TestExperienceValidate:
-    def test_validate_is_public_and_returns_verdict(
+    def test_validate_returns_the_verdict(
         self, client, db, monkeypatch
     ):
         _mock_moderation(

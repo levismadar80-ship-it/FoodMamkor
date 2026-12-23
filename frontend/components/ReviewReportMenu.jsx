@@ -76,7 +76,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
   const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" onClose={onClose} dismissible={!loading}>
+    <Dialog labelledBy={titleId} size="sm" onClose={onClose}>
       <h2 id={titleId} className="font-headline-md text-lg font-bold text-text mb-2">
         {t("dialog_title")}
       </h2>
@@ -136,7 +136,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           >
             {loading ? tInfo("submit_loading") : tInfo("submit")}
           </Button>
-          <Button type="button" onClick={onClose} variant="outlined" size="sm" disabled={loading}>
+          <Button type="button" onClick={onClose} variant="outlined" size="sm">
             {tInfo("close")}
           </Button>
         </div>

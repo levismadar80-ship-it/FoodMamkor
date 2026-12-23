@@ -195,3 +195,14 @@ it("MEH-4467: the report carries the robot check's token, and a refusal is said 
   expect(apiMock.post).toHaveBeenLastCalledWith("/reports/review", expect.any(Object), TOKEN);
   expect(humanCheck).toHaveBeenCalledWith("report", expect.any(HTMLFormElement));
 });
+
+it("MEH-4467: the dialog can be closed while the robot check waits for a tick", async () => {
+  humanCheck.mockReturnValueOnce(new Promise(() => {}));
+  renderMenu();
+  const d = await openDialog();
+  fireEvent.click(within(d).getAllByRole("radio")[0]);
+  fireEvent.click(submit(d));
+  await waitFor(() => expect(humanCheck).toHaveBeenCalled());
+  fireEvent.click(within(d).getByRole("button", { name: "סגרו" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
