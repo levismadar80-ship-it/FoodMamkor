@@ -1,5 +1,5 @@
 // @ts-check
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { showToast } from "@/lib/toast";
@@ -118,6 +118,13 @@ export function useMapSync({
   const withMap = useCallback((/** @type {(api: any) => void} */ run) => {
     if (mapApiRef.current) run(mapApiRef.current);
     else askedBeforeMap.current = { run, at: Date.now() };
+  }, []);
+  // A later tap, anywhere, means the visitor moved on: forget the request.
+  // Capture runs before the tapped button's own handler, which may ask again.
+  useEffect(() => {
+    const forget = () => { askedBeforeMap.current = null; };
+    document.addEventListener("click", forget, true);
+    return () => document.removeEventListener("click", forget, true);
   }, []);
 
   const handleBoundsChange = useCallback((bounds) => {

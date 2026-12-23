@@ -338,6 +338,16 @@ describe("useMapSync — a tap that came before the map had loaded (MEH-4467)", 
     expect(run).toHaveBeenCalledExactlyOnceWith(api);
   });
 
+  it("is forgotten when the visitor taps something else before the map is there", async () => {
+    const { result } = setup();
+    const run = vi.fn();
+    result.current.withMap(run);
+    document.body.click();
+    result.current.registerMapApi(map());
+    await Promise.resolve();
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("is forgotten when the map takes more than five seconds", async () => {
     vi.useFakeTimers();
     const { result } = setup();

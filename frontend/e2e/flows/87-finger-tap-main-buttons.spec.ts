@@ -25,6 +25,7 @@ const BUTTONS: { name: string; route: string; button: string; opens: string }[] 
   { name: "list place", route: "/producers", button: '[data-testid="header-discovery-location"]', opens: '[role="dialog"][aria-labelledby="location-modal-title"]' },
   { name: "list category", route: "/producers", button: `${CATEGORY}[aria-pressed="false"]`, opens: `${CATEGORY}[aria-pressed="true"]:not(:first-of-type)` },
   { name: "page search", route: "/about", button: '[data-testid="header-search-mobile"]', opens: SEARCH },
+  { name: "404 search", route: "/no-such-page/at-all", button: '[data-testid="header-search-mobile"]', opens: SEARCH },
   { name: "map key", route: "/map", button: '[data-testid="map-key-toggle-mobile"]', opens: '[data-testid="map-key-panel"]' },
 ];
 
