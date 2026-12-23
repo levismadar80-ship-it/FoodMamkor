@@ -21,7 +21,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, errorKind } from "@/lib/errors";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -58,8 +58,8 @@ export default function FaqFromSite({ taken, locked, onPick }) {
       if (items.length > 0) focusNext("site-pick"); // the button that was pressed is gone
       if (items.length === 0) setNote(NOTES[/** @type {keyof typeof NOTES} */ (data?.status)] ?? "from_site_unread");
     } catch (/** @type {any} */ err) {
-      // Too many tries, or no connection: not the site's fault.
-      setError(detailToMessage(err.response?.data?.detail) || t("from_site_error"));
+      // Not the site's fault. The limiter's 429 carries no `detail` to show.
+      setError(errorKind(err) === "rate_limit" ? t("from_site_limit") : detailToMessage(err.response?.data?.detail) || t("from_site_error"));
     } finally {
       setReading(false);
     }

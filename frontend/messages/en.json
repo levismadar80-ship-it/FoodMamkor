@@ -8225,6 +8225,7 @@
         "from_site_none": "We found no questions and answers on your website. You can write them here.",
         "from_site_all_here": "All the questions we found on your website are already here.",
         "from_site_error": "The import did not work. Try again in a few minutes.",
+        "from_site_limit": "You imported several times in a row. You can try again later.",
         "from_site_unread": "We could not read your website. You can copy a question and answer from it and paste them here.",
         "from_site_shortened": "The answer on your website is longer, and only its beginning is here. Read and complete it before you save.",
         "stale": "You have not gone over this answer for more than half a year. Is it still right?",

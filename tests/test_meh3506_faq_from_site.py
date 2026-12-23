@@ -89,6 +89,12 @@ def test_markup_around_a_question(html):
     assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("יש חניה?", "כן.")]
 
 
+@pytest.mark.parametrize("q", ["<button><h3>{}</h3></button>", "<h3><button>{}</button></h3>", "<button><h3>{}</h3>"])
+def test_every_question_of_an_accordion_is_read(q):
+    html = "".join(f"{q.format(t)}<div>כן.</div>" for t in ("א?", "ב?", "ג?"))
+    assert [r.question for r in site.read_questions(html, faq_page=True)[0]] == ["א?", "ב?", "ג?"]
+
+
 def test_an_icon_title_is_not_the_page_title():
     html = "<title>שאלות נפוצות</title><svg><title>חץ</title></svg><h2>יש חניה?</h2><p>כן.</p>"
     assert len(site.read_questions(html)[0]) == 1

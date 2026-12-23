@@ -117,7 +117,7 @@ class _FaqReader(HTMLParser):
             return  # a heading inside an open answer is part of it
         self._close_answer()
         self._sink = tag if tag in ("summary", "title") else "heading"
-        self._buf = []
+        self._buf, self._button = [], False  # a question inside a button is read
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "script" and self._ld:

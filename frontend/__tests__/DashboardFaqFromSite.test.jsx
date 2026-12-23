@@ -112,9 +112,13 @@ describe("questions from her own website", () => {
     api.post.mockRejectedValueOnce(new Error("timeout"));
     read();
     expect(await screen.findByText(T.from_site_error)).toBeTruthy();
-    api.post.mockRejectedValueOnce({ response: { status: 429, data: { detail: "יותר מדי בקשות" } } });
+    // the limiter's own body: {"error": …}, no `detail` (slowapi)
+    api.post.mockRejectedValueOnce({ response: { status: 429, data: { error: "Rate limit exceeded: 6 per 1 hour" } } });
     read();
-    expect(await screen.findByText("יותר מדי בקשות")).toBeTruthy();
+    expect(await screen.findByText(T.from_site_limit)).toBeTruthy();
+    api.post.mockRejectedValueOnce({ response: { status: 403, data: { detail: "אין הרשאה" } } });
+    read();
+    expect(await screen.findByText("אין הרשאה")).toBeTruthy();
     expect(screen.queryByText(T.from_site_unread)).toBeNull();
   });
 
