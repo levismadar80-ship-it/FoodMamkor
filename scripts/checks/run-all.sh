@@ -4,8 +4,9 @@
 # Purpose:  Run every guard script in scripts/checks/ and aggregate the results
 #           into one exit code, so a new guard is a drop-in file rather than a
 #           workflow edit.
-# Touches:  nothing — reads the repo, spawns each guard as a child process,
-#           writes only to stdout/stderr and one mktemp scratch file.
+# Touches:  reads the repo, spawns each guard as a child process, writes to
+#           stdout/stderr and one mktemp scratch file. On a PR runner it also
+#           fetches the base and the PR head into .git.
 # Does NOT: define any guard rules of its own. The rules live in the individual
 #           scripts/checks/*.sh files; this file only finds and runs them. It
 #           also does NOT run scripts/check_env_drift.sh — that guard keeps its
@@ -89,6 +90,22 @@ SELF_NAME="$(basename "${BASH_SOURCE[0]}")"
 # Guards are written to be run from the repo root (ui-pattern-guard.sh:50-51
 # re-derives it anyway); cd makes that true no matter where the caller stood.
 cd "$REPO_ROOT" || exit 1
+
+# On a PR runner, fetch the history the guards compare, once: the base, this
+# PR's head, and staging. Each guard then finds their merge base and skips its
+# own `git fetch --deepen`, which names no branch and so downloaded the history
+# of every branch on origin (633 of them: 74 s and 1.1 GiB a time, measured
+# 23/12/2026). If this fetch fails or the merge base is older than it reaches,
+# the guards deepen for themselves as before (MEH-4467).
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "${GITHUB_BASE_REF:-}" ] &&
+  [[ "${GITHUB_REF:-}" =~ ^refs/pull/([0-9]+)/merge$ ]]; then
+  # staging too: secrets-scan-guard compares with origin/staging whatever the base.
+  extra=()
+  [ "$GITHUB_BASE_REF" = "staging" ] || extra=("+refs/heads/staging:refs/remotes/origin/staging")
+  git fetch --no-tags --quiet --depth=100 origin ${extra[@]+"${extra[@]}"} \
+    "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF" \
+    "+refs/pull/${BASH_REMATCH[1]}/head:refs/remotes/pull/${BASH_REMATCH[1]}/head" 2>/dev/null || true
+fi
 
 echo "repo-guards dispatcher (MEH-999) — repo root: $REPO_ROOT"
 echo

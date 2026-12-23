@@ -95,7 +95,7 @@ base_range() {  # 1 no base declared; 2 declared base unavailable
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
   local oid
   oid="$(fetch_base_oid)" || oid=""
-  git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   if [ -z "$oid" ]; then
     # Retry only the failed explicit fetch; never trust an old tracking ref.
     oid="$(fetch_base_oid)" || return 2
