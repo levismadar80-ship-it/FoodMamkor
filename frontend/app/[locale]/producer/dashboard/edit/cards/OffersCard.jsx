@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import Button from "@/components/ui/Button";
@@ -195,7 +196,6 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
 
   return (
     <div>
-      <p className="text-xs text-fg-muted mb-1">{t("card_subtitle")}</p>
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
 
       <div className="space-y-3">
@@ -227,8 +227,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
                 out", and a threshold is not a thing a custom offer has. */}
             {!isCustom && (
             <div>
-              <span className="block text-sm text-muted mb-0.5">{t("threshold_label")}</span>
-              <p className="text-xs text-fg-muted mb-2">{t("threshold_hint")}</p>
+              <FieldHelpLabel label={t("threshold_label")} help={t("threshold_hint")} testId="offer-threshold-help" />
               <div className="flex flex-wrap items-center gap-2">
                 <Input inline size="sm"
                   type="number"
@@ -297,7 +296,6 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
               <label htmlFor="offer-expires" className="block text-sm text-muted mb-1">
                 {t("expires_label")}
               </label>
-              <p className="text-xs text-fg-muted mb-1">{t("expires_hint")}</p>
               <DateField
                 size="sm"
                 id="offer-expires"

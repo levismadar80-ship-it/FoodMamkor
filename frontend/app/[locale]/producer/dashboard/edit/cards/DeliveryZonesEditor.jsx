@@ -24,6 +24,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import OrderCutoffPicker from "../OrderCutoffPicker";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
@@ -175,9 +176,13 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   };
 
   return (
-    <section className="mt-4 rounded-sm border border-border p-3" data-testid="delivery-zones">
-      <h4 className="text-sm font-medium">{t(nationwide ? "zones_label_nationwide" : "zones_label")}</h4>
-      <p className="text-xs text-fg-muted mb-2">{t(nationwide ? "zones_hint_nationwide" : "zones_hint")}</p>
+    <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border p-3" data-testid="delivery-zones">
+      <FieldHelpLabel
+        labelId="delivery-zones-title"
+        label={t(nationwide ? "zones_label_nationwide" : "zones_label")}
+        help={t(nationwide ? "zones_hint_nationwide" : "zones_hint")}
+        testId="delivery-zones-help"
+      />
       {zones.length === 0 && (
         <p className="text-xs text-fg-muted mb-2" data-testid="delivery-zones-empty">
           {t(nationwide ? "zone_empty_nationwide" : "zone_empty")}

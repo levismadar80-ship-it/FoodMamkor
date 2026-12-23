@@ -462,7 +462,7 @@ describe("OffersCard — custom (MEH-1898)", () => {
     expect(screen.queryByTestId("offer-expiry-error")).not.toBeInTheDocument();
     expect(screen.getByTestId("offer-save")).toBeDisabled();
     expect(screen.getByTestId("offer-headline-error")).toHaveTextContent(
-      "להטבה בניסוח חופשי חייבת להיות כותרת",
+      "כתבו את ההטבה",
     );
 
     fireEvent.change(screen.getByTestId("offer-headline-input"), {

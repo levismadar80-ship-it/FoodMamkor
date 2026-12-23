@@ -34,6 +34,7 @@ import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { DAY_MS, RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -256,8 +257,7 @@ function DayHoursRows({ draft, set, pointId }) {
 
   return (
     <div className="space-y-3 border-t border-border pt-3" role="group" aria-labelledby={titleId} data-testid="rescue-day-hours">
-      <p id={titleId} className="font-body-sm text-sm text-text font-medium">{t("day_hours_title")}</p>
-      <p className="font-body-sm text-sm text-fg-muted">{t("day_hours_help")}</p>
+      <FieldHelpLabel labelId={titleId} label={t("day_hours_title")} help={t("day_hours_help")} testId="rescue-day-hours-help" />
       {shown.map((d) => {
         const name = longDays[Math.log2(d.weekday)];
         const nameId = `rescue-day-hours-${pointId}-${d.weekday}`;
@@ -400,7 +400,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
 
   const place = placeOf(row);
   const daysId = `rescue-schedule-days-${id}`;
-  const worthHelpId = `rescue-schedule-worth-help-${id}`;
+  const worthId = `rescue-schedule-worth-${id}`;
   const fromId = `rescue-schedule-from-label-${id}`;
   const toId = `rescue-schedule-to-label-${id}`;
   const skips = row.schedule?.skip_dates || [];
@@ -433,11 +433,8 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
           <Input inline size="xs" type="number" min={0} value={draft.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-schedule-price" className="w-full mt-1" />
         </label>
         <div className="font-body-sm text-sm col-span-2">
-          <label>
-            {tf("worth")}
-            <Input inline size="xs" type="number" min={0} inputMode="numeric" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} aria-describedby={worthHelpId} data-testid="rescue-schedule-worth" className="w-full mt-1" />
-          </label>
-          <p id={worthHelpId} className="text-xs text-fg-muted mt-1">{tf("worth_help")}</p>
+          <FieldHelpLabel htmlFor={worthId} label={tf("worth")} help={tf("worth_help")} testId="rescue-schedule-worth-help" />
+          <Input id={worthId} inline size="xs" type="number" min={0} inputMode="numeric" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-schedule-worth" className="w-full" />
         </div>
         {/* Hour and minute selects, not <input type="time">, which shows AM/PM
             on a device set to English (MEH-3823). min-w-0: MEH-2730. */}

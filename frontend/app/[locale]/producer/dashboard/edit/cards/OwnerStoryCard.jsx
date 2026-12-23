@@ -151,7 +151,6 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       <Input
         type="number"
         label={t("year_label")}
-        helperText={t("year_helper")}
         value={year}
         onChange={(e) => {
           setYear(e.target.value);

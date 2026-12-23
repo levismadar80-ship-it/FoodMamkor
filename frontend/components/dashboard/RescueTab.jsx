@@ -20,6 +20,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import useIsraelToday from "@/lib/use-israel-today";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -652,20 +653,16 @@ export default function RescueTab() {
               />
             </label>
             {!isItem && <div className="font-body-sm text-sm col-span-2">
-              <label>
-                {t("field.worth")}
-                <Input inline size="xs"
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={form.worth}
-                  onChange={(e) => setForm({ ...form, worth: e.target.value })}
-                  aria-describedby="rescue-publish-worth-help"
-                  data-testid="rescue-publish-worth"
-                  className="w-full mt-1"
-                />
-              </label>
-              <p id="rescue-publish-worth-help" className="text-xs text-fg-muted mt-1">{t("field.worth_help")}</p>
+              <FieldHelpLabel htmlFor="rescue-publish-worth" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
+              <Input id="rescue-publish-worth" inline size="xs"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={form.worth}
+                onChange={(e) => setForm({ ...form, worth: e.target.value })}
+                data-testid="rescue-publish-worth"
+                className="w-full"
+              />
             </div>}
             {/* MEH-3823: hour and minute selects, not <input type="time">,
                 which shows AM/PM on an iPhone set to English. min-w-0 keeps

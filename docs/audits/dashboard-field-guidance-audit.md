@@ -21,6 +21,12 @@ Every new dashboard field gets, at minimum:
 2. **A "where it appears" line** — the surface the value shows up on, stated
    once per card (a card-level line covers all its fields) or per field where
    they differ. An owner should never have to save-and-check to find out.
+   Since 23/12/2026 (Sapir: «כדי לא להוסיף סתם מלל») the card-level line is the
+   default: one line at the top of the card, not one per field. A field gets
+   its own line only when leaving it out causes a mistake, and an explanation
+   that only teaches sits behind the label's «?» (`FieldHelpLabel.jsx`).
+   Money, privacy, consent, licence and a limit that blocks saving stay
+   visible.
 3. **An example placeholder** — a real value, prefixed so it reads as an
    example (`"למשל: לחם מחמצת כוסמין"`), never a bare literal that gets typed
    in verbatim. Skip only where the input is not free text (checkbox, toggle,

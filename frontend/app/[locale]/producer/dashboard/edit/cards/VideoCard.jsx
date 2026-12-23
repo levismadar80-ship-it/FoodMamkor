@@ -19,6 +19,7 @@ import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerVideoSchema } from "@/lib/api-responses";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
@@ -118,8 +119,14 @@ export function VideoCard() {
       )}
 
       <form onSubmit={submit} className="space-y-2">
-        <Input
+        <FieldHelpLabel
+          htmlFor="video-url"
           label={live || pending ? t("replace_label") : t("input_label")}
+          help={t("help")}
+          testId="video-help"
+        />
+        <Input
+          id="video-url"
           type="url"
           inputMode="url"
           dir="ltr"

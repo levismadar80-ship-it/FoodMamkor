@@ -22,7 +22,6 @@ pair	dashboard.producer.delivery.errors.nationwide_requires_delivery
 pair	dashboard.producer.delivery.fill_intro
 pair	dashboard.producer.dietaryScope.conflict_gluten
 pair	dashboard.producer.pricing.scope_helper
-pair	dashboard.producer.video.hint
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
 pair	diet_pages.pages.vegetarian.intro_types
@@ -139,12 +138,11 @@ sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.d
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.business_min_hint
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.zones_hint
-sibling	dashboard.producer.delivery.bulk_label	dashboard.producer.delivery.bulk_hint
 sibling	dashboard.producer.delivery.bulk_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.business_min_label	dashboard.producer.delivery.business_min_hint
 sibling	dashboard.producer.delivery.delivery_cities_label	dashboard.producer.delivery.delivery_excluded_hint
+sibling	dashboard.producer.delivery.fee_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.free_above_label	dashboard.producer.delivery.fill_intro
-sibling	dashboard.producer.delivery.heading	dashboard.producer.delivery.subtitle
 sibling	dashboard.producer.delivery.zone_cities_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.zone_free_above_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.zones_label	dashboard.producer.delivery.map_preview_arranged_hint
@@ -161,9 +159,10 @@ sibling	dashboard.producer.orders.actions.propose_title	dashboard.producer.order
 sibling	dashboard.producer.orders.settings.cutoff_label	dashboard.producer.orders.settings.advanced_hint
 sibling	dashboard.producer.owner_story.bio_label	dashboard.producer.owner_story.intro
 sibling	dashboard.producer.owner_story.heading	dashboard.producer.owner_story.intro
+sibling	dashboard.producer.request_review.title	dashboard.producer.request_review.body
 sibling	dashboard.producer.vanity_link.label	dashboard.producer.vanity_link.hint
-sibling	dashboard.producer.video.input_label	dashboard.producer.video.hint
-sibling	dashboard.producer.video.replace_label	dashboard.producer.video.hint
+sibling	dashboard.producer.video.input_label	dashboard.producer.video.help
+sibling	dashboard.producer.video.replace_label	dashboard.producer.video.help
 sibling	events.form.repeat.label	events.form.repeat.until_hint
 sibling	events.list.title	events.list.empty_experiences_body
 sibling	google_profile.link_title	google_profile.lead

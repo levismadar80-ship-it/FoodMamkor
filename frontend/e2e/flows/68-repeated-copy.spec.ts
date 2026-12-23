@@ -28,7 +28,8 @@ import he from "../../messages/he.json";
  *
  * NOT COVERED: a repeat shorter than MIN_CHARS, a repeat with a placeholder
  * («ב־30 הימים הקודמים: {n}»), one said twice (not three times), pages
- * outside PAGES, and the same words reached through two different keys.
+ * outside PAGES, text inside a closed card of an edit group, and the same
+ * words reached through two different keys.
  * The heading-vs-intro and in-sentence repeats are the static guard's job.
  */
 
@@ -110,7 +111,8 @@ function repeats(counts: Record<string, number>): string[] {
 async function open(page: Page, route: string): Promise<void> {
   await page.goto(route);
   await expect(page).not.toHaveURL(/\/login(\/|$|\?)/);
-  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
+  // An edit group (?group=…) keeps the page's h1 in the DOM, hidden: wait for a heading she can see.
+  await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
   await textStill(page);
 }
 
@@ -144,6 +146,13 @@ const PAGES = {
     "/producer/dashboard/group-buys",
     "/producer/dashboard/tools",
     "/producer/dashboard/insights",
+    "/producer/dashboard/rescue/schedule",
+    "/producer/dashboard/edit?group=profile",
+    "/producer/dashboard/edit?group=contact",
+    "/producer/dashboard/edit?group=location",
+    "/producer/dashboard/edit?group=trust",
+    "/producer/dashboard/edit?group=products",
+    "/settings",
   ],
   admin: ["/admin", "/admin/producers", "/admin/settings"],
 } as const;
