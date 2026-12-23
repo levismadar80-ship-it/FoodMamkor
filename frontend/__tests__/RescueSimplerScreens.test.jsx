@@ -294,7 +294,7 @@ describe("the publish card's place", () => {
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
     const notice = await screen.findByTestId("rescue-tab-notice");
     expect(notice.textContent).toBe(D.published);
-    await waitFor(() => expect(document.activeElement).toBe(notice));
+    await waitFor(() => expect(notice).toHaveFocus());
     expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
     expect(screen.getAllByTestId("rescue-today-card")).toHaveLength(1);
   });
