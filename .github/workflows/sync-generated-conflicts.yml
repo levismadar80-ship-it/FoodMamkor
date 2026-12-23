@@ -6,11 +6,19 @@
 #           any hand-written conflict is left alone and listed in the run
 #           summary for a person or an agent.
 # Touches:  same-repo PR branches (a merge commit on top, never a force push).
-# Does NOT: run at all until the GitHub App secrets MEH_SYNC_APP_ID and
-#           MEH_SYNC_APP_PRIVATE_KEY exist (it exits with a notice). A push
-#           made with GITHUB_TOKEN would not start CI on the PR, which is why
-#           it needs an App token. Never touches fork PRs, drafts, or PRs
-#           without merge-queue.
+#           A PR whose conflict is hand-written goes to the second job
+#           (MEH-4440 follow-up, Sapir 21/12): Claude (claude-code-action,
+#           the repo's CLAUDE_CODE_OAUTH_TOKEN) PROPOSES a resolution by
+#           .claude/skills/resolve-conflicts, at most 2 PRs per staging push.
+#           Nothing it writes is pushed: the merge is committed only inside
+#           the job, uploaded as an artifact, and posted as a PR comment; the
+#           PR leaves merge-queue (label conflict-proposal, or
+#           auto-resolve-failed when it stopped) until a person reviews,
+#           pushes, and re-queues it (owner's review of #7086, 21/12).
+# Does NOT: push with GITHUB_TOKEN (that starts no CI on the PR). It uses the
+#           MEH_SYNC_APP_* App, else the VRT_BOT_* App the repo already has;
+#           with neither it exits with a notice. Never touches fork PRs,
+#           drafts, or PRs without merge-queue.
 # Related:  scripts/merge-staging.sh, .gitattributes, #6872.
 # History:  MEH-4440, 19/12/2026 (Topaz, «תתקן את הכל»): generated-file
 #           conflicts (DB_SCHEMA, ENVIRONMENT, fingerprints…) knocked queued
@@ -36,9 +44,11 @@ jobs:
     name: Merge staging into queued PRs (generated files only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      claude: ${{ steps.merge.outputs.claude }}
     env:
-      APP_ID: ${{ secrets.MEH_SYNC_APP_ID }}
-      HAS_KEY: ${{ secrets.MEH_SYNC_APP_PRIVATE_KEY != '' }}
+      HAS_SYNC_APP: ${{ secrets.MEH_SYNC_APP_ID != '' && secrets.MEH_SYNC_APP_PRIVATE_KEY != '' }}
+      HAS_VRT_APP: ${{ secrets.VRT_BOT_APP_ID != '' && secrets.VRT_BOT_PRIVATE_KEY != '' }}
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:18
@@ -57,8 +67,8 @@ jobs:
       - name: Secrets present?
         id: gate
         run: |
-          if [ -z "$APP_ID" ] || [ "$HAS_KEY" != "true" ]; then
-            echo "::notice::MEH_SYNC_APP_ID / MEH_SYNC_APP_PRIVATE_KEY are not set; nothing to do (see docs/ci/sync-generated-conflicts.md)."
+          if [ "$HAS_SYNC_APP" != "true" ] && [ "$HAS_VRT_APP" != "true" ]; then
+            echo "::notice::No App token secrets (MEH_SYNC_APP_* or VRT_BOT_APP_*); nothing to do (see docs/ci/sync-generated-conflicts.md)."
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
 
@@ -74,7 +84,7 @@ jobs:
               --jq ".[] | select(.draft|not) | select(.head.repo.full_name == \"$REPO\") | select([.labels[].name] | index(\"merge-queue\")) | .number"); do
             st=""
             for _ in 1 2 3; do st=$(gh api "repos/$REPO/pulls/$n" --jq .mergeable_state); [ "$st" != unknown ] && break; sleep 5; done
-            [ "$st" = dirty ] && gh api "repos/$REPO/pulls/$n" --jq '"\(.number) \(.head.ref)"' >> "$RUNNER_TEMP/prs.txt"
+            [ "$st" = dirty ] && gh api "repos/$REPO/pulls/$n" --jq '"\(.number) \(.head.ref) \([.labels[].name] | index("auto-resolve-failed") != null)"' >> "$RUNNER_TEMP/prs.txt"
           done
           cat "$RUNNER_TEMP/prs.txt"
           [ -s "$RUNNER_TEMP/prs.txt" ] && echo "any=1" >> "$GITHUB_OUTPUT" || true
@@ -113,7 +123,8 @@ jobs:
           # The script comes from staging, so a branch cannot change what runs.
           cp scripts/merge-staging.sh "$RUNNER_TEMP/merge-staging.sh"
           : > "$RUNNER_TEMP/ready.txt"
-          while read -r n ref; do
+          claude="[]"
+          while read -r n ref failed_before; do
             git checkout -q -f -B "sync-$n" "origin/$ref"
             (cd backend && uv sync --frozen -q) >/dev/null 2>&1
             if bash "$RUNNER_TEMP/merge-staging.sh" > "$RUNNER_TEMP/log-$n.txt" 2>&1; then
@@ -121,33 +132,221 @@ jobs:
               echo "- #$n: merged staging, generated files rebuilt" >> "$GITHUB_STEP_SUMMARY"
             else
               git merge --abort 2>/dev/null; git reset -q --hard
-              echo "- #$n: left alone (a hand-written conflict or a failed rebuild; see the log)" >> "$GITHUB_STEP_SUMMARY"
               tail -15 "$RUNNER_TEMP/log-$n.txt"
+              # Hand-written conflict: Claude gets it, at most 2 PRs per run,
+              # never a PR it already failed on (label auto-resolve-failed).
+              if [ "$failed_before" != "true" ] && [ "$(jq length <<<"$claude")" -lt 2 ]; then
+                claude=$(jq -c --arg n "$n" --arg ref "$ref" '. + [{number: $n, ref: $ref}]' <<<"$claude")
+                echo "- #$n: hand-written conflict, handed to Claude (job 2)" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "- #$n: left alone (hand-written conflict; Claude already failed on it, or the per-run cap of 2 was reached)" >> "$GITHUB_STEP_SUMMARY"
+              fi
             fi
           done < "$RUNNER_TEMP/prs.txt"
+          echo "claude=$claude" >> "$GITHUB_OUTPUT"
           [ -s "$RUNNER_TEMP/ready.txt" ] && echo "any=1" >> "$GITHUB_OUTPUT" || true
+
+      - name: Mint push token (MEH sync App, else the VRT bot App)
+        id: token
+        if: steps.merge.outputs.any == '1'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.MEH_SYNC_APP_ID || secrets.VRT_BOT_APP_ID }}
+          private-key: ${{ secrets.MEH_SYNC_APP_PRIVATE_KEY || secrets.VRT_BOT_PRIVATE_KEY }}
+          permission-contents: write
 
       - name: Push with the App token
         if: steps.merge.outputs.any == '1'
         env:
-          APP_KEY: ${{ secrets.MEH_SYNC_APP_PRIVATE_KEY }}
+          TOKEN: ${{ steps.token.outputs.token }}
           REPO: ${{ github.repository }}
         run: |
-          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-          now=$(date +%s)
-          head=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
-          body=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now-60)) $((now+540)) "$APP_ID" | b64)
-          sig=$(printf '%s.%s' "$head" "$body" | openssl dgst -sha256 -sign <(printf '%s' "$APP_KEY") | b64)
-          jwt="$head.$body.$sig"
-          inst=$(curl -fsS -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/installation" | jq -r .id)
-          token=$(curl -fsS -X POST -H "Authorization: Bearer $jwt" -H "Accept: application/vnd.github+json" \
-            -d "{\"repositories\":[\"${REPO#*/}\"],\"permissions\":{\"contents\":\"write\"}}" \
-            "https://api.github.com/app/installations/$inst/access_tokens" | jq -r .token)
-          echo "::add-mask::$token"
           # The empty extraheader drops the GITHUB_TOKEN header the checkout left:
           # checkout v7 keeps it in an included file, which unsetting it in the
           # local config does not reach (as in vrt-update.yml).
           while read -r n ref; do
-            git -c http.https://github.com/.extraheader= -c core.hooksPath=/dev/null push "https://x-access-token:${token}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
+            git -c http.https://github.com/.extraheader= -c core.hooksPath=/dev/null push "https://x-access-token:${TOKEN}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
               && echo "pushed #$n" || echo "::warning::push to #$n failed (the branch moved meanwhile?)"
           done < "$RUNNER_TEMP/ready.txt"
+
+  # Job 2 writes nothing anywhere. It checks out the PR branch, lets Claude
+  # resolve the markers, commits the merge LOCALLY and uploads it as an
+  # artifact (a git bundle plus `git show --remerge-diff`, the exact choices
+  # Claude made). No push token is minted for it, and its GITHUB_TOKEN can
+  # only read. A person reviews the proposal and pushes it (MEH-4768 review,
+  # 21/12: an agent's edit is never published before a human sees it).
+  resolve:
+    name: Claude proposes a resolution (#${{ matrix.pr.number }})
+    needs: sync
+    if: ${{ needs.sync.outputs.claude != '' && needs.sync.outputs.claude != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        pr: ${{ fromJSON(needs.sync.outputs.claude) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.pr.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge staging and leave the conflict markers
+        id: merge
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          git config user.name "mehamakor-sync[bot]"
+          git config user.email "mehamakor-sync@users.noreply.github.com"
+          git fetch -q "https://github.com/$REPO.git" staging:refs/remotes/origin/staging
+          # The skill comes from staging, so a branch cannot change the rules Claude follows.
+          git show origin/staging:.claude/skills/resolve-conflicts/SKILL.md > "$RUNNER_TEMP/resolve-conflicts.md"
+          git merge --no-edit origin/staging > "$RUNNER_TEMP/merge.log" 2>&1 || true
+          git diff --name-only --diff-filter=U | tee "$RUNNER_TEMP/conflicts.txt"
+          cp "$RUNNER_TEMP/resolve-conflicts.md" ./.resolve-conflicts-rules.md
+          [ -s "$RUNNER_TEMP/conflicts.txt" ] && echo "any=1" >> "$GITHUB_OUTPUT" || echo "::notice::no conflict left (staging moved?)"
+
+      - name: Claude resolves the markers (read-only token, nothing is pushed)
+        id: claude
+        if: steps.merge.outputs.any == '1'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --model claude-sonnet-5-5 --max-turns 40
+            --allowed-tools "Read,Edit,Glob,Grep,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Write(./.resolve-conflicts-result.txt)"
+            --disallowed-tools "WebFetch,WebSearch,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(curl:*)"
+          prompt: |
+            This checkout is the PR branch ${{ matrix.pr.ref }} (PR #${{ matrix.pr.number }}) in the middle of
+            `git merge origin/staging`. The files with conflict markers are listed by `git diff --name-only --diff-filter=U`.
+            Read ./.resolve-conflicts-rules.md and follow it for every conflicted file.
+            Resolve by keeping both sides' intent: read each side against the merge base
+            (`git show :1:<file>`, `:2:` ours, `:3:` theirs) before choosing; never drop a side because it looks one-sided.
+            Edit only the conflicted files. Do not commit, do not push, do not run anything else.
+            When done, write ./.resolve-conflicts-result.txt with one line: `RESOLVED` or `STOP: <file>:<lines> — <why>`.
+            If the rules say STOP for any file, write the STOP line and leave that file as it is.
+
+      - name: Check the result, commit locally, pack the proposal
+        id: check
+        if: steps.merge.outputs.any == '1'
+        env:
+          REF: ${{ matrix.pr.ref }}
+          N: ${{ matrix.pr.number }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/proposal"
+          result="$(head -1 .resolve-conflicts-result.txt 2>/dev/null || echo 'STOP: no result file')"
+          rm -f .resolve-conflicts-result.txt .resolve-conflicts-rules.md
+          echo "result: $result"
+          left=$(xargs -r git grep -lE '^(<<<<<<<|>>>>>>>)( |$)' -- < "$RUNNER_TEMP/conflicts.txt" 2>/dev/null || true)
+          ok=1; reason=""
+          if [ "$result" != "RESOLVED" ] || [ -n "$left" ]; then
+            ok=0; reason="$result${left:+ / markers left in: $left}"
+          else
+            # Only the conflicted files may differ from git's own merge.
+            extra=$(git diff --name-only | grep -vxFf "$RUNNER_TEMP/conflicts.txt" || true)
+            if [ -n "$extra" ]; then ok=0; reason="Claude edited files outside the conflict: $extra"; fi
+          fi
+          if [ "$ok" = 1 ]; then
+            xargs git add -- < "$RUNNER_TEMP/conflicts.txt"
+            if [ -n "$(git diff --name-only --diff-filter=U)" ]; then ok=0; reason="unmerged paths remain"; fi
+          fi
+          if [ "$ok" = 1 ]; then
+            head_sha=$(git rev-parse HEAD)
+            git commit -q --no-edit -m "chore: merge staging into $REF (conflicts resolved by a Claude proposal, reviewed by a person)" \
+              -m "Files: $(tr '\n' ' ' < "$RUNNER_TEMP/conflicts.txt")"
+            git bundle create "$RUNNER_TEMP/proposal/proposal.bundle" "$head_sha..HEAD" >/dev/null
+            git show --remerge-diff --format='%H%n%s' HEAD > "$RUNNER_TEMP/proposal/resolution.diff"
+          fi
+          printf '%s\n' "$ok" > "$RUNNER_TEMP/proposal/ok.txt"
+          printf '%s\n' "$reason" > "$RUNNER_TEMP/proposal/reason.txt"
+
+      - name: Upload the proposal (inert data for the next job and for review)
+        if: steps.merge.outputs.any == '1'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conflict-proposal-${{ matrix.pr.number }}
+          path: ${{ runner.temp }}/proposal/
+          retention-days: 7
+
+  # Job 3 runs no code from any branch: it reads job 2's text files and only
+  # labels and comments on the PR.
+  propose:
+    name: Post the proposal on the PR (#${{ matrix.pr.number }})
+    needs: [sync, resolve]
+    if: ${{ always() && needs.sync.outputs.claude != '' && needs.sync.outputs.claude != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # labels and one comment on the PR
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.sync.outputs.claude) }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: conflict-proposal-${{ matrix.pr.number }}
+          path: ${{ runner.temp }}/proposal
+
+      - name: Label and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ matrix.pr.number }}
+          REF: ${{ matrix.pr.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          P="$RUNNER_TEMP/proposal"
+          ok=$(cat "$P/ok.txt" 2>/dev/null || echo 0)
+          reason=$(cat "$P/reason.txt" 2>/dev/null || echo "the resolve job produced no result")
+          # Out of the queue either way: nothing an agent wrote merges unseen.
+          gh api -X DELETE "repos/$REPO/issues/$N/labels/merge-queue" >/dev/null 2>&1 || true
+          if [ "$ok" = 1 ]; then
+            gh api -X POST "repos/$REPO/issues/$N/labels" -f 'labels[]=conflict-proposal' >/dev/null
+            {
+              echo "Staging moved and this branch now conflicts with it in hand-written code. Claude proposed a resolution. **Nothing was pushed.**"
+              echo
+              echo "Review the choices below (\`git show --remerge-diff\`: how each conflict was settled). To accept it, in the PR thread:"
+              echo
+              echo '```'
+              echo "gh run download $RUN_ID -n conflict-proposal-$N -D /tmp/p"
+              echo "git checkout $REF && git pull --ff-only /tmp/p/proposal.bundle HEAD"
+              echo "git show --remerge-diff HEAD   # read it again before pushing"
+              echo '```'
+              echo
+              echo "Then push the branch: the PR runs its normal CI and review, and goes back on \`merge-queue\` by hand. Or ignore this and resolve it yourself (\`bash scripts/merge-staging.sh\`). Remove the \`conflict-proposal\` label when done."
+              echo
+              echo '<details><summary>Resolution diff</summary>'
+              echo
+              echo '```diff'
+              head -c 50000 "$P/resolution.diff"
+              echo
+              echo '```'
+              echo '</details>'
+              echo
+              echo "Run: $RUN_URL"
+            } > "$RUNNER_TEMP/c.md"
+            echo "- #$N: Claude proposed a resolution; PR taken off merge-queue, awaiting a person" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api -X POST "repos/$REPO/issues/$N/labels" -f 'labels[]=auto-resolve-failed' >/dev/null
+            {
+              echo "Staging moved and this branch now conflicts with it in hand-written code. The automatic proposal did not settle it:"
+              echo
+              echo '```'
+              echo "$reason"
+              echo '```'
+              echo
+              echo "The PR was taken off \`merge-queue\`. Resolve it in the PR thread (\`bash scripts/merge-staging.sh\`), then remove the \`auto-resolve-failed\` label and put the PR back on \`merge-queue\`. Run: $RUN_URL"
+            } > "$RUNNER_TEMP/c.md"
+            echo "- #$N: no proposal ($reason); labelled auto-resolve-failed" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          gh api -X POST "repos/$REPO/issues/$N/comments" -F "body=@$RUNNER_TEMP/c.md" >/dev/null
