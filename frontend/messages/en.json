@@ -104,7 +104,7 @@
     "passwordRecovery": {
       "forgot": {
         "title": "Reset password",
-        "subtitle": "We'll send you a link to reset your password",
+        "subtitle": "Enter the email you signed up with",
         "success_main": "✓ If the email exists in our system, a reset link will be sent",
         "success_contact_prefix": "Didn't receive it? Contact us:",
         "email_placeholder": "Your email",
@@ -393,7 +393,7 @@
         },
         "story_card": {
           "title": "Your story becomes your business page",
-          "body": "What you write here becomes your business page on Mehamakor, the place where customers meet you before they meet what you sell. Not a product description. A story."
+          "body": "This is where customers meet you, before they meet your products. Not a product description. A story."
         },
         "photo_disclosure": "To send your page for review you'll need at least one photo. You upload it from your dashboard after signing up.",
         "submit_next_hint": "After signing up, you'll complete your page in the dashboard and send it for review. We'll get back to you, usually within 3 business days of sending.",
@@ -1753,8 +1753,7 @@
         "kg": "{count} kg"
       },
       "card_title": "Offer",
-      "card_subtitle": "One active offer at a time, with an end date.",
-      "scope_helper": "Your offer appears on your page and on your card in listings. You can remove it any time, and it disappears on its own at the end date.",
+      "scope_helper": "Shown on your business page and its card in lists. It disappears on the end date. One offer at a time.",
       "type_label": "Offer type",
       "type_none": "No active offer",
       "threshold_label": "Over what amount or quantity? (optional)",
@@ -1765,9 +1764,8 @@
       "headline_hint": "Shown under the offer on your page. Up to 60 characters, no emoji.",
       "headline_placeholder": "The gift: a small jar of honey",
       "custom_hint": "Word the offer yourself, up to 60 characters",
-      "custom_headline_required": "A custom offer needs a headline",
+      "custom_headline_required": "Write the offer",
       "expires_label": "Valid until",
-      "expires_hint": "Required. After this date the offer disappears from the site on its own.",
       "expires_required": "Please choose an end date for the offer",
       "threshold_pair_required": "The amount or quantity and its unit are set together: both or neither",
       "saving": "Saving…",
@@ -2894,7 +2892,7 @@
           "delivery_nationwide": "Delivery nationwide",
           "delivery_cities_label": "Cities delivered to",
           "delivery_excluded_label": "Except:",
-          "delivery_excluded_hint": "Optional: cities you don't deliver to",
+          "delivery_excluded_hint": "Optional",
           "pickup_points": "Pickup points across the country",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",
           "delivery_area_cities": "Delivery cities (comma-separated)",
@@ -2986,7 +2984,7 @@
       },
       "review_link": {
         "title": "Review request link",
-        "intro": "The same link the business finds on its dashboard under «Ask a customer for a review». Send it to the business owners, and they send it to their customers. One link for all customers, valid for 30 days."
+        "intro": "The same link the business finds on its dashboard under «Ask customers for a review». Send it to the business owners, and they send it to their customers. One link for all customers, valid for 30 days."
       },
       "consent_publish": {
         "title": "Publish with consent",
@@ -6931,7 +6929,7 @@
       "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
       "body": {
         "s0": {
-          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask a customer for a review» card.",
+          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask customers for a review» card.",
           "i1": "Send the link on WhatsApp a day or two after the customer got the order. After a workshop, send it that evening or the next day.",
           "i2": "Ask everyone who bought, not only those sure to praise you. No discount or gift in return, and don't ask for five stars.",
           "i3": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
@@ -8109,12 +8107,11 @@
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
         "field_secondary_phone": "Second phone (optional)",
-        "field_secondary_phone_label": "What is this number for? (e.g. orders)",
+        "field_secondary_phone_label": "Name for the additional number (e.g. orders)",
         "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "Shown on your business page",
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
-        "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
         "preview_orders_toggle": "See how it looks with site orders",
         "preview_orders_link": "Turn on site orders",
         "own_link_warning": "This is the link to your own Mehamakor page. Customers who tap it will land back on the same page. Put your own external website here, or leave it empty.",
@@ -8197,7 +8194,6 @@
       },
       "pricing": {
         "heading": "Starting price",
-        "subtitle": "Your starting price, shown on your business card.",
         "scope_helper": "Your starting price appears on your page beside your top product. You choose the top product in the products list, using the star on the product's row.",
         "field_price_range": "Starting price",
         "price_range_placeholder": "e.g. from ₪30",
@@ -8248,8 +8244,7 @@
         "order_lead_label": "How far ahead do customers need to order?",
         "order_lead_none": "Not stated",
         "order_lead_hint": "Shown at the top of your business page. If you take orders on the site, customers can't order products for an earlier time there. Even if you pick 14 days, the limit on the site is up to a week.",
-        "subtitle": "How customers get your products: buy or pick up from you, delivery, or both.",
-        "scope_helper": "Your business address is set in the location card. Here you only pick where deliveries go. The list is shown to customers on your page.",
+        "scope_helper": "The details here appear on your business page. You set your own address under Locations.",
         "map_preview_label": "Your map card will show:",
         "map_preview_arranged_hint": "To show \"Delivery\", \"Pickup\" or \"Shop\" instead, add delivery areas, a pickup point or opening hours.",
         "place_onsite": "Buy or pick up from you",
@@ -8260,35 +8255,30 @@
         "delivery_nationwide": "Delivery nationwide",
         "delivery_cities_label": "Cities delivered to",
         "delivery_excluded_label": "Nationwide delivery, except these cities:",
-        "delivery_excluded_hint": "Optional: cities you don't deliver to",
+        "delivery_excluded_hint": "Optional",
         "delivery_cities_optional_hint": "You can save without cities. The business page will say «Delivery by arrangement».",
-        "fee_label": "Delivery fee (₪)",
-        "fee_hint": "Optional. Shown on your business page, in the delivery section. Enter 0 if delivery is free.",
+        "fee_label": "Delivery fee (₪, 0 = free)",
         "fee_placeholder": "35",
         "free_above_label": "Free delivery over (₪)",
-        "free_above_hint": "Optional. Shown next to the delivery fee on your business page.",
         "free_above_placeholder": "250",
         "delivery_days_label": "Delivery day per city (optional)",
         "delivery_days_hint": "Shown to customers on your business page, e.g. \"Dispatch on Friday\". Without a choice, \"By arrangement\" is shown.",
         "day_select_aria": "Delivery day for {city}",
         "day_arranged": "By arrangement",
         "area_fee_label": "Delivery fee for this area (₪)",
-        "area_fee_hint": "Optional. If left empty, we show the business-wide delivery fee",
         "area_fee_placeholder": "20",
         "area_fee_aria": "Delivery fee for {city}",
         "area_min_label": "Minimum order for this area (₪)",
-        "area_min_hint": "Optional. Shown next to the city in the delivery section of your page.",
         "area_min_aria": "Minimum order for {city}",
         "bulk_label": "Same day for several cities",
-        "bulk_hint": "Tick cities in the list, pick a day and press «Apply».",
         "bulk_city_aria": "Select {city}",
         "bulk_apply": "Apply to selected cities",
         "area_fee_inherits": "Inherits {fee} ₪",
         "area_fee_inherits_free": "Inherits: free delivery",
-        "default_block_title_nationwide": "Nationwide delivery terms",
+        "default_block_title_nationwide": "Nationwide delivery terms (optional)",
         "default_block_hint_nationwide": "This fee applies to all your deliveries, except zones on other terms set below.",
         "area_fee_free": "Free delivery",
-        "default_block_title": "Default for all areas",
+        "default_block_title": "Terms for all areas (optional)",
         "default_block_hint": "This fee applies to every delivery area. You can override it per area in the list below.",
         "save_cta": "Save",
         "saving": "Saving…",
@@ -8552,7 +8542,6 @@
         "bio_where": "Shown on your page",
         "bio_placeholder": "What led you to do what you do?",
         "year_label": "Founding year (optional)",
-        "year_helper": "The year the business started operating",
         "save_cta": "Save",
         "saving": "Saving…",
         "saved": "Saved",
@@ -8706,9 +8695,9 @@
         }
       },
       "request_review": {
-        "title": "Ask a customer for a review",
-        "body": "Send the link in your WhatsApp chat with a customer, and she can leave a review.",
-        "hint": "Send it to every customer who bought, not only to the ones sure to praise you. That keeps reviews trustworthy.",
+        "title": "Ask customers for a review",
+        "body": "Send the link on WhatsApp to customers who bought from you, and they can leave a review.",
+        "hint": "Send it to everyone, not only to the ones sure to praise you. That keeps reviews trustworthy.",
         "cta": "Copy link",
         "cta_copied": "Copied ✓",
         "guide_link": "How and when to ask →"
@@ -9495,7 +9484,7 @@
         "where": "Shown on the main photo of your business page",
         "input_label": "Video link",
         "replace_label": "Link to a different video",
-        "hint": "A link to one video on YouTube, Instagram or Facebook. A YouTube video plays inside the page; Instagram and Facebook open there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here. Up to 90 seconds works best.",
+        "hint": "From YouTube, Instagram or Facebook. Up to a minute and a half is best.",
         "submit": "Send for approval",
         "remove": "Remove the video",
         "live_label": "On your page now",
@@ -9512,7 +9501,8 @@
         "remove_confirm_live": "The video will come off the page, and a new one will need approval again.",
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
-        "remove_cancel": "Cancel"
+        "remove_cancel": "Cancel",
+        "help": "A YouTube video plays inside the page; one from Instagram or Facebook opens there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here."
       }
     },
     "page_preview": {
@@ -10791,8 +10781,8 @@
         "cancel_three_hours": "3 hours before pickup",
         "cancel_six_hours": "6 hours before pickup",
         "cancel_twelve_hours": "12 hours before pickup",
-        "worth": "Bag worth (₪)",
-        "worth_help": "What the bag would cost at full price. Optional. When it is above the price, buyers see it struck through beside the price.",
+        "worth": "Bag worth (₪, optional)",
+        "worth_help": "What the bag would cost at full price. When it is above the price, buyers see it struck through beside the price.",
         "point": "Pickup point",
         "from_hour": "Pickup start, hour",
         "from_minute": "Pickup start, minutes",
@@ -10987,9 +10977,9 @@
       "setup_link": "Publish like this every week",
       "edit_link": "Weekly schedule",
       "know_title": "Good to know",
-      "know_auto": "With a routine, the bag goes up on its own, a day ahead. No need to log in and publish.",
-      "know_auto_many": "Each pickup point with a routine publishes on its own from it, a day ahead. No need to publish at every branch.",
-      "know_skip": "On a day with no surplus, skip it in one tap: «Skip tomorrow» on the bags tab, or a day in the upcoming list here. If someone already reserved, we ask first.",
+      "know_auto": "With a routine, the bag goes up on its own, the day before pickup. No need to log in and publish.",
+      "know_auto_many": "Each pickup point with a routine publishes on its own from it, the day before pickup. No need to publish at every branch.",
+      "know_skip": "On a day with no surplus, skip it in one tap: «Skip tomorrow» on the bags tab, or a day in the upcoming list here. If customers already reserved a bag, we ask you to confirm first.",
       "copy_all": "Copy this routine to the other points",
       "copy_save_first": "There are unsaved changes here. Save the routine, then copy it.",
       "copy_ask": "This replaces the routine you already set at: {places}.",
@@ -11173,9 +11163,9 @@
     "instagram_placeholder": "your_business",
     "field_website": "Your own website (outside Mehamakor)",
     "website_placeholder": "https://example.co.il",
-    "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
+    "website_helper": "No website? Leave it empty.",
     "field_whatsapp_group": "WhatsApp updates",
-    "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
+    "whatsapp_group_helper": "A channel is better than a group: in a channel, customers don't see each other's numbers.",
     "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
     "field_email": "Email",
     "email_placeholder": "hello@example.co.il",
@@ -11186,7 +11176,7 @@
     "field_external_order": "Your online shop or order form (link)",
     "field_reservation": "Table booking (link)",
     "reservation_placeholder": "https://ontopo.com/…",
-    "reservation_helper": "Your booking page on Ontopo, Tabit or another system"
+    "reservation_helper": "Your table-booking link on Ontopo, Tabit or another system"
   },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
@@ -12067,7 +12057,7 @@
   },
   "account_deleted": {
     "heading": "Account deleted",
-    "body": "Your account has been deleted, along with your profile, favorites and the reviews you wrote. A confirmation email is on its way."
+    "body": "Your profile, favorites and the reviews you wrote were deleted too. A confirmation email is on its way."
   },
   "page_freshness": {
     "meta_title": "Page check",

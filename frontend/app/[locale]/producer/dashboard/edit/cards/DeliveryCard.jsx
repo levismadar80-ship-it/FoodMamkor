@@ -21,6 +21,7 @@ import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { fulfillmentTags, FULFILLMENT_WASH_GREEN, FULFILLMENT_WASH_NEUTRAL, FULFILLMENT_ICON_PX } from "@/lib/fulfillment-tags";
 import { resolveStoreHours } from "@/lib/hours";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
@@ -349,7 +350,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       // A business-level 0 is free delivery, and the row below states its own
       // 0 as "משלוח חינם" — rendering the inherited one as "יורש 0 ₪" would
       // show the same value two different ways in the same list. The 0 case
-      // is reachable on purpose: the fee input is min="0" and fee_hint tells
+      // is reachable on purpose: the fee input is min="0" and its label tells
       // the owner to write 0 when delivery is free.
       return Number(base) === 0
         ? t("area_fee_inherits_free")
@@ -360,7 +361,6 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
 
   return (
     <div>
-      <p className="text-xs text-fg-muted mb-1">{t("subtitle")}</p>
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
@@ -434,9 +434,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
               {t("delivery_nationwide")}
             </Checkbox>
             {/* MEH-1577: structured delivery cost. Both optional — leaving them
-                empty keeps the public page exactly as it is today. Each field
-                carries a "where it appears" line + an example placeholder per
-                the dashboard field standard (docs/audits/dashboard-field-
+                empty keeps the public page exactly as it is today. Where the
+                details appear is said once, at the top of the card, and a
+                field's explanation sits behind its «?», per the standard (docs/audits/dashboard-field-
                 guidance-audit.md, MEH-1539). min=0 on the fee (0 = free),
                 min=1 on the threshold, and max=MAX_DELIVERY_MONEY on both
                 mirror the server validators, so the browser catches the same
@@ -458,24 +458,15 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   override and "ברירת מחדל" would name exceptions that cannot
                   exist. Nationwide gets its own pair: one country-wide fee,
                   nothing beneath it. */}
-              <p className="text-sm font-medium">
-                {form.nationwide
-                  ? t("default_block_title_nationwide")
-                  : t("default_block_title")}
-              </p>
-              <p className="text-xs text-fg-muted">
-                {form.nationwide
-                  ? t("default_block_hint_nationwide")
-                  : t("default_block_hint")}
-              </p>
+              <FieldHelpLabel
+                label={t(form.nationwide ? "default_block_title_nationwide" : "default_block_title")}
+                help={t(form.nationwide ? "default_block_hint_nationwide" : "default_block_hint")}
+                testId="delivery-default-help"
+              />
               <div>
-                <label
-                  htmlFor="delivery-fee"
-                  className="block text-sm text-muted mb-1"
-                >
+                <label htmlFor="delivery-fee" className="block text-sm font-medium text-text mb-1">
                   {t("fee_label")}
                 </label>
-                <p className="text-xs text-fg-muted mb-1">{t("fee_hint")}</p>
                 <Input inline size="sm"
                   id="delivery-fee"
                   type="number"
@@ -492,13 +483,10 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
               <div>
                 <label
                   htmlFor="free-delivery-above"
-                  className="block text-sm text-muted mb-1"
+                  className="block text-sm font-medium text-text mb-1"
                 >
                   {t("free_above_label")}
                 </label>
-                <p className="text-xs text-fg-muted mb-1">
-                  {t("free_above_hint")}
-                </p>
                 <Input inline size="sm"
                   id="free-delivery-above"
                   type="number"
@@ -540,35 +528,19 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     standard: label + where-it-appears hint + select. */}
                 {form.cities.length > 0 && (
                   <div className="mt-3">
-                    <span className="block text-sm text-muted mb-0.5">
-                      {t("delivery_days_label")}
-                    </span>
-                    <p className="text-xs text-fg-muted mb-2">
-                      {t("delivery_days_hint")}
-                    </p>
+                    <FieldHelpLabel label={t("delivery_days_label")} help={t("delivery_days_hint")} testId="delivery-days-help" />
                     {/* MEH-1772 chunk 3: the per-city fee override shares this
                         list — both are per-city dimensions of the same row, so
                         a second list would ask the owner to match cities across
-                        two tables. Label + "where it appears" hint + example
-                        placeholder per the dashboard field standard
-                        (docs/audits/dashboard-field-guidance-audit.md,
-                        MEH-1539). min/max mirror the server validators
+                        two tables. Each box has its own caption, and the row says
+                        which general fee an empty fee box takes. min/max mirror the server validators
                         (DeliveryAreaCreate._validate_area_delivery_fee). */}
-                    <span className="block text-sm text-muted mb-0.5">
-                      {t("area_fee_label")}
-                    </span>
-                    <p className="text-xs text-fg-muted mb-2">
-                      {t("area_fee_hint")}
-                    </p>
                     <DeliveryBulkDay
                       cities={form.cities}
                       onApply={(picked, day) =>
                         set({ days: { ...form.days, ...Object.fromEntries(picked.map((c) => [c, day])) } })
                       }
                     />
-                    <p className="text-xs text-fg-muted mb-2 mt-3">
-                      {t("area_min_hint")}
-                    </p>
                     <ul className="space-y-5 md:space-y-1.5">
                       {form.cities.map((c) => zoneOf[c] ? (
                         // MEH-3484: a zoned city takes the zone's values, so

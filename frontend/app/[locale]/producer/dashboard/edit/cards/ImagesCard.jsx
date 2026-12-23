@@ -294,7 +294,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       <Link
         href={PHOTO_GUIDE_PATH}
         data-testid="images-photo-guide-link"
-        className="inline-block mt-2 text-xs font-semibold text-primary underline-offset-2 hover:underline focus-ring"
+        className="mt-1 inline-flex min-h-touch items-center text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
       >
         {t("guide_link")}
       </Link>
@@ -323,7 +323,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               <IconButton
                 onClick={() => removeImage(i)}
                 className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
-                label={t("remove_aria")}
+                label={`${t("remove_aria")} ${i + 1}`}
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </IconButton>

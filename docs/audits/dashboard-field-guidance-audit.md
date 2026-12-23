@@ -21,6 +21,12 @@ Every new dashboard field gets, at minimum:
 2. **A "where it appears" line** — the surface the value shows up on, stated
    once per card (a card-level line covers all its fields) or per field where
    they differ. An owner should never have to save-and-check to find out.
+   Since 23/12/2026 (Sapir: «כדי לא להוסיף סתם מלל») the card-level line is the
+   default: one line at the top of the card, not one per field. A field gets
+   its own line only when leaving it out causes a mistake, and an explanation
+   that only teaches sits behind the label's «?» (`FieldHelpLabel.jsx`).
+   Money, privacy, consent, licence and a limit that blocks saving stay
+   visible.
 3. **An example placeholder** — a real value, prefixed so it reads as an
    example (`"למשל: לחם מחמצת כוסמין"`), never a bare literal that gets typed
    in verbatim. Skip only where the input is not free text (checkbox, toggle,
@@ -61,7 +67,7 @@ A field missing (2) or (3) where it applies is `missing-guidance` below.
 | kashrut certificate | `KashrutCard` | `upload_label` (format + size) | ✓ `filter_hint` — unlocks the כשר filter | — | ✓ `intro` | ok |
 | address | `LocationCard` | `heading` | ✓ `current_prefix` | — | ✓ `subtitle` — position on the map | ok |
 | `has_physical_location` | `DeliveryCard` | ✓ | ✓ `scope_helper` | — | ✓ `scope_helper` (MEH-1540) | ok |
-| `by_arrangement` | `DeliveryCard` | ✓ `place_when` + `day_arranged` (MEH-4006) | ✓ `subtitle` | — | ✓ `map_preview_label` — the «בתיאום מראש» tag shown live (MEH-2447) | ok |
+| `by_arrangement` | `DeliveryCard` | ✓ `place_when` + `day_arranged` (MEH-4006) | — (the card `subtitle` is gone, MEH-4237) | — | ✓ `map_preview_label` — the «בתיאום מראש» tag shown live (MEH-2447) | ok |
 | `offers_delivery` | `DeliveryCard` | ✓ | ✓ `scope_helper` | — | ✓ | ok |
 | `delivery_nationwide` | `DeliveryCard` | ✓ | ✓ | — | ✓ | ok |
 | delivery cities | `DeliveryCard` | `delivery_cities_label` | ✓ `scope_helper` | — | ✓ | ok |
