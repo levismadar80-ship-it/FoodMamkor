@@ -97,7 +97,7 @@
 | `RESEND_API_KEY` | `str` | ריק | Email — Resend HTTP API (replaces smtplib; Railway blocks SMTP ports) Sign up at resend.com, verify mehamakor.co.il domain, copy the API key. |
 | `RESEND_WEBHOOK_SECRET` | `str` | ריק | MEH-3839: the signing secret (whsec_…) of the Resend webhook that reports delivered / bounced / complained / clicked. |
 | `SECRET_KEY` | `str` | יש | — |
-| `SUPER_ADMIN_EMAIL` | `str` | ריק | MEH-2890 (Sapir 10/11): the one account no admin can demote or delete. |
+| `SUPER_ADMIN_EMAIL` | `str` | ריק | MEH-2890 (Sapir 10/11): the main admin: nobody can demote, block or delete it, and only it decides who is an admin. |
 | `VAPID_PRIVATE_KEY` | `str` | ריק | MEH-54: VAPID keys for Web Push notifications. |
 | `VAPID_PUBLIC_KEY` | `str` | ריק | — |
 | `VAPID_SUBJECT` | `str` | יש | MEH-2123: .co.il, and `contact@` rather than `admin@` — the latter was never a real mailbox. |

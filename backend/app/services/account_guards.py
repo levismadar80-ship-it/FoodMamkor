@@ -30,13 +30,13 @@ from app.services import oauth_verifiers
 # The admin door's texts are unchanged (MEH-2585). The self-service door gets
 # its own: the person reading it IS the admin, and she cannot demote herself
 # (admin_extra.update_user_role refuses a self-change), so the way out is
-# another admin.
+# the main admin (Refs MEH-4467: only that account removes the role).
 ADMIN_DOOR_SUPER_ADMIN = "לא ניתן למחוק את האדמין הראשי"
 ADMIN_DOOR_ADMIN = "לא ניתן למחוק אדמין. קודם מורידים את הרשאת האדמין."
 SELF_DOOR_SUPER_ADMIN = "זה החשבון הראשי של האתר, ואי אפשר למחוק אותו."
 SELF_DOOR_ADMIN = (
     "חשבון של מנהלת מערכת לא נמחק מכאן. כדי למחוק אותו, "
-    "מנהלת אחרת צריכה קודם להסיר את הרשאת הניהול."
+    "האדמין הראשי צריך קודם להסיר את הרשאת הניהול."
 )
 
 
@@ -102,7 +102,7 @@ def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:
     """Raise 403 when ``target`` may not be deleted through ``door``.
 
     Rule (one rule, both doors): an admin account is never deleted while it is
-    an admin — the role is removed first, by another admin — and the
+    an admin — the role is removed first, by the main admin — and the
     super-admin is never deleted at all. Checked BEFORE any password or
     provider check, so an admin is not asked to type a password only to be
     refused afterwards.

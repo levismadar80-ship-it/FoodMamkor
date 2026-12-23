@@ -641,6 +641,13 @@ def get_me(
     db: Session = Depends(get_db),
 ) -> UserOut:
     """Return current user, enriched with producer status/rejection_reason."""
+    return me_out(db, user)
+
+
+def me_out(db: Session, user: User) -> UserOut:
+    """The signed-in user as the site keeps them. PATCH /users/me answers with
+    the same object: the client replaces its user with it, so a field filled
+    only here vanished after every save (Refs MEH-4467)."""
     out = UserOut.model_validate(user)
     # MEH-3248: /settings explains instead of offering a delete button.
     out.is_super_admin = is_super_admin(user)

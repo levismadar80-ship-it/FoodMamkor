@@ -48,6 +48,7 @@ from app.services import email_change_guard  # MEH-3425
 from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
 from app.routers.auth import (
+    me_out,
     _commit_and_refresh,
     _set_fingerprint_cookie,
     _set_refresh_cookie,
@@ -183,7 +184,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     response: Response,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> UserOut | User:
+) -> UserOut:
     """Update the current user's name and/or email.
 
     - Name is trimmed and must be non-empty.
@@ -277,7 +278,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
 
         destroy_image(old_avatar, context="users_me.update_profile avatar", db=db)  # type: ignore[arg-type]
 
-    return user
+    return me_out(db, user)
 
 
 @router.patch("/password", status_code=status.HTTP_204_NO_CONTENT)

@@ -134,3 +134,13 @@ def test_nobody_moves_onto_the_owner_address(client, db, people, monkeypatch, ad
     )
     assert r.status_code == 409, r.text
     assert _fresh(db, people["helper"]).email == "helper@example.com"
+
+
+def test_saving_the_profile_answers_with_the_same_user_as_auth_me(client, people):
+    """The site replaces its user with this answer, so a flag missing here hid
+    the owner's buttons until the next reload."""
+    headers = auth_header(people["owner"])
+    saved = client.patch("/users/me", json={"city": "חיפה"}, headers=headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["can_manage_admins"] is True
+    assert saved.json() == client.get("/auth/me", headers=headers).json()

@@ -9801,7 +9801,7 @@
         "business_warning": "Deleting your account also deletes {name}: the page, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The page address will not be reused. This cannot be undone.",
         "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your page stays up, marked as on break, and is hidden from search until you return.",
         "pause_cta": "Go on break",
-        "admin_blocked": "A system admin account can't be deleted from here. Another admin must first remove its admin permission.",
+        "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
         "reauth_prompt": "To confirm the deletion, sign in again with {provider}."
       }
