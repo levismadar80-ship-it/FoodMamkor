@@ -43,7 +43,7 @@ export default function RescueDayHoursRows({ draft, set }) {
     <div className="space-y-3" role="group" aria-labelledby={id} data-testid="rescue-day-hours">
       <FieldHelpLabel labelId={id} label={t("day_hours_title")} help={t("day_hours_help")} testId="rescue-day-hours-help" />
       {shown.map((d) => (
-        <DayRow key={d.weekday} row={d} name={longDays[Math.log2(d.weekday)]} onChange={(patch) => patchRow(d.weekday, patch)} onRemove={() => set({ day_hours: without(d.weekday) })} />
+        <DayHoursRow key={d.weekday} row={d} name={longDays[Math.log2(d.weekday)]} onChange={(patch) => patchRow(d.weekday, patch)} onRemove={() => set({ day_hours: without(d.weekday) })} />
       ))}
       {free.length > 0 && (
         <Select label={t("day_hours_add")} size="md" value="" onChange={(/** @type {any} */ e) => e.target.value && add(Number(e.target.value))} data-testid="rescue-day-hours-add">
@@ -58,7 +58,7 @@ export default function RescueDayHoursRows({ draft, set }) {
 }
 
 /** @param {{ row: DayHours, name: string, onChange: (patch: Partial<DayHours>) => void, onRemove: () => void }} props */
-function DayRow({ row, name, onChange, onRemove }) {
+function DayHoursRow({ row, name, onChange, onRemove }) {
   const t = useTranslations("rescue.schedule");
   const tf = useTranslations("rescue.dashboard.field");
   const nameId = useId();

@@ -10,7 +10,7 @@
  * skipped days 0 / 1 / many; pause and remove, closed and asked.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
@@ -346,5 +346,122 @@ describe("pause and remove", () => {
     expect(screen.getByTestId("rescue-schedule-none-picked")).toBeTruthy();
     expect(screen.queryByTestId("rescue-schedule-remove")).toBeNull();
     expect(screen.queryByTestId("rescue-holiday-toggle")).toBeNull();
+  });
+
+  it("a removal one point refused: names it, and neither «נסו שוב» nor a save brings back the ones removed", async () => {
+    await openFirst();
+    refuse.add(id(2));
+    fireEvent.click(screen.getByTestId("rescue-schedule-remove"));
+    fireEvent.click(screen.getByTestId("rescue-schedule-remove-yes"));
+    await waitFor(() => expect(note()).toContain("לא הצלחנו להסיר את הלוח מ: השוק."));
+    expect(pick("כרמל").checked).toBe(false);
+    expect(pick("השוק").checked).toBe(true);
+    refuse.clear();
+    del.mockClear();
+    fireEvent.click(screen.getByTestId("rescue-schedule-retry"));
+    await waitFor(() => expect(editor()).toBeNull());
+    expect(del.mock.calls.map((c) => c[0])).toEqual([url(2)]);
+    expect(put).not.toHaveBeenCalled();
+    expect(note()).toBe(s.removed);
+  });
+
+  it("a pause one point refused: «נסו שוב» pauses only it, and a save keeps the others paused", async () => {
+    await openFirst();
+    refuse.add(id(2));
+    fireEvent.click(screen.getByTestId("rescue-schedule-pause"));
+    await waitFor(() => expect(note()).toContain("לא הצלחנו לעדכן את הלוח ב: השוק."));
+    refuse.clear();
+    put.mockClear();
+    fireEvent.click(screen.getByTestId("rescue-schedule-retry"));
+    await waitFor(() => expect(note()).toBe(s.paused_help));
+    expect(put.mock.calls).toEqual([[url(2), expect.objectContaining({ paused: true })]]);
+  });
+
+  it("a pause one point refused, then a save: the ones already paused stay paused", async () => {
+    await openFirst();
+    refuse.add(id(2));
+    fireEvent.click(screen.getByTestId("rescue-schedule-pause"));
+    await waitFor(() => expect(note()).toContain("השוק"));
+    refuse.clear();
+    put.mockClear();
+    save();
+    await waitFor(() => expect(editor()).toBeNull());
+    expect(put.mock.calls).toEqual([[url(2), expect.objectContaining({ paused: true })]]);
+    expect(note()).toBe(s.saved_paused);
+  });
+
+  it("asking moves the focus to the question, and «לא» gives it back", async () => {
+    await openFirst();
+    fireEvent.click(screen.getByTestId("rescue-schedule-remove"));
+    expect(document.activeElement).toBe(screen.getByTestId("rescue-schedule-remove-ask"));
+    fireEvent.click(screen.getByTestId("rescue-schedule-remove-no"));
+    expect(document.activeElement).toBe(screen.getByTestId("rescue-schedule-remove"));
+  });
+});
+
+describe("what a save changes besides the fields", () => {
+  it("a point added to a paused schedule is named: no bags will go up there", async () => {
+    rows = [point(1, "כרמל", sched({ paused: true })), point(2, "השוק", sched({ weekdays: FRIDAY })), point(3, "עכו", null)];
+    await openFirst();
+    expect(screen.queryByTestId("rescue-schedule-stops")).toBeNull();
+    fireEvent.click(pick("השוק"));
+    fireEvent.click(pick("עכו"));
+    expect(screen.getByTestId("rescue-schedule-stops").textContent).toBe("הלוח מושהה, ולכן לא יעלו סלים חדשים גם ב: השוק, עכו.");
+  });
+
+  it("a paused point added to a running schedule is named: its bags start again", async () => {
+    rows = [point(1, "כרמל", sched()), point(2, "השוק", sched({ weekdays: FRIDAY, paused: true }))];
+    await openFirst();
+    fireEvent.click(pick("השוק"));
+    expect(screen.getByTestId("rescue-schedule-starts").textContent).toBe("הלוח המושהה יחזור לפעול ב: השוק.");
+    expect(screen.queryByTestId("rescue-schedule-stops")).toBeNull();
+  });
+});
+
+describe("a save that is off says why", () => {
+  const why = () => screen.getByTestId("rescue-schedule-problem").textContent;
+  const type = (testId, value) => fireEvent.change(screen.getByTestId(testId), { target: { value } });
+
+  it.each([
+    ["rescue-schedule-qty", "0", s.bad_qty.replace("{max}", "20")],
+    ["rescue-schedule-qty", "2.5", s.bad_qty.replace("{max}", "20")],
+    ["rescue-schedule-qty", "21", s.bad_qty.replace("{max}", "20")],
+    ["rescue-schedule-price", "", s.bad_price],
+    ["rescue-schedule-price", "-3", s.bad_price],
+  ])("%s = «%s»", async (field, value, said) => {
+    await openFirst();
+    expect(screen.queryByTestId("rescue-schedule-problem")).toBeNull();
+    type(field, value);
+    expect(why()).toBe(said);
+    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+  });
+
+  it("hours that end before they start; on one day only, the day is named and its row is open", async () => {
+    rows = [point(1, "כרמל", sched({ pickup_end: "17:00" })), point(2, "השוק", sched({ weekdays: SUN_TUE, day_hours: [{ weekday: 4, pickup_start: "13:00", pickup_end: "12:00", qty: 2 }] }))];
+    await openFirst();
+    expect(why()).toBe(s.bad_window);
+    fireEvent.click(screen.getAllByTestId("rescue-schedule-edit")[1]);
+    expect(why()).toBe(`שלישי: ${s.bad_window}`);
+    fireEvent.click(screen.getByTestId("rescue-schedule-more"));
+    expect(screen.getByTestId("rescue-day-hours-row")).toBeTruthy();
+  });
+});
+
+describe("while a save is on its way", () => {
+  it("the form stays: back, the other cards and the phone's Back wait for the answer", async () => {
+    await openFirst();
+    let refuseNow;
+    put.mockImplementation(() => new Promise((_, reject) => { refuseNow = () => reject({ response: { data: {} } }); }));
+    fireEvent.click(pick("השוק"));
+    fireEvent.click(pick("השוק"));
+    save();
+    expect(screen.getByTestId("rescue-schedule-back").disabled).toBe(true);
+    expect(screen.getAllByTestId("rescue-schedule-edit").every((b) => b.disabled)).toBe(true);
+    const popped = new Promise((done) => { window.addEventListener("popstate", done, { once: true }); });
+    window.history.back();
+    await act(() => popped);
+    expect(editor()).toBeTruthy();
+    refuseNow();
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
   });
 });

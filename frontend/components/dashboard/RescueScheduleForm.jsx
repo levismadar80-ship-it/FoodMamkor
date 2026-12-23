@@ -89,6 +89,7 @@ function Schedules({ rows, today, onRows }) {
   const single = exact.length === 1;
   const [editing, setEditing] = useState(/** @type {{ points: string[], origin: string[] } | null} */ (null));
   const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false); // a save is on its way: the form stays until it says who took it
   const list = useRef(/** @type {HTMLDivElement | null} */ (null));
   const from = useRef(""); // the point whose button opened the form
 
@@ -101,7 +102,10 @@ function Schedules({ rows, today, onRows }) {
     setEditing(null);
     setNote(said);
   };
-  useBackCloses(editing !== null, () => close());
+  const leave = () => {
+    if (!busy) close();
+  };
+  useBackCloses(editing !== null, leave);
   // Closed: the focus goes to what the save said, or back to the button.
   useEffect(() => {
     if (editing || !from.current) return;
@@ -124,7 +128,7 @@ function Schedules({ rows, today, onRows }) {
   if (single) {
     return (
       <div className="space-y-4">
-        <RescueRoutineEditor rows={exact} points={[pointId(only)]} origin={only.schedule ? [pointId(only)] : []} single title={inexact.length ? t("title_place", { place: placeOf(only) }) : t("title_plain")} onRows={onRows} onDone={() => {}} />
+        <RescueRoutineEditor rows={exact} points={[pointId(only)]} origin={only.schedule ? [pointId(only)] : []} single title={inexact.length ? t("title_place", { place: placeOf(only) }) : t("title_plain")} onRows={onRows} />
         {rest}
       </div>
     );
@@ -133,16 +137,16 @@ function Schedules({ rows, today, onRows }) {
     <div className={editing ? "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start" : ""} data-schedule-editing={editing ? "" : undefined}>
       {editing && (
         <div>
-          <Pressable tapArea onClick={() => close()} data-testid="rescue-schedule-back" className="lg:hidden mb-3 inline-flex items-center gap-1 text-sm rounded-sm text-primary focus-ring">
+          <Pressable tapArea disabled={busy} onClick={leave} data-testid="rescue-schedule-back" className="lg:hidden mb-3 inline-flex items-center gap-1 text-sm rounded-sm text-primary focus-ring">
             <ArrowRight size={16} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             {t("back")}
           </Pressable>
-          <RescueRoutineEditor key={editing.points.join()} rows={exact} points={editing.points} origin={editing.origin} single={false} onRows={onRows} onDone={close} />
+          <RescueRoutineEditor key={editing.points.join()} rows={exact} points={editing.points} origin={editing.origin} single={false} onRows={onRows} onDone={close} onBusy={setBusy} />
         </div>
       )}
       <div ref={list} className={`space-y-4 ${editing ? "max-lg:hidden" : ""}`} data-testid="rescue-schedule-list">
         {note && <InlineMessage tone="success" tabIndex={-1} className="focus:outline-none scroll-mt-32" data-testid="rescue-schedule-note">{note}</InlineMessage>}
-        <RescueRoutineList groups={groups} empty={empty} onEdit={open} />
+        <RescueRoutineList groups={groups} empty={empty} busy={busy} onEdit={open} />
         {rest}
       </div>
     </div>

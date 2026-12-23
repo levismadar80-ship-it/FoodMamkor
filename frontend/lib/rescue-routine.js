@@ -13,7 +13,7 @@
  */
 import { israelToday } from "@/lib/israel-date";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
-import { DAY_MS, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
+import { DAY_MS, RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
 
 /**
  * The form's state. Quantity and price hold the input's text while it is
@@ -110,10 +110,28 @@ export function draftBody(draft, paused) {
   };
 }
 
-/** The fields hold something the server would refuse. @param {Draft} draft */
-export function draftBlocked(draft) {
-  const badWindow = (/** @type {{ pickup_start: string, pickup_end: string, qty: number | string }} */ d) => d.pickup_end <= d.pickup_start || !(Number(d.qty) >= 1);
-  return draft.weekdays === 0 || draft.price === "" || badWindow(draft) || draft.day_hours.some((d) => (draft.weekdays & d.weekday) !== 0 && badWindow(d));
+/** What in the days, hours or numbers the server would refuse. @param {{ pickup_start: string, pickup_end: string, qty: number | string }} d */
+function lineProblem(d) {
+  const qty = Number(d.qty);
+  if (!Number.isInteger(qty) || qty < 1 || qty > RESCUE_MAX_QTY) return "bad_qty";
+  return d.pickup_end <= d.pickup_start ? "bad_window" : null;
+}
+
+/**
+ * The first thing that keeps the fields from being saved, or null.
+ * @param {Draft} draft
+ * @returns {{ key: "none_picked" | "bad_qty" | "bad_price" | "bad_window", weekday?: number } | null} weekday: the bit of the day whose own row is wrong
+ */
+export function draftProblem(draft) {
+  if (draft.weekdays === 0) return { key: "none_picked" };
+  if (draft.price === "" || !(Number(draft.price) >= 0)) return { key: "bad_price" };
+  const main = lineProblem(draft);
+  if (main) return { key: main };
+  for (const d of draft.day_hours.filter((x) => (draft.weekdays & x.weekday) !== 0)) {
+    const own = lineProblem(d);
+    if (own) return { key: own, weekday: d.weekday };
+  }
+  return null;
 }
 
 /** Two routines a customer and the owner see as the same. The top of a worth
@@ -145,17 +163,21 @@ export function groupRoutines(rows) {
  * What a save of one form does to every point.
  * @param {{ rows: any[], origin: string[], ticked: string[], draft: Draft, paused: boolean }} args
  *   origin: the points the form was opened for that hold its routine
- * @returns {{ put: any[], drop: any[], replaced: any[] }} `replaced`: holds a different routine of its own today
+ * @returns {{ put: any[], drop: any[], replaced: any[], stops: any[], starts: any[] }} `replaced`: holds a different
+ *   routine of its own today; `stops` / `starts`: joins a paused routine, or stops being paused by joining a running one
  */
 export function savePlan({ rows, origin, ticked, draft, paused }) {
   const chosen = rows.filter((r) => ticked.includes(pointId(r)));
   const drop = rows.filter((r) => r.schedule && origin.includes(pointId(r)) && !ticked.includes(pointId(r)));
+  const joining = chosen.filter((r) => !origin.includes(pointId(r)));
   const changed = chosen.filter((r) => !r.schedule || !holdsDraft(r.schedule, draft, paused));
   return {
     // Nothing changed: the save still goes out, so the button always answers.
     put: changed.length || drop.length ? changed : chosen,
     drop,
-    replaced: chosen.filter((r) => r.schedule && !origin.includes(pointId(r)) && !holdsDraft(r.schedule, draft, paused)),
+    replaced: joining.filter((r) => r.schedule && !holdsDraft(r.schedule, draft, paused)),
+    stops: joining.filter((r) => paused && !r.schedule?.paused),
+    starts: joining.filter((r) => !paused && r.schedule?.paused),
   };
 }
 

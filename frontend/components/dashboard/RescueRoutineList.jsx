@@ -25,27 +25,27 @@ export function useDaysText() {
   return (mask) => (mask === EVERY_DAY ? t("every_day") : longDays.filter((_, i) => mask & (1 << i)).join(", "));
 }
 
-/** @param {{ groups: import("@/lib/rescue-routine").RoutineGroup[], empty: any[], onEdit: (rows: any[], origin: any[]) => void }} props onEdit: open the form for these points; origin: those of them that hold the schedule */
-export default function RescueRoutineList({ groups, empty, onEdit }) {
+/** @param {{ groups: import("@/lib/rescue-routine").RoutineGroup[], empty: any[], busy: boolean, onEdit: (rows: any[], origin: any[]) => void }} props busy: a form is being saved; onEdit: open the form for these points; origin: those of them that hold the schedule */
+export default function RescueRoutineList({ groups, empty, busy, onEdit }) {
   const t = useTranslations("rescue.schedule");
   return (
     <>
       {groups.map((group) => (
-        <GroupCard key={pointId(group.rows[0])} group={group} onEdit={() => onEdit(group.rows, group.rows)} />
+        <RoutineCard key={pointId(group.rows[0])} group={group} busy={busy} onEdit={() => onEdit(group.rows, group.rows)} />
       ))}
       {empty.length > 0 && (
         <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-schedule-empty">
           <Heading level={2} size={3}>{t("empty_title")}</Heading>
           <PlaceTags rows={empty} />
-          <Button onClick={() => onEdit(empty, [])} data-points={empty.map(pointId).join(" ")} data-testid="rescue-schedule-add" className="w-full">{t("add")}</Button>
+          <Button disabled={busy} onClick={() => onEdit(empty, [])} data-points={empty.map(pointId).join(" ")} data-testid="rescue-schedule-add" className="w-full">{t("add")}</Button>
         </section>
       )}
     </>
   );
 }
 
-/** @param {{ group: import("@/lib/rescue-routine").RoutineGroup, onEdit: () => void }} props */
-function GroupCard({ group, onEdit }) {
+/** @param {{ group: import("@/lib/rescue-routine").RoutineGroup, busy: boolean, onEdit: () => void }} props */
+function RoutineCard({ group, busy, onEdit }) {
   const t = useTranslations("rescue.schedule");
   const daysText = useDaysText();
   const { rows, schedule } = group;
@@ -67,7 +67,7 @@ function GroupCard({ group, onEdit }) {
             </p>
           ))}
         </div>
-        <Button variant="text" size="sm" onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 underline">
+        <Button variant="text" size="sm" disabled={busy} onClick={onEdit} aria-label={t("edit_label", { places: rows.map(placeOf).join(", ") })} data-points={rows.map(pointId).join(" ")} data-testid="rescue-schedule-edit" className="shrink-0 underline">
           {t("edit")}
         </Button>
       </div>

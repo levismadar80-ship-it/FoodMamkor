@@ -15,7 +15,7 @@
  * History:  MEH-3703 (a form per point, inside RescueScheduleForm.jsx) ·
  *           MEH-4480 (one form for several points replaced «copy to the others»).
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import RescueDayHoursRows from "@/components/dashboard/RescueDayHoursRows";
@@ -34,14 +34,14 @@ import WeekdayChips from "@/components/ui/WeekdayChips";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY } from "@/lib/rescue";
-import { draftBlocked, draftBody, draftOf, placeOf, pointId, routineBody, savePlan } from "@/lib/rescue-routine";
+import { draftProblem, draftBody, draftOf, placeOf, pointId, routineBody, savePlan } from "@/lib/rescue-routine";
 
-/** @typedef {{ text: string, error?: boolean, saved?: string, retry?: boolean } | null} Note saved: the line before a partial failure; retry: «נסו שוב» saves again */
+/** @typedef {{ text: string, error?: boolean, saved?: string, retry?: () => void } | null} Note saved: the line before a partial failure; retry: what «נסו שוב» does */
 
 const scheduleUrl = (/** @type {any} */ row) => `/producers/me/rescue/locations/${pointId(row)}/schedule`;
 
 /** One request per point, all sent even when one fails. @param {[any, () => Promise<any>][]} calls */
-async function settle(calls) {
+async function sendAll(calls) {
   const results = await Promise.allSettled(calls.map(([, call]) => call()));
   const failed = calls.filter((_, i) => results[i].status === "rejected").map(([row]) => row);
   const next = results.flatMap((r) => (r.status === "fulfilled" ? [r.value.data] : []));
@@ -52,12 +52,12 @@ async function settle(calls) {
 /**
  * @param {{
  *   rows: any[], points: string[], origin: string[], single: boolean, title?: string,
- *   onRows: (rows: any[]) => void, onDone: (note: string) => void,
+ *   onRows: (rows: any[]) => void, onDone?: (note: string) => void, onBusy?: (busy: boolean) => void,
  * }} props rows: every point bags can go out from; points: ticked at the start;
  *   origin: those that hold the schedule being edited; single: the business has
  *   one such point, so the form is the page and stays open after a save
  */
-export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onDone }) {
+export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onDone, onBusy }) {
   const t = useTranslations("rescue.schedule");
   const tDash = useTranslations("rescue.dashboard");
   const [origin, setOrigin] = useState(firstOrigin);
@@ -73,54 +73,83 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
   useEffect(() => {
     if (!single) box.current?.focus();
   }, [single]);
+  // The button pressed is gone after «הסרת הלוח» and «לא»: the focus goes on to what took its place.
+  const focusNext = useRef("");
+  useEffect(() => {
+    if (!focusNext.current) return;
+    /** @type {HTMLElement | null | undefined} */ (box.current?.querySelector(`[data-testid=${focusNext.current}]`))?.focus();
+    focusNext.current = "";
+  }, [asking]);
 
-  const paused = held.length > 0 && held.every((r) => r.schedule.paused);
+  // What a save keeps or sets. Not read from the points: after a pause that only
+  // some of them took, a save must not start those again.
+  const [paused, setPaused] = useState(held.length > 0 && held.every((r) => r.schedule.paused));
   const plan = savePlan({ rows, origin, ticked, draft, paused });
+  const problem = draftProblem(draft);
   const set = (/** @type {Partial<import("@/lib/rescue-routine").Draft>} */ patch) => {
     setNote(null);
     setDraft((d) => ({ ...d, ...patch }));
   };
 
-  /** @param {[any, () => Promise<any>][]} calls @param {(done: string[], n: number) => Note} report what to say; called with the points that took it */
-  async function send(calls, report) {
+  /** One request per point, and the points it moved on this screen. @param {[any, () => Promise<any>][]} calls */
+  async function send(calls) {
     setBusy(true);
+    onBusy?.(true);
     setNote(null);
     setAsking(false);
-    const { failed, next, detail } = await settle(calls);
+    const { failed, next, detail } = await sendAll(calls);
     onRows(next);
-    const done = calls.map(([row]) => row).filter((row) => !failed.includes(row)).map(pointId);
     setBusy(false);
-    const said = report(done, failed.length);
-    if (failed.length === 0) return setNote(said);
+    onBusy?.(false);
+    const done = calls.map(([row]) => row).filter((row) => !failed.includes(row)).map(pointId);
+    return { done, failed, detail, places: failed.map(placeOf).join(", ") };
+  }
+  /** Said here, and by the list once the form closes. @param {string} text */
+  const finish = (text) => (onDone ? onDone(text) : setNote({ text }));
+  const fail = (/** @type {string} */ text, /** @type {string} */ detail, /** @type {() => void} */ retry, /** @type {string | undefined} */ saved = undefined) =>
+    setNote({ error: true, text: [text, detail].filter(Boolean).join(" "), retry, saved });
+
+  async function save() {
+    const { done, failed, detail, places } = await send([
+      .../** @type {[any, () => Promise<any>][]} */ (plan.put.map((r) => [r, () => api.put(scheduleUrl(r), draftBody(draft, paused))])),
+      .../** @type {[any, () => Promise<any>][]} */ (plan.drop.map((r) => [r, () => api.delete(scheduleUrl(r))])),
+    ]);
+    const dropped = plan.drop.map(pointId).filter((id) => done.includes(id));
+    const saved = done.filter((id) => !dropped.includes(id));
+    setOrigin([...new Set([...origin, ...saved])].filter((id) => !dropped.includes(id)));
+    if (failed.length === 0) return finish(t(paused ? "saved_paused" : "saved"));
     if (single) return setNote({ error: true, text: detail || t("save_failed") });
-    return setNote({ error: true, ...said, text: [t("partial_failed", { places: failed.map(placeOf).join(", ") }), detail].filter(Boolean).join(" ") });
+    return fail(t("partial_failed", { places }), detail, () => retryRef.current(), saved.length ? t("partial_saved", { n: saved.length }) : undefined);
+  }
+  // «נסו שוב» after a save sends what is left by then, not what was left when it failed.
+  const retryRef = useRef(save);
+  useLayoutEffect(() => {
+    retryRef.current = save;
+  });
+
+  /** @param {any[]} at the points still to change @param {boolean} to */
+  async function pause(at, to) {
+    const { done, failed, detail, places } = await send(at.map((r) => [r, () => api.put(scheduleUrl(r), { ...routineBody(r.schedule), paused: to })]));
+    if (done.length) setPaused(to);
+    if (failed.length === 0) return setNote({ text: t(to ? "paused_help" : "resumed") });
+    return fail(t("pause_failed", { places }), detail, () => pause(failed, to));
   }
 
-  const save = () =>
-    send(
-      [
-        .../** @type {[any, () => Promise<any>][]} */ (plan.put.map((r) => [r, () => api.put(scheduleUrl(r), draftBody(draft, paused))])),
-        .../** @type {[any, () => Promise<any>][]} */ (plan.drop.map((r) => [r, () => api.delete(scheduleUrl(r))])),
-      ],
-      (done, failures) => {
-        const dropped = plan.drop.map(pointId);
-        const saved = done.filter((id) => !dropped.includes(id));
-        setOrigin([...new Set([...origin, ...saved])].filter((id) => !(dropped.includes(id) && done.includes(id))));
-        const text = t(paused ? "saved_paused" : "saved");
-        if (failures === 0 && !single) onDone(text);
-        return { text, saved: failures && saved.length ? t("partial_saved", { n: saved.length }) : undefined, retry: true };
-      },
-    );
-  const pause = () => send(held.map((r) => [r, () => api.put(scheduleUrl(r), { ...routineBody(r.schedule), paused: !paused })]), () => ({ text: t(paused ? "resumed" : "paused_help") }));
-  const remove = () =>
-    send(held.map((r) => [r, () => api.delete(scheduleUrl(r))]), (done, failures) => {
-      setOrigin(origin.filter((id) => !done.includes(id)));
-      if (failures === 0) {
-        setDraft(draftOf(null));
-        if (!single) onDone(t("removed"));
-      }
-      return { text: t("removed") };
-    });
+  /** @param {any[]} at the points still to remove */
+  async function remove(at) {
+    const { done, failed, detail, places } = await send(at.map((r) => [r, () => api.delete(scheduleUrl(r))]));
+    setOrigin((ids) => ids.filter((id) => !done.includes(id)));
+    // Unticked too, or the next save would give them the schedule back.
+    if (!single) setTicked((ids) => ids.filter((id) => !done.includes(id)));
+    if (failed.length) return fail(t("remove_failed", { places }), detail, () => remove(failed));
+    setDraft(draftOf(null));
+    setPaused(false);
+    return finish(t("removed"));
+  }
+  const ask = (/** @type {boolean} */ on) => {
+    focusNext.current = on ? "rescue-schedule-remove-ask" : "rescue-schedule-remove";
+    setAsking(on);
+  };
 
   return (
     <section ref={box} tabIndex={-1} aria-labelledby={titleId} className={`${RESCUE_CARD} space-y-4 scroll-mt-44 lg:scroll-mt-32 focus:outline-none`} data-testid="rescue-schedule-editor">
@@ -131,24 +160,25 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
       <RoutineFields draft={draft} set={set} each={ticked.length > 1} />
       {!single && <RescueRoutinePoints rows={rows} origin={origin} ticked={ticked} onTicked={(ids) => { setNote(null); setTicked(ids); }} plan={plan} />}
       <div className="border-t border-border">
-        <RescueDisclosure title={tDash("more_title")} sub={t("more_sub")} open={more} onToggle={() => setMore((v) => !v)} testId="rescue-schedule-more" className="py-2">
+        <RescueDisclosure title={tDash("more_title")} sub={t("more_sub")} open={more || Boolean(problem?.weekday)} onToggle={() => setMore((v) => !v)} testId="rescue-schedule-more" className="py-2">
           <MoreFields draft={draft} set={set} />
         </RescueDisclosure>
       </div>
-      <Button disabled={busy || ticked.length === 0 || draftBlocked(draft)} onClick={save} data-testid="rescue-schedule-save" className="w-full">{t("save")}</Button>
-      {note && <EditorNote note={note} busy={busy} onRetry={save} />}
+      <Button disabled={busy || ticked.length === 0 || problem !== null} onClick={save} data-testid="rescue-schedule-save" className="w-full">{t("save")}</Button>
+      {problem && problem.key !== "none_picked" && <ProblemLine problem={problem} />}
+      {note && <EditorNote note={note} busy={busy} />}
       {held.length > 0 && !asking && (
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Button variant="text" disabled={busy} onClick={pause} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
-          <Button variant="text" disabled={busy} onClick={() => setAsking(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
+          <Button variant="text" disabled={busy} onClick={() => pause(held, !paused)} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
+          <Button variant="text" disabled={busy} onClick={() => ask(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
         </div>
       )}
       {held.length > 0 && asking && (
-        <div className="space-y-2" data-testid="rescue-schedule-remove-ask">
+        <div tabIndex={-1} className="space-y-2 focus:outline-none" data-testid="rescue-schedule-remove-ask">
           <p className="text-sm text-text">{single ? t("remove_ask") : t("remove_ask_many", { places: held.map(placeOf).join(", ") })}</p>
           <ActionRow>
-            <Button variant="danger" disabled={busy} onClick={remove} data-testid="rescue-schedule-remove-yes">{t("remove_yes")}</Button>
-            <Button variant="outlined" disabled={busy} onClick={() => setAsking(false)} data-testid="rescue-schedule-remove-no">{t("remove_no")}</Button>
+            <Button variant="danger" disabled={busy} onClick={() => remove(held)} data-testid="rescue-schedule-remove-yes">{t("day_hours_remove")}</Button>
+            <Button variant="outlined" disabled={busy} onClick={() => ask(false)} data-testid="rescue-schedule-remove-no">{t("remove_no")}</Button>
           </ActionRow>
         </div>
       )}
@@ -164,15 +194,27 @@ function EditorTitle({ rows }) {
   return t("title_points", { n: rows.length });
 }
 
-/** @param {{ note: NonNullable<Note>, busy: boolean, onRetry: () => void }} props */
-function EditorNote({ note, busy, onRetry }) {
+/** Why the save is off. @param {{ problem: NonNullable<ReturnType<typeof draftProblem>> }} props */
+function ProblemLine({ problem }) {
+  const t = useTranslations("rescue.schedule");
+  const longDays = useTranslations("product_weekdays")("days_long").split(",");
+  const why = t(problem.key, { max: RESCUE_MAX_QTY });
+  return (
+    <InlineMessage tone="error" data-testid="rescue-schedule-problem">
+      {problem.weekday ? `${longDays[Math.log2(problem.weekday)]}: ${why}` : why}
+    </InlineMessage>
+  );
+}
+
+/** @param {{ note: NonNullable<Note>, busy: boolean }} props */
+function EditorNote({ note, busy }) {
   const tShared = useTranslations("error");
   if (!note.error) return <InlineMessage tone="success" data-testid="rescue-schedule-note">{note.text}</InlineMessage>;
   return (
     <InlineMessage as="div" variant="box" className="rounded-md px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
       {note.saved && <p className="text-text">{note.saved}</p>}
       <p>{note.text}</p>
-      {note.retry && <Button variant="outlined" size="sm" disabled={busy} onClick={onRetry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}
+      {note.retry && <Button variant="outlined" size="sm" disabled={busy} onClick={note.retry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}
     </InlineMessage>
   );
 }

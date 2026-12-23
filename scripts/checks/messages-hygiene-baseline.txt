@@ -545,7 +545,6 @@ duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
-duplicate	6	עריכה
 duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
@@ -554,6 +553,7 @@ duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
+duplicate	7	עריכה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	בתיאום מראש

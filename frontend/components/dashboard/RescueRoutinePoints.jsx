@@ -51,6 +51,8 @@ export default function RescueRoutinePoints({ rows, origin, ticked, onTicked, pl
       {ticked.length === 0 && <p className="text-sm text-fg-muted" data-testid="rescue-schedule-points-none">{t("points_none")}</p>}
       {ticked.length > 0 && plan.replaced.length > 0 && <Warning testId="rescue-schedule-replaces">{t("replaces", { places: names(plan.replaced) })}</Warning>}
       {ticked.length > 0 && plan.drop.length > 0 && <Warning testId="rescue-schedule-drops">{t("drops", { places: names(plan.drop) })}</Warning>}
+      {plan.stops.length > 0 && <Warning testId="rescue-schedule-stops">{t("stops", { places: names(plan.stops) })}</Warning>}
+      {plan.starts.length > 0 && <Warning testId="rescue-schedule-starts">{t("starts", { places: names(plan.starts) })}</Warning>}
     </div>
   );
 }
