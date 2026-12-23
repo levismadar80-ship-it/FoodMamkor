@@ -201,7 +201,8 @@ test.describe("presence check (/join/check)", () => {
 
   test("restart from the result goes back to the first question with nothing marked", async ({ page }) => {
     await page.goto("/he/join/check");
-    await answerAll(page, "last", {}, ALL.filter((id) => id !== "photos"));
+    // «not on Google» and «hardly any reviews» also drop the photos and the replies.
+    await answerAll(page, "last", {}, ALL.filter((id) => id !== "photos" && id !== "replies"));
     await page.getByTestId("presence-restart").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await expect(page.locator('[data-testid^="presence-answer-"][aria-pressed="true"]')).toHaveCount(0);
