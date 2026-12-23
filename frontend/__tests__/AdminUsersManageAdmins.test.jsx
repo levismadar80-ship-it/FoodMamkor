@@ -25,12 +25,13 @@ const state = vi.hoisted(() => ({ me: /** @type {any} */ (null), users: /** @typ
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: state.users })) } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: state.me }) }));
 vi.mock("@/components/admin/AdminRowMenu", () => ({
+  // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
   default: ({ items = [] }) => items.map((it) => <button key={it.key} type="button">{it.label}</button>),
 }));
 
 async function buttonsOf(name) {
-  const cell = (await screen.findAllByText(name))[0];
-  const tr = /** @type {HTMLElement} */ (cell.closest("tr"));
+  await screen.findAllByText(name);
+  const tr = /** @type {HTMLElement} */ (screen.getAllByRole("row").find((row) => within(row).queryAllByText(name).length > 0));
   const all = [L.block, L.unblock, L.promote, L.demote, L.delete];
   return within(tr).getAllByRole("button").map((b) => b.textContent ?? "").filter((x) => all.includes(x));
 }

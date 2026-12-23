@@ -31,6 +31,7 @@ function Field({ initial = "", locale = "en", onChange }) {
             onChange?.(v, meta);
           }}
         />
+        {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
         <button type="button" onClick={() => setCity("")}>reset</button>
       </PlaceNamesContext.Provider>
     </NextIntlClientProvider>

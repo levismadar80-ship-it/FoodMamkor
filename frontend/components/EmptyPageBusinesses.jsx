@@ -31,7 +31,7 @@ import {
 import { fetchRecentBusinesses } from "@/lib/recent-businesses";
 import { getRecentlyViewedIds, recentLayout } from "@/lib/recently-viewed";
 import { useApi } from "@/lib/use-api";
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 
 /** @param {string} name */
 const testIds = (name) => ({
@@ -111,8 +111,9 @@ export default function EmptyPageBusinesses({
  */
 export function RecentlyViewedStrip({ cols = 3, className = "" }) {
   const t = useTranslations("home.recent");
+  const now = useNow();
   const [ids] = useState(() => {
-    const stored = getRecentlyViewedIds();
+    const stored = getRecentlyViewedIds(now.getTime());
     return recentLayout(stored.length) === "shelf" ? stored : [];
   });
   const [rows, setRows] = useState(/** @type {any[] | null} */ (null));

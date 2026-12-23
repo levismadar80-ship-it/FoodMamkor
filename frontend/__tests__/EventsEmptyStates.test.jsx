@@ -104,6 +104,7 @@ vi.mock("@/components/LocationModal", () => ({
   ),
 }));
 vi.mock("@/components/DiscoveryEntryRow", () => ({
+  // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
   default: ({ testId }) => <button type="button" data-testid={testId} data-filter-control="city" />,
 }));
 vi.mock("@/components/CitySearch", () => ({
@@ -128,6 +129,7 @@ vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNav
 // (EmptyPageBusinesses.test.jsx); here it only shows when it is mounted, and how.
 vi.mock("@/components/EmptyPageBusinesses", () => ({
   default: ({ kind, more = false, exclude = [], button = "primary" }) => (
+    // eslint-disable-next-line @next/next/no-html-link-for-pages, design-system/no-html-anchor, jsx-a11y/anchor-has-content -- a test double, not a control on the site
     <a href="/producers" data-testid="places-to-visit" data-kind={kind} data-more={String(more)} data-exclude={exclude.join()} data-button={button} />
   ),
 }));
