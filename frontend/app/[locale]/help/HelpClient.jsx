@@ -73,8 +73,8 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
 
         {!searching && (
           <nav aria-label={t("parts_aria")} className="mt-3 flex gap-6">
-            <a href="#customers" className={JUMP}>{t("customers")}</a>
-            <a href="#business" className={JUMP}>{businessTitle}</a>
+            <Link href="#customers" className={JUMP}>{t("customers")}</Link>
+            <Link href="#business" className={JUMP}>{businessTitle}</Link>
           </nav>
         )}
 
@@ -120,7 +120,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   );
 }
 
-const JUMP = "inline-flex min-h-touch items-center text-primary font-semibold underline decoration-primary/35 underline-offset-[5px] hover:decoration-current rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+const JUMP = "inline-flex min-h-touch items-center font-semibold";
 
 /** @param {{ id: string, title: string, groups: Group[], open: boolean, children?: import("react").ReactNode }} props */
 function Part({ id, title, groups, open, children = null }) {

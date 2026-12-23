@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, within, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider, createTranslator } from "next-intl";
@@ -17,7 +18,7 @@ vi.mock("next-intl/server", () => ({
   }),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => createElement("a", { href, ...rest }, children),
   usePathname: () => "/help",
 }));
 
@@ -29,7 +30,8 @@ async function open(locale = "he") {
   const ui = await HelpPage({ params: Promise.resolve({ locale }) });
   return render(<NextIntlClientProvider locale={locale} messages={CATALOG[locale]} onError={(e) => { throw e; }}>{ui}</NextIntlClientProvider>);
 }
-const rows = (c) => [...c.querySelectorAll("details")];
+const rows = () => screen.queryAllByRole("group"); // <details>
+const jump = (name) => screen.queryByRole("link", { name });
 const search = (text) => fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
 const allTopics = () => [...customerHelp(), ...businessHelp()].flatMap((g) => g.topics);
 
@@ -37,9 +39,9 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("/help", () => {
   it.each(["he", "en"])("[%s] with no search shows every question, all closed, and every guide", async (locale) => {
-    const { container } = await open(locale);
-    expect(rows(container)).toHaveLength(allTopics().length);
-    expect(rows(container).filter((d) => d.open)).toHaveLength(0);
+    await open(locale);
+    expect(rows()).toHaveLength(allTopics().length);
+    expect(rows().filter((d) => d.open)).toHaveLength(0);
     const guides = within(screen.getByTestId("help-guides")).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(guides).toEqual(indexGuideCards().flatMap((g) => g.cards.map((c) => c.href)));
     expect(guides.length).toBeGreaterThan(10);
@@ -52,42 +54,42 @@ describe("/help", () => {
 
   it("emits no FAQPage JSON-LD: the page that owns each question does", async () => {
     const { container } = await open();
-    expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
+    expect(container.innerHTML).not.toContain("application/ld+json");
   });
 
   it("the two jump links reach the two parts", async () => {
-    const { container } = await open();
-    for (const id of ["customers", "business"]) {
-      expect(container.querySelector(`a[href="#${id}"]`)).not.toBeNull();
-      expect(container.querySelector(`section#${id}`)).not.toBeNull();
+    await open();
+    for (const [id, name] of [["customers", he.help.customers], ["business", he.nav.footer.group_business_heading]]) {
+      expect(jump(name)).toHaveAttribute("href", `#${id}`);
+      expect(screen.getByRole("region", { name })).toHaveAttribute("id", id);
     }
   });
 
   it("many matches: only matching rows, closed, headings of empty parts gone", async () => {
-    const { container } = await open();
+    await open();
     search("תשלום");
-    const n = rows(container).length;
+    const n = rows().length;
     expect(n).toBeGreaterThan(1);
     expect(n).toBeLessThan(allTopics().length);
-    expect(rows(container).filter((d) => d.open)).toHaveLength(0);
-    expect(container.querySelector('a[href="#customers"]')).toBeNull();
+    expect(rows().filter((d) => d.open)).toHaveLength(0);
+    expect(jump(he.help.customers)).toBeNull();
   });
 
   it("one match: the question opens; clearing the search closes it again", async () => {
-    const { container } = await open();
+    await open();
     search("בעילום שם");
-    expect(rows(container)).toHaveLength(1);
-    expect(rows(container)[0].open).toBe(true);
-    expect(container.querySelector("section#customers")).toBeNull();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].open).toBe(true);
+    expect(screen.queryByRole("region", { name: he.help.customers })).toBeNull();
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
-    expect(rows(container)).toHaveLength(allTopics().length);
-    expect(rows(container).filter((d) => d.open)).toHaveLength(0);
+    expect(rows()).toHaveLength(allTopics().length);
+    expect(rows().filter((d) => d.open)).toHaveLength(0);
   });
 
   it("zero matches: says so and offers the contact form", async () => {
-    const { container } = await open();
+    await open();
     search("קסדת אופנוע");
-    expect(rows(container)).toHaveLength(0);
+    expect(rows()).toHaveLength(0);
     expect(screen.getByText(he.help.empty_title)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: he.nav.footer.contact })).toHaveAttribute("href", "/contact");
   });
