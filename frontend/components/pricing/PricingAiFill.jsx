@@ -180,13 +180,13 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
         />
         <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true"
           data-testid="pricing-ai-photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} />
-        <Button type="button" variant="secondary" size="sm" loading={photoReading} disabled={photoReading || reading}
+        <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("ai_fill.photo_reading")} disabled={photoReading || reading}
           leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
-          {photoReading ? t("ai_fill.photo_reading") : t("ai_fill.photo")}
+          {t("ai_fill.photo")}
         </Button>
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
-          {reading ? t("ai_fill.reading") : t(`ai_fill.${mode}_send`)}
+        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
+          {t(`ai_fill.${mode}_send`)}
         </Button>
         {/* always mounted, so a screen reader announces what arrives in it */}
         <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>

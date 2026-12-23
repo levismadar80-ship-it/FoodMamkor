@@ -18,7 +18,7 @@ import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 
@@ -105,15 +105,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
     </div>
   );
 }

@@ -182,8 +182,8 @@ export default function PresenceOpening({ last, quiet, onStart }) {
       )}
       {error && <InlineMessage size="sm" id="presence-owner-error" data-testid="presence-link-error">{error}</InlineMessage>}
       <div className="text-center">
-        <Button type="submit" size="lg" variant={quiet ? "outlined" : "primary"} loading={busy} disabled={busy} data-testid="presence-start">
-          {busy ? t(reads === "shot" ? "shot.reading" : "link.scanning") : t("start")}
+        <Button type="submit" size="lg" variant={quiet ? "outlined" : "primary"} loading={busy} loadingText={t(reads === "shot" ? "shot.reading" : "link.scanning")} disabled={busy} data-testid="presence-start">
+          {t("start")}
         </Button>
       </div>
     </form>

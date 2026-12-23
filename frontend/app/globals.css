@@ -1509,6 +1509,88 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+/* The shared button (components/ui/Button.jsx, Sapir 23/12/2026).
+   .press: the button shrinks a little under the finger. `scale`, not
+   `transform`, so it adds to a transform the caller already has. The ::after
+   keeps the full hit area while the box is smaller: without it a press on the
+   very edge ends outside the button and the click is lost. A scaled box holds
+   its own absolute children, so it needs no position. Anything `position:
+   fixed` must not live inside a pressed button (MEH-2622, ui/Popover.jsx).
+   .hold-width: the label and an unseen copy of the other label share one grid
+   column, so the box is as wide as the wider of the two. The copy is generated
+   content, so no text query or search finds it, and hidden, so it is not in
+   the button's name. */
+@media (prefers-reduced-motion: no-preference) {
+  .press:active {
+    scale: 0.97;
+  }
+  .press:active::after {
+    content: "";
+    position: absolute;
+    inset: -3%;
+  }
+}
+/* While the spinner covers the label. Zero specificity, as .tap-area: a caller's
+   own absolute / fixed / sticky wins, and does as well for the spinner. */
+:where(.press-covered) {
+  position: relative;
+}
+.hold-width {
+  display: inline-grid;
+  justify-items: center;
+}
+.hold-width::after {
+  content: attr(data-hold);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+/* The saved label also has an 18px check and a 6px gap. */
+.hold-width[data-hold-icon]::after {
+  padding-inline-start: 24px;
+}
+
+/* ui/Select: the site's chevron in place of the browser's, at the logical end.
+   A background, so the <select> needs no wrapper and keeps the width the
+   caller gave it. The two strokes are the ink green of each theme
+   (theme-colors.js); a data URI cannot read a custom property. */
+.select-caret {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232e6853' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+  background-position: left 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+}
+.select-caret-xs {
+  background-position-x: left 0.5rem;
+}
+:where([dir="ltr"]) .select-caret,
+.select-caret[dir="ltr"] {
+  background-position-x: right 0.75rem;
+}
+:where([dir="ltr"]) .select-caret-xs,
+.select-caret-xs[dir="ltr"] {
+  background-position-x: right 0.5rem;
+}
+/* An RTL admin page inside the English site. Not :dir(rtl): the build turns it
+   into a list of languages, which is wrong for an LTR field on a Hebrew page. */
+:where([dir="ltr"] [dir="rtl"]) .select-caret,
+.select-caret[dir="rtl"] {
+  background-position-x: left 0.75rem;
+}
+:where([dir="ltr"] [dir="rtl"]) .select-caret-xs,
+.select-caret-xs[dir="rtl"] {
+  background-position-x: left 0.5rem;
+}
+:root[data-theme="dark"] .select-caret {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236fa284' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .select-caret {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236fa284' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+  }
+}
+
 /* MEH-3987: the entry reveal of components/FadeInSection.jsx. Two classes and
    a transition, so a page that is kept alive and shown again has nothing to
    replay. The numbers come from the component as custom properties.
