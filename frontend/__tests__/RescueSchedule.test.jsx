@@ -1,6 +1,6 @@
 /**
- * MEH-3703 — the weekly surprise-bag routine on the dashboard: the strip
- * under the counters («לדלג על מחר») and the settings page.
+ * MEH-3703 — the weekly surprise-bag routine on the dashboard: the «מחר»
+ * card («לדלג על מחר») and the settings page.
  *
  * Copy is read from the real messages/he.json (renderHe). Dates are built
  * from a fixed Thursday passed as `today`, so nothing reads the runner's clock.
@@ -38,7 +38,8 @@ vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: (...a) => post(...a), delete: (...a) => del(...a) },
 }));
 
-const { default: Strip, tomorrowRows, tomorrowOf } = await import("@/components/dashboard/RescueScheduleStrip");
+const { StripFor, tomorrowFrom } = await import("./helpers/rescue-strip");
+const { tomorrowOf } = await import("@/lib/rescue-day");
 const { default: Form, upcomingDays } = await import("@/components/dashboard/RescueScheduleForm");
 
 // Thursday 10/12/2026. Tomorrow is Friday (bit 32).
@@ -96,46 +97,50 @@ describe("which points the strip shows", () => {
       row({ producer_location_id: "unapproved", publishing: false }),
       row({ producer_location_id: "cancelled", closed_days: [FRI] }),
     ];
-    expect(tomorrowRows(rows, THU).map((r) => r.producer_location_id)).toEqual(["fri"]);
+    expect(tomorrowFrom(rows, THU).points.map((p) => p.id)).toEqual(["fri"]);
   });
 
   it("keeps a skipped tomorrow, marked, so the skip can be taken back", () => {
-    const [shown] = tomorrowRows([row({}, { skip_dates: [FRI] })], THU);
+    const [shown] = tomorrowFrom([row({}, { skip_dates: [FRI] })], THU).points;
     expect(shown.skipped).toBe(true);
   });
 });
 
 describe("the strip", () => {
-  it("renders nothing when no point publishes tomorrow (0 points)", async () => {
-    get.mockResolvedValue({ data: [row({}, { weekdays: 16 })] });
-    const { container } = render(<Strip today={THU} onChanged={() => {}} />);
-    await waitFor(() => expect(get).toHaveBeenCalled());
+  it("renders nothing when no point publishes tomorrow (0 points)", () => {
+    const rows = [row({}, { weekdays: 16 })];
+    const { container } = render(<StripFor rows={rows} today={THU} />);
     expect(container.querySelector("[data-testid='rescue-schedule-strip']")).toBeNull();
   });
 
   it("one point: tomorrow's bag in one line, without the place", async () => {
-    get.mockResolvedValue({ data: [row()] });
-    render(<Strip today={THU} onChanged={() => {}} />);
+    const rows = [row()];
+    render(<StripFor rows={rows} today={THU} />);
     const line = await screen.findByTestId("rescue-schedule-line");
     expect(line.textContent).toContain("בלוח של מחר: 4 סלים ב-15\u00A0₪");
     expect(line.textContent).not.toContain("הסניף בכרמל");
     // The window is isolated left-to-right (LRI … PDI), or inside the Hebrew
     // line it reads backwards, «20:00–18:00» (screenshot, 25/11).
     expect(line.textContent).toContain("\u206618:00–20:00\u2069");
-    expect(screen.getByTestId("rescue-schedule-edit-link").getAttribute("href")).toBe("/producer/dashboard/rescue/schedule");
   });
 
-  it("many points: each line names its place", async () => {
-    get.mockResolvedValue({ data: [row(), row({ producer_location_id: L2, label: "הדוכן בשוק" })] });
-    render(<Strip today={THU} onChanged={() => {}} />);
-    const lines = await screen.findAllByTestId("rescue-schedule-line");
-    expect(lines.map((l) => l.textContent.split(",")[0])).toEqual(["הסניף בכרמל", "הדוכן בשוק"]);
+  it("many points: one summary, and each place behind «לפי נקודה» (closed, then open)", () => {
+    const rows = [row(), row({ producer_location_id: L2, label: "הדוכן בשוק" }, { qty: 2 })];
+    render(<StripFor rows={rows} today={THU} />);
+    expect(screen.getByTestId("rescue-tomorrow-summary").textContent).toBe("שתי נקודות · 6 סלים · אין עדיין הזמנות");
+    const byPoint = screen.getByTestId("rescue-tomorrow-by-point");
+    expect(byPoint.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("rescue-schedule-row")).toBeNull();
+    fireEvent.click(byPoint);
+    expect(byPoint.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByTestId("rescue-schedule-place").map((l) => l.textContent)).toEqual(["הסניף בכרמל", "הדוכן בשוק"]);
+    expect(screen.getAllByTestId("rescue-schedule-line")).toHaveLength(2);
   });
 
   it("skipping tomorrow is one call; the server cancels a bag already up", async () => {
-    get.mockResolvedValue({ data: [row()] });
+    const rows = [row()];
     const onChanged = vi.fn();
-    render(<Strip today={THU} onChanged={onChanged} />);
+    render(<StripFor rows={rows} today={THU} onChanged={onChanged} />);
     fireEvent.click(await screen.findByTestId("rescue-schedule-skip"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(put).toHaveBeenCalledTimes(1);
@@ -145,11 +150,11 @@ describe("the strip", () => {
   });
 
   it("asks first when tomorrow's bag has reservations (closed, then open, then yes)", async () => {
-    get.mockResolvedValue({ data: [row()] });
+    const rows = [row()];
     const reserved = { response: { status: 409, data: { detail: "יש הזמנות לסל של היום הזה" } } };
     put.mockRejectedValueOnce(reserved).mockRejectedValueOnce(reserved); // the server refuses until confirmed
     const onChanged = vi.fn();
-    render(<Strip today={THU} onChanged={onChanged} />);
+    render(<StripFor rows={rows} today={THU} onChanged={onChanged} />);
     expect(screen.queryByTestId("rescue-schedule-ask")).toBeNull();
     fireEvent.click(await screen.findByTestId("rescue-schedule-skip"));
     expect((await screen.findByTestId("rescue-schedule-ask")).textContent).toContain(s.skip_has_orders);
@@ -164,8 +169,8 @@ describe("the strip", () => {
   });
 
   it("a skipped tomorrow offers «לבטל את הדילוג», which removes the skip", async () => {
-    get.mockResolvedValue({ data: [row({}, { skip_dates: [FRI] })] });
-    render(<Strip today={THU} onChanged={() => {}} />);
+    const rows = [row({}, { skip_dates: [FRI] })];
+    render(<StripFor rows={rows} today={THU} />);
     expect((await screen.findByTestId("rescue-schedule-line")).textContent).toBe(s.strip_skipped);
     fireEvent.click(screen.getByTestId("rescue-schedule-unskip"));
     await waitFor(() => expect(del).toHaveBeenCalledWith(`/producers/me/rescue/locations/${L1}/schedule/skips/${FRI}`));

@@ -137,7 +137,7 @@ export const BUSINESS_FEATURES = [
   { id: "standing_orders", group: "return", status: "live", codeRef: ["frontend/components/public/OrderSheetRepeat.jsx", "frontend/components/dashboard/orders/OrderRepeatControl.jsx"] }, // MEH-4506
   { id: "restock_alerts", group: "return", status: "live", codeRef: ["frontend/components/public/RestockControl.jsx"] }, // MEH-4506
   { id: "waitlist", group: "return", status: "live", codeRef: ["backend/app/services/delivery_waitlist.py", "frontend/components/DeliveryWaitlistForm.jsx"] },
-  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
+  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/components/dashboard/RescueTab.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
   // MEH-3703: a sub-page of the rescue tab (DASHBOARD_SUBPAGES), so no `dashboard` of its own.
   { id: "rescue_schedule", group: "return", status: "live", tip: true, flag: () => rescueBagsEnabled(), codeRef: ["frontend/components/dashboard/RescueScheduleForm.jsx", "backend/app/services/rescue_schedule.py"] },
 

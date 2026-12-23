@@ -12,19 +12,30 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async (scope) => (key) => `${scope}.${key}`,
 }));
 vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: () => true }));
-vi.mock("@/components/dashboard/RescueTab", () => ({ default: () => <div data-testid="rescue-tab" /> }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 
-import RescueDashboardPage from "@/app/[locale]/producer/dashboard/rescue/page";
+import RescueSettings from "@/components/dashboard/RescueSettings";
+import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
+import he from "../messages/he.json";
+import { renderHe } from "./helpers/render-with-he";
 import CounterCardPage from "@/app/[locale]/producer/dashboard/rescue/counter-card/page";
 
 describe("MEH-2733 counter card link + width", () => {
-  it("the rescue screen links to the counter card", async () => {
-    render(await RescueDashboardPage());
-    const link = screen.getByRole("link", { name: /rescue\.dashboard\.counter_card_link/ });
-    expect(link.getAttribute("href")).toBe("/producer/dashboard/rescue/counter-card");
+  // MEH-4480: the link is a row of the screen's settings, with the other
+  // things that are set once.
+  it.each([
+    ["no weekly schedule yet", [], he.rescue.dashboard.schedule_none],
+    ["one point with a schedule", [{ schedule: {} }], "נקודה אחת עם לוח"],
+    ["schedules not read", null, ""],
+  ])("the settings link to the counter card, the schedule and the guide (%s)", (_name, schedules, sub) => {
+    renderHe(<RescueSettings contents={null} onSave={() => {}} schedules={schedules} scheduleLabel="הלוח" guideLabel="המדריך" notice={null} />);
+    expect(screen.getByTestId("rescue-counter-card-link").getAttribute("href")).toBe("/producer/dashboard/rescue/counter-card");
+    expect(screen.getByTestId("rescue-guide-link").getAttribute("href")).toBe(RESCUE_GUIDE_PATH);
+    const schedule = screen.getByTestId("rescue-schedule-edit-link");
+    expect(schedule.getAttribute("href")).toBe("/producer/dashboard/rescue/schedule");
+    expect(schedule.textContent).toBe(`הלוח${sub}`);
   });
 
   it("the counter card links back, hidden on paper", async () => {

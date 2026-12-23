@@ -6,11 +6,11 @@
  * plurals («סל אחד» / «4 סלים») are what ships, not a stub's output.
  *
  * Cells (rule «state × count»): allergen chips 0 / 1 / many marked × the
- * disclosure closed / open; cancellable bags 0 / 1 / many; the publish card's
- * place with 0 bags out vs some out.
+ * optional-fields row closed / open; cancellable bags 0 / 1 / many; the publish
+ * form with 0 / 1 / many bags out × closed / open (MEH-4480).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -67,7 +67,8 @@ function mockDay({ offers = [], orders = [], allergens = [] } = {}) {
 
 async function loaded() {
   await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/me/rescue/offers"));
-  await screen.findByTestId("rescue-publish-today");
+  // Quiet: the form itself. A bag out: the button that opens it.
+  await screen.findByTestId(/^rescue-publish-(today|open)$/);
   await act(async () => {});
 }
 
@@ -80,80 +81,122 @@ beforeEach(() => {
   put.mockResolvedValue({ data: { items: [] } });
 });
 
-describe("allergens behind a closed disclosure (owner)", () => {
+describe("the optional fields behind one closed row (owner)", () => {
+  const more = () => screen.getByTestId("rescue-publish-more");
+
   it.each([
-    [0, []],
-    [1, ["milk"]],
-    [3, ["milk", "gluten", "sesame"]],
-  ])("starts closed with %i marked, and the summary says how many", async (n, codes) => {
+    [0, [], undefined],
+    [1, ["milk"], "· סומן אחד"],
+    [3, ["milk", "gluten", "sesame"], "· סומנו 3"],
+  ])("starts closed with %i allergens marked, and the opened row shows them", async (_n, codes, said) => {
     mockDay({ allergens: codes });
     wrap(<RescueTab />);
     await loaded();
-    const box = screen.getByTestId("rescue-allergens-disclosure");
-    expect(box.hasAttribute("open")).toBe(false);
-    expect(screen.getByTestId("rescue-allergens-summary").textContent).toContain(D.allergens_toggle);
-    const count = screen.queryByTestId("rescue-allergens-count");
-    if (n === 0) expect(count).toBeNull();
-    else if (n === 1) expect(count.textContent).toContain("סומן אחד");
-    else expect(count.textContent).toContain(`סומנו ${n}`);
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("rescue-publish-worth")).toBeNull();
+    expect(screen.queryByTestId("rescue-allergen-milk")).toBeNull();
+    fireEvent.click(more());
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByTestId("rescue-allergens-count")?.textContent.trim()).toBe(said);
   });
 
-  it("the chips inside the fold work and save as before", async () => {
+  it("the closed row says how long free cancellation runs, and follows the pick", async () => {
+    mockDay();
+    wrap(<RescueTab />);
+    await loaded();
+    expect(more().textContent).toContain(D.field.cancel_half_hour);
+    fireEvent.click(more());
+    fireEvent.change(screen.getByTestId("rescue-publish-cancel"), { target: { value: "120" } });
+    fireEvent.click(more());
+    expect(more().textContent).toContain(D.field.cancel_two_hours);
+  });
+
+  it("allergens ticked in the fold are saved with the publish", async () => {
     mockDay({ allergens: ["milk"] });
     wrap(<RescueTab />);
     await loaded();
-    const box = screen.getByTestId("rescue-allergens-disclosure");
-    fireEvent.click(within(box).getByTestId("rescue-allergen-sesame"));
-    fireEvent.click(screen.getByTestId("rescue-items-save"));
+    fireEvent.click(more());
+    fireEvent.click(screen.getByTestId("rescue-allergen-sesame"));
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
     await waitFor(() => expect(put.mock.calls.at(-1)[1].allergens).toEqual(["milk", "sesame"]));
   });
 });
 
 describe("the publish card's place", () => {
-  it("comes before the counters when nothing is out today or tomorrow", async () => {
+  it("nothing out today or tomorrow: open, and before the settings", async () => {
     mockDay({ offers: [], orders: [] });
     wrap(<RescueTab />);
     await loaded();
-    expect(before(screen.getByTestId("rescue-publish-today"), screen.getByTestId("rescue-counters"))).toBe(true);
+    expect(screen.queryByTestId("rescue-publish-open")).toBeNull();
+    expect(before(screen.getByTestId("rescue-publish-today"), screen.getByTestId("rescue-settings"))).toBe(true);
   });
 
-  it("stays in its place when the offers read fails — a failure is not «nothing out»", async () => {
+  it("a failed bags read is not «nothing out»: says so, and the form waits behind its button", async () => {
     mockDay();
     const base = get.getMockImplementation();
     get.mockImplementation((url) => (url === "/producers/me/rescue/offers" ? Promise.reject(new Error("500")) : base(url)));
     wrap(<RescueTab />);
     await loaded();
-    expect(before(screen.getByTestId("rescue-counters"), screen.getByTestId("rescue-publish-today"))).toBe(true);
+    expect(screen.getByTestId("rescue-load-failed")).toBeTruthy();
+    expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
+    fireEvent.click(screen.getByTestId("rescue-publish-open"));
+    expect(screen.getByTestId("rescue-publish-today")).toBeTruthy();
   });
 
-  it("does not jump after the first publish: the form stays where it was", async () => {
+  it("after a publish the form closes, the new bag is there and the message has the focus", async () => {
     let out = [];
     mockDay();
     const base = get.getMockImplementation();
     get.mockImplementation((url) => (url === "/producers/me/rescue/offers" ? Promise.resolve({ data: out }) : base(url)));
     wrap(<RescueTab />);
     await loaded();
-    const button = screen.getByTestId("rescue-publish-today");
     out = [liveBag()];
-    fireEvent.click(button);
-    await screen.findByTestId("rescue-offer-cancel");
-    // Same node (no remount), still above the counters.
-    expect(screen.getByTestId("rescue-publish-today")).toBe(button);
-    expect(before(button, screen.getByTestId("rescue-counters"))).toBe(true);
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+    const notice = await screen.findByTestId("rescue-tab-notice");
+    expect(notice.textContent).toBe(D.published);
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
+    expect(screen.getAllByTestId("rescue-today-card")).toHaveLength(1);
   });
 
-  it("many bags out: below the orders", async () => {
-    mockDay({ offers: [liveBag({ id: "a" }), liveBag({ id: "b" }), liveBag({ id: "c" })] });
+  it.each([1, 3])("%i bags out: the button comes after today's cards, closed until tapped", async (n) => {
+    mockDay({ offers: ["a", "b", "c"].slice(0, n).map((id) => liveBag({ id })) });
     wrap(<RescueTab />);
     await loaded();
-    expect(before(screen.getByTestId("rescue-counters"), screen.getByTestId("rescue-publish-today"))).toBe(true);
+    const open = screen.getByTestId("rescue-publish-open");
+    expect(before(screen.getAllByTestId("rescue-today-card").at(-1), open)).toBe(true);
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
+    fireEvent.click(open);
+    expect(open.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("rescue-publish-today")).toBeTruthy();
+    fireEvent.click(open);
+    expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
   });
+});
 
-  it("stays below the orders once a bag is out", async () => {
-    mockDay({ offers: [liveBag()] });
+describe("a pickup window that ends while the screen is open", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("the lists are read again, so what was not collected shows with no reload", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-23T17:00:00Z"));
+    const bag = liveBag();
+    let leftover = 0;
+    mockDay();
+    const base = get.getMockImplementation();
+    get.mockImplementation((url) => (url === "/producers/me/rescue/offers" ? Promise.resolve({ data: [{ ...bag, leftover }] }) : base(url)));
     wrap(<RescueTab />);
     await loaded();
-    expect(before(screen.getByTestId("rescue-counters"), screen.getByTestId("rescue-publish-today"))).toBe(true);
+    expect(screen.queryByTestId("rescue-leftover")).toBeNull();
+    leftover = 4;
+    await act(async () => {
+      vi.setSystemTime(new Date("2026-12-23T19:01:00Z"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(await screen.findByTestId("rescue-leftover")).toBeTruthy();
+    expect(screen.queryByTestId("rescue-code-box")).toBeNull();
   });
 });
 
@@ -162,6 +205,7 @@ describe("«שווי הסל»", () => {
     mockDay();
     wrap(<RescueTab />);
     await loaded();
+    fireEvent.click(screen.getByTestId("rescue-publish-more"));
     fireEvent.change(screen.getByTestId("rescue-publish-worth"), { target: { value: "45" } });
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
     await waitFor(() => expect(post).toHaveBeenCalled());
@@ -172,6 +216,7 @@ describe("«שווי הסל»", () => {
     mockDay();
     wrap(<RescueTab />);
     await loaded();
+    fireEvent.click(screen.getByTestId("rescue-publish-more"));
     fireEvent.change(screen.getByTestId("rescue-publish-worth"), { target: { value: "15" } });
     fireEvent.click(screen.getByTestId("rescue-publish-today"));
     await waitFor(() => expect(post).toHaveBeenCalled());
@@ -223,22 +268,21 @@ describe("each cancel link names its bag", () => {
     mockDay({ offers: [] });
     wrap(<RescueTab />);
     await loaded();
-    expect(screen.queryByTestId("rescue-offer-cancel-box")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-cancel")).toBeNull();
   });
 
-  it("one bag: a «today» line, then the pickup window and «סל אחד» beside the link", async () => {
-    mockDay({ offers: [liveBag({ qty_total: 1 })] });
+  it("one bag: its card says the pickup window and how many are reserved", async () => {
+    mockDay({ offers: [liveBag({ qty_total: 1, qty_left: 1 })] });
     wrap(<RescueTab />);
     await loaded();
-    expect(screen.getByTestId("rescue-offers-today-title").textContent).toBe(D.offers_title_today);
-    const label = screen.getByTestId("rescue-offer-cancel-label").textContent;
-    expect(label).toContain("סל אחד");
+    const label = screen.getByTestId("rescue-today-line").textContent;
+    expect(label).toContain("שוריינו 0 מתוך 1");
     // The window is isolated left-to-right, or RTL text shows it reversed.
     expect(label).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069/);
     expect(screen.getByTestId("rescue-offer-cancel").getAttribute("aria-label")).toMatch(/^לבטל את הסל, איסוף \u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
 
-  it("many bags: one labelled row each", async () => {
+  it("many bags: one card each, and no two cancel links read the same", async () => {
     mockDay({
       offers: [
         liveBag({ id: "a", qty_total: 4 }),
@@ -247,11 +291,9 @@ describe("each cancel link names its bag", () => {
     });
     wrap(<RescueTab />);
     await loaded();
-    const labels = screen.getAllByTestId("rescue-offer-cancel-label").map((n) => n.textContent);
-    expect(labels).toHaveLength(2);
-    expect(labels[0]).toContain("4 סלים");
-    expect(labels[1]).toContain("שני סלים");
-    expect(labels[0]).not.toBe(labels[1]);
+    expect(screen.getAllByTestId("rescue-today-card")).toHaveLength(2);
+    const names = screen.getAllByTestId("rescue-offer-cancel").map((n) => n.getAttribute("aria-label"));
+    expect(new Set(names).size).toBe(2);
   });
 });
 

@@ -12,10 +12,11 @@
  * reservations.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
+import { israelToday } from "@/lib/israel-date";
 
 const get = vi.fn();
 const put = vi.fn();
@@ -33,7 +34,7 @@ vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: (...a) => post(...a), delete: (...a) => del(...a) },
 }));
 
-const { default: Strip } = await import("@/components/dashboard/RescueScheduleStrip");
+const { StripFor } = await import("./helpers/rescue-strip");
 const { default: Form, routineBody } = await import("@/components/dashboard/RescueScheduleForm");
 const { default: RescueTab } = await import("@/components/dashboard/RescueTab");
 
@@ -188,21 +189,21 @@ describe("after a copy, and with unsaved edits", () => {
 });
 
 describe("skip tomorrow at every point", () => {
-  it("not offered with one point to skip", async () => {
-    get.mockResolvedValue({ data: [row({ schedule: routine({ skip_dates: [] }) }), row({ producer_location_id: L2, label: "הדוכן" })] });
-    render(<Strip today={THU} onChanged={() => {}} />);
-    await screen.findAllByTestId("rescue-schedule-line");
+  it("not offered with one point to skip", () => {
+    const rows = [row({ schedule: routine({ skip_dates: [] }) }), row({ producer_location_id: L2, label: "הדוכן" })];
+    render(<StripFor rows={rows} today={THU} />);
+    expect(screen.getByTestId("rescue-tomorrow-summary").textContent).toBe("נקודה אחת · 4 סלים · אין עדיין הזמנות");
     expect(screen.queryByTestId("rescue-schedule-skip-all")).toBeNull();
   });
 
-  it("skips every point in one tap; a point with reservations asks on its own row", async () => {
+  it("skips every point in one tap; a point with reservations opens «לפי נקודה» and asks on its own row", async () => {
     const free = routine({ skip_dates: [] });
-    get.mockResolvedValue({ data: [row({ schedule: free }), row({ producer_location_id: L2, label: "הדוכן", schedule: free })] });
+    const rows = [row({ schedule: free }), row({ producer_location_id: L2, label: "הדוכן", schedule: free })];
     put.mockImplementation((url) =>
       url.includes(L2) ? Promise.reject({ response: { status: 409 } }) : Promise.resolve({ data: {} }),
     );
     const onChanged = vi.fn();
-    render(<Strip today={THU} onChanged={onChanged} />);
+    render(<StripFor rows={rows} today={THU} onChanged={onChanged} />);
     expect(screen.queryByTestId("rescue-schedule-ask")).toBeNull();
     fireEvent.click(await screen.findByTestId("rescue-schedule-skip-all"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -213,7 +214,17 @@ describe("skip tomorrow at every point", () => {
     expect(put.mock.calls.every((c) => c[2] === undefined)).toBe(true);
     const asks = await screen.findAllByTestId("rescue-schedule-ask");
     expect(asks).toHaveLength(1);
+    expect(screen.getByTestId("rescue-tomorrow-by-point").getAttribute("aria-expanded")).toBe("true");
     expect(asks[0].closest("[data-testid=rescue-schedule-row]").textContent).toContain("הדוכן");
+  });
+
+  it("every point skipped: says there is nothing tomorrow, and each skip can be taken back", () => {
+    const rows = [row(), row({ producer_location_id: L2, label: "הדוכן" })];
+    render(<StripFor rows={rows} today={THU} />);
+    expect(screen.getByTestId("rescue-tomorrow-summary").textContent).toBe(s.strip_skipped);
+    expect(screen.queryByTestId("rescue-schedule-skip-all")).toBeNull();
+    fireEvent.click(screen.getByTestId("rescue-tomorrow-by-point"));
+    expect(screen.getAllByTestId("rescue-schedule-unskip")).toHaveLength(2);
   });
 });
 
@@ -256,12 +267,12 @@ describe("the bags tab with several points", () => {
     expect(post.mock.calls[0][1].producer_location_id).toBe(L2);
   });
 
-  it("several points: each bag row names its point; one point: it does not", async () => {
+  it("several points: each bag card is titled by its point; one point: by the tool", async () => {
     const soon = Date.now() + 3_600_000;
     const bag = (id, loc) => ({
       id,
       producer_location_id: loc,
-      date: new Date().toISOString().slice(0, 10),
+      date: israelToday(),
       status: "active",
       qty_total: 3,
       qty_left: 3,
@@ -272,12 +283,11 @@ describe("the bags tab with several points", () => {
     });
     mockTab({ locations: points, offers: [bag("a", L1), bag("b", L2)] });
     const { unmount } = render(<RescueTab />);
-    const labels = (await screen.findAllByTestId("rescue-offer-cancel-label")).map((l) => l.textContent);
-    expect(labels[0].startsWith("הסניף בכרמל · ")).toBe(true);
-    expect(labels[1].startsWith("הדוכן · ")).toBe(true);
+    const titles = (await screen.findAllByTestId("rescue-today-card")).map((c) => within(c).getByRole("heading").textContent);
+    expect(titles).toEqual(["הסניף בכרמל", "הדוכן"]);
     unmount();
     mockTab({ locations: [points[0]], offers: [bag("a", L1)] });
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-offer-cancel-label")).textContent).not.toContain("הסניף בכרמל");
+    expect(within(await screen.findByTestId("rescue-today-card")).getByRole("heading").textContent).toBe(he.rescue.section.title);
   });
 });

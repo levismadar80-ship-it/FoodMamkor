@@ -198,7 +198,6 @@ sibling	process.meta.title	process.meta.description
 sibling	recommend.field_name_label	recommend.subtitle
 sibling	region_only_pages.h1	region_only_pages.meta_description
 sibling	region_pages.meta_title	region_pages.meta_description
-sibling	rescue.dashboard.leftover_qty_label	rescue.dashboard.leftover_donated_help
 sibling	rescue.schedule.days_label	rescue.schedule.lead
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint

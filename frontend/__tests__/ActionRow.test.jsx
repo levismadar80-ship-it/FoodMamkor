@@ -28,7 +28,7 @@ describe("ActionRow", () => {
     "components/dashboard/ProductVariantsField.jsx",
     "components/dashboard/RescueScheduleStrip.jsx",
     "components/dashboard/RescueScheduleForm.jsx",
-    "components/dashboard/RescueTab.jsx",
+    "components/dashboard/RescueOfferCancel.jsx",
     "components/dashboard/orders/OrderPaymentForm.jsx",
     "components/dashboard/orders/OrderDestinationForm.jsx",
     "components/dashboard/orders/OwnerNoteField.jsx",

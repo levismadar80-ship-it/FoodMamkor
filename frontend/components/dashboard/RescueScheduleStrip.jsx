@@ -2,115 +2,88 @@
 "use client";
 /**
  * Module:   RescueScheduleStrip
- * Purpose:  One line per pickup point under the counters on the rescue tab:
- *           what tomorrow's routine bag is, and «לדלג על מחר» (or «לבטל את
- *           הדילוג»). Shown only for a point whose routine covers tomorrow.
+ * Purpose:  «מחר» on the surprise bags screen: one summary of every pickup
+ *           point, «לדלג על מחר» for all of them, and behind «לפי נקודה» each
+ *           point's own line, skip, codes and cancel. A business with one
+ *           point sees its line at once.
  * Does NOT: edit the routine (RescueScheduleForm, its own page), publish a
- *           bag (the hourly job does) or decide whether a skip cancels one:
- *           the skip route cancels a bag already up in the same transaction,
- *           and answers 409 first when someone reserved it (then we ask).
+ *           bag (the hourly job does), count anything (lib/rescue-day.js) or
+ *           decide whether a skip cancels one: the skip route cancels a bag
+ *           already up in the same transaction, and answers 409 first when
+ *           someone reserved it (then we ask).
  * Related:  backend/app/routers/rescue.py (schedule routes) ·
- *           components/dashboard/RescueTab.jsx (the host)
+ *           components/dashboard/RescueTab.jsx (the host, which reads the rows)
  * History:  MEH-3703 (creation; placement C, Sapir 24/11). Several branches
- *           (04/12): «לדלג על מחר בכל הנקודות» when two or more points would
- *           publish tomorrow; a point with reservations still asks on its row.
+ *           (04/12): «לדלג על מחר בכל הנקודות». MEH-4480 (23/12): one summary
+ *           card instead of a box per point, holding tomorrow's reservations
+ *           and cancel links too, which were two more lists on the screen.
  */
 
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Link as LocaleLink } from "@/i18n/navigation";
-
 import api from "@/lib/api";
-import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
-import { DAY_MS, routinePlan, shekels } from "@/lib/rescue";
-import { israelToday } from "@/lib/israel-date";
-import useIsraelToday from "@/lib/use-israel-today";
+import { shekels } from "@/lib/rescue";
+import { tomorrowOf } from "@/lib/rescue-day";
 import { detailToMessage } from "@/lib/errors";
+import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
+import RescueNotice from "@/components/dashboard/RescueNotice";
+import RescueOfferCancel from "@/components/dashboard/RescueOfferCancel";
+import RescueOrderRow from "@/components/dashboard/RescueOrderRow";
+import { bagLine, RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-
-/** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
-export function tomorrowOf(today) {
-  const next = new Date(Date.parse(`${today}T12:00:00Z`) + DAY_MS);
-  // Noon UTC is the same calendar day in Israel, so israelToday reads it right.
-  return { day: israelToday(next), bit: 1 << next.getUTCDay() };
-}
-
-/**
- * The points whose routine will put up tomorrow's bag: running, able to
- * publish (the server's `publishing`), tomorrow is one of its days and its bag
- * was not cancelled. A skipped tomorrow still shows, so the skip can be taken
- * back.
- * @param {any[]} rows @param {string} today
- */
-export function tomorrowRows(rows, today) {
-  const { day, bit } = tomorrowOf(today);
-  return rows
-    .filter(
-      (r) =>
-        r.publishing &&
-        r.schedule &&
-        !r.schedule.paused &&
-        (r.schedule.weekdays & bit) !== 0 &&
-        !(r.closed_days || []).includes(day),
-    )
-    .map((r) => ({ ...r, skipped: (r.schedule.skip_dates || []).includes(day) }));
-}
 
 const HTTP_CONFLICT = 409;
 
-/** @param {{ today?: string, onChanged: () => void }} props */
-export default function RescueScheduleStrip({ today, onChanged }) {
+/**
+ * @param {{
+ *   tomorrow: ReturnType<typeof import("@/lib/rescue-day").rescueDay>["tomorrow"],
+ *   today: string,
+ *   pointName: (locationId: string) => string,
+ *   onChanged: () => Promise<unknown> | void,
+ *   actions: import("./RescueOrderRow").OrderActions,
+ *   cancel: import("./RescueOfferCancel").CancelState,
+ *   notice: import("./RescueNotice").Notice,
+ * }} props
+ */
+export default function RescueScheduleStrip({ tomorrow, today, pointName, onChanged, actions, cancel, notice }) {
   const t = useTranslations("rescue.schedule");
-  const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
+  const tDash = useTranslations("rescue.dashboard");
   // The points whose skip waits for a «yes»: someone reserved their bag.
   const [asking, setAsking] = useState(/** @type {string[]} */ ([]));
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const fallbackDay = useIsraelToday(); // MEH-3861: when no `today` is passed
 
-  const load = useCallback(() => {
-    api
-      .get("/producers/me/rescue/schedules")
-      .then((r) => {
-        // Rule 19: the shape is checked before it is read; a bad one shows nothing.
-        const parsed = SchedulesOut.safeParse(r.data);
-        setRows(parsed.success ? parsed.data : []);
-      })
-      .catch(() => setRows([]));
-  }, []);
-  useEffect(load, [load]);
+  const { points } = tomorrow;
+  if (points.length === 0) return null;
+  const { day } = tomorrowOf(today);
+  const many = points.length > 1;
+  const skippable = points.filter((p) => p.routine && !p.skipped);
 
-  if (!rows) return null;
-  const shown = tomorrowRows(rows, today || fallbackDay);
-  if (shown.length === 0) return null;
-  const { day } = tomorrowOf(today || fallbackDay);
-  const many = shown.length > 1;
-  const notSkipped = shown.filter((r) => !r.skipped);
-
-  /** @param {any} row @param {boolean} [confirmed] the business said yes to cancelling reservations */
-  async function skip(row, confirmed = false) {
+  /** @param {any} point @param {boolean} [confirmed] the business said yes to cancelling reservations */
+  async function skip(point, confirmed = false) {
     setBusy(true);
     setError("");
-    const loc = row.producer_location_id;
     try {
-      if (row.skipped) {
-        await api.delete(`/producers/me/rescue/locations/${loc}/schedule/skips/${day}`);
+      if (point.skipped) {
+        await api.delete(`/producers/me/rescue/locations/${point.id}/schedule/skips/${day}`);
       } else {
         // The server cancels a bag already up, in the same transaction.
-        await api.put(`/producers/me/rescue/locations/${loc}/schedule/skips/${day}`, null, confirmed ? { params: { cancel_reserved: true } } : undefined);
+        await api.put(`/producers/me/rescue/locations/${point.id}/schedule/skips/${day}`, null, confirmed ? { params: { cancel_reserved: true } } : undefined);
       }
-      setAsking((ids) => ids.filter((id) => id !== loc));
-      load();
-      onChanged();
+      setAsking((ids) => ids.filter((id) => id !== point.id));
+      await onChanged();
     } catch (err) {
-      if (!confirmed && !row.skipped && err?.response?.status === HTTP_CONFLICT) {
-        setAsking((ids) => [...ids, loc]); // someone reserved tomorrow's bag: ask first
+      const response = /** @type {any} */ (err)?.response;
+      if (!confirmed && !point.skipped && response?.status === HTTP_CONFLICT) {
+        setAsking((ids) => [...ids, point.id]); // someone reserved tomorrow's bag: ask first
       } else {
-        setError(detailToMessage(err?.response?.data?.detail) || t("failed"));
+        setError(detailToMessage(response?.data?.detail) || t("failed"));
       }
     } finally {
       setBusy(false);
@@ -118,86 +91,133 @@ export default function RescueScheduleStrip({ today, onChanged }) {
   }
 
   // Every point at once. A point with reservations is not cancelled here: it
-  // answers 409 and its own row asks, as a single skip does.
+  // answers 409 and its own row asks, as a single skip does. The rows are
+  // opened then, or the button would seem to have done nothing.
   async function skipAll() {
     setBusy(true);
     setError("");
     const results = await Promise.allSettled(
-      notSkipped.map((r) => api.put(`/producers/me/rescue/locations/${r.producer_location_id}/schedule/skips/${day}`)),
+      skippable.map((p) => api.put(`/producers/me/rescue/locations/${p.id}/schedule/skips/${day}`)),
     );
-    const ask = [];
+    const ask = /** @type {string[]} */ ([]);
     let other = "";
     results.forEach((res, i) => {
       if (res.status === "fulfilled") return;
-      if (res.reason?.response?.status === HTTP_CONFLICT) ask.push(notSkipped[i].producer_location_id);
+      if (res.reason?.response?.status === HTTP_CONFLICT) ask.push(skippable[i].id);
       else other = detailToMessage(res.reason?.response?.data?.detail) || t("failed");
     });
     setAsking(ask);
+    if (ask.length > 0) setOpen(true);
     setError(other);
+    await onChanged();
     setBusy(false);
-    load();
-    onChanged();
   }
 
-  return (
-    <section className="space-y-2" data-testid="rescue-schedule-strip">
-      {notSkipped.length > 1 && (
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
-          {t("skip_all_tomorrow")}
-        </Button>
-      )}
-      {shown.map((row) => {
-        const s = row.schedule;
-        // Tomorrow's own hours and bags when its weekday has a row of its own.
-        const plan = routinePlan(s, tomorrowOf(today || fallbackDay).bit);
-        const place = row.label || row.address || "";
-        // The window is isolated left-to-right (LRI before {from}, PDI after
-        // {to}, the dash between them inside), or the Hebrew line shows it
-        // backwards, «20:00–18:00».
-        const values = { place, qty: plan.qty, price: `${shekels(s.price_agorot)}\u00A0${MARKET.currencySymbol}`, from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
-        // Whole keys, never built from parts, so the unused-key scan can read them.
-        const key = row.skipped
-          ? many && place ? "strip_skipped_at" : "strip_skipped"
-          : many && place ? "strip_on_at" : "strip_on";
-        return (
-          <div key={row.producer_location_id} className="border border-border rounded-md px-4 py-3 bg-surface-card space-y-2" data-testid="rescue-schedule-row">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-body-sm text-sm text-text" data-testid="rescue-schedule-line">
-                {t(key, values)}
-              </p>
-              {!asking.includes(row.producer_location_id) && (
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => skip(row)}
-                  data-testid={row.skipped ? "rescue-schedule-unskip" : "rescue-schedule-skip"}
-                >
-                  {t(row.skipped ? "unskip_tomorrow" : "skip_tomorrow")}
+  const summary = [
+    many && tDash("points_count", { count: tomorrow.open }),
+    tomorrow.bags > 0 && tDash("qty", { qty: tomorrow.bags }),
+    tomorrow.items > 0 && tDash("items_count", { count: tomorrow.items }),
+    tDash("reserved_count", { count: tomorrow.reserved }),
+  ].filter(Boolean).join(" · ");
+
+  const rows = (
+    <ul className="divide-y divide-border">
+      {points.map((point) => (
+        <li key={point.id} className="py-3 first:pt-1 last:pb-0 space-y-2" data-testid="rescue-schedule-row">
+          {many && pointName(point.id) && <Heading level={3} size={4} data-testid="rescue-schedule-place">{pointName(point.id)}</Heading>}
+          <PointLine point={point} />
+          {point.cards.map((/** @type {any} */ card) => (
+            <TomorrowBag key={card.id} card={card} point={point} actions={actions} cancel={cancel} notice={notice} />
+          ))}
+          {point.routine && (asking.includes(point.id) ? (
+            <div className="space-y-2" data-testid="rescue-schedule-ask">
+              <p className="text-sm text-text">{t("skip_has_orders")}</p>
+              <ActionRow>
+                <Button variant="danger" size="sm" disabled={busy} onClick={() => skip(point, true)} data-testid="rescue-schedule-skip-yes">
+                  {t("skip_yes")}
                 </Button>
-              )}
+                <Button variant="outlined" size="sm" disabled={busy} onClick={() => setAsking((ids) => ids.filter((id) => id !== point.id))} data-testid="rescue-schedule-skip-no">
+                  {t("skip_no")}
+                </Button>
+              </ActionRow>
             </div>
-            {asking.includes(row.producer_location_id) && (
-              <div className="space-y-2" data-testid="rescue-schedule-ask">
-                <p className="font-body-sm text-sm text-text">{t("skip_has_orders")}</p>
-                <ActionRow>
-                  <Button type="button" variant="danger" size="sm" disabled={busy} onClick={() => skip(row, true)} data-testid="rescue-schedule-skip-yes">
-                    {t("skip_yes")}
-                  </Button>
-                  <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => setAsking((ids) => ids.filter((id) => id !== row.producer_location_id))} data-testid="rescue-schedule-skip-no">
-                    {t("skip_no")}
-                  </Button>
-                </ActionRow>
-              </div>
+          ) : (
+            <Button variant="outlined" size="sm" disabled={busy} onClick={() => skip(point)} data-testid={point.skipped ? "rescue-schedule-unskip" : "rescue-schedule-skip"}>
+              {t(point.skipped ? "unskip_tomorrow" : "skip_tomorrow")}
+            </Button>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <section data-testid="rescue-schedule-strip">
+      <Heading level={2} size={3} className="mb-2">{tDash("tomorrow_title")}</Heading>
+      <div className={`${RESCUE_CARD} space-y-3`}>
+        {many ? (
+          <>
+            <p className="text-sm font-medium text-text" data-testid="rescue-tomorrow-summary">
+              {tomorrow.open > 0 ? summary : t("strip_skipped")}
+            </p>
+            {skippable.length > 1 && (
+              <Button variant="outlined" size="sm" disabled={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
+                {t("skip_all_tomorrow")}
+              </Button>
             )}
-          </div>
-        );
-      })}
-      {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <LocaleLink href="/producer/dashboard/rescue/schedule" className="font-body-sm text-sm text-primary underline" data-testid="rescue-schedule-edit-link">
-        {t("edit_link")}
-      </LocaleLink>
+            <div className="border-t border-border">
+              <RescueDisclosure title={tDash("by_point")} open={open} onToggle={() => setOpen((v) => !v)} testId="rescue-tomorrow-by-point">
+                {rows}
+              </RescueDisclosure>
+            </div>
+          </>
+        ) : rows}
+        {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      </div>
     </section>
+  );
+}
+
+/** What the routine will put up tomorrow, or that it is skipped. A bag already up says it itself. @param {{ point: any }} props */
+function PointLine({ point }) {
+  const t = useTranslations("rescue.schedule");
+  if (point.planned) {
+    // The window is isolated left-to-right (LRI before {from}, PDI after {to},
+    // the dash between them inside), or the Hebrew line shows it backwards.
+    const { plan } = point;
+    const values = { qty: plan.qty, price: `${shekels(point.routine.schedule.price_agorot)}\u00A0${MARKET.currencySymbol}`, from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
+    return <p className="text-sm text-text" data-testid="rescue-schedule-line">{t("strip_on", values)}</p>;
+  }
+  if (point.skipped && point.bags === 0) {
+    return <p className="text-sm text-text" data-testid="rescue-schedule-line">{t("strip_skipped")}</p>;
+  }
+  return null;
+}
+
+/**
+ * One bag already up for tomorrow, with its codes.
+ * @param {{ card: any, point: any, actions: import("./RescueOrderRow").OrderActions, cancel: import("./RescueOfferCancel").CancelState, notice: import("./RescueNotice").Notice }} props
+ */
+function TomorrowBag({ card, point, actions, cancel, notice }) {
+  const t = useTranslations("rescue.dashboard");
+  const { offer, orders } = card;
+  const reserved = orders.filter((/** @type {any} */ o) => o.status === "reserved");
+  // «לדלג על מחר» cancels the routine's one bag; a second link beside it would
+  // be the same action twice.
+  const bySkip = point.routine && !point.skipped && !offer?.item_name && point.cards.filter((/** @type {any} */ c) => c.cancellable && !c.offer?.item_name).length === 1;
+  return (
+    <div className="space-y-1" data-testid="rescue-tomorrow-bag">
+      <p className="text-sm text-text" data-testid="rescue-tomorrow-line">
+        {bagLine(t, card, offer?.item_name)}
+      </p>
+      {orders.length > 0 && (
+        <ul>
+          {orders.map((/** @type {any} */ o) => <RescueOrderRow key={o.id} order={o} closed={false} tomorrow actions={actions} />)}
+        </ul>
+      )}
+      <RescueNotice notice={notice} at="orders" id={card.id} />
+      {card.cancellable && !bySkip && <RescueOfferCancel offer={offer} open={reserved.length} tomorrow cancel={cancel} />}
+      <RescueNotice notice={notice} at="cancel" id={card.id} />
+    </div>
   );
 }

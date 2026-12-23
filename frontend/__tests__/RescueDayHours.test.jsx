@@ -25,7 +25,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const { default: Form, routineBody } = await import("@/components/dashboard/RescueScheduleForm");
-const { default: Strip } = await import("@/components/dashboard/RescueScheduleStrip");
+const { StripFor } = await import("./helpers/rescue-strip");
 
 const s = he.rescue.schedule;
 const THU = "2026-12-10";
@@ -120,8 +120,8 @@ describe("«יום עם שעות או כמות אחרות» on a point", () => {
 
 describe("the strip line for tomorrow", () => {
   it("shows Friday's own hours and bags when Friday has a row", async () => {
-    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [FRI_ROW] }) })] });
-    render(<Strip today={THU} />);
+    const rows = [point({ schedule: sched({ day_hours: [FRI_ROW] }) })];
+    render(<StripFor rows={rows} today={THU} />);
     const line = await screen.findByTestId("rescue-schedule-line");
     expect(line.textContent).toContain("12:00");
     expect(line.textContent).toContain("13:30");
@@ -130,8 +130,8 @@ describe("the strip line for tomorrow", () => {
   });
 
   it("shows the routine's line when tomorrow has no row", async () => {
-    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [{ ...FRI_ROW, weekday: SUNDAY }] }) })] });
-    render(<Strip today={THU} />);
+    const rows = [point({ schedule: sched({ day_hours: [{ ...FRI_ROW, weekday: SUNDAY }] }) })];
+    render(<StripFor rows={rows} today={THU} />);
     const line = await screen.findByTestId("rescue-schedule-line");
     expect(line.textContent).toContain("18:00");
   });
