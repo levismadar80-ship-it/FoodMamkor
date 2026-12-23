@@ -401,7 +401,7 @@ def _stats(db: Session, now: datetime) -> dict[str, int]:
     }
 
 
-def _iso_or_none(moment: Any) -> str | None:
+def _dashboard_time(moment: Any) -> str | None:
     return moment.isoformat() if moment else None
 
 
@@ -418,7 +418,7 @@ def _pending_producers(db: Session) -> list[dict[str, Any]]:
             "id": str(p.id),
             "name": p.name,
             "city": p.city,
-            "created_at": _iso_or_none(p.created_at),
+            "created_at": _dashboard_time(p.created_at),
         }
         for p in pending
     ]
@@ -432,7 +432,7 @@ def _recent_activity(db: Session) -> list[dict[str, Any]]:
             "id": str(p.id),
             "name": p.name,
             "status": p.status,
-            "created_at": _iso_or_none(p.created_at),
+            "created_at": _dashboard_time(p.created_at),
         }
         for p in recent
     ]

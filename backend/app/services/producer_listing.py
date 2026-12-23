@@ -891,7 +891,7 @@ def _open_for_orders_now_condition(open_now: bool) -> ColumnElement[bool]:
     return matches.is_(True) if open_now else matches.isnot(True)
 
 
-def _asked_cities(cities: list[Any]) -> list[Any]:
+def _usable_cities(cities: list[Any]) -> list[Any]:
     return [c for c in cities if c and c.strip()][:_MAX_DELIVERY_CITIES]
 
 
@@ -1050,7 +1050,7 @@ def _delivery_scope(filters: dict[str, Any]) -> tuple[Any, list[Any] | None]:
         # use-home-page.js), so narrowing it by day would shrink a list whose
         # whole purpose is to be a wider net after the strict query returned 0.
         # Cap + empty-strip guard bound a hostile / malformed list.
-        cities = _asked_cities(delivery_cities)
+        cities = _usable_cities(delivery_cities)
         reach = [_delivery_city_condition(c) for c in cities]
         return (or_(*reach), cities) if cities else (None, None)
     if filters.get("has_delivery"):
@@ -1111,7 +1111,7 @@ def _place_conditions(filters: dict[str, Any]) -> list[Any]:
     # Capped at _MAX_DELIVERY_CITIES and empty-stripped, exactly like the
     # MEH-1487 `delivery_cities` list: same shape of input, same hostile-caller
     # bound. Over the cap the router 422s rather than silently truncating.
-    clean = _asked_cities(filters.get("cities") or [])
+    clean = _usable_cities(filters.get("cities") or [])
     if clean:
         conds.append(or_(*[_located_in_city_condition(c) for c in clean]))
 
