@@ -67,6 +67,10 @@ const HeaderSearchSheet = dynamic(optionalChunk(() => import("@/components/Heade
 // in the middle, and the account. Those pages are reached from the Footer
 // (and the map from «הצגה במפה» beside the business list); the phone keeps
 // them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
+/** Until the page hands over its own (it hydrates later), the city button holds
+ * both texts and globals.css shows the saved city from the first frame. */
+const SAVED_CITY_PENDING = { city: null, ready: false, onPick: () => {} };
+
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -599,6 +603,7 @@ export default function Header() {
                 showLocation={hasDiscoveryArea}
                 locationTestId="header-discovery-location"
                 locationLabel={mobileToolbar?.locationLabel}
+                savedCity={mobileToolbar?.savedCity ?? SAVED_CITY_PENDING}
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"

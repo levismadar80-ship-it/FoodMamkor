@@ -206,7 +206,7 @@ const ROUTES = [
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs
 // new or removed words, which this card does not allow. They stay as they
 // were, and this list is the only place they are excused.
-//   /about — «החזון שלנו — על מהמקור» / «About Mehamakor — our vision and
+//   /about — «החזון שלנו | על מהמקור» / «About Mehamakor — our vision and
 //   values»: the brand is inside the words, not a trailing suffix.
 const TITLE_STOPPED = new Set(["/about"]);
 // og/twitter titles whose WORDS already carry the brand («צרו קשר עם מהמקור»,

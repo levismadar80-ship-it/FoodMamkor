@@ -124,7 +124,10 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
 
 def pages_prompt_section(*, include_rescue: bool = False) -> str:
     pages = (*SITE_PAGES, RESCUE_PAGE) if include_rescue else SITE_PAGES
-    lines = "\n".join(f"{path} — {name}" for _, path, name in pages)
+    lines = "\n".join(
+        f"{path} — {name}"  # dash-ok: a prompt line, no reader sees it
+        for _, path, name in pages
+    )
     return (
         "**עמודים באתר**\n"
         "כשאת מפנה לעמוד באתר, כתבי את הכתובת שלו בדיוק כמו ברשימה, למשל "

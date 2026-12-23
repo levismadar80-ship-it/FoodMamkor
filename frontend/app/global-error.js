@@ -57,7 +57,7 @@ export default function GlobalError({ error, reset }) {
               color: PRIMARY,
             }}
           >
-            משהו השתבש — נסו שוב
+            משהו השתבש. נסו שוב
           </h1>
           <p
             style={{
