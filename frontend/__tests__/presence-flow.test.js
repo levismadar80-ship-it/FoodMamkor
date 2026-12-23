@@ -19,7 +19,7 @@ describe("the opening question", () => {
     [["site", "maps"], { website: "yes" }],
     [["social", "whatsapp"], { website: "social_only", ordering: "whatsapp" }],
     [["whatsapp", "ordering", "maps"], { ordering: "online" }],
-    [["none"], { website: "no", maps: "no", products: "no", faq: "no" }],
+    [["none"], { website: "no", maps: "no", details: "one_place", products: "no", faq: "no" }],
   ])("%j marks %j", (places, marked) => {
     expect(suggestFromPlaces(places)).toEqual(marked);
   });
@@ -47,6 +47,10 @@ describe("skipped questions", () => {
     expect(stepFrom(index("faq"), 1, settled)).toBe(index("reviews"));
     expect(stepFrom(index("reviews"), -1, settled)).toBe(index("faq"));
     expect(stepPosition(index("mentions"), settled)).toEqual({ current: 12, total: 12 });
+  });
+
+  it("a business that only ships cannot be on Google Maps: no photos question either", () => {
+    expect(settledAnswers(none, { maps: "no_place" })).toEqual({ photos: "no_profile" });
   });
 
   it("the website is not asked again only when the opening question answered it", () => {

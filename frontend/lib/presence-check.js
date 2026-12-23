@@ -27,7 +27,7 @@
  */
 
 /** The business types of question 1. They only change the AI question's example. */
-const BUSINESS_TYPES = ["bakery", "dairy", "cooking", "produce", "other"];
+const BUSINESS_TYPES = ["bakery", "dairy", "cooking", "produce", "shop", "workshop", "other"];
 
 /**
  * The questions, in the order they are asked. `points` of the first answer
@@ -51,6 +51,10 @@ export const QUESTIONS = [
       { id: "yes_no_reviews", points: 8 },
       { id: "unsure", points: 3 },
       { id: "no", points: 0 },
+      // Google lists only a business that meets its customers in person
+      // (support.google.com/business/answer/13763036): one that only ships by
+      // courier has nothing to fix here, so it is neither a gap nor a strength.
+      { id: "no_place", points: 13, neutral: true },
     ],
   },
   {
@@ -73,6 +77,8 @@ export const QUESTIONS = [
       { id: "yes", points: 6 },
       { id: "unsure", points: 2 },
       { id: "no", points: 0 },
+      // Nothing to compare yet; being hard to find is what «maps» and «website» ask.
+      { id: "one_place", points: 6, neutral: true },
     ],
   },
   {

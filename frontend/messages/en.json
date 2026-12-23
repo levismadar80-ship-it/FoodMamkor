@@ -12461,9 +12461,11 @@
         "title": "What kind of business do you have?",
         "a": {
           "bakery": "Bakery or pastry",
-          "dairy": "Cheese, farm or dairy",
+          "dairy": "Cheese and dairy products",
           "cooking": "Cooking, catering or ready meals",
           "produce": "Vegetables, fruit, oil or honey",
+          "shop": "Shop or deli",
+          "workshop": "Food workshops and experiences",
           "other": "Something else"
         }
       },
@@ -12473,7 +12475,8 @@
           "yes_reviews": "Yes, with reviews",
           "yes_no_reviews": "Yes, but no reviews",
           "unsure": "Not sure",
-          "no": "No"
+          "no": "No",
+          "no_place": "We have no fixed place customers come to"
         }
       },
       "website": {
@@ -12485,11 +12488,12 @@
         }
       },
       "details": {
-        "title": "Are your name, phone, address and hours the same on Google, Instagram and everywhere else?",
+        "title": "Are your name, phone and other details the same on Google, Instagram and everywhere else?",
         "a": {
           "yes": "Yes, everywhere",
           "unsure": "We haven't checked",
-          "no": "No, they differ"
+          "no": "No, they differ",
+          "one_place": "We're only in one place, or not online yet"
         }
       },
       "ai": {
@@ -12503,29 +12507,31 @@
           "bakery": "where is a good bakery near me",
           "dairy": "where can I buy farm cheese near me",
           "cooking": "who makes ready Shabbat meals near me",
-          "produce": "where can I buy vegetables straight from the farmer near me",
+          "produce": "where can I buy vegetables, honey or olive oil straight from the grower",
+          "shop": "where is a good deli near me",
+          "workshop": "where is a cooking workshop near me",
           "other": "where can I buy local food near me"
         }
       },
       "products": {
-        "title": "Are your products listed anywhere online?",
+        "title": "Can people see online what you sell, products or workshops?",
         "a": {
-          "with_prices": "Yes, with prices",
+          "with_prices": "Yes, with exact or starting prices",
           "no_prices": "Yes, but without prices",
           "no": "No"
         }
       },
       "ordering": {
-        "title": "How do people order from you today?",
+        "title": "How do people usually order or sign up with you?",
         "a": {
           "online": "A form or a website",
           "whatsapp": "WhatsApp messages",
           "phone": "A phone call",
-          "none": "No advance orders"
+          "none": "No advance orders or sign-up"
         }
       },
       "hours": {
-        "title": "Are your hours, pickup days and delivery areas written in one easy-to-find place?",
+        "title": "Is there one place online that says when and how to buy from you: hours, dates, pickup, delivery or by appointment?",
         "a": {
           "yes": "Yes",
           "partly": "Some of them",

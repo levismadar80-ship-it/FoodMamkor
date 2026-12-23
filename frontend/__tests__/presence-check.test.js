@@ -63,6 +63,13 @@ describe("presence check score", () => {
     expect(r.strengths.map((s) => s.question)).not.toContain("photos");
   });
 
+  it.each([["maps", "no_place"], ["details", "one_place"]])("%s «%s» does not apply: full points, neither a gap nor a strength", (question, answer) => {
+    const r = scorePresence({ ...answersAt("first"), [question]: answer });
+    expect(r.score).toBe(100);
+    expect(r.gaps).toEqual([]);
+    expect(r.strengths.map((s) => s.question)).not.toContain(question);
+  });
+
   it("a few photos lose 3 of the 5 photo points to the photos fill", () => {
     const r = scorePresence({ ...answersAt("first"), photos: "few" });
     expect(r.score).toBe(97);

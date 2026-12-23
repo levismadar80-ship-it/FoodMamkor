@@ -47,9 +47,9 @@ test.describe("presence check (/join/check)", () => {
   test("worst answers: score 3, every gap with its free fill, signup CTA", async ({ page }) => {
     await page.goto("/he/join/check");
     // «unsure» on the map keeps the photos question (a «no» there skips it).
-    // «never» / «none», not the last answers: «no reviews yet» and «no Google
-    // profile» are neither a gap nor a strength.
-    await answerAll(page, "last", { maps: "unsure", replies: "never", photos: "none" });
+    // «no» / «never» / «none», not the last answers: «only in one place», «no
+    // reviews yet» and «no Google profile» are neither a gap nor a strength.
+    await answerAll(page, "last", { maps: "unsure", details: "no", replies: "never", photos: "none" });
     await expect(page.getByTestId("presence-score-value")).toHaveText("3");
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);

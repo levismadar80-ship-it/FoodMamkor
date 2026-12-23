@@ -38,7 +38,7 @@ export function togglePlace(places, place) {
  * @returns {Record<string, string>}
  */
 export function suggestFromPlaces(places) {
-  if (places.includes("none")) return { website: "no", maps: "no", products: "no", faq: "no" };
+  if (places.includes("none")) return { website: "no", maps: "no", details: "one_place", products: "no", faq: "no" };
   /** @type {Record<string, string>} */
   const out = {};
   if (places.includes("site")) out.website = "yes";
@@ -50,7 +50,8 @@ export function suggestFromPlaces(places) {
 
 /**
  * Answers that need no question of their own: the website, when she said she
- * has one (and gave no link that says otherwise) or is not online, and the photos on a Google profile she says is not there.
+ * has one (and gave no link that says otherwise) or is not online, and the photos on a Google profile she says is not there
+ * (or cannot be: a business that only ships).
  * @param {{ places: string[], suggested: Record<string, string> }} start
  * @param {Record<string, string>} answers
  * @returns {Record<string, string>}
@@ -60,7 +61,7 @@ export function settledAnswers({ places, suggested }, answers) {
   const out = {};
   if (places.includes("none")) out.website = "no";
   else if (places.includes("site") && suggested.website === "yes") out.website = "yes";
-  if (answers.maps === "no") out.photos = "no_profile";
+  if (answers.maps === "no" || answers.maps === "no_place") out.photos = "no_profile";
   return out;
 }
 
