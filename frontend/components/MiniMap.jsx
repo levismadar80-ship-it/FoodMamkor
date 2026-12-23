@@ -290,6 +290,7 @@ function CanvasClickToExpand({ onExpand }) {
 // at the edge stays half cut, and one moved on the full-screen map can end up
 // outside the inline map, which cannot be panned. Leaflet's own `panInside`
 // moves nothing when the pin is already in view.
+/** @type {import("leaflet").PanInsideOptions} */
 const PIN_ROOM = { paddingTopLeft: [24, 48], paddingBottomRight: [24, 24] };
 
 function KeepPinInView({ lat, lng }) {
