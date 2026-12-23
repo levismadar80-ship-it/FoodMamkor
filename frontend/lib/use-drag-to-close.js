@@ -31,6 +31,7 @@ export default function useDragToClose({ panelRef, onClose }) {
 
   useEffect(() => () => {
     if (leaving.current) clearTimeout(leaving.current);
+    leaving.current = null;
   }, []);
 
   /** @param {string} transform @param {string} transition */
@@ -41,9 +42,20 @@ export default function useDragToClose({ panelRef, onClose }) {
     panel.style.transform = transform;
   };
 
+  // Back to rest leaves no transform behind: it would trap a `fixed` child.
+  const settle = () => {
+    startY.current = null;
+    move("", SETTLE);
+  };
+
   /** @param {import("react").TouchEvent} e */
   const onTouchStart = (e) => {
-    if (leaving.current || e.touches.length > 1) return;
+    if (leaving.current) return;
+    if (e.touches.length > 1) {
+      // A second finger: whose release is it? Let go and settle.
+      if (startY.current != null) settle();
+      return;
+    }
     startY.current = e.touches[0].clientY;
     samples.current = [{ y: startY.current, t: e.timeStamp }];
   };
@@ -55,12 +67,6 @@ export default function useDragToClose({ panelRef, onClose }) {
     samples.current = addDragSample(samples.current, { y, t: e.timeStamp });
     // Down only: the sheet has no taller state to go to.
     move(`translateY(${Math.max(0, y - startY.current)}px)`, "none");
-  };
-
-  // Back to rest leaves no transform behind: it would trap a `fixed` child.
-  const settle = () => {
-    startY.current = null;
-    move("", SETTLE);
   };
 
   /** @param {import("react").TouchEvent} e */
