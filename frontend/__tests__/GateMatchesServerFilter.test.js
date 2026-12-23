@@ -9,7 +9,7 @@
  * alone and found 1, so «מתאים לטבעונים» was hidden. And «מאומת» was always
  * shown although no business was verified, a filter that returned 0.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { GATED_AXIS_PREDICATES, visibleAxisChips } from "@/lib/producer-filters";
 
 const chip = (key) => ({ key });
