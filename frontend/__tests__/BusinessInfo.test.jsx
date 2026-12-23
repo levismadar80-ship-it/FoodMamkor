@@ -46,17 +46,16 @@ describe("how many rows", () => {
   });
 
   it("1 fact: an open section under its own name, nothing to tap", () => {
-    show({ ...BASE, ...PLACE });
+    const { container } = show({ ...BASE, ...PLACE });
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("הגעה ומיקום");
     expect(screen.queryByRole("button", { expanded: false })).toBeNull();
     expect(screen.getByTestId("map-drawn")).toBeInTheDocument();
-    expect(document.querySelector("#section-location")).not.toBeNull();
+    expect(container.innerHTML).toContain('id="section-location"');
   });
 
   it("only delivery, to the whole country: the open section says it once", () => {
     show({ ...BASE, offers_delivery: true, delivery_nationwide: true });
-    const section = document.querySelector("#section-delivery");
-    expect(section.textContent.match(/לכל הארץ/g)).toHaveLength(1);
+    expect(screen.getAllByText(/לכל הארץ/)).toHaveLength(1);
   });
 
   it("many, closed: each row says its line, the details are hidden on a phone and shown from lg", () => {
@@ -130,7 +129,6 @@ describe("a link to a row opens it", () => {
   });
 
   it("#section-delivery leads to pickup, or to the stores, when there is no delivery", () => {
-    const now = new Date("2026-12-23T10:00:00Z");
     const idOf = (producer) => infoRowsOf(producer, TODAY)[0].id;
     expect(idOf({ ...BASE, pickup_points: true, locations: [POINT] })).toBe("section-delivery");
     expect(idOf({ ...BASE, partner_stores: ["פארמרים"] })).toBe("section-delivery");

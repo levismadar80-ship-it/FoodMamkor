@@ -1370,7 +1370,7 @@ describe("ReviewsSection — show all reads every page (MEH-4467)", () => {
     const reads = apiMock.get.mock.calls.length;
     rerender(page("visible"));
     await waitFor(() => expect(apiMock.get.mock.calls.length).toBeGreaterThan(reads));
-    await act(async () => {});
+    await act(async () => { await Promise.all(apiMock.get.mock.results.map((r) => r.value)); });
     expect(screen.queryAllByText(/^ביקורת מספר/).map((el) => el.textContent)).toEqual(all.map((r) => r.body));
     expect(button()).toBeNull();
   });
@@ -1380,7 +1380,7 @@ describe("ReviewsSection — show all reads every page (MEH-4467)", () => {
     render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={TOTAL} />);
     await screen.findByText(row(1).body);
     fireEvent.click(button(), { detail: 0 });
-    await waitFor(() => expect(document.activeElement).toHaveTextContent(row(3).body));
+    await waitFor(() => expect(screen.getAllByTestId("review-item")[2]).toHaveFocus());
   });
 
   it("a page that fails keeps the button, and a second tap brings the rest", async () => {

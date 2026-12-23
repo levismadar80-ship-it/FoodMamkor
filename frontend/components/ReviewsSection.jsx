@@ -794,7 +794,7 @@ export default function ReviewsSection({
         <>
           <div ref={listRef} className="divide-y divide-border">
             {reviews.slice(0, visibleCount).map((review) => (
-              <div key={review.id} tabIndex={-1} className="bg-background py-6">
+              <div key={review.id} tabIndex={-1} data-testid="review-item" className="bg-background py-6">
                 {/* MEH-2592: initial circle · name + date, stars under the name —
                     the stars used to sit at the far edge of the screen, away
                     from the person who gave them. */}
