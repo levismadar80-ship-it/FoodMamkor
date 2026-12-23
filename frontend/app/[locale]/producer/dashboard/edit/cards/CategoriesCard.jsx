@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import CategorySelector from "@/components/CategorySelector";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -24,9 +25,10 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CuisineStylesField from "./CuisineStylesField";
 
-// MEH-4368: «סגנון מטבח» is asked only of a business saved in «מוצרים מוכנים»
-// (lib/category-taxonomy.js slug), the one category a cooking style describes.
-const CUISINE_CATEGORY_SLUG = "prepared";
+// MEH-4368: «סגנון מטבח» is asked only of a business saved in a category a
+// cooking style describes (backend app/cuisine_styles.py CUISINE_CATEGORY_SLUGS).
+/** @param {{ slug?: string | null }} c */
+const hasCuisine = (c) => SHARED.cuisine_category_slugs.includes(c.slug ?? "");
 
 // ============================================================
 // Edit-tab chunk A: producer-facing categories editor.
@@ -121,8 +123,8 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
       const nextCategories = allCategories.filter((c) => selected.includes(c.id));
       onSave({
         categories: nextCategories,
-        // MEH-4368: the server drops the styles with «מוצרים מוכנים».
-        ...(!nextCategories.some((c) => c.slug === CUISINE_CATEGORY_SLUG) && { cuisine_styles: [] }),
+        // MEH-4368: the server drops the styles with the last such category.
+        ...(!nextCategories.some(hasCuisine) && { cuisine_styles: [] }),
         // MEH-3137: the server just recorded the grower line, so stop asking.
         ...(farmerAsk && { farmer_declared_at: new Date().toISOString() }),
       });
@@ -182,7 +184,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
       </Button>
 
       {/* Reads the SAVED categories, so it appears after «שמירה», not on a tap. */}
-      {(profile?.categories || []).some((c) => c.slug === CUISINE_CATEGORY_SLUG) && (
+      {(profile?.categories || []).some(hasCuisine) && (
         <CuisineStylesField profile={profile} onSave={onSave} />
       )}
     </div>
