@@ -67,9 +67,11 @@ function toConnections(data) {
 /**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
- * @param {{ onSynced: () => void, hidden?: boolean }} props
+ * `beforeWrite`: called when the panel opens and when a run starts (a delete that
+ * waits for its undo goes first, MEH-4467).
+ * @param {{ onSynced: () => void, hidden?: boolean, beforeWrite?: () => unknown }} props
  */
-export default function CatalogSync({ onSynced, hidden = false }) {
+export default function CatalogSync({ onSynced, hidden = false, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
   const tErr = useTranslations("error");
@@ -148,6 +150,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
   };
 
   const uploadCsv = (/** @type {File} */ f, /** @type {boolean} */ confirm) => {
+    beforeWrite?.();
     const fd = new FormData();
     fd.append("file", f, f.name);
     fd.append("consent", "true");
@@ -155,8 +158,10 @@ export default function CatalogSync({ onSynced, hidden = false }) {
     return api.post("/producers/me/catalog-connections/csv", fd);
   };
 
-  const runSheet = (/** @type {string} */ id, /** @type {boolean} */ confirm) =>
-    api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
+  const runSheet = (/** @type {string} */ id, /** @type {boolean} */ confirm) => {
+    beforeWrite?.();
+    return api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
+  };
 
   const submit = async () => {
     setFieldError("");
@@ -317,7 +322,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
       <div data-testid="catalog-button" className="mb-4">
         <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
           className="w-full sm:w-auto"
-          onClick={() => { setOpen(true); setError(""); setResult(null); }}>
+          onClick={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
           {t("button")}
         </Button>
         {resultBlock}
