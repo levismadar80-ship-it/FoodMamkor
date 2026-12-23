@@ -164,8 +164,26 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     if not producer:
         raise business_not_found()
 
+    if str(req.badge_code) not in REQUESTABLE_BADGE_CODES:
+        # A request filed before its code was retired can only be rejected.
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_code_retired",
+                "התג הזה כבר לא קיים באתר. אפשר רק לדחות את הבקשה.",
+            ),
+        )
     now = utc_now()
     is_cert = str(req.badge_code) in CERT_BADGE_CODES
+    if is_cert and not req.cert_url:
+        # Terms §5: the badge says a document was checked.
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_approval_needs_photo",
+                "אין צילום של התעודה, אז אי אפשר לאשר את הבקשה. אפשר לדחות אותה ולבקש צילום.",
+            ),
+        )
     if is_cert:
         # MEH-4159: a certificate badge keeps its own printed expiry on its
         # row and never touches the business's kashrut fields.
@@ -477,7 +495,7 @@ def kashrut_expiry_reminders(
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the
             # EXPECTED state until Meta approves `kashrut_expiry_reminder`.
-            row.error = "ההודעה לא נשלחה — ייתכן שה-template עדיין לא אושר"
+            row.error = "ההודעה לא נשלחה. ייתכן שה-template עדיין לא אושר"
             failed_count += 1
         rows.append(row)
 

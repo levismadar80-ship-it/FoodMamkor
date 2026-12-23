@@ -49,7 +49,7 @@ from app.services.product_order_slots import (
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.models.utc_datetime import as_utc
 
-ORDER_DATE_DETAIL = "תאריך לא זמין — אפשר לבחור מהיום ועד 60 יום קדימה"
+ORDER_DATE_DETAIL = "תאריך לא זמין. אפשר לבחור מהיום ועד 60 יום קדימה"
 
 
 def validate_order_date(order_date: date | None) -> None:

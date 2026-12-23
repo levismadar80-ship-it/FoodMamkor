@@ -32,7 +32,10 @@ describe("ADR-011 tagline", () => {
   it("no he.json or en.json key carries the tagline any more (MEH-3200)", () => {
     expect(he.nav.footer.brand_tagline).toBeUndefined();
     expect(en.nav.footer.brand_tagline).toBeUndefined();
-    expect(JSON.stringify(he)).not.toContain(locked);
+    // Compared without punctuation: the site writes no long dash (MEH-3652), so
+    // the tagline could only come back with another mark in its place.
+    const bare = (s) => s.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    expect(bare(JSON.stringify(he))).not.toContain(bare(locked));
   });
 
   // MEH-3080 (ADR-043 amendment 11/12): the footer's brand column is read by
@@ -88,7 +91,7 @@ describe("ADR-043 English roles", () => {
     // ADR-043 amendment (08/12/2026): the fallback opens with the descriptor.
     expect(en.seo.site.description.startsWith(EN_DESCRIPTOR)).toBe(true);
   });
-  const EN_BRAND = "Food from local businesses we've chosen — close to you, without searching for hours.";
+  const EN_BRAND = "Food from local businesses we've chosen, close to you, without searching for hours.";
   it("en share card carries the English brand sentence, not the old line", () => {
     expect(en.seo.site.og_description).toBe(EN_BRAND);
     expect(en.seo.site.twitter_description).toBe(EN_BRAND);
