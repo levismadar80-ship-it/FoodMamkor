@@ -16,7 +16,7 @@ Over any four weeks, on production:
 
 Counted: every backend request a visitor causes. Not counted: `/mcp` (long
 streams for AI assistants), health checks and admin screens. Time in the
-visitor's own browser and network is not in here.
+visitor's own browser and network has its own target, below.
 
 **Measured 25/11 to 22/12/2026:** about 508,000 requests. Failed: 960 (0.19%,
 38% of the budget). Over 2 seconds: 4,500 (0.89%, 89% of the budget), more than
@@ -26,6 +26,39 @@ use less than half.
 
 Sentry records 1 production request in 10 and multiplies. Counts are estimates,
 and 10 can be one request.
+
+## In the visitor's own browser
+
+Sapir approved this on 23/12/2026. Google's «good» limits (web.dev/articles/vitals,
+read through search results), for three quarters of real visits over 28 days:
+
+| What a visitor meets | Limit | Everyone, 28 days to 23/12 | Safari on iPhone |
+|---|---|---|---|
+| The main content is on the screen (LCP) | 2.5 s | 1.9 s | 1.4 s |
+| The page jumps while it loads (CLS) | 0.1 | 0.025 | 0.012 |
+| A tap or a key press shows something (INP) | 200 ms | 120 ms | **476 ms** |
+
+So the site meets all three, and Safari on iPhone misses the third. That row is
+only about 40 recorded taps from 26 visits. Among them, three taps on /producers
+that read 11 to 15 seconds, all on 09/12 and on one release, unexplained and not
+seen since. On the home page nearly all the slow taps read 430 to 530 ms, in
+several releases, and look like opening a business page from its card.
+
+**What was measured about that tap (23/12, Chromium slowed 6 times, not an
+iPhone):** opening a business page is one block of work of about 650 ms, half of
+it the browser working out the layout three times over. Two of the three are our
+own code reading sizes right after the page is added (`useScrollAffordance`,
+`SectionAnchorNav`). Taking out those two reads did not shorten it: the next
+code that reads a size pays instead. Something keeps marking the whole page as
+changed between the reads; `--section-nav-h`, set on `<html>`, is one such
+change. A fix starts there and is judged on an iPhone.
+
+- Not counted: admin screens and headless browsers.
+- Before a release: `python scripts/release/reliability.py vitals --last28 …`,
+  once for everyone and once for Safari on iPhone. `queries` prints the searches.
+- MISSED does not hold a release. It makes that number the next speed task.
+- No alert: a day has a few dozen recorded visits, too few for an alarm that
+  is right.
 
 ## The rule
 
