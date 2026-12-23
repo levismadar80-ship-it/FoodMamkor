@@ -1252,6 +1252,14 @@ describe("ProducerSections products — photos or rows", () => {
     expect(screen.getByText("producer.detail.sections.products.signature_label")).toBeInTheDocument();
   });
 
+  it("a leading product named in free text keeps its card; a bare price does not make one", () => {
+    const two = [{ id: 1, name: "חלה", image_url: PHOTO }, { id: 2, name: "עוגה", image_url: PHOTO }];
+    show(two, { price_range: "10 ₪" });
+    expect(screen.queryByTestId("signature-image-missing")).not.toBeInTheDocument();
+    show(two, { top_product_name: "סלסלת בוקר" });
+    expect(screen.getByTestId("signature-image-missing")).toBeInTheDocument();
+  });
+
   it("an only product is full width, with no «leading» label", () => {
     show([{ id: 1, name: "חלה", image_url: PHOTO }]);
     expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("חלה");

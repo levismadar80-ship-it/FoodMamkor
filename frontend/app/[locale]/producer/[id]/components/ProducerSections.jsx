@@ -303,6 +303,9 @@ export default function ProducerSections({
   // both — one threshold, so a list never collapses on one screen size only.
   // Sapir 23/12: photos instead of rows, only when every product has one.
   const photoGrid = photoGridFits(producer.products);
+  // Among photos the card stays only for a leading product named in free text.
+  // A bare «from» price beside photos with their own prices leads nothing.
+  const signatureCard = photoGrid ? Boolean(producer.top_product_name) && !signatureProduct : hasSignature;
   // A business with one product shows it full width, not in half a row.
   const onlyPhoto = photoGrid && producer.products.length === 1 ? gridAll[0] : undefined;
   const previewDesktop = photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP;
@@ -488,7 +491,7 @@ export default function ProducerSections({
               no description, no diet flags and no id, so there is nothing for a
               sheet to show; it stays the static card it has always been rather
               than opening an empty overlay. */}
-          {hasSignature && !(photoGrid && signatureProduct) && (
+          {signatureCard && (
             <SignatureShell
               product={signatureProduct}
               onOpen={openSheetFor}
