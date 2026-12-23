@@ -59,7 +59,6 @@ pair	shopper_faq.items.my_area.a
 pair	shopper_faq.items.pay.a
 pair	shopper_faq.items.pickup.a
 pair	shopper_faq.items.who.a
-pair	sweep_tail.messages.intro
 pair	terms.meta_description
 pair	terms.sections.age.body
 pair	terms.sections.ai_orders.p1
