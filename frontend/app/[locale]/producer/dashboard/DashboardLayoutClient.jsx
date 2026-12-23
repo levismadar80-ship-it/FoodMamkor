@@ -47,7 +47,8 @@ import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
-import { SkeletonBlock } from "@/components/Skeleton";
+import { SkeletonBlock, SkeletonDashboardShape } from "@/components/Skeleton";
+import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
@@ -144,20 +145,14 @@ function DashboardChromeSkeleton({ label }) {
       <div className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
         <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
           {TABS.map((tab) => (
-            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 py-3">
-              <SkeletonBlock as="div" className="h-5 w-12 sm:w-20 rounded-sm" />
+            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
+              {/* On a phone the real tab is an icon over a word: a taller row. */}
+              <SkeletonBlock as="div" className="h-[42px] sm:h-5 w-12 sm:w-20 rounded-sm" />
             </div>
           ))}
         </div>
       </div>
-      <div className="max-w-5xl mx-auto px-4 py-12 space-y-4">
-        <SkeletonBlock as="div" className="h-8 w-48 rounded-md" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <SkeletonBlock as="div" key={i} className="h-32 rounded-lg" />
-          ))}
-        </div>
-      </div>
+      <SkeletonDashboardShape />
     </div>
   );
 }
@@ -221,6 +216,7 @@ export default function ProducerDashboardLayout({ children }) {
   const isUnreachable = !authLoading && !user && authUnreachable;
   const isUnauthenticated = !authLoading && !user && !authUnreachable;
   const isDenied = !authLoading && !!user && user.role !== "producer" && !staff;
+  const takesOver = useEntryPlaceholderShown(authLoading, pathname);
   // MEH-3526: staff have one screen; any other dashboard path goes there.
   const staffElsewhere = staff && !STAFF_PATHS.includes(pathname);
 
@@ -277,7 +273,9 @@ export default function ProducerDashboardLayout({ children }) {
   const newToolTabs = new Set(isOrganizer ? [] : [...newTools].map(dashboardTabForHref));
 
   return (
-    <div>
+    // loader-instant: on the page she entered by, the page's own placeholder
+    // takes over from DashboardChromeSkeleton, if she saw it.
+    <div className={takesOver ? "loader-instant" : undefined}>
       <nav
         aria-label={t("aria")}
         // MEH-2728: stick BELOW the site's sticky header. At top-0 the header

@@ -29,6 +29,7 @@ import Pressable from "@/components/ui/Pressable";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 import SHARED from "@/lib/server-constants.json";
+import { SkeletonRows } from "@/components/Skeleton";
 
 
 /**
@@ -866,7 +867,7 @@ export default function RescueTab() {
         {failed.orders && (
           <ListLoadError message={tRows("load_error")} onRetry={retryLists} testId="rescue-orders-error" className="py-2" />
         )}
-        {orders === null && !failed.orders && <p className="font-body-sm text-sm text-fg-muted">{t("loading")}</p>}
+        {orders === null && !failed.orders && <SkeletonRows count={2} rowClassName="border border-border rounded-md px-3 py-2 min-h-[54px]" className="space-y-2" label={t("loading")} />}
         {orders !== null && !failed.orders && todayOrders.length === 0 && (
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-empty">
             {t("orders_empty")}

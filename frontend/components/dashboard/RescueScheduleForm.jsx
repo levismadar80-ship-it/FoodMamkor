@@ -43,6 +43,7 @@ import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import WeekdayChips from "@/components/ui/WeekdayChips";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonRows } from "@/components/Skeleton";
 
 // Tomorrow is the strip's; the list starts the day after.
 const FIRST_LISTED = 2;
@@ -582,7 +583,7 @@ export default function RescueScheduleForm({ today }) {
   useEffect(load, [load]);
 
   if (failed) return <InlineMessage tone="error">{t("failed")}</InlineMessage>;
-  if (!rows) return <p className="font-body-sm text-sm text-fg-muted" role="status">{ta("loading")}</p>;
+  if (!rows) return <SkeletonRows count={2} lines={3} rowClassName="rounded-md bg-surface-card border border-border px-4 py-3" className="space-y-4" label={ta("loading")} />;
   if (rows.length === 0) {
     return (
       <div className="space-y-3" data-testid="rescue-schedule-no-points">
