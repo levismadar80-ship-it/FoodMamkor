@@ -167,6 +167,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
 
   // MEH-1047: open the lightbox at a specific image. The desktop editorial
   // grid cells open at their own index; the mobile carousel opens at `current`.
+  // The buttons that call it carry data-replay-tap: a tap before React runs is
+  // kept (lib/prehydration-tap-inline.js).
   const openLightbox = useCallback((index, trigger) => {
     setCurrent(index);
     // MEH-1247: remember the invoker so focus returns to it on close.
@@ -392,6 +394,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         {/* Hero cell — inline-start; spans both rows when a stacked pair exists */}
         <Pressable
           type="button"
+          data-replay-tap=""
           onClick={(e) => openLightbox(0, e.currentTarget)}
           aria-label={t("open_aria", { current: 1 })}
           className={`relative overflow-hidden bg-background-alt focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
@@ -422,6 +425,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             <Pressable
               key={idx}
               type="button"
+              data-replay-tap=""
               onClick={(e) => openLightbox(idx, e.currentTarget)}
               aria-label={
                 isPillCell
@@ -465,6 +469,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       <Pressable
         ref={imageButtonRef}
         type="button"
+        data-replay-tap=""
         onClick={(e) => openLightbox(current, e.currentTarget)}
         aria-label={t("open_aria", { current: current + 1 })}
         className="absolute inset-0 w-full h-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"

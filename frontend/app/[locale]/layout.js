@@ -24,6 +24,7 @@ import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
+import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
@@ -297,6 +298,9 @@ export default async function LocaleLayout({ children, params }) {
         {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
             once this has set data-reveal; no JS = every block visible. */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
+        {/* MEH-4467: a tap on a marked button (a business photo) before React
+            runs is kept and pressed once the button works. */}
+        <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_TAP_SCRIPT }} />
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
