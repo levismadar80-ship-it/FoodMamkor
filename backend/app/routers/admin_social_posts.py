@@ -121,7 +121,7 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
-                "social_post_not_queued", "הפוסט כבר לא בתור — רעננו את הרשימה"
+                "social_post_not_queued", "הפוסט כבר לא בתור. רעננו את הרשימה"
             ),
         )
     row.status = body.status  # type: ignore[assignment]
@@ -143,7 +143,7 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
             status_code=409,
             detail=api_error_detail(
                 "social_post_day_taken",
-                "באותו יום כבר יש פוסט אחר — עדכנו את Claude",
+                "באותו יום כבר יש פוסט אחר. עדכנו את Claude",
             ),
         ) from None
     log.info("[SOCIAL] post %s → %s by %s", post_id, body.status, user.id)
@@ -196,7 +196,7 @@ def approve_social_post(
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
-                "social_post_not_queued", "הפוסט כבר לא בתור — רעננו את הרשימה"
+                "social_post_not_queued", "הפוסט כבר לא בתור. רעננו את הרשימה"
             ),
         )
     if row.approved_at is None:

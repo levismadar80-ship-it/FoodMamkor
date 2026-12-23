@@ -50,7 +50,7 @@ vi.mock("next-intl", () => ({
       aria_declared: "בית עסק מוצהר",
     };
     if (flat[key]) return flat[key];
-    if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
+    if (key === "producer.card.aria.image_missing") return `${values.name}: תמונה חסרה`;
     // MEH-3080: the business page header's review count, reused on the card.
     if (key === "producer.detail.header.review_count") {
       return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
@@ -1455,7 +1455,7 @@ describe("Hebrew mobile producer-card edge cases", () => {
     const title = screen.getByRole("heading", { name });
     expect(title).toHaveAttribute("dir", "auto");
     expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
-    expect(screen.getByRole("img", { name: `${name} — תמונה חסרה` })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: `${name}: תמונה חסרה` })).toBeInTheDocument();
     expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();

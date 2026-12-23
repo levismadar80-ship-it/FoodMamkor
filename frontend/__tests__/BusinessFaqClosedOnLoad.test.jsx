@@ -5,7 +5,7 @@ import he from "../messages/he.json";
 
 /**
  * MEH-3003 (Sapir, 12/11) — on /about/for-businesses the first question
- * («כמה זה עולה — ומה יקרה כשתתחילו לגבות?») was open on load. Every question
+ * («כמה זה עולה, ומה יקרה כשתתחילו לגבות?») was open on load. Every question
  * starts closed, the same as /join (MEH-2799, JoinStepNumerals.test.jsx).
  * Same real-catalog mocks as ClosingBandPages.test.jsx.
  */
