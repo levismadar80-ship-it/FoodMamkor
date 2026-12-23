@@ -12,7 +12,7 @@ Does NOT: compute a slot (services/product_order_slots.compute_slots does) or
           number of queries, not a set per card. tests/test_meh4074_order_date_filter.py
           holds the two answers together, one rule per case.
           Does NOT touch the weekday delivery filter (?delivery_days=,
-          producer_listing._delivery_day_condition) — that one reads the
+          listing_delivery_filters._delivery_day_condition) — that one reads the
           delivery areas, not the order windows.
 Related:  app/services/product_order_menu.py:217 (offered_slots, the one-business
           twin), app/services/product_catalog.py (the 422 for the date)

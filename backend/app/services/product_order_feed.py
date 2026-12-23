@@ -30,7 +30,8 @@ from app.models.product_orders import ProductOrder
 from app.services.one_time_secret import new_token, token_hash
 
 # REUSES: services/product_order_outbox.py:148 — the order's own item line.
-from app.services.product_order_outbox import ITEM_VARIANT, _no_links, item_line_text
+from app.services.product_order_copy import ITEM_VARIANT, item_line_text
+from app.services.product_order_outbox import _no_links
 from app.utils.clock import utc_now
 
 # Orders the owner is going to hand over or has handed: a pending order is

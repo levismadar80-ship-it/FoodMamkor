@@ -73,7 +73,7 @@ from app.services.product_order_create import (
     check_order,
     create_order,
 )
-from app.services.product_order_outbox import item_line_text
+from app.services.product_order_copy import item_line_text
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (

@@ -49,7 +49,6 @@
 1	currency-sign	backend/app/services/product_order_create.py
 1	currency-sign	backend/app/services/product_order_customer_messages.py
 1	currency-sign	backend/app/services/product_order_delivery.py
-4	currency-sign	backend/app/services/product_order_outbox.py
 1	phone-code	backend/app/services/product_order_views.py
 1	currency-sign	backend/app/services/rescue_business_emails.py
 2	currency-sign	backend/app/services/rescue_emails.py

@@ -2,7 +2,7 @@
 
 The messages a customer gets about an order, rendered from the same template
 bodies the sender uses (whatsapp_template_bodies.META_BODIES and
-product_order_outbox.REVIEW_REQUEST_BODY), filled in with a sample order.
+product_order_copy.REVIEW_REQUEST_BODY), filled in with a sample order.
 
 Discrimination: a placeholder left unfilled → the no-«{{» case goes red; a body
 copied instead of read from META_BODIES → the source case goes red when the
@@ -72,7 +72,7 @@ def test_the_text_comes_from_the_bodies_the_sender_uses(client, db, flag_on, mon
 def test_the_review_text_comes_from_the_body_the_email_uses(client, db, flag_on, monkeypatch):
     shop = Shop(db)
     monkeypatch.setattr(
-        "app.services.product_order_outbox.REVIEW_REQUEST_BODY", "מייל חדש {business_name} {link}"
+        "app.services.product_order_copy.REVIEW_REQUEST_BODY", "מייל חדש {business_name} {link}"
     )
     rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
     assert rows["review_request"].startswith(f"מייל חדש {shop.producer.name} ")
