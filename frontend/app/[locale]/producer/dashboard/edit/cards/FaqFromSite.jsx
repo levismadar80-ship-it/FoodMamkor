@@ -68,7 +68,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   if (left.length === 0) {
     return (
       <div className="mb-3" data-testid="faq-from-site">
-        <Button variant="outlined" size="sm" onClick={read} loading={reading} disabled={locked} data-testid="faq-from-site-read">
+        <Button variant="text" size="sm" onClick={read} loading={reading} disabled={locked} data-testid="faq-from-site-read">
           <DownloadSimple size={16} aria-hidden="true" />
           {t("from_site_cta")}
         </Button>
