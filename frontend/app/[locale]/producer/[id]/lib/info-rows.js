@@ -58,7 +58,7 @@ const delivers = (producer) =>
   Boolean(producer.offers_delivery || producer.delivery_areas?.length > 0 || producer.delivery_nationwide);
 
 /** @param {any} producer @param {Date} now */
-const hasHours = (producer, now) =>
+const hasAnyHours = (producer, now) =>
   getOrderWindowRanges(producer.order_window).length > 0 ||
   getUpcomingSpecialDates(producer.special_hours ?? null, now).length > 0 ||
   Boolean(resolveStoreHours(producer)) ||
@@ -78,7 +78,7 @@ export function infoRowsOf(producer, now) {
   if (delivers(producer)) keys.push("delivery");
   if (hasDeliverySection(producer) && (producer.pickup_points || pickupPointsOf(producer).length > 0)) keys.push("pickup");
   if (hasPartnerStores(producer)) keys.push("stores");
-  if (hasHours(producer, now)) keys.push("hours");
+  if (hasAnyHours(producer, now)) keys.push("hours");
   if (parseHasLocation(producer, primaryPoint(producer))) keys.push("location");
   let deliveryIdTaken = false;
   return keys.map((key) => {
@@ -165,7 +165,7 @@ function pickupSummary(producer, t) {
 
 // Drawn through HoursText, which isolates each range left-to-right.
 /** @param {{ open: string, close: string }[]} ranges */
-const rangesText = (ranges) =>
+const todaysRangesText = (ranges) =>
   ranges.map((r) => `${humanTime(r.open)}–${humanTime(r.close)}`).join(", ");
 
 /**
@@ -187,13 +187,13 @@ function hoursSummary(producer, t, now) {
     if (parsed[today]?.length > 0 && normalizeDayEntries(parsed[today]).length !== parsed[today].length) return null;
     const ranges = normalizeDayEntries(parsed[today]);
     return ranges.length > 0
-      ? t("producer.detail.info.visit_today", { hours: rangesText(ranges) })
+      ? t("producer.detail.info.visit_today", { hours: todaysRangesText(ranges) })
       : t("producer.detail.info.visit_closed_today");
   }
   if (getOrderWindowRanges(producer.order_window).length > 0 || special) {
     const ranges = normalizeDayEntries(special ? special.ranges : producer.order_window?.[ORDER_DAY_KEYS[today]]);
     return ranges.length > 0
-      ? t("producer.detail.info.orders_today", { hours: rangesText(ranges) })
+      ? t("producer.detail.info.orders_today", { hours: todaysRangesText(ranges) })
       : t("producer.detail.info.no_orders_today");
   }
   const always = extraHoursOf(producer).find((e) => e.always_open);

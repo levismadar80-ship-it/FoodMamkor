@@ -503,10 +503,10 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
               >
                 <th scope="row" className={`px-3.5 py-1.5 text-start max-sm:px-2.5 ${isToday ? "font-medium" : "font-normal"}`}>
                   {/* MEH-4467: inside a row of BusinessInfo the table is 32px
-                      narrower on a phone. The day name stays whole and the
+                      narrower on a phone. A day name never breaks inside, and the
                       chip moves under it. */}
                   <span className="flex flex-wrap items-center gap-x-1.5">
-                    <span className="whitespace-nowrap">{dayLabel(row)}</span>
+                    <span className="break-normal">{dayLabel(row)}</span>
                     {/* The same «היום» chip the week list carries, so today
                         is said in words, not by weight alone. */}
                     {isToday && (
