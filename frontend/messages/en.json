@@ -2465,7 +2465,9 @@
       "move_up": "Move {name} earlier",
       "moved": "{name}: stop {position}",
       "remove": "Remove {name}",
-      "check_hours": "Before you leave, check with each business when you can visit.",
+      "check_hours": "The hours come from each business’s page. Before you set out, check with them that you can visit.",
+      "no_hours": "No hours on the business’s page",
+      "gone": "{name}: this place is no longer on the map, so it was taken off your route.",
       "clear": "Clear route"
     }
   },
@@ -6294,6 +6296,7 @@
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
+        "storage_10": "The visit route you built on the map: which businesses you chose, in what order, and where they are.",
         "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {

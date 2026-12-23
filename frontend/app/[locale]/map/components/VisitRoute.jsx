@@ -18,7 +18,10 @@
  *           all) → no button. 0 stops → no pill (MapPane gates it). 1 / many →
  *           pill, dialog closed or open. Full → a tap on add says why.
  *           Removing the last stop closes the dialog.
- * Related:  MapPickupPointPanel.jsx (panelPoint, isExactPoint).
+ *           A route read from storage: hours come with the refresh
+ *           (state/useRouteRefresh.js); until then a stop has no hours line.
+ * Related:  MapPickupPointPanel.jsx (panelPoint, isExactPoint),
+ *           VisitStopHours.jsx.
  * History:  MEH-4784 (creation).
  */
 import { useId, useState } from "react";
@@ -47,7 +50,9 @@ import {
   removeRouteStop,
   useRouteStops,
 } from "@/lib/visit-route";
-import { isExactPoint, panelPoint } from "./MapPickupPointPanel";
+import useRouteRefresh from "../state/useRouteRefresh";
+import { isExactPoint, isPickupPoint, panelPoint } from "./MapPickupPointPanel";
+import VisitStopHours from "./VisitStopHours";
 
 /**
  * The stop a business gives, at the tapped point or its main one. Null when
@@ -63,11 +68,14 @@ export function routeStopFor(producer, location) {
     // The API serves no location id, so the point itself names the stop: a
     // shop and its market stand are two stops.
     key: `${producer.id}:${Number(point.lat)},${Number(point.lng)}`,
+    producerId: String(producer.id),
+    main: !isPickupPoint(point),
     name: producer.name || "",
     place: [...new Set(place)].join(" · "),
     lat: Number(point.lat),
     lng: Number(point.lng),
     path: producerPath(producer),
+    live: { producer, location: point },
   };
 }
 
@@ -129,6 +137,7 @@ export function VisitRoutePill() {
   const t = useTranslations("map.route");
   const stops = useRouteStops();
   const [open, setOpen] = useState(false);
+  useRouteRefresh(stops, routeStopFor);
   return (
     <>
       <Pressable
@@ -211,6 +220,7 @@ function RouteDialog({ stops, onClose }) {
                 next page, and would come back with it still open. */}
             <div className="min-w-0 flex-1">
               <StopName stop={stop} onClose={onClose} />
+              <VisitStopHours live={stop.live} />
             </div>
             {/* The first row keeps the button, off: taking it away would drop
                 focus after a stop is moved to the top. */}

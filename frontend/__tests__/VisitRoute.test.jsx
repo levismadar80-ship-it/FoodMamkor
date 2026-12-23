@@ -3,20 +3,25 @@
  * real link builder. States: (0 / 1 / many) × (dialog closed / open), and full.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { contractRow, uuidFor } from "./helpers/contract-row";
 
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 const info = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a) } }));
 
+const get = vi.fn();
+vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
+
 import MapPane from "@/app/[locale]/map/components/MapPane";
 import MapCardList from "@/app/[locale]/map/components/MapCardList";
 import MobileSheetSelectedCard from "@/app/[locale]/map/components/MobileSheetSelectedCard";
 import { VisitRouteTile, routeStopFor } from "@/app/[locale]/map/components/VisitRoute";
-import { MAX_ROUTE_STOPS, addRouteStop, clearRoute, getRouteStops } from "@/lib/visit-route";
+import { MAX_ROUTE_STOPS, ROUTE_STORAGE_KEY, ROUTE_TTL_MS, addRouteStop, clearRoute, getRouteStops } from "@/lib/visit-route";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { routeNavLink } from "@/lib/nav-links";
 
 vi.mock("@/components/MapProducerCard", () => ({ default: ({ producer }) => <p>{producer.name}</p> }));
@@ -46,10 +51,16 @@ const names = () => screen.getAllByTestId("map-route-stop").map((row) => within(
 const openDialog = () => fireEvent.click(screen.getByTestId("map-route-pill"));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-23T10:00:00Z"));
   clearRoute();
   info.mockClear();
+  get.mockReset();
 });
-afterEach(() => act(() => clearRoute()));
+afterEach(() => {
+  act(() => clearRoute());
+  vi.useRealTimers();
+});
 
 describe("the Google Maps link", () => {
   const read = (href) => Object.fromEntries(new URL(href).searchParams);
@@ -204,10 +215,141 @@ describe("the pill and the list of stops", () => {
     expect(getRouteStops()).toHaveLength(0);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+});
 
-  it("nothing is kept in the browser's storage (the privacy page lists what is)", () => {
+describe("the hours of a stop", () => {
+  const line = (producer, location = null) => {
+    addRouteStop(routeStopFor(producer, location));
+    ui(pane());
+    openDialog();
+    return screen.getByTestId("map-route-hours").textContent;
+  };
+  const hours = "Sun-Thu 09:00-17:00, Fri 08:00-13:00";
+
+  it("the whole week, not only today", () => {
+    expect(line(biz(1, { is_primary: true, opening_hours: hours }))).toBe("ראשון–חמישי 9:00–17:00 · שישי 8:00–13:00");
+  });
+  it("hours no grammar reads show as the owner typed them", () => {
+    expect(line(biz(1, { is_primary: true, opening_hours: "בימי שישי בבוקר" }))).toBe("בימי שישי בבוקר");
+  });
+  it("a market stand shows its own hours, not the shop's", () => {
+    const stand = { kind: "market_stand", label: "דוכן", lat: 32.3, lng: 34.8, precision: "exact", opening_hours: "Fri 08:00-14:00" };
+    expect(line(biz(1, { is_primary: true, opening_hours: hours }), stand)).toBe("שישי 8:00–14:00");
+  });
+  it("on vacation: that, and not the usual hours", () => {
+    expect(line({ ...biz(1, { is_primary: true, opening_hours: hours }), availability_state: "on_vacation" })).toBe("סגור זמנית");
+  });
+  it.each([
+    [null, "ביקור בתיאום מראש"],
+    ["Sun-Fri 07:30-14:00", "ביקור בתיאום מראש · ראשון–שישי 7:30–14:00"],
+  ])("by arrangement, hours %s", (opening_hours, text) => {
+    expect(line({ ...biz(1), has_physical_location: true, by_arrangement: true, opening_hours })).toBe(text);
+  });
+  it("no hours on the page: says so", () => {
+    expect(line(biz(1))).toBe(he.map.route.no_hours);
+  });
+});
+
+describe("the route kept in the browser", () => {
+  const id = uuidFor(1);
+  const loc = { kind: "branch", label: null, city: "חדרה", lat: 32.1, lng: 34.9, precision: "exact", is_primary: true, opening_hours: "Fri 08:00-14:00" };
+  const served = (extra = {}) => ({ data: contractRow(ProducerDetailSchema, { id, name: "שם חדש", city: "חדרה", locations: [loc], ...extra }) });
+  const saved = (stop = {}, savedAt = Date.now()) => localStorage.setItem(ROUTE_STORAGE_KEY, JSON.stringify({
+    savedAt,
+    stops: [{ key: `${id}:32.1,34.9`, producerId: id, main: true, name: "שם ישן", place: "חדרה", lat: 32.1, lng: 34.9, path: "/old", ...stop }],
+  }));
+
+  it("is written on every change, without the hours, and removed when cleared", () => {
     fill(2);
-    expect(localStorage).toHaveLength(0);
-    expect(sessionStorage).toHaveLength(0);
+    const { stops } = JSON.parse(localStorage.getItem(ROUTE_STORAGE_KEY));
+    expect(stops.map((s) => s.name)).toEqual(["עסק 1", "עסק 2"]);
+    expect(stops[0]).not.toHaveProperty("live");
+    clearRoute();
+    expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
+  });
+
+  it("comes back, and the server's name and hours replace the old ones", async () => {
+    saved();
+    get.mockResolvedValue(served());
+    ui(pane());
+    expect(screen.getByTestId("map-route-pill")).toHaveTextContent("עצירה אחת");
+    openDialog();
+    expect(await screen.findByTestId("map-route-hours")).toHaveTextContent("שישי 8:00–14:00");
+    expect(names()).toEqual(["שם חדש"]);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("a business that left the site leaves the route, with a message", async () => {
+    saved();
+    get.mockRejectedValue({ response: { status: 404 } });
+    ui(pane());
+    await waitFor(() => expect(info).toHaveBeenCalledWith("שם ישן: המקום הזה כבר לא מופיע במפה, ולכן ירד מהמסלול שלכם."));
+    expect(getRouteStops()).toEqual([]);
+    expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
+  });
+
+  it("the phone and the desktop map together: one read, one message", async () => {
+    saved();
+    get.mockRejectedValue({ response: { status: 404 } });
+    ui(<>{pane()}{pane()}</>);
+    await waitFor(() => expect(getRouteStops()).toEqual([]));
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(1);
+  });
+
+  it("an address now shown only roughly leaves the route", async () => {
+    saved();
+    get.mockResolvedValue(served({ locations: [{ ...loc, precision: "approximate" }] }));
+    ui(pane());
+    await waitFor(() => expect(getRouteStops()).toEqual([]));
+  });
+
+  it("a business that moved is followed; a stand that closed is not swapped for the shop", async () => {
+    saved({ lat: 31.5, key: `${id}:31.5,34.9` });
+    get.mockResolvedValue(served());
+    const { unmount } = ui(pane());
+    await waitFor(() => expect(getRouteStops()[0].lat).toBe(32.1));
+    unmount();
+    saved({ lat: 31.5, key: `${id}:31.5,34.9`, main: false });
+    ui(pane());
+    await waitFor(() => expect(getRouteStops()).toEqual([]));
+  });
+
+  it("a failed read keeps the stop and shows no hours", async () => {
+    saved();
+    get.mockRejectedValue({ response: { status: 500 } });
+    ui(pane());
+    openDialog();
+    await act(async () => {});
+    expect(names()).toEqual(["שם ישן"]);
+    expect(screen.queryByTestId("map-route-hours")).toBeNull();
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it("a change in another tab shows here", () => {
+    fill(1);
+    ui(pane());
+    get.mockResolvedValue({ data: {} });
+    saved();
+    act(() => { window.dispatchEvent(new Event("storage")); });
+    openDialog();
+    expect(names()).toEqual(["שם ישן"]);
+  });
+
+  it.each([
+    ["too old", () => saved({}, Date.now() - ROUTE_TTL_MS - 1)],
+    ["broken text", () => localStorage.setItem(ROUTE_STORAGE_KEY, "{")],
+    ["a link to another site", () => saved({ path: "//evil.example" })],
+    ["no coordinates", () => saved({ lat: null })],
+  ])("%s: no route", (_, write) => {
+    write();
+    expect(getRouteStops()).toEqual([]);
+  });
+
+  it("storage that throws: the route still works until a reload", () => {
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+    fill(2);
+    expect(getRouteStops()).toHaveLength(2);
+    set.mockRestore();
   });
 });
