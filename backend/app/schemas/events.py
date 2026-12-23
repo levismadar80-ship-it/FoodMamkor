@@ -287,6 +287,7 @@ class OrganizerPublicOut(BaseModel):
     instagram: str | None = None
     website: str | None = None
     facebook: str | None = None
+    tiktok: str | None = None  # MEH-4564
     # MEH-2475: what the organizer fills in the dashboard's profile + contact
     # groups. All already public on the business page (ProducerDetailOut);
     # null when unfilled so the page renders nothing for them.

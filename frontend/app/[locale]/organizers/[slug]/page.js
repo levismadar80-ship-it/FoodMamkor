@@ -133,7 +133,7 @@ export async function generateMetadata(props) {
 
 // MEH-3459: ContactCard draws its white frame even with nothing inside, so
 // the page asks first — 0 filled channels = no card at all.
-const CHANNEL_KEYS = ["whatsapp", "phone", "email", "instagram", "website", "facebook", "whatsapp_group", "external_order"];
+const CHANNEL_KEYS = ["whatsapp", "phone", "email", "instagram", "website", "facebook", "tiktok", "whatsapp_group", "external_order"];
 function hasAnyChannel(organizer) {
   return CHANNEL_KEYS.some((key) => contactHref(key, organizer));
 }

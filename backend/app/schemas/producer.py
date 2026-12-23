@@ -67,6 +67,7 @@ from app.schemas.schemas import (
     _special_hours_validator,
     _extra_hours_validator,
     EXTRA_HOURS_KINDS,
+    _tiktok_validator,
     _url_scheme_validator,
     _whatsapp_group_validator,
 )
@@ -117,6 +118,7 @@ class ProducerAdminCreate(BaseModel):
     contact_email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     # MEH-296 3d: admin parity with ProducerUpdate's contact channels.
     facebook: str | None = Field(default=None, max_length=200)
+    tiktok: str | None = Field(default=None, max_length=200)  # MEH-4564
     external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
@@ -214,6 +216,11 @@ class ProducerAdminCreate(BaseModel):
     @classmethod
     def _validate_primary_contact_method(cls, v: str) -> str | str | None:
         return _contact_method_validator(v)
+
+    @field_validator("tiktok")
+    @classmethod
+    def _validate_tiktok(cls, v: str | None) -> str | None:
+        return _tiktok_validator(v)
 
     @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
@@ -389,6 +396,7 @@ class ProducerUpdate(BaseModel):
     contact_email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     # MEH-296: extra contact channels (http(s) URL-guarded below).
     facebook: str | None = Field(default=None, max_length=200)
+    tiktok: str | None = Field(default=None, max_length=200)  # MEH-4564
     external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
@@ -740,6 +748,11 @@ class ProducerUpdate(BaseModel):
     @classmethod
     def _validate_primary_contact_method(cls, v: str | None) -> str | None:
         return _contact_method_validator(v)
+
+    @field_validator("tiktok")
+    @classmethod
+    def _validate_tiktok(cls, v: str | None) -> str | None:
+        return _tiktok_validator(v)
 
     @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod

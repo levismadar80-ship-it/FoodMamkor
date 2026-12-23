@@ -15498,6 +15498,17 @@
             "title": "Slug",
             "type": "string"
           },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
           "upcoming_events": {
             "default": [],
             "items": {
@@ -19232,6 +19243,18 @@
             ],
             "title": "Slug"
           },
+          "tiktok": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
           "top_product_name": {
             "anyOf": [
               {
@@ -20627,6 +20650,17 @@
             "title": "Testimonial Images",
             "type": "array"
           },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
           "top_product_id": {
             "anyOf": [
               {
@@ -21630,6 +21664,18 @@
               }
             ],
             "title": "Status"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "top_product_id": {
             "anyOf": [
@@ -22803,6 +22849,17 @@
             },
             "title": "Testimonial Images",
             "type": "array"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "top_product_id": {
             "anyOf": [
@@ -26278,6 +26335,17 @@
             "title": "Testimonial Images",
             "type": "array"
           },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
           "top_product_id": {
             "anyOf": [
               {
@@ -28226,6 +28294,18 @@
               }
             ],
             "title": "Status"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "top_product_id": {
             "anyOf": [

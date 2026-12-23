@@ -14,6 +14,7 @@ import {
   Megaphone,
   Phone,
   Receipt,
+  TiktokLogo,
   UsersThree,
   WhatsappLogo,
 } from "@phosphor-icons/react";
@@ -154,6 +155,13 @@ const CHANNELS = [
     display: (p) => p.contact_email?.trim() || null,
   },
   { key: "facebook", Icon: FacebookLogo, href: (p) => contactHref("facebook", p) },
+  // MEH-4564: a short app link (vm.tiktok.com/…) holds no name to show.
+  {
+    key: "tiktok",
+    Icon: TiktokLogo,
+    href: (p) => contactHref("tiktok", p),
+    display: (p) => p.tiktok?.match(/tiktok\.com\/(@[\w.]+)/)?.[1] || null,
+  },
   { key: "external_order", Icon: Receipt, href: (p) => contactHref("external_order", p) },
   // MEH-4564: the table-booking link.
   { key: "reservation", Icon: CalendarCheck, href: (p) => contactHref("reservation", p) },

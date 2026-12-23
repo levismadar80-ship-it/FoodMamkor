@@ -449,6 +449,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       // MEH-17 — Pydantic's EmailStr rejects empty strings; null is fine.
       contact_email: form.contact_email?.trim() || null,
       facebook: form.facebook,
+      tiktok: form.tiktok, // MEH-4564
       external_order_form: form.external_order_form,
       reservation_url: form.reservation_url, // MEH-4564
       city: form.city,
@@ -661,6 +662,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             value={form.facebook}
             onChange={(e) => update("facebook", e.target.value)}
             placeholder={t("producers.form.fields.facebook_placeholder")}
+            dir="ltr"
+          />
+          <Input
+            label={t("producers.form.fields.tiktok")}
+            value={form.tiktok}
+            onChange={(e) => update("tiktok", e.target.value)}
+            placeholder="@hasade"
             dir="ltr"
           />
           <Input

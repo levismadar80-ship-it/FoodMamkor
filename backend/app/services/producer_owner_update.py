@@ -349,6 +349,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "primary_contact_method",
         "contact_email",
         "facebook",
+        "tiktok",
         "external_order_form",
         "reservation_url",  # MEH-4564
         "top_product_name",

@@ -90,6 +90,7 @@ PAGE_UNDECIDED = frozenset(
         "short_description",
         "slug",
         "status",
+        "tiktok",
         "top_product_id",
         "top_product_name",
         "vacation_until",

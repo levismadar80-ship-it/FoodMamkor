@@ -749,6 +749,7 @@ export const OrganizerPageSchema = z.object({
   established_year: z.number().int().nullable().optional(),
   primary_contact_method: z.string().nullable().optional(),
   contact_email: z.string().nullable().optional(),
+  tiktok: z.string().nullable().optional(), // MEH-4564
   whatsapp_group: z.string().nullable().optional(),
   external_order_form: z.string().nullable().optional(),
   upcoming_events: z

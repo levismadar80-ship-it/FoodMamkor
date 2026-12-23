@@ -129,6 +129,7 @@ class Producer(ProducerNotificationColumns, Base):
     # MEH-296: extra contact channels. URLs validated at the API boundary
     # (schemas.ProducerUpdate, http(s) only). Free-text columns, no enum.
     facebook = Column(String(200), nullable=True)
+    tiktok = Column(String(200), nullable=True)  # MEH-4564: the page address
     external_order_form = Column(String(500), nullable=True)
     reservation_url = Column(String(500), nullable=True)  # MEH-4564: booking link
     # MEH-1612: free String(20) — no enum, no DB CHECK constraint. The

@@ -52,6 +52,7 @@ OWNER_WINS = (
     "whatsapp_group",
     "contact_email",
     "facebook",
+    "tiktok",
     "external_order_form",
     "reservation_url",
     "established_year",

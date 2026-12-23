@@ -269,6 +269,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "website",
             "whatsapp_group",
             "facebook",
+            "tiktok",
             "external_order_form",
             "reservation_url",
             "contact_email",

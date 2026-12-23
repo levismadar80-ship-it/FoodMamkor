@@ -4,7 +4,7 @@
 /**
  * Module:   ContactChannelFields
  * Purpose:  The value fields of a business's contact channels (Instagram,
- *           site, WhatsApp updates, email, Facebook, order form), one look and
+ *           site, WhatsApp updates, email, Facebook, TikTok, order form), one look and
  *           one set of labels; a form can reword some with `labels`.
  * Does NOT: hold state, save, or choose the primary channel: the caller owns
  *           the values and any error («ערוצי קשר» in the dashboard keeps its
@@ -16,6 +16,9 @@
  *           עמוד» form uses the same fields (Sapir 07/12: no duplicates).
  */
 
+import {
+  CalendarCheck, EnvelopeSimple, FacebookLogo, Globe, InstagramLogo, Megaphone, Receipt, TiktokLogo,
+} from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
@@ -33,9 +36,24 @@ const CONTACT_CHANNEL_FIELDS = [
   "whatsapp_group",
   "contact_email",
   "facebook",
+  "tiktok", // MEH-4564
   "external_order_form",
   "reservation_url", // MEH-4564
 ];
+
+// The mark customers see for the same channel on the business page
+// (ContactCard.jsx CHANNELS), so an owner finds a field by its picture (Sapir
+// 23/12, «כמו איזי»). Decorative: the label names the field.
+const FIELD_ICONS = {
+  instagram: InstagramLogo,
+  website: Globe,
+  whatsapp_group: Megaphone,
+  contact_email: EnvelopeSimple,
+  facebook: FacebookLogo,
+  tiktok: TiktokLogo,
+  external_order_form: Receipt,
+  reservation_url: CalendarCheck,
+};
 
 /**
  * @param {(key: string) => string} t `contact_fields` translator
@@ -63,6 +81,8 @@ function fieldProps(t) {
     },
     contact_email: { type: "email", inputMode: "email", maxLength: FIELD_MAX.contact_email, label: t("field_email"), placeholder: t("email_placeholder") },
     facebook: { type: "url", maxLength: FIELD_MAX.facebook, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
+    // Text, not url: a bare handle is accepted, the server stores the address.
+    tiktok: { type: "text", maxLength: FIELD_MAX.tiktok, label: t("field_tiktok"), placeholder: t("tiktok_placeholder") },
     external_order_form: { type: "url", maxLength: FIELD_MAX.external_order_form, label: t("field_external_order") },
     // MEH-4564: the table-booking link (Ontopo, Tabit…).
     reservation_url: {
@@ -105,10 +125,12 @@ export default function ContactChannelFields({
         // A caller's own label for one field (the «הכינו לי עמוד» form marks
         // each optional field «(לא חובה)», Sapir 22/12).
         if (labels[field]) rest.label = labels[field];
+        const Icon = FIELD_ICONS[field];
         return (
           <div key={field}>
             <Input
               dir="ltr"
+              startAdornment={<Icon size={20} className="text-fg-muted" />}
               {...rest}
               helperText={helpers ? helperText : undefined}
               value={values[field] || ""}
