@@ -32,6 +32,7 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/Button";
+import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import { trackEvent } from "@/lib/analytics";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
@@ -40,6 +41,8 @@ import PageTitle from "@/components/ui/PageTitle";
 import PresenceActions, { PresenceDraftOffer } from "@/components/join/PresenceActions";
 
 const REGISTER = "/register/producer";
+// Our public score there (Sapir 23/12). The line says the grade and no number: it moves between scans.
+const ORA_SCORE = "https://ora.ai/score/mehamakor.co.il";
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
 const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera, updates: BellRinging };
@@ -116,6 +119,8 @@ function GapCard({ gap }) {
         <p className="text-sm leading-relaxed">
           <b className="block font-semibold text-primary">{t("fill_label")}</b>
           {t(`fill.${gap.fill}`)}
+          {gap.fill === "ai" && <ExternalLink href={ORA_SCORE} newTab className="tap-area mt-2 block underline underline-offset-4" data-testid="presence-ora">{t("extra.ai")}</ExternalLink>}
+          {gap.fill === "mentions" && <span className="mt-2 block" data-testid="presence-shared-post">{t("extra.mentions")}</span>}
         </p>
       </div>
     </li>

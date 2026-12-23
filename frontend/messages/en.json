@@ -12570,6 +12570,10 @@
         "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
         "mentions": "A Mehamakor page is one more place that mentions you, with a short link to share in groups"
       },
+      "extra": {
+        "ai": "The Mehamakor site has an A rating from Ora, a site that checks how easily AI assistants can read websites",
+        "mentions": "If you agree, we will post about you on Mehamakor's Instagram and Facebook, and you get a ready post to share with your customers"
+      },
       "strengths_heading": "What already works for you",
       "works": {
         "maps": "You show up on Google Maps",

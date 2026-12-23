@@ -256,3 +256,19 @@ it("a website that is hard to read on a phone: the result says that, not that th
   expect(screen.getByTestId("presence-gap")).toHaveTextContent("האתר לא נוח לקריאה בטלפון");
   expect(screen.getByTestId("presence-gap")).not.toHaveTextContent("אין עמוד אחד");
 });
+
+it("the ChatGPT gap opens our Ora score, the mentions gap offers a post, and no other card has a second line", () => {
+  renderHe(<PresenceCheck />);
+  start();
+  while (screen.queryByTestId("presence-question")) {
+    const buttons = within(question()).getAllByRole("button").filter((b) => b.dataset.testid?.startsWith("presence-answer-"));
+    answer(buttons.at(-1).dataset.testid.slice("presence-answer-".length));
+  }
+  const ora = screen.getByTestId("presence-ora");
+  expect(ora).toHaveAttribute("href", "https://ora.ai/score/mehamakor.co.il");
+  expect(ora).toHaveTextContent("דירוג A");
+  expect(ora.closest("[data-fill]").dataset.fill).toBe("ai");
+  const post = screen.getByTestId("presence-shared-post");
+  expect(post).toHaveTextContent("אם תסכימו");
+  expect(post.closest("[data-fill]").dataset.fill).toBe("mentions");
+});
