@@ -12,6 +12,7 @@ import { seedColorFor } from "@/lib/brand-seeds";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductPhotoGrid, { photoGridFits } from "./ProductPhotoGrid";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
@@ -116,6 +117,8 @@ export function parseHasLocation(producer, pin) {
 // product is outside the count and always shows.
 const PRODUCTS_PREVIEW_MOBILE = 6;
 const PRODUCTS_PREVIEW_DESKTOP = 8;
+// As photos there are three in a row from md, so nine fill it.
+const PHOTOS_PREVIEW_DESKTOP = 9;
 
 const SIGNATURE_SHELL_CLASS =
   "mb-5 flex items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
@@ -298,7 +301,12 @@ export default function ProducerSections({
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
-  const collapsible = gridProducts.length > PRODUCTS_PREVIEW_DESKTOP;
+  // Sapir 23/12: photos instead of rows, only when every product has one.
+  const photoGrid = photoGridFits(producer.products);
+  // A business with one product shows it full width, not in half a row.
+  const onlyPhoto = photoGrid && producer.products.length === 1 ? gridAll[0] : undefined;
+  const previewDesktop = photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP;
+  const collapsible = gridProducts.length > previewDesktop;
   const productsCollapsed = collapsible && !showAllProducts;
 
   // MEH-2045: the list the sheet pages through — the same products this section
@@ -438,6 +446,7 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
+  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview };
 
   return (
     <>
@@ -479,7 +488,7 @@ export default function ProducerSections({
               no description, no diet flags and no id, so there is nothing for a
               sheet to show; it stays the static card it has always been rather
               than opening an empty overlay. */}
-          {hasSignature && (
+          {hasSignature && !(photoGrid && signatureProduct) && (
             <SignatureShell
               product={signatureProduct}
               onOpen={openSheetFor}
@@ -538,6 +547,16 @@ export default function ProducerSections({
             </SignatureShell>
           )}
 
+          {photoGrid && signatureProduct && (
+            <ProductPhotoGrid
+              {...photoCard}
+              lead={signatureProduct}
+              eyebrow={showSignatureLabel ? t("producer.detail.sections.products.signature_label") : null}
+              leadFallbackPrice={signatureFreeTextPrice}
+              className="mb-5"
+            />
+          )}
+
           {/* MEH-1168 P2: compact product ROWS (approved 1b anatomy), replacing
               the giant image-first cards. Each row = a square thumbnail at the
               inline-start + name/price beside it, ~96px tall, hairline-separated.
@@ -583,7 +602,15 @@ export default function ProducerSections({
               </LocaleLink>
             </p>
           )}
-          {gridProducts.length > 0 && (
+          {gridProducts.length > 0 && photoGrid && (
+            <ProductPhotoGrid
+              {...photoCard}
+              lead={onlyPhoto}
+              products={onlyPhoto ? [] : productsCollapsed ? gridProducts.slice(0, previewDesktop) : gridProducts}
+              phoneCount={productsCollapsed ? PRODUCTS_PREVIEW_MOBILE : undefined}
+            />
+          )}
+          {gridProducts.length > 0 && !photoGrid && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">
               {(productsCollapsed ? gridProducts.slice(0, PRODUCTS_PREVIEW_DESKTOP) : gridProducts).map((product, idx) => {
                 // MEH-3021: rows 7–8 exist for the desktop preview only.

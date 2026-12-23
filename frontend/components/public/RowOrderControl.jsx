@@ -13,9 +13,12 @@
  *           owner marked out shows «לעדכן אותי», RestockControl.jsx)
  */
 
+import { Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import IconButton from "@/components/ui/IconButton";
+import { PHOTO_ADD, PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import OrderStepper from "@/components/public/OrderStepper";
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { lineKey, needsChoice, pickedOf, variantsOf } from "@/lib/product-variants";
@@ -42,11 +45,14 @@ export function addedInSheet(orderable) {
  *   onChange: (key: string, qty: number) => void,
  *   onChoose: () => void,
  *   producerId?: string,
- * }} props
+ *   onPhoto?: boolean,
+ * }} props `onPhoto`: drawn on the product's photo (ProductPhotoGrid.jsx)
  */
-export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId }) {
+export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId, onPhoto = false }) {
   const t = useTranslations("product_variants");
   const variants = variantsOf(orderable);
+  const restock = <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
+  const soldOut = onPhoto ? <span className="block rounded-2xl bg-surface px-3 py-2 shadow-md">{restock}</span> : restock;
   // MEH-4572: a dish with add-ons is chosen in the sheet, like a size.
   if (!addedInSheet(orderable)) {
     // 0 variants: the product itself. 1 variant: that variant, with no choice.
@@ -57,21 +63,30 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
     const left = /** @type {any} */ (only ?? orderable).left ?? null;
     // MEH-4000 follow-up: marked out by the owner, nothing in the cart →
     // «לעדכן אותי». With some already picked, the stepper stays for «−».
-    if (!inStock && !(picks[key] ?? 0)) {
-      return <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
-    }
+    if (!inStock && !(picks[key] ?? 0)) return soldOut;
     return (
       <OrderStepper
         product={{ id: key, name: orderable.name, in_stock: inStock, left }}
         qty={picks[key] ?? 0}
         onChange={onChange}
+        onPhoto={onPhoto}
       />
     );
   }
-  if (!orderable.in_stock) {
-    return <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
-  }
+  if (!orderable.in_stock) return soldOut;
   const chosen = pickedOf(picks, orderable.id);
+  if (onPhoto) {
+    return (
+      <span className="flex items-center gap-1.5">
+        {chosen > 0 && (
+          <span className={`text-xs text-fg-muted ${PHOTO_CHIP}`} data-testid="order-chosen">{t("chosen", { count: chosen })}</span>
+        )}
+        <IconButton className={PHOTO_ADD} label={`${t("choose")} ${orderable.name}`} data-testid="order-choose" onClick={onChoose}>
+          <Plus size={20} weight="bold" aria-hidden="true" />
+        </IconButton>
+      </span>
+    );
+  }
   return (
     <span className="flex flex-col items-center gap-0.5">
       <Button variant="outlined" size="sm" data-testid="order-choose" onClick={onChoose}>

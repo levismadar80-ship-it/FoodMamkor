@@ -1,0 +1,154 @@
+// @ts-check
+"use client";
+/**
+ * Module:   ProductPhotoGrid
+ * Purpose:  A business page's products as photos: the leading product large
+ *           and full width, the rest two in a row (three from md), each with
+ *           its name, price and the facts a shopper needs before opening it.
+ *           «+» sits on the photo's corner when the product can be ordered.
+ * Does NOT: decide when it is used (photoGridFits: only when every product
+ *           has a photo, so a business without photos never looks emptier than
+ *           its neighbour), sort or filter (ProducerSections), or show the
+ *           description and sizes: they are one tap away, in the sheet.
+ * Related:  ProducerSections.jsx (the rows, and the choice between the two),
+ *           components/public/RowOrderControl.jsx
+ * History:  23/12 (creation, Sapir: «גם מוצרים וגם כרטיסים»)
+ */
+
+import { useTranslations } from "next-intl";
+
+import RowOrderControl from "@/components/public/RowOrderControl";
+import ProductStampLine from "@/components/public/ProductStampLine";
+import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
+import ProductPrice from "@/components/ProductPrice";
+import Pressable from "@/components/ui/Pressable";
+import ProductThumb from "@/components/ui/ProductThumb";
+import { IMAGE_RATIOS } from "@/lib/cloudinary";
+import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
+import { productDietKeys } from "@/lib/product-diet-keys";
+import { shekelsText } from "@/lib/product-orders";
+import { priceLabelText } from "@/lib/utils";
+
+/** @param {{ image_url?: string | null }[] | undefined} products */
+export function photoGridFits(products) {
+  return Boolean(products?.length) && /** @type {any[]} */ (products).every((p) => Boolean(p.image_url));
+}
+
+/**
+ * @param {{
+ *   product: any,
+ *   lead?: boolean,
+ *   eyebrow?: string | null,
+ *   fallbackPrice?: string | null,
+ *   desktopOnly?: boolean,
+ *   orderCart: any,
+ *   onOpen: (product: any) => void,
+ *   producerId: string,
+ *   inPreview: boolean,
+ * }} props
+ */
+function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview }) {
+  const t = useTranslations();
+  const orderable = orderCart?.byId.get(String(product.id));
+  const estimate = orderable ? rowEstimateAgorot(orderable) : null;
+  const diet = productDietKeys(product);
+  return (
+    <li
+      className={`relative min-w-0 ${lead ? "col-span-full" : ""} ${desktopOnly ? "hidden md:block" : ""}`}
+      data-testid={orderable ? "product-order-row" : undefined}
+      {...(orderable && !inPreview ? { "data-cart-fly": "" } : {})}
+    >
+      {/* No aria-label: the name is the visible text (WCAG 2.5.3, MEH-3271). */}
+      <Pressable
+        type="button"
+        onClick={() => onOpen(product)}
+        data-testid={lead ? "signature-product-trigger" : "product-row"}
+        className={`block w-full rounded-2xl text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
+      >
+        <ProductThumb
+          src={product.image_url}
+          name={product.name}
+          px={lead ? 420 : 260}
+          ratio={lead ? IMAGE_RATIOS.card : IMAGE_RATIOS.square}
+          initialClassName="text-5xl"
+          className={`w-full rounded-2xl ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
+        />
+        <div className={`min-w-0 ${lead ? "pt-3 md:flex-1 md:pt-0" : "pt-2"}`}>
+          {eyebrow && (
+            <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+              {eyebrow}
+            </p>
+          )}
+          <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"}>{product.name}</p>
+          {lead && product.description && (
+            <p className="mt-0.5 text-sm text-fg-muted line-clamp-2">{product.description}</p>
+          )}
+          <p className={lead ? "mt-1 font-bold text-gold-deep" : "mt-0.5 font-medium text-accent"}>
+            {product.price_min != null
+              ? <ProductPrice product={product} />
+              : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}
+          </p>
+          {typeof estimate === "number" && (
+            <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
+              {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
+            </p>
+          )}
+          <ProductWeekdaysLine product={product} />
+          <ProductStampLine product={product} variant="row" />
+          {diet.length > 0 && (
+            <p className="mt-0.5 text-xs text-fg-muted" data-testid="product-row-diet">
+              {diet.map((key) => t(`producer.detail.sections.products.diet.${key}`)).join(" · ")}
+            </p>
+          )}
+          {orderable?.contains_alcohol && (
+            <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-alcohol">
+              {t("producer.detail.order_cart.alcohol")}
+            </p>
+          )}
+        </div>
+      </Pressable>
+      {/* The button's sibling, laid over the photo: a control inside a
+          <button> cannot be reached. The layer itself lets taps through. */}
+      {orderable && (
+        <div className={`pointer-events-none absolute start-0 top-0 flex w-full items-end justify-end p-2 ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}>
+          <div className="pointer-events-auto">
+            <RowOrderControl
+              orderable={orderable}
+              picks={orderCart.picks}
+              onChange={orderCart.change}
+              onChoose={() => onOpen(product)}
+              producerId={producerId}
+              onPhoto
+            />
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/**
+ * @param {{
+ *   lead?: any,
+ *   eyebrow?: string | null,
+ *   className?: string,
+ *   leadFallbackPrice?: string | null,
+ *   products?: any[],
+ *   phoneCount?: number,
+ *   orderCart: any,
+ *   onOpen: (product: any) => void,
+ *   producerId: string,
+ *   inPreview: boolean,
+ * }} props `phoneCount`: how many of `products` a phone shows.
+ */
+export default function ProductPhotoGrid({ lead, eyebrow, leadFallbackPrice, products = [], phoneCount = Infinity, className = "", ...card }) {
+  return (
+    <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7 ${className}`} data-testid="product-photo-grid">
+      {lead && <PhotoCard product={lead} lead eyebrow={eyebrow} fallbackPrice={leadFallbackPrice} {...card} />}
+      {products.map((product, i) => (
+        <PhotoCard key={product.id} product={product} desktopOnly={i >= phoneCount} {...card} />
+      ))}
+    </ul>
+  );
+}

@@ -33,13 +33,15 @@ import { IMAGE_RATIOS, optimizeCloudinary } from "@/lib/cloudinary";
  *   px: number,
  *   initialClassName?: string,
  *   decorative?: boolean,
+ *   ratio?: string,
  * }} props `px` is the drawn size; the photo is fetched at twice that.
  * `decorative`: the no-photo cell is hidden from screen readers too, where
  * the name beside it is already read and «אין תמונה ל…» is only noise.
+ * `ratio`: the crop, square unless the caller's box is another shape.
  */
-export default function ProductThumb({ src, name, className, px, initialClassName = "text-2xl", decorative = false }) {
+export default function ProductThumb({ src, name, className, px, initialClassName = "text-2xl", decorative = false, ratio = IMAGE_RATIOS.square }) {
   const t = useTranslations();
-  const img = src ? optimizeCloudinary(src, { aspectRatio: IMAGE_RATIOS.square, width: px * 2 }) : null;
+  const img = src ? optimizeCloudinary(src, { aspectRatio: ratio, width: px * 2 }) : null;
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925).
   const [failedSrc, setFailedSrc] = useState(/** @type {string | null} */ (null));
   const hasPhoto = Boolean(img) && img !== failedSrc;

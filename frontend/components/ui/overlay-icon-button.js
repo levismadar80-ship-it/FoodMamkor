@@ -36,6 +36,14 @@ export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-touch s
 export const BUSINESS_ACTION_ICON = "business-action-ink pointer-events-none shrink-0";
 export const BUSINESS_ACTION_SIZE = 22;
 
+// «+» on a product's photo (ProductPhotoGrid.jsx, Sapir 23/12): the whole 44px
+// is drawn, unlike the 32px faces above, because it is the main action of the
+// card and not a quiet extra. px, not rem, for the same reason as above.
+// PHOTO_CHIP is the light ground under a line of words on the photo.
+export const PHOTO_ADD =
+  "size-touch shrink-0 grid place-items-center rounded-full bg-surface text-action-primary shadow-md ring-1 ring-border focus-ring disabled:opacity-50";
+export const PHOTO_CHIP = "rounded-full bg-surface px-2.5 py-0.5 shadow-sm";
+
 // The map's picked card: ONE row of actions under the card (Sapir 20/12: the
 // heart's white floating circle looked odd on a plain card, and three rows of
 // buttons were too many). Sapir 21/12 asked how other sites do it: Google
