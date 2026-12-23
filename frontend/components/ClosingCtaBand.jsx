@@ -27,7 +27,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
-import { buttonLook } from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 
 const LOGO_MARK_PX = 56;
 

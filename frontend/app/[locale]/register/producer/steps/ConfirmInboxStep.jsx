@@ -8,7 +8,7 @@
 import { Link } from "@/i18n/navigation";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
-import { buttonLook } from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmInboxStep({ router, t }) {

@@ -43,7 +43,7 @@ export function handRolledBackLinks(src) {
       // A link dressed as a button (green fill or outline) is an ACTION that
       // happens to go home — ActionShapeGuard owns its shape, not this guard.
       const value = p.node.openingElement.attributes.find((a) => a.name?.name === "className")?.value;
-      if (value?.type === "JSXExpressionContainer" && /\bbuttonLook\(/.test(src.slice(value.start, value.end))) return;
+      if (value?.type === "JSXExpressionContainer" && /^\{`?(?:\$\{)?buttonLook\((?:\)|"(?:primary|outlined|secondary|onDark|danger)")/.test(src.slice(value.start, value.end))) return;
       const cls = value?.value ?? "";
       if (/(?:^|\s)(?:bg|border)-primary(?:-dark)?(?:\s|$)/.test(cls)) return;
       p.traverse({
@@ -90,6 +90,8 @@ describe("MEH-3060 — back links are <BackLink>", () => {
     // an action-styled link (RegisterClient email_sent «חזרה לדף הראשי») is an action, not a back link
     expect(handRolledBackLinks('const X = () => <Link href="/" className="block border-2 border-primary-dark text-primary-dark">{t("back_home")}</Link>;')).toEqual([]);
     expect(handRolledBackLinks('const X = () => <Link href="/" className={buttonLook()}>{t("back_cta")}</Link>;')).toEqual([]);
+    // a text or ghost look is still a hand-made back link
+    expect(handRolledBackLinks('const X = () => <Link href="/" className={buttonLook("text")}>{t("back_cta")}</Link>;')).toEqual(["Link(back_cta)@1"]);
     expect(handRolledBackLinks('const X = () => <Link href="/" className={look}>{t("back_cta")}</Link>;')).toEqual(["Link(back_cta)@1"]);
     expect(handRolledBackLinks('const X = () => <Link href="/">{t("background_title")}</Link>;')).toEqual([]);
     expect(arrowedBackLabels({ recipes: { edit: { back: "→ חזרה למתכונים" } } })).toEqual(["recipes.edit.back: → חזרה למתכונים"]);

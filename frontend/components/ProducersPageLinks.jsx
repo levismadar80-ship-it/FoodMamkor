@@ -8,7 +8,7 @@
  */
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { buttonLook } from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 
 export function PageOverflowState() {
   const t = useTranslations("producers.page_overflow");

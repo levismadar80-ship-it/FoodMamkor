@@ -275,7 +275,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
           <div className={ENTRY_ROW}>{entry}</div>
         </section>
       ) : (
-        <div data-testid="menu-button" className={`mb-2 ${ENTRY_ROW}`}>{entry}</div>
+        <div data-testid="menu-button" className={`mb-4 ${ENTRY_ROW}`}>{entry}</div>
       )}
     </>
   );
