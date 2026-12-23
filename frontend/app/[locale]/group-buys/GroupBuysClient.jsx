@@ -10,6 +10,7 @@ import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -24,7 +25,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheet from "@/components/FilterSheet";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
-// eslint-disable-next-line structural/saved-city-render -- only passed to the city dialog, which is closed until she taps
+// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
@@ -243,6 +244,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const savedCity = useUserCityInRender();
   const [statusFilter, setStatusFilter] = useState("open");
   const [searchQuery, setSearchQuery] = useState("");
+  const savedCityOffered = useSavedCityOffer(savedCity, submitCity);
   const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
     route: "/group-buys",
     searchLabel: tSearch("groups_label"),
@@ -250,7 +252,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       label={tSearch("groups_label")} placeholder={tSearch("groups_placeholder")}
       searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
     scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true),
+    locationLabel: city || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
     filterLabel: tFilters("button"),
     count: Number(statusFilter !== "open"),
   });
@@ -359,7 +361,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <DiscoveryBar className="mb-3 flex flex-wrap" testId="group-buys-bar"
             slots={{ city: "w-full", chipRow: "w-full md:w-auto" }}
             city={<DiscoveryEntryRow city={city || null} showFulfillment={false}
-              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" chip />}
+              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" savedCity={savedCityOffered} chip />}
             chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
         {(city || statusFilter !== "open") && (

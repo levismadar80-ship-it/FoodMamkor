@@ -5,6 +5,7 @@
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import SavedCityPlace, { savedCityOffer } from "@/components/SavedCityOffer";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -44,12 +45,10 @@ const WIDE_SEARCH_CLASS =
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
  *   searchDisabled?: boolean, wide?: boolean,
- *   savedCity?: { city: string | null, ready: boolean, onPick: (city: string) => void },
+ *   savedCity?: import("@/components/SavedCityOffer").SavedCity,
  * }} props
  * savedCity: the city of an earlier visit, offered as «חיפה?» while no place is
- *   chosen; one tap applies it. Until `ready` (hydration) the server HTML holds
- *   both texts and globals.css shows the right one from the first frame
- *   (--saved-city, lib/prehydration-flags-inline.js), so nothing changes later.
+ *   chosen; one tap applies it (components/SavedCityOffer.jsx).
  */
 export default function DiscoverySearchBar({
   className = "", showLocation = true, locationTestId, locationLabel, locationAriaName, onLocation,
@@ -61,9 +60,8 @@ export default function DiscoverySearchBar({
   // said «עיר», the desktop row «בחרו עיר»). Callers pass the city, «קרוב
   // אליי», or nothing; the empty state is decided here only.
   const empty = t("home.location.choose_locality");
-  const offered = !locationLabel && savedCity?.ready ? savedCity.city : null;
-  const place = locationLabel || offered || empty;
-  const beforeReady = !locationLabel && savedCity && !savedCity.ready;
+  const { offered, pending } = savedCityOffer(savedCity, locationLabel);
+  const place = locationLabel || empty;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
     <div className={`flex min-w-0 items-center ${wide ? "h-12" : "h-11"} rounded-full border border-border bg-surface ${className}`}
@@ -78,12 +76,8 @@ export default function DiscoverySearchBar({
           }}
           className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
-          <span className="min-w-0 truncate">
-            {beforeReady ? <><span data-saved-city-off="">{empty}</span><span data-saved-city-on="name" /></> : place}
-          </span>
-          {/* Outside the truncated name: a long city keeps the mark that says
-              «offered, not chosen». -ms-1 takes back the button's gap. */}
-          {(offered || beforeReady) && <span className="-ms-1 shrink-0" data-saved-city-on={offered ? undefined : "mark"}>?</span>}
+          {/* A long city left «חיפוש» beside it one letter on a phone. */}
+          <SavedCityPlace place={place} offered={offered} pending={pending} maxWidth={wide ? "max-w-full" : "max-w-[4.5rem]"} />
         </Pressable>
       )}
       <Pressable

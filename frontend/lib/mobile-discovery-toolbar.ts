@@ -14,6 +14,8 @@ type Toolbar = {
   scopeLabel?: string;
   locationLabel?: string;
   onLocation?: () => void;
+  /** The city of an earlier visit, offered in the header's city button. */
+  savedCity?: { city: string | null; ready: boolean; onPick: (city: string) => void };
   filterLabel?: string;
   open?: boolean;
   onOpen?: () => void;
@@ -60,10 +62,14 @@ function subscribeToToolbar(listener: () => void) {
  * have the connected layout. Without it the first frame shows the fallback
  * row and hydration removes it, which shifts the page (MEH-3080, CLS 0.12
  * on /producers desktop). */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, savedCity, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const place = useRef(onLocation);
+  const pickSaved = useRef(savedCity?.onPick);
+  const offers = Boolean(savedCity);
+  const offeredCity = savedCity?.city ?? null;
+  const offerReady = Boolean(savedCity?.ready);
   const hasLocation = Boolean(onLocation);
   const search = useRef(onSearch);
   const scope = useRef(scopedSearch);
@@ -72,7 +78,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
   const hasScope = Boolean(scopedSearch);
   const hasFilter = Boolean(onOpen);
   const hasSearch = Boolean(onSearch);
-  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; scope.current = scopedSearch; ask.current = askBusiness; place.current = onLocation; }, [onOpen, onSearch, scopedSearch, askBusiness, onLocation]);
+  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; scope.current = scopedSearch; ask.current = askBusiness; place.current = onLocation; pickSaved.current = savedCity?.onPick; }, [onOpen, onSearch, scopedSearch, askBusiness, onLocation, savedCity?.onPick]);
   useLayoutEffect(() => {
     if (!enabled) return;
     const key = owner.current;
@@ -81,6 +87,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
       data: {
         route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel,
         onLocation: hasLocation ? () => place.current?.() : undefined,
+        savedCity: offers ? { city: offeredCity, ready: offerReady, onPick: (city) => pickSaved.current?.(city) } : undefined,
         askBusiness: hasAsk ? () => ask.current?.() : undefined,
         scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
         onOpen: hasFilter ? () => action.current?.() : undefined,
@@ -99,7 +106,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
         publishToolbarState();
       }
     };
-  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
+  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, offers, offeredCity, offerReady, enabled]);
   return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => enabled && connectedOnServer);
 }
 

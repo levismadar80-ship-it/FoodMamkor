@@ -101,6 +101,12 @@ describe("the inline flags script", () => {
     localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
     runScript();
     expect(html.hasAttribute("data-saved-city")).toBe(false);
+    // Only home restores it: every other list offers the city as usual.
+    window.history.replaceState(null, "", "/producers");
+    runScript();
+    window.history.replaceState(null, "", "/");
+    expect(html.hasAttribute("data-saved-city")).toBe(true);
+    html.removeAttribute("data-saved-city");
     localStorage.setItem(NEAR_ME_KEY, String(Date.now() - NEAR_ME_MAX_AGE_MS - 1000));
     runScript();
     expect(html.hasAttribute("data-saved-city")).toBe(true);

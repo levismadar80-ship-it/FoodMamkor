@@ -33,6 +33,35 @@ async function saveCity(page: import("@playwright/test").Page, city: string) {
   }, city);
 }
 
+/** Every text the visible city button shows, from the first frame. */
+async function recordCityButton(page: import("@playwright/test").Page, ids: string[]) {
+  await page.addInitScript((testIds) => {
+    const seen = ((window as unknown as { __seen: string[] }).__seen = []) as string[];
+    const selector = testIds.map((id) => `[data-testid="${id}"]`).join(",");
+    const tick = () => {
+      for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+        if (!el.offsetParent) continue;
+        // Before React is ready the name is a CSS string, which innerText leaves out.
+        const name = el.querySelector<HTMLElement>('[data-saved-city-on="name"]');
+        const drawn = name?.offsetParent ? getComputedStyle(name, "::after").content.replaceAll('"', "") : "";
+        seen.push((drawn + el.innerText).replaceAll(/\s/g, ""));
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }, ids);
+  return () => page.evaluate(() => [...new Set((window as unknown as { __seen: string[] }).__seen)]);
+}
+
+/** The lists that share the city button, with the desktop's own row. */
+const LISTS = [
+  ["/producers", "producers-bar-location"],
+  ["/map", "map-bar-location"],
+  ["/events", "events-bar-location"],
+  ["/experiences", "events-bar-location"],
+  ["/group-buys", "group-buys-bar-location"],
+] as const;
+
 test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   // MEH-3080 (Sapir 23/12): home's search bar offers it, one tap applies it.
   test("/: the search bar offers the saved city from the first frame, and one tap filters by it", async ({ page }) => {
@@ -57,7 +86,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const after = await bar.boundingBox();
     expect(Math.abs(after!.width - before!.width), "hydration must not resize the offer").toBeLessThanOrEqual(1);
     expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
-    expect(read.filter((u) => u.searchParams.has("city") || u.searchParams.has("delivery_city")).map(String)).toEqual([]);
+    // Only the list: the featured business lower down asks for the saved city
+    // on purpose (HomeFeaturedForPlace, with pickup points).
+    expect(read.filter((u) => (u.searchParams.has("city") || u.searchParams.has("delivery_city"))
+      && !u.searchParams.has("pickup_points")).map(String)).toEqual([]);
 
     await bar.click();
     await expect.poll(() => new URL(page.url()).searchParams.get("city")).toBe(city);
@@ -109,6 +141,43 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(mark!.x, "the mark is inside the button").toBeGreaterThanOrEqual(box!.x);
   });
 
+  test("/producers: a long saved city leaves the phone's «חיפוש» whole", async ({ page }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project: the desktop header has no city button
+    test.skip(test.info().project.name !== "mobile", "the phone bar only");
+    await saveCity(page, "מודיעין-מכבים-רעות");
+    await page.goto("/producers");
+    await expect(page.getByTestId("header-discovery-location")).toHaveText("מודיעין-מכבים-רעות?");
+    const label = page.getByTestId("header-search-mobile").getByText("חיפוש", { exact: true });
+    expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "pixels cut off the word").toBeLessThanOrEqual(1);
+  });
+
+  for (const [path, row] of LISTS) {
+    const ids = ["header-discovery-location", "map-tablet-bar-location", row];
+
+    test(`${path}: the city button offers the saved city from the first frame, and one tap applies it`, async ({ page }) => {
+      await saveCity(page, "חיפה");
+      const seen = await recordCityButton(page, ids);
+      await page.goto(path);
+      const button = page.locator(ids.map((id) => `[data-testid="${id}"]`).join(",")).filter({ visible: true });
+      await expect(button).toHaveAccessibleName("ממשיכים עם חיפה");
+      expect(await seen(), "one text from the first frame on").toEqual(["חיפה?"]);
+      expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
+      await button.click();
+      await expect(button).toHaveText("חיפה");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+    if (path === "/group-buys") continue; // reads no city from its link
+    test(`${path}: no offer over a city the link names`, async ({ page }) => {
+      await saveCity(page, "חיפה");
+      const seen = await recordCityButton(page, ids);
+      await page.goto(`${path}?city=עכו`);
+      const button = page.locator(ids.map((id) => `[data-testid="${id}"]`).join(",")).filter({ visible: true });
+      await expect(button).toContainText("עכו");
+      expect((await seen()).filter((text) => text.includes("חיפה") || text.includes("?"))).toEqual([]);
+    });
+  }
+
   test("/group-buys: the city field stays empty and the status chips do not change after the load", async ({ page }) => {
     // A city with an open group buy: the one the old seed would have filled in.
     const res = await page.request.get("/api/group-buys?status=open");
@@ -155,13 +224,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     }
     /* eslint-enable playwright/no-conditional-in-test */
 
-    // The city dialog offers the saved city, and picking it is the first
+    // The city button offers the saved city, and a tap on it is the first
     // operation allowed to send the scoped list/count requests.
+    await expect(cityControl).toHaveText(`${city}?`);
     await cityControl.click();
-    await expect(page.locator("#location-modal-city")).toHaveValue("");
-    const offer = page.getByRole("dialog").getByRole("button", { name: new RegExp(city) });
-    await expect(offer).toBeVisible();
-    await offer.click();
     await expect.poll(() =>
       requests.filter(isCityRead).some((request) => {
         const url = new URL(request.url());
