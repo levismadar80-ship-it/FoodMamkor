@@ -135,6 +135,8 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     // No scrolling to it: the sticky header would then cover part of the map, and
     // axe counts what lies under it as too small to press.
     await expect(pins.first()).toBeVisible({ timeout: 20_000 });
+    // Opening the row scrolled to it; back to the top for the same reason.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const results = await analyze(page);
     summarize("/producer/[id]", results);
     expect(gateViolations(results), "critical/serious axe violations on /producer/[id]").toEqual([]);
