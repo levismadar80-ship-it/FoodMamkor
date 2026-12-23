@@ -53,8 +53,8 @@ test.describe("«מתי?» discoverability (390px)", () => {
       await expect(choices.nth(i)).not.toBeChecked();
     }
     // First: above every switch, and on screen without a scroll.
-    // Both places are read in one step: a switch that React replaced between
-    // two separate reads had no box, and the test died on null (burn-in, 23/12).
+    // Both places are read in one step: a switch with no box at the second
+    // of two reads made the test die on null once in 375 runs (burn-in, 23/12).
     await expect
       .poll(() =>
         panel(page).evaluate((el) => {
