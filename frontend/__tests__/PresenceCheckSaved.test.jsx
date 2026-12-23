@@ -73,7 +73,7 @@ it("«start over» forgets the unfinished check", () => {
   expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
 });
 
-it("a finished check keeps only its score, and the next one is compared with it", () => {
+it("a finished check keeps its score and what was missing, never the answers, and the next one is compared with it", () => {
   saveScore(45);
   renderHe(<PresenceCheck />);
   tap("presence-start");
@@ -81,7 +81,7 @@ it("a finished check keeps only its score, and the next one is compared with it"
   expect(screen.getByTestId("presence-previous")).toHaveTextContent("45");
   expect(screen.getByTestId("presence-previous")).toHaveTextContent("91");
   expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
-  expect(Object.keys(JSON.parse(localStorage.getItem(SCORE_KEY))).sort()).toEqual(["at", "score"]);
+  expect(Object.keys(JSON.parse(localStorage.getItem(SCORE_KEY))).sort()).toEqual(["at", "gaps", "score"]);
 });
 
 it("changing an answer from the result is the same check, not «last time»", async () => {
@@ -114,4 +114,12 @@ it("an unfinished check is offered for 14 days, and a broken value is ignored", 
   expect(parseProgress(raw(now - 13 * DAY), now)).toEqual({ step: 2, answers: { type: "dairy" }, start: null });
   expect(parseProgress(raw(now - 15 * DAY), now)).toBeNull();
   expect(parseProgress("{", now)).toBeNull();
+});
+
+it("a finished check keeps what was missing, and the result says where it will show", () => {
+  renderHe(<PresenceCheck />);
+  tap("presence-start");
+  finish({ ordering: "phone", hours: "no" });
+  expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["hours", "ordering"]);
+  expect(screen.getByTestId("presence-kept")).toBeInTheDocument();
 });

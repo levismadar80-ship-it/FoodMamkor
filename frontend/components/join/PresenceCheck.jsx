@@ -178,11 +178,11 @@ export default function PresenceCheck() {
 
   /** @param {Record<string, string>} all */
   const finish = (all) => {
-    const { score, band } = scorePresence(all);
+    const { score, band, gaps } = scorePresence(all);
     setFinished(all);
     if (!scored.current) setPrevious(readScore());
     scored.current = true;
-    saveScore(score);
+    saveScore(score, gaps.map((g) => g.question));
     clearProgress();
     trackEvent("presence_check_completed", { score, band, prefilled: Object.keys(suggested).length });
   };
