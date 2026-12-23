@@ -143,7 +143,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           className="text-start"
         />
 
-        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} closeLocked />
+        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} />
       </form>
     </Dialog>
   );
