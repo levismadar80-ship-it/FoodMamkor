@@ -33,6 +33,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
+import { buttonLook } from "@/components/ui/Button";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -719,7 +720,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           {/* single primary CTA — consumer */}
           <Link
             href="/map"
-            className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-lg font-semibold text-lg hover:bg-background-alt transition-colors duration-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+            className={`${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark`}
           >
             {t("cta.explore")}
             <ArrowLeft size={20} aria-hidden="true" />

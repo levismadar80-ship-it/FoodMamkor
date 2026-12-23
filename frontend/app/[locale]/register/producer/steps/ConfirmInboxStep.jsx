@@ -8,6 +8,7 @@
 import { Link } from "@/i18n/navigation";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+import { buttonLook } from "@/components/ui/Button";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmInboxStep({ router, t }) {
@@ -33,7 +34,7 @@ export default function ConfirmInboxStep({ router, t }) {
         <Link
           href={`/login?redirect=${encodeURIComponent("/producer/dashboard")}`}
           data-testid="register-confirm-dashboard-cta"
-          className="w-full sm:max-w-xs bg-primary-dark text-white px-6 py-3 rounded-full hover:bg-primary transition font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className={`${buttonLook("primary", "lg")} w-full sm:max-w-xs`}
         >
           {t("auth.register.producer.success.cta")}
         </Link>

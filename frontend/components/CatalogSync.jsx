@@ -316,6 +316,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
     return (
       <div data-testid="catalog-button" className="mb-4">
         <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
+          className="w-full sm:w-auto"
           onClick={() => { setOpen(true); setError(""); setResult(null); }}>
           {t("button")}
         </Button>

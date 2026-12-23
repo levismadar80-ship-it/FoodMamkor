@@ -58,6 +58,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
+import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 
@@ -966,12 +967,9 @@ function RegisterProducerPageBody({ routeKind }) {
           <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.producer_heading")}</PageTitle>
           <p className="text-fg-muted mb-6">{t("auth.register.producer.gate.producer_body")}</p>
           {/* CTA reuses the account-menu dashboard label (single owner, no new key). */}
-          <Pressable
-            onClick={() => router.push("/producer/dashboard")}
-            className="border-2 border-primary-dark text-primary-dark bg-transparent px-6 py-3 rounded-full hover:bg-primary-dark hover:text-white transition font-medium text-sm"
-          >
+          <Button variant="outlined" size="lg" onClick={() => router.push("/producer/dashboard")}>
             {t("account.menu.dashboard")}
-          </Pressable>
+          </Button>
         </div>
       </div>
     );
