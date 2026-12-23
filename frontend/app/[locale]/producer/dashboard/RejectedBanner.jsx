@@ -158,7 +158,7 @@ export default function RejectedBanner({
       <Pressable
         type="button"
         onClick={onSupport}
-        className="text-primary hover:underline font-medium"
+        className="tap-area text-primary hover:underline font-medium"
         data-testid="status-rejected-support"
       >
         {t("support_cta")}

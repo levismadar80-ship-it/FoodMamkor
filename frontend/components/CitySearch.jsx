@@ -357,7 +357,7 @@ export default function CitySearch({
           <Pressable
             type="button"
             onClick={handleClear}
-            className="text-fg-muted hover:text-text"
+            className="tap-area text-fg-muted hover:text-text"
             aria-label={t("clear_aria")}
           >
             ×

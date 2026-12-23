@@ -269,7 +269,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
             onClick={revert}
             disabled={saving}
             data-testid="payment-info-revert"
-            className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            className="min-h-touch md:min-h-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {t("revert_cta")}
           </Pressable>

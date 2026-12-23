@@ -187,17 +187,18 @@ export async function runLayoutChecks(page, viewportName) {
     const isExempt = (el) =>
       (el.tagName === "A" && !!el.closest('[data-testid="card-identity"]')) || !!el.closest(".leaflet-marker-icon");
     const hitSize = (el, r) => {
-      let { w, h } = ownHitSize(el, r);
+      // One of them must be big enough both ways: a wide label over a tall box
+      // is not a 44×44 target.
+      let best = ownHitSize(el, r);
       // A checkbox or radio takes the tap of its whole label row, and a trigger
       // the tap of the `.tap-area` drawn on its child.
       const label = /^(checkbox|radio|file)$/.test(el.type || "") ? el.labels?.[0] : null;
       for (const other of [label, ...el.querySelectorAll(".tap-area")]) {
         if (!other) continue;
         const o = ownHitSize(other, other.getBoundingClientRect());
-        w = Math.max(w, o.w);
-        h = Math.max(h, o.h);
+        if (Math.min(o.w, o.h) > Math.min(best.w, best.h)) best = o;
       }
-      return { w, h };
+      return best;
     };
     const ownHitSize = (el, r) => {
       let w = r.width, h = r.height;
@@ -215,14 +216,20 @@ export async function runLayoutChecks(page, viewportName) {
     };
     const isInlineTextLink = (el) => {
       if (el.tagName !== "A") return false;
+      const hasOwnWords = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent || "").trim() !== "");
       let p = el.parentElement;
+      let words = !!p && hasOwnWords(p);
       // The sentence is the block around it: a link wrapped in its own <span>
       // (a term with its explanation beside it) is still inside that sentence.
       while (p && ["SPAN", "STRONG", "EM"].includes(p.tagName) && p.parentElement) {
         if ((p.textContent || "").trim().length > (el.textContent || "").trim().length + 15) break;
         p = p.parentElement;
+        words ||= hasOwnWords(p);
       }
       if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD"].includes(p.tagName)) return false;
+      // Climbed past boxes that hold only the link: a row's name beside a
+      // second <span> of details, not a sentence.
+      if (p !== el.parentElement && !words) return false;
       const own = (el.textContent || "").trim().length;
       return (p.textContent || "").trim().length > own + 15;
     };

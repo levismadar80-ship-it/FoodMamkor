@@ -799,7 +799,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               </p>
             )}
             <details className="mt-3">
-              <summary className="-my-3.5 md:my-0 py-3.5 md:py-0 min-w-touch text-xs text-primary underline cursor-pointer w-fit">
+              <summary className="-my-3.5 md:my-0 py-3.5 md:py-0 min-w-touch md:min-w-0 text-xs text-primary underline cursor-pointer w-fit">
                 {t("common.edit")}
               </summary>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">

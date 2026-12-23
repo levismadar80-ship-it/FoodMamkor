@@ -627,7 +627,7 @@ function LogoutAllDevicesCard() {
               type="button"
               onClick={handleLogout}
               disabled={loading}
-              className="bg-warning-500 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-600 transition disabled:opacity-50"
+              className="min-h-touch md:min-h-0 bg-warning-500 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-600 transition disabled:opacity-50"
             >
               {loading ? t("confirm_submitting") : t("confirm_submit")}
             </Pressable>

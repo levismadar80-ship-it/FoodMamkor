@@ -943,7 +943,7 @@ export default function RescueTab() {
               href={leftoverHref}
               newTab
               data-testid="rescue-leftover-link"
-              className="block text-center border border-primary text-primary py-2 rounded-full font-medium"
+              className="flex min-h-touch md:min-h-0 items-center justify-center text-center border border-primary text-primary py-2 rounded-full font-medium"
             >
               {t("leftover_link")}
             </ExternalLink>

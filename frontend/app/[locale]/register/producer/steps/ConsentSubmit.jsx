@@ -177,7 +177,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       </p>
 
       <div className="flex gap-3">
-        <Pressable data-testid={backTestId} onClick={onBack} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
+        <Pressable data-testid={backTestId} onClick={onBack} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-muted">{t("auth.register.producer.actions.back")}</Pressable>
         <Button
           data-testid={submitTestId}
           onClick={submit}

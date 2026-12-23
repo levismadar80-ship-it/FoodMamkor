@@ -115,7 +115,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             <Pressable
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
+              className="min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
             >
               {t("close")}
             </Pressable>

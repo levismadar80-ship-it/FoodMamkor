@@ -38,12 +38,14 @@ const ADMIN = [
 
 async function expectNoSmallTarget(page: Page, path: string, baseURL: string | undefined): Promise<void> {
   if (!baseURL) throw new Error("playwright config must set baseURL");
-  watchFailedReads(page, new URL(baseURL).origin);
+  const failed = watchFailedReads(page, new URL(baseURL).origin);
   const answer = await page.goto(path);
   expect(answer?.status(), `control: ${path} answered`).toBe(200);
   await settled(page);
   expect(barePath(page), "control: still on the page asked for").toBe(path);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // A failed read leaves an error state, whose rows were never drawn or measured.
+  expect(failed, `control: every read answered on ${path}`).toEqual([]);
   const { out } = await runLayoutChecks(page, "mobile");
   expect(out.filter((f) => f.check === 3).map((f) => f.detail), `small targets on ${path}`).toEqual([]);
 }

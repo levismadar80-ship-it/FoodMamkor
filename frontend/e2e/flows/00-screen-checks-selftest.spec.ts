@@ -141,12 +141,19 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
       `<label style="display:flex;width:200px;height:44px"><input type="checkbox" style="width:16px;height:16px"> סימון</label>`,
       `<div class="sr-only" style="width:200px;height:200px">${link}</div>`,
       `<div data-testid="card-identity">${link}</div>`,
+      `<div class="leaflet-marker-icon" style="width:30px;height:30px">${link}</div>`,
+      `<style>.tap-area{position:relative}.tap-area::before{content:"";position:absolute;inset:-14px}</style><button style="width:20px;height:20px;min-width:0;min-height:0;padding:0;border:0"><span class="tap-area" style="display:block;width:20px;height:20px"></span></button>`,
+      `<p>לפני שמפרסמים קוראים את <strong><a href="#x">המדריך</a></strong> ומתקנים את מה שחסר בעמוד.</p>`,
+      `<ul><li><span>שולחות לגוגל רשימה של כל העמודים</span><span>(<a href="#x">Sitemap</a>)</span></li></ul>`,
     ];
     await load(page, doc(CLEAN + ok.join("")));
     expect((await screenChecks(page, "hit-ok")).problems.join("\n")).not.toContain("Tap target <");
     for (const bad of [
       `<label style="display:flex;width:200px;height:20px"><input type="checkbox" style="width:16px;height:16px"> סימון</label>`,
       `<div>${link}</div>`,
+      `<div class="other-icon" style="width:30px;height:30px">${link}</div>`,
+      `<button style="width:20px;height:20px;min-width:0;min-height:0;padding:0;border:0"><span style="display:block;width:20px;height:20px"></span></button>`,
+      `<ul><li><span><a href="#x">שם העסק</a></span><span>פרטים ארוכים שעומדים לצד הקישור</span></li></ul>`,
       `<details><summary style="height:24px">שאלה</summary></details>`,
     ]) {
       await load(page, doc(CLEAN + bad));

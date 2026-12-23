@@ -1044,8 +1044,8 @@ function RegisterProducerPageBody({ routeKind }) {
           <div data-testid="register-draft-banner" className="bg-green-50 border border-primary/20 rounded-md px-4 py-3 mb-4 flex items-center justify-between text-sm">
             <span className="text-text">{t("auth.register.producer.draft.prompt")}</span>
             <div className="flex gap-3">
-              <Pressable data-testid="register-draft-continue" onClick={restoreDraft} className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.draft.continue")}</Pressable>
-              <Pressable data-testid="register-draft-dismiss" onClick={dismissDraft} className="text-fg-muted hover:text-text">{t("auth.register.producer.draft.dismiss")}</Pressable>
+              <Pressable data-testid="register-draft-continue" onClick={restoreDraft} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.draft.continue")}</Pressable>
+              <Pressable data-testid="register-draft-dismiss" onClick={dismissDraft} className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text">{t("auth.register.producer.draft.dismiss")}</Pressable>
             </div>
           </div>
         )}

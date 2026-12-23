@@ -107,7 +107,7 @@ export function LogoCard({ profile, onSave }) {
             <Pressable
               type="button"
               onClick={remove}
-              className="text-xs text-fg-muted hover:text-text underline"
+              className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs text-fg-muted hover:text-text underline"
               data-testid="logo-remove"
             >
               {t("remove_cta")}

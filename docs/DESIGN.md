@@ -1405,7 +1405,7 @@ metadata actions); nothing interactive renders below it. Sub-14px type is
 reserved for the documented non-interactive or exception cases below.
 
 **Tap-target floor (reach).** On mobile (< md) every tappable control has a
-hit area of **≥ 44 × 44px, with no exceptions for standalone controls** (WCAG 2.5.5 Target Size
+hit area of **≥ 44 × 44px; the only exceptions are the documented ones below** (WCAG 2.5.5 Target Size
 (Enhanced); Apple HIG 44pt). On desktop (md+) **≥ 32px** is allowed — pointer
 precision, not touch. There is no 34px mobile carve-out (ruling «⚖️ 03/11»,
 the decision block at the top of the MEH-1687 Linear card, item E — delegated
@@ -1448,8 +1448,11 @@ Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 An input drawn inside a taller frame fills the frame on a phone
 (`-my-2.5 py-2.5 md:my-0 md:py-0` on a 24px line), so a tap on the frame lands in the
 field and the frame keeps its height; a `<summary>` question does the same. Held by
-`e2e/flows/80-small-targets-phone.spec.ts`: public, dashboard and admin pages have
-no control under the floor outside the exceptions below (MEH-4482).
+`e2e/flows/80-small-targets-phone.spec.ts`: on the pages it lists
+(public, dashboard, admin) no control is under the floor outside the exceptions
+below (MEH-4482). It sees the first state of a page only: closed menus, open forms
+and errors are held by review. The date picker's days and arrows
+(`ui/DateCalendar`) are 44px at every width.
 A button that is only an icon is `ui/IconButton.jsx` (MEH-3832): `label` is
 required and becomes its name, and it carries `.tap-area`, so a 24px «×» keeps
 its look and still takes a 44px tap. Its look stays the caller's `className`.

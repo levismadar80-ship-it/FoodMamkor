@@ -74,7 +74,7 @@ export default function Pagination({
         <span />
       )}
 
-      <div className="flex items-center gap-1" role="group">
+      <div className="flex flex-wrap items-center gap-1" role="group">
         <Pressable
           type="button"
           onClick={() => go(safePage - 1)}
