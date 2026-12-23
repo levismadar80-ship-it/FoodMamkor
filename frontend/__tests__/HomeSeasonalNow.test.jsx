@@ -73,7 +73,7 @@ describe("HomeSeasonalNow", () => {
   // 22/12: one card a row made the strip a third of the phone home page.
   it("lays the cards two a row from the phone up", () => {
     render(<HomeSeasonalNow producers={rows(3)} />);
-    const grid = screen.getAllByTestId("seasonal-card")[0].parentElement;
+    const grid = screen.getByTestId("home-seasonal-grid");
     expect(grid).toHaveClass("grid", "grid-cols-2");
     expect(grid).not.toHaveClass("grid-cols-1");
   });

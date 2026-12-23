@@ -55,7 +55,7 @@ export default function HomeSeasonalNow({ producers, withHeading = false }) {
       {/* Two a row on a phone, like the main list (HomeProducersGrid): one a
           row made this a third of the phone home page (22/12). Not a side
           scroll: with seven businesses most would stay out of sight. */}
-      <div className={`grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3${withHeading ? "" : " mt-4"}`}>
+      <div className={`grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3${withHeading ? "" : " mt-4"}`} data-testid="home-seasonal-grid">
         {rows.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="home-seasonal" />
         ))}
