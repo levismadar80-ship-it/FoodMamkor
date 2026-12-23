@@ -62,6 +62,8 @@ def notices_open(monkeypatch, clock, mail):
 @pytest.fixture
 def owner(db):
     producer = make_producer(db, name="משק הדגן")
+    # Before list 2, whatever day the tests run on: it keeps list 1's rate.
+    producer.created_at = datetime(2026, 11, 20, 10, tzinfo=timezone.utc)
     user = make_user(db, role="producer", email="owner@farm.co.il")
     user.producer_id = producer.id
     db.commit()
@@ -279,6 +281,20 @@ def test_a_business_that_joined_before_the_new_rate_is_told_the_rate_it_keeps(
     assert "3%" not in body
     prices = account(client, owner)["prices"]
     assert (prices["version"], prices["subscriber_booking_percent"]) == (2, 2)
+
+
+def test_the_later_emails_name_the_rate_the_business_keeps(
+    client, db, admin, owner, notices_open, later_joiner, mail, monkeypatch
+):
+    monkeypatch.setattr(billing_notice, "_reminder_is_due", lambda *a: True)
+    send(client, admin, owner)
+    assert choose(client, owner, "monthly").status_code == 200
+    assert billing_notice.send_notice_reminders(db) == 1
+    [confirmation] = queued(db, billing_notice.KIND_TRACK)
+    [reminder] = queued(db, billing_notice.KIND_REMINDER)
+    for body in (confirmation, reminder):
+        assert "ועמלה של 2% על הזמנה בתשלום" in body
+        assert "3%" not in body
 
 
 def test_page_only_does_not_promise_orders_free_of_commission():

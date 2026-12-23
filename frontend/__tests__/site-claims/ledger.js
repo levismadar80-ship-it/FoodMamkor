@@ -530,7 +530,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.sub_keep": {
-    sha: "473e0223eff0",
+    sha: "607df24ba57b",
     claims: [
       {
         says: "who joined before the date keeps the old rate, who joins from it pays the new one",

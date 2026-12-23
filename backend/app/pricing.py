@@ -74,8 +74,8 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
     # Sapir 23/12/2026: a subscriber pays 3%, not 2%. Nothing else changes.
-    # The date is a proposal; it leaves room for §11 «change»: written notice to the businesses
-    # by 31/1/2027. If that notice is late, move the date before it goes out.
+    # The date is a proposal. It leaves room for §11 «change»: written notice to
+    # the businesses by 31/1/2027. If that is late, move the date first.
     2: PriceList(
         version=2,
         effective_from="2027-04-01",
@@ -96,8 +96,9 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 
 # Versions whose new subscriber rates are for new businesses only: one that
 # joined before the version took effect keeps the reduced rates it had (Sapir
-# 23/12/2026, on list 2). Decided per version, so a later list that should
-# move everyone is simply left out.
+# 23/12/2026, on list 2). Decided per version. A LATER LIST LEFT OUT MOVES
+# EVERYONE to its reduced rates, also a business that still keeps list 1's: a
+# list that changes something else has to be added here too.
 EARLIER_JOINERS_KEEP_RATES: Final[frozenset[int]] = frozenset({2})
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
@@ -160,9 +161,9 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-unpaid-reminder",
     # §11 «change»: a new price list takes effect price_change_notice_days
     # after written notice to the businesses. Editing version 1 is blocked by
-    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
-    # and neither is showing the coming list on the price page, which §11 also
-    # promises: the page shows only the list in force.
+    # tests/test_meh3413_terms11_enforcement.py. The price page shows a coming
+    # change of the reduced percent (keptRateValues in frontend/lib/pricing.js)
+    # and no other change; sending the notice is not built.
     "terms11-price-change-notice",
     # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.
@@ -173,8 +174,14 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # Who is a launch joiner is read from producers.created_at, and merging an
     # admin's draft into an owner's page keeps the draft's date
     # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
-    # would give or take the reduced rate by the wrong date.
+    # would give or take the reduced rate by the wrong date. The rate kept by
+    # EARLIER_JOINERS_KEEP_RATES is read from the same date.
     "launch-joiner-date-after-draft-merge",
+    # MEH-3180: «early» in terms §11 and early_body on the price page name one
+    # reduced percent, the one of the list in force. From list 2's first day it
+    # is not the one a business that joined earlier keeps. Remove this line in
+    # the change that rewrites both.
+    "launch-joiner-copy-names-one-rate",
 )
 
 

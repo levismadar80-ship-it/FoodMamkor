@@ -108,7 +108,9 @@ describe("keptRateValues: who joined before a new reduced rate keeps the old one
       if (pl.version === 1) break;
       day = new Date(Date.parse(pl.effectiveFrom) - 86_400_000).toISOString().slice(0, 10);
     }
-    expect(all.length).toBeGreaterThan(1);
+    // keptRateValues names one date and two rates. A third list may leave three
+    // rates in force at once: write the page's sentence for it, then change this.
+    expect(all).toHaveLength(2);
     const rest = (/** @type {any} */ pl) => ({
       ...pl,
       version: 0,

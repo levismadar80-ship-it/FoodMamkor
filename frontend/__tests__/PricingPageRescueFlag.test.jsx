@@ -78,6 +78,14 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
     expect(pricingCopyKey("notice_body", false)).toBe("notice_body");
   });
 
+  // MEH-3180: a coming change of the reduced percent is announced on the page.
+  it.each(["he", "en"])("%s: the page says who keeps the earlier reduced rate", async (locale) => {
+    const t = createTranslator({ locale, namespace: "pricing.page", messages: MESSAGES[locale] });
+    const line = t("sub_keep", pricingCopyValues());
+    expect(line).toMatch(/1\.4\.2027/);
+    expect(await renderPage(locale, "false")).toContain(line);
+  });
+
   // The terms are one text for both flag states: they name the reduced
   // commission by what subscribers pay, never a per-bag fee.
   it.each(["he", "en"])("%s: the terms' pricing section names no bag fee", (locale) => {
