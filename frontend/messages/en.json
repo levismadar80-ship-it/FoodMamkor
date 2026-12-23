@@ -12364,11 +12364,11 @@
     },
     "shot": {
       "label": "Have you posted a menu or price list online?",
-      "hint": "You can upload a screenshot of the menu or price list, and we'll mark whether it shows prices. The image is sent to an AI service to be read and we do not keep it. Check that it has no customer names or phone numbers.",
-      "cta": "Upload a screenshot",
+      "hint": "From the screenshot we'll mark whether you list prices. An AI service reads the image and we do not keep it. Check that it has no customer names or phone numbers.",
+      "cta": "Upload a screenshot (optional)",
       "replace": "Change the image",
       "picked": "Image selected",
-      "owner": "This is my business's menu or price list",
+      "owner": "This image is my business's, and an AI service may read it",
       "reading": "Reading the image…",
       "suggested": "Marked from the image you uploaded. You can pick another answer.",
       "failed": "We couldn't read the image, so nothing was marked from it."

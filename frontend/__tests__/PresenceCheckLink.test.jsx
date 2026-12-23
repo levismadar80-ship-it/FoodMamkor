@@ -152,6 +152,17 @@ it("the link is asked only of a business that has a website", () => {
   expect(screen.queryByTestId("presence-shot")).toBeNull();
 });
 
+it("the screenshot question is one line, and its explanation opens from the info button", () => {
+  renderHe(<PresenceCheck />);
+  place("social");
+  expect(screen.queryByText(/כדאי לוודא שאין בה שמות/)).toBeNull();
+  const info = screen.getByRole("button", { name: "מה זה?" });
+  fireEvent.click(info);
+  expect(screen.getByText(/היא לא נשמרת אצלנו.*כדאי לוודא שאין בה שמות/)).toBeVisible();
+  fireEvent.click(info);
+  expect(screen.queryByText(/כדאי לוודא שאין בה שמות/)).toBeNull();
+});
+
 it("no website, no Google: the website is marked, and the photos on Google are not asked", () => {
   renderHe(<PresenceCheck />);
   place("social");

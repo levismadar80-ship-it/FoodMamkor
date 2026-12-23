@@ -726,17 +726,17 @@ export const SITE_CLAIMS = {
   "presence_check.where.a.none": { sha: "4cf0bbcf7bab", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.shot.label": { sha: "be70df12abbc", noClaim: "a question about her own business; the hint carries the claim" },
   "presence_check.shot.hint": {
-    sha: "52545846edd7",
+    sha: "6d1ffed7797a",
     claims: [
       { says: "the image marks whether prices are shown", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
     ],
   },
-  "presence_check.shot.cta": { sha: "ef6b89747798", noClaim: "a button or progress label" },
+  "presence_check.shot.cta": { sha: "5d212e40899a", noClaim: "a button or progress label" },
   "presence_check.shot.replace": { sha: "7eb41845481d", noClaim: "a button or progress label" },
   "presence_check.shot.picked": { sha: "9db27500fb5c", noClaim: "a button or progress label" },
   "presence_check.shot.reading": { sha: "9e6b948436aa", noClaim: "a button or progress label" },
   "presence_check.shot.owner": {
-    sha: "0e20b0e85007",
+    sha: "f299e3f03098",
     claims: [
       { says: "the image is read only after this tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
     ],

@@ -25,6 +25,7 @@ import { ImageSquare } from "@phosphor-icons/react";
 import { PLACES, suggestFromPlaces, togglePlace } from "@/lib/presence-flow";
 import { linkKind, suggestFromLink } from "@/lib/presence-prefill";
 import { readShot, readSite } from "@/lib/presence-read";
+import FeatureTip from "@/components/join/FeatureTip";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
@@ -58,18 +59,21 @@ function merge(places, found, by, kind) {
 /** @param {{ file: File | null, onPick: (file: File) => void }} props */
 function ShotPicker({ file, onPick }) {
   const t = useTranslations("presence_check.shot");
+  const tip = useTranslations("whats_this");
   const ref = useRef(/** @type {HTMLInputElement | null} */ (null));
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium" id="presence-shot-label">{t("label")}</p>
-      <p className="text-sm text-fg-muted" id="presence-shot-hint">{t("hint")}</p>
+      <div className="relative text-sm">
+        <span className="font-medium" id="presence-shot-label">{t("label")}</span>
+        <FeatureTip label={tip("trigger")} text={t("hint")} describedBy="presence-shot-label" glyph="i" />
+      </div>
       <input
         ref={ref} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="presence-shot-file"
         onChange={(e) => { const picked = e.target.files?.[0]; e.target.value = ""; if (picked) onPick(picked); }}
       />
       <Button
         type="button" variant="outlined" leadingIcon={<ImageSquare size={18} aria-hidden="true" />}
-        aria-describedby="presence-shot-label presence-shot-hint" onClick={() => ref.current?.click()} data-testid="presence-shot"
+        aria-describedby="presence-shot-label" onClick={() => ref.current?.click()} data-testid="presence-shot"
       >
         {file ? t("replace") : t("cta")}
       </Button>
