@@ -294,17 +294,25 @@ async function shootState(page, name, used, st, i) {
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
-    // The steps can scroll to lazy photos; «network idle» came before they
-    // arrived and three product tiles were shot empty (#7266, 23/12).
+    // A step can start a smooth scroll to lazy photos, and «network idle» came
+    // before the scroll ended: three product tiles were shot empty (#7266,
+    // 23/12). Wait until the page stands still and the photos on screen loaded.
     await page
       .waitForFunction(
-        () =>
-          [...document.images].every((img) => {
-            const r = img.getBoundingClientRect();
-            return img.complete || r.width === 0 || r.bottom < 0 || r.top > window.innerHeight;
-          }),
+        () => {
+          const still = window.__shotY === window.scrollY;
+          window.__shotY = window.scrollY;
+          window.__shotStill = still ? (window.__shotStill || 0) + 1 : 0;
+          return (
+            window.__shotStill >= 3 &&
+            [...document.images].every((img) => {
+              const r = img.getBoundingClientRect();
+              return img.complete || r.width === 0 || r.bottom < 0 || r.top > window.innerHeight;
+            })
+          );
+        },
         null,
-        { timeout: 10000 },
+        { timeout: 10000, polling: 100 },
       )
       .catch(() => {});
   } catch (e) {
