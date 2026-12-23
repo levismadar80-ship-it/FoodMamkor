@@ -53,12 +53,12 @@ describe("toast store — semantic methods (MEH-685)", () => {
     expect(toast.getToasts()[0].action).toEqual({ label: "התחברי", href: "/login" });
   });
 
-  it("carries a button action, and dismissToast takes that toast off", () => {
+  it("carries a button action, and closeToast takes that toast off", () => {
     const onClick = vi.fn();
     toast.showToast.info("הוסר", { id: "x", action: { label: "ביטול", onClick } });
     const [entry] = toast.getToasts();
     expect(entry.action).toEqual({ label: "ביטול", onClick });
-    toast.dismissToast(entry.key);
+    toast.closeToast(entry.key);
     expect(toast.getToasts()).toEqual([]);
   });
 

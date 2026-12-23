@@ -562,7 +562,6 @@
     },
     "api": {
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
-      "human_check_failed": "We could not confirm that you are not a robot, so nothing was sent. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "group_buy_already_joined": "You have already joined this group buy",
       "group_buy_approved_business_only": "Only approved businesses can open a group buy",

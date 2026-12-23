@@ -84,7 +84,7 @@ const UNDO_MS = 8000;
 // Taken off when the cart is emptied and when /cart is left (CartClient): an
 // undo pressed later would write a cart no page shows, or bring back a sent one.
 const UNDO_ID = "cart-line-removed";
-export const dropCartUndo = () => dismissToast(`id:${UNDO_ID}`);
+export const dropCartUndo = () => dismissToast(UNDO_ID);
 
 /**
  * The pressed button left the page. Focus goes to line `at` of this cart (the

@@ -31,7 +31,7 @@ import CartClient from "@/app/[locale]/cart/CartClient";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
 import OrderBar from "@/components/public/OrderBar";
 import Toaster from "@/components/Toaster";
-import { dismissToast, getToasts } from "@/lib/toast";
+import { closeToast, getToasts } from "@/lib/toast";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 
 const BAKERY = uuidFor("bakery");
@@ -47,7 +47,7 @@ const withText = (ui) => (
   <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{ui}</NextIntlClientProvider>
 );
 
-afterEach(() => act(() => getToasts().forEach((t) => dismissToast(t.key))));
+afterEach(() => act(() => getToasts().forEach((t) => closeToast(t.key))));
 
 describe("the bar to the minimum order", () => {
   const bar = (total, props = {}) => withText(<MinOrderProgress total={total} minimum={10000} shortText="חסר" {...props} />);
