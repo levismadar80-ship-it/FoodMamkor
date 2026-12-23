@@ -17,6 +17,7 @@ History:  MEH-4210 (creation, 04/12/2026)
 
 import html
 import logging
+import os
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
@@ -141,6 +142,19 @@ def campaign_unsubscribe_headers(token: str) -> dict[str, str]:
     }
 
 
+def campaign_sender() -> str | None:
+    """The address campaigns go out from (Refs MEH-4467), or None for the
+    site's usual one. Bulk mail has its own domain, news.mehamakor.co.il, so
+    spam complaints about it do not reach the mail about orders and passwords.
+
+    Set the variable only once the domain is Verified in Resend: a send from
+    an unverified domain is refused, and a campaign is never re-sent.
+    """
+    # Read from the environment, not Settings: one optional value with one
+    # reader, like services/page_revalidate.py _secret.
+    return os.getenv("EMAIL_MARKETING_FROM_ADDRESS", "").strip() or None
+
+
 def _send_one(campaign: HolidayCampaign, email: str) -> str:
     """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
     from app.routers.marketing import create_unsubscribe_token
@@ -155,6 +169,7 @@ def _send_one(campaign: HolidayCampaign, email: str) -> str:
         html=html_body,
         kind=EMAIL_KIND,
         headers=campaign_unsubscribe_headers(token),
+        sender=campaign_sender(),
     )
 
 

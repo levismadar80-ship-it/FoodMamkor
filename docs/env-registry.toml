@@ -268,7 +268,15 @@ integration = "resend"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
-purpose = "Sender address for all mail."
+purpose = "Sender address for all mail; holiday campaigns use EMAIL_MARKETING_FROM_ADDRESS when it is set."
+
+[vars.EMAIL_MARKETING_FROM_ADDRESS]
+owner = "api"
+integration = "resend"
+secret = false
+status = "active"
+set_in = []
+purpose = "Sender address for holiday campaigns only (services/holiday_campaigns.py campaign_sender): «מהמקור <news@news.mehamakor.co.il>». Empty = campaigns go out from EMAIL_FROM_ADDRESS. Set it only after the domain is Verified in Resend. Sapir approved 23/12."
 
 [vars.ENV]
 owner = "api"
