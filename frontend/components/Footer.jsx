@@ -80,6 +80,9 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     shorter than its neighbours (8 each), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.
+ *   - MEH-4467 (Sapir 23/12): on a phone the logo and the social links share
+ *     one row and the empty bands shrink: 761px → 589px at 390, same links,
+ *     every tap target still 44px.
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
  *     owners, opened the «לבתי עסק» group (nav.footer.brand_tagline).
@@ -232,28 +235,29 @@ export default function Footer({ year }) {
 
   return (
     <footer data-site-footer className="mt-16 bg-primary-dark text-green-50">
-      <div className="max-w-7xl mx-auto px-4 py-12 md:py-10">
+      <div className="max-w-7xl mx-auto px-4 pt-6 pb-4 md:py-10">
         {/* MEH-721: the "add your business" pitch panel was removed from the
             global footer. The producer CTA stays reachable via the quiet
             footer nav-link below and the /about/for-businesses CTAs (MEH-923). */}
         {/* ================= Body ================= */}
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
           {/* Column 1 — Brand. MEH-867: sr-only <h2> doubles as the footer
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled. */}
-          <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 md:block">
             <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
                 5-color petal mark to flat white. Use the purpose-built graded-cream
                 dark-surface mark (logo-on-warm-dark.svg — square mark, no lockup
                 asset exists) + wordmark text, per the P6 light-lockup treatment. */}
-            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
+            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="inline-flex min-h-touch items-center gap-2 md:mb-4 md:gap-3">
               <Image
                 src="/logo-on-warm-dark.svg"
                 alt=""
                 width={48}
                 height={48}
                 aria-hidden="true"
+                className="size-10 md:size-12"
               />
               <span className="font-headline-md font-bold text-xl text-background">
                 {brandName}
@@ -264,8 +268,11 @@ export default function Footer({ year }) {
                 someone looking for food, so it carries the consumer brand
                 sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
                 ADR-011 tagline speaks to business owners and moved to the
-                «לבתי עסק» group below, its own audience. */}
-            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50" data-testid="footer-brand-line">
+                «לבתי עסק» group below, its own audience.
+                On a phone it is a full flex row below the logo and the social
+                links (w-full), and the end padding keeps its 320px measure;
+                below 320px the padding computes to 0 (MEH-4467). */}
+            <p className="order-last w-full pe-[calc(100%-20rem)] text-sm leading-relaxed text-green-50 md:mb-4 md:max-w-xs md:pe-0" data-testid="footer-brand-line">
               {t("nav.footer.brand_line")}
             </p>
             {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
@@ -276,7 +283,7 @@ export default function Footer({ year }) {
                 mismatch cannot arise. 44×44 tap targets (MEH-2311). Use the pixel-sized touch token
                 so text scaling does not double icon-only links, and keep the
                 optical offset on desktop where the footer has room. */}
-            <ul className="flex flex-wrap items-center md:-ms-[12px]">
+            <ul className="-me-3 flex flex-wrap items-center md:me-0 md:-ms-[12px]">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
@@ -457,7 +464,7 @@ export default function Footer({ year }) {
         {/* MEH-2833 (seed layer, board 6): the divider above the © line is a
             row of the five seeds in the on-dark set, logo order, then a hairline
             filling the rest. Decoration only. Replaces the plain top border. */}
-        <div aria-hidden="true" data-testid="footer-seed-row" className="flex items-center gap-1.5 mt-8">
+        <div aria-hidden="true" data-testid="footer-seed-row" className="flex items-center gap-1.5 mt-5 md:mt-8">
           {SEEDS_DARK.map((seed) => (
             <Seed key={seed.name} color={seed.fill} size={10} />
           ))}
@@ -466,7 +473,7 @@ export default function Footer({ year }) {
 
         {/* ================= Copyright bar ================= */}
         <div
-          className="flex flex-col sm:flex-row items-center justify-between gap-3"
+          className="flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-3"
           style={{ paddingTop: "12px" }}
         >
           {/* MEH-788 copy-Δ: P5-v2 bottom-row lock — wordmark only; the leaf
@@ -476,7 +483,7 @@ export default function Footer({ year }) {
           </p>
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links
               edge to edge under the floating back-to-top button. */}
-          <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2" data-testid="footer-utility-links">
+          <ul className="flex flex-wrap items-center justify-center gap-x-4 md:gap-y-2" data-testid="footer-utility-links">
             {/* Language switch for every visitor, signed in or not. The desktop
                 header globe is moving into the account menu (Sapir 04/12), which a
                 guest never opens, so the footer is a guest's way to /en and back
