@@ -36,13 +36,14 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import { trackEvent } from "@/lib/analytics";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
+import { MARKET } from "@/lib/site-region";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import PageTitle from "@/components/ui/PageTitle";
 import PresenceActions, { PresenceDraftOffer } from "@/components/join/PresenceActions";
 
 const REGISTER = "/register/producer";
 // Our public score there (Sapir 23/12). The line says the grade and no number: it moves between scans.
-const ORA_SCORE = "https://ora.ai/score/mehamakor.co.il";
+const ORA_SCORE = `https://ora.ai/score/${MARKET.siteDomain}`;
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
 const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera, updates: BellRinging };
