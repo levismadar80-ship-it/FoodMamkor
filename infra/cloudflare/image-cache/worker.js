@@ -71,27 +71,38 @@ function fallback(k) {
 const TILE = /^\/tiles\/(v\d+)\/(he|en)\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.webp$/;
 const PACK = 64;
 const ENTRY = 8;
-// A 1x1 WebP in the map's land colour (#f5f0e8): past the drawn area the map
-// stays plain, where a 404 would make the site switch to its other map.
-const BLANK = "UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQ+NYXvf+BiOh/AAA=";
+const ZOOMS = { first: 5, last: 15 };
+// A 1x1 WebP in the map's land colour (#f6f2ea, scripts/map-tiles/style.json):
+// past the drawn area the map stays plain, where a 404 would make the site
+// switch to its other map.
+const BLANK = "UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQ+dpXvf+BiOh/AAA=";
+const blank = () => Uint8Array.from(atob(BLANK), (c) => c.charCodeAt(0));
 
+/** The image, or null when this version is not uploaded (yet). */
 async function tile([, version, lang, z, x, y], env) {
-  const folder = `tiles/${version}`;
-  const pack = `${folder}/${lang}/${Number(z)}/${x >> 6}_${y >> 6}.bin`;
+  // Uploaded last, one pack per line. Asked first: during an upload every tile
+  // is a 404, so no map is half ours. A pack that is listed and not there is a
+  // failed upload, never "nothing drawn here", which would be cached for a year.
+  const ready = await env.IMAGES.get(`tiles/${version}/ready.txt`);
+  if (!ready) return null;
+  const pack = `${lang}/${Number(z)}/${x >> 6}_${y >> 6}.bin`;
+  if (!(await ready.text()).split("\n").includes(pack)) return blank();
+  const read = async (offset, length) => {
+    const part = await env.IMAGES.get(`tiles/${version}/${pack}`, { range: { offset, length } });
+    if (!part) throw new Error(`${pack} is listed but missing`);
+    return part.arrayBuffer();
+  };
   const slot = (y % PACK) * PACK + (x % PACK);
-  const head = await env.IMAGES.get(pack, { range: { offset: slot * ENTRY, length: ENTRY } });
-  if (head) {
-    const entry = new DataView(await head.arrayBuffer());
-    const length = entry.getUint32(4, true);
-    if (length) {
-      const body = await env.IMAGES.get(pack, { range: { offset: entry.getUint32(0, true), length } });
-      if (body) return body.arrayBuffer();
-      return null;
-    }
-  } else if (!(await env.IMAGES.head(`${folder}/ready.txt`))) {
-    return null; // this version is not uploaded (yet)
-  }
-  return Uint8Array.from(atob(BLANK), (c) => c.charCodeAt(0));
+  const entry = new DataView(await read(slot * ENTRY, ENTRY));
+  const length = entry.getUint32(4, true);
+  return length ? read(entry.getUint32(0, true), length) : blank();
+}
+
+function tileKey(pathname) {
+  const m = TILE.exec(pathname);
+  if (!m) return null;
+  const [z, x, y] = m.slice(3).map(Number);
+  return z >= ZOOMS.first && z <= ZOOMS.last && x < 2 ** z && y < 2 ** z ? m : null;
 }
 
 async function serveTile(request, key, env, ctx) {
@@ -122,7 +133,7 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     const { pathname } = new URL(request.url);
-    const asTile = TILE.exec(pathname);
+    const asTile = tileKey(pathname);
     if (asTile) return serveTile(request, asTile, env, ctx);
     const k = parse(pathname);
     if (!k) {

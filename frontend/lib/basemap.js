@@ -60,22 +60,54 @@ export const OSM_BASEMAP = {
 };
 
 /**
- * Leaflet handlers that call `onGiveUp` once, when more of our tiles failed
- * than loaded. One lost tile on a weak connection does not change the map.
+ * Leaflet handlers that call `onGiveUp` once our tiles do not load. Judged per
+ * batch (Leaflet's `load`: every tile on screen came or failed): most of it
+ * failed, so ours are down, on the first view or an hour later. One lost tile
+ * on a weak connection does not change the map.
  * @param {() => void} onGiveUp
  */
 export function basemapWatch(onGiveUp) {
-  let balance = 0;
+  let came = 0;
+  let lost = 0;
+  let everCame = false;
   let done = false;
+  const giveUp = () => {
+    if (done) return;
+    done = true;
+    onGiveUp();
+  };
   return {
     tileload: () => {
-      balance += 1;
+      came += 1;
+      everCame = true;
     },
     tileerror: () => {
-      balance -= 1;
-      if (balance >= 0 || done) return;
-      done = true;
-      onGiveUp();
+      lost += 1;
+      // Three failures and nothing else: no reason to wait for the rest.
+      if (came === 0 && lost >= 3) giveUp();
+    },
+    load: () => {
+      if (lost > came && (lost > 1 || !everCame)) giveUp();
+      came = 0;
+      lost = 0;
     },
   };
+}
+
+/**
+ * Puts the background on a plain Leaflet map (/map), with the same switch.
+ * @param {typeof import("leaflet")} L
+ * @param {import("leaflet").Map} map
+ * @param {string} locale
+ */
+export function addBasemap(L, map, locale) {
+  const own = ownBasemap(locale);
+  const layer = L.tileLayer(own.url, own.options);
+  layer.on(
+    basemapWatch(() => {
+      map.removeLayer(layer);
+      L.tileLayer(OSM_BASEMAP.url, OSM_BASEMAP.options).addTo(map);
+    }),
+  );
+  layer.addTo(map);
 }

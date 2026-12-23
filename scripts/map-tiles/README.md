@@ -13,7 +13,8 @@ load, the maps show OpenStreetMap's tiles instead.
 Needed when the look changes (`style.json`) or the roads and names have become
 old. It takes a few hours on 4 cores and about 5 GB of disk.
 
-1. A work folder outside the repo, with the drawing tools in it:
+1. A new, empty work folder outside the repo (an old one keeps its finished
+   drawings and downloaded map data, so nothing would change), with the drawing tools in it:
    `mkdir -p <work>/deps && npm --prefix <work>/deps i maplibre-gl@6.23.1 sharp`.
    Playwright with Chromium has to be installed too.
 2. `node render.mjs --work <work> --worker 0/4`, and the same for `1/4`, `2/4`,
@@ -22,9 +23,10 @@ old. It takes a few hours on 4 cores and about 5 GB of disk.
 3. `node seams.mjs --work <work> --shots <dir>` on a sample of neighbours: a
    name may not be cut where two drawings meet.
 4. `node pack.mjs --work <work> --version v2`. It stops if a tile is missing.
-5. Upload `<work>/upload/tiles/v2/` to the bucket `mehamakor-images` under
-   `tiles/v2/`, `ready.txt` last. Until `ready.txt` is there the Worker answers
-   404 for the version.
+5. Check the daily request limit of the Cloudflare plan first: tiles and photos
+   share one Worker. Upload `<work>/upload/tiles/v2/` to the bucket `mehamakor-images` under
+   `tiles/v2/`, `ready.txt` last. It lists the packs; until it is there the Worker
+   answers 404 for the version, and a listed pack that is missing is a 503.
 6. Change `VERSION` in `frontend/lib/basemap.js` to `v2`. The old version stays
    until no open page uses it.
 

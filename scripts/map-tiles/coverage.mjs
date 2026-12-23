@@ -1,7 +1,7 @@
 /**
  * Module:   map-tiles/coverage
  * Purpose:  Which tiles our own basemap holds: the region at far zooms,
- *           Israel and its surroundings from z11. A tile is 512 CSS px, so
+ *           Israel and its surroundings from z12. A tile is 512 CSS px, so
  *           its z is one less than the zoom Leaflet shows (zoomOffset -1).
  * Does NOT: draw or store tiles (render.mjs, pack.mjs).
  * History:  MEH-953 (creation).
@@ -17,9 +17,9 @@ export const META = 4;
 // [west, south, east, north]
 const REGION_WIDE = [10, 15, 60, 50];
 const REGION = [31, 27.5, 39, 35.5];
-// Wide enough to fill a 2560px screen at that zoom, so no border or road
+// Wide enough to fill a 2560px screen at that zoom, so no border, road or sea
 // stops at the edge of the drawn area.
-const FAR = { 5: REGION_WIDE, 6: [21, 21, 49, 43], 7: [27, 25, 43, 39] };
+const FAR = { 5: REGION_WIDE, 6: [21, 21, 49, 43], 7: [27, 25, 43, 39], 11: [33.8, 29.2, 36.4, 33.6] };
 const boxFor = (z) => FAR[z] ?? REGION;
 
 // Where people can open a street-level map: Israel, the Golan, Judea and
@@ -48,7 +48,7 @@ function inside(lng, lat) {
 
 /** The tile grid of one zoom: x0, y0 and its size in tiles. */
 export function gridFor(z) {
-  const [w, s, e, n] = z >= 11 ? NEAR_BOX : boxFor(z);
+  const [w, s, e, n] = z > 11 ? NEAR_BOX : boxFor(z);
   const last = 2 ** z - 1;
   const clamp = (v) => Math.max(0, Math.min(last, Math.floor(v)));
   const x0 = clamp(lngToX(w, z));
@@ -59,7 +59,7 @@ export function gridFor(z) {
 export function covers(z, x, y) {
   const g = gridFor(z);
   if (x < g.x0 || y < g.y0 || x >= g.x0 + g.w || y >= g.y0 + g.h) return false;
-  if (z < 11) return true;
+  if (z <= 11) return true;
   // Any corner or the centre inside the area keeps the tile.
   return [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]].some(([dx, dy]) => inside(xToLng(x + dx, z), yToLat(y + dy, z)));
 }

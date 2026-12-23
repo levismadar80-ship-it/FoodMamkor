@@ -219,7 +219,7 @@ is a secret; these are names and where they are read.
 | Web Push (VAPID) | `backend/app/config.py:147-153`, `backend/app/services/push.py` | `VAPID_PRIVATE_KEY` · `VAPID_PUBLIC_KEY` · `VAPID_SUBJECT` |
 | IndexNow (Bing) | `backend/app/services/indexnow.py` | key file `frontend/public/640fd9eef761fabe8424763a99f11067.txt` |
 | Google Search Console | verification file | `frontend/public/google1657d3e5988f50c0.html` |
-| OpenStreetMap tiles | `frontend/components/MapComponent.jsx`, `MiniMap.jsx` | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
+| OpenStreetMap tiles | `frontend/lib/basemap.js`, only when our own tiles do not load | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
 | Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). To rotate: a new value in both, then a deploy of both |
 

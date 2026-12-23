@@ -83,8 +83,8 @@ for (const [key, tiles] of packs) {
   total += at;
   biggest = Math.max(biggest, at);
 }
-// Uploaded last: until it is there the Worker answers 404 and the site shows
-// its other map, never a half-empty one.
-fs.writeFileSync(path.join(TO, "ready.txt"), `${seen.size} tiles in ${packs.size} packs\n`);
+// The list of packs, uploaded last: until it is there the Worker answers 404
+// and the site shows its other map, never a half-empty one.
+fs.writeFileSync(path.join(TO, "ready.txt"), `${[...packs.keys()].sort().join("\n")}\n`);
 const mb = (n) => `${(n / 1e6).toFixed(0)} MB`;
 console.log(`${seen.size} tiles, ${packs.size} packs, ${mb(total)}, biggest ${mb(biggest)} → ${TO}`);

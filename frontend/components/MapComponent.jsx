@@ -27,7 +27,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
 import { MARKET } from "@/lib/site-region";
-import { OSM_BASEMAP, PIN_SHADOW, basemapWatch, ownBasemap } from "@/lib/basemap";
+import { PIN_SHADOW, addBasemap } from "@/lib/basemap";
 
 /**
  * MapComponent — raw-Leaflet map with custom category-colored markers
@@ -817,16 +817,7 @@ export default function MapComponent({
     // the DEFAULT on a fresh visit, the RESTORED camera when one was saved.
     if (typeof window !== "undefined") window.__MAP_CENTER__ = initialCenter;
     // MEH-953: our own quiet tiles; OpenStreetMap's when ours do not load.
-    const map = mapInstanceRef.current;
-    const own = ownBasemap(localeRef.current);
-    const basemap = L.tileLayer(own.url, own.options);
-    basemap.on(
-      basemapWatch(() => {
-        map.removeLayer(basemap);
-        L.tileLayer(OSM_BASEMAP.url, OSM_BASEMAP.options).addTo(map);
-      }),
-    );
-    basemap.addTo(map);
+    addBasemap(L, mapInstanceRef.current, localeRef.current);
 
     // MEH-58 Phase 1: cluster below zoom 11, green circle + white count.
     clusterGroupRef.current = L.markerClusterGroup({
