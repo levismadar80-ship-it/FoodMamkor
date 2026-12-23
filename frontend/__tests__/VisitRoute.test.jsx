@@ -47,6 +47,8 @@ const pane = (props = {}) => (
 const fill = (count) => {
   for (let n = 1; n <= count; n += 1) addRouteStop(routeStopFor(biz(n), null));
 };
+// eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
+const storedRoute = () => localStorage.getItem(ROUTE_STORAGE_KEY);
 const names = () => screen.getAllByTestId("map-route-stop").map((row) => within(row).getByRole("link").firstChild.textContent);
 const openDialog = () => fireEvent.click(screen.getByTestId("map-route-pill"));
 
@@ -280,11 +282,11 @@ describe("the route kept in the browser", () => {
 
   it("is written on every change, without the hours, and removed when cleared", () => {
     fill(2);
-    const { stops } = JSON.parse(localStorage.getItem(ROUTE_STORAGE_KEY));
+    const { stops } = JSON.parse(storedRoute());
     expect(stops.map((s) => s.name)).toEqual(["עסק 1", "עסק 2"]);
     expect(stops[0]).not.toHaveProperty("live");
     clearRoute();
-    expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
+    expect(storedRoute()).toBeNull();
   });
 
   it("comes back, and the server's name and hours replace the old ones", async () => {
@@ -304,7 +306,7 @@ describe("the route kept in the browser", () => {
     ui(pane());
     await waitFor(() => expect(info).toHaveBeenCalledWith("הסרנו את שם ישן מהמסלול שלכם, כי כבר אין באתר כתובת מדויקת לנסיעה אליו."));
     expect(getRouteStops()).toEqual([]);
-    expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
+    expect(storedRoute()).toBeNull();
   });
 
   it("the phone and the desktop map together: one read, one message", async () => {
@@ -339,7 +341,8 @@ describe("the route kept in the browser", () => {
     get.mockRejectedValue({ response: { status: 500 } });
     ui(pane());
     openDialog();
-    await act(async () => {});
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    await expect(get.mock.results[0].value).rejects.toBeTruthy();
     expect(names()).toEqual(["שם ישן"]);
     expect(screen.queryByTestId("map-route-hours")).toBeNull();
     expect(info).not.toHaveBeenCalled();
@@ -363,7 +366,7 @@ describe("the route kept in the browser", () => {
   ])("%s: no route", (_, write) => {
     write();
     expect(getRouteStops()).toEqual([]);
-    expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
+    expect(storedRoute()).toBeNull();
   });
 
   it("storage that throws: the route still works until a reload", () => {
