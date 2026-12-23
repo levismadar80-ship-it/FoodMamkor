@@ -17,8 +17,8 @@
 # History:  MEH-999 (creation — generalises the one-off ui-pattern-guard job).
 #
 # WHY THIS EXISTS
-#   .github/workflows/** is CC-deny (MEH-671), so every new guard used to cost
-#   Sapir a workflow edit — guards were permanently bottlenecked on one person.
+#   Every new guard used to need its own workflow edit, made by one person
+#   (MEH-671).
 #   Thin YAML, fat script: ONE generic job runs this dispatcher, and every
 #   future guard is a file drop with no workflow change at all.
 #

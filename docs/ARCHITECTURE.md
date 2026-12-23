@@ -134,7 +134,7 @@ cause was that the existing thing could not be found.
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
 | Place that says what Mehamakor is (site, AI, emails, outreach) | `docs/MAP.md` §2 | — (kept by hand; the sentences themselves: `frontend/__tests__/adr011-tagline.test.js`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |
-| Repo guard | `scripts/checks/README.md` | — (`scripts/checks/run-all.sh` runs every executable `*.sh`) |
+| Repo guard | `docs/CI_CATALOG.md` «כל שומרי הקוד» — generated from each script's `Purpose:` header; how to write one: `scripts/checks/README.md` | `scripts/checks/ci-catalog-guard.sh` |
 | Workflow / domain rule | `.claude/rules/` | `scripts/checks/rules-inventory-guard.sh` (no rule silently dropped) |
 
 **Where each code folder is listed.** `tests/test_meh3604_map_of_maps.py` fails

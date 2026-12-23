@@ -43,6 +43,9 @@ END = "<!-- END GENERATED -->"
 TEST_LAYERS = REPO / "docs" / "ci" / "test-layers.tsv"
 TL_BEGIN = "<!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->"
 TL_END = "<!-- END GENERATED: test-layers -->"
+GUARDS = REPO / "scripts" / "checks"
+G_BEGIN = "<!-- BEGIN GENERATED: guards (scripts/ci/ci_catalog.py) -->"
+G_END = "<!-- END GENERATED: guards -->"
 
 LAYERS = [
     "שער מיזוג",
@@ -374,6 +377,7 @@ def write() -> None:
     text = DOC.read_text(encoding="utf-8")
     text = _replace_block(text, BEGIN, END, build())
     text = _replace_block(text, TL_BEGIN, TL_END, build_test_layers())
+    text = _replace_block(text, G_BEGIN, G_END, render_guards(guards()))
     DOC.write_text(text, encoding="utf-8")
 
 
@@ -479,6 +483,114 @@ def mask_counts(block: str) -> str:
     return "\n".join(out)
 
 
+# ── repo guards (scripts/checks/) ───────────────────────────────────────────
+
+
+@dataclass
+class Guard:
+    file: str
+    purpose: str  # "" when the header line is missing
+    run_by: str
+
+
+_COMMENT = re.compile(r"^\s*(?:#|//|\*) ?")
+_COMMENT_LINE = re.compile(r"^\s*(?:#|//|/?\*)")
+MAX_PURPOSE = 260
+_FIELD = re.compile(r"^[A-Z][A-Za-z ]{2,20}:(\s|$)")
+
+
+def purpose_of(text: str) -> str:
+    """The first sentence of the `Purpose:` header (two when the first is only
+    a few words, cut at MAX_PURPOSE characters), from a #, // or /** */
+    comment or a docstring. "" when the first 40 lines have none."""
+    lines = [_COMMENT.sub("", ln, count=1).rstrip() for ln in text.splitlines()[:60]]
+    for i, line in enumerate(lines[:40]):
+        m = re.match(r"\s*Purpose:\s*(.*)$", line)
+        if not m:
+            continue
+        words = [m.group(1)]
+        for nxt in lines[i + 1 :]:
+            if not nxt.strip() or not nxt.startswith("  ") or _FIELD.match(nxt.strip()):
+                break
+            words.append(nxt.strip())
+        full = " ".join(w for w in words if w)
+        # «WARN until BLOCK_FROM, BLOCKING from that date.» says when, not what.
+        full = re.sub(r"^(WARN|BLOCKING|FAIL)\b[^.]*\b(BLOCK_FROM|BLOCKING|design)\b[^.]*\.\s+", "", full)
+        sentences = re.split(r"(?<=[a-zA-Z0-9)»`\"’'])\.\s+(?=[A-Z(«`])", full.strip())
+        said = sentences[0]
+        if len(said) < 70 and len(sentences) > 1:
+            said += ". " + sentences[1]
+        if len(said) > MAX_PURPOSE:
+            return said[:MAX_PURPOSE].rsplit(" ", 1)[0] + "…"
+        return said.rstrip(".") + "." if said else ""
+    return ""
+
+
+def guards(
+    root: Path = GUARDS, workflows_dir: Path = WORKFLOWS, package_json: Path = REPO / "frontend" / "package.json"
+) -> list[Guard]:
+    """Every check script in scripts/checks/. An *.sh runs in the Repo guards
+    job (run-all.sh finds it). Any other script is listed with the workflow
+    that calls it, or as manual; one that only a guard calls is that guard's
+    own helper and gets no row."""
+    yml = {
+        p.name: "\n".join(_strip_comment(ln) for ln in p.read_text(encoding="utf-8").splitlines())
+        for p in sorted(workflows_dir.glob("*.y*ml"))
+    }
+    npm = json.loads(package_json.read_text(encoding="utf-8")).get("scripts", {}) if package_json.is_file() else {}
+    scripts = {
+        p: p.read_text(encoding="utf-8", errors="replace")
+        for p in sorted(root.iterdir())
+        if p.suffix in (".sh", ".mjs", ".py", ".cjs") and ".test." not in p.name
+    }
+    code = {
+        p: "\n".join(
+            ln
+            for ln in re.sub(r'"""[\s\S]*?"""', "", body, count=1).splitlines()  # the module docstring
+            if not _COMMENT_LINE.match(ln)
+        )
+        for p, body in scripts.items()
+    }
+    out: list[Guard] = []
+    for path, text in scripts.items():
+        if path.name == "run-all.sh":
+            continue
+        if path.suffix == ".sh":
+            out.append(Guard(path.name, purpose_of(text), "Repo guards"))
+            continue
+        aliases = [path.name, *(f"npm run {n}" for n, cmd in npm.items() if path.name in cmd)]
+        callers = [
+            f for f, body in yml.items()
+            if any(re.search(rf"{re.escape(a)}(?![\w:.-])", body) for a in aliases)
+        ]
+        helper_of = [
+            p for p, body in code.items()
+            if p != path and (path.name in body or re.search(rf"\b(?:import|from) {re.escape(path.stem)}\b", body))
+        ]
+        if not callers and helper_of:
+            continue
+        out.append(Guard(path.name, purpose_of(text), ", ".join(f"`{c}`" for c in callers) or "ידני"))
+    return out
+
+
+def guard_problems(rows: list[Guard]) -> list[str]:
+    if not rows:
+        return ["scripts/checks/: no guard found, so the guards table would be empty"]
+    return [
+        f"scripts/checks/{g.file}: no `Purpose:` line in its first 40 lines (scripts/checks/README.md)"
+        for g in rows
+        if not g.purpose
+    ]
+
+
+def render_guards(rows: list[Guard]) -> str:
+    out = ["| סקריפט | מה הוא תופס | מי מריץ |", "|---|---|---|"]
+    out += [
+        f"| [`{g.file}`](../scripts/checks/{g.file}) | {_cell(g.purpose)} | {g.run_by} |" for g in rows
+    ]
+    return "\n".join(out)
+
+
 def live_state_problems() -> list[str]:
     raw = subprocess.run(
         ["gh", "api", "repos/{owner}/{repo}/actions/workflows?per_page=100"],
@@ -499,7 +611,8 @@ def live_state_problems() -> list[str]:
 
 def main(argv: list[str]) -> int:
     wfs, rows = workflows(), registry()
-    problems = registry_problems(wfs, rows) + layer_problems(layer_rows())
+    guard_rows = guards()
+    problems = registry_problems(wfs, rows) + layer_problems(layer_rows()) + guard_problems(guard_rows)
     if "--live" in argv:
         problems += live_state_problems()
     if problems:
@@ -509,7 +622,7 @@ def main(argv: list[str]) -> int:
         text = DOC.read_text(encoding="utf-8")
         stale = generated_block(text) != render(wfs, rows) or (
             mask_counts(generated_block(text, TL_BEGIN, TL_END)) != mask_counts(build_test_layers())
-        )
+        ) or generated_block(text, G_BEGIN, G_END) != render_guards(guard_rows)
         if stale:
             print("docs/CI_CATALOG.md is stale: python scripts/ci/ci_catalog.py")
         return int(stale)
