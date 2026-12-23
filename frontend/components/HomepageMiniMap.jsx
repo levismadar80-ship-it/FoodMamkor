@@ -35,6 +35,7 @@ import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import L from "leaflet";
+import "@/lib/leaflet-zoom-teardown";
 import "leaflet/dist/leaflet.css";
 
 import { fetchCatalogSnapshot } from "@/lib/use-catalog-snapshot";

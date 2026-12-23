@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { ArrowsOut, X } from "@phosphor-icons/react";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import "@/lib/leaflet-zoom-teardown";
 import { styleForProducer } from "@/lib/category-registry";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
