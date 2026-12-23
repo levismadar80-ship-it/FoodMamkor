@@ -14,7 +14,7 @@ function publishPrompt(value) {
   nativePrompt = value;
   for (const listener of listeners) listener();
 }
-function subscribe(listener) {
+function subscribeToPrompt(listener) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
@@ -44,7 +44,7 @@ export default function InstallPrompt() {
 export function InstallMenuAction({ className = "", iconClass = "" }) {
   const t = useTranslations("modals.install_prompt");
   const hydrated = useHydrated();
-  const deferred = useSyncExternalStore(subscribe, () => nativePrompt, () => null);
+  const deferred = useSyncExternalStore(subscribeToPrompt, () => nativePrompt, () => null);
   const [showInstructions, setShowInstructions] = useState(false);
   const standalone = hydrated && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true);
   const ios = hydrated && /iphone|ipad|ipod/i.test(navigator.userAgent);

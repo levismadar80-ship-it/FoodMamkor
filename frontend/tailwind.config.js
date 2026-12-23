@@ -108,7 +108,6 @@ const Z_INDEX = {
   toast: "2000", // Toaster stack, below both modal tiers
   modal: "9000", // ordinary modals
   "modal-interrupt": "9500", // interrupt modals, above an ordinary modal
-  "install-prompt": "9997", // PWA install prompt
   tooltip: "9999", // tooltips
   chat: "9999", // ChatWidget panel + desktop launcher (inline style)
   "skip-link": "10000", // skip-to-content link, on focus
