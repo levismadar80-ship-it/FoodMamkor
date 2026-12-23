@@ -39,7 +39,6 @@ const ALLOWED = {
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": 1, // cancel dialog title
   "app/[locale]/home/HomeStaticBlocks.jsx": 1, // the green «היכרות» band
   "app/[locale]/map/components/MapKey.jsx": 1, // map key panel title
-  "app/[locale]/messages/page.js": 1, // small aside label
   "app/[locale]/producers/[category]/[region]/page.js": 2, // chip-row labels
   // MEH-3294: the six form-step h2s moved with their frames, one per file.
   "app/[locale]/register/producer/steps/AccountStep.jsx": 1,

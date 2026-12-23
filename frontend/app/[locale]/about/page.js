@@ -89,7 +89,7 @@ export default async function AboutPage({ params }) {
           component needs no useLocale (its tests mock next-intl without it). */}
       {/* MEH-4406: the shopper FAQ is a server component (FAQPage JSON-LD in
           the first HTML), handed to the client page as a slot. */}
-      <AboutClient unlisted={duo.filter((_, i) => gone[i])} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} />} />
+      <AboutClient unlisted={duo.filter((_, i) => gone[i])} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} openFirst />} />
     </>
   );
 }

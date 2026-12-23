@@ -56,7 +56,6 @@ about.consumer.logo.closing d1390f49cd75
 about.consumer.logo.eyebrow 7a414173305c
 about.consumer.logo.heading 0eead51d4bd9
 about.consumer.logo.image_alt 4ccd645d6adb
-about.consumer.messages_link 15dbd0f4173e
 about.consumer.parallax.quote 1b9b50fb126d
 about.consumer.story.caption3 9cca9d43ccd1
 about.consumer.story.p1 54d514eaedd4

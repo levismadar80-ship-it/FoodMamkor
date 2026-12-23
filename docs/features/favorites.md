@@ -4,7 +4,7 @@
 
 **Routes**
 * `frontend/app/[locale]/favorites/`
-* `frontend/app/[locale]/messages/`
+* `frontend/app/[locale]/messages/` — הפניה לשאלות הנפוצות ב-`/about#faq` (אין תיבת הודעות באתר)
 
 **קבצים מרכזיים**
 * `frontend/app/[locale]/favorites/FavoritesClient.jsx` — כולל גיליון ההתראות ואת ה-parse-per-row המכוון (ראו `.claude/rules/frontend.md`, החריג של `.loose()`).

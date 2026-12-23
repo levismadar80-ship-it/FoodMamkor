@@ -2,7 +2,7 @@
 /**
  * Module:   HubFaq
  * Purpose:  A short «שאלות נפוצות» block at the bottom of a hub list
- *           (/group-buys, /rescue): closed <details> rows and the matching
+ *           (/group-buys, /rescue) and on /about: <details> rows and the matching
  *           FAQPage JSON-LD, both built from the same message keys.
  * Touches:  nothing — a server component that reads messages.
  * Does NOT: own the business FAQ on /about/for-businesses (its own page code,
@@ -21,11 +21,12 @@ import { HUB_CONTENT_CLASS } from "@/lib/hub-layout";
 import { HUB_FAQ_ANCHOR } from "@/lib/hub-faq-anchor";
 
 /**
- * @param {{ faq: { namespace: string, keys: readonly string[], path: string }, locale: string, anchor?: string }} props
+ * @param {{ faq: { namespace: string, keys: readonly string[], path: string }, locale: string, anchor?: string, openFirst?: boolean }} props
  *   namespace: messages root holding `items.<key>.q|a`. The heading is the
  *   shared «שאלות נפוצות» (diet_pages.faq_heading), not a copy of it.
+ *   openFirst: the first row starts open (/about, where /messages lands).
  */
-export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR }) {
+export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, openFirst = false }) {
   const { namespace, keys, path } = faq;
   // DO NOT drop `locale` — without it next-intl reads headers() and the hub
   // page turns per-request (MEH-3049, HubRoutesStaticGuard).
@@ -45,8 +46,8 @@ export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR }) {
         {tHeading("faq_heading")}
       </SectionHeading>
       <div className="space-y-2">
-        {items.map((i) => (
-          <details key={i.key} className="group rounded-lg border border-border bg-surface">
+        {items.map((i, index) => (
+          <details key={i.key} open={openFirst && index === 0} className="group rounded-lg border border-border bg-surface">
             <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-4 py-3 font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
               <span>{i.q}</span>
               <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary" />

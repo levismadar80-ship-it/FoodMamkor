@@ -4886,7 +4886,6 @@
         "explore": "Discover businesses near you",
         "why_local_link": "Why local?"
       },
-      "messages_link": "How does contacting businesses work?",
       "contact": {
         "heading": "Talk to us",
         "subtitle": "Know a business you love? Have a question or an idea? We'd love to hear from you.",
@@ -9181,18 +9180,6 @@
     }
   },
   "sweep_tail": {
-    "messages": {
-      "meta_title": "Messages",
-      "meta_description": "Every business on Mehamakor chooses how you reach it — WhatsApp, phone, or another channel that suits them.",
-      "heading": "How communication works on Mehamakor",
-      "intro": "There's no internal chat in the app — we believe in a direct connection between buyer and business. On every business card you'll find a direct-contact button — WhatsApp, phone, or another channel the business chose — that connects you directly to the business owner.",
-      "why_heading": "Why this way?",
-      "why_item_no_middlemen": "✓ You know exactly who you're buying from — you talk with the person who grew / prepared / baked it",
-      "why_item_direct_terms": "✓ Agree on price, delivery, and availability personally",
-      "why_item_trust": "✓ Build trust with the business",
-      "cta_map": "Discover businesses on the map",
-      "cta_favorites": "My favorites"
-    },
     "followers": {
       "back_link": "Back to dashboard",
       "heading": "Saved you to favorites",

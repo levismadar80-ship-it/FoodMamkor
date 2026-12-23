@@ -775,21 +775,10 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           <p className="font-body-md text-fg-muted text-lg mt-3 max-w-[48ch] leading-relaxed">
             {t("contact.subtitle")}
           </p>
-          {/* MEH-1323: quiet cross-link to /messages ("how contacting businesses
-              works") — closes the desktop ORPHAN from the MEH-1311 route audit.
-              Mirrors the testimonials-CTA link treatment. */}
-          <Link
-            href="/messages"
-            className="inline-flex items-center gap-2 mt-4 text-primary font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-          >
-            {t("messages_link")}
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Link>
-
           {/* MEH-2832: /contact («דברו איתנו») is the site's one contact form —
               the form that stood here (MEH-1113) moved there with its topic
-              select. The section stays as a signpost: same heading, subtitle
-              and /messages link (MEH-1323), and id="contact" so old
+              select. The section stays as a signpost: same heading and
+              subtitle, and id="contact" so old
               /about#contact links still land somewhere that leads on. */}
           <div className="mt-6">
             <Link
