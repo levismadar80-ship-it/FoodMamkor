@@ -477,7 +477,7 @@ def kashrut_expiry_reminders(
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the
             # EXPECTED state until Meta approves `kashrut_expiry_reminder`.
-            row.error = "ההודעה לא נשלחה — ייתכן שה-template עדיין לא אושר"
+            row.error = "ההודעה לא נשלחה. ייתכן שה-template עדיין לא אושר"
             failed_count += 1
         rows.append(row)
 

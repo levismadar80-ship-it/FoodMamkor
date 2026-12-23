@@ -217,7 +217,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.how.step4_text": {
-    sha: "93048302870f",
+    sha: "e2301874c945",
     claims: [
       { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
       { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
@@ -917,7 +917,7 @@ export const SITE_CLAIMS = {
   // ── the site's new definition of itself (one founder) ──
 
   "about.consumer.hero.subheading": {
-    sha: "385a325e1e25",
+    sha: "69cd5667b9c2",
     claims: [
       { says: "the businesses on the site are ones we approved", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
     ],
@@ -954,7 +954,7 @@ export const SITE_CLAIMS = {
   "about.signature.role": { sha: "03ea53d81853", noClaim: "the founder's title" },
   // «קוראת כל מייל אישית» and «בלי שאלות» are how we answer; no code holds them (reported).
   "about_business.faq.difference.a": {
-    sha: "f8039fb12073",
+    sha: "1637df92b785",
     claims: [
       { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
       { says: "no algorithm picks who is seen: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
@@ -969,7 +969,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about_why_local.start_body": {
-    sha: "0b115b8228b3",
+    sha: "d0b02d882ead",
     claims: [
       { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
@@ -1137,10 +1137,10 @@ export const SITE_CLAIMS = {
       { says: "and cannot take it over without signing", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
     ],
   },
-  "process.closing.attrib": { sha: "26c013ba38ef", noClaim: "the founder's signature" },
+  "process.closing.attrib": { sha: "2c122b204170", noClaim: "the founder's signature" },
   "process.closing.quote": { sha: "f5ddb2fc268e", noClaim: "the founder's own words about why she built it" },
   "process.hero.h1": {
-    sha: "c67a45866ee8",
+    sha: "446b73e5b01f",
     claims: [
       { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
