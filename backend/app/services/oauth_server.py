@@ -85,9 +85,9 @@ ADMIN_ACCESS_TTL = timedelta(minutes=15)
 ADMIN_REFRESH_TTL = timedelta(days=7)
 _PATHS = {OWNER: MCP_OWNER_PATH, CUSTOMER: MCP_CUSTOMER_PATH, ADMIN: MCP_ADMIN_PATH}
 _RESOURCE_NAMES = {
-    OWNER: "Mehamakor — my business page",
-    CUSTOMER: "Mehamakor — my orders",
-    ADMIN: "Mehamakor — admin",
+    OWNER: "Mehamakor: my business page",
+    CUSTOMER: "Mehamakor: my orders",
+    ADMIN: "Mehamakor: admin",
 }
 _TRUTHY = {"1", "true", "yes", "on"}
 

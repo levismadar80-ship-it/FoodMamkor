@@ -198,7 +198,7 @@ export default function AdminExperiencesPage() {
           ns="experiences"
           t={t}
           action={modalAction}
-          itemLine={`"${modalEx.title}" — ${modalEx.host?.name ?? ""}`}
+          itemLine={`"${modalEx.title}"${modalEx.host?.name ? `, ${modalEx.host.name}` : ""}`}
           feedback={feedback}
           onFeedback={setFeedback}
           busy={busy}

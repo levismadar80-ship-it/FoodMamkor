@@ -12,23 +12,18 @@ import { showToast } from "@/lib/toast";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/official-registries";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // MEH-4254
-// MEH-1852: the badge_code → key axis (note hyphen-to-underscore) has one
-// owner. This page used to restate it; the copy has been deleted. Note the
-// resolved key is used against the `admin.kashrut.badges.*` namespace here and
-// against `kashrut.badges.*` on consumer surfaces — same axis, different
-// message namespaces, which is a separate question (MEH-1852 chunk B).
-import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import { useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
 import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import DateField from "@/components/ui/DateField";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import PageTitle from "@/components/ui/PageTitle";
-import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 
 function shortDate(iso, locale) {
@@ -44,15 +39,9 @@ function israelDateOffset(days) {
 
 export default function AdminKashrutPage() {
   const t = useTranslations("admin");
-  // MEH-1852 chunk B: the certification pill reads the CANONICAL kashrut
-  // namespace — the same strings the card pill, the +N panel and the producer
-  // page render. `admin.kashrut.badges.*` used to hold a second copy of these
-  // 8 labels and has been deleted: one reader, no writers, and it had already
-  // drifted (it still said "חלק" after MEH-1845 renamed the consumer label to
-  // "בשר חלק (גלאט)"), so a moderator saw wording we had rejected for users.
-  // A separate translator rather than repointing `t` — that one serves 42
-  // other admin keys. REUSES: dashboard/edit/cards.jsx:1385, same pattern.
-  const tBadges = useTranslations("kashrut.badges");
+  // The badge pill reads the public page's own words (MEH-1852 chunk B), for a
+  // kashrut code and for a certificate code (MEH-4159).
+  const labelOf = useBadgeCodeLabel();
   const locale = useLocale();
   const [statusFilter, setStatusFilter] = useState("pending");
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
@@ -282,8 +271,16 @@ export default function AdminKashrutPage() {
                       <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
                         <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-xs font-medium">
-                          {CODE_TO_KEY[row.badge_code] ? tBadges(`${CODE_TO_KEY[row.badge_code]}.label`) : row.badge_code}
+                          {labelOf(row.badge_code)}
                         </span>
+                        {/* MEH-4159: a certificate badge has its own expiry. */}
+                        {row.status === "approved" && row.expires_on && (
+                          <span className="block text-xs text-fg-muted mt-1">
+                            {t(row.expires_on >= israelDateOffset(0) ? "producers.claim.expires" : "kashrut.expired_on", {
+                              date: shortDate(row.expires_on, locale),
+                            })}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.cert")}>
                         {row.cert_url ? (
@@ -377,6 +374,10 @@ export default function AdminKashrutPage() {
               <p className="text-xs text-error mt-2" data-testid="kashrut-no-date">{t("kashrut.approve_modal.no_date")}</p>
             )}
             <p className="text-xs text-fg-muted mt-2">{t("kashrut.approve_modal.hint")}</p>
+            {/* MEH-4159: a lab analysis usually carries no printed expiry. */}
+            {approveRow?.badge_code === "olive-oil-lab" && (
+              <p className="text-xs text-fg-muted mt-2" data-testid="lab-expiry-hint">{t("kashrut.approve_modal.lab_hint")}</p>
+            )}
             <div className="flex gap-3 mt-4">
               <Pressable
                 onClick={() => setApproveModal(null)}

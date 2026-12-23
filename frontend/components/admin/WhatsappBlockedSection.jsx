@@ -6,15 +6,17 @@
  * (MEH-3402 follow-up). Reads GET /admin/whatsapp/blocked — every row says
  * what the message would have said, so a message to any recipient can be
  * checked on staging without being sent. Production never writes such rows,
- * so there the list is empty and this section renders nothing.
+ * so there the list is empty and this section renders nothing. A failed read
+ * shows an error, so «nothing was blocked» is never a guess.
  * Copy approved by Sapir 18/11 («מאשרת מה שתחליט»).
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DATE_OPTS = {
@@ -29,13 +31,28 @@ export default function WhatsappBlockedSection() {
   const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
 
-  useEffect(() => {
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/whatsapp/blocked")
       .then((r) => setRows(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setRows([]));
+      .catch(() => setLoadFailed(true));
   }, []);
+  useEffect(load, [load]);
 
+  if (loadFailed) {
+    return (
+      <AdminLoadError
+        testId="whatsapp-blocked-error"
+        message={t("whatsapp_failures.load_error")}
+        onRetry={() => {
+          setLoadFailed(false);
+          load();
+        }}
+      />
+    );
+  }
   if (rows.length === 0) return null;
 
   return (
