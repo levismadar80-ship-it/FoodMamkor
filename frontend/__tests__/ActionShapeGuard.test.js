@@ -119,7 +119,8 @@ describe("MEH-3058 — actions are pills on every element", () => {
       if (hits.length < allowed) offenders.push(`${rel}: ratchet is stale — lower ALLOWED to ${hits.length}`);
     }
     expect(offenders).toEqual([]);
-    // control: the walker really sees action-styled elements (all pills now)
-    expect(seen.actions, "corpus control").toBeGreaterThan(20);
+    // control: the walker really sees action-styled elements (all pills now).
+    // 20 on 23/12, and 15 once #7374 lands: links that take buttonLook() carry no static recipe to count.
+    expect(seen.actions, "corpus control").toBeGreaterThan(14);
   }, 60_000);
 });
