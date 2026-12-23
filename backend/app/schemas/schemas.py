@@ -943,7 +943,7 @@ def _delivery_day_validator(value: str) -> str | None:
     if not cleaned:
         return None
     if cleaned not in DELIVERY_DAYS:
-        raise ValueError("יום משלוח לא מוכר — יש לבחור יום בעברית (ראשון עד שבת)")
+        raise ValueError("יום משלוח לא מוכר. יש לבחור יום בעברית (ראשון עד שבת)")
     return cleaned
 
 
@@ -1260,6 +1260,7 @@ from app.schemas.site import (  # noqa: E402
     SavedItemType as SavedItemType,
     SavedItemsOut as SavedItemsOut,
     SavedRecipeOut as SavedRecipeOut,
+    OfferHit as OfferHit,
     SearchOut as SearchOut,
     StaticPageOut as StaticPageOut,
     StaticPageUpdate as StaticPageUpdate,

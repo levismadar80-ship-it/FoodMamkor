@@ -190,7 +190,7 @@ Full text: [code-change.md](./code-change.md) «Vibe Coding Guardrails (MEH-128)
 
 ## Bug Protocol (unified)
 
-1. **Identify the root cause** — document *why*, not just the symptom.
+1. **Identify the root cause** — document *why*, not just the symptom; prove the fix and name what prevents a repeat ([code-change.md](./code-change.md) rule 50).
 2. **Grep for siblings (MANDATORY before closing task)** and report them.
    - **2a — i18n copy siblings (MEH-1308):** a changed user-visible string →
      grep the rendered VALUE in `messages/he.json` + `en.json`.
@@ -200,9 +200,8 @@ Full text: [code-change.md](./code-change.md) «Vibe Coding Guardrails (MEH-128)
 3. **Add a regression rule** only when a test or a check cannot hold it. First
    choice is a test (step 4) or a guard in `scripts/checks/`; a written rule is
    the fallback, and it says why no machine can check it.
-4. **Add a test** that would have caught it; else (real device only) a
-   «סיכון שנותר» line in `docs/RELEASE_CHECKLIST.md` § ד׳ — run by the
-   thread, never by Sapir (MEH-3151).
+4. **Add a test** that would have caught it; else (real device only) a «סיכון שנותר» line
+   in `docs/RELEASE_CHECKLIST.md` § ד׳ — run by the thread, never by Sapir (MEH-3151).
 5. **Update docs** if the fix reveals a non-obvious convention.
 6. **An anomaly seen during QA is explained or reported — never attributed to
    the harness and dropped.** Label an unverified diagnosis as unverified. A
@@ -427,7 +426,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     PR body without it. Since 11/12 (Sapir) `.claude/hooks/pr_skills_gate.py` blocks creating a
     PR whose line names a repo skill this session never ran (the
     Skill tool, recorded by `agent_guardrails.py mark-skill`); write
-    `<name> not run — <why>` instead of claiming it. Since 19/12 (MEH-4731) the same gate also blocks a PR whose changed files need a skill listed in `.claude/required-skills.json` (today `web-design-guidelines`, `critique`, `polish` and `screenshot-review` for pages and components, `israeli-privacy-shield` for models and migrations) that this session never ran; «not run» does not count there. Cloud threads load no hooks, and 158 of 210 UI PRs since 07/12 named none of critique, polish or screenshot-review. A line the author writes proves nothing, so since 21/12 the CI `Visual review` runs those skills' visual checks itself on every screen PR (`scripts/ci/visual-review.py`, items 9–12), and `scripts/checks/required-skills-guard.sh` only warns when the Skills: line leaves one out. Re-check the table when a task turns into a new kind
+    `<name> not run — <why>` instead of claiming it. Since 19/12 (MEH-4731) the same gate also blocks a PR whose changed files need a skill listed in `.claude/required-skills.json` (today `web-design-guidelines`, `critique`, `polish` and `screenshot-review` for pages and components, `israeli-privacy-shield` for models and migrations) that this session never ran; «not run» does not count there. Cloud threads load no hooks, and 158 of 210 UI PRs since 07/12 named none of critique, polish or screenshot-review. A line the author writes proves nothing, so since 21/12 the CI `Visual review` runs those skills' visual checks itself on every queued screen PR (`scripts/ci/visual-review.py`, items 9–12), and `scripts/checks/required-skills-guard.sh` only warns when the Skills: line leaves one out. Re-check the table when a task turns into a new kind
     of work mid-way — a draft of Hebrew copy in a doc or a card counts as copy
     (18/11). A PR that adds Hebrew to
     `frontend/messages/he.json` fails `scripts/checks/hebrew-copy-skills-guard.sh` unless its `Skills:` line names

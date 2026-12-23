@@ -16,6 +16,7 @@ import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
+import { onAdminHost } from "@/lib/admin-host";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
@@ -115,6 +116,8 @@ function LoginPageBody() {
   const landingFor = (me) => {
     const q = query ?? new URLSearchParams(window.location.search);
     const passed = safeInternalRedirect(q.get("redirect"), null);
+    // MEH-4467: the admin address has one place to land.
+    if (passed === null && onAdminHost()) return "/admin";
     return passed === null && me?.producer_id ? "/producer/dashboard" : safeInternalRedirect(q.get("redirect"));
   };
   // MEH-2233: false in the server HTML and the first client render. Until it
@@ -390,7 +393,7 @@ function LoginPageBody() {
                 aria-invalid={emailInvalid || undefined}
                 // MEH-3191: point the field at its error so a screen reader reads it.
                 aria-describedby={emailInvalid ? "login-email-error" : undefined}
-                className={`w-full min-h-[54px] rounded-sm ps-11 pe-4 py-3.5 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`w-full min-h-touch rounded-sm ps-11 pe-4 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
                   emailInvalid
                     ? "border border-danger-400"
                     : emailValid
@@ -444,7 +447,7 @@ function LoginPageBody() {
                 // (MEH-2623). Regression of MEH-418.
                 aria-invalid={passwordInvalid || undefined}
                 aria-describedby={passwordInvalid ? "login-password-error" : undefined}
-                className={`w-full min-h-[54px] rounded-sm ps-11 pe-12 py-3.5 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`w-full min-h-touch rounded-sm ps-11 pe-12 py-2 bg-surface-card text-text outline-none transition focus-visible:ring-2 focus-visible:ring-primary ${
                   passwordInvalid
                     ? "border border-danger-400"
                     : passwordValidLength
@@ -487,14 +490,12 @@ function LoginPageBody() {
 
           {/* Submit — S9 green pill + reading-forward arrow (Refs MEH-1033).
               Overrides the prior site-standard-rounded ("NOT green pill") constraint. */}
-          {/* Keeps its 54px height and bold label (VRT /login): the ! wins over
-              ui/Button's lg min-h-[48px] and font-medium whatever the CSS order. */}
           <Button
             type="submit"
             size="lg"
             data-testid="login-submit"
             disabled={loading}
-            className="w-full !min-h-[54px] !font-bold"
+            className="w-full"
           >
             {loading ? (
               <span className="inline-flex items-center justify-center gap-2">

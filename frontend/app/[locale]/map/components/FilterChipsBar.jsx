@@ -12,6 +12,7 @@ import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
@@ -44,15 +45,15 @@ export default function FilterChipsBar(props) {
 
 /** @param {any} allProps — useMapFilters state and handlers, passed through to the layout. */
 function RegisteredMobileBar(allProps) {
-  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, ...props } = allProps;
+  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, savedCity, ...props } = allProps;
   const tFilters = useTranslations("filters");
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity,
     open: props.sheetOpen,
     onOpen: openSheet,
-    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)),
+    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
   });
   const { closeSheet, sheetOpen } = props;
   // FilterSheet is portaled on phone; don't leave it open on a resize to the
@@ -102,7 +103,14 @@ function FilterChipsBarLayout({
   // gone and the phone layout stays (the desktop shell starts at lg).
   tabletCity = null,
   scopeDetails = null,
+  // «מתי?» (MEH-4074): the panel's first topic.
+  whenFilter = null,
+  whenOn = false,
+  // The phone shell's sort, first in the sheet as on /producers.
+  sortControl = null,
   matchingListLink = null,
+  // MEH-4239: the params of the list on screen; null = no numbers.
+  listParams = null,
   sheetOpen,
   toggleSheet,
   closeSheet,
@@ -139,16 +147,16 @@ function FilterChipsBarLayout({
   // the origin row, which owns the spacing — so `inRow` drops the margin.
   // MEH-3062: one builder for both placements (own row on desktop, after the
   // service chips on the phone) so the two cannot drift (frontend.md MEH-2776).
-  const categoryRow = (className, leading = null) => (
+  const categoryRow = (className, trailing = null) => (
     <ChipScrollRow
       variant="category"
       data-chip-gate="visibleCategoryChips" chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
-      // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
+      // marks each selected chip, and "כל" only when none is).
       activeKeys={new Set(chipState.categoryKeys)}
       onChipClick={onCategoryChipClick}
       className={className}
-      leading={leading}
+      trailing={trailing}
     />
   );
   // MEH-3080: desktop has no service chips on the row any more, so a lit
@@ -158,7 +166,7 @@ function FilterChipsBarLayout({
   const activeTags = singleRow
     ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
     : [...deskSheetServices, ...activeFilterTags];
-  const sheetCount = activeFilterTags.length + deskSheetServices.length;
+  const sheetCount = activeFilterTags.length + deskSheetServices.length + Number(whenOn);
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
@@ -216,6 +224,7 @@ function FilterChipsBarLayout({
       )}
     </Pressable>
   );
+  const optionCounts = useFacetCounts(sheetOpen, listParams);
   const filterSheet = (
     <FilterSheet
       open={sheetOpen}
@@ -224,25 +233,30 @@ function FilterChipsBarLayout({
       data-chip-gate="visibleToggleChips" chips={visibleToggleChips}
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
+      optionCounts={optionCounts}
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
       phoneBelow={1024}
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
+      leading={typeof sortControl === "function" ? sortControl(closeSheet) : sortControl}
+      whenExtra={whenFilter}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.
       align="start"
     />
   );
-  // MEH-3062: the service chips LEAD the phone row's scroller, as on home, then
-  // a hairline that separates the two kinds of filter. No hairline when the gated
-  // list carries no service chip.
+  // MEH-3062 (Sapir 13/11): on the phone row the categories come first, then a
+  // hairline, then the service chips, the /producers rail's order
+  // (ProducersServiceRail). 76-discovery-bar-parity compares the two pages.
+  // No hairline when the gated list carries no service chip.
   const serviceRailChips = singleRow ? (visibleToggleChips ?? []).filter((chip) => !chipState[chip.key]) : visibleToggleChips;
   const hasServiceChips = (serviceRailChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
-  const serviceLead = hasServiceChips ? (
+  const serviceTail = hasServiceChips ? (
     <>
+      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
       {/* Named as its own group inside the category toolbar, so a screen
           reader does not announce משלוח / איסוף as categories (existing copy,
           the attribute rows' name). */}
@@ -254,7 +268,6 @@ function FilterChipsBarLayout({
           testIdPrefix="map-service-chip"
         />
       </div>
-      <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
     </>
   ) : null;
 
@@ -291,7 +304,7 @@ function FilterChipsBarLayout({
             <div data-discovery-fallback="map" data-testid="map-filters-fallback" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
               {filtersButton}
             </div>
-            {categoryRow("flex-1", serviceLead)}
+            {categoryRow("flex-1", serviceTail)}
           </div>
           {filterSheet}
         </>

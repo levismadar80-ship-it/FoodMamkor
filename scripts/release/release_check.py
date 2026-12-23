@@ -201,7 +201,7 @@ def report_no_answer(why: str) -> str:
     body = "\n".join([
         f"@{OWNER} הבדיקה שאחרי גרסה לא קיבלה תשובה מ-Sentry, ולכן היא לא יודעת אם הגרסה תקינה.", "",
         f"`{why}`", "",
-        "אם כתוב HTTP 401 או 403, המפתח `SENTRY_RELEASE_READ_TOKEN` פג או בוטל, וההוראות לחידוש ב-`docs/ACCESS.md` §9. "
+        "אם כתוב HTTP 401 או 403, המפתח `SENTRY_RELEASE_READ_TOKEN` בוטל או הוחלף, וההוראות ב-`docs/ACCESS.md` §9. "
         "ה-issue נסגר לבד כש-Sentry עונה.",
     ])
     return gh("issue", "create", "--title", NO_ANSWER_TITLE, "--assignee", OWNER, "--body", body).strip()

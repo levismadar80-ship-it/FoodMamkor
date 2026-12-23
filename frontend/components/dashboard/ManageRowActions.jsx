@@ -48,7 +48,7 @@ export default function ManageRowActions({ t, title, editHref, duplicateHref, du
         {t("action_edit")}
       </Link>
       {/* MEH-3438: a repeat starts from this one, date cleared. */}
-      <Link href={duplicateHref} aria-label={`${t("action_duplicate")} — ${title}`} data-testid={duplicateTestId} className={LINK}>
+      <Link href={duplicateHref} aria-label={`${t("action_duplicate")}: ${title}`} data-testid={duplicateTestId} className={LINK}>
         <Copy size={16} aria-hidden="true" />
         {t("action_duplicate")}
       </Link>

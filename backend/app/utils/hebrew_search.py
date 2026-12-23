@@ -206,6 +206,15 @@ def final_form(word: str) -> str:
     return word
 
 
+# Number pairs no ending rule reaches, and both sides are site words
+# (Sapir 22/12: «סדנאות» must find «סדנת יין», «שווקים» a «שוק»).
+_IRREGULAR_FORMS = {
+    "סדנאות": ["סדנה", "סדנת"],
+    "שווקים": ["שוק"],
+    "שוק": ["שווק"],
+}
+
+
 def number_forms(word: str) -> list[str]:
     """Rule (f) — MEH-4095: the other grammatical number, as substrings.
 
@@ -221,6 +230,8 @@ def number_forms(word: str) -> list[str]:
 
     The length floors keep a 3-letter base: «חלות» -> «חל» would match חלב.
     """
+    if word in _IRREGULAR_FORMS:
+        return list(_IRREGULAR_FORMS[word])
     forms: list[str] = []
     if len(word) >= 5 and word.endswith("ים"):
         forms.append(word[:-2])

@@ -25,9 +25,10 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
+  ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
@@ -39,7 +40,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap
@@ -281,7 +282,9 @@ describe("ProducersClient distance sort (MEH-2294)", () => {
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "distance" } });
     await waitFor(() => expect(distanceCalls().length).toBeGreaterThan(0));
     await waitFor(() => expect(ioCallback).not.toBeNull());
-    act(() => ioCallback([{ isIntersecting: true }]));
+    // A fast scroll on a slow phone delivers both entries in one call. Reading
+    // the first one never loaded page 2 (MEH-4711).
+    act(() => ioCallback([{ isIntersecting: false }, { isIntersecting: true }]));
     await waitFor(() => {
       expect(
         distanceCalls().some(

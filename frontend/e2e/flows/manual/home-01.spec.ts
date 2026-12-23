@@ -109,6 +109,8 @@ test.beforeAll(() => {
     throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
   if (!PRODUCERS.some((p) => p.open_saturday))
     throw new Error("open_saturday is gated (gateMin 1): one fixture business must be open on Saturday (MEH-4475)");
+  if (!PRODUCERS.some((p) => p.offers_delivery && p.delivery_nationwide && p.free_delivery_above))
+    throw new Error("free_delivery is gated (gateMin 1): one fixture business must deliver free (MEH-4074)");
   const windowed = PRODUCERS.filter((p) => p.order_window).length;
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
@@ -435,9 +437,9 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await expect(page.locator('[data-testid^="home-promoted-chip-"]')).toHaveCount(0);
     // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     if (!phone) {
-      const row = scope(page).getByTestId("home-filter-row");
-      await expect(row.getByTestId("home-bar-location")).toHaveCount(1);
-      await expect(row.getByTestId("home-filters-button")).toHaveCount(1);
+      const bar = page.locator("[data-home-search-entry-desktop]");
+      await expect(bar.getByTestId("home-bar-location")).toHaveCount(1);
+      await expect(bar.getByTestId("home-filters-button")).toHaveCount(1);
     }
   });
 
@@ -680,7 +682,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await setPickupOnly(page, true);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(counter(page)).toHaveText(
-      PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
+      he.producers.discovery.showing_count.replace("{loaded}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
     );
     // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
     await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();

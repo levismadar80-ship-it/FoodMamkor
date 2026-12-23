@@ -13,6 +13,7 @@ import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * LoginPromptModal — lightweight modal that nudges guests toward /login
@@ -99,6 +100,7 @@ export default function LoginPromptModal({
     };
   });
   const onClose = useCallback(() => dismissRef.current(), []);
+  useBackCloses(open, onClose); // the phone's Back dismisses it (Sapir 22/12)
   const handleSignedIn = () => {
     trackEvent("login_prompt_action", { reason, action: "google" });
     (onSignedIn ?? onCloseProp)();

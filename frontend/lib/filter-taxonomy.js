@@ -237,6 +237,21 @@ export const FILTER_AXES = {
     gate: "count",
     gateMin: 1,
   },
+  // MEH-4074 (Sapir 22/12): «משלוח חינם», a delivery that can cost nothing:
+  // a fee of 0, or free from an order total the business states (backend
+  // `?free_delivery=true` → listing_extra_filters.free_delivery_condition).
+  // One choice, not two: the page states the total. gateMin 1: hidden until one
+  // business has it. The panel's own count (FilterSheet optionCounts, MEH-4239)
+  // arrives after it opens, so without a gate the choice showed and vanished.
+  free_delivery: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: true,
+    group: "service",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
   // MEH-4475 (Sapir 08/12, Easy has it): «פתוח בשבת», derived from what the
   // owner already filled: opening hours (business or a location) naming
   // Saturday with a time, or an order window with Saturday slots
@@ -246,7 +261,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: false,
-    group: "service",
+    group: "when",
     surfaces: ["home", "producers", "map"],
     gate: "count",
     gateMin: 1,
@@ -299,7 +314,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: true,
-    group: "ordering", // MEH-4222: an ordering question, not a service
+    group: "when", // MEH-3080 (22/12): «now» answers «מתי?»
     surfaces: ["home", "producers", "map"],
     gate: "open_now", // MEH-2767
   },
@@ -536,6 +551,7 @@ export const MAP_CHIP_ORDER = [
   "experience",
   "has_delivery",
   "pickup_points",
+  "free_delivery", // MEH-4074
   "site_orders", // MEH-4000
   "open_saturday", // MEH-4475
   "verified",
@@ -583,6 +599,7 @@ export const LISTING_CHIP_ORDER = [
   ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368: after diet, like the sheet
   "has_delivery",
   "pickup_points",
+  "free_delivery", // MEH-4074
   "site_orders", // MEH-4000
   "open_saturday", // MEH-4475
   "verified",

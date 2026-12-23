@@ -1,14 +1,6 @@
 // @ts-check
-import { getTranslations } from "next-intl/server";
 import VerifyEmailClient from "./VerifyEmailClient";
-import { brandNameFor } from "@/lib/constants";
-import { buildAlternates, OG_LOCALE } from "@/lib/i18n-seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+import { buildNoindexPageMetadata } from "@/lib/noindex-page-metadata";
 
 // MEH-2878: stays per-request on purpose. Its client body reads
 // useSearchParams() inside <Suspense>; on a cached (static) route Next renders
@@ -23,24 +15,7 @@ export const instant = false;
 // inside its own <Suspense>) untouched — the shape the old /search page used (MEH-819 removed it).
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "seo.verify_email" });
-
-  return {
-    // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
-    title: t("title"),
-    description: t("description"),
-    openGraph: {
-      title: t("og_title"),
-      description: t("og_description"),
-      type: "website",
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    alternates: buildAlternates("/verify-email", locale),
-    // MEH-641: auth chrome — not indexable, but hreflang preserved for cross-locale signal
-    robots: { index: false, follow: false },
-  };
+  return buildNoindexPageMetadata(locale, { namespace: "seo.verify_email", path: "/verify-email" });
 }
 
 export default function VerifyEmailPage() {

@@ -13,6 +13,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/events.py` · `backend/app/routers/registrations.py` · `backend/app/services/registration_waitlist.py` (רשימת המתנה לאירוע מלא, MEH-3314)
+* `frontend/components/RegistrationsList.jsx` · `frontend/lib/registrations-export.js` — רשימת הנרשמים בלוח הבקרה, ו«ייצוא CSV» שמוריד אותה לקובץ (MEH-3576). שומר: `frontend/__tests__/RegistrationsExport.test.jsx`.
 * `backend/app/services/registration_emails.py` — מיילי ההרשמה (אישור, בעלים, ביטול, תזכורת MEH-3312, רשימת המתנה והצעת מקום MEH-3314).
 * `frontend/app/[locale]/events/EventsClient.jsx`
 * `frontend/components/HostAddCta.jsx` — «הוסיפו אירוע», «הוסיפו חוויה» ו«מארחים חוויה? הוסיפו» ב-`/events` וב-`/experiences` (MEH-3969): בעלת בית עסק עוברת ישר לטופס בלוח הבקרה; אורחת או לקוחה מקבלות חלון קטן עם «רשמו בית עסק» (`/register/producer`), ואורחת גם «כבר רשומים? התחברו» שחוזר לטופס. אדמין לא רואה כפתור. עם `guestHref` (‏`/group-buys`, 22/12/2026) מי שאינה בעלת עסק מקבלת קישור לדף ההסבר ולא את החלון. מאז מעבר העיצוב של 09/12 «הוסיפו אירוע / חוויה» יושב בסוף הרשימה ולא בשורת הלשוניות (`frontend/__tests__/EventsEmptyStates.test.jsx`). השומר: `frontend/__tests__/HostAddCta.test.jsx`.
@@ -25,6 +26,7 @@
 * `frontend/components/EventForm.jsx` · `backend/app/data/form_maps/event.json` · `frontend/lib/event-draft.js` — «יש לכם מודעה על האירוע?» (MEH-3751): בטופס אירוע חדש מדביקים פוסט או הודעה ומקבלים טיוטה של הטופס, בלי שמירה. אותו מנוע ואותו route כמו במתכונים (`backend/app/services/form_filler.py`, `POST /producers/me/ai-fill/event`): קטגוריה רק מהארבע, תאריך רק מהיום ועד שנה, עיר רק מהרשימה ורק אם היא כתובה בטקסט, מחיר ומספר מקומות רק כשהמספר כתוב ליד היחידה שלו («20 ש״ח», «40 משתתפים», «בחינם» הוא 0). כתובת מהטיוטה מנקה את הנעיצה ומעבירה נקודה שמורה שנבחרה ל«כתובת אחרת». לכל שדה «?» עם ההסבר מ-`events.form.help`. הטסטים: `tests/test_meh3751_event_fill.py` · `frontend/__tests__/EventFormAiFill.test.jsx`. מ-04/12 התיבה מופיעה גם כשהאדמין יוצרת אירוע בשם בית עסק, וקוראת דרך `POST /admin/producers/{producer_id}/ai-fill/event` (ב-`backend/app/routers/form_fill.py`). «או העלו צילום של המודעה» (04/12): צילום או PDF של המודעה נהיה הטקסט שלה בתיבה (`POST /producers/me/ai-fill-image`, לאדמין `POST /admin/producers/{producer_id}/ai-fill-image`), ומשם נקראת הטיוטה כרגיל. הטסטים: `tests/test_meh3751_post_image.py` · `frontend/__tests__/FormFillBoxPhoto.test.jsx`.
 * `frontend/lib/use-duplicate-source.js` — «שכפול» ברשימת האירועים פותח את `new?from=<id>` עם כל השדות מלאים חוץ מהתאריך. השורה נמצאת ברשימה של העסק עצמו, `/events/mine` (MEH-3438). הטסט `frontend/__tests__/MEH3438LessTyping.test.jsx`.
 * `frontend/components/dashboard/ManageRowActions.jsx` — שורת הפעולות של כל כרטיס ברשימה של העסק: «עריכה» ו«שכפול» גלויים, ו«ביטול» / «הפעלה» ו«מחיקה» בתפריט ⋮ (MEH-4467). הטסטים `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts`, `frontend/__tests__/ManageEventsPage.test.jsx` ו-`frontend/__tests__/OwnerDashboardStaleStates.test.jsx`.
+* `frontend/lib/use-owner-list.js` (משותף לרשימת האירועים ולרשימת החוויות של בעלת העסק) — רשימה שלא נטענה מציגה הודעה עם «נסו שוב», לא «עוד אין» (MEH-3625).
 
 * `backend/app/services/approved_edit_moderation.py` — בדיקת AI לטקסט של אירוע בעסק מאושר, ביצירה ובעריכה של בעלת העסק (MEH-4184). REJECTED מחזיר 422, FLAGGED מוסיף שורה לסיכום הבוקר. מסלול האדמין לא נבדק.
 * `backend/app/routers/admin_business_content.py` · `frontend/components/admin/AdminBusinessEventsPanel.jsx` — האדמין מוסיפה ועורכת אירועים (וחוויות, דרך ה-API) בשם בית עסק, מתוך עמוד העריכה של העסק באדמין (MEH-3873). אותו `EventForm` (`adminProducerId`), עם תיבה חובה שבית העסק אישר בכתב; ההסכמה נרשמת ביומן פעולות האדמין. עובד גם לעסק שעוד אין לו חשבון בעלים; חוויה צריכה חשבון בעלים. הטסט `tests/test_meh3873_admin_business_content.py`.
@@ -35,6 +37,7 @@
 **Flags.** אין.
 
 **טסטים**
+* `frontend/__tests__/FailedListIsNotEmpty.test.jsx` — רשימה שלא נטענה אינה רשימה ריקה.
 * `frontend/__tests__/MEH2863EventsReshow.test.jsx` — «חזרה» ל-`/events` עם סינון, כשהדף נשמר ברקע: הרשימה נשארת על המסך ומתרעננת בשקט, בלי שלד. אחרי טעינה שנכשלה הדף ממשיך להראות שהטעינה נכשלה ולא «אין אירועים» (MEH-2863).
 * `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.

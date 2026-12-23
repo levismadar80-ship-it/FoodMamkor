@@ -27,7 +27,7 @@ const ITEMS = [
 
 const SAVED = "נשמר ✓";
 const SAVE_BUTTON = "שמירת הרשימה";
-const TOO_SHORT = "תווית קצרה מדי — לפחות 3 אותיות";
+const TOO_SHORT = "תווית קצרה מדי. צריך לפחות 3 אותיות";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -170,7 +170,7 @@ describe("ChecklistSettings", () => {
     await screen.findByDisplayValue("תמונות");
     fireEvent.click(screen.getByText(SAVE_BUTTON));
     // Surfaced, not swallowed: a silent reload would discard what was typed.
-    await screen.findByText("אחד הסעיפים כבר לא קיים — רענני את העמוד");
+    await screen.findByText("אחד הסעיפים כבר לא קיים. רענני את העמוד");
     expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
   });
 

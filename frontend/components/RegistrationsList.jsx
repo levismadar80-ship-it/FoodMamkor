@@ -21,16 +21,21 @@
  *           MEH-4020: a by-arrangement workshop's «interested» rows sit apart
  *           under «מחכים למועד (N)», with WhatsApp / call / email per row;
  *           no such row → no such block.
- * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020.
+ *           MEH-3576: from one row on, «ייצוא CSV» downloads the list as shown
+ *           (lib/registrations-export.js); 0 rows → no button.
+ * History:  MEH-2766 (creation); MEH-3447 (grouped by date); MEH-4020; MEH-3576.
  */
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown } from "@phosphor-icons/react";
+import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
+import { downloadCsv } from "@/lib/order-customers";
+import { registrationsCsv } from "@/lib/registrations-export";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -60,6 +65,8 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
 
   const replaceRow = (row) => setRows((all) => (all ?? []).map((r) => (r.id === row.id ? row : r)));
 
+  const groups = groupBySession(rows ?? []);
+
   return (
     <details
       className="group mt-3 pt-3 border-t border-border text-sm"
@@ -82,23 +89,66 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
             {t("empty")}
           </p>
         ) : (
-          groupBySession(rows).map((g) => (
-            <section key={g.key} className={g.date ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
-              {g.date && (
-                <h4 className="font-medium text-text numeric" data-testid="registrations-group-title">
-                  {t("session_group", {
-                    date: formatDate(g.date, locale, "long"),
-                    time: g.time,
-                    count: placesTaken(g.rows),
-                  })}
-                </h4>
-              )}
-              <Rows rows={g.rows} onMarked={replaceRow} />
-            </section>
-          ))
+          <>
+            <ExportButton rows={groups.flatMap((g) => Object.values(blocksOf(g.rows)).flat())} fileName={`registrations-${kind}-${itemId}.csv`} />
+            {groups.map((g) => (
+              <section key={g.key} className={g.date ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
+                {g.date && (
+                  <h4 className="font-medium text-text numeric" data-testid="registrations-group-title">
+                    {t("session_group", {
+                      date: formatDate(g.date, locale, "long"),
+                      time: g.time,
+                      count: placesTaken(g.rows),
+                    })}
+                  </h4>
+                )}
+                <Rows rows={g.rows} onMarked={replaceRow} />
+              </section>
+            ))}
+          </>
         )}
       </div>
     </details>
+  );
+}
+
+/** The server's statuses (RegistrationOwnerOut), beside «בוטלה», which the list
+ * already words; a new one prints as it came. */
+const CSV_STATUSES = new Set(["registered", "waitlisted", "interested"]);
+
+/** MEH-3576: the list as a file the owner opens in Excel or Google Sheets. */
+function ExportButton({ rows, fileName }) {
+  const t = useTranslations("registration.list");
+  // The words of the sign-up form and the workshop form, for the same fields.
+  const tSignup = useTranslations("registration.signup");
+  const tWorkshop = useTranslations("experiences.new");
+  const download = () => {
+    const headers = {
+      date: tWorkshop("field_date"),
+      time: t("csv.time"),
+      name: tSignup("name"),
+      phone: tSignup("phone"),
+      email: tSignup("email"),
+      people: tSignup("party_size"),
+      status: t("csv.status"),
+    };
+    const statusText = (status) => {
+      if (status === "cancelled") return t("cancelled");
+      return CSV_STATUSES.has(status) ? t(`csv.statuses.${status}`) : status;
+    };
+    downloadCsv(registrationsCsv(rows, { headers, statusText }), fileName);
+  };
+  return (
+    <Button
+      variant="outlined"
+      size="sm"
+      onClick={download}
+      leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
+      className="mb-2"
+      data-testid="registrations-csv"
+    >
+      {t("csv.button")}
+    </Button>
   );
 }
 
@@ -123,12 +173,17 @@ function groupBySession(rows) {
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);
 
+/** One group's rows in the blocks the screen and the CSV both follow. */
+const blocksOf = (rows) => ({
+  signups: rows.filter((r) => r.status !== "waitlisted" && r.status !== "interested"),
+  waiting: rows.filter((r) => r.status === "waitlisted"),
+  interested: rows.filter((r) => r.status === "interested"),
+});
+
 /** The sign-ups, then the waitlist apart in the order it is offered spots. */
 function Rows({ rows, onMarked }) {
   const t = useTranslations("registration.list");
-  const waiting = rows.filter((r) => r.status === "waitlisted");
-  const interested = rows.filter((r) => r.status === "interested");
-  const signups = rows.filter((r) => r.status !== "waitlisted" && r.status !== "interested");
+  const { signups, waiting, interested } = blocksOf(rows);
   return (
     <>
       {signups.length > 0 ? (
@@ -157,6 +212,9 @@ function Rows({ rows, onMarked }) {
   );
 }
 
+/** A full-height tap area: 44px on a phone, 32px from md up (DESIGN.md). */
+const CONTACT_LINK = "inline-flex min-h-touch items-center underline underline-offset-2 md:min-h-8";
+
 /** One block of rows; `ordered` numbers them (the waitlist's queue order). */
 function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, whatsapp = false }) {
   const t = useTranslations("registration.list");
@@ -182,23 +240,23 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
                 </span>
               )}
             </span>
-            <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+            <span className="flex flex-wrap gap-x-4 text-xs">
               {whatsapp && normalizePhone(r.phone) && (
                 <ExternalLink
                   href={getWhatsAppChatHref(normalizePhone(r.phone))}
                   newTab
-                  className="underline underline-offset-2"
+                  className={CONTACT_LINK}
                   data-testid="registration-whatsapp"
                 >
                   {tContact("whatsapp_label")}
                 </ExternalLink>
               )}
               {r.phone && (
-                <ExternalLink href={telHref(r.phone) ?? undefined} dir="ltr" className="underline underline-offset-2 numeric">
+                <ExternalLink href={telHref(r.phone) ?? undefined} dir="ltr" className={`${CONTACT_LINK} numeric`}>
                   {r.phone}
                 </ExternalLink>
               )}
-              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className="underline underline-offset-2 [overflow-wrap:anywhere]">
+              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className={`${CONTACT_LINK} [overflow-wrap:anywhere]`}>
                 {r.email}
               </ExternalLink>
             </span>

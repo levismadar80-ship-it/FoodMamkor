@@ -18,12 +18,14 @@ import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-clie
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { useRotatingSearchExample } from "@/lib/use-search-examples";
 import { categoryLabel } from "@/lib/category-label";
+import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { useApi } from "@/lib/use-api";
 import { popularSearchCategories } from "@/lib/home-categories";
 import api from "@/lib/api";
 import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { avatarInitial } from "@/components/ui/Avatar";
+import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
@@ -52,6 +54,8 @@ const RECENT_KEY = "mehamakor_recent_searches";
 const MAX_RECENT = 5;
 const DEBOUNCE_MS = 300;
 const MAX_PER_SECTION = 5;
+// Businesses offered under a search that found nothing.
+const NO_RESULTS_BUSINESSES = 3;
 // MEH-1685: total visible suggestions across ALL sections (Baymard choice-
 // paralysis threshold). Three sections × MAX_PER_SECTION used to reach 15.
 // The cap trims rows, never whole sections — see allocateCaps.
@@ -59,7 +63,7 @@ const MAX_TOTAL_MOBILE = 8;
 const MAX_TOTAL_DESKTOP = 10;
 // MEH-1685: thumbnail renders at 40px; 80px delivered = 2× for retina.
 const THUMB_PX = 80;
-const EMPTY_RESULT = { producers: [], products: [], cities: [], categories: [], forQuery: null, forAsTyped: false };
+const EMPTY_RESULT = { producers: [], products: [], offers: [], cities: [], categories: [], forQuery: null, forAsTyped: false };
 
 /**
  * MEH-1685: split a total budget across sections round-robin, so each
@@ -215,9 +219,7 @@ export default function HeroSearch({
       setLoading(true);
       api
         .get("/search", {
-          params: asTyped
-            ? { q, limit: MAX_PER_SECTION, as_typed: true }
-            : { q, limit: MAX_PER_SECTION },
+          params: { q, limit: MAX_PER_SECTION, offers: true, ...(asTyped ? { as_typed: true } : {}) },
           signal: controller.signal,
         })
         // MEH-3415: remember which query these results answer, so the
@@ -258,12 +260,14 @@ export default function HeroSearch({
     const producers = results.producers.slice(0, MAX_PER_SECTION);
     const categories = results.categories.slice(0, MAX_PER_SECTION);
     const cities = results.cities.slice(0, MAX_PER_SECTION);
-    const [pCap, cCap, cityCap] = allocateCaps(
-      [producers.length, categories.length, cities.length],
+    const offers = offersOf(results).slice(0, MAX_PER_SECTION);
+    const [pCap, oCap, cCap, cityCap] = allocateCaps(
+      [producers.length, offers.length, categories.length, cities.length],
       isDesktop ? MAX_TOTAL_DESKTOP : MAX_TOTAL_MOBILE
     );
     return {
       producers: producers.slice(0, pCap),
+      offers: offers.slice(0, oCap),
       categories: categories.slice(0, cCap),
       cities: cities.slice(0, cityCap),
     };
@@ -274,6 +278,9 @@ export default function HeroSearch({
     const rows = [];
     for (const p of visible.producers) {
       rows.push({ kind: "producer", id: p.id, data: p });
+    }
+    for (const offer of visible.offers) {
+      rows.push({ kind: "offer", id: offer.id, data: offer });
     }
     for (const c of visible.categories) {
       rows.push({ kind: "category", id: c.id, data: c });
@@ -305,11 +312,25 @@ export default function HeroSearch({
   // Derived open/mode flags (used by both the keyboard handler and render).
   const isAutocomplete = trimmed.length >= 2;
   const hasAutoResults = flatRows.length > 0;
+  // Sapir 22/12 (Baymard «no results»: offer related paths, not only advice):
+  // a search that found nothing offers the same five categories and the first
+  // businesses of the catalog, read only then. A failed read offers nothing.
+  const foundNothing = isOpen && isAutocomplete && !loading && resultsAreCurrent && !hasAutoResults;
+  const { data: catalogData } = useApi(foundNothing ? `/producers?limit=${NO_RESULTS_BUSINESSES}` : null);
+  const suggestRows = useMemo(
+    () => [
+      ...popular.map((c) => ({ kind: "category", id: c.id, data: c })),
+      .../** @type {any[]} */ (Array.isArray(catalogData) ? catalogData : [])
+        .slice(0, NO_RESULTS_BUSINESSES)
+        .map((p) => ({ kind: "producer", id: p.id, data: p })),
+    ],
+    [popular, catalogData]
+  );
   const showAutocomplete = isOpen && isAutocomplete;
   const showEmpty = isOpen && !isAutocomplete && emptyRows.length > 0;
   const showGuide = showEmptyGuide && !trimmed && recentSearches.length === 0;
   // The single set of rows the arrow keys + activedescendant address.
-  const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
+  const navRows = foundNothing ? suggestRows : showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
   // A stale highlight must never turn into a selection of the first suggestion.
   if (highlightIdx >= navRows.length && highlightIdx !== -1) {
@@ -350,6 +371,8 @@ export default function HeroSearch({
     if (row.kind === "producer") {
       const path = producerPath(row.data);
       router.push(path);
+    } else if (row.kind === "offer") {
+      router.push(offerPath(row.data));
     } else if (row.kind === "category") {
       submitRaw(row.data.name);
     } else if (row.kind === "city") {
@@ -488,8 +511,6 @@ export default function HeroSearch({
       {/* ---- Autocomplete dropdown (≥2 chars) ---- */}
       {showAutocomplete && (
         <div
-          id={listboxId}
-          role="listbox"
           data-testid="hero-search-dropdown"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl max-h-[70vh] overflow-auto text-start"
         >
@@ -515,7 +536,7 @@ export default function HeroSearch({
               here and submitted lands on /producers, which already does this
               well (FilterEmptyState: category chips + clear-all), so the way
               out is simply a door to that surface rather than a new pattern. */}
-          {!loading && resultsAreCurrent && !hasAutoResults && (
+          {foundNothing && (
             <div className="px-3 py-3">
               <p className="text-xs text-fg-muted">
                 {t("no_results_for")} &quot;{trimmed}&quot;
@@ -531,6 +552,46 @@ export default function HeroSearch({
             </div>
           )}
 
+          {/* Only rows live in the listbox: a note or a link inside it is a
+              child a listbox may not have (axe aria-required-children). */}
+          <div id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
+          {foundNothing && popular.length > 0 && (
+            <Section title={t("section_categories")} testId="hero-search-no-results-categories">
+              {popular.map((c) => {
+                const i = cursor++;
+                return (
+                  <Row
+                    key={`suggest-${c.id}`}
+                    id={rowId(i)}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "category", data: c })}
+                    onHover={() => setHighlightIdx(i)}
+                  >
+                    <CategoryLine category={c}><span>{categoryLabel(tRoot, c)}</span></CategoryLine>
+                  </Row>
+                );
+              })}
+            </Section>
+          )}
+          {foundNothing && suggestRows.length > popular.length && (
+            <Section title={t("no_results_businesses")} testId="hero-search-no-results-businesses">
+              {suggestRows.slice(popular.length).map(({ data: p }) => {
+                const i = cursor++;
+                return (
+                  <Row
+                    key={`suggest-${p.id}`}
+                    id={rowId(i)}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "producer", data: p })}
+                    onHover={() => setHighlightIdx(i)}
+                  >
+                    <BusinessLine name={p.name} label={p.name} image={p.images?.[0] ?? p.logo_url} city={p.city} />
+                  </Row>
+                );
+              })}
+            </Section>
+          )}
+
           {visible.producers.length > 0 && (
             <Section title={t("section_producers")}>
               {visible.producers.map((p) => {
@@ -543,18 +604,26 @@ export default function HeroSearch({
                     onSelect={() => navigate({ kind: "producer", data: p })}
                     onHover={() => setHighlightIdx(i)}
                   >
-                    {/* MEH-1685: thumbnail on the start side (right in RTL). */}
-                    <div className="flex items-center gap-3 min-w-0">
-                      <ProducerThumb name={p.name} image={p.image} />
-                      <div className="min-w-0">
-                        <div className="font-medium">
-                          {highlightMatch(p.name, trimmed, { inverted: true })}
-                        </div>
-                        {p.city && (
-                          <div className="text-xs text-fg-muted mt-0.5">{p.city}</div>
-                        )}
-                      </div>
-                    </div>
+                    <BusinessLine name={p.name} label={highlightMatch(p.name, trimmed, { inverted: true })} image={p.image} city={p.city} />
+                  </Row>
+                );
+              })}
+            </Section>
+          )}
+
+          {visible.offers.length > 0 && (
+            <Section title={tRoot("search.offers.heading")} testId="hero-search-offers">
+              {visible.offers.map((offer) => {
+                const i = cursor++;
+                return (
+                  <Row
+                    key={`offer-${offer.kind}-${offer.id}`}
+                    id={rowId(i)}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "offer", data: offer })}
+                    onHover={() => setHighlightIdx(i)}
+                  >
+                    <OfferLine offer={offer} />
                   </Row>
                 );
               })}
@@ -575,11 +644,13 @@ export default function HeroSearch({
                   >
                     {/* MEH-3076: on /en the English name (the match is on the Hebrew
                         name, so there is nothing to highlight in it). */}
-                    <span>
-                      {categoryLabel(tRoot, c) === c.name
-                        ? highlightMatch(c.name, trimmed, { inverted: true })
-                        : categoryLabel(tRoot, c)}
-                    </span>
+                    <CategoryLine category={c}>
+                      <span>
+                        {categoryLabel(tRoot, c) === c.name
+                          ? highlightMatch(c.name, trimmed, { inverted: true })
+                          : categoryLabel(tRoot, c)}
+                      </span>
+                    </CategoryLine>
                   </Row>
                 );
               })}
@@ -606,6 +677,7 @@ export default function HeroSearch({
               })}
             </Section>
           )}
+          </div>
         </div>
       )}
 
@@ -666,22 +738,15 @@ export default function HeroSearch({
               {popular.map((c, j) => {
                 const i = recentSearches.length + j;
                 return (
-                  <li
+                  <Row
                     key={`popular-${c.id}`}
                     id={rowId(i)}
-                    role="option"
-                    aria-selected={i === highlightIdx}
-                    className={`flex items-center px-3 py-2.5 text-sm cursor-pointer min-h-touch ${
-                      i === highlightIdx ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
-                    }`}
-                    onMouseEnter={() => setHighlightIdx(i)}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      navigate({ kind: "category", data: c });
-                    }}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "category", data: c })}
+                    onHover={() => setHighlightIdx(i)}
                   >
-                    <span data-testid="hero-search-popular">{categoryLabel(tRoot, c)}</span>
-                  </li>
+                    <CategoryLine category={c}><span data-testid="hero-search-popular">{categoryLabel(tRoot, c)}</span></CategoryLine>
+                  </Row>
                 );
               })}
             </Section>
@@ -733,6 +798,34 @@ function ProducerThumb({ name, image }) {
         </span>
       )}
     </span>
+  );
+}
+
+// Sapir 22/12: a category row carries the site's own line icon, the one its
+// home tile and map chip use. Decorative: the name is beside it.
+/** @param {{ category: { name: string, slug?: string | null }, children: import("react").ReactNode }} props */
+function CategoryLine({ category, children }) {
+  const { glyph: Glyph, isFallback } = resolveCategoryGlyph(category);
+  return (
+    <span className="flex items-center gap-3 min-w-0">
+      {/* No icon rather than the fallback leaf (as in the chip rows), with its place kept. */}
+      {isFallback ? <span className="w-5 shrink-0" aria-hidden="true" /> : <Glyph size={20} weight="regular" aria-hidden="true" className="shrink-0 text-primary" />}
+      {children}
+    </span>
+  );
+}
+
+/** @param {{ name: string, label: import("react").ReactNode, image?: string | null, city?: string | null }} props */
+function BusinessLine({ name, label, image, city }) {
+  return (
+    // MEH-1685: thumbnail on the start side (right in RTL).
+    <div className="flex items-center gap-3 min-w-0">
+      <ProducerThumb name={name} image={image} />
+      <div className="min-w-0">
+        <div className="font-medium">{label}</div>
+        {city && <div className="text-xs text-fg-muted mt-0.5">{city}</div>}
+      </div>
+    </div>
   );
 }
 
