@@ -89,13 +89,19 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // MEH-3816 follow-up: a changed state that no URL opens (a picked map card, an open
 // sheet) is captured from a `Screenshot state:` line: a route, then clicks,
 // e.g. `Screenshot state: /map click [data-testid="map-marker"]`. Up to 3
-// lines; each is shot at both widths after its clicks. A step that fails is
+// lines; each is shot at both widths after its steps. A step is `click <selector>`
+// or `type "<text>" into <selector>` (a town in the city window, 23/12: #7266's
+// products row shows only for a town no button offers). A step that fails is
 // recorded with its error, and the visual reviewer reports the state as not
 // captured. #6413's broken row lived in such a state; the CI shot of `/`
 // could never have shown it.
 const MAX_STATES = 3;
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
-  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
+  .map((m) => ({
+    route: m[1],
+    steps: [...m[2].matchAll(/(?:click|type\s+"([^"]{1,60})"\s+into)\s+(.+?)(?=\s+click\s+|\s+type\s+"[^"]*"\s+into\s+|$)/g)]
+      .map((x) => ({ text: x[1], sel: x[2].trim() })),
+  }))
   .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
   .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
@@ -282,11 +288,33 @@ async function shootState(page, name, used, st, i) {
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-    for (const sel of st.steps) {
-      await page.locator(sel).first().click({ timeout: 10000 });
+    for (const { sel, text } of st.steps) {
+      const target = page.locator(sel).first();
+      await (text ? target.fill(text, { timeout: 10000 }) : target.click({ timeout: 10000 }));
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
+    // A step can start a smooth scroll to lazy photos, and «network idle» came
+    // before the scroll ended: three product tiles were shot empty (#7266,
+    // 23/12). Wait until the page stands still and the photos on screen loaded.
+    await page
+      .waitForFunction(
+        () => {
+          const still = window.__shotY === window.scrollY;
+          window.__shotY = window.scrollY;
+          window.__shotStill = still ? (window.__shotStill || 0) + 1 : 0;
+          return (
+            window.__shotStill >= 3 &&
+            [...document.images].every((img) => {
+              const r = img.getBoundingClientRect();
+              return img.complete || r.width === 0 || r.bottom < 0 || r.top > window.innerHeight;
+            })
+          );
+        },
+        null,
+        { timeout: 10000, polling: 100 },
+      )
+      .catch(() => {});
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
@@ -303,7 +331,7 @@ async function shootState(page, name, used, st, i) {
   }
   manifest.push({
     route: st.route,
-    state: st.steps.map((x) => `click ${x}`).join(" "),
+    state: st.steps.map(({ sel, text }) => (text ? `type "${text}" into ${sel}` : `click ${sel}`)).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
