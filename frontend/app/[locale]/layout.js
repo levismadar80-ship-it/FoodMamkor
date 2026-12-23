@@ -301,16 +301,13 @@ export default async function LocaleLayout({ children, params }) {
         {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
             once this has set data-reveal; no JS = every block visible. */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
-<<<<<<< HEAD
         {/* MEH-4467: a tap on a marked button (a business photo) before React
             runs is kept and pressed once the button works. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_TAP_SCRIPT }} />
-=======
         {/* A phone too old to read our scripts keeps the flag and sees
             OldBrowserNotice. Two scripts on purpose: see the lib's header. */}
         <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_MARK_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_CLEAR_SCRIPT }} />
->>>>>>> origin/feature/meh-4467-old-browser-notice
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it

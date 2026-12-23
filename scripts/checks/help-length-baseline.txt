@@ -61,6 +61,7 @@ auth.register.producer.name_check.body	15
 auth.register.producer.preflight.after_body	26
 auth.register.producer.preflight.group_buy_note	19
 auth.register.producer.submit_next_hint	18
+auth.register.producer.success.inbox_body	17
 dashboard.producer.availability.intro	19
 dashboard.producer.certificates.intro	39
 dashboard.producer.contact_channels.subtitle	15

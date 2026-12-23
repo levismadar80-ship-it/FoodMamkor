@@ -157,7 +157,8 @@ describe("while she works", () => {
     fireEvent.click(screen.getByTestId("order-action-confirm"));
     await waitFor(() => expect(card()).toHaveTextContent("רון"));
     // The button she pressed is gone; the keyboard goes on from the next card.
-    expect(card()).toHaveFocus();
+    // The focus moves in an effect, after the card is drawn, so it is waited for.
+    await waitFor(() => expect(card()).toHaveFocus());
     expect(said()).toBe("");
     fireEvent.click(screen.getByTestId("order-action-confirm"));
     await waitFor(() => expect(section()).toBeNull());
