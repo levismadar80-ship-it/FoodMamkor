@@ -29,7 +29,7 @@ const he = {
   "modals.report_info.submit": "שליחה",
   "modals.report_info.submit_loading": "בשליחה…",
   "modals.report_info.close": "סגרו",
-  "modals.report_info.toasts.error": "שגיאה בשליחה — נסו שוב",
+  "modals.report_info.toasts.error": "שגיאה בשליחה. נסו שוב",
 };
 vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key, values = {}) => {
@@ -161,7 +161,7 @@ describe("MEH-3260 review report menu", () => {
     const d = await openDialog();
     fireEvent.click(within(d).getByLabelText("חושפת פרטים אישיים"));
     fireEvent.click(submit(d));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("שגיאה בשליחה — נסו שוב"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("שגיאה בשליחה. נסו שוב"));
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
