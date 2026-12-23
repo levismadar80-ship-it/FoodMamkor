@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import { SEARCH_MAX } from "@/lib/order-search";
 import OrderCard from "./OrderCard";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {{ search: ReturnType<typeof import("@/lib/order-search").useOrderSearch> }} props */
 export function OrderSearchField({ search }) {
@@ -79,8 +80,11 @@ export function OrderSearchResults({ search, onChanged, payLink = null }) {
     onChanged(order);
   };
   let body;
-  if (search.loading) body = <Note text={t("loading")} testId="orders-search-loading" />;
-  else if (search.failed) body = <Note text={t("failed")} testId="orders-search-failed" />;
+  if (search.loading) {
+    body = (
+      <SkeletonRows count={2} lines={3} rowClassName="rounded-lg border border-border bg-surface p-4" className="space-y-3" label={t("loading")} testId="orders-search-loading" />
+    );
+  } else if (search.failed) body = <Note text={t("failed")} testId="orders-search-failed" />;
   else if (search.orders.length === 0) body = <Note text={t("empty")} testId="orders-search-empty" />;
   else {
     body = (

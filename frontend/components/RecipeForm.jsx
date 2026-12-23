@@ -48,6 +48,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { SkeletonRows } from "@/components/Skeleton";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -356,7 +357,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel label={t("related_products_label")} help={help("product_ids")} testId="recipe-help-product_ids" />
         <p className="mb-1 text-xs text-fg-muted">{t("related_products_hint")}</p>
         {productsLoading ? (
-          <p className="text-sm text-fg-muted">{t("products_loading")}</p>
+          <SkeletonRows rowClassName="py-1" className="border border-border rounded-sm p-2 bg-green-50" label={t("products_loading")} />
         ) : products.length === 0 ? (
           <p className="text-sm text-fg-muted">
             {t("no_products")}

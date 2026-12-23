@@ -50,6 +50,7 @@ import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -395,7 +396,7 @@ export default function ProducerDashboardPage() {
       </div>
     );
   }
-  // Loading text only while a request is genuinely in flight (MEH-3817: all
+  // The loading shape only while a request is genuinely in flight (MEH-3817: all
   // four, see firstPaintReady). min-h-svh keeps what follows the page (the
   // phone's «התנתקות» row) below the screen while loading, so the page's
   // arrival does not push it down in view.
@@ -404,8 +405,8 @@ export default function ProducerDashboardPage() {
       // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
       // this shows: min-h-svh kept them out of view at scroll 0 only, and a
       // reload restores the scroll before the overview arrives.
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-svh text-center text-fg-muted" data-route-loader="">
-        {t("loading_data")}
+      <div key="loading" className="min-h-svh" data-route-loader="">
+        <SkeletonDashboardPage label={t("loading_data")} />
       </div>
     );
   }
@@ -773,7 +774,7 @@ export default function ProducerDashboardPage() {
             testid="dashboard-analytics-error"
           />
         ) : (
-          <p className="text-sm text-fg-muted mb-8">{t("loading_analytics")}</p>
+          <SkeletonRows count={1} lines={3} rowClassName="p-3" className="bg-surface border border-border rounded-lg mb-10" label={t("loading_analytics")} />
         )
       ) : hasActivity ? (
         <OverviewStatsHero analytics={analytics} isOrganizer={isOrganizer} />

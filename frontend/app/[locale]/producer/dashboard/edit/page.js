@@ -117,6 +117,7 @@ import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
+import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 // MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
 // card's header preview (icon + existing channel_* label, no new i18n).
@@ -448,9 +449,7 @@ function EditPageInner() {
 
   if (!profile) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center text-fg-muted">
-        {t("loading_data")}
-      </div>
+      <SkeletonDashboardPage label={t("loading_data")} />
     );
   }
 
