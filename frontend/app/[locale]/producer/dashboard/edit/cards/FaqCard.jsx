@@ -1,0 +1,352 @@
+"use client";
+// @ts-check
+
+/**
+ * Module:   producer/dashboard/edit/cards/FaqCard
+ * Purpose:  «שאלות ותשובות» — the owner writes up to 10 questions with her own
+ *           answers, edits and deletes them. They show on her page under
+ *           «שאלות נפוצות», and the site's assistant answers from them.
+ * Touches:  POST /producers/me/faqs, PUT and DELETE /producers/me/faqs/{id}.
+ * Does NOT: load the list (it comes with /producers/me, held by the page),
+ *           moderate (the server does; a rejected text comes back as a 422
+ *           message shown here), or hold the WhatsApp questions, which have no
+ *           answer on the page (CustomQuestionsCard.jsx, the card around it).
+ * Related:  ./CustomQuestionsCard.jsx (renders this as its child) · lib/resolved-questions.js
+ *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
+ * History:  MEH-3506 (creation).
+ *
+ * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
+ * (the list, the form behind «הוספת שאלה») · 10 (the full note replaces the
+ * add button, edit still works), each with or without topics the assistant
+ * could not answer above it (UnansweredTopics.jsx) — each row shown, being edited, or asking
+ * before a delete.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Plus, Warning } from "@phosphor-icons/react";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { ownerFaqs } from "@/lib/resolved-questions";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
+import SHARED from "@/lib/server-constants.json";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
+import Textarea from "@/components/ui/Textarea";
+import UnansweredTopics from "./UnansweredTopics";
+
+const NEW = "new";
+
+/** @typedef {{ id: string, question: string, answer: string }} Faq */
+
+/** The server's own message for a failed call, else the given fallback. */
+const messageOf = (/** @type {any} */ error, /** @type {string} */ fallback) =>
+  detailToMessage(error?.response?.data?.detail) || fallback;
+
+/**
+ * One form for a new question and for an edit: the caller remounts it by key.
+ * `topic`: opened from a topic the assistant could not answer. The question
+ * comes written, ready to change, and the cursor lands on the answer.
+ *
+ * @param {{
+ *   faq: Faq | null,
+ *   topic?: string | null,
+ *   focusOnOpen: boolean,
+ *   onSaved: (row: Faq) => void,
+ *   onCancel: (() => void) | null,
+ *   onDirty: (dirty: boolean) => void,
+ * }} props
+ */
+function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty }) {
+  const t = useTranslations("dashboard.producer.faq");
+  const tPosts = useTranslations("producer.posts");
+  const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
+  const startQuestion = faq?.question ?? (topic ? t(`topic_questions.${topic}`) : "");
+  const [question, setQuestion] = useState(startQuestion);
+  const [answer, setAnswer] = useState(faq?.answer ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const boxRef = useRef(/** @type {HTMLFormElement | null} */ (null));
+
+  const dirty = question !== startQuestion || answer !== (faq?.answer ?? "");
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+
+  // Opened by a tap: the cursor lands where she is about to write. Not on the
+  // first form of an empty list, which is there without a tap.
+  useEffect(() => {
+    const field = boxRef.current?.querySelector(topic ? "textarea" : "input");
+    if (focusOnOpen && field instanceof HTMLElement) field.focus();
+  }, [focusOnOpen, topic]);
+
+  const ready = question.trim() !== "" && answer.trim() !== "" && dirty;
+
+  const save = async (/** @type {import("react").FormEvent} */ e) => {
+    e.preventDefault();
+    if (!ready || saving) return;
+    setError("");
+    setSaving(true);
+    try {
+      const body = { question: question.trim(), answer: answer.trim() };
+      const res = faq
+        ? await api.put(`/producers/me/faqs/${faq.id}`, body)
+        : await api.post("/producers/me/faqs", topic ? { ...body, topic } : body);
+      onSaved(res.data);
+    } catch (error_) {
+      setError(messageOf(error_, t("save_error")));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form ref={boxRef} onSubmit={save} className="space-y-3" data-testid="faq-form">
+      <Input
+        size="sm"
+        label={t("question_label")}
+        value={question}
+        {...serverTextLimit(SHARED.faq_question_max)}
+        onChange={(e) => setQuestion(e.target.value)}
+        placeholder={t("question_placeholder")}
+        data-testid="faq-question"
+        data-focus="question"
+      />
+        <Textarea
+          size="sm"
+          label={t("answer_label")}
+          rows={3}
+          value={answer}
+          {...serverTextLimit(SHARED.faq_answer_max)}
+          onChange={(e) => setAnswer(e.target.value)}
+          placeholder={t("answer_placeholder")}
+          helperText={tPosts("counter", { count: Array.from(answer).length, max: SHARED.faq_answer_max })}
+          data-testid="faq-answer"
+        />
+      {error && (
+        <InlineMessage size="xs" className="flex items-start gap-1.5" data-testid="faq-error">
+          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
+          {error}
+        </InlineMessage>
+      )}
+      <ActionRow>
+        <Button type="submit" size="sm" loading={saving} disabled={!ready} data-testid="faq-save">
+          {t("save_cta")}
+        </Button>
+        {onCancel && (
+          <Button type="button" variant="outlined" size="sm" onClick={onCancel} disabled={saving} data-testid="faq-cancel">
+            {tCancel("cancel")}
+          </Button>
+        )}
+      </ActionRow>
+    </form>
+  );
+}
+
+/**
+ * One saved question: its text, and edit / delete, which asks once.
+ *
+ * `locked`: another form here holds unsaved text, and opening this one would
+ * close it and lose what she wrote.
+ *
+ * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void }} props
+ */
+function FaqRow({ faq, locked, onEdit, onDeleted }) {
+  const t = useTranslations("dashboard.producer.faq");
+  const tEvents = useTranslations("dashboard.producer.manage_events");
+  const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState("");
+  const boxRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const focusNext = useFocusWhenLost(boxRef);
+  const ask = (/** @type {boolean} */ on) => {
+    setAsking(on);
+    focusNext(on ? "cancel" : "delete");
+  };
+
+  const remove = async () => {
+    setError("");
+    setDeleting(true);
+    try {
+      await api.delete(`/producers/me/faqs/${faq.id}`);
+      onDeleted();
+    } catch (error_) {
+      // Deleted already, on another device: the row is stale, drop it.
+      if (/** @type {any} */ (error_)?.response?.status === 404) onDeleted();
+      else {
+        setError(messageOf(error_, t("delete_error")));
+        setDeleting(false);
+      }
+    }
+  };
+
+  return (
+    <div ref={boxRef}>
+      <p className="text-sm font-medium break-words">{faq.question}</p>
+      <p className="text-sm text-fg-muted whitespace-pre-line break-words mt-0.5">{faq.answer}</p>
+      {error && <InlineMessage size="xs" className="mt-1">{error}</InlineMessage>}
+      {asking ? (
+        <ActionRow className="mt-2">
+          <Button variant="danger" size="sm" onClick={remove} loading={deleting} data-testid="faq-delete-confirm">
+            {t("delete_confirm_cta")}
+          </Button>
+          <Button variant="outlined" size="sm" onClick={() => ask(false)} disabled={deleting} data-focus="cancel">
+            {tCancel("cancel")}
+          </Button>
+        </ActionRow>
+      ) : (
+        <div className="flex gap-4">
+          <Pressable
+            tapArea
+            onClick={onEdit}
+            disabled={locked}
+            data-focus={`edit-${faq.id}`}
+            aria-label={t("edit_aria", { question: faq.question })}
+            className="text-xs text-primary underline min-h-touch disabled:opacity-50 disabled:cursor-not-allowed"
+            data-testid="faq-edit"
+          >
+            {tEvents("action_edit")}
+          </Pressable>
+          <Pressable
+            tapArea
+            onClick={() => ask(true)}
+            data-focus="delete"
+            aria-label={t("delete_aria", { question: faq.question })}
+            className="text-xs text-fg-muted hover:text-text underline min-h-touch"
+            data-testid="faq-delete"
+          >
+            {tEvents("action_delete")}
+          </Pressable>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * @param {{
+ *   profile: any,
+ *   onChange: (update: (faqs: Faq[]) => Faq[]) => void,
+ *   onTopicAnswered?: (topic: string) => void,
+ *   reportDirty?: (key: string, dirty: boolean) => void,
+ * }} props
+ */
+export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportDirty = () => {} }) {
+  const t = useTranslations("dashboard.producer.faq");
+  const faqs = ownerFaqs(profile);
+  // null = no form asked for; NEW = a new question; else the id being edited.
+  const [editing, setEditing] = useState(/** @type {string | null} */ (null));
+  // The topic a new question answers, when it was opened from one.
+  const [topic, setTopic] = useState(/** @type {string | null} */ (null));
+  const [saved, setSaved] = useState(false);
+  // Which of the forms holds unsaved text (one form is open at a time).
+  const [dirty, setDirty] = useState(false);
+  const cardRef = useRef(/** @type {HTMLElement | null} */ (null));
+  const focusNext = useFocusWhenLost(cardRef);
+
+  useEffect(() => {
+    reportDirty("faq", dirty);
+    return () => reportDirty("faq", false);
+  }, [dirty, reportDirty]);
+
+  const empty = faqs.length === 0;
+  const full = faqs.length >= SHARED.max_faqs;
+  const adding = !full && (editing === NEW || empty);
+
+  const open = (/** @type {string} */ id, /** @type {string | null} */ onTopic = null) => {
+    setSaved(false);
+    setTopic(onTopic);
+    setEditing(id);
+  };
+  // dirty goes off here, not with the form's unmount: a locked «עריכה» cannot take the focus.
+  const close = () => {
+    setDirty(false);
+    if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add");
+    setTopic(null);
+    setEditing(null);
+  };
+  // An update of the list as it is now: another row may have been saved or
+  // deleted while this request ran.
+  const onSaved = (/** @type {Faq} */ row) => {
+    onChange((now) => (now.some((f) => f.id === row.id) ? now.map((f) => (f.id === row.id ? row : f)) : [...now, row]));
+    if (topic) onTopicAnswered(topic);
+    close();
+    focusNext(`edit-${row.id}`);
+    setSaved(true);
+  };
+
+  return (
+    <section ref={cardRef} id="faq" className="mb-6 scroll-mt-32" data-testid="faq-card">
+      <Heading level={3} size={4} className="mb-1">{t("heading")}</Heading>
+      <p className="text-xs text-fg-muted mb-3">{t("intro", { max: SHARED.max_faqs })}</p>
+
+      <UnansweredTopics
+        profile={profile}
+        canAnswer={!full}
+        locked={dirty}
+        answering={topic}
+        onAnswer={(/** @type {string} */ key) => open(NEW, key)}
+      />
+
+      {!empty && (
+        <ul className="divide-y divide-border border-y border-border mb-3" data-testid="faq-list">
+          {faqs.map((faq) => (
+            <li key={faq.id} className="pt-3 pb-1" data-testid="faq-item">
+              {editing === faq.id ? (
+                <div className="pb-2">
+                  <FaqForm faq={faq} focusOnOpen onSaved={onSaved} onCancel={close} onDirty={setDirty} />
+                </div>
+              ) : (
+                <FaqRow
+                  faq={faq}
+                  locked={dirty}
+                  onEdit={() => open(faq.id)}
+                  onDeleted={() => {
+                    setSaved(false);
+                    onChange((now) => now.filter((f) => f.id !== faq.id));
+                    focusNext("add", "question");
+                  }}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {saved && (
+        <InlineMessage tone="success" size="xs" className="mb-3" data-testid="faq-saved">
+          {t("saved")}
+        </InlineMessage>
+      )}
+
+      {adding && (
+        <FaqForm
+          key={topic ?? NEW}
+          faq={null}
+          topic={topic}
+          focusOnOpen={!empty || topic !== null}
+          onSaved={onSaved}
+          onCancel={empty && !topic ? null : close}
+          onDirty={setDirty}
+        />
+      )}
+      {!adding && !full && (
+        <Button variant="outlined" size="sm" onClick={() => open(NEW)} disabled={editing !== null} data-testid="faq-add" data-focus="add">
+          <Plus size={16} weight="bold" aria-hidden="true" />
+          {t("add_cta")}
+        </Button>
+      )}
+      {full && (
+        <InlineMessage tone="info" size="xs" data-testid="faq-full">
+          {t("cap_reached", { max: SHARED.max_faqs })}
+        </InlineMessage>
+      )}
+    </section>
+  );
+}

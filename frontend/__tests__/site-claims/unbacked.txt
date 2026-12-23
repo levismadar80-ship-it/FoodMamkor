@@ -276,8 +276,6 @@ business_features.items.events.label 287a95656be6
 business_features.items.events.tile_line 3b085d50dddd
 business_features.items.events.tile_title c32c59464e30
 business_features.items.experiences.label e967dee14788
-business_features.items.faq_answers.label 9be5034d2579
-business_features.items.faq_answers.tip 347a826c303c
 business_features.items.favorites_rating.label 2a68162a99d7
 business_features.items.gallery_story.label 4c28798b6abd
 business_features.items.gallery_story.tile_line 8c6a5f48c503

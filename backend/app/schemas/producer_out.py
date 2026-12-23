@@ -38,6 +38,10 @@ from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
 from app.schemas.producer_video import VideoOut
+from app.schemas.producer_faqs import (  # MEH-3506
+    ProducerFaqOut,
+    UnansweredTopicOut,
+)
 from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
@@ -632,6 +636,10 @@ class ProducerDetailOut(ProducerListOut):
     # MAX_LIVE_POSTS). Filled by services/producer_detail.detail_payload for
     # the public page; every other builder leaves it empty (no ORM attribute).
     posts: list[ProducerPostOut] = []
+    # MEH-3506: the questions and answers the business wrote, oldest first (at
+    # most MAX_FAQS). Filled for the public page (detail_payload) and for the
+    # owner's own profile (services/producer_faqs.attach_faqs).
+    faqs: list[ProducerFaqOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -960,3 +968,7 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
     # (services/dismissed_hints.py). Owner-only.
     dismissed_hints: list[str] = []
+    # MEH-3506: what the site chat could not answer for her customers in the
+    # last three months, topic and count only (services/unanswered_topics.py).
+    # Owner-only; filled with `faqs` by attach_faqs.
+    unanswered_topics: list[UnansweredTopicOut] = []

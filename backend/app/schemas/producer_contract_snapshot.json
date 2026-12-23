@@ -147,6 +147,7 @@
     "external_order_form",
     "extra_hours",
     "facebook",
+    "faqs",
     "favorites_count",
     "free_delivery_above",
     "gluten_free_facility",
@@ -277,6 +278,11 @@
       "order_cutoff_time",
       "upcoming",
       "zone_name"
+    ],
+    "ProducerDetailOut.faqs": [
+      "answer",
+      "id",
+      "question"
     ],
     "ProducerDetailOut.kashrut_certs": [
       "badge_code"

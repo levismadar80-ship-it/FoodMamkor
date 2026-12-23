@@ -544,6 +544,22 @@ erDiagram
         uuid consented_by FK "users, SET NULL"
     }
 
+    producer_faqs {
+        uuid id PK
+        uuid producer_id FK
+        string question "1-120 chars"
+        text answer "1-500 chars"
+        datetime created_at
+        datetime updated_at
+    }
+    producer_unanswered_topics_monthly {
+        uuid producer_id PK
+        date month PK "first day of the Israel month"
+        string topic PK "closed list, never the question"
+        int asked
+        datetime created_at
+        datetime updated_at
+    }
     social_posts {
         uuid id PK "MEH-3325, MEH-3324"
         uuid producer_id FK "SET NULL (a published post stays findable); one queued row per business"
@@ -1149,6 +1165,8 @@ erDiagram
     product_option_groups ||--o{ product_option_links : "dishes that use it"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
     producers ||--o{ catalog_connections : "catalog sources (MEH-4422)"
+    producers ||--o{ producer_faqs : "questions it answers itself, up to 10 (MEH-3506)"
+    producers ||--o{ producer_unanswered_topics_monthly : "topics the chat could not answer, counts only (MEH-3506)"
     producers ||--o{ social_posts : "brand posts about the business (MEH-3325)"
     catalog_connections ||--o{ catalog_sync_runs : "run log"
     catalog_connections |o--o{ products : "synced items, SET NULL"

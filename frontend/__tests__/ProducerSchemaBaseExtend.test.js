@@ -79,6 +79,7 @@ const DETAIL_ONLY = [
   "testimonial_images",
   // MEH-4569: detail-only — the business's live updates, «עדכונים מבית העסק».
   "posts",
+  "faqs", // MEH-3506
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);

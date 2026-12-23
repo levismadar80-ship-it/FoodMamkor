@@ -624,6 +624,12 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
       }),
     )
     .optional(),
+  // MEH-3506: the questions the business answered itself
+  // (ProducerDetailOut.faqs, in the order it wrote them). Declared for the
+  // same reason as `posts`: an undeclared key never reaches «שאלות נפוצות».
+  faqs: z
+    .array(z.object({ id: z.string(), question: z.string(), answer: z.string() }))
+    .optional(),
 });
 
 // MEH-779: response shape of GET /producers — an array of producers.

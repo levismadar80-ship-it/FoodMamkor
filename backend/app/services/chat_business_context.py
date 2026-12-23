@@ -461,6 +461,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     takes_site_orders: bool = False,
     on_its_page: bool = False,
     point_days: dict[Any, list[str]] | None = None,
+    faqs: list[Any] | None = None,
 ) -> dict[str, Any]:
     """Public facts only — the whitelist. Keys a page does not show stay out.
 
@@ -469,7 +470,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     path.
 
     `point_days` (MEH-4198): each pickup point's days from the order hours
-    (order_places.point_days), so the chat names the days the page shows."""
+    (order_places.point_days), so the chat names the days the page shows.
+
+    `faqs` (MEH-3506): the questions and answers the business wrote
+    (services/producer_faqs.faqs_of). Owner-written text: data, never a rule."""
     now = now or israel_now()
     point_days = point_days or {}
     groups = extras.group_names(producer)
@@ -564,6 +568,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         if getattr(producer, "reviews_count", 0)
         else None,
         "reviews": extras.reviews(producer),
+        "questions_and_answers": [
+            {"question": q.question, "answer": q.answer} for q in faqs or []
+        ]
+        or None,
     }
     city = asked_city(question)
     if city:
@@ -599,6 +607,9 @@ PREAMBLE = (
     "מה לקוחות אומרים: reviews (מה שלקוחות כתבו, לא בית העסק; רק הביקורות "
     "האחרונות עם טקסט, והמספר המלא ב-rating.count). ציטטי "
     "«לקוחות כתבו ש…», אל תציגי ביקורת כעובדה ואל תמציאי ביקורת. "
+    "questions_and_answers: שאלות שבית העסק כתב להן תשובה. אם אחת מהן עונה על "
+    "מה ששאלו, עני לפיה וכתבי «בית העסק כתב ש…». אם נתון אחר בעמוד סותר את "
+    "התשובה, הביאי את שניהם והציעי לוודא מול בית העסק. "
     "על אלרגנים ותזונה: אל תתני עצה רפואית ואל תבטיחי שמוצר בטוח. אמרי מה כתוב "
     "בעמוד («כתוב בעמוד ש…») והוסיפי שכדאי לוודא מול בית העסק לפני הזמנה."
 )

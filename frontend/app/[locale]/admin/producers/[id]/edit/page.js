@@ -39,6 +39,7 @@ import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-308
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 import AdminBusinessPostsPanel from "@/components/admin/AdminBusinessPostsPanel"; // MEH-4569
+import AdminBusinessFaqsPanel from "@/components/admin/AdminBusinessFaqsPanel"; // MEH-3506
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
 import PageTitle from "@/components/ui/PageTitle";
@@ -406,6 +407,8 @@ export default function EditProducerPage() {
       <AdminBusinessExperiencesPanel producerId={String(id)} hasOwner={producer.has_owner} />
       {/* MEH-4569: the business's live updates, with an admin delete. */}
       <AdminBusinessPostsPanel producerId={String(id)} />
+      {/* MEH-3506: the questions and answers it wrote, with an admin delete. */}
+      <AdminBusinessFaqsPanel producerId={String(id)} />
       {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
           Last on the page: it loads after the form, and a panel that appears
           above the form shifts it (load guard CLS ceiling, MEH-3872). */}

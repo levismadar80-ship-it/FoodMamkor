@@ -35,6 +35,7 @@ import { currentPriceList, pricingCopyValues, PRICING_PATH } from "@/lib/pricing
 import { ORDERS_GUIDE_NUMBERS } from "@/lib/orders-guide";
 import { numberFormat } from "@/lib/intl-cache";
 import { QUESTIONS as PRESENCE_QUESTIONS, CATEGORY_MAX as PRESENCE_CATEGORY_MAX } from "@/lib/presence-check";
+import serverConstants from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -568,6 +569,23 @@ export const SITE_CLAIMS = {
   // ── MEH-4406 follow-up: the strings the staging merge of 15/12 (evening) added or changed ──
 
   // the business-features list
+  // MEH-3506
+  "business_features.items.faq_answers.label": {
+    sha: "eb8c2901fccc",
+    claims: [
+      { says: "the business writes up to 10, and the eleventh is refused", check: () => serverConstants.max_faqs === 10 },
+      { says: "the cap is held by the server", check: "pytest:tests/test_meh3506_producer_faqs.py::test_over_the_cap_is_409_in_hebrew" },
+      { says: "they show on its page", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::sit after the automatic answers and before the WhatsApp questions" },
+    ],
+  },
+  "business_features.items.faq_answers.tip": {
+    sha: "d5c7d4a8b32e",
+    claims: [
+      { says: "delivery and payment are answered from the details", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
+      { says: "the owner writes the rest", check: "vitest:__tests__/DashboardFaqCard.test.jsx::saves the first question trimmed, lists it and closes the form" },
+      { says: "the chat assistant answers from them", check: "pytest:tests/test_meh3506_producer_faqs.py::test_chat_context_carries_question_and_answer" },
+    ],
+  },
   "business_features.items.partner_stores.label": {
     sha: "941d9bffdc60",
     claims: [{ says: "«שמות החנויות שמוכרות גם את המוצרים שלכם» is a live tool of the page", check: () => hasFeature("partner_stores") }],

@@ -237,6 +237,7 @@ APPEND_TABLES = frozenset(
         "group_buys",
         "producer_recipes",
         "producer_posts",  # MEH-4569: her page updates join the draft's
+        "producer_faqs",  # MEH-3506: her questions and answers, the same
         "kashrut_badge_requests",
         "producer_name_change_requests",
         "category_requests",
@@ -288,6 +289,7 @@ REPLACE_TABLES = frozenset(
         "producer_agent_daily",
         "producer_item_clicks_daily",
         "producer_search_terms_monthly",
+        "producer_unanswered_topics_monthly",  # MEH-3506: counts, the same
         # AI-visibility test: her page's results, like her analytics rows.
         "ai_visibility_runs",
         "producer_page_views",

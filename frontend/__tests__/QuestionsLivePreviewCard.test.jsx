@@ -137,6 +137,19 @@ describe("live list — what the page is actually showing", () => {
     expect(screen.queryByTestId("live-questions-list")).not.toBeInTheDocument();
   });
 
+  it("lists an answered question with a note of its own (MEH-3506)", async () => {
+    mount({ ...BASE, faqs: [{ id: "f1", question: "יש חניה?", answer: "כן" }] });
+    await openQuestionsCard();
+    expect(screen.getByTestId("live-questions-list").textContent).toContain(`יש חניה? — ${Q.live_faq}`);
+    expect(screen.getByTestId("faq-card")).toBeInTheDocument();
+  });
+
+  it("an organizer gets no questions-and-answers section (MEH-3506)", async () => {
+    mount({ ...BASE, kind: "organizer" });
+    await openQuestionsCard();
+    expect(screen.queryByTestId("faq-card")).toBeNull();
+  });
+
   it("is read-only — it adds no inputs and never seeds the five below", async () => {
     // The forbidden-by-design case. Pre-filling the defaults into the inputs
     // would look helpful and would FREEZE them: saved as custom_questions, the
@@ -159,7 +172,7 @@ describe("live list — what the page is actually showing", () => {
     mount(BASE);
     await openQuestionsCard();
     const link = await screen.findByTestId("view-on-page-questions");
-    expect(link).toHaveAttribute("href", "/producer/1#section-contact");
+    expect(link).toHaveAttribute("href", "/producer/1#section-faq");
   });
 });
 
@@ -170,20 +183,23 @@ describe("accordion summary", () => {
     const header = screen.getByTestId("accordion-questions").textContent;
 
     // The misleading empty-state string is gone from the header…
-    expect(header).not.toContain("עוד אין שאלות מותאמות");
+    expect(header).not.toContain("עוד אין שאלות");
     // …replaced by a count of what the page shows. Asserted by its stable
     // prefix rather than a rebuilt ICU string, so this cannot pass by
     // re-deriving the same formatting the component used.
     // MEH-3460: one live default now (delivery), so the singular form.
-    expect(header).toContain("מוצגת");
+    expect(header).toContain("שאלה אחת מוצגת בעמוד");
   });
 
-  it("counts her custom questions once she has some", async () => {
-    mount({ ...BASE, custom_questions: ["יש חלה לשבת?", "אפשר להזמין לאירוע?"] });
+  it("counts every kind the page shows: automatic, her answers, WhatsApp (MEH-3506)", async () => {
+    mount({
+      ...BASE,
+      custom_questions: ["יש חלה לשבת?", "אפשר להזמין לאירוע?"],
+      faqs: [{ id: "f1", question: "יש חניה?", answer: "כן" }],
+    });
     expect(await screen.findByTestId("accordion-questions")).toBeInTheDocument();
     const header = screen.getByTestId("accordion-questions").textContent;
-    expect(header).toContain("שתי שאלות מותאמות");
-    expect(header).not.toContain("ברירת מחדל");
+    expect(header).toContain("4 שאלות מוצגות בעמוד");
   });
 });
 
@@ -212,5 +228,24 @@ describe("save button", () => {
     await openQuestionsCard();
     fireEvent.change(screen.getByPlaceholderText(Q.placeholder_1), { target: { value: "" } });
     expect(screen.getByTestId("questions-save")).toBeEnabled();
+  });
+
+  it("a new answer reaches the live list and the summary; an organizer has no such form (MEH-3506)", async () => {
+    api.post.mockResolvedValue({ data: { id: "f1", question: "יש חניה?", answer: "כן" } });
+    const { unmount } = mount({ ...BASE, faqs: [] });
+    await openQuestionsCard();
+    const before = screen.getAllByTestId("live-question-item").length;
+    const F = he.dashboard.producer.faq;
+    fireEvent.change(screen.getByLabelText(F.question_label), { target: { value: "יש חניה?" } });
+    fireEvent.change(screen.getByLabelText(F.answer_label), { target: { value: "כן" } });
+    fireEvent.click(screen.getByTestId("faq-save"));
+    await screen.findByTestId("faq-saved");
+    expect(screen.getAllByTestId("live-question-item")).toHaveLength(before + 1);
+    expect(before).toBe(1);
+    expect(screen.getByTestId("accordion-questions")).toHaveTextContent("שתי שאלות");
+    unmount();
+    mount({ ...BASE, kind: "organizer" });
+    await screen.findByTestId("accordion-questions");
+    expect(screen.queryByTestId("faq-card")).toBeNull();
   });
 });

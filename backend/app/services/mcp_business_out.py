@@ -349,6 +349,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "rescued_recently": "A 30-day badge; offers says what is open today.",
     "active_offer": "A promotional banner; offers lists what is open.",
     "posts": "Short dated notes the business writes on its page (MEH-4569); the page link carries them.",
+    "faqs": "Questions and answers the business wrote (MEH-3506); up to 6,000 characters, so the page link carries them.",
     "top_product_id": "products lists them.",
     "top_product_name": "products lists them.",
     "products_count": "products_total counts them.",

@@ -62,6 +62,7 @@ from app.services.producer_me_writes import (
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
 from app.services.customer_questions import attach_customer_questions  # MEH-4463
+from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -743,4 +744,5 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
     attach_customer_questions(producer)  # MEH-4463
+    attach_faqs(db, producer)  # MEH-3506
     return producer

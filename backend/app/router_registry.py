@@ -78,6 +78,7 @@ from app.routers import (
     producer_owner_detach,
     producer_recipes,
     producer_posts,
+    producer_faqs,
     public_openapi,
     billing,
     product_organize,
@@ -350,6 +351,12 @@ def _include_moderated_owner_edits(app: FastAPI) -> None:
     app.include_router(producer_video.router)
 
 
+def _include_owner_page_texts(app: FastAPI) -> None:
+    """Texts a business writes on its page (owner + admin take-down)."""
+    app.include_router(producer_posts.router)  # MEH-4569: updates
+    app.include_router(producer_faqs.router)  # MEH-3506: questions + answers
+
+
 def _include_group_buys(app: FastAPI) -> None:
     """Group buys: public, admin and the owner's list, in their old order
     (moved out of register_routers for the PLR0915 statement cap)."""
@@ -402,8 +409,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(registrations.router)
     # MEH-589: producer recipes chunk 2/4
     app.include_router(producer_recipes.router)
-    # MEH-4569: a business's page updates (owner + admin take-down).
-    app.include_router(producer_posts.router)
+    _include_owner_page_texts(app)
     app.include_router(admin_recipes.router)
     _register_admin_on_behalf(app)
     # MEH-2312: admin catalog import → drafts → approve.

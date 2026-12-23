@@ -61,6 +61,7 @@ PUBLIC_TABLES = frozenset(
         "group_buy_commits",  # the commit count on the page
         "registrations",  # spots left on an event or workshop
         "producer_posts",
+        "producer_faqs",
         "producer_recipes",
         "producer_order_settings",
         "producer_order_windows",
