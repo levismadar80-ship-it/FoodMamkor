@@ -169,11 +169,11 @@ describe("the sort control on /rescue", () => {
     expect(order(["עסק 3", "עסק 1", "עסק 2"])).toEqual([0, 1, 2]);
   });
 
-  it("«הכי קרוב» is offered only when the rows carry a distance", async () => {
+  it("«מרחק» is offered only when the rows carry a distance", async () => {
     fetchOffers.mockResolvedValue([offer("1"), offer("2")]);
     const { unmount } = render(<RescueList />);
     await screen.findAllByTestId("rescue-bag-row");
-    expect(screen.queryByRole("option", { name: r.list.sort_near })).toBeNull();
+    expect(screen.queryByRole("option", { name: he.producers.sort.distance })).toBeNull();
     unmount();
 
     fetchOffers.mockResolvedValue([offer("1", { distance_km: 4 }), offer("2", { distance_km: 0.5 })]);

@@ -5,6 +5,7 @@ delivery rules — and writes nothing."""
 
 import pytest
 
+from app.models.models import DeliveryArea
 from app.models.product_orders import ProductOrder
 from app.routers import product_orders as orders_module
 from app.services import product_order_create as create_module
@@ -56,7 +57,7 @@ def test_a_pickup_quote_prices_from_the_db_and_writes_nothing(client, db, flag_o
 def test_a_delivery_quote_carries_the_city_fee(client, db, flag_on):
     shop = Shop(db)
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = ["חיפה"]
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה"))
     shop.producer.delivery_fee = 30
     db.commit()
     res = quote(client, shop, fulfilment="delivery", delivery_city="חיפה")
@@ -69,7 +70,7 @@ def test_a_delivery_quote_carries_the_city_fee(client, db, flag_on):
 def test_a_city_the_business_does_not_serve_is_refused_in_hebrew(client, db, flag_on):
     shop = Shop(db)
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = ["חיפה"]
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה"))
     shop.producer.delivery_fee = 30
     db.commit()
     res = quote(client, shop, fulfilment="delivery", delivery_city="אילת")

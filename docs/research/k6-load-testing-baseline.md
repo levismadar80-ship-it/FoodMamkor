@@ -152,7 +152,19 @@ All thresholds passed in both runs (18/18 on the runner).
 
 **List tail at peak.** An earlier cloud run, 9063095 on `bddf0b4`, failed one threshold: `http_req_duration{endpoint:producers_list}`. Grafana Cloud evaluates thresholds during the run, and the short-window p95 crossed 2s twice at peak (about 71 requests over 2s), while the whole-run p95 was 1.06s. Run 9063351 passed, yet about 263 of 35.8k list requests (0.7%) still went over 2s. The counts come from histogram buckets, so they are estimates. The cause is unverified (DB pool wait at burst is the likely candidate). The test hits Railway directly, bypassing the 30s edge cache that the site uses. Follow-up: MEH-3625.
 
-**Cause and fix (MEH-3625, 22/12/2026).** Not the DB pool: in Sentry the queries of a slow list request take 4–18 ms each, and the rest is Python time in the one process. A burst of N reads therefore takes about N times one read. It had reached production: `/producers` p95 rose from about 80 ms (22–24/11) to about 2 s (20–21/12), with 34 businesses. Identical reads now share one computation for up to 15 s (`backend/app/services/listing_cache.py`), and a page no longer loads product fields, options and variants it does not show. Local measurement, 130 businesses and 2,156 products, 20 requests at once for the default list: median 4.3 s before, 0.26 s after; a single uncached read of 34 businesses: 92 ms before, 73 ms after. k6 was not re-run after the fix.
+**Cause and fix (MEH-3625, 22/12/2026).** Not the DB pool: in Sentry the queries of a slow list request take 4–18 ms each, and the rest is Python time in the one process. A burst of N reads therefore takes about N times one read. It had reached production: `/producers` p95 rose from about 80 ms (22–24/11) to about 2 s (20–21/12), with 34 businesses. Identical reads now share one computation for up to 15 s (`backend/app/services/listing_cache.py`), and a page no longer loads product fields, options and variants it does not show. Local measurement, 130 businesses and 2,156 products, 20 requests at once for the default list: median 4.3 s before, 0.26 s after; a single uncached read of 34 businesses: 92 ms before, 73 ms after.
+
+**k6 after the fix (22/12/2026).** Cloud run 9243071 on staging `fdc1bc6a1` (GitHub run 51182249699) passed. `GET /producers`: p95 640 ms and 0.004% of about 49k requests over 2 s, against 0.7% in run 9063351 (goal: below 0.1%). Nearly all of the 49k requests were answered 429 by the rate limiter, which a single load-generator address hits quickly; the roughly 600 that were served had p95 888 ms and p99.99 1.1 s. The numbers come from the k6 histograms in Grafana.
+
+**Production, Sentry, sampled, p95 of `/producers`:**
+
+| Period (UTC) | Page reads | Count reads (`limit=1`) |
+|---|---|---|
+| 20/12 00:00 to 21/12 07:00 | 2,039 ms | 2,843 ms |
+| 21/12 08:10 to 22/12 20:15 (v1.5.48) | 610 ms | 571 ms |
+| 22/12 20:20 to about 22:35 (the release with the fix) | 195 ms | 928 ms |
+
+The first drop came with v1.5.48, before this fix; its cause was not looked into. The last row covers about two hours. Count reads did not improve: regenerating one region landing page asks for about 18 counts at once, one per category, and each has a different filter, so nothing is shared.
 
 ## Out of scope
 

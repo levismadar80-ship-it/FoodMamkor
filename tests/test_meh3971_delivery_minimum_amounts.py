@@ -20,7 +20,7 @@ def _facts(**over):
     base = {
         "offers_delivery": True,
         "nationwide": False,
-        "cities": frozenset({"חדרה"}),
+        "has_area": True,
         "excluded_cities": frozenset(),
         "fee": 20,
         "free_above": None,
@@ -68,11 +68,11 @@ def test_the_quote_route_carries_the_amounts(client, db, flag_on):
 
 
 def test_a_business_wide_minimum_names_its_amount_too(client, db, flag_on):
-    # No zone row: the minimum is the business's own (MEH-3511).
+    # The city row has no minimum: it is the business's own (MEH-3511).
     shop = Shop(db)
     shop.producer.offers_delivery = True
     shop.producer.delivery_fee = 15
-    shop.producer.delivery_cities = ["חדרה"]
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חדרה"))
     shop.producer.delivery_min_order = 150
     db.commit()
     res = client.post(

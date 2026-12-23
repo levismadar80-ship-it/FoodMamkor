@@ -7,6 +7,7 @@ import { PickupIcon } from "@/lib/fulfillment-icons";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
+import { labelNamesCity } from "@/lib/address-line";
 import { telHref } from "@/lib/contact-method";
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -324,25 +325,6 @@ function CompactCities({ areas, t }) {
 // producer's locations[] — label (falls back to city) · city · opening_hours ·
 // phone as tel: (MEH-2477) · an outbound Waze nav link built from lat/lng (lib/nav-links.js coordsNavLinks; no
 // second in-page map — NN/g scroll-trap). Street address stays off (MEH-829).
-// MEH-4016: does the owner's label already name the city? Whole segments only
-// (split on «·», commas, slashes, parentheses, dashes with spaces), so «יהוד»
-// does not match «יהוד-מונוסון» and «עכו» does not match «עכוז». A segment that
-// starts or ends with the city as its own word counts too («דוכן חיפה»).
-// Two linear passes (sonarjs/super-linear-regex): a spaced dash becomes «·»,
-// then split on the one-character separators. Segments are trimmed below.
-const SPACED_DASH = / [-–] /g;
-const LABEL_SEPARATOR = /[·,|/()]/;
-export function labelNamesCity(label, city) {
-  const target = city.trim().replace(/\s+/g, " ");
-  if (!target) return false;
-  return label
-    .replace(/\s+/g, " ")
-    .replace(SPACED_DASH, "·")
-    .split(LABEL_SEPARATOR)
-    .map((seg) => seg.trim().replace(/\s+/g, " "))
-    .some((seg) => seg === target || seg.startsWith(`${target} `) || seg.endsWith(` ${target}`));
-}
-
 function PickupRow({ loc, t, tMap, producer = null }) {
   // MEH-2592 C: Google Maps beside Waze. MEH-2994: both from lib/nav-links.js,
   // the builder MiniMap uses — null when the point is missing.
