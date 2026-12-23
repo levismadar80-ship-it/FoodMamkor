@@ -431,10 +431,10 @@ describe("OrderSheet", () => {
   // 23/12: on a shared device the next person's order opened with them.
   it("a sign-out forgets the name and phone", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
-    const first = renderSheet();
+    const { unmount } = renderSheet();
     fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
     fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
-    first.unmount();
+    unmount();
     runSignOutCleanups();
     renderSheet();
     expect(screen.getByTestId("order-sheet-name").value).toBe("");
