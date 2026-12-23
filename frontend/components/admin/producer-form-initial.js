@@ -29,6 +29,7 @@ export const EMPTY_PRODUCER_FORM = {
   contact_email: "",
   // MEH-296 3d
   facebook: "",
+  tiktok: "",
   external_order_form: "",
   reservation_url: "", // MEH-4564
   city: "",
@@ -180,6 +181,7 @@ export function formFromInitial(initial) {
     contact_email: initial.contact_email ?? "",
     // MEH-296 3d
     facebook: initial.facebook ?? "",
+    tiktok: initial.tiktok ?? "",
     external_order_form: initial.external_order_form ?? "",
     reservation_url: initial.reservation_url ?? "",
     short_description: initial.short_description ?? "",

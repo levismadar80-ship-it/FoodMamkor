@@ -671,11 +671,12 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     }
   }
   // MEH-2474: the owner's social profiles are part of the entity's identity
-  // (schema.org sameAs). Instagram is stored as a handle; Facebook as a URL
-  // and only an http(s) one is emitted.
+  // (schema.org sameAs). Instagram is stored as a handle; Facebook and TikTok
+  // as a URL, and only an http(s) one is emitted.
   const social = [
     instagramUrl(producer.instagram),
     /^https?:\/\//i.test(producer.facebook?.trim() || "") ? producer.facebook.trim() : null,
+    /^https?:\/\//i.test(producer.tiktok || "") ? producer.tiktok : null,
   ].filter(Boolean);
   // Deduped: an owner may enter the same URL as website and Facebook.
   if (social.length) business.sameAs = [...new Set([...(business.sameAs || []), ...social])];
@@ -1248,6 +1249,7 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
     website ? (/^https?:\/\//i.test(website) ? website : `https://${website}`) : null,
     instagramUrl(organizer.instagram),
     /^https?:\/\//i.test(facebook) ? facebook : null,
+    /^https?:\/\//i.test(organizer.tiktok || "") ? organizer.tiktok : null,
   ].filter(Boolean);
   if (sameAs.length) org.sameAs = [...new Set(sameAs)];
   const crumbs = [

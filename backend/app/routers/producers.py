@@ -727,6 +727,7 @@ _VALID_CONTACT_METHODS = frozenset(
         "email",
         "whatsapp_group",
         "facebook",
+        "tiktok",
         "external_order",
         "reservation",  # MEH-4564
     }

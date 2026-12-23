@@ -430,7 +430,7 @@ asks. The public server above is untouched and stays anonymous.
 | `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
-| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook) |
+| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook, TikTok) |
 | `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
 | `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
 | `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |

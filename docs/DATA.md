@@ -155,6 +155,8 @@
 
 > **MEH-4478 (2026-12-10) — place features:** `producer_locations.place_features` (`varchar(30)[]`, nullable, Alembic `e7c1a5d9b3f2`, expand-only). What a visitor finds at the place, declared by the business: a closed list `app.constants.PLACE_FEATURES` (`dine_in`, `takeaway`, `outdoor_seating`, `kid_friendly`, `dogs_allowed`, `accessible_entrance`, `accessible_parking`, `accessible_restroom`), checked by `ProducerLocationCreate` / `ProducerLocationUpdate` (an unknown key is 422 in Hebrew; kept once each, in the list's order; `[]` clears). Read on `ProducerLocationOwnerOut` and on the public `ProducerLocationOut`.
 
+> **MEH-4564 follow-up (2026-12-23) — TikTok page:** `producers.tiktok` (String 200, nullable, Alembic `a5c7e1d9b3f4`, expand-only). Owner-writable on `PUT /producers/me` and admin-writable. A handle or any TikTok link is stored as `https://www.tiktok.com/@name` (a short app link is kept); anything else is a 422. Public on `ProducerDetailOut` and the organizer page. `"tiktok"` joins the `POST /producers/{id}/contact-click` methods; it is a link only, not in `CONTACT_METHODS`.
+
 > **MEH-4564 (2026-12-10) — table-booking link:** `producers.reservation_url` (String 500, nullable, Alembic `d4b8e2f6a1c3`, expand-only). Owner-writable on `PUT /producers/me` and admin-writable; http(s) only and never a Mehamakor link (same guards as `external_order_form`). Public on `ProducerDetailOut`. `"reservation"` joins `app.constants.CONTACT_METHODS` (last in the fallback order) and the `POST /producers/{id}/contact-click` methods.
 
 > **MEH-3999 (2026-11-29) — no link back to Mehamakor:** the owner `PUT /producers/me` answers 422 `{code: "own_page_link", message, params: {field}}` (Hebrew) when `website` or `external_order_form` is set to a NEW link whose host is `mehamakor.co.il` / `mehamakor.online` or a subdomain (`services/own_page_link.py`). A value already stored (compared stripped) still saves; the admin `PUT /admin/producers/{id}` is not checked. No schema change.
@@ -317,7 +319,7 @@ producers (
   id uuid PK,
   name, description, short_description,
   city, lat float, lng float,   -- lat/lng: LEGACY mirror of the primary producer_locations row (MEH-1938 5a: no reader, drop in 5b)
-  phone, instagram, website, whatsapp_group, facebook, external_order_form,
+  phone, instagram, website, whatsapp_group, facebook, tiktok, external_order_form,
   status: draft|pending|approved|rejected|inactive,   -- MEH-2100: draft is where every new producer starts; MEH-2124 removed pending_whatsapp
   images text[],
   plan: free|premium,
@@ -2651,7 +2653,7 @@ POST   /delivery-waitlist/unsubscribe             public    — MEH-2618 { token
 POST   /producers/{id}/contact-click              public    — 10/min, body {method} ∈ phone | instagram | website |
                                                               email | whatsapp_group (MEH-2626: the WhatsApp updates
                                                               link — contact-card bell + delivery-checker pill) |
-                                                              facebook | external_order (MEH-2999); else
+                                                              facebook | tiktok | external_order (MEH-2999); else
                                                               422. 204 + a producer_contact_clicks row (owner/admin
                                                               clicks not logged). A row with user_id satisfies the
                                                               first-review gate (reviews.py, MEH-2204).

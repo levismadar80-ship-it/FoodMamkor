@@ -343,6 +343,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "secondary_phone": "A second line for a named purpose; the page shows it beside its label.",
     "secondary_phone_label": "Same as secondary_phone.",
     "facebook": "instagram and website cover the social link.",
+    "tiktok": "Same as facebook.",
     "whatsapp_group": "A group invite link, not a contact channel for one order.",
     "google_place_id": "An internal id.",
     "owner_photo_url": "A picture; image covers the card.",

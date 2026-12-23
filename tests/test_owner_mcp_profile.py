@@ -210,5 +210,6 @@ def test_profile_writes_need_the_write_scope(client, db):
         "instagram",
         "website",
         "facebook",
+        "tiktok",
         "dashboard_url",
     }

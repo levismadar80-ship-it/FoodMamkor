@@ -269,6 +269,7 @@ def admin_create_producer_row(
         contact_email=data.contact_email,
         # MEH-296 3d: admin-create parity for the new channels.
         facebook=data.facebook,
+        tiktok=data.tiktok,
         external_order_form=data.external_order_form,
         reservation_url=data.reservation_url,  # MEH-4564
         slug=stored_slug,

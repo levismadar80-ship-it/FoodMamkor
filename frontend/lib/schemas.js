@@ -539,6 +539,7 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   secondary_phone_label: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
+  tiktok: z.string().nullable().optional(), // MEH-4564
   // MEH-4564: the table-booking link (contact channel "reservation").
   reservation_url: z.string().nullable().optional(),
   // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
@@ -757,6 +758,7 @@ export const OrganizerPageSchema = z.object({
   established_year: z.number().int().nullable().optional(),
   primary_contact_method: z.string().nullable().optional(),
   contact_email: z.string().nullable().optional(),
+  tiktok: z.string().nullable().optional(), // MEH-4564
   whatsapp_group: z.string().nullable().optional(),
   external_order_form: z.string().nullable().optional(),
   upcoming_events: z

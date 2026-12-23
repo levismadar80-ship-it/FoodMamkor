@@ -552,6 +552,7 @@ class ProducerDetailOut(ProducerListOut):
     secondary_phone: str | None = None
     secondary_phone_label: str | None = None
     # instagram, facebook, reservation_url: on ProducerListOut since 21/12.
+    tiktok: str | None = None  # MEH-4564
     whatsapp_group: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
     # true so a row written before the column existed (or any client reading an

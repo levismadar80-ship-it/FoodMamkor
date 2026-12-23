@@ -16,6 +16,7 @@ shrinks. Read as data (MEH-3531): the lists are configuration.
 from app.schemas.catalog import ProductUpdate
 from app.schemas.producer import ProducerUpdate
 from app.services.mcp_owner_page_writes import PAGE_FIELDS, PRODUCT_FIELDS
+from app.services.mcp_owner_profile import PROFILE_FIELDS
 
 # Fields decided against for the assistant, with the reason. A decision moves
 # a name from the frozen list below to here (or into PAGE_FIELDS /
@@ -34,7 +35,6 @@ PAGE_UNDECIDED = frozenset(
         "by_arrangement",
         "category_ids",
         "city",
-        "contact_email",
         "contact_name",
         "coverage_cta_enabled",
         "cuisine_styles",
@@ -47,11 +47,9 @@ PAGE_UNDECIDED = frozenset(
         "delivery_excluded_cities",
         "delivery_nationwide",
         "delivery_zones",
-        "description",
         "established_year",
         "external_order_form",
         "extra_hours",
-        "facebook",
         "farmer_declaration_accepted",
         "gluten_free_facility",
         "google_place_id",
@@ -59,7 +57,6 @@ PAGE_UNDECIDED = frozenset(
         "has_delivery",
         "has_physical_location",
         "images",
-        "instagram",
         "is_recommended",
         "kashrut_dairy",
         "kosher",
@@ -73,21 +70,15 @@ PAGE_UNDECIDED = frozenset(
         "opening_date",
         "opening_hours",
         "organic_certified",
-        "owner_bio",
         "owner_photo_url",
         "partner_stores",
-        "phone",
         "pickup_points",
         "price_range",
-        "primary_contact_method",
         "producer_license_number",
         "recommended_note",
         "reservation_url",
         "reservist_owned",
-        "secondary_phone",
-        "secondary_phone_label",
         "sells_at_markets",
-        "short_description",
         "slug",
         "status",
         "top_product_id",
@@ -95,7 +86,6 @@ PAGE_UNDECIDED = frozenset(
         "vacation_until",
         "vegan_scope",
         "vegetarian_scope",
-        "website",
         "whatsapp_group",
     }
 )
@@ -146,7 +136,7 @@ def _check(schema_fields, writable, not_writable, undecided, what):
 def test_every_page_field_the_dashboard_saves_is_decided_for_the_assistant():
     _check(
         set(ProducerUpdate.model_fields),
-        set(PAGE_FIELDS.values()),
+        set(PAGE_FIELDS.values()) | set(PROFILE_FIELDS),
         PAGE_NOT_WRITABLE,
         PAGE_UNDECIDED,
         "Business page",
@@ -164,6 +154,7 @@ def test_every_product_field_the_dashboard_saves_is_decided_for_the_assistant():
 
 
 def test_the_frozen_lists_only_shrink():
-    # The sizes on 14/12/2026. Lower them as decisions land; never raise.
-    assert len(PAGE_UNDECIDED) <= 70
+    # The sizes on 14/12/2026; 23/12: the profile tool's fields count as
+    # writable, so they left the page list. Lower them as decisions land; never raise.
+    assert len(PAGE_UNDECIDED) <= 59
     assert len(PRODUCT_UNDECIDED) <= 15

@@ -47,7 +47,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
-// MEH-1158: per-channel glyphs feed the header previews below.
+import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
 // MEH-1408: CaretLeft — the "back to all sections" link's inline-start indicator
 // (base points inline-start in LTR; rtl:rotate-180 flips it to inline-start in RTL).
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
@@ -55,14 +55,6 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import {
   Warning,
   CaretLeft,
-  WhatsappLogo,
-  Phone,
-  InstagramLogo,
-  EnvelopeSimple,
-  Globe,
-  FacebookLogo,
-  ClipboardText,
-  CalendarCheck,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -118,20 +110,6 @@ import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
-
-// MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
-// card's header preview (icon + existing channel_* label, no new i18n).
-const CHANNEL_ICONS = {
-  whatsapp: WhatsappLogo,
-  phone: Phone,
-  instagram: InstagramLogo,
-  email: EnvelopeSimple,
-  website: Globe,
-  facebook: FacebookLogo,
-  external_order: ClipboardText,
-  reservation: CalendarCheck, // MEH-4564
-};
-
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -535,7 +513,7 @@ function EditPageInner() {
   const contactFilled = contactBacking
     ? Boolean((profile[contactBacking] || "").trim())
     : true;
-  const ChannelIcon = CHANNEL_ICONS[primaryMethod] || WhatsappLogo;
+  const ChannelIcon = CHANNEL_ICONS[primaryMethod] || CHANNEL_ICONS.whatsapp;
   const previews = {
     images:
       (profile.images?.length ?? 0) > 0 ? (
