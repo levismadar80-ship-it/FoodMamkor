@@ -24,7 +24,7 @@ export const ENDED_ROW = "border-t border-border py-4 scroll-mt-40 focus-ring";
 /**
  * @param {{ count: number, hasPast: boolean, hasCancelled: boolean, children: import("react").ReactNode }} props
  */
-export default function EndedSection({ count, hasPast, hasCancelled, children }) {
+function EndedSection({ count, hasPast, hasCancelled, children }) {
   const t = useTranslations("dashboard.producer.ended_section");
   if (count === 0) return null;
   const label = hasPast && hasCancelled ? "both" : hasCancelled ? "cancelled" : "past";
