@@ -3,9 +3,10 @@
 
 /**
  * Module:   admin/copy/CopyScreenClient
- * Purpose:  MEH-3672 (item 6 of MEH-3652). Every string in he.json, one
- *           collapsible block per group, each saying which screens read it.
- *           Search over the text and the key, and a screen filter.
+ * Purpose:  MEH-3672 (item 6 of MEH-3652). Every string in he.json: closed
+ *           one-line groups, 20 a page, each saying inside which screens read
+ *           it. A search (text or key) or a screen filter lists the matching
+ *           strings themselves, 20 a page (Sapir 23/12).
  * Does NOT: edit copy — the text lives in frontend/messages/he.json and is
  *           changed in code. It does not fetch: the page passes the messages
  *           and the generated index in.
@@ -16,6 +17,9 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { CaretDown } from "@phosphor-icons/react";
+import AdminPaged, { AdminPagedList, PagedRange } from "@/components/admin/AdminPaged";
+import { usePaged } from "@/lib/use-paged";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import EmptyState from "@/components/ui/EmptyState";
@@ -28,12 +32,7 @@ const SCREENS_SHOWN = 6;
 function ScreensLine({ screens, all }) {
   const t = useTranslations("admin.copy");
   if (screens.length === 0) return <span>{t("no_screen")}</span>;
-  if (screens.length === all)
-    return (
-      <span>
-        {t("shown_on")} {t("every_screen")}
-      </span>
-    );
+  if (screens.length === all) return <span>{t("every_screen")}</span>;
   const head = screens.slice(0, SCREENS_SHOWN).join(" · ");
   const more = screens.length - SCREENS_SHOWN;
   return (
@@ -47,56 +46,64 @@ function ScreensLine({ screens, all }) {
   );
 }
 
-/** @param {{ group: { name: string, screens: string[], count: number, rows: { key: string, value: string }[] }, all: number, open: boolean }} props */
-function GroupBlock({ group, all, open }) {
+/** @param {{ rows: { key: string, value: string }[] }} props */
+function CopyRows({ rows }) {
+  return (
+    <ul className="divide-y divide-border">
+      {rows.map((r) => (
+        <li key={r.key} className="px-4 py-2 flex flex-col gap-0.5" data-testid="copy-row">
+          <span
+            dir="ltr"
+            className="font-mono text-xs text-muted [overflow-wrap:anywhere] text-end"
+          >
+            {r.key}
+          </span>
+          <span className="whitespace-pre-wrap break-words">{r.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** @param {{ group: { name: string, screens: string[], rows: { key: string, value: string }[] }, all: number, startOpen: boolean }} props */
+function GroupBlock({ group, all, startOpen }) {
   const t = useTranslations("admin.copy");
-  // `open` is only the starting state; the parent remounts the block (its
-  // key) when that changes. After that the admin opens and closes it, and
-  // rows are drawn only while it is open: closed, the file is 83 summaries
-  // instead of ~6,000 list items.
-  const [isOpen, setIsOpen] = useState(open);
-  const hidden = group.count - group.rows.length;
+  // Rows are drawn only while the group is open.
+  const [isOpen, setIsOpen] = useState(startOpen);
   return (
     <details
       open={isOpen}
       onToggle={(e) =>
         setIsOpen(/** @type {HTMLDetailsElement} */ (e.currentTarget).open)
       }
-      className="rounded-md border border-border bg-surface"
+      className="group"
       data-testid="copy-group"
     >
-      <summary className="cursor-pointer px-4 py-3 flex flex-col gap-1">
-        <span className="flex flex-wrap items-baseline gap-2">
-          <span dir="ltr" className="inline-block font-mono font-semibold">
-            {group.name}
-          </span>
-          <span className="text-sm text-muted">
-            {t("count", { count: group.count })}
-          </span>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+        <span
+          dir="ltr"
+          className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]"
+        >
+          {group.name}
         </span>
-        <span className="text-xs text-muted">
-          <ScreensLine screens={group.screens} all={all} />
+        <span className="ms-auto shrink-0 text-sm text-muted">
+          {t("count", { count: group.rows.length })}
         </span>
+        <CaretDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       {isOpen && (
-        <ul className="divide-y divide-border border-t border-border">
-          {group.rows.map((r) => (
-            <li key={r.key} className="px-4 py-2 flex flex-col gap-0.5">
-              <span
-                dir="ltr"
-                className="font-mono text-xs text-muted [overflow-wrap:anywhere] text-end"
-              >
-                {r.key}
-              </span>
-              <span className="whitespace-pre-wrap break-words">{r.value}</span>
-            </li>
-          ))}
-          {hidden > 0 && (
-            <li className="px-4 py-2 text-sm text-muted">
-              {t("more_rows", { count: hidden })}
-            </li>
-          )}
-        </ul>
+        <div className="border-t border-border pb-3">
+          <p className="px-4 py-2 text-xs text-muted">
+            <ScreensLine screens={group.screens} all={all} />
+          </p>
+          <AdminPagedList rows={group.rows}>
+            {(shown) => <CopyRows rows={shown} />}
+          </AdminPagedList>
+        </div>
       )}
     </details>
   );
@@ -105,15 +112,21 @@ function GroupBlock({ group, all, open }) {
 /** @param {{ messages: Record<string, unknown>, index: { screens: string[], groups: Record<string, string[]> } }} props */
 export default function CopyScreenClient({ messages, index }) {
   const t = useTranslations("admin.copy");
+  const tCommon = useTranslations("admin.common");
   const [query, setQuery] = useState("");
   const [screen, setScreen] = useState("");
   const filtering = query.trim() !== "" || screen !== "";
-  // A filter opens every matching group, so it also caps the rows drawn.
-  const result = useMemo(
-    () => filterCopy(messages, index, { query, screen, cap: filtering }),
-    [messages, index, query, screen, filtering],
+  const { groups, total } = useMemo(
+    () => filterCopy(messages, index, { query, screen }),
+    [messages, index, query, screen],
   );
-  const all = index.screens.length;
+  // One pager for the screen: matching strings while filtering, else groups.
+  const paging = usePaged(
+    filtering ? groups.flatMap((g) => g.rows) : groups,
+    `${screen}|${query.trim()}`,
+  );
+  const count = t("count", { count: total });
+  const many = paging.totalPages > 1;
 
   return (
     <div className="space-y-5">
@@ -146,26 +159,37 @@ export default function CopyScreenClient({ messages, index }) {
         </Select>
       </div>
       <p className="text-sm text-muted" aria-live="polite">
-        {result.drawn < result.total
-          ? t("shown_of", { shown: result.drawn, count: result.total })
-          : t("count", { count: result.total })}
+        {many && !filtering && (
+          <>
+            <PagedRange paging={paging} of={tCommon("range_total", { total: t("groups", { count: paging.total }) })} /> · {count}
+          </>
+        )}
+        {many && filtering && (
+          <PagedRange paging={paging} of={tCommon("range_total", { total: count })} />
+        )}
+        {!many && count}
       </p>
-      {result.groups.length === 0 ? (
+      {groups.length === 0 ? (
         <EmptyState size="sm" title={t("empty")} />
       ) : (
-        <div className="space-y-3">
-          {result.groups.map((g) => {
-            const open = filtering || result.groups.length === 1;
-            return (
+        <AdminPaged
+          paging={paging}
+          showRange={false}
+          className="divide-y divide-border overflow-hidden rounded-md border border-border bg-surface"
+        >
+          {filtering ? (
+            <CopyRows rows={/** @type {any[]} */ (paging.rows)} />
+          ) : (
+            /** @type {any[]} */ (paging.rows).map((g) => (
               <GroupBlock
-                key={`${g.name}:${open}`}
+                key={g.name}
                 group={g}
-                all={all}
-                open={open}
+                all={index.screens.length}
+                startOpen={groups.length === 1}
               />
-            );
-          })}
-        </div>
+            ))
+          )}
+        </AdminPaged>
       )}
     </div>
   );

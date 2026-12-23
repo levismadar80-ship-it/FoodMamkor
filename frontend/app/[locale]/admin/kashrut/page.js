@@ -23,6 +23,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 
 function shortDate(iso, locale) {
@@ -247,88 +248,92 @@ export default function AdminKashrutPage() {
       ) : rows.length === 0 ? (
         <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="w-full text-sm">
-            <thead className="bg-green-50">
-              <tr>
-                <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.producer")}</th>
-                <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.badge")}</th>
-                <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.cert")}</th>
-                <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.date")}</th>
-                <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.notes")}</th>
-                {(statusFilter === "pending" || statusFilter === "approved") && (
-                  <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.actions")}</th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((row) => (
-                <tr key={row.id} className="hover:bg-green-50/50 transition">
-                  <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
-                  <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
-                    <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-xs font-medium">
-                      {labelOf(row.badge_code)}
-                    </span>
-                    {/* MEH-4159: a certificate badge has its own expiry. */}
-                    {row.status === "approved" && row.expires_on && (
-                      <span className="block text-xs text-fg-muted mt-1">
-                        {t(row.expires_on >= israelDateOffset(0) ? "producers.claim.expires" : "kashrut.expired_on", {
-                          date: shortDate(row.expires_on, locale),
-                        })}
-                      </span>
+        <AdminPagedList rows={rows} resetKey={statusFilter}>
+          {(shown) => (
+            <div className="overflow-x-auto rounded-md border border-border">
+              {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
+              <table className="w-full text-sm">
+                <thead className="bg-green-50">
+                  <tr>
+                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.producer")}</th>
+                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.badge")}</th>
+                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.cert")}</th>
+                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.date")}</th>
+                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.notes")}</th>
+                    {(statusFilter === "pending" || statusFilter === "approved") && (
+                      <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.actions")}</th>
                     )}
-                  </td>
-                  <td className="px-4 py-3" data-label={t("kashrut.columns.cert")}>
-                    {row.cert_url ? (
-                      <ExternalLink
-                        href={row.cert_url}
-                        newTab
-                        className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
-                      >
-                        {t("kashrut.cert_view")}
-                      </ExternalLink>
-                    ) : (
-                      <span className="text-fg-muted text-xs">{t("kashrut.no_cert")}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-fg-muted" data-label={t("kashrut.columns.date")}>{shortDate(row.created_at, locale)}</td>
-                  <td className="px-4 py-3 text-fg-muted text-xs" data-label={t("kashrut.columns.notes")}>{row.notes || "—"}</td>
-                  {statusFilter === "pending" && (
-                    <td className="px-4 py-3" data-cell="actions">
-                      <div className="flex gap-2">
-                        <Button variant="primary" size="sm"
-                          onClick={() => { setApproveModal(row.id); setApproveDate(""); }}
-                          disabled={busy}
-                        >
-                          {t("kashrut.actions.approve")}
-                        </Button>
-                        <Pressable
-                          onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
-                          disabled={busy}
-                          className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
-                        >
-                          {t("kashrut.actions.reject")}
-                        </Pressable>
-                      </div>
-                    </td>
-                  )}
-                  {statusFilter === "approved" && (
-                    <td className="px-4 py-3" data-cell="actions">
-                      <Pressable
-                        onClick={() => { setRevokeModal(row.id); setRevokeNotes(""); }}
-                        disabled={busy}
-                        className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
-                      >
-                        {t("kashrut.actions.revoke")}
-                      </Pressable>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {shown.map((row) => (
+                    <tr key={row.id} className="hover:bg-green-50/50 transition">
+                      <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
+                      <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
+                        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-xs font-medium">
+                          {labelOf(row.badge_code)}
+                        </span>
+                        {/* MEH-4159: a certificate badge has its own expiry. */}
+                        {row.status === "approved" && row.expires_on && (
+                          <span className="block text-xs text-fg-muted mt-1">
+                            {t(row.expires_on >= israelDateOffset(0) ? "producers.claim.expires" : "kashrut.expired_on", {
+                              date: shortDate(row.expires_on, locale),
+                            })}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3" data-label={t("kashrut.columns.cert")}>
+                        {row.cert_url ? (
+                          <ExternalLink
+                            href={row.cert_url}
+                            newTab
+                            className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
+                          >
+                            {t("kashrut.cert_view")}
+                          </ExternalLink>
+                        ) : (
+                          <span className="text-fg-muted text-xs">{t("kashrut.no_cert")}</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-fg-muted" data-label={t("kashrut.columns.date")}>{shortDate(row.created_at, locale)}</td>
+                      <td className="px-4 py-3 text-fg-muted text-xs" data-label={t("kashrut.columns.notes")}>{row.notes || "—"}</td>
+                      {statusFilter === "pending" && (
+                        <td className="px-4 py-3" data-cell="actions">
+                          <div className="flex gap-2">
+                            <Button variant="primary" size="sm"
+                              onClick={() => { setApproveModal(row.id); setApproveDate(""); }}
+                              disabled={busy}
+                            >
+                              {t("kashrut.actions.approve")}
+                            </Button>
+                            <Pressable
+                              onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
+                              disabled={busy}
+                              className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
+                            >
+                              {t("kashrut.actions.reject")}
+                            </Pressable>
+                          </div>
+                        </td>
+                      )}
+                      {statusFilter === "approved" && (
+                        <td className="px-4 py-3" data-cell="actions">
+                          <Pressable
+                            onClick={() => { setRevokeModal(row.id); setRevokeNotes(""); }}
+                            disabled={busy}
+                            className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
+                          >
+                            {t("kashrut.actions.revoke")}
+                          </Pressable>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminPagedList>
       )}
 
       {/* MEH-2518: approve modal — the expiry printed on the certificate. */}

@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -154,33 +155,37 @@ export default function AdminRecipesPage() {
         // overflow-x-auto (never -hidden) keeps the actions reachable between
         // md and lg; below md the table is one card per row (MEH-2426,
         // globals.css .table-stack), so nothing scrolls sideways on a phone.
-        <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-green-50 text-fg-muted text-xs">
-              <tr>
-                <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>
-                <th className="text-start p-3 font-medium">{t("recipes.columns.created")}</th>
-                <th className="text-start p-3 font-medium">{t("recipes.columns.published")}</th>
-                <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
-                <th className="text-start p-3 font-medium">{t("recipes.columns.actions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((recipe) => (
-                <RecipeRow
-                  key={recipe.id}
-                  recipe={recipe}
-                  busy={busy}
-                  t={t}
-                  locale={locale}
-                  onApprove={approve}
-                  onChanges={(row) => openModal(row, "changes")}
-                  onReject={(row) => openModal(row, "reject")}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminPagedList rows={rows} resetKey={tab}>
+          {(shown) => (
+            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-green-50 text-fg-muted text-xs">
+                  <tr>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.created")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.published")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((recipe) => (
+                    <RecipeRow
+                      key={recipe.id}
+                      recipe={recipe}
+                      busy={busy}
+                      t={t}
+                      locale={locale}
+                      onApprove={approve}
+                      onChanges={(row) => openModal(row, "changes")}
+                      onReject={(row) => openModal(row, "reject")}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminPagedList>
       )}
 
       {/* Feedback modal — MEH-3623: shared with the other admin queue */}

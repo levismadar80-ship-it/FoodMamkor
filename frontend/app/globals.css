@@ -1492,6 +1492,16 @@ body:has([aria-modal="true"]:not(
   .table-stack--compact td[data-cell="actions"][data-line="full"]:not(.hidden) {
     order: 5;
   }
+  /* Next to the name on line 1 (a review's stars and date). */
+  .table-stack--compact td[data-line="first"]:not(.hidden) {
+    order: 1;
+    flex-shrink: 0;
+  }
+  /* Two to a line, under the meta (this week's contacts and views). */
+  .table-stack--compact td[data-line="half"]:not(.hidden) {
+    order: 4;
+    flex: 1 1 40%;
+  }
 }
 
 /* ── MEH-2599 — BrandLoader: the logo mark as the whole-page wait indicator ──

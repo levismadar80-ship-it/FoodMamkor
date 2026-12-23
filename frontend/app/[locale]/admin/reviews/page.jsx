@@ -11,7 +11,9 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
+import { usePaged } from "@/lib/use-paged";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
@@ -237,6 +239,7 @@ export default function AdminReviewsPage() {
       (r.body || "").toLowerCase().includes(q)
     );
   });
+  const paging = usePaged(filtered, `${starFilter}|${flaggedOnly}|${search}`);
 
   return (
     <div className="space-y-5">
@@ -249,8 +252,12 @@ export default function AdminReviewsPage() {
             position="bottom"
           />
         </PageTitle>
-        <span className="text-sm text-muted">
-          {!loading && !loadError && t("reviews.count", { filtered: filtered.length, total: reviews.length })}
+        <span className="text-sm text-muted" aria-live="polite" data-testid="reviews-count">
+          {!loading && !loadError && (paging.totalPages > 1 ? (
+            <PagedRange paging={paging} />
+          ) : (
+            t("reviews.count", { filtered: filtered.length, total: reviews.length })
+          ))}
         </span>
       </div>
 
@@ -287,7 +294,11 @@ export default function AdminReviewsPage() {
         </Checkbox>
       </div>
 
-      <div className="bg-surface border border-border rounded-md overflow-hidden">
+      <AdminPaged
+        paging={paging}
+        showRange={false}
+        className="bg-surface border border-border rounded-md overflow-hidden"
+      >
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
           <table className="table-stack--compact w-full text-sm">
@@ -324,16 +335,21 @@ export default function AdminReviewsPage() {
                 </tr>
               )}
               {!loading &&
-                filtered.map((r) => (
+                paging.rows.map((r) => (
                   <tr key={r.id} className="border-t align-top">
                     <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
-                    <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")}>
-                      <div>{r.user_name || "—"}</div>
-                      {r.user_email && (
-                        <div className="text-xs text-muted">{r.user_email}</div>
-                      )}
+                    <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")} data-line="full">
+                      {/* A phone: name and email on one line, a long address whole on its own. */}
+                      <div className="max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-2">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">{r.user_name || "—"}</div>
+                        {r.user_email && (
+                          <div dir="ltr" className="min-w-0 text-xs text-muted text-end [overflow-wrap:anywhere]">
+                            {r.user_email}
+                          </div>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-4 py-3" data-label={t("reviews.columns.rating")}>
+                    <td className="px-4 py-3" data-label={t("reviews.columns.rating")} data-line="first">
                       <span
                         className="inline-flex items-center gap-1"
                         aria-label={t("reviews.stars_aria", { stars: r.stars })}
@@ -385,7 +401,7 @@ export default function AdminReviewsPage() {
                         key={(r.photos || []).map((p) => p.id).join(",")}
                         photos={r.photos}
                       />
-                      {!r.title && !r.body && (
+                      {!r.title && !r.body && !r.reply && !r.photos?.length && (
                         <span className="text-muted opacity-60">—</span>
                       )}
                       <AdminReviewReply
@@ -401,7 +417,7 @@ export default function AdminReviewsPage() {
                         }
                       />
                     </td>
-                    <td className="px-4 py-3 text-muted text-xs" data-label={t("reviews.columns.date")}>
+                    <td className="px-4 py-3 text-muted text-xs" data-label={t("reviews.columns.date")} data-line="first">
                       {r.created_at
                         ? formatEventDate(r.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })
                         : "—"}
@@ -451,7 +467,7 @@ export default function AdminReviewsPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </AdminPaged>
 
       {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}
       {confirmDelete && (

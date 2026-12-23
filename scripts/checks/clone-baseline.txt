@@ -30,11 +30,8 @@
 1 frontend/app/[locale]/about/for-businesses/page.js|frontend/app/[locale]/about/why-local/page.js
 1 frontend/app/[locale]/about/for-businesses/page.js|frontend/app/[locale]/map/page.js
 1 frontend/app/[locale]/about/why-local/page.js|frontend/app/[locale]/map/page.js
-1 frontend/app/[locale]/admin/category-requests/page.js|frontend/app/[locale]/admin/outreach/page.jsx
-1 frontend/app/[locale]/admin/category-requests/page.js|frontend/app/[locale]/admin/reviews/page.jsx
 1 frontend/app/[locale]/admin/content/page.js|frontend/app/[locale]/admin/reviews/page.jsx
-5 frontend/app/[locale]/admin/experiences/page.js|frontend/app/[locale]/admin/recipes/page.js
-1 frontend/app/[locale]/admin/outreach/page.jsx|frontend/app/[locale]/admin/reviews/page.jsx
+6 frontend/app/[locale]/admin/experiences/page.js|frontend/app/[locale]/admin/recipes/page.js
 3 frontend/app/[locale]/events/[id]/page.js|frontend/app/[locale]/experiences/[id]/page.js
 3 frontend/app/[locale]/events/[id]/page.js|frontend/app/[locale]/group-buys/[id]/page.js
 5 frontend/app/[locale]/experiences/[id]/page.js|frontend/app/[locale]/group-buys/[id]/page.js

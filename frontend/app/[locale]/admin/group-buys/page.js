@@ -15,6 +15,7 @@ import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import StruckPrice from "@/components/ui/StruckPrice";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
@@ -122,66 +123,70 @@ export default function AdminGroupBuysPage() {
           <p>{t("group_buys.empty")}</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {items.map((gb) => {
-            const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
-            return (
-              <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div>
-                    <h2 className="font-semibold text-text">{gb.title}</h2>
-                    <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
+        <AdminPagedList rows={items} resetKey={statusFilter}>
+          {(shown) => (
+            <div className="space-y-4">
+              {shown.map((gb) => {
+                const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
+                return (
+                  <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">
+                    <div className="flex items-start justify-between gap-3 mb-2">
+                      <div>
+                        <h2 className="font-semibold text-text">{gb.title}</h2>
+                        <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>
+                        {statusLabel(gb.status)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-sm mb-3">
+                      <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
+                      <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+                      <span className="text-fg-muted">|</span>
+                      <span className="text-fg-muted">
+                        {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
+                            minimum of 0 made the percent meaningless; with no minimum the
+                            «of N needed» part is left out. */}
+                        {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
+                      </span>
+                      <span className="text-fg-muted">|</span>
+                      <span className="text-fg-muted text-xs">
+                        {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {(ADMIN_NEXT_STATUSES[gb.status] || []).length > 0 && (
+                        <span className="text-xs text-fg-muted me-2">{t("group_buys.change_status")}</span>
+                      )}
+                      {(ADMIN_NEXT_STATUSES[gb.status] || []).map((opt) => (
+                        <Pressable
+                          key={opt}
+                          data-testid={`gb-move-${opt}`}
+                          onClick={() => updateStatus(gb, opt)}
+                          disabled={updating === gb.id}
+                          // Design sweep 21/12: drawn as a button, not a status chip,
+                          // so it reads as an action next to the status badge.
+                          className={`${buttonLook("outlined", "sm")} md:min-h-8 disabled:opacity-50`}
+                        >
+                          {statusLabel(opt)}
+                        </Pressable>
+                      ))}
+                      <Link
+                        href={`/group-buys/${gb.id}?preview=1`}
+                        target="_blank"
+                        className="tap-area text-xs text-primary hover:underline ms-auto"
+                      >
+                        {t("group_buys.view_page")}
+                      </Link>
+                    </div>
                   </div>
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>
-                    {statusLabel(gb.status)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-4 text-sm mb-3">
-                  <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
-                  <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
-                  <span className="text-fg-muted">|</span>
-                  <span className="text-fg-muted">
-                    {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
-                        minimum of 0 made the percent meaningless; with no minimum the
-                        «of N needed» part is left out. */}
-                    {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
-                  </span>
-                  <span className="text-fg-muted">|</span>
-                  <span className="text-fg-muted text-xs">
-                    {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  {(ADMIN_NEXT_STATUSES[gb.status] || []).length > 0 && (
-                    <span className="text-xs text-fg-muted me-2">{t("group_buys.change_status")}</span>
-                  )}
-                  {(ADMIN_NEXT_STATUSES[gb.status] || []).map((opt) => (
-                    <Pressable
-                      key={opt}
-                      data-testid={`gb-move-${opt}`}
-                      onClick={() => updateStatus(gb, opt)}
-                      disabled={updating === gb.id}
-                      // Design sweep 21/12: drawn as a button, not a status chip,
-                      // so it reads as an action next to the status badge.
-                      className={`${buttonLook("outlined", "sm")} md:min-h-8 disabled:opacity-50`}
-                    >
-                      {statusLabel(opt)}
-                    </Pressable>
-                  ))}
-                  <Link
-                    href={`/group-buys/${gb.id}?preview=1`}
-                    target="_blank"
-                    className="tap-area text-xs text-primary hover:underline ms-auto"
-                  >
-                    {t("group_buys.view_page")}
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          )}
+        </AdminPagedList>
       )}
     </div>
   );
