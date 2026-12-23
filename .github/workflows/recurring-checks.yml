@@ -307,6 +307,8 @@ jobs:
         working-directory: backend
       - name: Run every mutant
         id: run
+        # Below the job's own limit, so the issue step still runs after a hang.
+        timeout-minutes: 325
         env:
           # Stop after 5 h, so a slow runner reports INCOMPLETE instead of being killed.
           MUTATION_BUDGET: "18000"
@@ -320,14 +322,16 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
       - name: Open or update the issue
-        if: steps.run.outputs.found == '1'
+        # failure(): the setup broke or the run hung, so there is no verdict.
+        if: failure() || steps.run.outputs.found == '1'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CODE: ${{ steps.run.outputs.code }}
         with:
           script: |
             const fs = require('fs');
-            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/mutation.txt', 'utf8');
+            const file = process.env.RUNNER_TEMP + '/mutation.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const missed = process.env.CODE === '1';
             const title = missed ? 'בדיקת מוטציות: באג מכוון שאף טסט לא תפס' : 'בדיקת מוטציות: ההרצה לא הושלמה';

@@ -135,5 +135,5 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
 | L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
-| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | ידני, ב-PR שנוגע בקבצים האלה (כשעה) |
+| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים) |
 <!-- END GENERATED: test-layers -->
