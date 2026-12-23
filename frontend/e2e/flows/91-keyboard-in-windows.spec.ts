@@ -13,7 +13,7 @@ import { hydrated } from "./_hydrated";
 
 const PRESSES = 30;
 
-async function walkWindow(page: Page, trigger: Locator) {
+async function expectFocusStays(page: Page, trigger: Locator) {
   await hydrated(trigger, "the window's button");
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -36,7 +36,7 @@ test.describe("on a wide screen", () => {
 
   test("the filters of /producers", async ({ page }) => {
     await page.goto("/producers");
-    await walkWindow(page, page.getByTestId("producers-filters-button").filter({ visible: true }));
+    await expectFocusStays(page, page.getByTestId("producers-filters-button").filter({ visible: true }));
   });
 });
 
@@ -45,6 +45,6 @@ test.describe("on a phone", () => {
 
   test("the account menu", async ({ page }) => {
     await page.goto("/");
-    await walkWindow(page, page.getByRole("navigation").getByRole("button", { name: "חשבון" }).filter({ visible: true }));
+    await expectFocusStays(page, page.getByRole("navigation").getByRole("button", { name: "חשבון" }).filter({ visible: true }));
   });
 });
