@@ -108,7 +108,7 @@ def _views_by_day(db: Session, pid: UUID) -> list[dict[str, Any]]:
     return views_by_day
 
 
-def _top_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
+def _top_viewer_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
     # Top cities (viewers who had a city attached — i.e. logged-in viewers).
     # MEH-160: same unit as profile_views — one visitor per city per day.
     # Grouped by city, not by day, so the day travels inside the DISTINCT.
@@ -353,7 +353,7 @@ def producer_analytics(
         "average_rating": round(average_rating, 2),
         "total_reviews": total_reviews,
         "views_by_day": _views_by_day(db, pid),
-        "top_cities": _top_cities(db, pid),
+        "top_cities": _top_viewer_cities(db, pid),
         "coverage_requests": _coverage_requests(db, pid),
         "pickup_hosts": _pickup_hosts(db, pid),
         # MEH-2529: `rank_in_city` (a per-request city ranking query) and
