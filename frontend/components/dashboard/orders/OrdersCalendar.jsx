@@ -38,7 +38,7 @@ import OrdersCalendarDay from "./OrdersCalendarDay";
 /** @param {{ label: string, value: string, tone?: string, testId: string }} props */
 function Stat({ label, value, tone = "bg-surface-card", testId }) {
   return (
-    <div className={`rounded-lg border border-border p-3 ${tone}`} data-testid={testId}>
+    <div className={`rounded-lg border border-border p-3 grid grid-rows-subgrid row-span-2 gap-y-0 ${tone}`} data-testid={testId}>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="text-lg font-bold tabular-nums text-text">{value}</div>
     </div>
@@ -51,7 +51,7 @@ function Stats({ orders }) {
   const tOrders = useTranslations("dashboard.producer.orders");
   const s = summary(orders);
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-x-2">
       <Stat label={tOrders("title")} value={String(s.count)} testId="calendar-stat-count" />
       <Stat label={t("stat_total")} value={`${shekelsText(s.totalAgorot)}\u00A0${MARKET.currencySymbol}`} testId="calendar-stat-total" />
       <Stat label={t("stat_to_collect")} value={`${shekelsText(s.toCollectAgorot)}\u00A0${MARKET.currencySymbol}`} tone="bg-primary/5" testId="calendar-stat-to-collect" />

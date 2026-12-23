@@ -832,6 +832,69 @@ export async function placementChecks(page) {
 }
 
 /**
+ * Numbers that sit side by side but not on one line (Sapir 23/12, MEH-4467).
+ *
+ * The dashboard's «7 הימים האחרונים» strip drew its rating 14 px above the
+ * three counters beside it, because a label over one number took one more
+ * line than its neighbours. It overflows nothing and overlaps nothing, so no
+ * other check here sees it. This one reads every big number (STAT_MIN_FONT px
+ * and up, digits only: a count, a price, a percent, «—») and compares it with
+ * the next one beside it: same size, boxes side by side, their middles less than one and a
+ * half number heights apart, and off by more than STAT_TOLERANCE px.
+ *
+ * Skipped: numbers inside a repeated item (cards in a list may differ in
+ * height by design) and numbers more than STAT_NEAR px apart sideways.
+ * It does not judge labels that start at different heights over aligned
+ * numbers; that is for the eye (screenshot-review, item 2).
+ * @param {import("@playwright/test").Page} page
+ */
+export async function numberRowChecks(page) {
+  return page.evaluate(() => {
+    const STAT_MIN_FONT = 18;
+    const STAT_TOLERANCE = 3;
+    const STAT_NEAR = 320;
+    const NUMBER = /^[\s\u200e\u200f\u2066-\u2069]*(?:[₪$€+−-]?\s*\d[\d,.]*\s*[%₪$€+]?|—)[\s\u200e\u200f\u2066-\u2069]*$/;
+    const REPEATED = 'li,tr,article,[role="listitem"],[role="row"]';
+    const out = [];
+    const main = document.querySelector("main") || document.body;
+    const seen = [];
+    main.querySelectorAll("*").forEach((el) => {
+      // The outermost element that holds nothing but the number.
+      if (!NUMBER.test(el.textContent || "") || el.closest(REPEATED) || el.closest('[aria-hidden="true"],svg')) return;
+      if (el.parentElement && el.parentElement !== main && NUMBER.test(el.parentElement.textContent || "")) return;
+      // Its size is that of the innermost wrapper: <div><p class="text-2xl">28</p></div>.
+      let inner = el;
+      while (inner.children.length === 1) inner = inner.children[0];
+      const s = getComputedStyle(inner);
+      if (s.visibility !== "visible" || parseFloat(s.fontSize) < STAT_MIN_FONT) return;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) return;
+      seen.push({ text: (el.textContent || "").trim(), size: s.fontSize, r });
+    });
+    const pairs = [];
+    for (let i = 0; i < seen.length; i++) {
+      for (let j = i + 1; j < seen.length; j++) {
+        const a = seen[i];
+        const b = seen[j];
+        if (a.size !== b.size) continue;
+        const gap = Math.max(a.r.left - b.r.right, b.r.left - a.r.right);
+        const off = Math.abs((a.r.top + a.r.bottom) / 2 - (b.r.top + b.r.bottom) / 2);
+        if (gap < 0 || gap > STAT_NEAR) continue;
+        if (off > STAT_TOLERANCE && off < Math.max(a.r.height, b.r.height) * 1.5) {
+          pairs.push(`"${a.text}" and "${b.text}" ${Math.round(off)}px apart at y=${Math.round(Math.min(a.r.top, b.r.top) + scrollY)}`);
+        }
+      }
+    }
+    if (pairs.length) {
+      out.push({ severity: "WARN", checkName: "Numbers side by side not on one line", detail: pairs.slice(0, 3).join(" | ") });
+    }
+    return { out, metrics: { numbers: seen.length } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -844,6 +907,7 @@ export async function screenChecks(page, label = "") {
   const axe = await axeChecks(page);
   const discovery = await discoveryChecks(page);
   const placement = await placementChecks(page);
+  const numberRows = await numberRowChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -851,6 +915,7 @@ export async function screenChecks(page, label = "") {
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
     ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows };
 }

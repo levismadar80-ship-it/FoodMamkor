@@ -440,6 +440,22 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(placement.metrics.measured).toBe(true);
   });
 
+  // The strip of 23/12: a label over one number is a line longer than its neighbours'.
+  const strip = (align: string) => `<div style="display:flex;align-items:${align}">
+    <div style="width:90px"><p style="margin:0">קליקים על טלפון ואתר</p><p style="margin:0;font-size:24px">28</p></div>
+    <div style="width:90px"><p style="margin:0">דירוג</p><div><p style="margin:0;font-size:24px">4.7</p></div></div></div>`;
+
+  test("numbers side by side at different heights are flagged; on one line they are not", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${strip("flex-start")}`));
+    const bad = await screenChecks(page, "number-row-off");
+    expect(bad.numberRows.metrics.numbers).toBe(2);
+    expect(bad.problems.join("\n")).toContain("Numbers side by side not on one line");
+    await load(page, doc(`${CLEAN}${strip("flex-end")}`));
+    const good = await screenChecks(page, "number-row-on");
+    expect(good.numberRows.metrics.numbers).toBe(2);
+    expect(good.problems).toEqual([]);
+  });
+
   test("a first screen with no control at all is flagged", async ({ page }) => {
     await load(page, doc(`<p>רק טקסט</p>`));
     const r = await screenChecks(page, "no-controls");
