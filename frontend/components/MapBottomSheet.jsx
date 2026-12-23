@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { addDragSample, flickDirection, releaseVelocity } from "@/lib/drag-release";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -37,6 +38,20 @@ const PEEK_FLOOR = "calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area
 // controls riding `--map-sheet-h` (NearMePill, MapPane, the attribution) follow
 // the real edge, not the unfloored vh.
 const sheetHeight = (vh) => `max(${vh}vh, ${PEEK_FLOOR})`;
+
+/**
+ * MEH-4467: where the sheet rests after a drag. A quick flick goes the way it
+ * was flicked even when it was short; a slow drag goes to the nearer height.
+ * @param {number} heightVh the height under the finger
+ * @param {number} dy total movement in px, positive = downwards
+ * @param {number} velocity px per ms at release, positive = downwards
+ */
+export function restingSnap(heightVh, dy, velocity) {
+  const flick = flickDirection(dy, velocity);
+  if (flick > 0) return PEEK;
+  if (flick < 0) return HALF;
+  return closest(heightVh);
+}
 
 function closest(value) {
   return SNAPS.reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
@@ -138,6 +153,8 @@ export default function MapBottomSheet({
   const startedInScroller = useRef(false);
   const scrollTopAtStart = useRef(0);
   const claimed = useRef(undefined);
+  // MEH-4467: the finger's last positions, to tell a flick from a slow drag.
+  const samples = useRef([]);
   const [transient, setTransient] = useState(null);
 
   const heightVh = transient ?? snap;
@@ -187,6 +204,7 @@ export default function MapBottomSheet({
     startY.current = e.touches[0].clientY;
     startSnap.current = snap;
     dragging.current = true;
+    samples.current = [{ y: startY.current, t: e.timeStamp }];
     // MEH-2148: sampled at touchstart, not at touchmove. By the time the finger
     // has moved, `scrollTop` may already have changed under a native scroll,
     // and "was the list at the top when this gesture began" is the question
@@ -200,6 +218,7 @@ export default function MapBottomSheet({
   const onTouchMove = useCallback((e) => {
     if (!dragging.current) return;
     const dy = startY.current - e.touches[0].clientY;
+    samples.current = addDragSample(samples.current, { y: e.touches[0].clientY, t: e.timeStamp });
 
     // MEH-2148: decide once, past the slop, then stop asking.
     if (claimed.current === undefined) {
@@ -232,7 +251,7 @@ export default function MapBottomSheet({
     setTransient(next);
   }, []);
 
-  const onTouchEnd = useCallback(() => {
+  const onTouchEnd = useCallback((e) => {
     const wasClaimed = claimed.current === true;
     claimed.current = undefined;
     if (!dragging.current) return;
@@ -241,7 +260,8 @@ export default function MapBottomSheet({
     // a plain list scroll would still land in closest() and re-snap the sheet
     // on every finger lift -- the same bug one layer down.
     if (!wasClaimed) return;
-    const snapped = closest(transient ?? snap);
+    const dy = e.changedTouches[0].clientY - startY.current;
+    const snapped = restingSnap(transient ?? snap, dy, releaseVelocity(samples.current, e.timeStamp));
     setTransient(null);
     onSnapChange(snapped);
   }, [transient, snap, onSnapChange]);

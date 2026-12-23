@@ -1347,6 +1347,10 @@ file, and nobody writes their values by hand (see «Dark mode palette»):
   (`enter-sheet md:enter-dialog`). Opening only; closing is instant. What
   people open many times a day (header search, user menu, row menus,
   suggestion lists) has no entrance.
+- **A phone sheet with a drag handle follows the finger (MEH-4467):**
+  `lib/use-drag-to-close.js` on the handle. A slow pull past 80px or a short
+  quick flick down closes it; anything else settles back in 200ms. A handle
+  line is drawn only where it works, and the visible close button stays.
 - `.focus-ring` — a 2px `rgba(46,104,83,0.40)` ring that tokenizes the existing
   inline `ring-primary/40` idiom.
 - `.action-ghost` / `.action-ghost-on-dark` — transparent button whose
