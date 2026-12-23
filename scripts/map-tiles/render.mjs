@@ -117,6 +117,10 @@ window.draw = async (lng, lat, zoom, lang) => {
 g.on("load", () => { window.ready = 1; });
 </script>`;
 
+// The only files the drawing page may ask this server for.
+const UPSTREAM = /^(?:planet\/[\w-]+\/\d+\/\d+\/\d+\.pbf|fonts\/[\w ,-]+\/\d+-\d+\.pbf)$/;
+const DEPS = /^maplibre-gl\/dist\/[\w-][\w.-]*$/;
+
 const planet = JSON.parse(fs.readFileSync(await upstream(`${HOST}planet`), "utf8"));
 const TILES = planet.tiles[0];
 let failed = [];
@@ -126,14 +130,19 @@ const server = createServer(async (req, res) => {
   try {
     if (url === "/") return send("text/html", PAGE);
     if (url === "/style.json") return send("application/json", JSON.stringify(styleFor(`http://localhost:${server.address().port}`, TILES)));
-    if (url.startsWith("/up/")) return send("application/x-protobuf", fs.readFileSync(await upstream(HOST + encodeURI(url.slice(4)))));
-    if (url.startsWith("/deps/")) return send("text/javascript", fs.readFileSync(path.join(WORK, "deps/node_modules", path.normalize(url.slice(6)))));
+    const [, kind, file] = url.match(/^\/(up|deps)\/(.+)$/) || [];
+    if (kind === "up" && UPSTREAM.test(file)) {
+      const safe = file.split("/").map(encodeURIComponent).join("/");
+      return send("application/x-protobuf", fs.readFileSync(await upstream(HOST + safe)));
+    }
+    if (kind === "deps" && DEPS.test(file)) return send("text/javascript", fs.readFileSync(path.join(WORK, "deps/node_modules", file)));
+    if (kind) failed.push(`refused: ${url}`);
   } catch (err) {
     failed.push(String(err));
   }
   res.writeHead(404);
   return res.end();
-}).listen(0);
+}).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 
 const store = path.join(WORK, "out", `w${WORKER}of${WORKERS}`);
