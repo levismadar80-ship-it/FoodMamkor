@@ -5,7 +5,8 @@ Purpose:  Remember, for 30 days, that a GUEST proved her phone with a WhatsApp
           code on this device, so her next order to the same number asks for
           no code (MEH-3684).
 Touches:  the `order_phone` response cookie; reads product_order_phone_codes,
-          product_orders and the inbound WhatsApp messages. Writes nothing.
+          product_orders and the inbound WhatsApp messages. Writes only
+          forget_phones, which ages the spent rows of a phone.
 Does NOT: hold a phone, a name or an order in the cookie: only the id of the
           code row that was spent here, signed. The row is the proof, so
           deleting it ends the proof on every device.
@@ -15,13 +16,12 @@ Does NOT: hold a phone, a name or an order in the cookie: only the id of the
           run as before (product_order_create._check_phone_standing).
 Related:  services/product_order_create.py::_phone_proof (the one reader that
           lets an order through), routers/product_order_buyer.py (sets and
-          reads the cookie), services/product_order_privacy.py (deletes the
-          rows with the account), docs/SECURITY.md §21
+          reads the cookie), services/email_link_token.py (signs it),
+          services/product_order_privacy.py and services/user_deletion.py (end
+          the proof with the account), docs/SECURITY.md §21
 History:  MEH-3684 (creation)
 """
 
-import hashlib
-import hmac
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
@@ -29,9 +29,9 @@ from uuid import UUID
 from fastapi import Response
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models import InboundMessage
 from app.models.product_orders import ProductOrder, ProductOrderPhoneCode
+from app.services.email_link_token import read_link, sign_link
 from app.services.user_phone_verify import OPTOUT_KEYWORDS
 from app.utils.clock import utc_now
 
@@ -40,12 +40,9 @@ COOKIE = "order_phone"
 REMEMBER_FOR = timedelta(days=30)
 
 
-def _signature(proof_id: str) -> str:
-    return hmac.new(
-        settings.secret_key.encode(),
-        f"order-phone-device:{proof_id}".encode(),
-        hashlib.sha256,
-    ).hexdigest()
+# The signature is email_link_token's: scoped, stateless, never expiring by
+# itself. The 30 days are read from the row.
+_SCOPE = "order-phone-device"
 
 
 def remember(response: Response, proof_id: Any) -> None:
@@ -55,7 +52,7 @@ def remember(response: Response, proof_id: Any) -> None:
     # attributes: host-only, HttpOnly, sent only to the order routes."""
     response.set_cookie(
         key=COOKIE,
-        value=f"{proof_id}.{_signature(str(proof_id))}",
+        value=sign_link(_SCOPE, str(proof_id)),
         max_age=int(REMEMBER_FOR.total_seconds()),
         httponly=True,
         secure=True,
@@ -66,14 +63,9 @@ def remember(response: Response, proof_id: Any) -> None:
 
 def _proof_id(cookie: str | None) -> UUID | None:
     """The signed row id, or None for a missing, junk or forged cookie."""
-    raw, _, signature = (cookie or "").partition(".")
-    # Bytes, not str: compare_digest raises on a non-ASCII str.
-    if not hmac.compare_digest(
-        signature.encode("utf-8", "ignore"), _signature(raw).encode()
-    ):
-        return None
-    # Only str(UUID) is ever signed (remember), so what verifies parses.
-    return UUID(raw)
+    row_id = read_link(_SCOPE, cookie) if cookie else None
+    # Only str(UUID) is ever signed in this scope (remember), so it parses.
+    return UUID(row_id) if row_id else None
 
 
 def proves(db: Session, cookie: str | None, phone: str) -> bool:
@@ -93,6 +85,19 @@ def proves(db: Session, cookie: str | None, phone: str) -> bool:
         return False
     return not (
         _no_show_since(db, phone, row.used_at) or _opt_out_since(db, phone, row.used_at)
+    )
+
+
+def forget_phones(db: Session, phones: set[str]) -> None:
+    """End every device proof on these phones. The rows stay, aged past the 30
+    days: they also count the codes sent to a phone, and a number typed on an
+    account and never proved must not hand anyone a fresh three an hour."""
+    db.query(ProductOrderPhoneCode).filter(
+        ProductOrderPhoneCode.phone.in_(phones),
+        ProductOrderPhoneCode.used_at.isnot(None),
+    ).update(
+        {ProductOrderPhoneCode.used_at: utc_now() - REMEMBER_FOR},
+        synchronize_session=False,
     )
 
 

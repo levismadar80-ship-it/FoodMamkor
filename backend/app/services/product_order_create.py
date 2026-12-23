@@ -532,7 +532,7 @@ def _phone_proof(  # noqa: PLR0913 — each way a phone can be proved
     if body.code is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=phone_codes.CODE_WRONG_DETAIL,
+            detail=phone_codes.CODE_NEEDED_DETAIL,
         )
     return phone_codes.check_code(db, phone, body.code)
 
@@ -603,26 +603,25 @@ def _check_buyer(  # noqa: PLR0913 — the same facts _phone_proof reads
 
 def spend_code(
     db: Session, code_row: ProductOrderPhoneCode | None, user: User | None, phone: str
-) -> None:
+) -> Any:
     """Spend the phone code that proved this order (a twin request that spent
     it first gets 422). A signed-in buyer who proved her phone with it keeps
     it on her account, verified, so her next order asks no code
     (services/user_phone_verify.keep_order_proved_phone). Shared by the order
-    and the custom request (product_order_custom.py)."""
+    and the custom request (product_order_custom.py). Returns the row id a
+    guest's browser may remember (MEH-3684), None for an account."""
     if code_row is None:
-        return
+        return None
+    proof_id = code_row.id
     if not phone_codes.consume(db, code_row):
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=CODE_USED_DETAIL
         )
-    if user is not None:
-        user_phone_verify.keep_order_proved_phone(user, phone)
-
-
-def guest_proof_id(code_row: ProductOrderPhoneCode | None, user: User | None) -> Any:
-    """MEH-3684: what her browser may remember. An account keeps its own proof."""
-    return code_row.id if code_row is not None and user is None else None
+    if user is None:
+        return proof_id
+    user_phone_verify.keep_order_proved_phone(user, phone)
+    return None
 
 
 def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
@@ -800,9 +799,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
     _settle_born_order(db, row, order, lines, subtotal, owner)
-    spend_code(db, code_row, user, phone)
+    proof_id = spend_code(db, code_row, user, phone)
     db.commit()
-    return Created(order, token, guest_proof_id=guest_proof_id(code_row, user))
+    return Created(order, token, guest_proof_id=proof_id)
 
 
 def check_order(

@@ -21,10 +21,12 @@ from http.cookies import SimpleCookie
 
 import pytest
 from fastapi import BackgroundTasks
+from joserfc import jwt as jose_jwt
 
 from app.models import InboundMessage
 from app.models.product_orders import ProductOrder, ProductOrderPhoneCode
 from app.services import product_order_device as device
+from app.services.email_link_token import _link_key, sign_link
 from app.services.product_order_create import create_order
 from app.services.product_order_privacy import release_buyer_orders
 from app.services.user_deletion import delete_user_and_data
@@ -113,7 +115,9 @@ def test_the_cookie_is_httponly_lax_scoped_and_holds_no_phone(client, db, sent):
     ):
         assert attribute in low
     assert "domain=" not in low
-    assert "501234567" not in line
+    # Signed, not encrypted: what is inside is the row id and nothing else.
+    claims = jose_jwt.decode(_cookie_of(res), _link_key(), algorithms=["HS256"]).claims
+    assert claims == {"sub": str(_spent(db).id), "scope": "order-phone-device"}
 
 
 def test_a_second_order_to_the_same_phone_needs_no_code(client, db, remembered):
@@ -200,21 +204,26 @@ def test_the_device_is_remembered_for_thirty_days(client, db, remembered, age, s
 
 def test_a_forged_or_junk_cookie_proves_nothing(client, db, remembered):
     shop, cookie = remembered
-    row_id, _, signature = cookie.partition(".")
+    head, claims, signature = cookie.split(".")
+    row_id = str(_spent(db).id)
+    other = sign_link("order-phone-device", str(uuid.uuid4()))
     for bad in (
         "",
         ".",
         "junk",
         row_id,
         f"{row_id}.",
-        f"{row_id}.{'0' * 64}",
-        f"{uuid.uuid4()}.{signature}",
-        f"{row_id}.{signature}x",
+        f"{head}.{claims}.{'0' * len(signature)}",
+        # Another row's id under this cookie's signature.
+        f"{head}.{other.split('.')[1]}.{signature}",
+        # Signed by us, for another use, or for a row that is not there.
+        sign_link("weekly-summary", row_id),
+        other,
     ):
         assert _known(client, bad) is False, bad
         assert _again(client, shop, bad).status_code == 422, bad
     # A header can carry bytes a str compare would raise on.
-    assert device.proves(db, f"{row_id}.é{signature}", PHONE_STORED) is False
+    assert device.proves(db, f"{head}.{claims}.é{signature}", PHONE_STORED) is False
 
 
 def test_a_code_that_was_sent_but_never_spent_proves_nothing(client, db, remembered):
@@ -299,14 +308,18 @@ def test_deleting_the_account_on_the_phone_forgets_its_devices(client, db, remem
     assert _again(client, shop, cookie).status_code == 422
 
 
-def test_deleting_another_account_leaves_the_device_remembered(client, db, remembered):
+def test_an_unproved_number_on_a_deleted_account_ends_the_device_only(
+    client, db, remembered
+):
+    """The device asks for a code again; the codes sent to the number still
+    count, so deleting accounts buys nobody more codes to it."""
     _, cookie = remembered
     user = make_user(db)
     user.phone = PHONE_STORED  # typed, never proved
     db.commit()
-    release_buyer_orders(db, user.id)
-    db.commit()
-    assert _known(client, cookie) is True
+    delete_user_and_data(db, user, BackgroundTasks(), context="test")
+    assert _known(client, cookie) is False
+    assert db.query(ProductOrderPhoneCode).filter_by(phone=PHONE_STORED).count() == 1
 
 
 def test_erasing_the_opt_out_with_an_account_does_not_revive_the_device(
@@ -344,5 +357,5 @@ def test_the_fourth_codeless_order_in_an_hour_asks_for_a_code(client, db, rememb
         statuses.append((_known(client, cookie), _again(client, shop, cookie)))
     # `known` and the order route agree at every step.
     assert all(k is (r.status_code == 201) for k, r in statuses)
-    assert [r.status_code for _, r in statuses][-1] == 422
-    assert statuses[0][1].status_code == 201
+    # The first order (with the code) is one of the three allowed in the hour.
+    assert [r.status_code for _, r in statuses] == [201, 201, 422, 422]

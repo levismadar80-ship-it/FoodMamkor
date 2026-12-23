@@ -42,7 +42,6 @@ from app.services.product_order_create import (
     _check_business_room,
     _check_buyer,
     _conflict,
-    guest_proof_id,
     spend_code,
     _creator,
     _locked_business,
@@ -195,7 +194,6 @@ def create_custom_request(
     # stores an image calls; _check_image's is_own_upload is the stricter one.
     image_ownership.assert_own_new_images(user, body.image_url)
     code_row = _check_buyer(db, body, user, phone, None, device)  # type: ignore[arg-type]
-    proof_id = guest_proof_id(code_row, user)
 
     producer, row = _locked_business(db, body.producer_id)
     _check_gate(row)
@@ -239,6 +237,6 @@ def create_custom_request(
         db.rollback()
         raise _conflict(KEY_REUSED_DETAIL) from clash
     record_created(db, order, _creator(user, None))
-    spend_code(db, code_row, user, phone)
+    proof_id = spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token, guest_proof_id=proof_id)

@@ -1,6 +1,6 @@
 // MEH-3684: a guest whose device proved the phone orders without a code step.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -95,7 +95,8 @@ describe.each(SHEETS)("the %s sheet for a guest", (_name, sheet) => {
     wrap(sheet);
     typePhone();
     await waitFor(() => expect(asked()).toHaveLength(1));
-    await Promise.resolve();
+    // Let the answer reach the form before looking.
+    await act(() => new Promise((done) => setTimeout(done, 0)));
     expect(codeStep()).toBeTruthy();
   });
 });
