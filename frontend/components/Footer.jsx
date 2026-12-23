@@ -75,7 +75,7 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
  *   - MEH-4467 (Sapir 23/12): from md: up the link groups sit side by side,
- *     so the desktop footer is half as tall. «גלו» (at most 7 links) is always
+ *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 7 links) is always
  *     shorter than its neighbours (8 each), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.

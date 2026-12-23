@@ -64,6 +64,7 @@ vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
 
 import Footer from "@/components/Footer";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
+import { NAV_SUPPLY_UNKNOWN } from "@/lib/nav-supply-rules";
 
 const renderWith = (supply) =>
   render(
@@ -78,20 +79,24 @@ const linksIn = (container, id) => container.querySelectorAll(`#footer-group-${i
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
-  it("the nav is a three-column grid from md: up and one stack below it", () => {
+  it("the nav is a three-column grid from md: up, three of the five tracks from xl:, and one stack below md:", () => {
     render(<Footer />);
     const nav = screen.getByRole("navigation", { name: "nav.footer.nav_aria" });
     expect(nav.children).toHaveLength(3);
-    expect(nav).toHaveClass("flex", "flex-col", "md:grid", "md:grid-cols-3");
+    expect(nav).toHaveClass("flex", "flex-col", "md:grid", "md:grid-cols-3", "xl:col-span-3");
+    expect(nav.parentElement).toHaveClass("grid-cols-1", "xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]");
   });
 
-  it("the order in the HTML is brand, link groups, newsletter, and no CSS changes it", () => {
-    const { container } = render(<Footer />);
-    const nav = screen.getByRole("navigation", { name: "nav.footer.nav_aria" });
-    const blocks = [...nav.parentElement.children];
-    expect(blocks.map((b) => b.id || b.tagName)).toEqual(["DIV", "NAV", "newsletter"]);
-    for (const b of [nav.parentElement, ...blocks, ...container.querySelectorAll("[class*='order-']")])
-      expect(b.className).not.toMatch(/(^|[\s:])order-/);
+  // VisualOrderGuard bans CSS reordering, so the HTML order is the visual order.
+  it("the order is brand, link groups, newsletter", () => {
+    render(<Footer />);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "מהמקור",
+      "nav.footer.group_discover_heading",
+      "nav.footer.group_about_heading",
+      "nav.footer.group_business_heading",
+      "nav.footer.newsletter_heading",
+    ]);
   });
 
   it.each([
@@ -105,10 +110,15 @@ describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
     expect(Math.max(linksIn(container, "about"), linksIn(container, "business"))).toBeGreaterThan(rows);
   });
 
-  it("no group holds empty height, also while the server has no answer", () => {
-    const { container } = render(<Footer />);
-    const groups = [...container.querySelectorAll("[id^='footer-group-']")];
-    expect(groups).toHaveLength(3);
-    for (const group of groups) expect(group.className).not.toContain("min-h-");
+  // MEH-3847's hold was an arbitrary height on a group; the links' own tap
+  // height (min-h-touch, md:min-h-8) is not one.
+  it.each([
+    ["the server has no answer", NAV_SUPPLY_UNKNOWN],
+    ["every hub is empty", ALL_OFF],
+  ])("nothing in the nav holds empty height when %s", (_, supply) => {
+    renderWith(supply);
+    const nav = screen.getByRole("navigation", { name: "nav.footer.nav_aria" });
+    expect(nav.outerHTML).toContain("md:min-h-8");
+    expect(nav.outerHTML).not.toMatch(/min-h-\[/);
   });
 });
