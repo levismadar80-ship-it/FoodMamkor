@@ -245,6 +245,25 @@ describe("the hours of a stop", () => {
   ])("by arrangement, hours %s", (opening_hours, text) => {
     expect(line({ ...biz(1), has_physical_location: true, by_arrangement: true, opening_hours })).toBe(text);
   });
+  it("on vacation with a return date: the date", () => {
+    expect(line({ ...biz(1), availability_state: "on_vacation", vacation_until: "2027-01-05" })).toContain("5 בינואר");
+  });
+  it("not open yet: the opening date", () => {
+    expect(line({ ...biz(1, { is_primary: true, opening_hours: hours }), opening_date: "2027-02-01" })).toContain("1 בפברואר");
+  });
+  it.each([["Fri 08:00-12:00", "שישי 8:00–12:00"], [null, he.map.route.no_hours]])("a second branch, own hours %s: never the main one's", (own, text) => {
+    const branch = { kind: "branch", lat: 32.7, lng: 35, precision: "exact", is_primary: false, opening_hours: own };
+    expect(line(biz(1, { is_primary: true, opening_hours: hours }), branch)).toBe(text);
+  });
+  it("hours past midnight keep the day that has them", () => {
+    expect(line(biz(1, { is_primary: true, opening_hours: "Sun-Thu 09:00-17:00, Sat 20:00-01:00" }))).toContain("Sat 20:00-01:00");
+  });
+  it("a pickup point with days and no hours: no line, not «no hours»", () => {
+    addRouteStop(routeStopFor(biz(1), { kind: "pickup", lat: 32.3, lng: 34.8, precision: "exact", pickup_days: ["tue"] }));
+    ui(pane());
+    openDialog();
+    expect(screen.queryByTestId("map-route-hours")).toBeNull();
+  });
   it("no hours on the page: says so", () => {
     expect(line(biz(1))).toBe(he.map.route.no_hours);
   });
@@ -283,7 +302,7 @@ describe("the route kept in the browser", () => {
     saved();
     get.mockRejectedValue({ response: { status: 404 } });
     ui(pane());
-    await waitFor(() => expect(info).toHaveBeenCalledWith("שם ישן: המקום הזה כבר לא מופיע במפה, ולכן ירד מהמסלול שלכם."));
+    await waitFor(() => expect(info).toHaveBeenCalledWith("הסרנו את שם ישן מהמסלול שלכם, כי כבר אין באתר כתובת מדויקת לנסיעה אליו."));
     expect(getRouteStops()).toEqual([]);
     expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
   });
@@ -344,6 +363,7 @@ describe("the route kept in the browser", () => {
   ])("%s: no route", (_, write) => {
     write();
     expect(getRouteStops()).toEqual([]);
+    expect(localStorage.getItem(ROUTE_STORAGE_KEY)).toBeNull();
   });
 
   it("storage that throws: the route still works until a reload", () => {

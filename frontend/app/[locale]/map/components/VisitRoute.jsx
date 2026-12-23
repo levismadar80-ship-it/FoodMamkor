@@ -69,7 +69,7 @@ export function routeStopFor(producer, location) {
     // shop and its market stand are two stops.
     key: `${producer.id}:${Number(point.lat)},${Number(point.lng)}`,
     producerId: String(producer.id),
-    main: !isPickupPoint(point),
+    main: !isPickupPoint(point) && point.is_primary !== false,
     name: producer.name || "",
     place: [...new Set(place)].join(" · "),
     lat: Number(point.lat),

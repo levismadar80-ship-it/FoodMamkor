@@ -10,7 +10,7 @@
  *           (lib/store-open-status.js visitHoursFor).
  * States:   on vacation / not open yet → that, never the usual hours. By
  *           arrangement → so it says, with the hours when there are some. No
- *           hours on the page → says so. The business not read yet, or the
+ *           hours on the site for this place → says so. The business not read yet, or the
  *           read failed → nothing, never a guess.
  * History:  MEH-4784 (creation).
  */
@@ -41,8 +41,13 @@ function visitHoursLine(producer, location, { t, locale, today }) {
     const raw = resolveStoreHours(producer);
     return [t("producer.detail.hours.label_visit_arranged"), raw && weekHoursText(raw, t, humanTime)].filter(Boolean).join(" · ");
   }
-  const raw = visitHoursFor(producer, location);
-  return raw ? weekHoursText(raw, t, humanTime) : t("map.route.no_hours");
+  // visitHoursFor reads a second branch as the shop's hours; its own count here.
+  const branch = location.is_primary === false && !isPickupPoint(location);
+  const raw = branch ? location.opening_hours?.trim() : visitHoursFor(producer, location);
+  if (raw) return weekHoursText(raw, t, humanTime);
+  // The page does say something this line does not read.
+  if (location.pickup_days?.length || producer.extra_hours?.length) return "";
+  return t("map.route.no_hours");
 }
 
 /** @param {{ live?: { producer: any, location: any } }} props */
@@ -51,7 +56,9 @@ export default function VisitStopHours({ live }) {
   const locale = useLocale();
   const today = useIsraelToday();
   if (!live) return null;
-  const parts = visitHoursLine(live.producer, live.location, { t, locale, today }).split(" · ");
+  const line = visitHoursLine(live.producer, live.location, { t, locale, today });
+  if (!line) return null;
+  const parts = line.split(" · ");
   return (
     <p className="pb-1 text-xs text-fg-muted" data-testid="map-route-hours">
       {parts.map((part, i) => (

@@ -30,7 +30,8 @@ export const ROUTE_STORAGE_KEY = "mehamakor:visit-route:v1";
 export const ROUTE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 /**
- * `main`: the business's own place, not a pickup point or a market stand.
+ * `main`: the business's main place, not another branch, a pickup point or a
+ * market stand.
  * `live`: the business as the server gave it in this page load, for its hours.
  * @typedef {{ key: string, producerId: string, main: boolean, name: string, place: string, lat: number, lng: number, path: string | null, live?: { producer: any, location: any } }} RouteStop
  */
@@ -115,6 +116,11 @@ export function getRouteStops() {
       // Another tab's change keeps what this one already knows.
       const known = new Map(stops.map((s) => [s.key, s.live]));
       stops = parseSavedRoute(text).map((s) => (known.get(s.key) ? { ...s, live: known.get(s.key) } : s));
+      // Too old or unreadable: not left on the device either.
+      if (text && stops.length === 0) {
+        window.localStorage.removeItem(ROUTE_STORAGE_KEY);
+        storedText = null;
+      }
     }
   } catch {
     // Same as save().

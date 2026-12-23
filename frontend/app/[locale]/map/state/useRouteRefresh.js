@@ -30,7 +30,7 @@ const GONE = new Set([404, 410]);
 const reading = new Map();
 
 /** @param {string} id */
-function readOnce(id) {
+function readRouteBusiness(id) {
   const now = reading.get(id) ?? readBusiness(id).finally(() => reading.delete(id));
   reading.set(id, now);
   return now;
@@ -74,14 +74,14 @@ export function freshStop(stop, producer, stopFor) {
  */
 export default function useRouteRefresh(stops, stopFor) {
   const t = useTranslations("map.route");
-  /** Businesses already asked for by this mount: a failed read is not retried in a loop. */
+  /** Stops already asked for by this mount: a failed read is not retried in a loop. */
   const asked = useRef(new Set());
 
   useEffect(() => {
-    const stale = stops.filter((s) => !s.live && !asked.current.has(s.producerId));
+    const stale = stops.filter((s) => !s.live && !asked.current.has(s.key));
+    for (const s of stale) asked.current.add(s.key);
     for (const id of new Set(stale.map((s) => s.producerId))) {
-      asked.current.add(id);
-      readOnce(id).then((producer) => {
+      readRouteBusiness(id).then((producer) => {
         if (producer === undefined) return;
         for (const stop of stale.filter((s) => s.producerId === id)) {
           const fresh = producer && freshStop(stop, producer, stopFor);

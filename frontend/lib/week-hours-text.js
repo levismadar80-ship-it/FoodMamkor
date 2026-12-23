@@ -33,7 +33,12 @@ const asWindow = (map) =>
   map ? Object.fromEntries(Object.entries(map).map(([day, ranges]) => [ORDER_DAY_KEYS[Number(day)], ranges])) : null;
 
 /**
- * A stored hours string as text; one no grammar reads is shown as typed.
+ * A stored hours string as text; one no grammar reads is shown as typed. So is
+ * one that runs past midnight: the day table drops that range, and a day that
+ * is open would silently go missing.
  * @param {string} raw @param {T} t @param {TimeText} [time]
  */
-export const weekHoursText = (raw, t, time) => weekWindowText(asWindow(parseHours(raw)), t, time) || raw.trim();
+export const weekHoursText = (raw, t, time) => {
+  const pastMidnight = Object.values(parseHours(raw, { allowOvernight: true }) ?? {}).flat().some((r) => r.close <= r.open);
+  return (!pastMidnight && weekWindowText(asWindow(parseHours(raw)), t, time)) || raw.trim();
+};
