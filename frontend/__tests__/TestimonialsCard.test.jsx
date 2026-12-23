@@ -55,7 +55,7 @@ describe("TestimonialsCard", () => {
     api.get.mockResolvedValue({ data: [] });
     renderCard();
     await screen.findByTestId("testimonials-input");
-    expect(screen.getByText(copy.upload_cta)).toHaveClass(buttonLook("primary"));
+    expect(screen.getByText(copy.upload_cta)).toHaveClass(buttonLook("primary", "sm"));
   });
 
   it("1 screenshot shows its status", async () => {
