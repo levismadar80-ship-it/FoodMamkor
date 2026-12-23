@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -208,15 +208,23 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   // Where the search bar docks: the scroll offset at which its slot (28px
   // above the photo's lower edge) reaches the top. Only the band behind the
   // docked bar reads it, so a first paint without it moves nothing.
+  const dockObserver = useRef(/** @type {ResizeObserver | null} */ (null));
+  // Written after the paint, so coming back to home does not wait for it: a
+  // change on <html> restyles every element.
   useEffect(() => {
     const hero = heroRef.current;
-    if (!hero || typeof ResizeObserver === "undefined") return undefined;
+    if (!hero || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
     const set = () => root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
-    const observer = new ResizeObserver(set);
-    observer.observe(hero);
+    dockObserver.current = new ResizeObserver(set);
+    dockObserver.current.observe(hero);
     set();
-    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
+  }, []);
+  // Removed together with the photo, in a layout effect: later, it made the tap
+  // that opened a business page wait for that restyle once more.
+  useLayoutEffect(() => () => {
+    dockObserver.current?.disconnect();
+    document.documentElement.style.removeProperty("--home-dock");
   }, []);
 
   return (

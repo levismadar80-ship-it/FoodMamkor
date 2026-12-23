@@ -250,6 +250,9 @@ html[dir="rtl"] {
    written against. */
 :root {
   --chrome-top: 61px;
+  /* The section tabs' height (SectionAnchorNav BAR_HEIGHT), from the first
+     paint. The component writes on <html> only when the real bar differs. */
+  --section-nav-h: 49px;
 }
 @media (min-width: 768px) {
   :root {
