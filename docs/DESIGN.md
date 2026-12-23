@@ -1238,6 +1238,9 @@ reads as a rendering bug (the ghost-strip class). Rules:
   below another measures the layer above at runtime. `Header` publishes its
   live height as the `--chrome-top` CSS var (ResizeObserver); downstream sticky
   chrome offsets off `var(--chrome-top, …)`, never a frozen `top-[82px]`.
+  At the bottom edge the cookie banner does the same with `--cookie-banner-h`:
+  a sticky bar stands on `var(--cookie-banner-h, 0px)`, so an unanswered banner
+  never covers its button.
 - **A fixed bar near the end of the body appears whole (10/12/2026).** Chrome
   can paint a half-parsed page, which drew the bottom nav with one tab and the
   cookie banner without its buttons, then moved them. Such a bar carries
