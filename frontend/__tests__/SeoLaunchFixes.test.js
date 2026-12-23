@@ -34,7 +34,7 @@ describe("buildEventJsonLd eventStatus", () => {
 describe("business page title keeps category + city, brand added once by the layout", () => {
   const p = { name: "מאפיית רוח השדה", city: "כפר סבא", categories: [{ name: "לחמים ואפייה" }] };
   it("he: name — category בcity, no brand", () => {
-    expect(buildTitleNoBrand(p, "he")).toBe("מאפיית רוח השדה — לחמים ואפייה בכפר סבא");
+    expect(buildTitleNoBrand(p, "he")).toBe("מאפיית רוח השדה, לחמים ואפייה בכפר סבא");
   });
   it("name only when nothing else is known", () => {
     expect(buildTitleNoBrand({ name: "משק תמר" }, "he")).toBe("משק תמר");

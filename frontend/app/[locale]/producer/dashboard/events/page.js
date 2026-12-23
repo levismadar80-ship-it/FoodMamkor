@@ -9,18 +9,19 @@
  * Create is reachable from the header CTA.
  */
 
-import { Link, useRouter } from "@/i18n/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Link } from "@/i18n/navigation";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { CalendarPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useOwnerList } from "@/lib/use-owner-list";
 import { showToast } from "@/lib/toast";
 import { formatEventDate } from "@/lib/format-date";
 import { detailToMessage } from "@/lib/errors";
 // MEH-999: the empty list was a bare <p> — now the shared EmptyState, same as
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
+import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import DashboardPage from "@/components/ui/DashboardPage";
 // MEH-1640: shared status colours across the four tools spokes.
@@ -40,27 +41,13 @@ const NOT_LIVE_NOTE_KEY = {
 
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
+  const tList = useTranslations("registration.list");
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const [items, setItems] = useState(null);
+  const { user, allowed, items, setItems, loadFailed, retry } = useOwnerList("/events/mine");
   const [busyId, setBusyId] = useState(null);
 
-  const load = useCallback(() => {
-    api.get("/events/mine").then((r) => setItems(r.data)).catch(() => setItems([]));
-  }, []);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    load();
-  }, [user, authLoading, router, load]);
-
-  if (authLoading || !user || user.role !== "producer") return null;
+  if (!allowed) return null;
 
   // Cancel/reactivate: optimistic is_active flip, revert on error.
   const toggleActive = async (ev) => {
@@ -123,7 +110,9 @@ export default function ManageEventsPage() {
           {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
         </p>
       )}
-      {items === null ? (
+      {loadFailed ? (
+        <ListLoadError message={tList("load_error")} onRetry={retry} testId="manage-events-error" />
+      ) : items === null ? (
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
         <EmptyState

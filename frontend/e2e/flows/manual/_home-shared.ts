@@ -342,6 +342,11 @@ export function producer(
     // MEH-4475: `open_saturday` («פתוח בשבת») shows once one loaded business
     // is open on Saturday (gateMin 1), so every row is; censused in beforeAll.
     open_saturday: true,
+    // MEH-4074: `free_delivery` («משלוח חינם») shows once one loaded business
+    // delivers free, here from an order total, to every city (gateMin 1).
+    offers_delivery: true,
+    delivery_nationwide: true,
+    free_delivery_above: 300,
     // MEH-4368: each «סגנון מטבח» axis shows once one loaded business declares
     // that style (gateMin 1). Rows take a third of the closed list each (at most
     // 3, the server cap), so P1–P3 already cover every style; censused in
