@@ -29,7 +29,6 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
@@ -51,13 +50,13 @@ function SettingsLoadingFallback() {
  * Shape-only, no text — mirrors the final geometry (heading mb-6 → pill tab
  * bar mb-8 → content card) so the real page swaps in without a shift.
  */
-function SettingsSkeleton({ label, className = "" }) {
+function SettingsSkeleton({ label }) {
   return (
     <div
       data-testid="settings-skeleton"
       role="status"
       aria-busy="true"
-      className={`max-w-3xl mx-auto px-4 py-10 ${className}`}
+      className="max-w-3xl mx-auto px-4 py-10"
     >
       <span className="sr-only">{label}</span>
       {/* h1: text-3xl line ≈ h-9, mb-6 — same slot as the real heading */}
@@ -74,21 +73,19 @@ function SettingsSkeleton({ label, className = "" }) {
 
 export default function SettingsPage() {
   const { loading } = useAuth();
-  // The auth wait takes over from the same shape in the Suspense fallback.
-  const shown = usePlaceholderShown(loading);
+  // Outside the Suspense, so one skeleton holds from the server's HTML until
+  // auth answers: the fallback followed by a second skeleton was a blink.
+  if (loading) return <SettingsLoadingFallback />;
   return (
-    <div className={shown && loading ? "loader-instant" : undefined}>
-      <Suspense fallback={<SettingsLoadingFallback />}>
-        <SettingsPageBody />
-      </Suspense>
-    </div>
+    <Suspense fallback={<SettingsLoadingFallback />}>
+      <SettingsPageBody />
+    </Suspense>
   );
 }
 
 function SettingsPageBody() {
   const tCommon = useTranslations("settings.common");
-  const tA11y = useTranslations("a11y");
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -102,8 +99,8 @@ function SettingsPageBody() {
 
   useEffect(() => {
     // MEH-2982: come back to /settings after signing in, not to "/".
-    if (!authLoading && !user) router.push(loginHrefBackHere());
-  }, [authLoading, user, router]);
+    if (!user) router.push(loginHrefBackHere());
+  }, [user, router]);
 
   const selectTab = useCallback(
     (next) => {
@@ -122,12 +119,11 @@ function SettingsPageBody() {
     [params],
   );
 
-  // MEH-1638: authLoading and unauthenticated were one null-returning branch.
-  //   - authLoading → the answer is not back yet; show the page's shape.
+  // MEH-1638: auth loading and unauthenticated were one null-returning branch.
+  //   - auth loading → SettingsPage shows the page's shape.
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  if (authLoading) return <SettingsSkeleton label={tA11y("loading")} />;
   if (!user) return null;
 
   return (
