@@ -332,14 +332,18 @@ async function runStep(page, step) {
   }
 }
 
-// A map is on the page before its tiles are: wait for the visible ones, so the
-// shot is not an empty rectangle. Best effort, the shot is taken either way.
+// A map is on the page before its tiles are: wait until every tile is loaded and
+// faded in, so the shot is not an empty rectangle. 20 s, because the tile server
+// is a public one that is sometimes slow. The shot is taken either way, and the
+// log says when it was taken over a map that was not ready.
 async function mapTilesDrawn(page) {
   await page
-    .waitForFunction(() => [...document.querySelectorAll(".leaflet-container")].every((map) =>
-      map.querySelector(".leaflet-tile") && !map.querySelector(".leaflet-tile:not(.leaflet-tile-loaded)")), undefined, { timeout: 8000 })
-    .catch(() => {});
-  await page.waitForTimeout(300); // Leaflet fades a loaded tile in over 200 ms
+    .waitForFunction(() => [...document.querySelectorAll(".leaflet-container")].every((map) => {
+      const tiles = [...map.querySelectorAll(".leaflet-tile")];
+      return tiles.length > 0 && tiles.every((el) => el.complete && el.naturalWidth > 0 && getComputedStyle(el).opacity === "1");
+    }), undefined, { timeout: 20000 })
+    .catch(() => console.log("pr-screenshots: a map's tiles were not all drawn after 20 s"));
+  await page.waitForTimeout(300);
 }
 
 async function shootState(page, name, used, st, i) {
