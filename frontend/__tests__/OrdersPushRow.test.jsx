@@ -141,6 +141,26 @@ describe("OrdersPushRow", () => {
     expect(apiMock.get).not.toHaveBeenCalled();
   });
 
+  it("on an iPhone tab with no PushManager, the add-to-home-screen steps show the share icon", () => {
+    browser({ supported: false });
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
+    try {
+      render(intl(<OrdersPushRow />));
+      const steps = screen.getByTestId("orders-push-ios-steps");
+      expect(steps.querySelector("svg[role='img']").getAttribute("aria-label")).toBe("שיתוף");
+      expect(steps.textContent).toContain("הוסף למסך הבית");
+    } finally {
+      delete navigator.userAgent;
+    }
+  });
+
+  it("off an iPhone, the unsupported line shows without the iPhone steps", () => {
+    browser({ supported: false });
+    render(intl(<OrdersPushRow />));
+    expect(screen.getByTestId("orders-push-unavailable")).toBeTruthy();
+    expect(screen.queryByTestId("orders-push-ios-steps")).toBeNull();
+  });
+
   it("a refused permission shows the line and saves nothing", async () => {
     browser({ permission: "default" });
     pushMock.requestPushPermission.mockResolvedValue(false);

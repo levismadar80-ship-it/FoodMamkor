@@ -72,13 +72,31 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
       </Pressable>
       {showInstructions && !deferred && (
         <p id="install-menu-instructions" className="px-1 pb-3 text-sm text-fg-muted" role="status">
-          {t.rich("ios_instructions", { share: (text) => (
-            // Sapir 23/12: the share glyph, not the word, so she finds the same
-            // icon in her browser's bar. The word stays for screen readers.
-            <Export size={18} weight="bold" className="inline-block align-text-bottom mx-0.5 text-text" role="img" aria-label={String(text)} />
-          ), add: (text) => <strong>{text}</strong> })}
+          <IosAddToHomeSteps />
         </p>
       )}
     </li>
   );
+}
+
+// The iPhone steps on one line, with the share glyph in place of the word
+// (Sapir 23/12). Also under the orders push switch, where iPhone push needs
+// the site on the home screen first.
+export function IosAddToHomeSteps() {
+  const t = useTranslations("modals.install_prompt");
+  return t.rich("ios_instructions", {
+    share: (text) => (
+      // The word stays for screen readers.
+      <Export size={18} weight="bold" className="inline-block align-text-bottom mx-0.5 text-text" role="img" aria-label={String(text)} />
+    ),
+    add: (text) => <strong>{text}</strong>,
+  });
+}
+
+/** True on an iPhone or iPad browser tab (not the installed app). */
+export function useIosBrowserTab() {
+  const hydrated = useHydrated();
+  if (!hydrated) return false;
+  const standalone = window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+  return !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
