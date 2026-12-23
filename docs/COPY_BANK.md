@@ -850,8 +850,8 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | Proposed key | he |
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
-| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם טיוטה` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שלכם. אנחנו בונות טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.` |
+| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם אתר עם כתובת משלכם במהמקור` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. לפי הקישור נבנה את האתר שלכם במהמקור, עם המוצרים, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
 | `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |
@@ -894,7 +894,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 
 | g | card_title | card_line |
 |---|---|---|
-| page | `עמוד משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם טיוטה.` |
+| page | `עמוד משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם את העמוד.` |
 | found | `שימצאו אתכם` | `במפה, בחיפוש לפי עיר ותזונה, ובגוגל.` |
 | contact | `שיפנו אליכם` | `פנייה בלחיצה, בערוץ שבחרתם. בדיקת משלוח לעיר של הלקוח.` |
 | return | `שיחזרו לקנות` | `קניות קבוצתיות, סדנאות, מתכונים, הטבות וסלי הפתעה.` · flag off → `card_line_no_rescue` (approval item 2) |
@@ -908,7 +908,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 | page | gallery_story | Image | `גלריה וסיפור` | `תמונות, "אודות" ו"מאחורי העסק"` |
 | page | product_details | Tag | `מוצרים` | `עם מחיר, רכיבים ואלרגנים` |
 | page | hours | Clock | `שעות` | `פתיחה, הזמנה וחגים` |
-| page | draft_claim | PencilSimple | `טיוטה מוכנה` | `אנחנו כותבים, אתם מאשרים` |
+| page | draft_claim | PencilSimple | `עמוד מוכן` | `אנחנו כותבים, אתם מאשרים` |
 | found | vanity_link | LinkSimple | `קישור קצר` | `לאינסטגרם ולוואטסאפ` |
 | found | discovery | MapPin | `במפה ובחיפוש` | `לפי עיר, תזונה ובדף הבית` |
 | found | share_cards | ShareNetwork | `כרטיסים לשיתוף` | `לסטורי ולביקורות` |

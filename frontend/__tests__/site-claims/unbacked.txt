@@ -237,7 +237,6 @@ business_features.groups.insights.card_line 5c933749ff28
 business_features.groups.insights.card_title 58e35dd5fe0a
 business_features.groups.insights.label 58e35dd5fe0a
 business_features.groups.insights.lead 34c124a4acdf
-business_features.groups.page.card_line 43b5e1606062
 business_features.groups.page.card_title fe5d19385300
 business_features.groups.page.label a32a40667427
 business_features.groups.return.card_line 4fb2224672ad
@@ -264,8 +263,6 @@ business_features.items.demand_cities.tile_title e50bff2dec5b
 business_features.items.discovery.label 7c56a1c4c150
 business_features.items.discovery.tile_line 5b183fb02a2c
 business_features.items.discovery.tile_title 546b64643479
-business_features.items.draft_claim.label 12b12493272e
-business_features.items.draft_claim.tile_title 3faf5973aae5
 business_features.items.drop_point_hosts.label 6b85f37cd832
 business_features.items.drop_point_hosts.tip 59d29519c47e
 business_features.items.editor_pick.label 1df9b135c32a
@@ -942,7 +939,6 @@ join.demo.product_city f611a1b498ff
 join.demo.product_name 71c541d17ae7
 join.draft.cta 903d1dfafa5d
 join.draft.cta_own c3166371bdda
-join.draft.title 783621261ce4
 join.eyebrow 8e6a2a76d2ad
 join.faq.a_cost 747d5f98ed7f
 join.faq.a_customers f535956b8b82

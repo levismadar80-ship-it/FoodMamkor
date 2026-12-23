@@ -1193,7 +1193,7 @@
       "offer_catalog_name": "Products"
     },
     "draft_preview": {
-      "title": "A sample page on Mehamakor",
+      "title": "The page we made for you on Mehamakor",
       "description": "The page itself is free. It does not go live without your approval."
     },
     "owner_invite": {
@@ -1229,7 +1229,7 @@
     },
     "join_tools": {
       "title": "All the tools for businesses",
-      "description": "What a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch, and we can draft your page.",
+      "description": "What a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch, and we can make the page for you.",
       "og_title": "All the tools for businesses",
       "og_description": "What a business gets on Mehamakor, tool by tool."
     },
@@ -5447,8 +5447,8 @@
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
     "error_generic": "Something went wrong. Try again in a moment.",
     "own": {
-      "title": "We'll make you a sample page",
-      "subtitle": "You can send a link to your Instagram, Google Maps or website, which helps us. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "title": "We'll make you a site on Mehamakor",
+      "subtitle": "You can send a link to your Instagram, Google Maps or website, which helps us. We'll build the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
       "field_city_label": "City (optional)",
       "field_instagram_label": "Instagram (optional)",
       "field_website_label": "Your own website (optional)",
@@ -5459,7 +5459,7 @@
       "field_more_links_label": "More links, one per line (optional)",
       "field_phone_label": "WhatsApp, where we'll send the link",
       "submit": "Make me a page",
-      "success": "Got it. We'll make a draft and send you a link on WhatsApp, usually within a working day."
+      "success": "Got it. We'll make the page and send you a link on WhatsApp, usually within a working day."
     }
   },
   "search": {
@@ -5863,8 +5863,8 @@
       "a_leave": "You remove your business with one message, no questions asked. Your customers and your contact with them stay yours."
     },
     "draft": {
-      "title": "No time for forms? We'll prepare a draft for you",
-      "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
+      "title": "No time for forms? We'll make you a site with its own address on Mehamakor",
+      "body": "Send us a link to your Instagram, Google Maps or the website you already have. From that link we build your site on Mehamakor, with your products, and you get a personal link to review, fix and approve it. Nothing is published without your approval.",
       "cta": "Write to us",
       "cta_own": "Send a link"
     },
@@ -11092,7 +11092,7 @@
         "label": "Your page",
         "lead": "An article-style page, and we help you build it.",
         "card_title": "A page of your own",
-        "card_line": "Photos, story, products and prices. And if you have no time, we will prepare a draft for you."
+        "card_line": "Photos, story, products and prices. And if you have no time, we will make the page for you."
       },
       "found": {
         "label": "Getting found",
@@ -11162,8 +11162,8 @@
         "label": "Several branches, pickup points and market stalls, on one page, and for each place what it offers: seating, takeaway and accessibility"
       },
       "draft_claim": {
-        "label": "We prepare a draft of your page, and you just approve it",
-        "tile_title": "A ready draft",
+        "label": "We make the page for you, and you just approve it",
+        "tile_title": "A ready page",
         "tile_line": "We write, you approve"
       },
       "ai_writer": {
