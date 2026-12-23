@@ -610,6 +610,10 @@ export default function ReviewsSection({
   // the public payload any more.
   const mine = user ? reviews.find((r) => r.is_mine) : undefined;
   const [prefilledFrom, setPrefilledFrom] = useState(/** @type {any} */ (null));
+  // MEH-3625: the photos sent replace the saved ones, so no photo is added
+  // while a review she already has may be out of sight (the read failed, or
+  // it is on a later page).
+  const ownReviewKnown = Boolean(mine) || (firstReadDone && !loadError && (canWriteFirst || reviews.length >= total));
   if (mine && mine !== prefilledFrom) {
     setPrefilledFrom(mine);
     setStars(mine.stars);
@@ -851,7 +855,9 @@ export default function ReviewsSection({
             ))}
           </div>
 
-          {visibleCount < total && (
+          {loadError && visibleCount > reviews.length ? (
+            <ListLoadError message={loadError} onRetry={() => fetchPage(page + 1)} testId="reviews-more-error" className="py-6" />
+          ) : visibleCount < total && (
             // Centered CTA — justify-center is the direction-neutral horizontal-
             // center idiom (no physical props). Replaces the MEH-877 carousel.
             // "הצג עוד" only — no "show less" (MEH-1387 anti-pattern).
@@ -936,7 +942,7 @@ export default function ReviewsSection({
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
-            <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />
+            {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
             {error && (
               <InlineMessage>
                 {error}

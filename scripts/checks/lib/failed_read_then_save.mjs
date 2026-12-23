@@ -11,7 +11,9 @@
  *           that the failure is recorded somewhere.
  * Blind spots: a read and a save in two different files; a save to another
  *           address than the read; PATCH; an error that is looked at and then
- *           treated as an answer (`const answered = data || error`).
+ *           treated as an answer (`const answered = data || error`); a bare
+ *           `await` whose caller drops the failure (an async function run in
+ *           an effect with no `try`).
  * Related:  scripts/checks/failed-read-then-save-guard.sh (the entry point).
  * History:  MEH-3625 (23/12/2026: five screens did this).
  *
@@ -53,6 +55,15 @@ function closeOf(text, open) {
   return text.length;
 }
 
+/** The failure handler of `.then(ok, failed)`, or null. */
+function secondArgOf(text, open, end) {
+  for (let i = open + 1; i < end - 1; i++) {
+    if (text[i] === "(" || text[i] === "{") i = closeOf(text, i) - 1;
+    else if (text[i] === "," && text.slice(i + 1, end - 1).trim()) return `(${text.slice(i + 1, end)}`;
+  }
+  return null;
+}
+
 /** First argument of a call, as an address with every `${…}` written `*`. */
 function addressOf(text, open) {
   const inside = text.slice(open + 1, closeOf(text, open) - 1).trim();
@@ -88,6 +99,7 @@ export function droppedReads(source) {
       const at = end + link[0].length - 1;
       const next = closeOf(text, at);
       if (link[1] === "catch") handler = text.slice(at, next);
+      if (link[1] === "then") handler = secondArgOf(text, at, next) ?? handler;
       end = next;
     }
     if (handler === null) {
@@ -103,7 +115,11 @@ export function droppedReads(source) {
     // useKeyedRead hands its reader's failure back as `.error`
     if (handler === null && /\buseKeyedRead\s*\([^;]*=>\s*$/.test(text.slice(0, m.index))) continue;
     // the parameter alone, `catch (err) {}`, records nothing
-    const body = (handler ?? "").replace(/^(catch\s*\([^)]*\)|\(\s*(async\s*)?\(?\s*\w*\s*\)?\s*=>)/, "");
+    // and neither does logging, or a constant named …_FAILSAFE
+    const body = (handler ?? "")
+      .replace(/\bconsole\.\w+\s*\([^)]*\)/g, "")
+      .replace(/\b[A-Z][A-Z0-9_]+\b/g, "")
+     .replace(/^(catch\s*\([^)]*\)|\(\s*(async\s*)?\(?\s*\w*\s*\)?\s*=>)/, "");
     if (!RECORDED_RE.test(body)) report(m.index, address);
   }
   for (const { m, open } of calls(text, /\b(?:const|let)\s+(\w+|\{[^}]*\})\s*=\s*use(?:UserApi|Api|SWR|KeyedRead)\s*\(/g)) {
@@ -138,6 +154,10 @@ function selfTest() {
     ["passed on, with an unrelated catch below", `const load = async () => { await api.get("/a"); };\ntry { x(); } catch {}${put}`, 0],
     ["handed to useKeyedRead", `const list = useKeyedRead(id, () =>\n  api.get("/a").then((r) => r.data));${put}`, 0],
     ["a named reader with no catch", `const load = () => api.get("/a").then(set);${put}`, 1],
+    ["only logged", `api.get("/a").then(set).catch((err) => console.error(err));${put}`, 1],
+    ["a constant with «fail» in its name", `api.get("/a").then(set).catch(() => set(DEFAULT_FAILSAFE));${put}`, 1],
+    ["recorded by then's second handler", `api.get("/a").then((r) => set(r.data), () => setLoadError(true));${put}`, 0],
+    ["then's second handler drops it", `api.get("/a").then((r) => set(r.data), () => set(null));${put}`, 1],
     ["the address in a constant and a template", 'const U = `/x/${id}`;\napi.get(`/x/${other}`).catch(() => null);\napi.put(U, f);', 1],
     ["SWR, error unread", `const read = useUserApi("/a");\nuse(read.data);${put}`, 1],
     ["recorded", `api.get("/a").then((r) => set(r.data)).catch(() => setLoadError(true));${put}`, 0],

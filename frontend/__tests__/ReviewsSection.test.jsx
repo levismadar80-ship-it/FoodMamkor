@@ -463,8 +463,44 @@ describe("ReviewsSection — review-invite token (MEH-1428 chunk 2)", () => {
     apiMock.get.mockRejectedValue({ response: { status: 503 } });
     render(<ReviewsSection producerId={PID} reviewCount={2} avgRating={5} />);
     expect(await screen.findByTestId("reviews-load-error")).toBeInTheDocument();
-    const [, payload] = await submitReview();
-    expect(payload).not.toHaveProperty("photo_urls");
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(screen.getByLabelText("body_label")).toBeInTheDocument();
+    expect(screen.queryByLabelText("photos_add")).toBeNull();
+    expect(screen.queryByTestId("review-photo-add")).toBeNull();
+    fireEvent.change(screen.getByLabelText("body_label"), { target: { value: "מוצרים טעימים מאוד, ממליצה" } });
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+    expect(apiMock.post.mock.calls[0][1]).not.toHaveProperty("photo_urls");
+  });
+
+  it("the photo picker waits until her own review is known: on page 1, or absent", async () => {
+    localStorage.setItem(`wa_clicked_${PID}`, "1");
+    apiMock.get.mockResolvedValue({ data: { reviews: [noReply], total: 30, page: 1, pages: 3 } });
+    const view = render(<ReviewsSection producerId={PID} reviewCount={30} />);
+    await screen.findByText("טעים");
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(screen.queryByTestId("review-photo-add")).toBeNull();
+    view.unmount();
+    apiMock.get.mockResolvedValue({ data: { reviews: [noReply], total: 30, page: 1, pages: 3, can_write_first: true } });
+    render(<ReviewsSection producerId={PID} reviewCount={30} />);
+    await screen.findByText("טעים");
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(await screen.findByTestId("review-photo-add")).toBeInTheDocument();
+  });
+
+  it("a failed «show more» says so and retries the same page", async () => {
+    const row = (i) => ({ ...noReply, id: `r${i}`, body: `ביקורת ${i}` });
+    apiMock.get.mockResolvedValueOnce({ data: { reviews: [1, 2, 3].map(row), total: 5, page: 1, pages: 2 } });
+    render(<ReviewsSection producerId={PID} reviewCount={5} />);
+    await screen.findByText("ביקורת 3");
+    apiMock.get.mockRejectedValueOnce({ response: { status: 503 } });
+    fireEvent.click(screen.getByText("show_more"));
+    const retry = await screen.findByTestId("reviews-more-error-retry");
+    expect(screen.getByText("ביקורת 1")).toBeInTheDocument();
+    apiMock.get.mockResolvedValueOnce({ data: { reviews: [4, 5].map(row), total: 5, page: 2, pages: 2 } });
+    fireEvent.click(retry);
+    expect(await screen.findByText("ביקורת 5")).toBeInTheDocument();
+    expect(screen.queryByTestId("reviews-more-error")).toBeNull();
   });
 
   it("the retry brings the reviews", async () => {
