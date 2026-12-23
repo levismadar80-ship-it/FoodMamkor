@@ -22,7 +22,7 @@ import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import SHARED from "@/lib/server-constants.json";
 import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
@@ -85,6 +85,7 @@ export function CustomQuestionsCard({
 }) {
   const t = useTranslations("dashboard.producer.custom_questions");
   const seen = useSeen(profile); // MEH-3625
+  const tChrome = useTranslations("dashboard.producer.pricing"); // the shared «נשמר»
   const tRoot = useTranslations("dashboard.producer");
   // Same namespace the public renderer reads, so the labels fed to the resolver
   // are the exact strings WhatsAppQuestionChips resolves — see
@@ -204,14 +205,7 @@ export function CustomQuestionsCard({
           />
         ))}
       </div>
-      <Button
-        onClick={handleSave}
-        disabled={saving || nothingToSave}
-        data-testid="questions-save"
-        variant="primary" size="sm" className="mt-4"
-      >
-        {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} savedText={tChrome("saved")} onClick={handleSave} disabled={nothingToSave} data-testid="questions-save" className="mt-4" />
     </div>
   );
 }

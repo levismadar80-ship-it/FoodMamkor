@@ -21,7 +21,7 @@ import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import SHARED from "@/lib/server-constants.json";
@@ -290,13 +290,7 @@ export function ContactChannelsCard({
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
-      >
-        {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
     </div>
   );
 }

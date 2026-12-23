@@ -384,7 +384,6 @@ duplicate	2	תמונה קודמת
 duplicate	2	תמונה ראשית
 duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
-duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
 duplicate	26	ביטול

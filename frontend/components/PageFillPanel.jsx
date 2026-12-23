@@ -103,8 +103,8 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
           />
           {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={read} loading={phase === "reading"} disabled={text.trim().length < 20} data-testid="page-fill-read">
-              {phase === "reading" ? t("reading") : t("read")}
+            <Button onClick={read} loading={phase === "reading"} loadingText={t("reading")} disabled={text.trim().length < 20} data-testid="page-fill-read">
+              {t("read")}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
           </div>

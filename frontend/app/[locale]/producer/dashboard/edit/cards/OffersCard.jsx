@@ -19,7 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import { useSeen } from "@/lib/use-seen";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
@@ -325,16 +325,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty || blocked}
-        data-testid="offer-save"
-        variant="primary" size="sm" className="mt-4"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} data-testid="offer-save" className="mt-4" />
     </div>
   );
 }
