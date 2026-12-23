@@ -148,16 +148,18 @@ def campaign_sender() -> str | None:
     spam complaints about it do not reach the mail about orders and passwords.
 
     Set the variable only once the domain is Verified in Resend: a send from
-    an unverified domain is refused, and a campaign is never re-sent.
+    an unverified domain is refused. A campaign is never re-sent, so
+    _send_campaign falls back to the usual address when the first one fails.
     """
     # Read from the environment, not Settings: one optional value with one
     # reader, like services/page_revalidate.py _secret.
     return os.getenv("EMAIL_MARKETING_FROM_ADDRESS", "").strip() or None
 
 
-def _send_one(campaign: HolidayCampaign, email: str) -> str:
+def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) -> str:
     """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
     from app.routers.marketing import create_unsubscribe_token
+    from app.services.submission_confirmation import SUPPORT_REPLY_TO
 
     token = create_unsubscribe_token(email)
     unsubscribe_url = f"{settings.frontend_url}/newsletter/unsubscribe?token={token}"
@@ -169,7 +171,9 @@ def _send_one(campaign: HolidayCampaign, email: str) -> str:
         html=html_body,
         kind=EMAIL_KIND,
         headers=campaign_unsubscribe_headers(token),
-        sender=campaign_sender(),
+        sender=sender,
+        # The separate address has no mailbox: an answer goes to the site's.
+        reply_to=SUPPORT_REPLY_TO if sender else None,
     )
 
 
@@ -223,6 +227,7 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     """Send to every proven subscriber; always finish the row, even when a
     send raises. Returns how many Resend accepted."""
     delivered = 0
+    sender = campaign_sender()
     emails = recipients(db)
     campaign_id = campaign.id
     # MEH-4443: no DB transaction stays open across the sends (each can take
@@ -234,7 +239,13 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     try:
         for email in emails:
             try:
-                if _send_one(campaign, email) == "sent":
+                outcome = _send_one(campaign, email, sender)
+                if outcome == "failed" and sender and not delivered:
+                    # A mistyped or unverified address refuses every send.
+                    log.error("[CAMPAIGN] separate sender failed, using the usual one")
+                    sender = None
+                    outcome = _send_one(campaign, email)
+                if outcome == "sent":
                     delivered += 1
             except Exception:  # noqa: BLE001 — one address never stops the rest
                 log.exception("[CAMPAIGN] %s: one send raised", campaign.id)

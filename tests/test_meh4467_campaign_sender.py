@@ -46,8 +46,12 @@ def _campaign():
 
 def test_a_campaign_leaves_from_the_separate_address(payloads, monkeypatch):
     monkeypatch.setenv(NAME, f"  {NEWS} ")
-    assert svc._send_one(_campaign(), "someone@mehamakor.co.il") == "sent"
+    assert (
+        svc._send_one(_campaign(), "someone@mehamakor.co.il", svc.campaign_sender())
+        == "sent"
+    )
     assert payloads[0]["from"] == NEWS
+    assert payloads[0]["reply_to"] == "contact@mehamakor.co.il"
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
@@ -58,8 +62,12 @@ def test_without_a_value_a_campaign_leaves_from_the_usual_address(
         monkeypatch.delenv(NAME, raising=False)
     else:
         monkeypatch.setenv(NAME, value)
-    assert svc._send_one(_campaign(), "someone@mehamakor.co.il") == "sent"
+    assert (
+        svc._send_one(_campaign(), "someone@mehamakor.co.il", svc.campaign_sender())
+        == "sent"
+    )
     assert payloads[0]["from"] == USUAL
+    assert "reply_to" not in payloads[0]
 
 
 def test_every_other_email_keeps_the_usual_address(payloads, monkeypatch):
@@ -67,3 +75,37 @@ def test_every_other_email_keeps_the_usual_address(payloads, monkeypatch):
     send_email("someone@mehamakor.co.il", "הזמנה חדשה", "גוף")
     send_email_result("someone@mehamakor.co.il", "איפוס סיסמה", "גוף")
     assert [p["from"] for p in payloads] == [USUAL, USUAL]
+
+
+def _run(db, monkeypatch, refuse):
+    """One campaign to three people; Resend refuses what ``refuse`` says."""
+    tried = []
+
+    def send(to, *_a, sender=None, **_kw):
+        tried.append((to, sender))
+        return "failed" if refuse(to, sender) else "sent"
+
+    monkeypatch.setenv(NAME, NEWS)
+    monkeypatch.setattr(svc, "send_email_result", send)
+    monkeypatch.setattr(svc, "recipients", lambda _db: ["a@x.il", "b@x.il", "c@x.il"])
+    campaign = _campaign()
+    db.add(campaign)
+    db.commit()
+    return svc._send_campaign(db, campaign), tried
+
+
+def test_a_refused_address_does_not_lose_the_campaign(db, monkeypatch):
+    delivered, tried = _run(db, monkeypatch, lambda _to, sender: sender == NEWS)
+    assert delivered == 3
+    assert tried == [
+        ("a@x.il", NEWS),
+        ("a@x.il", None),
+        ("b@x.il", None),
+        ("c@x.il", None),
+    ]
+
+
+def test_one_failure_later_on_changes_nothing_for_the_rest(db, monkeypatch):
+    delivered, tried = _run(db, monkeypatch, lambda to, _sender: to == "b@x.il")
+    assert delivered == 2
+    assert tried == [("a@x.il", NEWS), ("b@x.il", NEWS), ("c@x.il", NEWS)]
