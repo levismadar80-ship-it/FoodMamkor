@@ -179,6 +179,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     });
 
     if (path === "/group-buys") continue; // reads no city from its link
+
     test(`${path}: no offer over a city the link names`, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
       test.skip(overListLimit(path), "the list route's 120/minute per IP");
