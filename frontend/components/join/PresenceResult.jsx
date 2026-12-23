@@ -19,6 +19,7 @@
  */
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
   Camera,
@@ -132,6 +133,14 @@ function Gaps({ gaps }) {
   const [open, setOpen] = useState(false);
   const rest = gaps.length - FIRST_GAPS;
   const folds = rest > 1;
+  // Closing takes the cards above the button away, so without the scroll the
+  // page stays where it was and the owner is left looking at the footer.
+  /** @param {import("react").MouseEvent<HTMLButtonElement>} event */
+  const toggle = (event) => {
+    const button = event.currentTarget;
+    flushSync(() => setOpen(!open));
+    if (open) button.scrollIntoView?.({ block: "center" });
+  };
   return (
     <section className="mt-12" aria-labelledby="presence-gaps-title">
       <Heading level={2} id="presence-gaps-title" className="mb-4">{t(folds ? "gaps_heading_first" : "gaps_heading")}</Heading>
@@ -143,7 +152,7 @@ function Gaps({ gaps }) {
           size="inline"
           className="mt-2"
           expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={toggle}
           label={open ? t("gaps_less") : t("gaps_more", { count: rest })}
           aria-controls="presence-gaps"
           data-testid="presence-gaps-more"

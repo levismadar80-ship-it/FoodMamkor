@@ -55,7 +55,10 @@ describe("the order of the presence result", () => {
     expect(more).toHaveTextContent("הצגת עוד 3 דברים לשיפור");
     fireEvent.click(more);
     expect(fills()).toEqual(all);
+    more.scrollIntoView = vi.fn();
     fireEvent.click(more);
     expect(fills()).toHaveLength(3);
+    // the folded cards were above the button: it is brought back into view
+    expect(more.scrollIntoView).toHaveBeenCalledOnce();
   });
 });
