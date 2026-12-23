@@ -1,13 +1,13 @@
 # Patch — new workflow `migration-timing.yml`: a PR's migrations run on a copy of staging (MEH-4458)
 
-> **Status: pending.** Prepared 08/12/2026. Sapir asked for it on 08/12 in the thread
+> **Status: applied — 23/12/2026** (ordinary PR). Prepared 08/12/2026. Changed on
+> applying: the Postgres image comes from `mirror.gcr.io` like the other jobs, the setup-uv pin moved, and the workflow file itself was added to `paths`, so a change to it runs it. Sapir asked for it on 08/12 in the thread
 > «Prepare the site to run in another country» («ואת הדבר ששווה להעתיק בהמשך תוסיף»,
 > then «אז תתקן את זה גם עכשיו»). The file to paste is
 > [`migration-timing.yml`](./migration-timing.yml), byte for byte, as
 > `.github/workflows/migration-timing.yml` (the sandbox cannot write
 > `.github/workflows/**`). sha256 of the prepared file:
-> `dd396c3a966d16831f647296bc83420fee9e38a707a5213a307d267d374c493e`.
-> The register row moves to `applied` in the PR that carries the workflow.
+> `ff0daeb5cf933f1d4cc7a3bf7f95b11afd758180e790afb3e7244c16df730bfa`.
 
 ## 1 · Why
 

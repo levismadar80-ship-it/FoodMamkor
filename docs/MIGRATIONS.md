@@ -301,7 +301,7 @@ PR שנוגע ב-`backend/alembic/versions/` מריץ את ה-revisions החדש
 * בפריסה כל ה-revisions רצות בטרנזקציה אחת, אז נעילה של הראשונה מוחזקת עד סוף האחרונה. הזמן לכל revision כאן לא מראה את זה.
 * הלוג ציבורי: בשגיאה מודפסות רק שורות השגיאה, בלי `DETAIL` ובלי `[parameters: …]`, שבהן Postgres ו-SQLAlchemy שמים ערכי שורות.
 * ענף שמאחורי staging נכשל עם הודעה לעשות merge ל-`origin/staging`.
-* ה-workflow: `docs/ci/migration-timing.patch.md`.
+* ה-workflow: `.github/workflows/migration-timing.yml` (רץ מ-23/12/2026; הרקע ב-`docs/ci/migration-timing.patch.md`).
 
 ## Troubleshooting
 

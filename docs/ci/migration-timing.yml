@@ -19,6 +19,7 @@ name: Migrations on a copy of staging
     paths:
       - "backend/alembic/versions/**"
       - "scripts/ci/migration-timing.sh"
+      - ".github/workflows/migration-timing.yml"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +39,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -143,7 +144,7 @@ jobs:
           fi
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
