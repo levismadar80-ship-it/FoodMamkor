@@ -1,0 +1,89 @@
+/**
+ * MEH-4467 — after a link brings another page, the keyboard and the screen
+ * reader start at its content, not on the header or footer link that was
+ * pressed. Never on Back, and never away from a field or an open dialog.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, act } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+let pathname = "/";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+import NavigationProgress from "@/components/NavigationProgress";
+import { navigationStarted, navigationSettled } from "@/lib/nav-progress";
+
+const ui = () => (
+  <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+    <NavigationProgress />
+    <header>
+      <a href="/about">קישור בראש הדף</a>
+      <input aria-label="חיפוש" />
+    </header>
+    <main id="main-content" tabIndex={-1}>
+      <a href="/tab">לשונית</a>
+    </main>
+    <div role="dialog" aria-label="חלון">
+      <button type="button">כפתור בחלון</button>
+    </div>
+  </NextIntlClientProvider>
+);
+
+/** @param {HTMLElement} from @param {"push" | "traverse"} type */
+function moveFrom(from, type, rerender) {
+  from.focus();
+  act(() => navigationStarted("/about", type));
+  pathname = "/about";
+  rerender(ui());
+}
+
+beforeEach(() => {
+  pathname = "/";
+  window.history.replaceState(null, "", "/");
+  navigationSettled();
+});
+
+describe("focus after a move to another page", () => {
+  it("goes from the pressed header link to the page's content", () => {
+    const { rerender } = render(ui());
+    moveFrom(screen.getByRole("link", { name: "קישור בראש הדף" }), "push", rerender);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("goes to the content when the pressed link left with its page", () => {
+    const { rerender } = render(ui());
+    moveFrom(document.body, "push", rerender);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("goes to the content when the pressed link is in the hidden page she left", () => {
+    const { rerender } = render(ui());
+    const link = screen.getByRole("link", { name: "לשונית" });
+    link.checkVisibility = () => false; // jsdom has no layout
+    moveFrom(link, "push", rerender);
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("stays put on Back", () => {
+    const { rerender } = render(ui());
+    const link = screen.getByRole("link", { name: "קישור בראש הדף" });
+    moveFrom(link, "traverse", rerender);
+    expect(link).toHaveFocus();
+  });
+
+  it.each([
+    ["the header search field", () => screen.getByRole("textbox")],
+    ["a tab inside the page", () => screen.getByRole("link", { name: "לשונית" })],
+    ["an open dialog", () => screen.getByRole("button", { name: "כפתור בחלון" })],
+  ])("stays on %s", (_n, find) => {
+    const { rerender } = render(ui());
+    const from = find();
+    moveFrom(from, "push", rerender);
+    expect(from).toHaveFocus();
+  });
+
+  it("does not take the focus on the first load", () => {
+    render(ui());
+    expect(document.body).toHaveFocus();
+  });
+});

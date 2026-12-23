@@ -49,6 +49,13 @@ element provides a visible replacement — use the repo's `focus-ring` utility o
 `focus-visible:ring-2 focus-visible:ring-primary/40`. A `border-color`-only
 change is NOT a sufficient focus indicator. (WCAG 2.4.7 / 2.4.11.)
 
+### 6b. A move to another page moves the focus too
+After a link or a `router.push` to another page, `lib/focus-new-page.js` puts
+the focus on `#main-content` (no scroll, no ring), so Tab and the screen reader
+start at the new page and not on the header link that was pressed. Back, a field
+in use, tabs inside the page and an open dialog keep their focus. A page that
+wants its own field focused uses `autoFocus`; it wins. (MEH-4467, WCAG 2.4.3.)
+
 ### 7. Modals: dialog + ESC + focus-trap, all three
 A blocking modal needs `role="dialog"` + `aria-modal="true"` + an Escape
 handler + focus containment (trap on open, return focus on close). Canonical
