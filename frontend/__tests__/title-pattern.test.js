@@ -178,7 +178,6 @@ const ROUTES = [
   ["/join/check/s/[score]", () => import("@/app/[locale]/join/check/s/[score]/page"), p({ score: "62" })],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],
-  ["/messages", () => import("@/app/[locale]/messages/page"), p()],
   ["/rescue", () => import("@/app/[locale]/rescue/page"), p()],
   ["/newsletter/unsubscribe", () => import("@/app/[locale]/newsletter/unsubscribe/page"), p()],
   ["/delivery-waitlist/unsubscribe", () => import("@/app/[locale]/delivery-waitlist/unsubscribe/page"), p()],

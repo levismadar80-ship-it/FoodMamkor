@@ -32,7 +32,6 @@ duplicate	2	אוכל טוב לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
-duplicate	2	איך יוצרים קשר עם בית עסק?
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
@@ -74,6 +73,7 @@ duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
+duplicate	2	גלו בתי עסק במפה
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
 duplicate	2	דברו איתנו
 duplicate	2	דברו איתנו ←
@@ -395,7 +395,6 @@ duplicate	3	אזל כרגע
 duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
-duplicate	3	גלו בתי עסק במפה
 duplicate	3	דירוג
 duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
@@ -405,6 +404,7 @@ duplicate	3	הוספה
 duplicate	3	הושלמה
 duplicate	3	החלפת חשבון
 duplicate	3	היי {name}, הגעתי דרך מהמקור
+duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
 duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
 duplicate	3	הסרה
@@ -496,7 +496,6 @@ duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
 duplicate	4	הזמנות
-duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
