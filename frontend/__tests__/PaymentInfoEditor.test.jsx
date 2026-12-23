@@ -101,7 +101,7 @@ describe("PaymentInfoEditor (MEH-3035)", () => {
     save();
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     const body = { payment_info: { methods: ["bit", "cash"], timing: "advance", note: "רק בהעברה מראש" } };
-    expect(api.put).toHaveBeenCalledWith("/producers/me", body);
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { ...body, seen: { payment_info: null } });
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(body));
     expect(await screen.findByRole("status")).toBeTruthy();
   });
@@ -110,7 +110,7 @@ describe("PaymentInfoEditor (MEH-3035)", () => {
     renderEditor({ methods: ["bit"], timing: null, note: null });
     fireEvent.click(tile("bit"));
     save();
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { payment_info: null }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { payment_info: null, seen: { payment_info: { methods: ["bit"], note: null, timing: null } } }));
   });
 
   it("the note input is capped at 80 characters", () => {

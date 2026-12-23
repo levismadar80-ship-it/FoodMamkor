@@ -17,6 +17,7 @@ from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.schemas.password import PasswordField
+from app.schemas.seen import SeenMixin
 from app.services.push_endpoint import is_push_service
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
@@ -100,7 +101,7 @@ class StaticPageOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class StaticPageUpdate(BaseModel):
+class StaticPageUpdate(SeenMixin):  # MEH-3625
     title: SanitizedLabelField
     body: str
 

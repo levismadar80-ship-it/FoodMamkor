@@ -36,12 +36,55 @@ export function withSeen(payload, record) {
   return Object.keys(seen).length ? { ...payload, seen } : payload;
 }
 
-/** Blank, null, false and [] are one «nothing», as on the server.
+// Saved together, and the server copies a zone's terms onto its cities, so the
+// whole group moves forward from the answer (BUSINESS_LINKED on the server).
+const DELIVERY = [
+  "offers_delivery",
+  "delivery_nationwide",
+  "delivery_area_cities",
+  "delivery_areas",
+  "delivery_zones",
+  "delivery_excluded_cities",
+];
+
+/** @param {any} value */
+const isRow = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** The stored rows with only the keys the form sends; ids and the like go.
+ * @param {any} stored @param {any} sent */
+function asSent(stored, sent) {
+  if (!Array.isArray(stored) || !Array.isArray(sent) || !isRow(sent[0])) return stored;
+  const keys = new Set(sent.flatMap((row) => Object.keys(row)));
+  return stored.map((row) =>
+    isRow(row) ? Object.fromEntries(Object.entries(row).filter(([key]) => keys.has(key))) : row,
+  );
+}
+
+/** Blank, null, false and [] are one «nothing», as on the server, and the
+ * order of an object's keys means nothing.
  * @param {any} value */
 function comparable(value) {
   if (value == null || value === "" || value === false) return "";
   if (Array.isArray(value) && value.length === 0) return "";
-  return typeof value === "string" ? value.trim() : JSON.stringify(value);
+  if (typeof value === "string") return value.trim();
+  return JSON.stringify(value, (_key, v) =>
+    isRow(v)
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([, inner]) => inner !== null && inner !== "" && inner !== false)
+            .sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : v,
+  );
+}
+
+/** The record's new values once this form's `key` was saved.
+ * @param {string} key @param {any} value @param {Record<string, any>} stored */
+function movedOn(key, value, stored) {
+  if (key === "category_ids") return { categories: value.map((/** @type {any} */ id) => ({ id })) };
+  const keys = DELIVERY.includes(key) ? DELIVERY : [key];
+  const answered = keys.filter((one) => stored[one] !== undefined);
+  return { [key]: value, ...Object.fromEntries(answered.map((one) => [one, stored[one]])) };
 }
 
 /**
@@ -65,12 +108,10 @@ export function useSeen(record) {
       const before = ref.current;
       if (!before) return;
       const { seen = {} } = withSeen(payload, before);
-      const stored = response?.data;
       const next = { ...before };
       for (const [key, value] of Object.entries(payload)) {
-        if (comparable(value) === comparable(seen[key])) continue;
-        if (key === "category_ids") next.categories = value.map((/** @type {any} */ id) => ({ id }));
-        else next[key] = stored?.[key] !== undefined ? stored[key] : value;
+        if (comparable(value) === comparable(asSent(seen[key], value))) continue;
+        Object.assign(next, movedOn(key, value, response?.data ?? {}));
       }
       ref.current = next;
     },

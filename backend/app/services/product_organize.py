@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product
+from app.services.edit_conflict import refuse_stale
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupsIn
 
@@ -39,6 +40,14 @@ def groups_of(producer: Producer) -> list[dict[str, Any]]:
     return [g for g in raw if isinstance(g, dict) and g.get("id") and g.get("name")]
 
 
+def _groups_as_sent(groups: Any, timed: set[str]) -> dict[str, Any]:
+    """MEH-3625: the ordered names, and the hours of only the groups this save
+    sets hours for: hours left out keep what the group has."""
+    rows = [g for g in groups or [] if isinstance(g, dict)]
+    hours = {f"hours:{g['id']}": g.get("hours") for g in rows if g.get("id") in timed}
+    return {"groups": [[g.get("id"), g.get("name")] for g in rows], **hours}
+
+
 def replace_groups(
     db: Session, producer: Producer, body: ProductGroupsIn
 ) -> list[dict[str, Any]]:
@@ -50,6 +59,14 @@ def replace_groups(
     import committing new groups between this read and this write would be
     overwritten, leaving its drafts with a dangling group_id."""
     db.refresh(producer, with_for_update=True)
+    if body.seen:  # MEH-3625
+        timed = {g.id for g in body.groups if g.id and "hours" in g.model_fields_set}
+        sent = [g.model_dump() for g in body.groups]
+        refuse_stale(
+            _groups_as_sent(sent, timed),
+            _groups_as_sent(body.seen.get("groups"), timed),
+            _groups_as_sent(groups_of(producer), timed),
+        )
     old = {g["id"]: g for g in groups_of(producer)}
     known = set(old)
     new: list[dict[str, Any]] = []

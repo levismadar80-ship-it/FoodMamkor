@@ -50,6 +50,7 @@ import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
 import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -62,6 +63,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   // same nouns, same verbs, and one place to fix them.
   const tRange = useTranslations("dashboard.producer.order_window");
   const seed = profile?.special_hours ?? null;
+  const seen = useSeen(profile); // MEH-3625
 
   // "Today" is read once per mount, after mount: the editor is client-only
   // (the dashboard fetches the profile in the browser), and a stable value
@@ -186,7 +188,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     setErrorMsg(null);
     try {
       const payload = { special_hours: current };
-      await api.put("/producers/me", payload);
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave(payload);
       setSaved(true);
       // MEH-3770: orders she already accepted on a date she just closed.

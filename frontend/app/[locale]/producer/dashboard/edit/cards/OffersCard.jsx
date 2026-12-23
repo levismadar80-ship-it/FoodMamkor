@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { useSeen } from "@/lib/use-seen";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import Button from "@/components/ui/Button";
@@ -88,6 +89,7 @@ const MAX_OFFER_HEADLINE = SHARED.offer_headline_max;
 export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("producer.offer");
   const existing = profile?.active_offer ?? null;
+  const seen = useSeen(profile); // MEH-3625
   const initial = {
     // "" = no active offer. Held as strings for the same reason DeliveryCard
     // does it: an <input>/<select> value must be one.
@@ -175,7 +177,8 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
             expires_at: form.expires,
           }
         : null;
-      await api.put("/producers/me", { active_offer: payload });
+      const body = { active_offer: payload };
+      seen.saved(body, await api.put("/producers/me", seen.add(body)));
       // No `id` in the optimistic patch. The save REPLACES the row, so the old
       // id is wrong and the new one is server-assigned and unknown here —
       // an earlier version wrote `id: existing?.id ?? null`, which asserted a

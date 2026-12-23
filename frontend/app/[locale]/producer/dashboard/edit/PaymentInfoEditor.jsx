@@ -18,6 +18,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import {
   DeviceMobile,
@@ -102,6 +103,7 @@ function SelectAllSwitch({ on, label, onToggle }) {
 export default function PaymentInfoEditor({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
   const t = useTranslations("dashboard.producer.payment_info");
   const seed = profile?.payment_info ?? null;
+  const seen = useSeen(profile); // MEH-3625
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
 
   // Re-seed only when the stored VALUE changes (another card's save), keyed on
@@ -153,7 +155,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
     try {
       const payload = { payment_info: current };
-      await api.put(saveUrl, payload);
+      seen.saved(payload, await api.put(saveUrl, seen.add(payload)));
       onSave(payload);
       setSaved(true);
     } catch (err) {

@@ -183,6 +183,18 @@
             "maxItems": 200,
             "title": "Items",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -26975,6 +26987,18 @@
             ],
             "title": "Product Ids"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "servings": {
             "anyOf": [
               {
@@ -29089,6 +29113,18 @@
             "maxItems": 40,
             "title": "Groups",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -30457,6 +30493,18 @@
         "additionalProperties": false,
         "description": "The whole list, in the order the page shows it. Empty = no variants.",
         "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/ProductVariantIn"
@@ -33800,6 +33848,18 @@
             "maxItems": 12,
             "title": "Items",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "RescueTypicalItemsIn",
@@ -35759,6 +35819,18 @@
           "body": {
             "title": "Body",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "title": {
             "title": "Title",

@@ -18,7 +18,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from datetime import date, time
 from decimal import Decimal
 from enum import Enum
-from typing import Any, TypeVar
+from typing import Any, TypeVar, get_args
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -30,6 +30,7 @@ from app.models import Producer
 from app.schemas.seen import SeenMixin
 from app.services.experience_sessions import _started
 from app.services.producer_me_writes import _lock_producer_updates
+from app.utils.clock import israel_today
 
 T = TypeVar("T", bound=SeenMixin)
 
@@ -43,8 +44,11 @@ BUSINESS_LINKED = (
         "offers_delivery",
         "delivery_nationwide",
         "delivery_area_cities",
+        "delivery_areas",
+        "delivery_zones",
         "delivery_excluded_cities",
     ),
+    ("delivery_days_min", "delivery_days_max"),
 )
 EVENT_LINKED = (
     ("event_date", "event_time", "end_time"),
@@ -117,6 +121,35 @@ def _plain_value(value: Any) -> Any:  # noqa: C901, PLR0911 — one line per JSO
     return value
 
 
+def _row_model(annotation: Any) -> type[BaseModel] | None:
+    """The input model of a field that holds rows (or one row), if it does."""
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        return annotation
+    for arg in get_args(annotation):
+        if (found := _row_model(arg)) is not None:
+            return found
+    return None
+
+
+def _as_sent(value: Any, model: type[BaseModel]) -> Any:
+    """A stored row with only what the form can send: the read shape adds ids,
+    the zone a city belongs to and the like."""
+    if isinstance(value, (list, tuple)):
+        return [_as_sent(v, model) for v in value]
+    if isinstance(value, BaseModel):
+        value = value.model_dump(mode="json")
+    if not isinstance(value, Mapping):
+        return value
+    row = {k: v for k, v in value.items() if k in model.model_fields}
+    if "delivery_day" in row:  # the first of delivery_days, kept for old readers
+        day = row.pop("delivery_day")
+        row["delivery_days"] = row.get("delivery_days") or ([day] if day else None)
+    if isinstance(row.get("cities"), list):  # read back in the rows' order
+        row["cities"] = sorted(row["cities"])
+    row.pop("previous_name", None)  # travels only beside a changed name
+    return row
+
+
 def _same(a: Any, b: Any, *, unordered: bool) -> bool:
     a, b = _plain_value(a), _plain_value(b)
     if unordered and isinstance(a, list) and isinstance(b, list):
@@ -140,6 +173,26 @@ def _ahead(value: Any) -> Any:
             gone = False
         if not gone:
             left.append(one)
+    return left
+
+
+def _special_dates(value: Any) -> Any:
+    """Special hours without what changes by itself: a date that passed (the
+    readers skip it), and the ranges of a date marked «as usual», which follow
+    the weekly hours (holiday_hours.refresh_as_usual)."""
+    if not isinstance(value, Mapping):
+        return value
+    today = israel_today().isoformat()
+    left: dict[str, Any] = {}
+    for day, entry in value.items():
+        if day < today:
+            continue
+        if isinstance(entry, Mapping) and entry.get("as_usual") is True:
+            entry = {k: v for k, v in entry.items() if k != "ranges"}
+        # An empty list is «closed», not «nothing»: keep the two apart.
+        elif isinstance(entry, Mapping) and entry.get("ranges") == []:
+            entry = {**entry, "ranges": "closed"}
+        left[day] = entry
     return left
 
 
@@ -173,6 +226,10 @@ def _who_changed(
         was, now, new = seen[field], current[field], getattr(data, field)
         if field == "sessions":
             was, now, new = _ahead(was), _ahead(now), _ahead(new)
+        if field == "special_hours":
+            was, now, new = (_special_dates(v) for v in (was, now, new))
+        if (row := _row_model(type(data).model_fields[field].annotation)) is not None:
+            was, now, new = (_as_sent(v, row) for v in (was, now, new))
         if not _same(now, was, unordered=any_order):
             theirs.add(field)
         if not _same(new, was, unordered=any_order):
@@ -180,6 +237,17 @@ def _who_changed(
         if _same(new, now, unordered=any_order):
             settled.add(field)
     return theirs, mine, settled
+
+
+def _conflict() -> HTTPException:
+    return HTTPException(
+        status_code=409,
+        detail=api_error_detail(
+            "edit_conflict",
+            "אחד הפרטים עודכן בינתיים מחלון או ממכשיר אחר, ולכן השינויים שלכם לא נשמרו. "
+            "רענון העמוד ימחק את מה שכתבתם, אז כדאי להעתיק קודם, לרענן ולהזין שוב.",
+        ),
+    )
 
 
 def merge_with_newer(
@@ -202,14 +270,7 @@ def merge_with_newer(
         if (theirs - settled) & members and (mine - settled) & members:
             clash |= (theirs | mine) & members
     if clash:
-        raise HTTPException(
-            status_code=409,
-            detail=api_error_detail(
-                "edit_conflict",
-                "אחד הפרטים עודכן בינתיים מחלון או ממכשיר אחר, ולכן השינויים שלכם לא נשמרו. "
-                "רענון העמוד ימחק את מה שכתבתם, אז כדאי להעתיק קודם, לרענן ולהזין שוב.",
-            ),
-        )
+        raise _conflict()
     if not theirs_only:
         return data
     keep = data.model_fields_set - theirs_only
@@ -219,21 +280,47 @@ def merge_with_newer(
     return kept
 
 
+def merge_whole(data: T, current: Mapping[str, Any]) -> T:
+    """`merge_with_newer` for a writer that stores every field it is given
+    (no «left out» in its payload): what somebody else changed is filled in."""
+    kept = merge_with_newer(data, current)
+    dropped = data.model_fields_set - kept.model_fields_set
+    return kept.model_copy(update={f: current[f] for f in dropped})
+
+
+def refuse_stale(
+    sent: Mapping[str, Any], seen: Any, current: Mapping[str, Any]
+) -> None:
+    """For a body that is a plain key/value map holding only changed keys: 409
+    when a key moved since it was read, unless it moved to the same value."""
+    if not isinstance(seen, Mapping):
+        return
+    for key in set(sent) & set(seen) & set(current):
+        now = current[key]
+        if not _same(now, seen[key], unordered=False) and not _same(
+            now, sent[key], unordered=False
+        ):
+            raise _conflict()
+
+
 def merge_row_edit(  # noqa: PLR0913 — the row, its two shapes and how to read it
     db: Session,
     row: Any,
     data: T,
     out: type[BaseModel],
     *,
-    linked: Iterable[Collection[str]],
+    linked: Iterable[Collection[str]] = (),
+    unordered: Collection[str] = (),
     read: Callable[[Any], Any] = lambda row: row,
 ) -> T:
     """Lock `row`, then merge: the values compared are the ones this save
     replaces. `read` builds what the GET answers with when that is not the row."""
     if not data.seen:
         return data
-    db.refresh(row, with_for_update=True)
-    return merge_with_newer(data, current_values(read(row), out, data), linked=linked)
+    db.refresh(row, with_for_update={"of": type(row)})  # not its joined lists
+    return merge_with_newer(
+        data, current_values(read(row), out, data), linked=linked, unordered=unordered
+    )
 
 
 def merge_business_edit(
@@ -257,5 +344,10 @@ def merge_business_edit(
         data,
         current,
         linked=BUSINESS_LINKED,
-        unordered=("category_ids", "delivery_area_cities", "delivery_excluded_cities"),
+        unordered=(
+            "category_ids",
+            "delivery_area_cities",
+            "delivery_areas",
+            "delivery_excluded_cities",
+        ),
     )

@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -25,12 +26,14 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
   const t = useTranslations("dashboard.producer.logo");
+  const seen = useSeen(profile); // MEH-3625
   const [logoUrl, setLogoUrl] = useState(profile.logo_url || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const persist = async (next) => {
-    await api.put("/producers/me", { logo_url: next });
+    const payload = { logo_url: next };
+    seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
     setLogoUrl(next || "");
     onSave({ logo_url: next });
   };

@@ -61,6 +61,23 @@ describe("useSeen, for a form that stays open after a save", () => {
     });
   });
 
+  it("a changed delivery card takes the whole group as stored: a zone's terms land on its cities", () => {
+    const { result } = renderHook(() => useSeen({ delivery_areas: [{ city: "עכו", delivery_fee: 20 }], delivery_zones: [] }));
+    const payload = { delivery_areas: [{ city: "עכו", delivery_fee: 20 }], delivery_zones: [{ name: "צפון", delivery_fee: 30 }] };
+    const data = { delivery_areas: [{ city: "עכו", delivery_fee: 30 }], delivery_zones: [{ name: "צפון", delivery_fee: 30 }] };
+    result.current.saved(payload, { data });
+    expect(result.current.add(payload).seen).toEqual(data);
+  });
+
+  it("stored rows carry more keys than the form sends, in another order; that is not a change", () => {
+    const opened = [{ id: "v1", position: 0, in_stock: true, name: "קטן", price_agorot: null }];
+    const { result } = renderHook(() => useSeen({ variants: opened }));
+    const payload = { variants: [{ id: "v1", name: "קטן", price_agorot: null, in_stock: true }] };
+    const newer = [{ ...opened[0], in_stock: false }];
+    result.current.saved(payload, { data: { variants: newer } });
+    expect(result.current.add(payload).seen).toEqual({ variants: opened });
+  });
+
   it("the record of a later render is ignored until the form is opened again", () => {
     const { result, rerender } = renderHook(({ record }) => useSeen(record), {
       initialProps: { record: { name: "א" } },

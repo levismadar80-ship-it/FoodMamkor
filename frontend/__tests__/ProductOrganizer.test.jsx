@@ -136,7 +136,7 @@ describe("ProductOrganizer", () => {
     fireEvent.change(await screen.findByTestId("product-group-new"), { target: { value: "  לחמים " } });
     fireEvent.click(screen.getByTestId("product-group-add"));
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [{ name: "לחמים" }] }),
+      expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [{ name: "לחמים" }], seen: { groups: [] } }),
     );
     expect(await screen.findAllByTestId("product-group-row")).toHaveLength(1);
     expect(screen.getAllByTestId("product-group-select")).toHaveLength(2);
@@ -163,7 +163,7 @@ describe("ProductOrganizer", () => {
     const onChange = mount(products);
     fireEvent.click(screen.getByTestId("product-organizer-open"));
     fireEvent.click(await screen.findByTestId("product-group-delete"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [] }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/product-groups", { groups: [], seen: { groups: [{ id: "g1", name: "לחמים" }] } }));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     const next = onChange.mock.calls[0][0];
     expect(next).toHaveLength(2);

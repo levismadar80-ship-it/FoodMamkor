@@ -5,6 +5,7 @@ import Dialog from "@/components/ui/Dialog";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
@@ -357,6 +358,7 @@ function PageEditor({ slug }) {
 function PageEditorForm({ slug, initial, ready, onSaved }) {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
+  const seen = useSeen(initial); // MEH-3625
   const [page, setPage] = useState({ title: initial?.title ?? "", body: initial?.body ?? "" });
   const [saved, setSaved] = useState(false);
   // MEH-1176 F4: hook-keyed busy state — the old try/finally had no catch,
@@ -365,7 +367,8 @@ function PageEditorForm({ slug, initial, ready, onSaved }) {
 
   const save = () =>
     run(`page-save-${slug}`, async () => {
-      await api.put(`/admin/pages/${slug}`, { title: page.title, body: page.body });
+      const payload = { title: page.title, body: page.body };
+      seen.saved(payload, await api.put(`/admin/pages/${slug}`, seen.add(payload)));
       onSaved({ ...initial, title: page.title, body: page.body });
       setSaved(true);
     });

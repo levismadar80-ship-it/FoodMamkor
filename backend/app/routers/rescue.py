@@ -113,6 +113,7 @@ from app.services.rescue_business_emails import (
     queue_business_refund_email,
     queue_business_reservation_email,
 )
+from app.services.edit_conflict import merge_whole  # MEH-3625
 from app.services.rescue_notify import (  # MEH-3537
     RescueClock,
     queue_business_cancel_emails,
@@ -883,10 +884,12 @@ def set_typical_items(
     # MEH-4242: «בדרך כלל: …» prints on the public bag page — same AI check
     # as the business's other public text, before anything is written.
     producer = db.get(Producer, current_user.producer_id)
+    stored = typical_items(db, producer_id=current_user.producer_id)
+    body = merge_whole(body, stored)  # MEH-3625
     approved_edit_moderation.check_list(
         background_tasks,
         producer,
-        typical_items(db, producer_id=current_user.producer_id)["items"],
+        stored["items"],
         body.items,
         "rescue_items",
         bool(current_user.is_test or (producer is not None and producer.is_test)),

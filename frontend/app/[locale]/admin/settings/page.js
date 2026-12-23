@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { withSeen } from "@/lib/use-seen";
 import InfoTooltip from "@/components/InfoTooltip";
 import DateField from "@/components/ui/DateField";
 import ChecklistSettings from "./ChecklistSettings";
@@ -31,11 +34,13 @@ const preloadInto = (url, set) =>
 
 export default function AdminSettingsPage() {
   const t = useTranslations("admin");
+  const tError = useTranslations("error");
   const [settings, setSettings] = useState(null);
   // MEH-250 — pristine copy of what the server returned; compared to
   // `settings` to compute the diff for the confirm dialog + disable the
   // Save button when nothing has changed.
   const [originalSettings, setOriginalSettings] = useState(null);
+  const [stored, setStored] = useState(null); // MEH-3625: as the server sent it, before the normalizing below
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -68,6 +73,7 @@ export default function AdminSettingsPage() {
       .get("/admin/settings")
       .then((response) => {
         // Normalize boolean fields that some backends return as bool, not string
+        setStored(response.data);
         const data = { ...response.data };
         data.friday_mode_override = (data.friday_mode_override === true || data.friday_mode_override === "true") ? "true" : "false";
         // Hydrate localStorage so isFridayMode() reflects the stored setting
@@ -123,9 +129,14 @@ export default function AdminSettingsPage() {
     }
     setSaving(true);
     try {
-      await api.put("/admin/settings", settings);
+      // MEH-3625: only what changed here, so another admin's switch stays.
+      const changed = Object.fromEntries(changedKeys.map((key) => [key, settings[key]]));
+      await api.put("/admin/settings", withSeen(changed, stored));
+      setStored({ ...stored, ...changed });
       setOriginalSettings(settings);
       setSaved(true);
+    } catch (err) {
+      showToast.error(errorMessage(err, tError));
     } finally {
       setSaving(false);
     }

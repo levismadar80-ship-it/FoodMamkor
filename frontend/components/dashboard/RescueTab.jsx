@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import AllergenPicker from "@/components/AllergenPicker"; // MEH-3610
@@ -59,6 +60,7 @@ export default function RescueTab() {
   const tShare = useTranslations("share");
   const tCopied = useTranslations("dashboard.producer.vanity_link");
   const tError = useTranslations("error");
+  const typicalSeen = useSeen(null); // MEH-3625: the box list as the server sent it
   const [orders, setOrders] = useState(null);
   const [code, setCode] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -192,6 +194,7 @@ export default function RescueTab() {
     api
       .get("/producers/me/rescue/typical-items")
       .then((r) => {
+        typicalSeen.open(r.data);
         setItems((r.data?.items || []).join(", "));
         setAllergens(r.data?.allergens || []);
       })
@@ -326,13 +329,14 @@ export default function RescueTab() {
   async function saveItems() {
     clearNotice();
     try {
-      await api.put("/producers/me/rescue/typical-items", {
+      const payload = {
         items: items.split(",").map((s) => s.trim()).filter(Boolean),
         // Nothing ticked is sent as [] and the server stores NULL. It is not
         // sent as "no allergens": the owner ticking nothing is not a claim
         // that the bag contains none of them.
         allergens,
-      });
+      };
+      typicalSeen.saved(payload, await api.put("/producers/me/rescue/typical-items", typicalSeen.add(payload)));
       setNotice("items", t("items_saved"), false);
     } catch (err) {
       setNotice("items", reason(err));

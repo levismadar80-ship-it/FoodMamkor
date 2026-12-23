@@ -37,6 +37,7 @@ describe("ProductVariantsField (MEH-3617)", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(api.put).toHaveBeenCalledWith(`/products/${P}/variants`, {
       variants: [{ name: "קטנה", price_agorot: 4500, in_stock: true }],
+      seen: { variants: [] },
     });
   });
 

@@ -26,6 +26,7 @@ import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { withSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { orderProducts } from "@/lib/product-display-order";
@@ -208,11 +209,12 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
    * so a rename from a stale tab never clears hours set elsewhere.
    * @param {{ id?: string, name: string, hours?: Group["hours"] }[]} next
    * @param {string | null} [hoursFor]
+   * @param {Group[]} [opened] the list `next` was built on (MEH-3625)
    */
-  const saveGroups = async (next, hoursFor = null) => {
-    const groups = next.map(({ hours, ...g }) => (hoursFor && g.id === hoursFor ? { ...g, hours: hours ?? null } : g));
+  const saveGroups = async (next, hoursFor = null, opened = groups) => {
+    const sent = next.map(({ hours, ...g }) => (hoursFor && g.id === hoursFor ? { ...g, hours: hours ?? null } : g));
     try {
-      const r = await api.put(`${basePath}/product-groups`, { groups });
+      const r = await api.put(`${basePath}/product-groups`, withSeen({ groups: sent }, { groups: opened }));
       setGroups(r.data);
       onGroupsChange?.();
       return /** @type {Group[]} */ (r.data);
@@ -329,7 +331,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     }
     const known = new Set(current.map((g) => nameKey(g.name)));
     const added = list.filter((g) => !g.id && !known.has(nameKey(g.name)));
-    const saved = added.length ? await saveGroups([...current, ...added.map((g) => ({ name: g.name.trim() }))]) : current;
+    const saved = added.length ? await saveGroups([...current, ...added.map((g) => ({ name: g.name.trim() }))], null, current) : current;
     if (!saved) return false;
     const created = saved.filter((g) => !current.some((c) => c.id === g.id)).map((g) => g.id);
     const idOf = (/** @type {{ id: string|null, name: string }} */ g) =>
@@ -343,7 +345,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     } catch (err) {
       fail(err);
       // The moves did not land: take back the empty groups this step created.
-      if (created.length) await saveGroups(saved.filter((g) => !created.includes(g.id)));
+      if (created.length) await saveGroups(saved.filter((g) => !created.includes(g.id)), null, saved);
       return false;
     }
   };
