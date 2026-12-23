@@ -179,7 +179,7 @@ function HomeProducerStrip({
                 <div
                   key={i}
                   aria-hidden="true"
-                  className={STRIP_CARD}
+                  className={`${STRIP_CARD} skeleton-reveal`}
                 >
                   <SkeletonBlock as="div" tone="brand" className="w-full h-[100px]" />
                   <div className="p-2.5">

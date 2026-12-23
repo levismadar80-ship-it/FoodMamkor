@@ -29,6 +29,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
@@ -72,10 +73,15 @@ function SettingsSkeleton({ label, className = "" }) {
 }
 
 export default function SettingsPage() {
+  const { loading } = useAuth();
+  // The auth wait takes over from the same shape in the Suspense fallback.
+  const shown = usePlaceholderShown(loading);
   return (
-    <Suspense fallback={<SettingsLoadingFallback />}>
-      <SettingsPageBody />
-    </Suspense>
+    <div className={shown && loading ? "loader-instant" : undefined}>
+      <Suspense fallback={<SettingsLoadingFallback />}>
+        <SettingsPageBody />
+      </Suspense>
+    </div>
   );
 }
 
@@ -121,8 +127,7 @@ function SettingsPageBody() {
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  // loader-instant: it takes over from the same shape in the Suspense fallback.
-  if (authLoading) return <SettingsSkeleton label={tA11y("loading")} className="loader-instant" />;
+  if (authLoading) return <SettingsSkeleton label={tA11y("loading")} />;
   if (!user) return null;
 
   return (
