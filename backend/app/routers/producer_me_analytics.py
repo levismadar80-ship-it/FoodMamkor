@@ -138,7 +138,7 @@ def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
     # ordinary WhatsApp click stores NULL there by construction (only
     # CoverageRequestCta sends a body), so NULL means "not a coverage click"
     # and the two kinds cannot be confused. Counted raw, like the WhatsApp KPI
-    # above — the table carries no viewer hash — so one visitor tapping twice
+    # on the route — the table carries no viewer hash — so one visitor tapping twice
     # is two requests; the dashboard copy says "פניות", not "אנשים".
     # The city is the visitor's typed text (outer whitespace stripped only), so
     # «Haifa» / «haifa» and a doubled inner space are one city: group on a
@@ -171,7 +171,7 @@ def _pickup_hosts(db: Session, pid: UUID) -> list[dict[str, Any]]:
     # MEH-2673 ── pickup_hosts: waitlist visitors who ticked «אשמח לארח נקודת
     # מסירה ב{עיר}». Ticking is consent for THIS business to see the email —
     # the form says so under the box — so the filter is this producer's rows
-    # only (`pid` is the caller's own business, require_producer above), and
+    # only (`pid` is the caller's own business, require_producer on the route), and
     # a plain waitlist signup (wants_to_host False) never appears. Newest
     # CONFIRMATION first (not signup — a late click on an old signup is still
     # news); capped so a popular business gets a readable card, not a dump.
