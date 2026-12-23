@@ -10401,10 +10401,11 @@
       "loading": "טוענים…",
       "failed": "משהו נתקע. נסו שוב.",
       "counter": {
-        "reserved": "משוריינים",
-        "handed": "נמסרו",
-        "no_show": "לא הגיעו"
+        "reserved": "{count, plural, one {משוריין} other {משוריינים}}",
+        "handed": "{count, plural, one {נמסר} other {נמסרו}}",
+        "no_show": "{count, plural, one {לא הגיע} other {לא הגיעו}}"
       },
+      "load_failed": "לא הצלחנו לטעון את הסלים.",
       "code_label": "קוד איסוף",
       "code_placeholder": "0000",
       "code_not_found": "אין הזמנה פעילה עם הקוד הזה.",

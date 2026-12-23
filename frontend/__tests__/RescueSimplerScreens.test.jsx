@@ -143,6 +143,27 @@ describe("the publish card's place", () => {
     expect(screen.getByTestId("rescue-publish-today")).toBeTruthy();
   });
 
+  it("«נסו שוב» after a failed read reads the lists again and the message goes", async () => {
+    mockDay();
+    const base = get.getMockImplementation();
+    let down = true;
+    get.mockImplementation((url) => (down && url === "/producers/me/rescue/offers" ? Promise.reject(new Error("500")) : base(url)));
+    wrap(<RescueTab />);
+    await loaded();
+    down = false;
+    fireEvent.click(screen.getByTestId("rescue-load-retry"));
+    await waitFor(() => expect(screen.queryByTestId("rescue-load-failed")).toBeNull());
+  });
+
+  it("the counters agree with their number: «1 נמסר», «2 משוריינים», «0 לא הגיעו»", async () => {
+    const bag = liveBag();
+    const row = (id, status) => ({ ...bag, id, offer_id: bag.id, qty: 1, status, handed_at: status === "handed" ? bag.date : null, pickup_code: `000${id}` });
+    mockDay({ offers: [bag], orders: [row("1", "reserved"), row("2", "reserved"), row("3", "handed")] });
+    wrap(<RescueTab />);
+    await loaded();
+    expect(screen.getByTestId("rescue-counters").textContent).toBe("2 משוריינים · 1 נמסר · 0 לא הגיעו");
+  });
+
   it("after a publish the form closes, the new bag is there and the message has the focus", async () => {
     let out = [];
     mockDay();

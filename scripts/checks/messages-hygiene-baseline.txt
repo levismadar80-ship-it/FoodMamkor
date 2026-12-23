@@ -185,7 +185,6 @@ duplicate	2	כן, הרבה
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
-duplicate	2	לא הגיעו
 duplicate	2	לא הוגדר
 duplicate	2	לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית
 duplicate	2	לא הצלחנו לטעון את המוצרים

@@ -24,7 +24,7 @@ export function BagItemsField({ contents }) {
   return (
     <div data-testid="rescue-items-section">
       <FieldHelpLabel htmlFor="rescue-items" helpId="rescue-items-about" label={t("items_title")} help={t("items_help")} testId="rescue-items-help" />
-      <Input id="rescue-items" inline size="md" value={contents.items} onChange={(e) => contents.setItems(e.target.value)} data-testid="rescue-items-input" className="w-full" />
+      <Input id="rescue-items" aria-describedby="rescue-items-about" inline size="md" value={contents.items} onChange={(e) => contents.setItems(e.target.value)} data-testid="rescue-items-input" className="w-full" />
     </div>
   );
 }

@@ -10412,6 +10412,7 @@
         "handed": "Handed over",
         "no_show": "No-shows"
       },
+      "load_failed": "We could not load your bags.",
       "code_label": "Pickup code",
       "code_placeholder": "0000",
       "code_not_found": "No active reservation with that code.",

@@ -471,7 +471,12 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
         <div className="space-y-5 min-w-0" data-testid="rescue-today">
           {!lists.loaded && <p className="text-sm text-fg-muted">{t("loading")}</p>}
-          {lists.failed && <InlineMessage data-testid="rescue-load-failed">{t("failed")}</InlineMessage>}
+          {lists.failed && (
+            <div className="space-y-2">
+              <InlineMessage data-testid="rescue-load-failed">{t("load_failed")}</InlineMessage>
+              <Button variant="outlined" size="sm" onClick={load} data-testid="rescue-load-retry">{tError("retry")}</Button>
+            </div>
+          )}
           {day.quiet && publishBlock}
           {(day.handingOver || notice?.at === AT.code) && (
             <form
@@ -512,7 +517,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
               {[["reserved", "counter.reserved"], ["handed", "counter.handed"], ["no_show", "counter.no_show"]].map(([k, key], i) => (
                 <span key={k}>
                   {i > 0 && " · "}
-                  <b data-testid={`rescue-counter-${k}`}>{day.counters[/** @type {"reserved" | "handed" | "no_show"} */ (k)]}</b> {t(key)}
+                  <b data-testid={`rescue-counter-${k}`}>{day.counters[/** @type {"reserved" | "handed" | "no_show"} */ (k)]}</b> {t(key, { count: day.counters[/** @type {"reserved" | "handed" | "no_show"} */ (k)] })}
                 </span>
               ))}
             </p>
