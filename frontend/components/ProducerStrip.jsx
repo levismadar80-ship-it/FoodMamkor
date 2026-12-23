@@ -47,7 +47,7 @@ const LOOKS = {
     card: STRIP_CARD,
     photo: STRIP_CARD_IMAGE,
     frame: "w-full h-[100px]",
-    ratio: IMAGE_RATIOS.strip,
+    ratio: /** @type {const} */ ("strip"),
     width: 320,
     sizes: "160px",
   },
@@ -57,7 +57,7 @@ const LOOKS = {
     card: `shrink-0 w-[152px] md:w-auto ${CARD_SURFACE}`,
     photo: "w-full aspect-[4/3] bg-green-50",
     frame: "w-full aspect-[4/3]",
-    ratio: IMAGE_RATIOS.card,
+    ratio: /** @type {const} */ ("card"),
     width: 640,
     sizes: "(min-width: 768px) 240px, 152px",
   },
@@ -149,7 +149,7 @@ export default function ProducerStrip({
               ))}
             {items.map((p) => {
             const href = producerPath(p);
-            const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: look.ratio, width: look.width });
+            const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS[look.ratio], width: look.width });
             const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
               <BusinessCardActionSurface key={p.id} className={`relative ${look.card}`} hasPhoto={onPhoto}>

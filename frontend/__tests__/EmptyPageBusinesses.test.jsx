@@ -103,7 +103,7 @@ describe("the row and the button", () => {
     await screen.findByTestId("empty-page-strip");
     expect(names()).toHaveLength(3);
     expect(names()[0]).toContain("חנות");
-    expect(screen.getByText("אפשר לקנות במקום. כדאי לבדוק שעות פתיחה מראש.")).toBeInTheDocument();
+    expect(screen.getByText("אפשר להגיע ולקנות. כדאי לבדוק שעות פתיחה מראש.")).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/producers", { params: { on_site: true, limit: 12 } });
   });
 
