@@ -163,7 +163,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `Visual review`, except a problem it marks older than the PR and says why
     (listed, does not block, 22/12); a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
-    removed and added to run it again. A reviewer that never answered fails
+    removed and added to run it again. It is paid, so it runs only once the PR
+    has the `merge-queue` label, or on a manual run with `pr`; until then the
+    status is pending (23/12). A reviewer that never answered fails
     the status with its own error text (21/12). It runs over the Claude API
     with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
     through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
