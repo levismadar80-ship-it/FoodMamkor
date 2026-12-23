@@ -17,7 +17,13 @@ from html import escape as html_escape
 
 from app.config import settings
 from app.services.email import send_email, send_email_result
-from app.services.email_layout import button, frame, note_row
+from app.services.email_layout import (
+    button,
+    frame,
+    greeting_html,
+    heading_from_subject,
+    note_row,
+)
 from app.services.share_links import looks_like_share_code  # MEH-3975
 
 logger = logging.getLogger(__name__)
@@ -26,9 +32,7 @@ logger = logging.getLogger(__name__)
 def send_reset_email(
     email: str, name: str, reset_link: str, test_cause: bool = False
 ) -> None:
-    # MEH-440-followup: escape name in HTML body. Plain-text body keeps
-    # raw name (text rendering doesn't interpret markup).
-    name_html = html_escape(name or "")
+    subject = "מהמקור - איפוס סיסמה"
     body = (
         f"שלום {name},\n\n"
         f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
@@ -38,8 +42,9 @@ def send_reset_email(
         f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
-        f"שלום {name_html},",
-        """\
+        html_escape(heading_from_subject(subject)),
+        greeting_html(f"שלום {name or ''},")
+        + """\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה יש ללחוץ על הכפתור (תוקף: שעה אחת):</p>
         """,
         button(reset_link, "איפוס סיסמה")
@@ -53,10 +58,11 @@ def send_reset_email(
             </p>
             """
         ),
+        preheader="קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.",
     )
     send_email(
         email,
-        "מהמקור - איפוס סיסמה",
+        subject,
         body,
         html=html_body,
         test_cause=test_cause,
@@ -83,8 +89,7 @@ def send_verify_email(
     verify_url = f"{settings.frontend_url}/verify-email?token={token}"
     if claim_code and looks_like_share_code(claim_code):
         verify_url += f"&claim={claim_code}"
-    # MEH-440-followup: escape name in HTML body (plain text unchanged).
-    name_html = html_escape(name or "")
+    subject = "מהמקור - אימות כתובת המייל"
     body = (
         f"שלום {name},\n\n"
         f"לאימות כתובת המייל יש ללחוץ על הקישור הבא:\n\n"
@@ -94,8 +99,9 @@ def send_verify_email(
         f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
-        f"שלום {name_html},",
-        """\
+        html_escape(heading_from_subject(subject)),
+        greeting_html(f"שלום {name or ''},")
+        + """\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">לאימות כתובת המייל יש ללחוץ על הכפתור:</p>
         """,
         button(verify_url, "אימות המייל")
@@ -110,10 +116,11 @@ def send_verify_email(
             </p>
             """
         ),
+        preheader="הקישור תקף ל-24 שעות.",
     )
     send_email(
         email,
-        "מהמקור - אימות כתובת המייל",
+        subject,
         body,
         html=html_body,
         test_cause=test_cause,
@@ -130,15 +137,16 @@ def send_welcome_email(
         )
         return False
     # MEH-1401: greet by FIRST NAME only (name is usually the full registered
-    # name, often English) + escape it in the HTML body (plain text keeps raw,
-    # per the :31 reset-email precedent). Guarded for an empty/whitespace name.
+    # name, often English); greeting_html escapes it for the HTML part.
+    # Guarded for an empty/whitespace name.
     first_name = ((name or "").split() or [""])[0]
-    first_name_html = html_escape(first_name)
+    greeting = f"שלום {first_name},"
+    subject = "ברוכים הבאים למהמקור"
 
     # MEH-1401 locked this copy; Sapir re-approved it in neutral form 04/11/2026.
     consumer_body = (
-        f"שלום {first_name},\n\n"
-        f"ברוכים הבאים למהמקור\n\n"
+        f"{greeting}\n\n"
+        f"{subject}\n\n"
         f"במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.\n\n"
         f"מה עכשיו?\n"
         f"• לגלות בתי עסק לפי עיר או קטגוריה\n"
@@ -148,8 +156,8 @@ def send_welcome_email(
         f"בברכה,\nצוות מהמקור"
     )
     producer_body = (
-        f"שלום {first_name},\n\n"
-        f"ברוכים הבאים למהמקור\n\n"
+        f"{greeting}\n\n"
+        f"{subject}\n\n"
         f"העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה,\n"
         f"וכשהוא מוכן שולחים אותו לבדיקה.\n\n"
         f"צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
@@ -162,9 +170,9 @@ def send_welcome_email(
     # so Gmail renders Hebrew with correct BiDi. Inlined per the two existing
     # templates — no shared helper (over-engineering guard).
     consumer_html = frame(
-        f"שלום {first_name_html},",
-        f"""\
-            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
+        subject,
+        greeting_html(greeting)
+        + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.</p>
             <p style="color:#1C1A17;font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.9;margin:0 0 24px;">
@@ -180,11 +188,12 @@ def send_welcome_email(
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             """
         ),
+        preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
     )
     producer_html = frame(
-        f"שלום {first_name_html},",
-        f"""\
-            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
+        subject,
+        greeting_html(greeting)
+        + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהעמוד מאושר, נשלח מייל עם הקישור אליו.</p>
             <div style="text-align:center;margin:0 0 28px;">
@@ -195,6 +204,7 @@ def send_welcome_email(
             </a>
             </div>
         """,
+        preheader="העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.",
     )
 
     if role == "producer":
@@ -203,7 +213,7 @@ def send_welcome_email(
         body, html_body = consumer_body, consumer_html
     send_email(
         email,
-        "ברוכים הבאים למהמקור",
+        subject,
         body,
         html=html_body,
         test_cause=test_cause,
@@ -475,11 +485,11 @@ def send_owner_invite_email(
     # interpolates into raw markup, so the escape is the layer that belongs
     # here. The plain-text part keeps the raw values (text rendering
     # interprets no markup).
-    greeting_html = html_escape(greeting)
     business_html = html_escape(business)
     html_body = frame(
-        greeting_html,
-        f"""\
+        html_escape(subject),
+        greeting_html(greeting)
+        + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את הדף של {business_html} במהמקור.</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את הדף, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור הדף באוויר, ואפשר לנהל אותו ישירות.</p>
         """,
@@ -496,6 +506,7 @@ def send_owner_invite_email(
             </p>
             """
         ),
+        preheader=f"כמו שסיכמנו, הכנתי את הדף של {business} במהמקור.",
     )
     send_email(
         email, subject, body, html=html_body, test_cause=test_cause, kind="owner_invite"
