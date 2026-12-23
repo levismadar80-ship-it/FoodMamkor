@@ -70,7 +70,7 @@ CATEGORY_NAME_TAKEN_ERROR_HE = "קטגוריה בשם זה כבר קיימת"
 # Recorded here rather than as an en.json key because nothing reads such a
 # mirror (the MEH-1571 pair at the top of this block has one and it is dead).
 CATEGORY_SYSTEM_RENAME_ERROR_HE = (
-    "זו קטגוריית מערכת — השם שלה נקבע בקוד ומשתנה רק במיגרציה, "
+    "זו קטגוריית מערכת. השם שלה נקבע בקוד ומשתנה רק במיגרציה, "
     "לא במסך הניהול. אפשר לעדכן את הסמל."
 )
 CATEGORY_SYSTEM_DELETE_ERROR_HE = (
@@ -239,7 +239,7 @@ def delete_category_row(db: Session, category_id: int) -> dict[str, Any]:
             status_code=409,
             detail=api_error_detail(
                 "category_has_businesses",
-                "לא ניתן למחוק — {business_count} בתי עסק משויכים לקטגוריה זו",
+                "לא ניתן למחוק: {business_count} בתי עסק משויכים לקטגוריה זו",
                 business_count=linked,
             ),
         )

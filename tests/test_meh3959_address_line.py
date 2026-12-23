@@ -69,7 +69,7 @@ def test_a_group_buy_email_place_line_names_the_city_once():
         lng=None,
         location_precision="exact",
     )
-    assert place_line(loc) == "מקום איסוף: המאפייה — רחוב המייסדים 12, זכרון יעקב\n"
+    assert place_line(loc) == "מקום איסוף: המאפייה, רחוב המייסדים 12, זכרון יעקב\n"
 
 
 def test_a_city_that_ends_another_city_name_is_still_added():

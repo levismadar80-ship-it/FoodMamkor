@@ -3,7 +3,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 /**
  * Spec:     27-register-draft-banner
  * Purpose:  MEH-1769 regression net for the producer wizard's draft-resume
- *           banner ("שמרנו טיוטה ממילוי קודם — רוצה להמשיך?"). Pins the
+ *           banner ("שמרנו טיוטה ממילוי קודם. רוצה להמשיך?"). Pins the
  *           render condition in BOTH directions:
  *             A — empty storage (incognito first visit): the banner never
  *                 renders, and never flashes before hydration.

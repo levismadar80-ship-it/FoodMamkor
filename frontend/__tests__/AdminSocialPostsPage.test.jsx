@@ -190,7 +190,7 @@ describe("admin social posts", () => {
 
   it("a refused approve shows the server's reason and keeps the button", async () => {
     apiMock.lists.open = [post()];
-    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור — רעננו את הרשימה" } } });
+    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור. רעננו את הרשימה" } } });
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));

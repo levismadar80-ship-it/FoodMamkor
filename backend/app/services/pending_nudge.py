@@ -116,7 +116,7 @@ _LEGACY_MARK_DAYS: tuple[int, ...] = (1,)
 # her first person to the team voice, and the sign-off is the team's.
 # Changing a character requires Sapir's sign-off.
 
-_SUBJECT = "עוד צעד קטן — והעסק עובר לבדיקה"
+_SUBJECT = "עוד צעד קטן והעסק עובר לבדיקה"
 
 # MEH-2111: the day-3 and day-7 subjects, approved verbatim by Sapir 17/08 in
 # the ticket description. `[מספר]` is the placeholder AS SHE WROTE IT, and the
@@ -129,8 +129,8 @@ _SUBJECT = "עוד צעד קטן — והעסק עובר לבדיקה"
 #     braces raises KeyError, which on this code path would be swallowed by the
 #     per-producer `except` and turn into a silently unsent email. The same
 #     class was flagged on the MEH-2112 confirmation mail; here the fix is free.
-_SUBJECT_DAY_3 = "נשארו [מספר] צעדים — והעסק שלכם עולה לאתר"
-_SUBJECT_DAY_7 = "המקום שלכם שמור — נשארו [מספר] צעדים"
+_SUBJECT_DAY_3 = "עוד [מספר] צעדים והעסק שלכם עולה לאתר"
+_SUBJECT_DAY_7 = "המקום שלכם שמור. נשארו [מספר] צעדים"
 
 _COUNT_TOKEN = "[מספר]"
 
@@ -143,7 +143,7 @@ _SUBJECT_BY_MARK: dict[int, str] = {
 _BODY = """\
 {greeting}
 
-קיבלנו את ההרשמה — תודה. כדי שנוכל לבדוק ולאשר את העסק, נשאר להשלים:
+קיבלנו את ההרשמה, תודה. כדי שנוכל לבדוק ולאשר את העסק, נשאר להשלים:
 
 {missing_items}
 
@@ -156,16 +156,16 @@ _BODY = """\
 """
 
 _MISSING_ITEM_PHOTO = (
-    "• תמונה אחת של העסק או המוצרים — זה הדבר הראשון שלקוחות רואים, "
+    "• תמונה אחת של העסק או המוצרים. זה הדבר הראשון שלקוחות רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
 _MISSING_ITEM_PHONE = (
-    "• אימות מספר הוואטסאפ — קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
+    "• אימות מספר הוואטסאפ: קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
 )
 # MEH-2100: the one addition to MEH-1818's locked copy, approved by Sapir as
 # part of that batch. Verbatim from the ticket.
 _MISSING_ITEM_PRODUCT = (
-    "• מוצר ראשון בקטלוג — עמוד העסק מציג את המוצרים שלכם, "
+    "• מוצר ראשון בקטלוג. עמוד העסק מציג את המוצרים שלכם, "
     "ובלי מוצר אחד לפחות אין ללקוחות מה לראות."
 )
 
@@ -210,14 +210,14 @@ _MISSING_ITEM_PRODUCT = (
 # name an item the same way, and adds why it matters — the shape of the three
 # lines Sapir approved above.
 _MISSING_ITEM_LOCATION = (
-    "• מיקום או אזורי משלוח — בוחרים כתובת מתוך ההצעות או מסמנים לאן "
+    "• מיקום או אזורי משלוח: בוחרים כתובת מתוך ההצעות או מסמנים לאן "
     "אתם שולחים, וכך לקוחות מוצאים אתכם במפה ובחיפוש לפי עיר."
 )
 _MISSING_ITEM_DESCRIPTION = (
-    "• כמה מילים על השוק או האירועים — זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
+    "• כמה מילים על השוק או האירועים. זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
 )
 _MISSING_ITEM_UPCOMING_EVENT = (
-    "• אירוע קרוב אחד לפחות — העמוד שלכם מציג את האירועים הקרובים, "
+    "• אירוע קרוב אחד לפחות. העמוד שלכם מציג את האירועים הקרובים, "
     "ובלי אירוע אין למבקרים לאן להגיע."
 )
 
@@ -227,11 +227,11 @@ _MISSING_ITEM_UPCOMING_EVENT = (
 # voice as the locked originals, with «העמוד» / «השוק או האירועים» for
 # «העסק» / «העסק או המוצרים». The day-7 subject is already neutral.
 _MISSING_ITEM_PHOTO_ORGANIZER = (
-    "• תמונה אחת של השוק או האירועים — זה הדבר הראשון שמבקרים רואים, "
+    "• תמונה אחת של השוק או האירועים. זה הדבר הראשון שמבקרים רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
-_SUBJECT_ORGANIZER = "עוד צעד קטן — והעמוד שלכם עובר לבדיקה"
-_SUBJECT_DAY_3_ORGANIZER = "נשארו [מספר] צעדים — והעמוד שלכם עולה לאתר"
+_SUBJECT_ORGANIZER = "עוד צעד קטן והעמוד שלכם עובר לבדיקה"
+_SUBJECT_DAY_3_ORGANIZER = "עוד [מספר] צעדים והעמוד שלכם עולה לאתר"
 _SUBJECT_BY_MARK_ORGANIZER: dict[int, str] = {
     1: _SUBJECT_ORGANIZER,
     3: _SUBJECT_DAY_3_ORGANIZER,
