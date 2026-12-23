@@ -18,21 +18,23 @@ export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
   const [data, setData] = useState(null);
   const [liquidity, setLiquidity] = useState(null);
+  const [liquidityError, setLiquidityError] = useState(false);
   // MEH-996: a failed fetch used to leave `data` null forever → permanent
   // loading text with no error signal (MEH-977 class).
   const [loadError, setLoadError] = useState(false);
   useEffect(() => {
     // One paint for both answers: the per-business table sits on top and its
     // height depends on how many businesses had visitors, so landing after the
-    // rest it moved every card below it (CLS 0.122, 23/12). It may fail alone.
+    // rest it moved every card below it (CLS 0.122, 23/12). It may
+    // fail alone: its card then says so.
     Promise.all([
       api.get("/admin/analytics"),
-      api.get("/admin/analytics/liquidity").catch(() => null),
+      api
+        .get("/admin/analytics/liquidity")
+        .then((r) => setLiquidity(r.data))
+        .catch(() => setLiquidityError(true)),
     ])
-      .then(([main, perBusiness]) => {
-        setLiquidity(perBusiness?.data ?? null);
-        setData(main.data);
-      })
+      .then(([main]) => setData(main.data))
       .catch(() => setLoadError(true));
   }, []);
 
@@ -72,7 +74,7 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
-      <AdminLiquidity data={liquidity} />
+      <AdminLiquidity data={liquidityError ? null : liquidity} />
 
       {/* Refs MEH-2109 (20/12): «were there real orders through the site?» */}
       <AdminSiteOrders orders={data.site_orders} />
