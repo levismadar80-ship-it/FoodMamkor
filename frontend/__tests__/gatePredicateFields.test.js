@@ -46,11 +46,11 @@ const TRUTHY = {
     qty_left: 2,
   },
   // MEH-4237: the vegan / vegetarian gates also read the business-wide
-  // declaration, and verified / kosher read a timestamp.
+  // declaration, and verified reads the tier.
   vegan_scope: "all",
   vegetarian_scope: "all",
-  verified_at: "2026-11-25T10:00:00Z",
-  kashrut_verified_at: "2026-11-25T10:00:00Z",
+  verification_tier: "verified",
+  has_current_kashrut: true,
   // MEH-4074: «משלוח חינם» reads the delivery terms, not one flag.
   delivery_fee: 0,
   free_delivery_above: 300,

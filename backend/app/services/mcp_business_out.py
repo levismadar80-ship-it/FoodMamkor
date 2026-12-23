@@ -331,6 +331,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "kashrut_verified_at": "Same as kashrut_expires_at.",
     "kashrut_none_declared_at": "Excluded from the payload; no_kashrut_certificate is the derived answer.",
     "no_kashrut_certificate": "Derived chip flag (MEH-4476); kosher_certificates and kashrut_badges already answer kashrut.",
+    "has_current_kashrut": "Derived chip flag (MEH-2572); kosher_certificates holds only current certificates.",
     "open_saturday": "Derived chip flag (MEH-4475) from the opening hours, which opening_hours already shows.",
     "verified_at": "verification is the current answer.",
     "verification_doc_type": "Which document was checked; verification answers it.",

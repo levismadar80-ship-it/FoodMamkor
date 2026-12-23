@@ -166,7 +166,7 @@ vi.mock("@/lib/api", () => ({
  *  MEH-1934 runtime gates stay CLOSED and only the ungated axes are offered. */
 // MEH-4237: verified and kosher are gated at 1 now, so the first business
 // carries both, or the sheet would rightly hide them.
-const CERTIFIED = { verified_at: "2026-11-25T10:00:00Z", kashrut_verified_at: "2026-11-25T10:00:00Z" };
+const CERTIFIED = { verification_tier: "verified", has_current_kashrut: true };
 const items = (n) =>
   Array.from({ length: n }, (_, i) => ({
     id: `p${i}`,
