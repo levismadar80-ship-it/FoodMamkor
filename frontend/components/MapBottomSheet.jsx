@@ -118,9 +118,6 @@ export default function MapBottomSheet({
   // shows, so the failure and the retry live on it — not «אין בתי עסק».
   loadError = false,
   onRetry,
-  // MEH-4547: the list's sort <select>, built by MapClient for both shells.
-  // Shown at the end of the plain count row, as desktop shows it beside its count.
-  sortControl = null,
 }) {
   const t = useTranslations("map.bottom_sheet");
   const tRoot = useTranslations();
@@ -369,7 +366,6 @@ export default function MapBottomSheet({
                   showing the whole country. */}
               {hasOrigin ? t("count_area", { count }) : t("count", { count })}
             </p>
-            {sortControl}
           </>
         )}
       </div>

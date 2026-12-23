@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useHomePage } from "@/lib/use-home-page";
 import api from "@/lib/api";
+import { israelToday } from "@/lib/israel-date";
 
 // MEH-3821 — an empty city result and its MEH-1487 region fallback land in
 // ONE commit, while the grid is still marked loading. Before, the empty grid
@@ -17,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p })
   useRouter: () => ({ push: localeRouterPush, replace: vi.fn() }),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-// MEH-2186: DeliveryDayRow now imports Phosphor glyphs. Enumerated by hand,
+// Phosphor glyphs, enumerated by hand,
 // not a Proxy — a Proxy's getter runs during import and dereferences the JSX
 // runtime before vitest has initialised it (same reason as the equivalent mock
 // in ProducersClientDayAxis.test.jsx).
@@ -87,5 +88,17 @@ describe("useHomePage region fallback lands with the empty result (MEH-3821)", (
     expect(result.current.regionFallback?.city).toBe("חיפה");
     // The fallback is read once — the effect does not read it again.
     expect(api.get.mock.calls.filter(([, o]) => o?.params?.delivery_cities)).toHaveLength(1);
+  });
+  // «אין עדיין משלוחים לחיפה» would be false: the city may be served on another day.
+  it("a date that empties the city brings no «no delivery there yet» fallback (MEH-4074)", async () => {
+    const { result } = renderHook(() => useHomePage());
+    // guard-ok: "today" on the hook's own clock, a valid date at any hour
+    // eslint-disable-next-line no-restricted-syntax -- the test's own date, on the clock the hook reads; nothing is hydrated here
+    act(() => result.current.handleWhen(israelToday()));
+    act(() => result.current.handleCitySelected("חיפה"));
+    await waitFor(() => expect(result.current.producersLoading).toBe(false));
+    expect(result.current.producers).toEqual([]);
+    expect(api.get.mock.calls.some(([, o]) => o?.params?.delivery_cities)).toBe(false);
+    expect(result.current.regionFallback).toBeNull();
   });
 });

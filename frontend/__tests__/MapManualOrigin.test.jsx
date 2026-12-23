@@ -36,10 +36,10 @@ import he from "../messages/he.json";
 import { STORAGE_KEY } from "@/lib/user-location";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => {
+  useTranslations: (ns) => {
     const get = (path) => path.split(".").reduce((o, k) => o?.[k], he);
     const t = (key, vals) => {
-      const raw = get(key);
+      const raw = get(ns ? `${ns}.${key}` : key);
       if (typeof raw !== "string") return key;
       return vals
         ? raw.replace(/\{(\w+)\}/g, (_, k) => (vals[k] ?? `{${k}}`))
@@ -87,7 +87,9 @@ vi.mock("@/components/MapBottomSheet", () => ({ default: () => null, PEEK: 14, H
 // MEH-2506: a marker that renders the origin tag it is handed, so where the
 // mobile tag goes (into the filter bar's strip) is checkable.
 vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({
-  default: ({ originTag }) => <div data-testid="filter-chips-bar">{originTag}</div>,
+  default: ({ originTag, listParams }) => (
+    <div data-testid="filter-chips-bar" data-counted={listParams ? "yes" : "no"}>{originTag}</div>
+  ),
 }));
 vi.mock("@/app/[locale]/map/components/MapCardList", () => ({ default: () => null }));
 // MapPane owns the GPS crosshair. Stubbed to a button firing its real
@@ -144,6 +146,7 @@ vi.mock("@/app/[locale]/map/state/useMapSync", () => ({
 }));
 
 const setCityFilter = vi.fn();
+let filterState = {};
 const handleCityFilter = vi.fn();
 vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
   const actual = await vi.importActual("@/app/[locale]/map/state/useMapFilters");
@@ -181,6 +184,7 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       viewportCategoryCounts: {},
       visibleCategoryChips: [],
       visibleProducers: [],
+      ...filterState,
     }),
   };
 });
@@ -202,7 +206,7 @@ async function renderMap() {
 }
 
 const stored = () => JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
-const sortSelect = () => screen.getByLabelText(T.aria_label);
+const sortSelect = () => screen.getByLabelText(he.producers.sort.aria_label);
 
 /**
  * The origin label renders once per shell (desktop + mobile are both in the
@@ -223,6 +227,7 @@ async function pickCity(city = "חיפה") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  filterState = {};
   window.localStorage.clear();
   geocodeCity.mockResolvedValue({ lat: 32.794, lng: 34.9896 }); // חיפה
   mockGeolocation(() => {});
@@ -462,5 +467,19 @@ describe("MEH-3820 — the phone map does not wait for a measured bar height", (
     expect(mapWrap.style.paddingTop).toBe("");
     expect(mapWrap.className).toContain("flex-1");
     expect(screen.getByTestId("map-mobile-shell").className).toContain("flex-col");
+  });
+});
+
+// MEH-4239: the panel's numbers are counted on the server. A list the page
+// itself cuts has none, or they would be higher than the list on screen.
+describe("which map lists get numbers in the filter panel", () => {
+  it.each([
+    ["the whole map", { activeCategoryNames: null, committedBounds: null }, "yes"],
+    ["«this area»", { activeCategoryNames: null, committedBounds: { north: 1 } }, "no"],
+    ["a category switched off in the legend", { activeCategoryNames: ["לחם"], committedBounds: null }, "no"],
+  ])("%s", async (_name, state, counted) => {
+    filterState = state;
+    await renderMap();
+    for (const bar of screen.getAllByTestId("filter-chips-bar")) expect(bar).toHaveAttribute("data-counted", counted);
   });
 });

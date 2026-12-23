@@ -32,8 +32,21 @@ const CATALOG = [
   { id: "u1", slug: "honey-farm", name: "משק הדבש", short_description: "דבש מהכוורת", city: "תל אביב-יפו", categories: [{ slug: "honey" }] },
   { id: "u2", slug: "bakery", name: "מאפייה", short_description: "", city: "חיפה", categories: [] },
 ];
+// The public list leaves out a business on vacation; its page stays open.
+const OUTSIDE_CATALOG = [{ id: "u9", slug: "on-break", name: "משק בחופשה", city: "חיפה", categories: [], availability_state: "on_vacation" }];
 let catalogDown = false;
 vi.mock("@/lib/catalog-for-cache", () => ({ catalogForCache: async () => (catalogDown ? null : CATALOG) }));
+// MEH-4735: a business twin reads GET /producers/by-slug/<slug>, as its page does.
+/** @type {{ status: number, extra: any, throws: boolean }} */
+const detail = { status: 200, extra: {}, throws: false };
+const serverFetch = vi.fn(async (/** @type {string} */ url) => {
+  if (detail.throws) throw new TypeError("fetch failed");
+  const slug = decodeURIComponent(url.split("/producers/by-slug/")[1]);
+  const row = [...CATALOG, ...OUTSIDE_CATALOG].find((p) => p.slug === slug);
+  if (!row) return { ok: false, status: 404, json: async () => ({}) };
+  return { ok: detail.status === 200, status: detail.status, json: async () => ({ ...row, ...detail.extra }) };
+});
+vi.mock("@/lib/server-fetch", () => ({ serverFetch: (/** @type {string} */ url) => serverFetch(url) }));
 
 import middleware from "@/middleware";
 import { wantsMarkdown, markdownTwinPath, LISTED_PAGES } from "@/lib/md-twins";
@@ -173,6 +186,37 @@ describe("the new twins", () => {
     CATALOG.pop();
     expect(res.status).toBe(200);
     expect(body).toContain("\\# not a heading");
+  });
+
+  it("/<slug>.md carries the page's products and prices, which the catalog row lacks (MEH-4735)", async () => {
+    detail.extra = { products: [{ name: "דבש אבוקדו", price_min: "45.00", price_max: "45.00", price_unit: "jar" }] };
+    const { body } = await twin("honey-farm");
+    detail.extra = {};
+    expect(body).toMatch(/- דבש אבוקדו: 45\u00a0₪ לצנצנת\n/);
+  });
+
+  it.each([404, 410])("a business the API answers %i for is a 404", async (status) => {
+    detail.status = status;
+    const { res } = await twin("honey-farm");
+    detail.status = 200;
+    expect(res.status).toBe(404);
+  });
+
+  it.each([
+    ["answers 500", { status: 500, throws: false }],
+    ["does not answer", { status: 200, throws: true }],
+  ])("when the business read %s the twin is 503, not a half-empty 200", async (_name, state) => {
+    Object.assign(detail, state);
+    const { res } = await twin("honey-farm");
+    Object.assign(detail, { status: 200, throws: false });
+    expect(res.status).toBe(503);
+  });
+
+  it("a business on vacation, absent from the catalog, has a twin that says so (MEH-4735)", async () => {
+    const { res, body } = await twin("on-break");
+    expect(res.status).toBe(200);
+    expect(body).toContain("# משק בחופשה");
+    expect(body).toContain(he.producer.detail.header.status.vacation_no_date);
   });
 
   it("an unknown slug answers the Markdown 404", async () => {
