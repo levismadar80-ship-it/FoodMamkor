@@ -44,7 +44,6 @@ duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור הרשמה
-duplicate	2	אם המייל פנוי, נשלחה אליכם הודעת אימות. אם היא לא מגיעה, כדאי לבדוק בספאם.
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
@@ -54,7 +53,6 @@ duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בדוק
 duplicate	2	בדף עכשיו
-duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -191,7 +189,6 @@ duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
 duplicate	2	לא עכשיו
-duplicate	2	לא קיבלתם? בדקו בספאם או נסו שוב בעוד דקה.
 duplicate	2	לא, להשאיר
 duplicate	2	לאשר
 duplicate	2	לבטל את ההזמנה
