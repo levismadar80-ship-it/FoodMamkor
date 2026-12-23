@@ -26,7 +26,7 @@ import { routing } from "@/i18n/routing";
 import api from "@/lib/api";
 import { FavoritesShareSchema } from "@/lib/api-responses";
 import { errorMessage } from "@/lib/errors";
-import { tryNativeShare } from "@/lib/share-link";
+import { hasShareSheet, tryNativeShare } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
 import { useUserApi } from "@/lib/use-api";
 
@@ -61,7 +61,7 @@ function LiveLink({ token, fresh }) {
   const tFollowers = useTranslations("sweep_tail.followers");
   const url = sharedUrl(useLocale(), token);
   // Drawn only after a tap, so there is no server render to disagree with.
-  const hasSheet = Boolean(navigator.share);
+  const hasSheet = hasShareSheet();
   const send = async () => {
     if ((await tryNativeShare({ text: tShared("og_title"), url })) === "unavailable") {
       showToast.error(t("send_failed"));
