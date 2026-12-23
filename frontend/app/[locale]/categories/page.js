@@ -13,7 +13,7 @@
  *           or own the count read (lib/landing-listing.js categoryTotals, the
  *           same cached read the business page's category link uses).
  * Related:  app/[locale]/producers/[category]/page.js (the pages a tile opens
- *           from 5 businesses) · app/[locale]/categories/CategoryTiles.jsx.
+ *           from 5 businesses) · app/[locale]/categories/CategoriesGrid.jsx.
  * History:  MEH-4615 (creation, 17/12/2026).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -24,7 +24,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { categoryLabel } from "@/lib/category-label";
 import { buildCategoryGroups, CATEGORIES_PAGE_PATH } from "@/lib/categories-page";
 import { categoryTotals, fetchLandingCategories, landingMetadata } from "@/lib/landing-listing";
-import CategoryTiles from "./CategoryTiles";
+import CategoriesGrid from "./CategoriesGrid";
 
 // Same opt-out as the other server-read landing pages (producers/season).
 export const instant = false;
@@ -77,7 +77,7 @@ export default async function CategoriesPage({ params }) {
           <p className="text-base text-fg">{t("empty")}</p>
         </div>
       ) : (
-        <CategoryTiles tiles={tiles} />
+        <CategoriesGrid tiles={tiles} />
       )}
       <p className="mt-10">
         <BackLink href="/producers" label={tCell("back_to_hub")} />

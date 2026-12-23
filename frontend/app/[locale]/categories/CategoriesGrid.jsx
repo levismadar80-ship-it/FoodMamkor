@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * Module:   CategoryTiles
+ * Module:   CategoriesGrid
  * Purpose:  The body of /categories: one grid of category tiles (glyph, name,
  *           «N בתי עסק»), with no group headings. Server-rendered with the
  *           page; it is a client component only because the glyphs live in a
@@ -29,7 +29,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
  * @typedef {{ key: string, href: string, label: string, count: string, glyphSource: { slug?: string | null } }} Tile
  * @param {{ tiles: Tile[] }} props
  */
-export default function CategoryTiles({ tiles }) {
+export default function CategoriesGrid({ tiles }) {
   const intent = useIntentPrefetch();
   return (
     <ul className="mt-6 grid grid-cols-3 gap-3 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">

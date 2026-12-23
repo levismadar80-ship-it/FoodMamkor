@@ -2022,7 +2022,7 @@ frontend/app/[locale]/admin/reports/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/ChecklistSettings.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/PasskeySettings.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/settings/page.js	design-system/no-html-heading	5
-frontend/app/[locale]/categories/CategoryTiles.jsx	design-system/no-raw-color-style	1
+frontend/app/[locale]/categories/CategoriesGrid.jsx	design-system/no-raw-color-style	1
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	1
