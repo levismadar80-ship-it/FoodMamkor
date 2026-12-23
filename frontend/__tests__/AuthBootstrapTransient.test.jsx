@@ -106,7 +106,9 @@ describe("AuthProvider bootstrap — transient /auth/me failure (MEH-2467)", () 
   // MEH-2467: the request never reached our server, so nothing was decided.
   it.each([403, 401])("%i from Vercel's own page: the token and user stay", async (status) => {
     await bootWith(axiosError(status, CHALLENGE_PAGE));
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
     expect(localStorage.getItem("token")).toBe("jwt");
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
     expect(localStorage.getItem("user")).not.toBeNull();
   });
 });

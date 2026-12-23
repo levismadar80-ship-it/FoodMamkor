@@ -329,6 +329,7 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
     });
 
     expect(expiredEvents).toBe(0);
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
     expect(localStorage.getItem("token")).toBe("stale-token");
     expect(protectedCalls).toHaveLength(1);
   });
@@ -342,6 +343,7 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
 
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
     expect(localStorage.getItem("token")).toBe("new-token");
   });
 
@@ -353,6 +355,7 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
     });
 
     expect(expiredEvents).toBe(1);
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
     expect(localStorage.getItem("token")).toBeNull();
   });
 });
