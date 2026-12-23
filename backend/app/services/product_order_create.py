@@ -244,6 +244,29 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         raise _conflict(BUSINESS_FULL_DETAIL)
 
 
+def _chosen(product: Product, line: Any) -> tuple[Any, Any]:
+    """(variant, options) the buyer picked, or the refusal of the bad pick."""
+    # MEH-3617: which size or flavour, and its price — never the client's.
+    try:
+        variant = product_variants.choose(product, line.variant_id).variant
+    except product_variants.VariantRefused as refused:
+        raise HTTPException(
+            status_code=refused.status_code, detail=refused.detail
+        ) from refused
+    # MEH-4572: the picked add-ons / removals and what they add.
+    try:
+        options = product_options.choose_options(
+            product,
+            str(variant.name) if variant is not None else None,
+            line.option_ids,
+        )
+    except product_options.OptionRefused as refused:
+        raise HTTPException(
+            status_code=refused.status_code, detail=refused.detail
+        ) from refused
+    return variant, options
+
+
 def order_lines(
     db: Session, body: OrderCreateIn | OrderQuoteIn, alcohol_licensed: bool
 ) -> list[ProductOrderItem]:
@@ -276,24 +299,7 @@ def order_lines(
     seen: set[tuple[Any, Any, Any]] = set()
     for line in body.items:  # the buyer's own order of lines
         product = by_id[line.product_id]
-        # MEH-3617: which size or flavour, and its price — never the client's.
-        try:
-            variant = product_variants.choose(product, line.variant_id).variant
-        except product_variants.VariantRefused as refused:
-            raise HTTPException(
-                status_code=refused.status_code, detail=refused.detail
-            ) from refused
-        # MEH-4572: the picked add-ons / removals and what they add.
-        try:
-            options = product_options.choose_options(
-                product,
-                str(variant.name) if variant is not None else None,
-                line.option_ids,
-            )
-        except product_options.OptionRefused as refused:
-            raise HTTPException(
-                status_code=refused.status_code, detail=refused.detail
-            ) from refused
+        variant, options = _chosen(product, line)
         # The schema compares the ids as sent; a product's single variant can
         # be sent bare and by id, so twins are compared on what was resolved
         # (else one line slips past the per-line qty cap).
@@ -664,6 +670,17 @@ def _insert_order(db: Session, order: ProductOrder) -> None:
         raise _conflict(KEY_REUSED_DETAIL) from clash
 
 
+def _answer_by(
+    row: ProducerOrderSettings, body: OrderCreateIn, slot: Any, now: datetime
+) -> datetime:
+    return answer_deadline(
+        now,
+        ANSWER_WINDOW.total_seconds() / 3600,
+        # MEH-4012: a day order can be agreed until its day's span ends.
+        slot.end if _whole_day(row, body) else slot.start,
+    )
+
+
 def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     db: Session,
     body: OrderCreateIn,
@@ -765,12 +782,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         age_declared=bool(has_alcohol and body.age_declared),
         # MEH-3296: 24 hours counted outside Shabbat and the festivals.
         # MEH-3956: and never after the slot starts.
-        expires_at=answer_deadline(
-            now,
-            ANSWER_WINDOW.total_seconds() / 3600,
-            # MEH-4012: a day order can be agreed until its day's span ends.
-            slot.end if _whole_day(row, body) else slot.start,
-        ),
+        expires_at=_answer_by(row, body, slot, now),
         status_token_hash=token_hash(token),
         idempotency_key=key,
         items=lines,

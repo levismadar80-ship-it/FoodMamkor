@@ -680,6 +680,34 @@ def get_registration(
     )
 
 
+def _tell_owner_of_cancel(
+    db: Session, background_tasks: BackgroundTasks, reg: Any, item: Any
+) -> None:
+    if reg.event_id:
+        owner_email = _owner_email_for_event(db, item)
+        owner = db.get(Producer, item.producer_id)
+        test_cause = bool(owner and owner.is_test)  # MEH-2952
+    else:
+        host = db.get(User, item.host_user_id)
+        owner_email = host.email if host else None  # type: ignore[assignment]
+        test_cause = host_test_cause(host)  # MEH-2952
+    if owner_email:
+        background_tasks.add_task(
+            send_owner_cancellation,
+            owner_email,
+            OwnerCancelEmail(
+                title=item.title,
+                name=reg.name,
+                # MEH-2884: the tab that lists this item's registrations.
+                manage_url=(
+                    f"{settings.frontend_url}/producer/dashboard/"
+                    + ("events" if reg.event_id else "experiences")
+                ),
+            ),
+            test_cause=test_cause,
+        )
+
+
 @router.post("/registrations/{token}/cancel", response_model=RegistrationCancelInfoOut)
 @limiter.limit("10/minute")
 def cancel_registration(
@@ -733,29 +761,7 @@ def cancel_registration(
         )
 
     if was_active and is_upcoming:
-        if reg.event_id:
-            owner_email = _owner_email_for_event(db, item)
-            owner = db.get(Producer, item.producer_id)
-            test_cause = bool(owner and owner.is_test)  # MEH-2952
-        else:
-            host = db.get(User, item.host_user_id)
-            owner_email = host.email if host else None  # type: ignore[assignment]
-            test_cause = host_test_cause(host)  # MEH-2952
-        if owner_email:
-            background_tasks.add_task(
-                send_owner_cancellation,
-                owner_email,
-                OwnerCancelEmail(
-                    title=item.title,
-                    name=reg.name,  # type: ignore[arg-type]
-                    # MEH-2884: the tab that lists this item's registrations.
-                    manage_url=(
-                        f"{settings.frontend_url}/producer/dashboard/"
-                        + ("events" if reg.event_id else "experiences")
-                    ),
-                ),
-                test_cause=test_cause,
-            )
+        _tell_owner_of_cancel(db, background_tasks, reg, item)
     return RegistrationCancelInfoOut(
         kind="event" if reg.event_id else "experience",
         item_id=item.id,
