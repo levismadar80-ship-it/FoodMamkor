@@ -6,9 +6,9 @@
 #           run in its body: a «## Mutation» section with the lines that
 #           scripts/mutation/run.sh printed, or «Mutation: n/a — <reason>».
 # Touches:  nothing — reads the PR event and git diff.
-# Does NOT: run mutmut (an hour on 4 cores — too slow for a PR job; the PR's
-#           thread runs it, and the weekly repo-health scan re-runs the whole
-#           set every Thursday and opens a Linear card per new survivor).
+# Does NOT: run mutmut (two hours on 4 cores — too slow for a PR job; the
+#           PR's thread runs it, and recurring-checks.yml (job mutation) re-runs
+#           the whole set monthly and opens a GitHub issue on a new survivor).
 # Related:  scripts/mutation/run.sh, scripts/checks/big-sites-guard.sh (same
 #           PR-body pattern), .claude/rules/testing.md «Tests that pass for
 #           the wrong reason».
