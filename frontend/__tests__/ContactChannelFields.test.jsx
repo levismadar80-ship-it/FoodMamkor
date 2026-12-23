@@ -8,29 +8,39 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => `${ns}.${key}`.split(".").reduce((o, k) => o?.[k], he) ?? `${ns}.${key}`,
 }));
 
+// Each channel's icon carries its channel's name here, so a test can read which
+// logo a field drew. Which picture a channel has is lib/channel-icons.js's job.
+vi.mock("@/lib/channel-icons", async (original) => {
+  const { CHANNEL_ICONS } = await original();
+  const named = (channel) => {
+    const NamedIcon = () => <svg data-testid={`logo-${channel}`} />;
+    return NamedIcon;
+  };
+  return { CHANNEL_ICONS: Object.fromEntries(Object.keys(CHANNEL_ICONS).map((c) => [c, named(c)])) };
+});
+
 import ContactChannelFields from "@/components/ContactChannelFields";
-import { CHANNEL_ICONS } from "@/lib/channel-icons";
 
 const blank = {};
 
 describe("ContactChannelFields", () => {
-  it("shows a logo inside every field", () => {
+  it("shows a logo for every field", () => {
     render(<ContactChannelFields values={blank} onChange={() => {}} />);
-    const boxes = screen.getAllByRole("textbox");
-    expect(boxes).toHaveLength(8);
-    // eslint-disable-next-line testing-library/no-node-access -- the logo is decorative, so no role finds it
-    expect(boxes.map((b) => b.parentElement.querySelectorAll("svg").length)).toEqual(boxes.map(() => 1));
+    expect(screen.getAllByRole("textbox")).toHaveLength(8);
+    expect(screen.getAllByTestId(/^logo-/)).toHaveLength(8);
   });
 
-  it("the logo is the one of that channel", () => {
-    render(<ContactChannelFields values={blank} onChange={() => {}} />);
-    const drawn = (node) => node.querySelector("svg").innerHTML;
-    for (const [name, channel] of [[/טיקטוק/, "tiktok"], [/אינסטגרם/, "instagram"], [/פייסבוק/, "facebook"]]) {
-      const Icon = CHANNEL_ICONS[channel];
-      const { container } = render(<Icon />);
-      // eslint-disable-next-line testing-library/no-node-access -- a decorative logo has no role
-      expect(drawn(screen.getByRole("textbox", { name }).parentElement)).toBe(drawn(container));
-    }
+  it.each([
+    ["instagram", "instagram"],
+    ["tiktok", "tiktok"],
+    ["facebook", "facebook"],
+    ["contact_email", "email"],
+    ["external_order_form", "external_order"],
+    ["reservation_url", "reservation"],
+  ])("the %s field shows the logo of the %s channel", (field, channel) => {
+    render(<ContactChannelFields values={blank} onChange={() => {}} fields={[field]} />);
+    expect(screen.getAllByTestId(/^logo-/)).toHaveLength(1);
+    expect(screen.getByTestId(`logo-${channel}`)).toBeInTheDocument();
   });
 
   it("takes a TikTok handle as typed, with no browser link check on it", () => {
