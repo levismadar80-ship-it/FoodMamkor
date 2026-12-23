@@ -122,18 +122,35 @@ class _FaqReader(HTMLParser):
     def _opens_a_fold(self, tag: str, a: dict[str, str]) -> bool:
         """A button, or a link that leads nowhere, outside a heading: on many
         sites the question of an accordion is only that."""
-        if tag != "button" and not (tag == "a" and _NOWHERE.match(a.get("href", ""))):
-            return False
-        if self._sink in ("heading", "summary", "title"):
-            return False  # the question is a button inside its heading
-        return not (self._kind == "details" and self._sink == "answer")
+        if tag != "button":
+            nowhere = tag == "a" and "href" in a and _NOWHERE.match(a["href"])
+            if not nowhere or self._in_details():
+                return False
+        # Inside a heading the button's text is the heading's own.
+        return self._sink not in ("heading", "summary", "title")
+
+    def _in_details(self) -> bool:
+        return self._kind == "details" and self._sink == "answer"
 
     def _fold_closes(self, tag: str) -> None:
         text, self._toggle = "".join(self._toggle or []), None
-        if text.strip().endswith("?"):
+        blank = not "".join(self._buf).strip()
+        # «Did this help?» under an answer that has begun is part of the page.
+        inside = self._in_details() or (
+            self._kind == "headed"
+            and self._sink == "answer"
+            and bool(self._question)
+            and not blank
+        )
+        if text.strip().endswith("?") and not inside:
+            # Questions one after another with nothing between them are a list
+            # of links to the answers further down, not the answers.
+            listed = self._kind == "toggled" and self._sink == "answer" and blank
             self._close_answer()
             self._buf = [text]
             self._answer_starts("toggled")
+            if listed:
+                self._question = ""
         elif tag == "a" and self._sink == "answer":
             self._buf.append(text)  # a button's own word («copy») is not the answer
 
@@ -170,6 +187,8 @@ class _FaqReader(HTMLParser):
         if ends and self._kind != "details" and self._sink == "answer":
             if "".join(self._buf).strip():  # else the answer is in the next part
                 self._close_answer()
+            elif own_item:
+                self._item = -1  # the answer comes after the question's own item
         elif tag == "title" and self._sink == "title":
             self.title, self._buf, self._sink = "".join(self._buf), [], None
         elif tag == "summary" and self._sink == "summary":

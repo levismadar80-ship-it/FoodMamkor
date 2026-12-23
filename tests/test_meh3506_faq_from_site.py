@@ -110,9 +110,34 @@ def test_a_question_that_is_only_a_link_or_a_button(href):
     assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("א?", "כן."), ("ב?", "לא.")]
 
 
-def test_a_table_of_contents_does_not_replace_the_answers():
-    html = '<a href="#a">א?</a><a href="#b">ב?</a><p>מבוא</p><h2>א?</h2><p>כן.</p><h2>ב?</h2><p>לא.</p>'
-    assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("א?", "כן."), ("ב?", "לא.")]
+TOC = '<ul><li><a href="#a">א?</a></li><li><a href="#b">ב?</a></li></ul><p>מבוא</p>'
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        (TOC + "<h2>א?</h2><p>כן.</p><h2>ב?</h2><p>לא.</p>", [("א?", "כן."), ("ב?", "לא.")]),
+        # Numbered headings are other words, so the list must not answer «ב?» itself.
+        (TOC + "<h2>1. א?</h2><p>כן.</p><h2>2. ב?</h2><p>לא.</p>", [("1. א?", "כן."), ("2. ב?", "לא.")]),
+        (TOC + "<p><b>א?</b></p><p>כן.</p><p><b>ב?</b></p><p>לא.</p>", []),
+    ],
+)
+def test_a_list_of_links_to_the_questions_is_not_the_answers(html, expected):
+    assert _pairs(site.read_questions(html, faq_page=True)[0]) == expected
+
+
+@pytest.mark.parametrize(
+    ("html", "answer"),
+    [
+        ("<h3>א?</h3><p>כן.</p><button>זה עזר לכם?</button><p>גם בשישי.</p>", "כן.\nגם בשישי."),
+        ('<h3>א?</h3><p>כן.</p><p><a href="#contact">צריכים עזרה?</a></p>', "כן.\nצריכים עזרה?"),
+        ("<details><summary>א?</summary><p>כן.</p><button>העתקת קישור</button></details>", "כן."),
+        ('<h3>א?</h3><a name="x"><p>כן.</p><p>גם בשישי.</p></a>', "כן.\nגם בשישי."),
+        ("<ol><li><h3>א?</h3></li></ol><p>יש:</p><ul><li>לחם</li><li>חלה</li></ul>", "יש:\nלחם\nחלה"),
+    ],
+)
+def test_what_is_inside_an_answer_does_not_cut_it(html, answer):
+    assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("א?", answer)]
 
 
 def test_an_icon_title_is_not_the_page_title():
