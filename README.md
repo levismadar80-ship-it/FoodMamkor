@@ -9,7 +9,7 @@
 [mehamakor.co.il](https://mehamakor.co.il) is a hand-curated Hebrew directory of
 local food businesses: farms, bakeries, cheese makers, honey, olive oil,
 home kitchens and more. Every business is approved by a person before
-it appears. A basic page is free; money never buys ranking, a badge or
+it appears. A basic page is free; money never buys a badge or
 verification. Hebrew RTL throughout.
 
 ## For AI assistants (MCP)

@@ -242,7 +242,7 @@ export default async function PricingPage({ params }) {
           ))}
         </section>
 
-        {/* ── Never for sale (ADR-042 §7) ── */}
+        {/* ── Not for sale: never, and not today (ADR-030 Amendment) ── */}
         <section
           className="mb-10 flex items-start gap-4 rounded-lg border border-primary/20 bg-background-alt px-5 py-5 sm:px-7"
           data-testid="pricing-never"
