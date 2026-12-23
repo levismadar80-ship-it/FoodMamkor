@@ -5,7 +5,10 @@
  * (backend services/listing_extra_filters.py free_delivery_condition).
  */
 import { describe, it, expect } from "vitest";
+import { slimCardList } from "@/lib/delivery-fee";
 import { GATED_AXIS_PREDICATES, visibleAxisChips } from "@/lib/producer-filters";
+import { ProducersResponseSchema } from "@/lib/schemas";
+import ROW from "./fixtures/producer-list-row.json";
 
 const free = GATED_AXIS_PREDICATES.free_delivery;
 const area = (terms = {}) => ({ city: "חיפה", delivery_fee: null, free_delivery_above: null, ...terms });
@@ -30,6 +33,15 @@ describe("MEH-4074 — who delivers free", () => {
     ["it does not deliver", { offers_delivery: false, delivery_fee: 0, delivery_areas: [area({ delivery_fee: 0 })] }],
     ["the row has no delivery cities field", { delivery_fee: 0, delivery_areas: undefined }],
   ])("does not count: %s", (_name, terms) => expect(free(business(terms))).toBe(false));
+});
+
+// The gate may count the server page's card rows, which keep one city per kind
+// of terms (slimCardList), and it always counts rows the schema parsed.
+it("a city's free total survives the card row and the parse", () => {
+  const row = { ...ROW, ...business({ delivery_areas: [area({ delivery_fee: 30 }), area({ delivery_fee: 30, free_delivery_above: 250 })] }) };
+  const [slim] = slimCardList([row]);
+  const parsed = ProducersResponseSchema.parse([slim]);
+  expect(free(parsed[0])).toBe(true);
 });
 
 describe("MEH-4074 — the chip", () => {
