@@ -18,15 +18,18 @@
  *           allergens marked, after the menu row; not for an organizer);
  *           MEH-4467 (the menu and allergens rows carry the ⋮ «לא רלוונטי
  *           לעסק שלנו», saved with the other dismissed hints; orders,
- *           reviews and the rest are someone waiting and never hide).
+ *           reviews and the rest are someone waiting and never hide);
+ *           MEH-3180 (the billing notice, while it runs).
  */
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import useDismissedHints from "@/hooks/useDismissedHints";
+import { formatDate } from "@/lib/format-date";
+import { addDays } from "@/lib/order-date";
 
 const ALLERGENS_HINT = "attention:allergens:";
 
@@ -48,15 +51,15 @@ const SIGNUP_HREF = {
 };
 
 /**
- * The rows to show, in a fixed order: orders waiting (MEH-3316), live rescue bags (MEH-3767), reviews, the item with the most new
+ * The rows to show, in a fixed order: orders waiting (MEH-3316), live rescue bags (MEH-3767), a billing notice under way (MEH-3180), reviews, the item with the most new
  * sign-ups, funded group buys, no products yet (MEH-3430), products with no allergens
- * marked (MEH-3445). At most 6: «menu» needs 0 products and «allergens» needs some.
+ * marked (MEH-3445). At most 7: «menu» needs 0 products and «allergens» needs some.
  * @param {any} attention
- * @param {{ isOrganizer?: boolean, hasWorkshops?: boolean }} [who]
+ * @param {{ isOrganizer?: boolean, hasWorkshops?: boolean, locale?: string }} [who]
  * `hideKey`: only on a suggestion row (MEH-4467), the dismissed-hint key it is hidden under.
  * @returns {{ key: string, text: [string, Record<string, any>], cta: string, href: string, hideKey?: string }[]}
  */
-function attentionRows(attention, { isOrganizer = false, hasWorkshops = false } = {}) {
+function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, locale = "he" } = {}) {
   if (!attention) return [];
   /** @type {{ key: string, text: [string, Record<string, any>], cta: string, href: string, hideKey?: string }[]} */
   const rows = [];
@@ -71,6 +74,20 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false } 
   const bags = Number(attention.live_rescue_offers) || 0;
   if (bags > 0) {
     rows.push({ key: "rescue", text: ["rescue", { count: bags }], cta: "rescue_cta", href: "/producer/dashboard/rescue" });
+  }
+  // MEH-3180: the written notice runs. It has a last day, so it comes before
+  // the rows that can wait; it stays after a choice, which can still change.
+  const notice = attention.billing_notice;
+  if (notice?.choose_until) {
+    rows.push({
+      key: "billing",
+      text: [notice.waiting ? "billing" : "billing_info", {
+        until: formatDate(notice.choose_until, locale),
+        start: formatDate(addDays(notice.choose_until, 1), locale),
+      }],
+      cta: notice.waiting ? "billing_cta" : "group_buys_cta",
+      href: "/producer/dashboard/billing",
+    });
   }
   const reviews = Number(attention.unreplied_reviews) || 0;
   if (reviews > 0) {
@@ -145,8 +162,9 @@ function AttentionRow({ row, onHide, slot }) {
 export default function OwnerAttentionCard({ attention, producer = null, isOrganizer = false, hasWorkshops = false }) {
   const t = useTranslations("dashboard.producer.attention");
   const tSave = useTranslations("settings.profile");
+  const locale = useLocale();
   const dh = useDismissedHints(producer);
-  const rows = attentionRows(attention, { isOrganizer, hasWorkshops }).filter((row) => !isHidden(dh.hints, row.hideKey));
+  const rows = attentionRows(attention, { isOrganizer, hasWorkshops, locale }).filter((row) => !isHidden(dh.hints, row.hideKey));
   const justHid = dh.lastHidden?.startsWith("attention:") ? dh.lastHidden : null;
   // The «ביטול» line keeps the card up even when the hide took its last row.
   if (rows.length === 0 && !justHid) return null;

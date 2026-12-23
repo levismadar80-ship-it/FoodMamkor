@@ -4005,6 +4005,19 @@
         "no": "No",
         "phase_on": "Billing is on",
         "phase_off": "Billing is off, nothing charged"
+      },
+      "notice": {
+        "button": "Billing notice",
+        "confirm_title": "Send {name} the notice that billing starts?",
+        "confirm_body": "The email goes to the business right away, and it can't be taken back or sent again. The business's commission starts after {days, plural, one {# day} other {# days}}.",
+        "confirm": "Send the notice",
+        "sent": "The billing notice was sent. Until {until}, inclusive, the business pays no commission.",
+        "error": "The notice wasn't sent. Please try again.",
+        "state": {
+          "active": "Billing has started for this business.",
+          "page_only": "This business is on the “Just the page” plan.",
+          "unpaid": "There is an unpaid charge."
+        }
       }
     },
     "analytics": {
@@ -7332,7 +7345,10 @@
         "allergens_cta": "Mark them",
         "allergens_hidden": "We hid this row. It comes back if more products are left without allergens marked.",
         "rescue": "{count, plural, one {Surprise bags open today} other {# surprise-bag offers open today}}",
-        "rescue_cta": "Manage"
+        "rescue_cta": "Manage",
+        "billing": "Choose by {until} how to continue when the commission starts",
+        "billing_info": "From {start} there will be a commission on paid bookings",
+        "billing_cta": "Choose"
       },
       "status": {
         "pending": {
@@ -9181,6 +9197,34 @@
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
         "remove_cancel": "Cancel"
+      },
+      "billing": {
+        "title": "Your plan",
+        "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and then you can choose here how to continue.",
+        "notice_lead": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
+        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced. There is nothing to choose or do.",
+        "legend": "How would you like to continue?",
+        "track": {
+          "monthly": "Monthly subscription",
+          "yearly": "Yearly subscription",
+          "commission_reduced": "Reduced commission"
+        },
+        "hint": {
+          "monthly": "{price} a month, plus a {percent}% commission on paid bookings. The subscription fee is also paid in a month with no bookings.",
+          "yearly": "{price} a year, plus a {percent}% commission on paid bookings.",
+          "commission": "{percent}% on paid bookings, with no subscription fee.",
+          "commission_reduced": "{percent}% on paid bookings, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before they end we'll email you, and you'll choose how to continue.",
+          "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys. Paid bookings, including in sign-ups and group buys that are already open, carry a {percent}% commission."
+        },
+        "no_choice": "If you don't choose by {until}, you'll move to the “Just the page” plan, with a {percent}% commission on paid bookings.",
+        "pick_first": "Choose one of the options.",
+        "save": "Save my choice",
+        "saved": "Your choice is saved and starts on {start}. You can change it until {until}, inclusive. We've emailed you a confirmation.",
+        "save_error": "Your choice wasn't saved. Please try again.",
+        "running_since": "From {start}",
+        "threshold": "In a month in which paid bookings through the site did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
+        "all_prices": "All prices",
+        "load_error": "We couldn't load your plan."
       }
     },
     "page_preview": {

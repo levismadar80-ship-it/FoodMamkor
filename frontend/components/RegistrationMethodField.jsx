@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { normalizePhone } from "@/lib/utils";
 import Input from "@/components/ui/Input";
+import RadioCard from "@/components/ui/RadioCard";
 
 /**
  * Which methods the business can use, from GET /producers/me.
@@ -98,36 +99,19 @@ export default function RegistrationMethodField({ value, onChange, url, onUrlCha
       <div className="space-y-2">
         {options.map((o) => {
           const id = `registration_method_${o.key}`;
-          const hintId = o.hint ? `${id}-hint` : undefined;
           const checked = value === o.key;
           return (
             <div key={o.key}>
-              <label
-                htmlFor={id}
-                className={`flex items-start gap-3 rounded-sm border px-3 py-3 min-h-touch ${
-                  checked ? "border-primary bg-green-50" : "border-border bg-surface"
-                } ${o.disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
-              >
-                <input
-                  id={id}
-                  type="radio"
-                  name="registration_method"
-                  value={o.key}
-                  checked={checked}
-                  disabled={o.disabled}
-                  aria-describedby={hintId}
-                  onChange={() => onChange(o.key)}
-                  className="mt-1 accent-primary"
-                />
-                <span className="min-w-0">
-                  <span className="block font-medium text-text">{o.label}</span>
-                  {o.hint && (
-                    <span id={hintId} className="block text-xs text-fg-muted mt-0.5">
-                      {o.hint}
-                    </span>
-                  )}
-                </span>
-              </label>
+              <RadioCard
+                id={id}
+                name="registration_method"
+                value={o.key}
+                label={o.label}
+                hint={o.hint}
+                checked={checked}
+                disabled={o.disabled}
+                onPick={onChange}
+              />
               {o.key === "external_url" && checked && (
                 <div className="mt-2">
                   <Input
