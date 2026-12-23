@@ -2,7 +2,7 @@
 // worker.js) run against a fake fetch: the probes' pass/fail rules, and the
 // two-ticks issue rule it shares with .github/workflows/uptime.yml.
 import { describe, expect, it } from "vitest";
-import { CHECKS, LABEL, PENDING, TEXT, TITLE, handle, partState, probe, renderStatus, tick } from "../../infra/cloudflare/uptime-probe/worker.js";
+import { CHECKS, LABEL, PENDING, TEXT, TITLE, handle, partState, probe, statusHtml, tick } from "../../infra/cloudflare/uptime-probe/worker.js";
 
 const ENV = { GITHUB_REPO: "o/r", GITHUB_TOKEN: "t" };
 const NOW = new Date("2026-12-15T08:15:00.123Z");
@@ -171,10 +171,10 @@ function fakeKv(initial = null, { failGet = false, failPut = false } = {}) {
 }
 const HALF_HOUR = 30 * 60 * 1000;
 const at = (n) => new Date(NOW.getTime() + n * HALF_HOUR);
-const run = async (kv, bads) => {
+const run = async (kv, bads, from = 0) => {
   for (const [i, names] of bads.entries()) {
     const w = fakeWorld({ bad: Object.fromEntries(names.map((n) => [url(n), 500])) });
-    await tick({ ...ENV, STATUS: kv }, w.fetchFn, noSleep, at(i));
+    await tick({ ...ENV, STATUS: kv }, w.fetchFn, noSleep, at(from + i));
   }
   return JSON.parse(kv.value);
 };
@@ -195,9 +195,29 @@ describe("status page: what is kept", () => {
     const kv = fakeKv();
     const down = await run(kv, [["email"], ["email"]]);
     expect(partState(down, "email", at(1).getTime())).toBe("down");
-    const up = await run(fakeKv(down), [[]]);
+    const up = await run(fakeKv(down), [[]], 2);
     expect(up.parts).toEqual({});
-    expect(up.history).toEqual([{ name: "email", start: at(0).toISOString(), end: at(0).toISOString() }]);
+    expect(up.history).toEqual([{ name: "email", start: at(0).toISOString(), end: at(2).toISOString() }]);
+  });
+
+  it("two single failures days apart are not one long problem", async () => {
+    const s = await run(fakeKv(await run(fakeKv(), [["email"]])), [["email"]], 240);
+    expect(s.parts.email).toEqual({ since: at(240).toISOString(), ticks: 1 });
+    expect(s.first).toBe(at(240).toISOString());
+    expect(s.history).toEqual([]);
+  });
+
+  it("a problem before a gap ends when it was last seen, not when checks came back", async () => {
+    const down = await run(fakeKv(), [["email"], ["email"]]);
+    const s = await run(fakeKv(down), [["email"]], 240);
+    expect(s.history).toEqual([{ name: "email", start: at(0).toISOString(), end: at(1).toISOString() }]);
+    expect(s.parts.email.ticks).toBe(1);
+  });
+
+  it("one missed tick is not a gap", async () => {
+    const s = await run(fakeKv(await run(fakeKv(), [["email"]])), [["email"]], 2);
+    expect(s.parts.email).toEqual({ since: at(0).toISOString(), ticks: 2 });
+    expect(s.first).toBe(at(0).toISOString());
   });
 
   it("history older than 90 days is dropped, and at most 50 entries stay", async () => {
@@ -205,7 +225,7 @@ describe("status page: what is kept", () => {
     const row = (n) => ({ name: "home", start: day(n), end: day(n) });
     const s = await run(fakeKv({ at: day(1), first: day(200), parts: {}, history: [...Array(60).fill(row(5)), row(91)] }), [[]]);
     expect(s.history).toHaveLength(50);
-    const t = await run(fakeKv({ at: day(1), first: day(200), parts: {}, history: [row(5), row(91)] }), [[]]);
+    const t = await run(fakeKv({ at: at(-1).toISOString(), first: day(200), parts: {}, history: [row(5), row(91)] }), [[]]);
     expect(t.history).toEqual([row(5)]);
     expect(t.first).toBe(day(200));
   });
@@ -232,11 +252,11 @@ describe("status page: what is shown", () => {
   it("all healthy, in Hebrew and in English, and the day the watching began", async () => {
     const he = await (await page(fakeKv(healthy))).text();
     expect(he).toContain('<html lang="he" dir="rtl">');
-    expect(he).toContain("הכול עובד");
+    expect(he).toContain("כל מה שבדקנו עובד");
     expect(he).toContain("לא היו תקלות קודמות מאז 15.12.2026.");
     const en = await (await page(fakeKv(healthy), "/en/")).text();
     expect(en).toContain('<html lang="en" dir="ltr">');
-    expect(en).toContain("Everything works");
+    expect(en).toContain("Everything we checked works");
   });
 
   it("a problem names the part and since when, and never the internal error", async () => {
@@ -271,14 +291,20 @@ describe("status page: what is shown", () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("אין כרגע מידע עדכני");
-    expect(html).not.toContain("הכול עובד");
+    expect(html).not.toContain("כל מה שבדקנו עובד");
     expect(html).not.toContain('class="s-ok"');
+    expect(html).not.toContain("לא היו תקלות");
+  });
+
+  it("a result one hour old is still current", async () => {
+    const html = await (await page(fakeKv(healthy), "/", at(2))).text();
+    expect(html).toContain("כל מה שבדקנו עובד");
   });
 
   it("every check has a name in both languages, and no other check is shown", () => {
     for (const lang of ["he", "en"]) {
       expect(Object.keys(TEXT[lang].parts).sort()).toEqual(CHECKS.map(([n]) => n).sort());
-      const html = renderStatus(healthy, lang, NOW);
+      const html = statusHtml(healthy, lang, NOW);
       for (const name of Object.values(TEXT[lang].parts)) expect(html).toContain(`<span>${name}</span>`);
     }
   });

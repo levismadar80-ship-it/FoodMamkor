@@ -154,27 +154,30 @@ const HISTORY_MAX = 50;
 const STALE_MS = 75 * 60 * 1000;
 
 /**
- * The next stored state. `first` is the first tick ever kept, so the page never
- * claims a quiet time nobody watched. `parts[name] = {since, ticks}` while a part fails;
+ * The next stored state. `first` is where the unbroken watch began: after a gap
+ * (cron off, KV writes failing) it starts again, so the page never claims a quiet
+ * time nobody watched, and a problem from before the gap ends at its last sighting
+ * instead of running through it. `parts[name] = {since, ticks}` while a part fails;
  * an incident enters the history when it ends, and only if two ticks saw it
  * (the same rule the GitHub issue follows), so one lost packet is not a fault.
  */
 export function nextStatus(prev, down, now) {
   const at = now.toISOString();
   const before = prev?.parts || {};
+  const gap = Boolean(prev) && now.getTime() - Date.parse(prev.at) > STALE_MS;
   const parts = {};
   for (const name of down) {
-    const was = before[name];
+    const was = gap ? null : before[name];
     parts[name] = { since: was?.since || at, ticks: (was?.ticks || 0) + 1 };
   }
   const ended = Object.entries(before)
-    .filter(([name, was]) => !parts[name] && was.ticks >= 2)
-    .map(([name, was]) => ({ name, start: was.since, end: at }));
+    .filter(([name, was]) => (gap || !parts[name]) && was.ticks >= 2)
+    .map(([name, was]) => ({ name, start: was.since, end: gap ? prev.at : at }));
   const oldest = now.getTime() - HISTORY_DAYS * 24 * 60 * 60 * 1000;
   const history = [...ended, ...(prev?.history || [])]
     .filter((h) => Date.parse(h.end) >= oldest)
     .slice(0, HISTORY_MAX);
-  return { at, first: prev?.first || at, parts, history };
+  return { at, first: (!gap && prev?.first) || at, parts, history };
 }
 
 // A failed read must not write: it would replace 90 days of history with none.
@@ -196,7 +199,7 @@ export const TEXT = {
     title: "מצב האתר | מהמקור",
     brand: "מהמקור",
     heading: "מצב האתר",
-    ok: "הכול עובד",
+    ok: "כל מה שבדקנו עובד",
     maybe: "ייתכן שיש תקלה. בודקים שוב.",
     down: "יש תקלה",
     unknown: "אין כרגע מידע עדכני",
@@ -204,7 +207,7 @@ export const TEXT = {
     every: "אנחנו בודקים כל חצי שעה.",
     parts: {
       home: "האתר",
-      readiness: "הזמנות וכניסה לחשבון",
+      readiness: "השרת של האתר",
       "map tiles": "המפה",
       whatsapp: "הודעות וואטסאפ מהאתר",
       email: "מיילים מהאתר",
@@ -229,7 +232,7 @@ export const TEXT = {
     title: "Site status | Mehamakor",
     brand: "Mehamakor",
     heading: "Site status",
-    ok: "Everything works",
+    ok: "Everything we checked works",
     maybe: "There may be a problem. Checking again.",
     down: "There is a problem",
     unknown: "No recent information right now",
@@ -237,7 +240,7 @@ export const TEXT = {
     every: "We check every half hour.",
     parts: {
       home: "The site",
-      readiness: "Orders and sign-in",
+      readiness: "The site's server",
       "map tiles": "The map",
       whatsapp: "WhatsApp messages from the site",
       email: "Emails from the site",
@@ -279,7 +282,7 @@ h1{font-size:28px;line-height:1.3;margin:24px 0 16px}h2{font-size:20px;margin:40
 
 const ORDER = ["home", "readiness", "map tiles", "whatsapp", "email", "ai"];
 
-export function renderStatus(status, lang, now) {
+export function statusHtml(status, lang, now) {
   const t = TEXT[lang];
   // One formatter per page: building one is the costly part (free plan: 10 ms CPU).
   const clock = new Intl.DateTimeFormat(t.locale, { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -304,7 +307,8 @@ export function renderStatus(status, lang, now) {
   // Nothing stored yet: "there were none" would be a claim with no data behind it.
   const from = status ? new Date(Math.max(Date.parse(status.first || status.at), now.getTime() - HISTORY_DAYS * 24 * 60 * 60 * 1000)) : now;
   const day = new Intl.DateTimeFormat(t.locale, { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "numeric" }).format(from);
-  const past = status ? `<h2>${t.history}</h2>${history ? `<ul>${history}</ul>` : `<p>${t.none} ${day}.</p>`}` : "";
+  // No news now: the list still holds, "none since" would cover hours nobody checked.
+  const past = history || (status && overall !== "unknown") ? `<h2>${t.history}</h2>${history ? `<ul>${history}</ul>` : `<p>${t.none} ${day}.</p>`}` : "";
   return `<!DOCTYPE html><html lang="${lang}" dir="${t.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${t.title}</title><style>${CSS}</style></head><body><main>
 <header><a class="brand" href="${SITE}${lang === "en" ? "/en" : "/"}">${t.brand}</a><a href="${t.other_href}" lang="${lang === "en" ? "he" : "en"}">${t.other}</a></header>
 <h1>${t.heading}</h1>
@@ -325,7 +329,7 @@ export async function handle(request, env, now = new Date()) {
   } catch (e) {
     console.log(JSON.stringify({ status_read: String(e?.message || e) }));
   }
-  return new Response(request.method === "HEAD" ? null : renderStatus(status, path === "/en" ? "en" : "he", now), {
+  return new Response(request.method === "HEAD" ? null : statusHtml(status, path === "/en" ? "en" : "he", now), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "public, max-age=60",

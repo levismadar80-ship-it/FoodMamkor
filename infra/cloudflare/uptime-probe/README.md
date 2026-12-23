@@ -25,10 +25,15 @@ A Cloudflare cron does not queue.
   It shows six parts in plain words, when they were last checked, and the
   problems of the last 90 days. One failing tick reads «בודקים שוב», two read
   «תקלה», and a result older than 75 minutes reads «לא ידוע», never «בסדר».
-  The error text itself is not shown. State: one KV key.
+  After a gap of more than 75 minutes the watch starts again, so nothing is said
+  about hours nobody checked. The error text itself is not shown. State: one KV
+  key, `status`; if it is ever unreadable (`"page":"not saved: …"` in every log
+  line), delete the key and the next tick starts a new one.
 - **Cost:** nothing on the free plan. 48 KV writes a day of 1,000, one KV read
   a view of 100,000. The 100,000 requests a day are shared by every Worker in
-  the account, `image-cache` included.
+  the account, `image-cache` included, so a flood of views here could also stop
+  site images until midnight UTC. If the Workers metrics ever show one, add a
+  rate-limiting rule on `status.` in Cloudflare → Security → WAF.
 - **Not here:** the user journey (`scripts/checks/smoke_production.py`) stays
   in the workflow, under the workflow's own issue title, so a green tick of one
   never closes the other's outage.
