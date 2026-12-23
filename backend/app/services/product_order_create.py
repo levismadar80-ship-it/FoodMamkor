@@ -244,6 +244,29 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         raise _conflict(BUSINESS_FULL_DETAIL)
 
 
+def _chosen(product: Product, line: Any) -> tuple[Any, Any]:
+    """(variant, options) the buyer picked, or the refusal of the bad pick."""
+    # MEH-3617: which size or flavour, and its price — never the client's.
+    try:
+        variant = product_variants.choose(product, line.variant_id).variant
+    except product_variants.VariantRefused as refused:
+        raise HTTPException(
+            status_code=refused.status_code, detail=refused.detail
+        ) from refused
+    # MEH-4572: the picked add-ons / removals and what they add.
+    try:
+        options = product_options.choose_options(
+            product,
+            str(variant.name) if variant is not None else None,
+            line.option_ids,
+        )
+    except product_options.OptionRefused as refused:
+        raise HTTPException(
+            status_code=refused.status_code, detail=refused.detail
+        ) from refused
+    return variant, options
+
+
 def order_lines(
     db: Session, body: OrderCreateIn | OrderQuoteIn, alcohol_licensed: bool
 ) -> list[ProductOrderItem]:
@@ -276,24 +299,7 @@ def order_lines(
     seen: set[tuple[Any, Any, Any]] = set()
     for line in body.items:  # the buyer's own order of lines
         product = by_id[line.product_id]
-        # MEH-3617: which size or flavour, and its price — never the client's.
-        try:
-            variant = product_variants.choose(product, line.variant_id).variant
-        except product_variants.VariantRefused as refused:
-            raise HTTPException(
-                status_code=refused.status_code, detail=refused.detail
-            ) from refused
-        # MEH-4572: the picked add-ons / removals and what they add.
-        try:
-            options = product_options.choose_options(
-                product,
-                str(variant.name) if variant is not None else None,
-                line.option_ids,
-            )
-        except product_options.OptionRefused as refused:
-            raise HTTPException(
-                status_code=refused.status_code, detail=refused.detail
-            ) from refused
+        variant, options = _chosen(product, line)
         # The schema compares the ids as sent; a product's single variant can
         # be sent bare and by id, so twins are compared on what was resolved
         # (else one line slips past the per-line qty cap).
@@ -605,6 +611,76 @@ def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     assign_pickup_code(db, order)
 
 
+def _whole_day(row: ProducerOrderSettings, body: OrderCreateIn) -> bool:
+    """The buyer picks a day and not an hour: a day-mode business or a parcel."""
+    return bool(row.time_mode == "day" or body.fulfilment == "shipping")
+
+
+def _check_products(  # noqa: PLR0913 — what the products are checked against
+    db: Session,
+    producer: Producer,
+    row: ProducerOrderSettings,
+    body: OrderCreateIn,
+    lines: list[ProductOrderItem],
+    start: datetime,
+    now: datetime,
+) -> None:
+    """Refuse a product that can't be sent, or isn't sold for this slot."""
+    product_ids = [ln.product_id for ln in lines]
+    if body.fulfilment == "shipping":
+        # MEH-4293 stage 0: only products she marked «אפשר לשלוח».
+        shipping.refuse_unshippable(db, product_ids)
+    # MEH-3618: a product made only on some days, on the slot's Israel day.
+    product_weekdays.refuse_closed_day(db, product_ids, start)
+    # MEH-3932: a product that must be ordered some days ahead.
+    product_lead_days.refuse_too_soon(db, product_ids, start, now)
+    # MEH-4572 chunk D: a dish of a group served only at some hours.
+    product_group_hours.refuse_outside_hours(
+        db,
+        producer,
+        product_ids,
+        start,
+        # MEH-4293: a parcel leaves on a day, not at a dish's serving hour.
+        day_mode=_whole_day(row, body),
+    )
+    # Daily stock: not past a product's or variant's limit for the slot's day.
+    # Counted under the business row lock taken above.
+    product_daily_stock.refuse_over_limit(db, producer.id, lines, start)
+
+
+def _checked_subtotal(
+    row: ProducerOrderSettings, lines: list[ProductOrderItem], owner: Actor | None
+) -> int:
+    subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
+    if subtotal > MAX_ORDER_TOTAL_AGOROT:
+        raise _conflict(TOO_LARGE_DETAIL)
+    if _below_minimum(row, subtotal, owner):
+        raise _conflict(BELOW_MINIMUM_DETAIL)
+    return subtotal
+
+
+def _insert_order(db: Session, order: ProductOrder) -> None:
+    db.add(order)
+    try:
+        db.flush()
+    except IntegrityError as clash:
+        # The unique index on the idempotency key: a twin request that held
+        # another phone number's lock got there first. This one wrote nothing.
+        db.rollback()
+        raise _conflict(KEY_REUSED_DETAIL) from clash
+
+
+def _answer_by(
+    row: ProducerOrderSettings, body: OrderCreateIn, slot: Any, now: datetime
+) -> datetime:
+    return answer_deadline(
+        now,
+        ANSWER_WINDOW.total_seconds() / 3600,
+        # MEH-4012: a day order can be agreed until its day's span ends.
+        slot.end if _whole_day(row, body) else slot.start,
+    )
+
+
 def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     db: Session,
     body: OrderCreateIn,
@@ -664,41 +740,16 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     slots = _offered_slot(db, producer, row, now, body)
     slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
-    if body.fulfilment == "shipping":
-        # MEH-4293 stage 0: only products she marked «אפשר לשלוח».
-        shipping.refuse_unshippable(db, [ln.product_id for ln in lines])
-    # MEH-3618: a product made only on some days, on the slot's Israel day.
-    product_weekdays.refuse_closed_day(db, [ln.product_id for ln in lines], slot.start)
-    # MEH-3932: a product that must be ordered some days ahead.
-    product_lead_days.refuse_too_soon(
-        db, [ln.product_id for ln in lines], slot.start, now
-    )
-    # MEH-4572 chunk D: a dish of a group served only at some hours.
-    product_group_hours.refuse_outside_hours(
-        db,
-        producer,
-        [ln.product_id for ln in lines],
-        slot.start,
-        # MEH-4293: a parcel leaves on a day, not at a dish's serving hour.
-        day_mode=bool(row.time_mode == "day" or body.fulfilment == "shipping"),
-    )
-    # Daily stock: not past a product's or variant's limit for the slot's day.
-    # Counted under the business row lock taken above.
-    product_daily_stock.refuse_over_limit(db, producer.id, lines, slot.start)
+    _check_products(db, producer, row, body, lines, slot.start, now)
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
-    subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
-    if subtotal > MAX_ORDER_TOTAL_AGOROT:
-        raise _conflict(TOO_LARGE_DETAIL)
-    if _below_minimum(row, subtotal, owner):
-        raise _conflict(BELOW_MINIMUM_DETAIL)
+    subtotal = _checked_subtotal(row, lines, owner)
     fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )
     # MEH-4012: day orders agree an hour later. Parcels can be answered all day.
     coordinated = bool(row.time_mode == "day") and body.fulfilment != "shipping"
-    whole_day = row.time_mode == "day" or body.fulfilment == "shipping"
     if check_only:
         raise _AllChecksPassed(
             Checked(
@@ -731,12 +782,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         age_declared=bool(has_alcohol and body.age_declared),
         # MEH-3296: 24 hours counted outside Shabbat and the festivals.
         # MEH-3956: and never after the slot starts.
-        expires_at=answer_deadline(
-            now,
-            ANSWER_WINDOW.total_seconds() / 3600,
-            # MEH-4012: a day order can be agreed until its day's span ends.
-            slot.end if whole_day else slot.start,
-        ),
+        expires_at=_answer_by(row, body, slot, now),
         status_token_hash=token_hash(token),
         idempotency_key=key,
         items=lines,
@@ -746,14 +792,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         # MEH-4575: the buyer's way in; an order the business typed has none.
         channel=None if owner else body.channel,
     )
-    db.add(order)
-    try:
-        db.flush()
-    except IntegrityError as clash:
-        # The unique index on the idempotency key: a twin request that held
-        # another phone number's lock got there first. This one wrote nothing.
-        db.rollback()
-        raise _conflict(KEY_REUSED_DETAIL) from clash
+    _insert_order(db, order)
     record_created(db, order, owner or _creator(user, repeat_id))
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
