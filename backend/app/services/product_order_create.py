@@ -448,8 +448,17 @@ def _may_auto_confirm(
     return taken < int(row.auto_confirm_slot_cap)
 
 
+def _single_order_buyer(
+    body: OrderCreateIn, user: User | None, repeat_id: Any
+) -> User | None:
+    """Who may open a hidden test business: one order at a time. A weekly one
+    would go on ordering, with real messages, long after the test (refs
+    MEH-4467), so it is refused there as for everyone else."""
+    return None if body.repeat_weekly or repeat_id is not None else user
+
+
 def _locked_business(
-    db: Session, producer_id: Any
+    db: Session, producer_id: Any, buyer: User | None = None
 ) -> tuple[Producer, ProducerOrderSettings]:
     """The business row, locked until commit: two orders to one business are
     written one after the other (the per-slot cap, the pickup codes), and a
@@ -467,7 +476,7 @@ def _locked_business(
         .filter(ProducerOrderSettings.producer_id == producer_id)
         .first()
     )
-    if not takes_orders(producer, row):
+    if not takes_orders(producer, row, buyer):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
@@ -770,7 +779,9 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # proved it; everyone else proves it with a code, as before.
     code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id, device)
 
-    producer, row = _locked_business(db, body.producer_id)
+    producer, row = _locked_business(
+        db, body.producer_id, _single_order_buyer(body, user, repeat_id)
+    )
     now = utc_now()
     # MEH-3296: an observant business takes no order on Shabbat or a festival,
     # not even for a slot after it.

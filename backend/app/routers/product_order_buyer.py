@@ -60,7 +60,7 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_menu import takes_orders
+from app.services.product_order_menu import is_test_run, takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
@@ -94,6 +94,7 @@ def _private(response: Response) -> None:
 def send_order_phone_code(
     request: Request,
     body: PhoneCodeIn,
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Send a six-digit code to the phone a buyer wants to order with.
@@ -109,7 +110,7 @@ def send_order_phone_code(
         .filter(ProducerOrderSettings.producer_id == body.producer_id)
         .first()
     )
-    if not takes_orders(producer, row):
+    if not takes_orders(producer, row, user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
@@ -126,9 +127,14 @@ def send_order_phone_code(
         _send_whatsapp_otp(
             f"+{phone}",
             code,
-            # MEH-2952: takes_orders() already refuses a test business; the
-            # flag is passed so the send layer holds this site too.
-            test_cause=bool(producer is not None and producer.is_test),
+            # MEH-2952: takes_orders() refuses a test business to everyone but
+            # an admin, whose own code does go out; the flag is passed so the
+            # send layer holds this site too.
+            test_cause=bool(
+                producer is not None
+                and producer.is_test
+                and not is_test_run(producer, user)
+            ),
         )
     else:
         log.warning(
@@ -214,12 +220,13 @@ def quote_order_route(
     request: Request,
     response: Response,
     body: OrderQuoteIn,
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
     """MEH-3216 stage 5c: the goods, the delivery fee and the total before
     the buyer sends. Writes nothing; refuses as the order route would."""
     _private(response)
-    return quote_order(db, body)
+    return quote_order(db, body, buyer=user)
 
 
 def _own_order(db: Session, body: BuyerRefIn, user: User | None) -> ProductOrder:
