@@ -263,7 +263,7 @@ spent; this directory is for guards that would otherwise need a new one.
 ## `eslint-ratchet.mjs` — ESLint findings that only go down (MEH-3160)
 
 Not a `.sh`, so the dispatcher does not run it: it needs `node_modules` and runs
-in the frontend lint job through `npm run lint:ratchet`. It gates only the rule
+in the Frontend Knip job through `npm run lint:ratchet`. It gates only the rule
 ids or `prefix/`es in its `GATED` list (the repo's `no-restricted-syntax`
 selectors, React hooks, Next, dead code, unsafe regex; since MEH-3829 also
 `design-system/` and `jsx-a11y/`). Each rule's total in
@@ -275,7 +275,9 @@ baseline finding (the control), so a dead ESLint cannot pass as zero.
 One rule is counted in points: `sonarjs/cognitive-complexity` (MEH-4467). Its rows
 hold how far each file's functions are over the limit of 15, summed, so making a
 tangled function worse raises the number and splitting it lowers it. Until
-30/12/2026 a rise only warns. To fix a red: move the branch you added into a
+30/12/2026 a rise only warns. Only points the change itself adds count: when the
+total is over the baseline, the files the change touches are linted again as they
+were before it. To fix a red: move the branch you added into a
 small function, hook or component.
 
 ## Not every file here is a guard — `console-sweep.mjs` (MEH-1966)

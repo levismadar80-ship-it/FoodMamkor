@@ -35,6 +35,10 @@
  * so it scores a long flat component as if it were tangled (532 functions over
  * its limit against 96 here, measured 23/12/2026). A rise warns until
  * COMPLEXITY_BLOCK_FROM and fails from that day.
+ * A rise over the committed baseline is not yet this change's fault: staging may
+ * have risen while the rule only warned. So for this rule the files the change
+ * touches are linted again as they were before it, and only points the change
+ * itself added are a rise. No version to compare with: the baseline decides.
  *
  * THE GATE IS THE PER-RULE TOTAL; (file, rule) IS THE DIAGNOSTIC
  * --------------------------------------------------------------
@@ -49,7 +53,8 @@
  * "0 findings" is also what a dead ESLint prints. Every real run first lints
  * ONE real file that the baseline says carries a gated finding and requires
  * ESLint to report it (the control). If the control is silent, the run fails
- * and says every zero in it is void.
+ * and says every zero in it is void. The complexity rule has a control of its
+ * own: its rows are product files, and the first rows of the baseline are tests.
  *
  * USAGE (from anywhere; it locates frontend/ itself)
  *   node scripts/checks/eslint-ratchet.mjs                    # compare; exit 1 if a gated total rose
@@ -58,7 +63,7 @@
  *   node scripts/checks/eslint-ratchet.mjs --self-test        # comparator cases + the control
  *   node scripts/checks/eslint-ratchet.mjs --eslint-json <p>  # compare a captured `eslint -f json`
  *
- * Runs inside `npm run lint:ratchet` (frontend lint job). Not a .sh on
+ * Runs inside `npm run lint:ratchet` (the Frontend Knip job). Not a .sh on
  * purpose: run-all.sh auto-discovers *.sh and the Repo guards job has no
  * node_modules (same reason as lint-ratchet.mjs).
  */
@@ -66,6 +71,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve, relative, sep } from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -253,15 +259,28 @@ const CONTROL_ANCHORS = 5;
  * A dead ESLint reports none of them, so the control still discriminates.
  */
 function control(baseline) {
+  const others = controlAnchors(baseline, (rule) => rule !== COMPLEXITY_RULE);
+  const complex = controlAnchors(baseline, (rule) => rule === COMPLEXITY_RULE);
+  const files = [...new Set([...others, ...complex].map((a) => relative(FRONTEND_DIR, join(REPO_ROOT, a.file))))];
+  const seen = files.length ? aggregate(runEslint(files)) : new Map();
+  requireControlHit(others, seen);
+  if (complex.length) requireControlHit(complex, seen);
+}
+
+/** The first few baseline rows of the wanted rules whose file still exists, one per file. */
+export function controlAnchors(baseline, wanted, exists = (file) => existsSync(join(REPO_ROOT, file))) {
   const anchors = [];
   for (const [key] of baseline) {
     const [file, rule] = key.split("\t");
-    if (anchors.some((a) => a.file === file) || !existsSync(join(REPO_ROOT, file))) continue;
+    if (!wanted(rule) || anchors.some((a) => a.file === file) || !exists(file)) continue;
     anchors.push({ file, rule });
     if (anchors.length === CONTROL_ANCHORS) break;
   }
+  return anchors;
+}
+
+function requireControlHit(anchors, seen) {
   if (!anchors.length) fail("control: no baseline row points at a file that exists; every zero in this run is void.");
-  const seen = aggregate(runEslint(anchors.map((a) => relative(FRONTEND_DIR, join(REPO_ROOT, a.file)))));
   const hit = anchors.find((a) => seen.get(`${a.file}\t${a.rule}`));
   if (!hit) {
     fail(`control: ESLint reported none of the ${anchors.length} baseline findings it was pointed at ` +
@@ -269,6 +288,82 @@ function control(baseline) {
       "were cleaned at once (then run --update-baseline); every zero in this run is void.");
   }
   console.log(`eslint-ratchet control OK — ESLint still reports '${hit.rule}' in ${hit.file}.`);
+}
+
+function git(...args) {
+  return execFileSync("git", args, { cwd: REPO_ROOT, maxBuffer: MAX_BUFFER, stdio: ["ignore", "pipe", "ignore"] }).toString("utf8");
+}
+
+function hasCommit(sha) {
+  try { git("cat-file", "-e", sha); return true; } catch { return false; }
+}
+
+/**
+ * The commit this change is measured against, or null. In CI the checkout is one
+ * commit deep: a PR is checked out as its merge into staging and staging is one
+ * squash per PR, so either way it is the first parent, fetched by its id.
+ */
+function commitBefore() {
+  try {
+    if (!process.env.GITHUB_ACTIONS) return git("merge-base", "HEAD", "origin/staging").trim();
+    const parent = git("cat-file", "-p", "HEAD").match(/^parent ([0-9a-f]{40})$/m)?.[1];
+    if (!parent) return null;
+    if (!hasCommit(parent)) git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", parent);
+    return parent;
+  } catch {
+    return null;
+  }
+}
+
+/** The complexity rows of `rows` for these files only. */
+function complexityOf(rows, files) {
+  return new Map([...rows].filter(([key]) => {
+    const [file, rule] = key.split("\t");
+    return rule === COMPLEXITY_RULE && files.has(file);
+  }));
+}
+
+/** The complexity rise this change itself brings, or null when it brings none. */
+export function ownRise(before, current, files) {
+  const { risen } = compare(complexityOf(before, files), complexityOf(current, files));
+  return risen[0] || null;
+}
+
+/** Rows of the files this change touches, as they were at `base`. */
+async function rowsAt(base, files) {
+  process.chdir(FRONTEND_DIR); // next/babel is looked up from the working directory
+  const { ESLint } = createRequire(join(FRONTEND_DIR, "package.json"))("eslint");
+  const eslint = new ESLint({ cwd: FRONTEND_DIR });
+  const results = [];
+  for (const file of files) {
+    let code;
+    try { code = git("show", `${base}:${file}`); } catch { continue; } // a new file
+    results.push(...await eslint.lintText(code, { filePath: join(REPO_ROOT, file) }));
+  }
+  // An unread file scores 0, and every old point in it would look new.
+  const unread = structuralParseFailures(results);
+  if (unread.length) fail(`could not parse the earlier version of:\n${unread.join("\n")}`);
+  return aggregate(results);
+}
+
+/** Replaces a complexity rise over the baseline by the rise this change brings. */
+async function judgeComplexityByChange(risen, current) {
+  const over = risen.find((r) => r.rule === COMPLEXITY_RULE);
+  if (!over) return risen;
+  const rest = risen.filter((r) => r !== over);
+  const base = commitBefore();
+  if (!base) {
+    console.log("  note: no earlier commit to compare with; complexity is compared to the committed baseline.");
+    return risen;
+  }
+  const paths = SCAN_DIRS.filter((d) => d !== "__tests__").map((d) => `frontend/${d}`);
+  const changed = git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", base, "--", ...paths);
+  const added = git("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", "--", ...paths);
+  const files = new Set(`${changed}\n${added}`.split("\n").filter((f) => /\.(js|jsx|mjs|tsx?)$/.test(f)));
+  const own = ownRise(await rowsAt(base, files), current, files);
+  if (own) return [...rest, own];
+  console.log(`  note: ${COMPLEXITY_RULE} is ${over.was} -> ${over.now} over the baseline, but not from this change (${files.size} changed file(s) compared).`);
+  return rest;
 }
 
 function selfTest() {
@@ -302,6 +397,10 @@ function selfTest() {
     ["__tests__/ is not", points("__tests__", 60), 0],
     ["warns the day before", onlyWarns(COMPLEXITY_RULE, "2026-12-29"), true],
     ["blocks on the day", onlyWarns(COMPLEXITY_RULE, COMPLEXITY_BLOCK_FROM), false],
+    ["staging's own earlier rise is not this change's", ownRise(lint("lib", 60), lint("lib", 60), new Set(["frontend/lib/x.jsx"])), null],
+    ["a point this change adds is", ownRise(lint("lib", 60), lint("lib", 61), new Set(["frontend/lib/x.jsx"]))?.now, 46],
+    ["a tangled function in a new file is", ownRise(new Map(), lint("lib", 20), new Set(["frontend/lib/x.jsx"]))?.now, 5],
+    ["complexity has control rows of its own", controlAnchors(new Map([["a.js\teqeqeq", 1], [`b.js\t${COMPLEXITY_RULE}`, 9]]), (rule) => rule === COMPLEXITY_RULE, () => true)[0]?.file, "b.js"],
     ["no other rule gets the grace", onlyWarns("eqeqeq", "2026-01-01"), false],
   ];
   for (const [name, got, expected] of pointCases) {
@@ -334,7 +433,7 @@ export function structuralParseFailures(results, frontendDir = FRONTEND_DIR) {
   });
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const flag = (name) => args.includes(name);
   if (flag("--self-test")) return selfTest();
@@ -352,7 +451,9 @@ function main() {
   const fatal = structuralParseFailures(scanned);
   if (fatal.length) fail(`could not parse structural source files:\n${fatal.join("\n")}`);
   const current = aggregate(scanned);
-  const { risen, fallen, moved } = compare(baseline, current);
+  const compared = compare(baseline, current);
+  const { fallen, moved } = compared;
+  const risen = captured || flag("--update-baseline") ? compared.risen : await judgeComplexityByChange(compared.risen, current);
   const total = (rows) => [...rows.values()].reduce((a, b) => a + b, 0);
 
   if (flag("--update-baseline")) {
@@ -386,4 +487,4 @@ function main() {
   console.log(`eslint-ratchet OK — ${risen.length ? "a rise that only warns until its date" : "no gated rule above its baseline"}.`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();

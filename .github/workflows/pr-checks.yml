@@ -286,6 +286,9 @@ jobs:
               # that would have checked them (docs/ci/meh-1980-coverage-ratchet.patch.md §A0).
               - 'scripts/checks/lint-ratchet.mjs'
               - 'scripts/checks/lint-ratchet-baseline.tsv'
+              # MEH-4467: the same job runs the ESLint ratchet.
+              - 'scripts/checks/eslint-ratchet.mjs'
+              - 'scripts/checks/eslint-ratchet-baseline.tsv'
             backend:
               - 'backend/**'
               - 'tests/**'
@@ -1101,7 +1104,7 @@ jobs:
         run: npm ci --ignore-scripts && npm run postinstall
 
       - name: Ratchet self-test (the comparator must still discriminate)
-        run: node ../scripts/checks/lint-ratchet.mjs --self-test
+        run: node ../scripts/checks/lint-ratchet.mjs --self-test && node ../scripts/checks/eslint-ratchet.mjs --self-test
 
       # MEH-4764: ESLint results cached by file content, on PR runs only
       # (measured locally: 292 s cold, 4 s warm). A merge-queue batch and a
