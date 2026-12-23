@@ -37,7 +37,7 @@ const renderScreen = (msgs = messages) =>
 
 const groups = () => screen.queryAllByTestId("copy-group");
 const rows = () => screen.queryAllByTestId("copy-row");
-const status = () => document.querySelector("[aria-live]").textContent;
+const status = () => screen.getByTestId("copy-count").textContent;
 const search = (value) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
 const toggle = (at) => {

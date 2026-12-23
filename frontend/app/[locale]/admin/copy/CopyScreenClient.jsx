@@ -122,7 +122,7 @@ export default function CopyScreenClient({ messages, index }) {
   );
   // One pager for the screen: matching strings while filtering, else groups.
   const paging = usePaged(
-    filtering ? groups.flatMap((g) => g.rows) : groups,
+    /** @type {any[]} */ (filtering ? groups.flatMap((g) => g.rows) : groups),
     `${screen}|${query.trim()}`,
   );
   const count = t("count", { count: total });
@@ -158,7 +158,7 @@ export default function CopyScreenClient({ messages, index }) {
           ))}
         </Select>
       </div>
-      <p className="text-sm text-muted" aria-live="polite">
+      <p className="text-sm text-muted" aria-live="polite" data-testid="copy-count">
         {many && !filtering && (
           <>
             <PagedRange paging={paging} of={tCommon("range_total", { total: t("groups", { count: paging.total }) })} /> · {count}
