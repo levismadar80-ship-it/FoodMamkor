@@ -22,7 +22,7 @@ const BUSINESS = {
 const ORGANIZER = {
   image: "תמונה אחת",
   description: "כמה מילים על השוק או האירועים",
-  upcoming_event: "אירוע קרוב",
+  upcoming_event: "אירוע אחד לפחות שעוד לא התקיים",
   phone_verified: "אימות מספר הוואטסאפ",
 };
 
