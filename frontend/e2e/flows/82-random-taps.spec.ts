@@ -75,9 +75,9 @@ test.describe("random taps: self-tests", () => {
   }
 
   test("self-test: a healthy page passes, and a write and a link away stay inside", async ({ page }) => {
-    const walk = await walkOver(page, `${BUTTON("fetch('/api/x',{method:'POST'})")}<a href="https://elsewhere.test/" style="display:block;height:200px">away</a>`);
+    const walk = await walkOver(page, `${BUTTON("fetch('/api/contact',{method:'POST'})")}<a href="https://elsewhere.test/" style="display:block;height:200px">away</a>`);
     expect(walk.problems).toEqual([]);
-    expect(walk.writes).toContain("POST /api/x");
+    expect(walk.writes).toContain("POST /api/contact");
     expect(walk.steps.join("\n"), "control: the link away was tapped").toContain("a[away]");
     expect(page.url()).toBe(`${ORIGIN}/`);
   });
