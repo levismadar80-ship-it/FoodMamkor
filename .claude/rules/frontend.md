@@ -344,7 +344,9 @@ Workflow rules that apply before UI code; numbers unchanged.
     real, including "don't add it"; (4) for each, where it lands in px and what
     it pushes down; (5) what comparable sites do, with sources; (6) earlier
     decisions on the same screen (e.g. MEH-912); (7) a recommendation. Sapir
-    picks, then code. Post-launch, add a PostHog click event on the feature.
+    picks, then code. A PR that adds a part to an existing screen lists the
+    whole screen's order in its body, `Screen order:` (docs/DESIGN.md
+    «Screen order», 23/12). Post-launch, add a PostHog click event on the feature.
     Precedent: MEH-2724 built under the hero before the study was asked for.
 
     ### 37b — big-sites check before code: every page, block, behaviour (Sapir 14/11, MEH-3110)
