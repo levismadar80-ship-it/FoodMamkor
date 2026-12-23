@@ -168,7 +168,7 @@ describe("admin sent emails", () => {
     );
     finish();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("group", { name: M.title })));
+    await waitFor(() => expect(screen.getByRole("group", { name: M.title }).matches(":focus")).toBe(true));
   });
 
   it("back to a search whose first page has newer emails: the earlier pages are dropped", async () => {
