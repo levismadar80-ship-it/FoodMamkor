@@ -28,4 +28,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Roll the code back first: code that no longer names the column needs this default,
+    # so without it every new business row would fail on NOT NULL.
     op.alter_column("producers", "delivery_cities", server_default=None)
