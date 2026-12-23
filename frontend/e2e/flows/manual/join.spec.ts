@@ -210,15 +210,16 @@ test.describe("manual › /join (MEH-995)", () => {
 
   // MT:MEH-995:3 — FAQ at the end: "כמה זה עולה?" with the ADR-042 answer (MEH-3166), link "לכל השאלות" → /about/for-businesses.
   // MEH-2799: the section now has its own h2 and its questions are h3.
-  test("FAQ: heading, five questions, the locked cost answer, link to the full FAQ", async ({ page }) => {
+  test("FAQ: heading, two closed blocks and five questions, the locked cost answer, link to the full FAQ", async ({ page }) => {
     await gotoJoin(page);
     const faq = scope(page).getByTestId("join-faq");
     await faq.scrollIntoViewIfNeeded();
     await expect(faq).toContainText(COPY.faq.eyebrow);
     await expect(faq.getByRole("heading", { level: 2 })).toHaveText(COPY.faq.heading);
     const questions = faq.getByRole("heading", { level: 3 });
-    await expect(questions).toHaveCount(5); // Sapir 22/12 («לקצר ולאחד»): five questions; licence, new site, Google and no-time are on the full FAQ or elsewhere on /join
-    await expect(questions.first()).toHaveText(COPY.faq.q_cost);
+    // Sapir 23/12: the comparison and the draft offer are closed rows above the questions.
+    await expect(questions).toHaveCount(7); // Sapir 22/12 («לקצר ולאחד»): five questions; licence, new site, Google and no-time are on the full FAQ or elsewhere on /join
+    await expect(questions).toHaveText([/./, /./, COPY.faq.q_cost, /./, /./, /./, /./]);
     // Accordion (Sapir, 07/11): every answer closed on load; a tap on a
     // question opens its answer.
     const items = faq.getByTestId("join-faq-item");
@@ -741,6 +742,8 @@ test.describe("manual › /join (MEH-995)", () => {
     });
     await gotoTools(page);
     const panel = scope(page).getByTestId("join-panel");
+    // MEH-4024 23/12: the ✓ list, where the tips are, opens with a tap.
+    await panel.getByTestId("join-more-tools").locator("summary").click();
     const button = panel.getByTestId("join-feature-tip-button").first();
     // The tip opens below its button, so the button goes to mid-screen: where
     // scrollIntoViewIfNeeded leaves it differs by engine, and near the bottom

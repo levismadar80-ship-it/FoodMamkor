@@ -6117,6 +6117,7 @@
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",
       "heading": "What a page on Mehamakor adds to Instagram and WhatsApp",
+      "more_rows": "{count, plural, one {# more difference} other {# more differences}}",
       "col_social": "Instagram or WhatsApp",
       "col_page": "A page on Mehamakor",
       "rows": {
@@ -11719,6 +11720,7 @@
         "label": "A video on your page: paste a link from YouTube, Instagram or Facebook"
       }
     },
+    "more_tools": "{count, plural, one {# more tool} other {# more tools}}",
     "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see all its tools.",
     "note_line": "Most of the tools do not need switching on. You fill in the details, and they work by themselves."
   },
