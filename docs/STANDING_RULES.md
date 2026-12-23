@@ -154,6 +154,11 @@ load only then (code.claude.com/docs/en/memory). So:
   the changed part, including anything shown twice (the same action, words or
   component), by a reviewer who did not write the code. Precedent: the home
   page showed search twice and nobody caught it.
+- **One search per screen, the one that fits the page (23/12).** Two searches
+  make the reader stop and choose. A page with a search of its own is listed in
+  `frontend/lib/page-search.js` and the header leaves the site search out
+  (Airbnb's help center); a list or business page keeps the header's field and
+  scopes it. `Search shown twice` in `frontend/e2e/_screen-checks.mjs` measures it.
 - **Generic UI copy does not wait for her (09/12).** Labels, buttons, empty
   states, field names and errors in the wording big sites use for the same
   thing are approved without her, after the Hebrew skills and a cold read;

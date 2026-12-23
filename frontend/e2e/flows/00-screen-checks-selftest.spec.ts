@@ -164,8 +164,17 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain("Search shown twice");
   });
 
+  test("the header's search button next to a page's own field is flagged; under an open sheet it is not", async ({ page }) => {
+    const pill = `<header><button type="button" data-testid="header-search-mobile" style="width:200px;height:44px">חיפוש</button></header>`;
+    const box = `<input type="search" aria-label="חיפוש בשאלות" style="width:200px;height:44px">`;
+    await load(page, doc(`${pill}${CLEAN}${box}`));
+    expect((await screenChecks(page, "pill-and-field")).problems.join("\n")).toContain("Search shown twice");
+    await load(page, doc(`${pill}${CLEAN}<div role="dialog" aria-modal="true" aria-label="חיפוש">${box}</div>`));
+    expect((await screenChecks(page, "pill-under-sheet")).problems.join("\n")).not.toContain("Search shown twice");
+  });
+
   test("a search field and a city picker are not two searches", async ({ page }) => {
-    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" aria-label="עיר" style="width:200px;height:44px">`));
+    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" placeholder="חפשו עיר…" style="width:200px;height:44px">`));
     const r = await screenChecks(page, "search-and-city");
     expect(r.discovery.metrics.searchFields).toBe(1);
   });

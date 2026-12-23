@@ -253,6 +253,19 @@ describe("Header", () => {
       }
     });
 
+    it("on /help, which has its own search, the header shows none and «/» goes to the page's field", () => {
+      pathnameRef.current = "/help";
+      render(<><Header /><main><input type="search" aria-label="חיפוש בשאלות" /></main></>);
+      expect(screen.queryByTestId("header-search-mobile")).toBeNull();
+      const desktop = screen.getByTestId("header-search");
+      expect(desktop).toHaveClass("invisible");
+      expect(desktop).toHaveAttribute("aria-hidden", "true");
+      expect(desktop).toHaveAttribute("tabindex", "-1");
+      fireEvent.keyDown(document, { key: "/" });
+      expect(screen.getByRole("searchbox")).toHaveFocus();
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
     it("off /producers, desktop and mobile search open the search sheet", async () => {
       pathnameRef.current = "/about";
       render(<Header />);
