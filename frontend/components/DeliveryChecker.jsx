@@ -2,6 +2,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
@@ -174,12 +175,18 @@ export default function DeliveryChecker({
   const resultRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const checkSavedCity = () => {
     requestRef.current += 1; // a location answer on its way must not replace this one
-    setLocating(false);
-    setGeoError("");
-    setCity(savedCity ?? "");
-    setChecked(savedCity ?? "");
-    // The button leaves with the tap; keep the keyboard's place on the answer.
+    // Drawn before the lines below: they need the answer's real height.
+    flushSync(() => {
+      setLocating(false);
+      setGeoError("");
+      setCity(savedCity ?? "");
+      setChecked(savedCity ?? "");
+    });
+    // The button leaves with the tap; keep the keyboard's place on the answer,
+    // and lift it out from under the phone's fixed bottom bar (the page's
+    // scroll-padding knows that bar). No scroll when it is already in view.
     resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView({ block: "nearest" });
   };
   const locateMe = async () => {
     const request = ++requestRef.current;

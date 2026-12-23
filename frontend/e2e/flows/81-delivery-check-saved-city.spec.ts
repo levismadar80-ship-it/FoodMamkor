@@ -69,8 +69,22 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await page.setViewportSize(viewport);
     await save(business.city);
 
+    // The worst place for the tap: the offer at the bottom of what the page's
+    // own fixed controls leave free, so the answer opens underneath them.
+    await offer.evaluate((el) => {
+      const free = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+      scrollBy({ top: el.getBoundingClientRect().bottom - free, behavior: "instant" });
+    });
     await offer.click();
-    await expect(checker.getByTestId("delivery-checker-result")).toHaveAttribute("data-result", "yes");
+    const answer = checker.getByTestId("delivery-checker-result");
+    await expect(answer).toHaveAttribute("data-result", "yes");
+    await expect
+      .poll(() => answer.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + box.width / 2, box.bottom - 2);
+        return el.contains(top);
+      }), { message: "the whole answer is in view, not under a fixed bar" })
+      .toBe(true);
     await expect(checker.getByRole("combobox")).toHaveValue(business.city);
     await expect(offer).toHaveCount(0);
   });
