@@ -94,14 +94,35 @@ VoiceOver/TalkBack.
 
 ## How to run the axe regression net
 
-The net lives at `frontend/e2e/flows/12-axe-a11y.spec.ts`. It loads 6 routes
-(`/ /producers /producer/[id] /map /login /register`) and asserts **zero
-`critical` / `serious`** axe violations (WCAG 2a/2aa/21a/21aa tags). `moderate`/
-`minor` violations are logged to the console (for triage) but do NOT fail the
-run — the standing MODERATE backlog is tracked in the audit doc, not gated.
-The extended block (MEH-921) adds the public guest routes, and since 19/11 (MEH-3351) also the launch pages `/join` and `/join/pricing`, and since 27/11 (MEH-3981) `/join/orders`, and since 29/11 (MEH-4024) `/join/tools`. `/rescue` is not scanned: the E2E build runs with the rescue flag off, so the page is a 404 there.
+The net lives at `frontend/e2e/flows/12-axe-a11y.spec.ts` and asserts **zero
+`critical` / `serious`** axe violations (WCAG 2a/2aa/21a/21aa/22aa tags) on every
+page of the site it can open. `moderate`/`minor` violations are logged to the
+console (for triage) but do NOT fail the run.
 
-**Signed-in screens (MEH-3539).** Since 20/11 the net also scans 8 routes behind login, one block per role on that role's storageState from `frontend/e2e/global-setup.ts`: owner `/producer/dashboard`, `/producer/dashboard/edit`, `/settings`; admin `/admin`, `/admin/producers`, `/admin/reviews`; consumer `/favorites`, `/settings`. Same gate, same ignores. Each test fails if it lands on `/login` or has no JWT in `localStorage`, so a bounced session cannot pass by scanning the login page. A role's block is skipped only when `frontend/e2e/.auth/<role>.json` is missing **and** its `DEMO_OWNER_PASSWORD` / `DEMO_ADMIN_PASSWORD` / `DEMO_CONSUMER_PASSWORD` is unset; with the password set and no fixture it fails.
+**The list of pages is `frontend/e2e/axe-routes.ts`** (since 23/12/2026,
+MEH-4467): `SCANNED`, per role (guest, business owner, customer, admin), and
+`NOT_SCANNED`, each page with its reason (a one-time token, a flag that is off
+in the E2E build, a redirect). `frontend/__tests__/AxeRouteCoverage.test.js`
+fails a PR that adds a page and names it in neither, so **a new page = a line in
+that file**. Until then the list was typed into the spec and held about 30 of 153
+pages; scanning the rest found real faults: a link and a button inside a
+`<summary>` in two guides, a dark text on the green upload button in the owner's
+reviews, a tab with no panel in `/admin/social-posts`, and day buttons whose name
+left out the letters on them.
+
+Each test (the six pages of `OWN_TEST` wait in their own way) fails when the page
+does not answer 200, is still loading after 20 seconds, or lands on another address, so
+a removed page or a bounced sign-in cannot pass by scanning a different page.
+Signed-in pages (MEH-3539) use the storageState from `frontend/e2e/global-setup.ts`
+and must carry a JWT in `localStorage`. A role's block is skipped only when
+`frontend/e2e/.auth/<role>.json` is missing **and** its `DEMO_OWNER_PASSWORD` /
+`DEMO_ADMIN_PASSWORD` / `DEMO_CONSUMER_PASSWORD` is unset; with the password set
+and no fixture it fails.
+
+**One exception.** On the pages marked `pinsMayOverlap`, two map pins of one
+business that sit close together do not fail `target-size`: WCAG 2.5.8 excepts
+map pins, whose place is the information
+([Understanding 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), «Essential»).
 
 The first attempt (#4989) was reverted (#5002): on staging data `/admin/producers` has a second page, so «→ הקודם» rendered with `aria-label="עמוד קודם"` and axe flagged `label-content-name-mismatch` (serious, WCAG 2.5.3). The local backend has one page, so the scan passed there. `Pagination.jsx` prev/next now carry no `aria-label` and are named by their visible text (MEH-3549); `Pagination.test.jsx` checks the name on page 3 of 10. Icon-only buttons (`Lightbox.jsx` arrows, `aria-hidden` glyph) have no visible text, so 2.5.3 does not apply to them.
 
