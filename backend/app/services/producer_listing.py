@@ -966,14 +966,14 @@ def _status_conditions(filters: dict[str, Any]) -> list[Any]:
     """Orders open now, a verified business, and the asked categories."""
     conds: list[Any] = []
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
-    # the default listing is byte-identical. # REUSES: the kosher block above —
+    # the default listing is byte-identical. # REUSES: the kosher block in _apply_scalar_filters —
     # presence/absence pattern.
     open_for_orders_now = filters.get("open_for_orders_now")
     if open_for_orders_now is not None:
         conds.append(_open_for_orders_now_condition(open_for_orders_now))
 
     # MEH-766: ?verified filters on verified_at (document-verified, MEH-762),
-    # NOT the legacy is_verified boolean. # REUSES: kosher block above —
+    # NOT the legacy is_verified boolean. # REUSES: the same kosher block —
     # presence/absence pattern.
     # MEH-2520: "verified" now also needs the captured licence not to have
     # lapsed — the same predicate the public badge uses
