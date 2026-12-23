@@ -3,7 +3,7 @@
  * open that card again, and a second tap on the same link must.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -49,7 +49,8 @@ describe("a card link on the edit page (MEH-3506)", () => {
     fireEvent.click(screen.getByTestId("faq-edit"));
     fireEvent.change(screen.getByTestId("faq-answer"), { target: { value: "גם במזומן" } });
     fireEvent.click(screen.getByTestId("faq-save"));
-    await screen.findByText("גם במזומן");
+    await waitFor(() => expect(screen.queryByTestId("faq-form")).toBeNull());
+    await act(async () => {}); // the effects of the save, where the card re-opened
     expect(isOpen("questions")).toBe(true);
     expect(isOpen("payment-info")).toBe(false);
 
