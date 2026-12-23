@@ -284,12 +284,18 @@ export default function CitySearch({
     inputRef.current?.focus();
   };
 
+  // MEH-3080: Tab out of the field closes the list, so it does not cover the
+  // control the focus went to. A press outside is the mousedown handler above.
+  const closeWhenFocusLeaves = (e) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+  };
+
   // FEEDBACK_FIXES fix 4: min-w-0 everywhere so the input can shrink
   // inside flex containers without overflowing. The previous setup would
   // clip the placeholder on narrow viewports when the wrapper was
   // squeezed by sibling filters on /map.
   return (
-    <div ref={containerRef} className={`relative min-w-0 ${className}`}>
+    <div ref={containerRef} onBlur={closeWhenFocusLeaves} className={`relative min-w-0 ${className}`}>
       {label && (
         <label
           htmlFor={id}
@@ -357,7 +363,8 @@ export default function CitySearch({
           <Pressable
             type="button"
             onClick={handleClear}
-            className="tap-area text-fg-muted hover:text-text"
+            tapArea
+            className="text-fg-muted hover:text-text"
             aria-label={t("clear_aria")}
           >
             ×

@@ -187,7 +187,7 @@ export default function OrderWindowEditor({
                 className="flex items-center gap-2 text-sm w-28 shrink-0"
                 checked={day.open}
                 onChange={(e) => patchDay(i, { open: e.target.checked })}
-                aria-label={`${tDays(key)} — ${t("toggle_label")}`}
+                aria-label={`${tDays(key)}: ${t("toggle_label")}`}
               >
                 <span>{tDays(key)}</span>
               </Checkbox>
@@ -219,7 +219,7 @@ export default function OrderWindowEditor({
                       {day.ranges.length > 1 && (
                         <IconButton
                           onClick={() => removeRange(i, rangeIdx)}
-                          label={`${tDays(key)} — ${t("remove_range")}`}
+                          label={`${tDays(key)}: ${t("remove_range")}`}
                           data-testid={`order-window-remove-${i}-${rangeIdx}`}
                           className="text-fg-muted hover:text-danger-600 transition p-1"
                         >

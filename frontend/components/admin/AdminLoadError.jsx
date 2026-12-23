@@ -45,7 +45,7 @@ export default function AdminLoadError({ onRetry, testId = "admin-load-error", m
           type="button"
           onClick={onRetry}
           data-testid={`${testId}-retry`}
-          className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("error.retry")}
         </Pressable>

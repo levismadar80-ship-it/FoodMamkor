@@ -137,7 +137,7 @@ export function buildBusinessMd(p, locale, now = new Date()) {
     ...[oneLine(p.city), cats.join(", ")].filter(Boolean).map((s) => `- ${s}`),
     ...contactLines(p, locale),
     `- ${url}`,
-    `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`) — ${SITE_URL}/api/mcp`,
+    `- MCP: \`get_business\` (slug \`${p.slug || p.id}\`): ${SITE_URL}/api/mcp`,
     ...businessSections(p, locale, now),
   ]);
 }

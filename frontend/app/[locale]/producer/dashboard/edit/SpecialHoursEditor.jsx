@@ -270,7 +270,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                 </Checkbox>
                 <IconButton
                   onClick={() => removeRow(i)}
-                  label={`${row.date || t("date_label")} — ${t("remove_date")}`}
+                  label={`${row.date || t("date_label")}: ${t("remove_date")}`}
                   data-testid={`special-hours-remove-${i}`}
                   className="ms-auto text-fg-muted hover:text-error transition p-1"
                 >
@@ -299,7 +299,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                       {row.ranges.length > 1 && (
                         <IconButton
                           onClick={() => removeRange(i, rangeIdx)}
-                          label={`${row.date} — ${tRange("remove_range")}`}
+                          label={`${row.date}: ${tRange("remove_range")}`}
                           data-testid={`special-hours-remove-range-${i}-${rangeIdx}`}
                           className="text-fg-muted hover:text-error transition p-1"
                         >

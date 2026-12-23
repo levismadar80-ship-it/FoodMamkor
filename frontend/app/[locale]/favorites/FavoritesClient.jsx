@@ -85,7 +85,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // alerts_aria copy stays as the hover title.
         // MEH-2535: no name → the label alone, not «label —».
         aria-label={
-          fav.producer?.name ? `${t("bell_label")} — ${fav.producer.name}` : t("bell_label")
+          fav.producer?.name ? `${t("bell_label")}: ${fav.producer.name}` : t("bell_label")
         }
         title={t("alerts_aria")}
         aria-haspopup="dialog"

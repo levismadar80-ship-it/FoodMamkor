@@ -33,6 +33,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import {
   ArrowSquareOut,
   IdentificationCard,
@@ -104,6 +105,7 @@ function Section({ icon: Icon, title, children }) {
 
 export default function ReviewEvidence({ producer }) {
   const t = useTranslations("admin.producers.review.evidence");
+  const labelOf = useBadgeCodeLabel();
   const [copied, setCopied] = useState(false);
 
   if (!producer) return null;
@@ -221,7 +223,7 @@ export default function ReviewEvidence({ producer }) {
               key={code}
               href={`/api/producers/${id}/kashrut-cert/${code}`}
             >
-              {t("certificate", { code })}
+              {t("certificate", { code: labelOf(code) })}
             </EvidenceLink>
           ))}
         </Section>

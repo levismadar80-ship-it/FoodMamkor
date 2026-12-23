@@ -377,7 +377,7 @@ class TestInlineApprovedChecks:
 # ── guard 2 · no writer before chunk 4 ─────────────────────────────────────
 
 #: Repo-relative paths allowed to write is_test. Chunk 4 (MEH-2952): the
-#: admin toggle «עסק בדיקה — מוסתר מהאתר» and the seed script's opt-in flag
+#: admin toggle «עסק בדיקה, מוסתר מהאתר» and the seed script's opt-in flag
 #: (off by default — the staging demo businesses stay visible, MEH-2794).
 #: Nothing else; a new writer is a decision, not an allowlist line.
 WRITERS_ALLOWED: frozenset[str] = frozenset(
