@@ -250,7 +250,7 @@ export default function AdminReviewsPage() {
           />
         </PageTitle>
         <span className="text-sm text-muted">
-          {t("reviews.count", { filtered: filtered.length, total: reviews.length })}
+          {!loading && !loadError && t("reviews.count", { filtered: filtered.length, total: reviews.length })}
         </span>
       </div>
 
