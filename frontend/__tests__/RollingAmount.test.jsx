@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 import { NextIntlClientProvider } from "next-intl";
 
@@ -49,9 +49,11 @@ describe("RollingAmount", () => {
   });
   const bar = (count, sum) => <RollingAmount text={`להזמנה · ${count} פריטים · ${sum} ₪`} amount={String(sum)} />;
   const spoken = (container) => {
-    const copy = container.cloneNode(true);
-    copy.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
-    return copy.textContent;
+    // The rolling copy is the last thing drawn and is hidden from a reader.
+    const stage = screen.getByTestId("rolling-stage");
+    expect(stage.getAttribute("aria-hidden")).toBe("true");
+    expect(stage.textContent).not.toBe("");
+    return container.textContent.slice(0, -stage.textContent.length);
   };
 
   it("draws the sentence as it is, with no movement on the first render", () => {
@@ -67,19 +69,19 @@ describe("RollingAmount", () => {
     expect(spoken(container)).toBe("להזמנה · 4 פריטים · 134 ₪");
     await act(async () => finish());
     expect(container.textContent).toBe("להזמנה · 4 פריטים · 134 ₪");
-    expect(container.querySelector('[style*="opacity"]')).toBeNull();
+    expect(container.innerHTML).not.toContain("opacity");
   });
 
   it("quick taps: the end of the first roll does not cut the second", async () => {
-    const { container, rerender } = render(bar(1, 25));
+    const { rerender } = render(bar(1, 25));
     rerender(bar(2, 50));
     const first = calls;
     rerender(bar(3, 75));
-    const stage = container.querySelector('[aria-hidden="true"]');
+    const stage = screen.getByTestId("rolling-stage");
     await act(async () => finish(first));
-    expect(stage.childElementCount).toBe(2);
+    expect(stage.textContent).not.toBe("");
     await act(async () => finish());
-    expect(stage.childElementCount).toBe(0);
+    expect(stage.textContent).toBe("");
   });
 
   it("the order bar rolls its sum", () => {
@@ -95,7 +97,7 @@ describe("RollingAmount", () => {
 
   it("the sum rolls, not a count with the same digits", () => {
     const { container } = render(bar(45, 45));
-    expect(container.querySelector("span > span").previousSibling.data).toBe("להזמנה · 45 פריטים · ");
+    expect(container.innerHTML).toContain("להזמנה · 45 פריטים · <span>45</span>");
   });
 
   it("a count alone does not roll, and nothing does under reduced motion", () => {

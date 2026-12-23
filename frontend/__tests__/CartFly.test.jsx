@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
@@ -34,7 +35,7 @@ beforeEach(() => {
     const finished = new Promise((resolve) => {
       land = () => resolve(undefined);
     });
-    animations.push({ el: this, land, flight: Boolean(this.closest("[data-cart-fly-layer]")) });
+    animations.push({ el: this, land, flight: this instanceof HTMLImageElement });
     return { finished, cancel: () => {} };
   };
   document.elementFromPoint = () => onTop;
@@ -60,10 +61,10 @@ function Row({ optIn = true, start = 0, refuse = false, photo = true, reach = ()
   useEffect(() => reach(setQty), [reach]);
   return (
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <a href="/cart" data-testid="header-cart-link" id="hidden-bag"><b data-testid="header-cart-count">1</b></a>
-      <a href="/cart" data-testid="header-cart-link" id="bag"><b data-testid="header-cart-count">1</b></a>
+      <div data-testid="header-cart-link"><b data-testid="header-cart-count">1</b></div>
+      <div data-testid="header-cart-link"><b data-testid="header-cart-count">1</b></div>
       <div {...(optIn ? { "data-cart-fly": "" } : {})}>
-        <div data-testid="product-thumb">{photo && <img alt="" src="/bread.jpg" />}</div>
+        <div data-testid="product-thumb">{photo && <Image alt="לחם" src="/bread.jpg" width={56} height={56} unoptimized />}</div>
         <OrderStepper
           product={{ id: "p1", name: "לחם", in_stock: true }}
           qty={qty}
@@ -78,11 +79,11 @@ function draw(props) {
   let outside;
   const reach = (set) => { outside = set; };
   const view = render(<Row {...props} reach={reach} />);
-  box(view.container.querySelector("#hidden-bag"), 0);
-  const bag = view.container.querySelector("#bag");
+  const [hiddenBag, bag] = screen.getAllByTestId("header-cart-link");
+  box(hiddenBag, 0);
   box(bag, 44);
   onTop = bag;
-  const img = view.container.querySelector("img");
+  const img = screen.queryByAltText("לחם");
   if (img) {
     Object.defineProperty(img, "complete", { value: true });
     Object.defineProperty(img, "naturalWidth", { value: 160 });
@@ -98,7 +99,8 @@ describe("the photo flies to the bag", () => {
     expect(flights()[0].el.getAttribute("src")).toContain("/bread.jpg");
     expect(pops()).toHaveLength(0);
     await landAll();
-    expect(document.querySelector("[data-cart-fly-layer]").childElementCount).toBe(0);
+    // Only the row's own photo is left.
+    expect(document.images).toHaveLength(1);
     expect(pops().map((p) => bag.contains(p.el))).toEqual([true]);
   });
 

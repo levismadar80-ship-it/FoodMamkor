@@ -677,7 +677,7 @@ export default function ProducerSections({
                 // inline end (pe-32 keeps the text clear of it), because a
                 // control inside a <button> cannot be reached.
                 return (
-                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative`} {...(inPreview ? {} : { "data-cart-fly": "" })}>
+                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
                     {row}
                     <div className="absolute end-0 top-1/2 -translate-y-1/2">
                       <RowOrderControl

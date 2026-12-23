@@ -159,13 +159,14 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
   // 23/12: the photo flies to the bag from here (lib/fly-to-cart.js), except in
   // the owner's preview, where nothing is kept in a cart.
   it.each([
-    ["the live page", (page) => page, true],
-    ["the owner's preview", (page) => <PreviewModeProvider>{page}</PreviewModeProvider>, false],
+    ["the live page", (page) => page, ""],
+    ["the owner's preview", (page) => <PreviewModeProvider>{page}</PreviewModeProvider>, undefined],
   ])("the row asks for the flying photo on %s: %s", (_name, wrap, asks) => {
     render(wrap(<Page />));
-    const row = screen.getAllByTestId("order-add")[0].closest("[data-cart-fly]");
-    expect(Boolean(row)).toBe(asks);
-    if (asks) expect(row.querySelector('[data-testid="product-thumb"]')).toBeTruthy();
+    const row = screen.getAllByTestId("product-order-row")[0];
+    expect(row.dataset.cartFly).toBe(asks);
+    expect(within(row).getByTestId("order-add")).toBeTruthy();
+    expect(within(row).getByTestId("product-thumb")).toBeTruthy();
   });
 
   // Sapir 22/12: «אפשר להזמין באתר» repeated what «להזמנה», «הוספה» and the

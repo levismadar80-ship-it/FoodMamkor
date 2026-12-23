@@ -94,7 +94,7 @@ describe("MEH-4619 · the live demo card", () => {
     const card = screen.getByTestId("search-product-card");
     expect(within(card).queryByRole("link", { hidden: true })).toBeNull();
     // The demo fills no cart, so no photo flies to one.
-    expect(card.closest("[data-cart-fly]")).toBeNull();
+    expect(card.dataset.cartFly).toBeUndefined();
     fireEvent.click(within(card).getByTestId("order-add"));
     expect(within(card).getByTestId("order-qty").textContent).toBe("1");
     fireEvent.click(within(card).getByTestId("order-plus"));

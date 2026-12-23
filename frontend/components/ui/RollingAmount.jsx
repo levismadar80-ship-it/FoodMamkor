@@ -119,7 +119,7 @@ export default function RollingAmount({ text, amount }) {
       {text.slice(0, at)}
       <span ref={sum}>{amount}</span>
       {text.slice(at + amount.length)}
-      <span ref={stage} aria-hidden="true" className="pointer-events-none absolute inset-0" />
+      <span ref={stage} aria-hidden="true" data-testid="rolling-stage" className="pointer-events-none absolute inset-0" />
     </span>
   );
 }
