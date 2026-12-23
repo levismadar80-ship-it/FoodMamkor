@@ -136,7 +136,7 @@ export default function ManageExperiencesPage() {
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const { user, allowed, items, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
+  const { allowed, items, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
   const [busyId, setBusyId] = useState(null);
 
   if (!allowed) return null;

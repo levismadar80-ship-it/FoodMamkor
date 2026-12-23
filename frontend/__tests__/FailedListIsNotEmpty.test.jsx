@@ -21,10 +21,10 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 const ROUTER = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER, useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ROUTER,
   usePathname: () => "/",
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: (await vi.importActual("next/link")).default,
 }));
 const AUTH = { user: { id: "u1", role: "producer", producer_status: "approved" }, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH, useOptionalAuth: () => AUTH }));
@@ -40,7 +40,7 @@ beforeEach(() => {
   );
 });
 const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} onError={(e) => { throw e; }}>{ui}</NextIntlClientProvider>);
-const settle = () => act(async () => {});
+const settle = () => act(async () => { await Promise.resolve(); });
 const calls = (url) => api.get.mock.calls.filter(([u]) => u === url).length;
 
 const D = he.dashboard.producer;
