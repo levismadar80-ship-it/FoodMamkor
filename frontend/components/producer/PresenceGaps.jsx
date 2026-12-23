@@ -5,7 +5,7 @@
  * Module:   PresenceGaps
  * Purpose:  On the dashboard home of a live business: what the presence check
  *           done on this device (/join/check) found missing and a tool here
- *           fills — site orders, the Google profile, reviews. Each row opens
+ *           fills — site orders, her own questions and answers, the Google profile, reviews. Each row opens
  *           the tool; «להסתיר את הרשימה» removes the list from this device.
  * Does NOT: list products, hours or photos: the setup checklist asks for those
  *           and marks them itself (ProfileCompletenessCard.jsx). Nor what the
@@ -15,7 +15,7 @@
  * History:  MEH-4407 (Sapir 23/12: the check and the dashboard are connected).
  *
  * States: no check on this device, all done, or a business not live yet
- * (nothing is drawn) · 1 / up to 3 rows · hidden (gone until the next check).
+ * (nothing is drawn) · 1 / up to 4 rows · hidden (gone until the next check).
  */
 
 import { useTranslations } from "next-intl";
@@ -31,6 +31,7 @@ const REVIEWS_ENOUGH = 3;
 /** @type {{ key: string, from: string[], href: string, done: (p: any) => boolean }[]} */
 const ROWS = [
   { key: "orders", from: ["ordering"], href: "/producer/dashboard/orders", done: (p) => Boolean(p.takes_site_orders) },
+  { key: "faq", from: ["faq"], href: "/producer/dashboard/edit#faq", done: (p) => (p.faqs ?? []).length > 0 },
   { key: "google", from: ["maps", "details"], href: "/producer/dashboard/google-profile", done: () => false },
   { key: "reviews", from: ["reviews"], href: "/producer/dashboard/reviews", done: (p) => (p.reviews_count ?? 0) >= REVIEWS_ENOUGH },
 ];

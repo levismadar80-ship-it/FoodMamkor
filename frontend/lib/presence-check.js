@@ -2,7 +2,7 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers twelve tap
+ *           check (/join/check, MEH-4407). A business owner answers thirteen tap
  *           questions; the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that
@@ -90,8 +90,8 @@ export const QUESTIONS = [
     category: "order",
     fill: "products",
     answers: [
-      { id: "with_prices", points: 12 },
-      { id: "no_prices", points: 6 },
+      { id: "with_prices", points: 10 },
+      { id: "no_prices", points: 5 },
       { id: "no", points: 0 },
     ],
   },
@@ -111,8 +111,21 @@ export const QUESTIONS = [
     category: "order",
     fill: "hours",
     answers: [
-      { id: "yes", points: 12 },
-      { id: "partly", points: 6 },
+      { id: "yes", points: 10 },
+      { id: "partly", points: 5 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    // MEH-4407 (Sapir 23/12): the answers customers ask for again and again
+    // (payment, storage, orders for an event). A page here has «שאלות ותשובות»
+    // for them (MEH-3506). «Products» and «hours» gave it 2 points each.
+    id: "faq",
+    category: "order",
+    fill: "faq",
+    answers: [
+      { id: "yes", points: 4 },
+      { id: "partly", points: 2 },
       { id: "no", points: 0 },
     ],
   },

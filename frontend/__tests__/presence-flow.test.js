@@ -19,7 +19,7 @@ describe("the opening question", () => {
     [["site", "maps"], { website: "yes" }],
     [["social", "whatsapp"], { website: "social_only", ordering: "whatsapp" }],
     [["whatsapp", "ordering", "maps"], { ordering: "online" }],
-    [["none"], { website: "no", maps: "no", products: "no" }],
+    [["none"], { website: "no", maps: "no", products: "no", faq: "no" }],
   ])("%j marks %j", (places, marked) => {
     expect(suggestFromPlaces(places)).toEqual(marked);
   });
@@ -36,17 +36,17 @@ describe("the opening question", () => {
 describe("skipped questions", () => {
   const none = { places: [], suggested: {} };
 
-  it("nothing picked asks all twelve", () => {
+  it("nothing picked asks all thirteen", () => {
     expect(settledAnswers(none, {})).toEqual({});
-    expect(stepPosition(11, {})).toEqual({ current: 12, total: 12 });
+    expect(stepPosition(12, {})).toEqual({ current: 13, total: 13 });
   });
 
   it("no Google profile: the photos there are not asked, forward or back", () => {
     const settled = settledAnswers(none, { maps: "no" });
     expect(settled).toEqual({ photos: "no_profile" });
-    expect(stepFrom(index("hours"), 1, settled)).toBe(index("reviews"));
-    expect(stepFrom(index("reviews"), -1, settled)).toBe(index("hours"));
-    expect(stepPosition(index("mentions"), settled)).toEqual({ current: 11, total: 11 });
+    expect(stepFrom(index("faq"), 1, settled)).toBe(index("reviews"));
+    expect(stepFrom(index("reviews"), -1, settled)).toBe(index("faq"));
+    expect(stepPosition(index("mentions"), settled)).toEqual({ current: 12, total: 12 });
   });
 
   it("the website is not asked again only when the opening question answered it", () => {

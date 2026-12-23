@@ -26,20 +26,20 @@ describe("presence check score", () => {
     expect(CATEGORY_MAX).toEqual({ found: 40, order: 40, trust: 20 });
   });
 
-  it("best answers everywhere: 100, no gaps, ten strengths", () => {
+  it("best answers everywhere: 100, no gaps, twelve strengths", () => {
     const r = scorePresence(answersAt("first"));
     expect(r.score).toBe(100);
     expect(r.band).toBe("strong");
     expect(r.gaps).toEqual([]);
-    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"]);
+    expect(r.strengths.map((s) => s.question)).toEqual(["maps", "website", "details", "ai", "products", "ordering", "hours", "faq", "photos", "reviews", "replies", "mentions"]);
   });
 
-  it("worst answers everywhere: 0, eleven gaps, no strengths, biggest loss first", () => {
+  it("worst answers everywhere: 0, twelve gaps, no strengths, biggest loss first", () => {
     const r = scorePresence(answersAt("last"));
     expect(r.score).toBe(0);
     expect(r.band).toBe("weak");
     expect(r.strengths).toEqual([]);
-    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "products", "hours", "ai", "page", "reviews", "details", "photos", "mentions", "replies"]);
+    expect(r.gaps.map((g) => g.fill)).toEqual(["orders", "maps", "ai", "page", "products", "hours", "reviews", "details", "photos", "faq", "mentions", "replies"]);
   });
 
   it("no reviews yet: replies keep full points and are neither a gap nor a strength", () => {
@@ -80,10 +80,17 @@ describe("presence check score", () => {
   it("a typical home bakery: Instagram, WhatsApp orders, no prices", () => {
     const r = scorePresence({
       type: "bakery", maps: "unsure", website: "social_only", details: "unsure", ai: "unknown",
-      products: "no_prices", ordering: "whatsapp", hours: "partly", photos: "few", reviews: "few", replies: "sometimes", mentions: "once_twice",
+      products: "no_prices", ordering: "whatsapp", hours: "partly", faq: "partly", photos: "few", reviews: "few", replies: "sometimes", mentions: "once_twice",
     });
     expect(r.categories).toEqual({ found: { score: 12, max: 40 }, order: { score: 19, max: 40 }, trust: { score: 9, max: 20 } });
     expect(r.score).toBe(40);
+  });
+
+  it("answers to repeat questions only in part: loses 2 of 4 to the questions tool, «order» stays 40", () => {
+    const r = scorePresence({ ...answersAt("first"), faq: "partly" });
+    expect(r.score).toBe(98);
+    expect(r.gaps).toEqual([{ question: "faq", answer: "partly", fill: "faq", lost: 2 }]);
+    expect(r.categories.order).toEqual({ score: 38, max: 40 });
   });
 
   it("trust is 20: reviews 8, photos 5, mentions 4, replies 3", () => {

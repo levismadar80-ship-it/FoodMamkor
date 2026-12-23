@@ -16,12 +16,13 @@ import { hydrated } from "./_hydrated";
  *           part, the /join draft card's request link, the share page
  *           and its preview image. 21/12: the photos question, and with
  *           #6988 the mentions question (twelve, train 19). 23/12: the opening
- *           question; without a Google profile the photos are not asked.
+ *           question; without a Google profile the photos are not asked. The
+ *           repeat-questions question (thirteen).
  */
 
-const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"];
-const GAP_COUNT_ALL = 11;
-const STRENGTH_COUNT_ALL = 11;
+const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "faq", "photos", "reviews", "replies", "mentions"];
+const GAP_COUNT_ALL = 12;
+const STRENGTH_COUNT_ALL = 12;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
@@ -111,7 +112,7 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-answer-social_only")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("presence-next").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "details");
-    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 11");
+    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 12");
     await page.goto("/he/join/check");
     const go = page.getByTestId("presence-resume-go");
     await hydrated(go, "the continue button");

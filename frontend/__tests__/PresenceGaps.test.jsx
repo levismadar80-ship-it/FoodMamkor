@@ -25,15 +25,15 @@ it("no check on this device: nothing", () => {
 });
 
 it("many: each gap a tool here fills, once; the checklist's own gaps are left to it", () => {
-  saveScore(20, ["ordering", "maps", "details", "reviews", "products", "hours", "ai"]);
+  saveScore(20, ["ordering", "maps", "details", "reviews", "products", "hours", "ai", "faq"]);
   renderHe(<PresenceGaps producer={live} />);
-  expect(rows()).toEqual([T.rows.orders, T.rows.google, T.rows.reviews]);
+  expect(rows()).toEqual([T.rows.orders, T.rows.faq, T.rows.google, T.rows.reviews]);
   expect(screen.getByTestId("presence-gaps-orders")).toHaveAttribute("href", expect.stringContaining("/producer/dashboard/orders"));
 });
 
 it("what is done since then is gone, and one row is left", () => {
-  saveScore(20, ["ordering", "maps", "reviews"]);
-  renderHe(<PresenceGaps producer={{ ...live, takes_site_orders: true, reviews_count: 3 }} />);
+  saveScore(20, ["ordering", "maps", "reviews", "faq"]);
+  renderHe(<PresenceGaps producer={{ ...live, takes_site_orders: true, reviews_count: 3, faqs: [{ id: "a", question: "?", answer: "כן" }] }} />);
   expect(rows()).toEqual([T.rows.google]);
 });
 

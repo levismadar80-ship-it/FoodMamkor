@@ -38,7 +38,7 @@ export function togglePlace(places, place) {
  * @returns {Record<string, string>}
  */
 export function suggestFromPlaces(places) {
-  if (places.includes("none")) return { website: "no", maps: "no", products: "no" };
+  if (places.includes("none")) return { website: "no", maps: "no", products: "no", faq: "no" };
   /** @type {Record<string, string>} */
   const out = {};
   if (places.includes("site")) out.website = "yes";
