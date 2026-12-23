@@ -294,6 +294,19 @@ async function shootState(page, name, used, st, i) {
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
+    // The steps can scroll to lazy photos; «network idle» came before they
+    // arrived and three product tiles were shot empty (#7266, 23/12).
+    await page
+      .waitForFunction(
+        () =>
+          [...document.images].every((img) => {
+            const r = img.getBoundingClientRect();
+            return img.complete || r.width === 0 || r.bottom < 0 || r.top > window.innerHeight;
+          }),
+        null,
+        { timeout: 10000 },
+      )
+      .catch(() => {});
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);

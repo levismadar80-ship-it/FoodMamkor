@@ -33,6 +33,7 @@ const browser = (name) => ({
             async waitForLoadState() {},
             async evaluate() {},
             async waitForTimeout() {},
+            async waitForFunction() { done.push(["photos"]); },
             locator: (sel) => ({ first: () => ({
               async click() { done.push(["click", sel]); },
               async fill(text) { done.push(["fill", sel, text]); },
@@ -88,7 +89,7 @@ test("nested routes and literal punctuation keep distinct screenshot files", (t)
   assertCaptures(t, ["/", "/home", "/_root", "/food/a-b", "/food/a/b", "/food/a__b"]);
 });
 
-test("a state line clicks and types, in the order it is written", (t) => {
+test("a state line clicks and types in order, then waits for the photos on screen", (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), "pr-screenshots-test-"));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
   const adapter = path.join(dir, "node_modules/@playwright/test");
@@ -108,6 +109,7 @@ test("a state line clicks and types, in the order it is written", (t) => {
       ["click", '[data-testid="a"]:visible, [data-testid="b"]:visible'],
       ["fill", '[role="dialog"] input', "זכרון יעקב"],
       ["click", 'button:has-text("תל אביב")'],
+      ["photos"],
     ]);
   }
 });
