@@ -64,9 +64,11 @@ queue_rules:
           - check-success=Workflow lint
       # MEH-4467 (Sapir 23/12/2026: a check in her place on every database
       # change): each new revision ran forward, back and forward again on a copy
-      # of staging, and nothing in it locks a table or destroys data without a
-      # way back. Both run by themselves on a PR that touches these paths; a PR
-      # with no revision does not wait for them.
+      # of staging and the schema matched, and squawk found no blocking lock and
+      # no DROP or DELETE without a written way back. Neither compares rows or
+      # sees an UPDATE that overwrites values: the rule-5a reviewer reads those.
+      # Both run by themselves on a PR that touches these paths; a PR with no
+      # revision does not wait for them.
       - or:
           - '-files~=^backend/alembic/versions/'
           - and:
@@ -90,6 +92,12 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=E2E gate
       - check-success=@github-actions/Repo guards
+      # Again on the batch: two PRs can each bring a revision that is fine alone.
+      - or:
+          - '-files~=^backend/alembic/versions/'
+          - and:
+              - check-success=Migrations on a copy of staging
+              - check-success=squawk on new migrations
     merge_method: squash
     # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
     # 2 PRs when it is quiet, so a red batch splits fast; up to 5 when it backs up.

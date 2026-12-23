@@ -34,6 +34,9 @@
 #         back and forward to the same schema
 #       2 usage error
 #
+# The schema is compared, not the rows: a downgrade() that returns a column
+# empty passes here. What is lost for good is squawk's question («way back:»).
+#
 # A revision that cannot go back says so in its own file, with the reason:
 #   # no-way-back: <why, and what to do instead>
 
@@ -66,7 +69,7 @@ tables() {
      WHERE n.nspname = 'public' AND c.relkind IN ('r','p') ORDER BY c.oid"
 }
 
-current_rev() { q "SELECT string_agg(version_num, ',') FROM alembic_version" 2>/dev/null; }
+current_rev() { q "SELECT string_agg(version_num, ',' ORDER BY version_num COLLATE \"C\") FROM alembic_version" 2>/dev/null; }
 
 alembic_cmd() {
   local bin="$ALEMBIC_BIN"
@@ -77,6 +80,33 @@ alembic_cmd() {
   (cd "$ALEMBIC_DIR" && env -u DATABASE_URL_PRODUCTION -u DATABASE_URL_STAGING \
     -u RAILWAY_ENVIRONMENT ENV=development \
     DATABASE_URL="$TARGET" MIGRATION_DATABASE_URL="$TARGET" "$bin" "$@")
+}
+
+# The revisions the database at $1 (its heads, comma separated) does not have,
+# oldest first, one per line: id, its first parent, the file. One at a time, so
+# two siblings and the merge above them are three steps and each goes back alone
+# (`upgrade +1` ran them together, and going back then left a sibling behind).
+pending_revisions() {
+  local bin="$ALEMBIC_BIN" py
+  [ -z "$bin" ] && bin="$(cd "$ALEMBIC_DIR" && pwd)/.venv/bin/alembic"
+  py="$(dirname "$bin")/python"
+  [ -x "$py" ] || py="python3"
+  (cd "$ALEMBIC_DIR" && "$py" -P - "$1" <<'PY'
+import sys
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
+scripts = ScriptDirectory.from_config(Config("alembic.ini"))
+applied = set()
+for head in sys.argv[1].split(","):
+    applied |= {r.revision for r in scripts.iterate_revisions(head, "base")}
+for r in reversed(list(scripts.iterate_revisions("heads", "base"))):
+    if r.revision not in applied:
+        down = r.down_revision
+        parent = down[0] if isinstance(down, (tuple, list)) else down
+        print(r.revision, parent or "-", r.path, sep="\t")
+PY
+  )
 }
 
 # The error lines of an alembic log, WITHOUT row values: Postgres puts them in
@@ -129,66 +159,103 @@ schema() {
          AND NOT EXISTS (SELECT 1 FROM pg_depend x WHERE x.objid = p.oid AND x.deptype = 'e')" | LC_ALL=C sort
 }
 
-# The reason a revision between $1 (not included) and $2 gives for having no way
-# back, or nothing. An empty reason does not count.
-no_way_back() {
-  local id file
-  while read -r id; do
-    [ -n "$id" ] && [ "$id" != "$1" ] || continue
-    file=$(grep -lE "^revision[^=]*=[[:space:]]*[\"']${id}[\"']" "$ALEMBIC_DIR"/alembic/versions/*.py "$ALEMBIC_DIR"/versions/*.py 2>/dev/null | head -1)
-    [ -n "$file" ] || continue
-    sed -nE 's/^#[[:space:]]*no-way-back:[[:space:]]*([^[:space:]].*)$/\1/p' "$file"
-  done < <(alembic_cmd history -r "$1:$2" 2>/dev/null | sed -nE 's/^.* -> ([0-9A-Za-z_]+).*/\1/p') | head -1
+# The reason the revision in file $1 gives for having no way back, or nothing.
+# An empty reason does not count.
+no_way_back() { sed -nE 's/^#[[:space:]]*no-way-back:[[:space:]]*([^[:space:]].*)$/\1/p' "$1" | head -1; }
+
+# The schema the revisions alone build at the heads $1 (comma separated), in a
+# database of its own next to the target. It only ever moves forward, so the
+# caller asks in the order of the steps. Empty output = it could not be built.
+CODE_DB=""
+code_schema() {
+  local target="$TARGET" h
+  TARGET="${target%/*}/meh4458_from_code"
+  for h in ${1//,/ }; do
+    alembic_cmd upgrade "$h" >/dev/null 2>&1 || { TARGET="$target"; return 1; }
+  done
+  schema
+  TARGET="$target"
+}
+start_code_db() {
+  [ -z "$CODE_DB" ] || return 0
+  psql "$TARGET" -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS meh4458_from_code" \
+    -c "CREATE DATABASE meh4458_from_code" >/dev/null 2>&1 && CODE_DB=1
+}
+drop_code_db() { [ -z "$CODE_DB" ] || psql "$TARGET" -X -q -c "DROP DATABASE IF EXISTS meh4458_from_code" >/dev/null 2>&1; }
+
+# Is $2 (the schema now) what it should be: $1 (the schema it had), or, where the
+# copy was not what the revisions build, what they do build at the heads $3?
+# Two such cases, neither a fault of the PR: staging holds something no revision
+# made, and Postgres prints an old CHECK of a RESTORED copy in other words than
+# the same CHECK made anew. A line that is gone and that the revisions build, or
+# a line that is new and that they do not, is a real gap: 1, and DIFF holds it.
+DIFF=""
+same_schema() {
+  local code gone new
+  DIFF=""
+  [ "$1" != "$2" ] || return 0
+  gone=$(LC_ALL=C comm -23 <(echo "$1") <(echo "$2")); new=$(LC_ALL=C comm -13 <(echo "$1") <(echo "$2"))
+  if [ -n "$2" ] && start_code_db && code=$(code_schema "$3") && [ -n "$code" ]; then
+    DIFF=$(LC_ALL=C comm -12 <(echo "$gone") <(echo "$code") | sed '/^$/d; s/^/< /'
+      LC_ALL=C comm -23 <(echo "$new") <(echo "$code") | sed '/^$/d; s/^/> /')
+    if [ -z "$DIFF" ]; then
+      echo "::notice::at $3 the copy of staging was not what the revisions build; now it is (< the copy, > the revisions):"
+      { echo "$gone" | sed '/^$/d; s/^/< /'; echo "$new" | sed '/^$/d; s/^/> /'; } | head -20
+      return 0
+    fi
+  else
+    DIFF=$({ echo "$gone" | sed '/^$/d; s/^/< /'; echo "$new" | sed '/^$/d; s/^/> /'; })
+  fi
+  DIFF=$(echo "$DIFF" | head -20)
+  return 1
 }
 
-schema_diff() { diff <(echo "$1") <(echo "$2") | grep '^[<>]' | head -20; }
-
-# Back to $1 and forward to $2 again. $3 = the schema at $1, $4 = the schema at
-# $2. Sets WAY_BACK to the cell of the summary table. 0 = fine, 1 = a gap,
-# 2 = a gap and the database is no longer at $2 (the caller stops).
+# Take revision $1 (its first parent $2, its file $3) back and forward again.
+# $4 and $5 = the heads and the schema before it, $6 and $7 = after it. Sets
+# WAY_BACK to the cell of the summary table. 0 = fine, 1 = a gap, 2 = a gap and
+# the database is no longer where it was (the caller stops).
 way_back() {
-  local from="$1" to="$2" at_from="$3" at_to="$4" log reason now
-  case "$from" in *,*)
-    WAY_BACK="not run (several heads)"
-    echo "::warning::revision $to starts from several heads; its way back was not run"
-    return 0 ;;
-  esac
-  reason=$(no_way_back "$from" "$to")
+  local id="$1" parent="$2" file="$3" from="$4" at_from="$5" to="$6" at_to="$7" log reason gap=0
+  reason=$(no_way_back "$file")
   if [ -n "$reason" ]; then
-    WAY_BACK="waived: $reason"; echo "::notice::revision $to has no way back: $reason"
+    WAY_BACK="waived: $reason"; echo "::notice::revision $id has no way back: $reason"
     return 0
   fi
+  if [ "$parent" = "-" ]; then WAY_BACK="not run (a first revision)"; return 0; fi
   log=$(mktemp)
-  if ! alembic_cmd downgrade "$from" >"$log" 2>&1; then
+  # id@parent: only this revision, also when a sibling of it is applied.
+  if ! alembic_cmd downgrade "$id@$parent" >"$log" 2>&1; then
     WAY_BACK="**failed**"
-    echo "::error::revision $to does not go back to $from. Fix downgrade(), or write '# no-way-back: <why>' in the revision."
+    echo "::error::revision $id does not go back to $parent. Fix downgrade(), or write '# no-way-back: <why>' in the revision."
     error_lines "$log"; rm -f "$log"
     if [ "$(current_rev)" = "$to" ] && [ "$(schema)" = "$at_to" ]; then return 1; fi
     return 2
   fi
-  now=$(schema)
-  if [ "$now" != "$at_from" ]; then
-    WAY_BACK="**leaves a difference**"
-    echo "::error::after going back from $to, the schema is not what it was at $from (< before, > after going back):"
-    schema_diff "$at_from" "$now"
-    rm -f "$log"
-    return 2
+  WAY_BACK="ok"
+  if [ "$(current_rev)" != "$from" ]; then
+    WAY_BACK="**failed**"
+    echo "::error::going back from $id left the database at $(current_rev), not at $from"
+    rm -f "$log"; return 2
   fi
-  if ! alembic_cmd upgrade "$to" >"$log" 2>&1; then
-    WAY_BACK="**forward again failed**"
-    echo "::error::revision $to went back, but does not run a second time:"
+  if ! same_schema "$at_from" "$(schema)" "$from"; then
+    WAY_BACK="**leaves a difference**"; gap=1
+    echo "::error::after going back from $id, the schema is not what it was at $from (< before, > after going back):"
+    echo "$DIFF"
+  fi
+  if ! alembic_cmd upgrade "$id" >"$log" 2>&1; then
+    [ "$gap" -eq 1 ] || WAY_BACK="**forward again failed**"
+    echo "::error::revision $id went back, but does not run a second time:"
     error_lines "$log"; rm -f "$log"
     return 2
   fi
   rm -f "$log"
-  now=$(schema)
-  if [ "$now" != "$at_to" ]; then
-    WAY_BACK="**forward again differs**"
-    echo "::error::revision $to, run a second time, builds another schema (< first, > second):"
-    schema_diff "$at_to" "$now"
-    return 1
+  if ! same_schema "$at_to" "$(schema)" "$to"; then
+    [ "$gap" -eq 1 ] || WAY_BACK="**forward again differs**"
+    echo "::error::revision $id, run a second time, builds another schema (< first, > second):"
+    echo "$DIFF"
+    return 2
   fi
-  WAY_BACK="ok"
+  return "$gap"
 }
 
 summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; printf '%s\n' "$1"; }
@@ -196,7 +263,7 @@ summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$1" >> "$GITHUB_
 run_timing() {
   [ -n "$TARGET" ] || { echo "--target is required" >&2; exit 2; }
   local heads start
-  heads=$(alembic_cmd heads 2>/dev/null | awk '{print $1}' | sort | tr '\n' ',' | sed 's/,$//')
+  heads=$(alembic_cmd heads 2>/dev/null | awk '{print $1}' | LC_ALL=C sort | tr '\n' ',' | sed 's/,$//')
   start=$(current_rev)
   if [ -z "$heads" ]; then echo "::error::alembic heads printed nothing (wrong --alembic-dir?)"; exit 1; fi
   if [ -z "$start" ]; then echo "::error::the target has no alembic_version row; restore it first"; exit 1; fi
@@ -206,57 +273,54 @@ run_timing() {
   summary ""
   summary "| revision | seconds | tables rewritten (rows) | back and forward again | result |"
   summary "|---|---|---|---|---|"
-  local failed=0 steps=0 before after t0 t1 secs rev rewritten log schema_before back
+  local failed=0 steps=0 before after t0 t1 secs rev new id parent file rewritten log schema_before schema_after back result pending
   log=$(mktemp)
-  while :; do
-    rev=$(current_rev)
-    [ "$(echo "$rev" | tr ',' '\n' | sort | tr '\n' ',' | sed 's/,$//')" = "$heads" ] && break
+  if ! pending=$(pending_revisions "$start" 2>"$log"); then
+    echo "::error::cannot list the revisions after $start:"
+    error_lines "$log"
+    if grep -qE "Can't locate revision|No such revision" "$log"; then
+      echo "::error::staging is at a revision this branch does not have: merge origin/staging into the branch."
+    fi
+    rm -f "$log"; return 1
+  fi
+  while IFS=$'\t' read -r id parent file; do
+    [ -n "$id" ] || continue
     steps=$((steps + 1))
-    if [ "$steps" -gt 200 ]; then echo "::error::more than 200 steps; stopping"; failed=1; break; fi
-    before=$(tables); schema_before=$(schema)
+    rev=$(current_rev); before=$(tables); schema_before=$(schema)
     # Two failed readings are both empty and would compare as equal.
     if [ -z "$schema_before" ]; then echo "::error::could not read the schema of the copy"; failed=1; break; fi
     t0=$(date +%s.%N)
-    local label="" ok=1
-    if ! alembic_cmd upgrade +1 >"$log" 2>&1; then
-      ok=0
-      if grep -q "Ambiguous walk" "$log"; then
-        # A branch point (two children before a merge): +1 cannot choose.
-        # Time the rest as one step and say so.
-        label=" (the rest, as one step: branch point)"
-        t0=$(date +%s.%N)
-        alembic_cmd upgrade heads >"$log" 2>&1 && ok=1
-      fi
-    fi
-    if [ "$ok" -eq 0 ]; then
+    if ! alembic_cmd upgrade "$id" >"$log" 2>&1 </dev/null; then
       t1=$(date +%s.%N); secs=$(awk -v a="$t0" -v b="$t1" 'BEGIN{printf "%.1f", b-a}')
-      summary "| after \`$rev\`$label | $secs | | | **failed** |"
-      echo "::error::the revision after $rev failed on the staging copy (row values removed from the log):"
+      summary "| \`$id\` | $secs | | | **failed** |"
+      echo "::error::revision $id failed on the staging copy (row values removed from the log):"
       error_lines "$log"
-      if grep -q "Can't locate revision" "$log"; then
-        echo "::error::staging is at a revision this branch does not have: merge origin/staging into the branch."
-      fi
       failed=1; break
     fi
     t1=$(date +%s.%N); secs=$(awk -v a="$t0" -v b="$t1" 'BEGIN{printf "%.1f", b-a}')
-    after=$(tables)
+    after=$(tables); new=$(current_rev); schema_after=$(schema)
+    if [ "$new" = "$rev" ]; then echo "::error::upgrade $id did not move from $rev"; failed=1; break; fi
+    if [ -z "$schema_after" ]; then echo "::error::could not read the schema after $id"; failed=1; break; fi
     # Same oid, other relfilenode = the table's storage was written anew.
     rewritten=$(join -t'|' -j1 <(echo "$before" | sort -t'|' -k1,1) <(echo "$after" | sort -t'|' -k1,1) \
       | awk -F'|' '$3 != $6 && $1 != "" {printf "%s%s (%s)", sep, $2, $4; sep=", "}')
-    local new; new=$(current_rev)
-    local result="ok"
+    result="ok"
     if awk -v s="$secs" -v m="$MAX_SECONDS" 'BEGIN{exit !(s > m)}'; then
       result="**over ${MAX_SECONDS}s**"; failed=1
-      echo "::error::revision $new took ${secs}s, over the ${MAX_SECONDS}s limit"
+      echo "::error::revision $id took ${secs}s, over the ${MAX_SECONDS}s limit"
     fi
-    [ -n "$rewritten" ] && echo "::warning::revision $new rewrote: $rewritten"
-    if [ "$new" = "$rev" ]; then WAY_BACK="not run"; back=0
-    else way_back "$rev" "$new" "$schema_before" "$(schema)"; back=$?; fi
+    [ -n "$rewritten" ] && echo "::warning::revision $id rewrote: $rewritten"
+    back=0
+    way_back "$id" "$parent" "$file" "$rev" "$schema_before" "$new" "$schema_after" </dev/null || back=$?
     if [ "$back" -ne 0 ]; then failed=1; [ "$result" = ok ] && result="**no way back**"; fi
-    summary "| \`$new\`$label | $secs | ${rewritten:-none} | $WAY_BACK | $result |"
+    summary "| \`$id\` | $secs | ${rewritten:-none} | $WAY_BACK | $result |"
     [ "$back" -ne 2 ] || break
-    if [ "$new" = "$rev" ]; then echo "::error::upgrade +1 did not move from $rev"; failed=1; break; fi
-  done
+  done <<<"$pending"
+  # Nothing left unseen: a list that stopped short would read as clean.
+  if [ "$failed" -eq 0 ] && [ "$(current_rev)" != "$heads" ]; then
+    echo "::error::the copy ended at $(current_rev), not at $heads"; failed=1
+  fi
+  drop_code_db
   rm -f "$log"
   [ "$steps" -eq 0 ] && summary "| (none pending) | | | | ok |"
   return $failed
@@ -270,10 +334,10 @@ self_test() {
   esac
   [ -n "$ALEMBIC_BIN" ] || ALEMBIC_BIN="$(command -v alembic || true)"
   [ -x "$ALEMBIC_BIN" ] || { echo "set ALEMBIC_BIN to an alembic executable" >&2; exit 2; }
-  local dir base fails=0
+  local dir base fails=0 out rc out2 rc2
   dir=$(mktemp -d)
   base="${ADMIN_URL%/*}"
-  trap 'rm -rf "$dir"; for d in meh4458_ok meh4458_slow meh4458_fail meh4458_leak meh4458_cast meh4458_branch meh4458_back meh4458_stays meh4458_twice meh4458_waived; do psql "$ADMIN_URL" -X -q -c "DROP DATABASE IF EXISTS $d" >/dev/null 2>&1; done' RETURN
+  trap 'rm -rf "$dir"; for d in meh4458_ok meh4458_slow meh4458_fail meh4458_leak meh4458_cast meh4458_branch meh4458_back meh4458_stays meh4458_twice meh4458_waived meh4458_sibling meh4458_drift meh4458_check meh4458_from_code; do psql "$ADMIN_URL" -X -q -c "DROP DATABASE IF EXISTS $d" >/dev/null 2>&1; done' RETURN
   mkdir -p "$dir/versions"
   cat > "$dir/alembic.ini" <<'INI'
 [alembic]
@@ -344,15 +408,25 @@ PY
   out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
   if [ $rc -eq 1 ] && echo "$out" | grep -q 'invalid input syntax' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; fails=1; fi
 
-  echo "── case 6 (green): a branch point (r2 → a, b → merge m) is timed as one step"
+  echo "── case 6 (green): a branch point (r2 → a, b → merge m) is three steps, each back and forward"
   rm -f "$dir/versions/r3.py"
-  rev a '"r2"' 'op.execute("SELECT 1")'
-  rev b '"r2"' 'op.execute("SELECT 1")'
+  rev a '"r2"' 'op.execute("CREATE TABLE a (id int)")' 'op.execute("DROP TABLE a")'
+  rev b '"r2"' 'op.execute("CREATE TABLE b (id int)")' 'op.execute("DROP TABLE b")'
   rev m '("a", "b")' 'pass'
   start_at_r1 meh4458_branch
   alembic_cmd upgrade r2 >/dev/null 2>&1
   out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
-  if [ $rc -eq 0 ] && echo "$out" | grep -q 'branch point'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
+  if [ $rc -eq 0 ] && [ "$(echo "$out" | grep -cE '^. .(a|b|m). .* none . ok . ok .$')" -eq 3 ]; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
+
+  echo "── case 6b: the copy already has a; b and the merge are new → green; b that leaves its table → red, named"
+  start_at_r1 meh4458_sibling
+  alembic_cmd upgrade a >/dev/null 2>&1
+  out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
+  rev b '"r2"' 'op.execute("CREATE TABLE IF NOT EXISTS b (id int)")'
+  start_at_r1 meh4458_sibling
+  alembic_cmd upgrade a >/dev/null 2>&1
+  out2=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc2=$?
+  if [ $rc -eq 0 ] && [ $rc2 -eq 1 ] && echo "$out2" | grep -q 'after going back from b' && echo "$out2" | grep -q '> table b' && echo "$out2" | grep -qE '^. .m. .* ok . ok .$'; then echo "   PASS"; else echo "   FAIL (rc=$rc, rc2=$rc2)"; echo "$out"; echo "$out2"; fails=1; fi
 
   echo "── case 7 (no data in log): every message shape that can carry a value is cleaned, names stay"
   printf '%s\n' 'psycopg.errors.X: unit "zzzzzzz" not recognized for type timestamp' \
@@ -369,7 +443,7 @@ PY
 
   # The way back (MEH-4467): r3 adds a column or an index, the downgrade differs.
   rm -f "$dir/versions/a.py" "$dir/versions/b.py" "$dir/versions/m.py"
-  local add='op.execute("ALTER TABLE t ADD COLUMN extra text")' out2 rc2
+  local add='op.execute("ALTER TABLE t ADD COLUMN extra text")'
   echo "── case 8 (red): downgrade() raises → exit 1, its message not printed"
   rev r3 '"r2"' "$add" 'raise RuntimeError("zzzzzzz")'
   start_at_r1 meh4458_back
@@ -397,7 +471,31 @@ PY
   out2=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc2=$?
   if [ $rc -eq 0 ] && echo "$out" | grep -q 'waived: the old values are in the backup' && [ $rc2 -eq 1 ]; then echo "   PASS"; else echo "   FAIL (rc=$rc, rc2=$rc2)"; echo "$out"; echo "$out2"; fails=1; fi
 
-  if [ $fails -eq 0 ]; then echo "self-test: all 11 cases behave (2 green, 7 red, 1 log text, 1 waiver)"; else echo "self-test FAILED"; fi
+  echo "── case 12: the copy has a default no revision made. Back to what the revisions build → green, said; to a third value → red"
+  rev r3 '"r2"' 'op.execute("ALTER TABLE t ALTER COLUMN note SET DEFAULT chr(98)")' 'op.execute("ALTER TABLE t ALTER COLUMN note DROP DEFAULT")'
+  start_at_r1 meh4458_drift
+  q "ALTER TABLE t ALTER COLUMN note SET DEFAULT chr(97)" >/dev/null
+  out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
+  rev r3 '"r2"' 'op.execute("ALTER TABLE t ALTER COLUMN note SET DEFAULT chr(98)")' 'op.execute("ALTER TABLE t ALTER COLUMN note SET DEFAULT chr(99)")'
+  start_at_r1 meh4458_drift
+  q "ALTER TABLE t ALTER COLUMN note SET DEFAULT chr(97)" >/dev/null
+  out2=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc2=$?
+  if [ $rc -eq 0 ] && echo "$out" | grep -q 'was not what the revisions build' && [ $rc2 -eq 1 ] && echo "$out2" | grep -q 'leaves a difference'; then echo "   PASS"; else echo "   FAIL (rc=$rc, rc2=$rc2)"; echo "$out"; echo "$out2"; fails=1; fi
+
+  echo "── case 13 (green): a CHECK over varchar that a restore reworded, dropped and made again by the way back"
+  local check="ALTER TABLE t ADD CONSTRAINT kind CHECK (k IN ('a', 'b'))" made reworded
+  rev r2 '"r1"' "op.execute(\"ALTER TABLE t ADD COLUMN k varchar(5); $check\")" 'op.execute("ALTER TABLE t DROP COLUMN k")'
+  rev r3 '"r2"' 'op.execute("ALTER TABLE t DROP CONSTRAINT kind")' "op.execute(\"$check\")"
+  start_at_r1 meh4458_check
+  alembic_cmd upgrade r2 >/dev/null 2>&1
+  made=$(q "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'kind'")
+  q "ALTER TABLE t DROP CONSTRAINT kind" >/dev/null; q "ALTER TABLE t ADD CONSTRAINT kind $made" >/dev/null
+  reworded=$(q "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'kind'")
+  out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
+  # The premise too: if Postgres stops rewording it, this case proves nothing.
+  if [ -n "$made" ] && [ "$made" != "$reworded" ] && [ $rc -eq 0 ]; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$made"; echo "$reworded"; echo "$out"; fails=1; fi
+
+  if [ $fails -eq 0 ]; then echo "self-test: all 14 cases behave"; else echo "self-test FAILED"; fi
   return $fails
 }
 

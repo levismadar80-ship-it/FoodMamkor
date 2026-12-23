@@ -298,7 +298,8 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 PR שנוגע ב-`backend/alembic/versions/` מריץ את ה-revisions החדשות, אחת אחת, על עותק טרי של ה-DB של staging (אותו תפקיד קריאה בלבד ואותן בדיקות כמו ב-Restore drill, MEH-1517). סיכום ה-job מראה לכל revision: כמה שניות לקחה, אילו טבלאות קיימות נכתבו מחדש (rewrite, למשל `ALTER TYPE`), והאם נכשלה על הנתונים האמיתיים (`NOT NULL` על שורות ריקות, `CHECK` על ערכים ישנים).
 
 * הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה מקרים ירוקים ואדומים, ורץ ב-CI לפני כל בדיקה).
-* **הלוך, חזור ושוב הלוך (MEH-4467).** אחרי ה-`upgrade` הסקריפט מריץ `downgrade` וחוזר ל-`upgrade`, ומשווה את הסכמה בכל שלב: אחרי החזרה היא זהה למה שהייתה, ואחרי הריצה השנייה זהה לראשונה. `downgrade()` ריק שלא מחזיר כלום נכשל גם אם הפקודה עברה. כך עושה GitLab. מה שלא נבדק: שהנתונים עצמם חוזרים (רק הסכמה מושווית), ו-revision שיוצא מכמה heads.
+* **הלוך, חזור ושוב הלוך (MEH-4467).** אחרי ה-`upgrade` הסקריפט מריץ `downgrade` וחוזר ל-`upgrade`, ומשווה את הסכמה בכל שלב: אחרי החזרה היא זהה למה שהייתה, ואחרי הריצה השנייה זהה לראשונה. `downgrade()` ריק שלא מחזיר כלום נכשל גם אם הפקודה עברה. כך עושה GitLab. מה שלא נבדק: שהנתונים עצמם חוזרים (רק הסכמה מושווית). כל revision רצה לבד, גם כשיש כמה heads.
+* **כשעותק staging שונה ממה שה-revisions בונות**, החזרה תקינה גם אם היא מגיעה למה שהן בונות, וההבדל מודפס כ-notice. כך CHECK ש-Postgres מנסח אחרת אחרי שחזור לא נכשל, ושינוי שנעשה ב-staging ביד לא נזקף לחובת ה-PR.
 * revision שבאמת אי אפשר להחזיר כותב בקובץ `# no-way-back: <למה, ומה עושים במקום>`; בלי סיבה זה לא נספר, והסיבה מודפסת בסיכום.
 * **חוסם מיזוג:** התור (`.mergify.yml`) לא מקבל PR שנוגע ב-`backend/alembic/versions/` בלי הבדיקה הזאת ובלי squawk ירוקות.
 * נכשל על שגיאה, ועל revision שלוקחת יותר מ-180 שניות (ההנחיה של GitLab למיגרציה רגילה, docs.gitlab.com/development/migration_style_guide). ב-staging יש פחות שורות מבייצור, אז הזמן כאן הוא גבול תחתון.
@@ -378,7 +379,7 @@ def upgrade() -> None:
 
 **squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow חוסם merge** ל-PR עם revision, דרך תנאי התור ב-`.mergify.yml` (MEH-4467).
 
-**revision שמוחק נתונים אומר איך הם חוזרים (MEH-4467).** מחיקת טבלה (`ban-drop-table`), מחיקת עמודה (`ban-drop-column`) ומחיקת שורות (`deletes-rows`, כלל שלנו: `DELETE FROM` או `TRUNCATE` ב-SQL) עוברות רק עם ויתור שיש בו `way back:`, למשל `# squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup`. הכלל לא רואה `UPDATE` שדורס ערכים; את זה קורא ה-reviewer של כלל 5a, ששורת ה-`Reviewer:` שלו חובה בכל PR עם revision (`pr-evidence-guard.sh`).
+**revision שמוחק נתונים אומר איך הם חוזרים (MEH-4467).** מחיקת טבלה (`ban-drop-table`), מחיקת עמודה (`ban-drop-column`) ומחיקת שורות (`deletes-rows`, כלל שלנו: `DELETE FROM`, `TRUNCATE` או `MERGE … THEN DELETE` ב-SQL, `scripts/ci/sql_removes_rows.py`) ו-revision שאי אפשר להפיק לה SQL (`not-renderable`) עוברות רק עם ויתור שיש בו `way back:`, למשל `# squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup`. «none» או «n/a» לא נחשבים דרך חזרה. הכלל לא רואה `UPDATE` שדורס ערכים; את זה קורא ה-reviewer של כלל 5a, ששורת ה-`Reviewer:` שלו חובה בכל PR עם revision (`pr-evidence-guard.sh`).
 
 ## כללי בסיס לכל טבלה חדשה (MEH-4460)
 

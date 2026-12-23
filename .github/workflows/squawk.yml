@@ -15,6 +15,7 @@ name: squawk on new migrations
       - "backend/alembic/versions/**"
       - "backend/alembic/env.py"
       - "scripts/ci/squawk-new-revisions.sh"
+      - "scripts/ci/sql_removes_rows.py"
       - "scripts/ci/squawk/**"
       - ".github/workflows/squawk.yml"
 

@@ -50,6 +50,10 @@ guideline is 3 minutes or less for a regular migration and 10 for post-deploy
 
 ## 3 · What it does not do
 
+**Since 23/12 (MEH-4467)** each revision runs alone, then back and forward again,
+and the merge queue waits for the check on a PR with a revision. The rest of this
+section is the state on 08/12; that the check is non-required is no longer true.
+
 - Read production. The secret check refuses anything that is not `ci_backup_ro`
   on the staging proxy.
 - Measure lock waits (there is no traffic on the copy).
