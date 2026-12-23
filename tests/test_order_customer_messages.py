@@ -11,7 +11,11 @@ business's name → the name case goes red; no ownership check → the no-busine
 case goes 200.
 """
 
-from app.services import whatsapp_template_bodies
+from app.services import (
+    product_order_copy,
+    product_order_outbox,
+    whatsapp_template_bodies,
+)
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     flag_on,
@@ -76,6 +80,11 @@ def test_the_review_text_comes_from_the_body_the_email_uses(client, db, flag_on,
     )
     rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
     assert rows["review_request"].startswith(f"מייל חדש {shop.producer.name} ")
+
+
+def test_the_email_sender_uses_that_same_review_body():
+    sent = product_order_outbox.REVIEW_REQUEST_BODY
+    assert sent is product_order_copy.REVIEW_REQUEST_BODY
 
 
 def test_a_name_with_a_line_break_is_flattened_as_the_sender_does(client, db, flag_on):
