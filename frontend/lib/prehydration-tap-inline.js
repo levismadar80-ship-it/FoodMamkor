@@ -13,8 +13,8 @@
  * Rules:    - only a real tap (isTrusted), only on a marked button React does
  *             not own yet;
  *           - the last tap wins: any later tap, anywhere, drops the held one;
- *           - after MAX_WAIT_MS the tap is forgotten, so nothing opens on a
- *             visitor who has moved on.
+ *           - after MAX_WAIT_MS, or a scroll of MAX_SCROLL_PX, the tap is
+ *             forgotten, so nothing opens on a visitor who has moved on.
  * Does NOT: hold links or form submits (the browser runs those itself), typed
  *           text (lib/prehydration-capture-inline.js), or a button without the
  *           mark. DO NOT mark a button that saves, sends, orders or deletes: a
@@ -26,7 +26,10 @@
  * CSP: script-src already allows 'unsafe-inline' (next.config.js).
  */
 
-// Written out in the script, not interpolated; PrehydrationTap.test.js pins it.
 export const MAX_WAIT_MS = 5000;
+export const MAX_SCROLL_PX = 100;
 
-export const PREHYDRATION_TAP_SCRIPT = `(function(){var held=null,timer=0;function owned(el){return Object.keys(el).some(function(k){return k.indexOf("__reactProps$")===0})}function drop(){held=null;clearInterval(timer)}function look(){if(!held)return;var el=held.el;if(!el.isConnected||Date.now()-held.at>5000)return drop();if(owned(el)){drop();el.click()}}document.addEventListener("click",function(e){if(!e.isTrusted)return;drop();var el=e.target&&e.target.closest&&e.target.closest("[data-replay-tap]");if(!el||owned(el))return;held={el:el,at:Date.now()};timer=setInterval(look,50)},true)})();`;
+// The bubble listener on window runs after React's own: a tap that React
+// answered by itself (it hydrates the tapped part on the spot) is not pressed
+// again. When React could not, it stops the event, so the tap stays held.
+export const PREHYDRATION_TAP_SCRIPT = `(function(){var held=null,timer=0;function owned(el){return Object.keys(el).some(function(k){return k.indexOf("__reactProps$")===0})}function drop(){held=null;clearInterval(timer)}function look(){if(!held)return;var el=held.el;if(!el.isConnected||Date.now()-held.at>${MAX_WAIT_MS}||Math.abs(window.scrollY-held.y)>${MAX_SCROLL_PX})return drop();if(owned(el)){drop();el.click()}}document.addEventListener("click",function(e){if(!e.isTrusted)return;drop();var el=e.target&&e.target.closest&&e.target.closest("[data-replay-tap]");if(!el||owned(el))return;held={el:el,at:Date.now(),y:window.scrollY};timer=setInterval(look,50)},true);window.addEventListener("click",function(){if(held&&owned(held.el))drop()})})();`;

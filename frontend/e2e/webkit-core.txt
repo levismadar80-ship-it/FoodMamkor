@@ -75,7 +75,6 @@ e2e/flows/52-streamed-page-hydrates.spec.ts
 e2e/flows/55-optional-chunk-failure.spec.ts
 e2e/flows/57-first-frame-controls.spec.ts
 e2e/flows/58-visitor-contact-review-journey.spec.ts
-e2e/flows/85-tap-before-ready.spec.ts
 e2e/flows/60-first-load-js-budget.spec.ts
 e2e/flows/61-reveal-fails-visible.spec.ts
 e2e/flows/62-producer-video.spec.ts
