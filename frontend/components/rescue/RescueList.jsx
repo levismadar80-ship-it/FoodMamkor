@@ -28,6 +28,7 @@ import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
 // eslint-disable-next-line structural/saved-city-render -- painted only inside the city window, which a tap opens
 import { useUserCityInRender } from "@/lib/use-user-city";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   RescueList
@@ -45,6 +46,7 @@ import { useUserCityInRender } from "@/lib/use-user-city";
 export default function RescueList({ initialCity = "", limit = null, heading = null }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
   const tSort = useTranslations("producers.sort");
   const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/rescue");
@@ -164,8 +166,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     enabled: !limit,
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
-    scopeLabel: committedCity,
-    locationLabel: committedCity || null,
+    scopeLabel: cityLabel(committedCity),
+    locationLabel: cityLabel(committedCity) || null,
     onLocation: () => setLocationOpen(true),
     // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
     // /rescue, so a button that came and went with the list would jump.
@@ -252,7 +254,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         testId="rescue-active-search" /></div>}
       {!limit && (committedCity || selectedCount > 0) && (
         <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
-          {committedCity && <AppliedFilterPill label={committedCity} onRemove={() => commitCity("")} testId="rescue-active-city" />}
+          {committedCity && <AppliedFilterPill label={cityLabel(committedCity)} onRemove={() => commitCity("")} testId="rescue-active-city" />}
           {[...filters].map((key) => (
             <AppliedFilterPill key={key} label={filterLabel(key)} onRemove={() => setFilters((previous) => {
               const next = new Set(previous);
@@ -297,7 +299,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             icon={Basket}
             circle
             size="md"
-            title={committedCity ? t("list.empty_title_city", { city: committedCity }) : t("list.empty_title")}
+            title={committedCity ? t("list.empty_title_city", { city: cityLabel(committedCity) }) : t("list.empty_title")}
             description={t("list.empty_subtitle")}
             headingLevel={heading ? 3 : 2}
           />

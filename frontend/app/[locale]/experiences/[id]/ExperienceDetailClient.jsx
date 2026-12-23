@@ -52,6 +52,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -92,6 +93,7 @@ const FEW_SPOTS = 3;
  */
 export default function ExperienceDetailClient({ initialExperience = null } = {}) {
   const t = useTranslations("experiences.detail");
+  const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
@@ -419,7 +421,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <p className="text-text" data-testid="experience-place">
-                    {[ex.city, ex.address, placeLabel].filter(Boolean).join(" · ")}
+                    {[ex.address ? ex.city : cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}

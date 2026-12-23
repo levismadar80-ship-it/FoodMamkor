@@ -57,6 +57,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -103,6 +104,7 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 /** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null } }} props */
 export default function EventsPage({ initialTab = "events", initialRows = undefined }) {
   const t = useTranslations("events.list");
+  const cityLabel = useCityLabel();
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
@@ -429,8 +431,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     ...searchPanelFor(!settled || rows.length > 0),
-    scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true),
+    scopeLabel: cityLabel(city) || undefined,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true),
     count: categories.length + Number(Boolean(when)),
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
     // sheet. An empty list still registers its city: the header shows the city
@@ -586,7 +588,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             testId="events-active-search" /></div>}
           {(city || appliedChips.length > 0) && (
             <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
-              {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
+              {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (
                 <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
                   // From md the category row is on screen with the picked ones pressed.

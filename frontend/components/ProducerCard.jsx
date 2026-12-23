@@ -51,6 +51,7 @@ import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * @param {object} props
@@ -138,6 +139,7 @@ function useBadgesThatFit(lineRef, earned) {
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
@@ -775,7 +777,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             )}
             {producer.city && (
               <span data-testid="card-place" className="shrink-0 max-w-[70%] truncate">
-                <bdi>{producer.city}</bdi>
+                <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
             )}

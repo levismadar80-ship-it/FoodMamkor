@@ -20,6 +20,7 @@ import { readUserCity, useUserCity } from "@/lib/use-user-city";
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryChecker
@@ -132,6 +133,7 @@ export default function DeliveryChecker({
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
+  const cityLabel = useCityLabel();
   // Two states on purpose. `city` is what the field shows; `checked` is the
   // city the verdict below describes, and it is only set when the visitor
   // COMMITS one (picks a suggestion, or hits Enter) — never per keystroke:
@@ -272,7 +274,7 @@ export default function DeliveryChecker({
               ) : (
                 <XCircle size={18} className="text-fg-muted" aria-hidden="true" />
               )}
-              {t(VERDICT_KEY[result.status], { city: result.city })}
+              {t(VERDICT_KEY[result.status], { city: cityLabel(result.city) })}
             </p>
             {(day || price) && (
               <p className="mt-0.5 text-sm text-fg-muted ms-6">

@@ -41,6 +41,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { buildOrganizerJsonLd, serializeJsonLd, clampDescription } from "@/lib/seo"; // MEH-3348
+import { cityLabelFor } from "@/lib/city-label-server";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -230,7 +231,7 @@ export default async function OrganizerPage(props) {
           <PageTitle kind="page">{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">
-              {organizer.city}
+              {cityLabelFor(locale, organizer.city)}
               {organizer.city && organizer.established_year ? " · " : null}
               {/* MEH-2475: the quiet «since» line, as on a business masthead
                   (ProducerHeader established-year). Absent when unset. */}

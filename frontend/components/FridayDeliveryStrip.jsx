@@ -12,12 +12,14 @@ import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
+import { useCityLabel } from "@/lib/place-names-context";
 
 function ProducerMiniCard({ producer }) {
   // Strings live under group_buys.friday_delivery (today/title/title_alt) —
   // the prior producer.friday_delivery namespace never existed in the JSONs,
   // so the strip rendered raw key-path fallbacks (bug found in PR #1061).
   const t = useTranslations("group_buys.friday_delivery");
+  const cityLabel = useCityLabel();
   // MEH-1229: the 2nd arg is an options object, not a transform string — the
   // old string arg was silently ignored (only f_auto,q_auto shipped, no crop).
   const img = producer.images?.[0]
@@ -53,7 +55,7 @@ function ProducerMiniCard({ producer }) {
       <div className="px-2 py-1.5">
         <p className="text-xs font-semibold text-text truncate">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
-        <p className="text-2xs text-fg-muted truncate">{producer.city || "\u00a0"}</p>
+        <p className="text-2xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
     </Link>
   );
@@ -103,6 +105,7 @@ const STRIP_MAX = 12;
 export default function FridayDeliveryStrip({ city, onVisibilityChange, initialProducers = null }) {
   // Same namespace note as ProducerMiniCard above.
   const t = useTranslations("group_buys.friday_delivery");
+  const cityLabel = useCityLabel();
   const hasInitial = Array.isArray(initialProducers) && initialProducers.length > 0;
   // MEH-3860: the server rendered with none, so no skeleton (it would collapse).
   const quiet = Array.isArray(initialProducers) && initialProducers.length === 0;
@@ -177,7 +180,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
           </h2>
           {shownCity && (
             <span className="text-xs text-fg-muted border border-border rounded-full px-2 py-0.5">
-              {shownCity}
+              {cityLabel(shownCity)}
             </span>
           )}
         </div>

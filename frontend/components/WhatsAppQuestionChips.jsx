@@ -15,6 +15,7 @@ import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -209,16 +210,17 @@ function WaItem({ href, question, onTrack }) {
 
 /** Render the delivery descriptor into localized disclosure content. */
 function DeliveryContent({ answer, t }) {
+  const cityLabel = useCityLabel();
   switch (answer.kind) {
     case "nationwide":
       return <p>{t("delivery_nationwide")}</p>;
     case "nationwide_except":
-      return <p>{t("delivery_nationwide_except", { cities: answer.cities.join(", ") })}</p>;
+      return <p>{t("delivery_nationwide_except", { cities: answer.cities.map(cityLabel).join(", ") })}</p>;
     case "areas": {
       const label =
         answer.moreCount > 0
-          ? t("delivery_areas_more", { cities: answer.cities.join(", "), count: answer.moreCount })
-          : t("delivery_areas", { cities: answer.cities.join(", ") });
+          ? t("delivery_areas_more", { cities: answer.cities.map(cityLabel).join(", "), count: answer.moreCount })
+          : t("delivery_areas", { cities: answer.cities.map(cityLabel).join(", ") });
       const subs = [];
       if (answer.minOrder != null) subs.push(t("delivery_sub_min", { min: formatPrice(answer.minOrder) }));
       if (answer.deliveryDay) subs.push(t("delivery_sub_day", { day: answer.deliveryDay }));
@@ -233,7 +235,7 @@ function DeliveryContent({ answer, t }) {
       return (
         <p>
           {answer.city
-            ? t("delivery_pickup_only", { city: answer.city })
+            ? t("delivery_pickup_only", { city: cityLabel(answer.city) })
             : t("delivery_pickup_only_nocity")}
         </p>
       );

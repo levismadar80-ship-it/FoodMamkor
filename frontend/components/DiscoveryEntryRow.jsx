@@ -18,6 +18,7 @@ import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * @param {{ city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string,
@@ -48,8 +49,9 @@ const CHIP_CLASS = `focus-ring ${FILTER_TRIGGER_CLASS} max-w-full min-w-0 text-s
 
 export default function DiscoveryEntryRow({ city = null, near = false, loading = false, fulfillment = "all", onPick, className = "", testId = "home-entry-location", showFulfillment = true, chip = false }) {
   const tr = useTranslations("home.location");
+  const cityLabel = useCityLabel();
   const key = placeKey({ loading, city, near });
-  const place = key ? tr(key) : city;
+  const place = key ? tr(key) : cityLabel(city);
   // «משלוח או איסוף» is the default and says nothing the page does not
   // already say (home's subtitle, the delivery chips): only a chosen mode is
   // shown (MEH-3080 review 15/12: the default read as a second delivery control).

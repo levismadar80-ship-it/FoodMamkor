@@ -22,6 +22,7 @@ import { buttonLook } from "@/components/ui/Button";
 import HomeFeaturedProducts from "./HomeFeaturedProducts";
 import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -135,6 +136,7 @@ const STRIP_CARD_CITY = "text-xs truncate";
 function HomeProducerStrip({
   items, heading, action = null, className, testIds, placeholderCount = 0, prepaintScript = null,
 }) {
+  const cityLabel = useCityLabel();
   // Hook must run unconditionally (rules of hooks) — before the empty-list return.
   const affordance = useScrollAffordance();
   const { scrollRef } = affordance;
@@ -217,7 +219,7 @@ function HomeProducerStrip({
                   </BusinessCardPhoto>
                   <div className="p-2.5">
                     <p className={`${STRIP_CARD_NAME} text-text`} dir="auto">{p.name}</p>
-                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
+                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{cityLabel(p.city)}</p>
                   </div>
                 </Link>
                 <CardHeart producer={p} />
@@ -240,11 +242,12 @@ function HomeProducerStrip({
 function FeaturedHandover({ handover }) {
   const t = useTranslations("home.featured");
   const tDelivery = useTranslations("group_buys.delivery");
+  const cityLabel = useCityLabel();
   if (!handover) return null;
   const { delivery, pickupCity, morePickup } = handover;
   const parts = [
     delivery && (delivery === "nationwide" ? tDelivery("nationwide") : t("delivery_some")),
-    pickupCity && t(morePickup ? "pickup_city_more" : "pickup_city", { city: pickupCity }),
+    pickupCity && t(morePickup ? "pickup_city_more" : "pickup_city", { city: cityLabel(pickupCity) }),
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
@@ -284,6 +287,7 @@ function FeaturedHandover({ handover }) {
 export function HomeFeaturedProducer({ featured }) {
   const t = useTranslations("home.featured");
   const tRoot = useTranslations();
+  const cityLabel = useCityLabel();
   // MEH-1976: above the `if (!featured)` early return — hooks cannot be
   // conditional. Holds the src that failed so a new photo clears it on render.
   const [failedSrc, setFailedSrc] = useState(null);
@@ -312,7 +316,7 @@ export function HomeFeaturedProducer({ featured }) {
   const categoryName = featured.category
     ? categoryLabel(tRoot, { name: featured.category, slug: featured.categorySlug })
     : null;
-  const place = [featured.city, categoryName].filter(Boolean).join(" · ");
+  const place = [cityLabel(featured.city), categoryName].filter(Boolean).join(" · ");
   return (
     <section className="bg-primary text-background" data-testid="home-featured">
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">

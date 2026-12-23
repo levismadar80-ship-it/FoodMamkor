@@ -10,6 +10,7 @@ import { SkeletonStyles } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // S5 FINAL (MEH-763): split-view sheet — TWO snap points, peek + 45vh open.
 // PEEK/HALF export names kept (useFirstVisitHints and useMapSync import PEEK —
@@ -125,6 +126,7 @@ export default function MapBottomSheet({
   const tSkeleton = useTranslations("common.skeleton");
   // MEH-2827 PR 4: a town with no businesses is a town someone could recommend.
   const tNav = useTranslations("nav.footer");
+  const cityLabel = useCityLabel();
   const sheetRef = useRef(null);
   // MEH-2148: the scroller, so a touch can be attributed to the list or to the
   // sheet chrome. `sheetRef` cannot answer that — it contains both.
@@ -329,7 +331,7 @@ export default function MapBottomSheet({
           // centroid, so the row says what happened and what follows.
           <div className="flex flex-wrap items-center justify-between gap-x-3 w-full">
             <p className="text-sm font-medium text-accent" data-testid="sheet-city-zero">
-              {t("city_zero", { city: zeroCity })}
+              {t("city_zero", { city: cityLabel(zeroCity) })}
             </p>
             <Link
               href={`/recommend?city=${encodeURIComponent(zeroCity)}`}

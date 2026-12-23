@@ -86,6 +86,7 @@ import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFil
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
+import { useCityLabel } from "@/lib/place-names-context";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -127,6 +128,7 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const cityLabel = useCityLabel();
   const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
   const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
@@ -853,7 +855,7 @@ export default function ProducersClient({
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   };
 
-  const cityChip = cityFilter ? { ...cityChipDef, label: cityFilter } : cityChipDef;
+  const cityChip = cityFilter ? { ...cityChipDef, label: cityLabel(cityFilter) } : cityChipDef;
   // MEH-1418: Phosphor leading icons on the attribute chips; the city chip has
   // no icon entry, so it passes through text-only (byte-identical).
   const activeKeys = { ...chips, city: !!cityFilter };
@@ -951,7 +953,7 @@ export default function ProducersClient({
   // Keep the anchored trigger on larger screens and as a standalone fallback.
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: mapHref !== "/map" ? mapHref : undefined,
-    locationLabel: cityFilter || null, onLocation: () => setLocationModalOpen(true),
+    locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true),
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
@@ -1011,7 +1013,7 @@ export default function ProducersClient({
   const whenLabel = useWhenLabel(orderDate);
   const appliedFilters = [
     searchQ && activeRefinements > 1 && { key: "search", label: searchQ },
-    cityFilter && { key: "city", label: cityFilter },
+    cityFilter && { key: "city", label: cityLabel(cityFilter) },
     categoryPill,
     dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · ") },
     orderDate && { key: "date", label: whenLabel },

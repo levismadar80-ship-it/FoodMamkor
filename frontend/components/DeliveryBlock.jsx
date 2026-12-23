@@ -29,6 +29,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
 // card instead of between hairlines, and rows carry their own side padding.
@@ -125,9 +126,10 @@ const NATIONWIDE_BADGE_CLASS =
 
 function NationwideExcept({ excluded, t }) {
   const [expanded, setExpanded] = useState(false);
+  const cityLabel = useCityLabel();
   const collapsible = excluded.length >= EXCLUDED_COLLAPSE_FROM;
   const shown = collapsible && !expanded ? excluded.slice(0, EXCLUDED_PREVIEW_LIMIT) : excluded;
-  const cities = shown.join(", ") + (shown.length < excluded.length ? "…" : "");
+  const cities = shown.map(cityLabel).join(", ") + (shown.length < excluded.length ? "…" : "");
   return (
     <div className="mb-4 flex flex-col items-start gap-1" data-testid="nationwide-except">
       <span className={NATIONWIDE_BADGE_CLASS}>
@@ -274,8 +276,10 @@ const CITY_PREVIEW_LIMIT = 15;
 
 function CompactCities({ areas, t }) {
   const [expanded, setExpanded] = useState(false);
+  const cityLabel = useCityLabel();
+  // Sorted by the name on the screen; the Hebrew collator orders English too (MEH-4467).
   const byCity = collator("he").compare;
-  const sorted = [...areas].sort((a, b) => byCity(a.city, b.city));
+  const sorted = [...areas].sort((a, b) => byCity(cityLabel(a.city), cityLabel(b.city)));
   const overLimit = sorted.length > CITY_PREVIEW_LIMIT;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, CITY_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - CITY_PREVIEW_LIMIT;
@@ -304,7 +308,7 @@ function CompactCities({ areas, t }) {
               >
                 ·
               </span>
-              <span>{da.city}</span>
+              <span>{cityLabel(da.city)}</span>
             </li>
           ))}
         </ul>
@@ -331,9 +335,10 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   // MEH-4423: an «משוער» point's pin is a ~1 km area, not a door — no
   // turn-by-turn link to it (MapPickupPointPanel.jsx does the same).
   const nav = (loc.precision ?? "exact") === "exact" ? coordsNavLinks(loc.lat, loc.lng) : null;
+  const cityLabel = useCityLabel();
   const wazeUrl = nav?.waze ?? null;
   const gmapsUrl = nav?.google ?? null;
-  const heading = loc.label || loc.city;
+  const heading = cityLabel(loc.label || loc.city);
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
@@ -347,7 +352,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
           {loc.city && loc.label && !labelNamesCity(loc.label, loc.city) && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
-              {loc.city}
+              {cityLabel(loc.city)}
             </span>
           )}
         </p>

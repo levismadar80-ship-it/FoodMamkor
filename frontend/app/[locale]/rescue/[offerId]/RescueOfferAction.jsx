@@ -20,6 +20,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import { addressLine } from "@/lib/address-line";
 import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
+import { useCityLabel } from "@/lib/place-names-context";
 
 const STATE_KEY = {
   sold_out: "offer_page.state_sold_out",
@@ -53,6 +54,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
   const isItem = Boolean(offer.item_name); // MEH-4421: «לשריין», not «לשריין סל»
@@ -66,7 +68,7 @@ export default function RescueOfferAction({ offer, reservation }) {
   const ownBag = ownsBusiness(user, offer.producer?.id);
   const available = !order && !ownBag && offer.state === "available";
   const buttonInView = useInView(buttonRef, available);
-  const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_city) || null;
+  const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_address ? offer.producer.location_city : cityLabel(offer.producer?.location_city)) || null;
 
   if (order) {
     return (

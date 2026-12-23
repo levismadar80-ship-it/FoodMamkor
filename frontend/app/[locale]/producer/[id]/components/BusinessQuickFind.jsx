@@ -9,12 +9,14 @@ import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { useCityLabel } from "@/lib/place-names-context";
 import { matchBusinessFind, sectionFindTerms } from "@/lib/business-find-keywords";
 export { matchBusinessFind } from "@/lib/business-find-keywords";
 
 export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts, flags, searchSite, onSection }) {
   const t = useTranslations("chat.business");
   const tRoot = useTranslations();
+  const cityLabel = useCityLabel();
   const [query, setQuery] = useState("");
   const [engaged, setEngaged] = useState(Boolean(searchSite));
   const label = t("find_label");
@@ -22,7 +24,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   const findTerms = sectionFindTerms(producer);
   const topics = [
     flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: findTerms.delivery },
-    flags.location && { id: "section-location", label: t("find_location"), terms: [t("find_location"), producer.city] },
+    flags.location && { id: "section-location", label: t("find_location"), terms: [t("find_location"), producer.city, cityLabel(producer.city)] },
     flags.hours && { id: "section-business-hours", label: tRoot("opening_hours.heading"), terms: [tRoot("opening_hours.heading"), ...findTerms.hours] },
     flags.products && { id: "section-products", label: t("find_products"), terms: [t("find_products")] },
     flags.about && { id: "section-bio", label: t("find_about"), terms: [t("find_about")] },

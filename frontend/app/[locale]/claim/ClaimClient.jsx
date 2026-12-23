@@ -27,6 +27,7 @@ import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   ClaimClient
@@ -451,6 +452,7 @@ function isCloudinaryUrl(value) {
 }
 
 function Preview({ preview, kicker }) {
+  const cityLabel = useCityLabel();
   // next/image throws on a host next.config does not allow, so an image from
   // anywhere else is left out rather than breaking the page.
   const src = isCloudinaryUrl(preview.image)
@@ -467,7 +469,7 @@ function Preview({ preview, kicker }) {
       <PageTitle kind="page" data-testid="claim-name">
         {preview.name}
       </PageTitle>
-      {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
+      {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
       {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
     </div>
   );
