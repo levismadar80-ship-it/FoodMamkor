@@ -312,6 +312,8 @@
           "contact_cta": "Write to us"
         },
         "identity_check": {
+          "phone_line": "It looks like this business already has a page.",
+          "phone_link": "What now?",
           "title": "It looks like this business already has a page",
           "body_owned": "The page is in the account <addr>{email}</addr>. Log in to it instead of opening a new page.",
           "body_unowned": "We prepared a page for this business. Write to us and we will connect it to your account.",
@@ -398,8 +400,11 @@
         "submit_next_hint": "After signing up, you'll complete your page in the dashboard and send it for review. We'll get back to you, usually within 3 business days of sending.",
         "collection_notice": "You don't have to provide these details, but without them you can't register. We use them for your account, to show your business and to contact you; we never sell them, and share them only with the service providers that run the site (<privacy>Privacy Policy</privacy>). To view, correct or delete: <email>our email address</email>.",
         "validation": {
-          "all_required": "Please fill all required fields",
-          "email_invalid": "Invalid email",
+          "missing_count": "{count, plural, one {One detail is missing or invalid} other {# details are missing or invalid}}",
+          "name_required": "Please enter your full name",
+          "email_required": "Please enter an email address",
+          "password_required": "Please choose a password",
+          "email_invalid": "Invalid email. Example: name@example.com",
           "password_complexity": "Password must be at least 12 characters",
           "producer_name_required": "Please enter a business name",
           "phone_required": "Please enter a valid phone number",

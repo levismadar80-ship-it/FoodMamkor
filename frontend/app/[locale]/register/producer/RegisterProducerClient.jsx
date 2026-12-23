@@ -1193,6 +1193,7 @@ function RegisterProducerPageBody({ routeKind }) {
             isUpgrade={isUpgrade}
             numberedTitle={numberedTitle}
             phoneErrorMessage={phoneErrorMessage}
+            requestFocus={requestFocus}
             runRequiredGate={runRequiredGate}
             set={set}
             setAndSave={setAndSave}
@@ -1200,6 +1201,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setFulfilmentError={setFulfilmentError}
             setStep={goToStep}
             setStepError={setStepError}
+            submitBounced={submitBounced}
             t={t}
           />
         )}
@@ -1212,6 +1214,7 @@ function RegisterProducerPageBody({ routeKind }) {
             form={form}
             loadCategories={loadCategories}
             numberedTitle={numberedTitle}
+            requestFocus={requestFocus}
             runRequiredGate={runRequiredGate}
             set={set}
             setAndSave={setAndSave}
@@ -1250,6 +1253,7 @@ function RegisterProducerPageBody({ routeKind }) {
             isOrganizer={isOrganizer}
             loading={loading}
             numberedTitle={numberedTitle}
+            requestFocus={requestFocus}
             runRequiredGate={runRequiredGate}
             set={set}
             setAgreedToTerms={setAgreedToTerms}

@@ -2,24 +2,41 @@
 /**
  * DetailsStep — one frame of the business registration wizard.
  * MEH-3294: moved verbatim out of RegisterProducerClient.jsx; every value it
- * reads from the wizard arrives as a prop of the same name. State lives in
- * RegisterProducerClient.jsx — this file holds no hooks.
+ * reads from the wizard arrives as a prop of the same name. The form lives in
+ * RegisterProducerClient.jsx; only «was הבא pressed here» lives in this file.
  */
+import { useState } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
 import RegisterNameCheck from "@/components/RegisterNameCheck";
-import RegisterIdentityCheck from "@/components/RegisterIdentityCheck";
+import RegisterIdentityCheck, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 import MarketStandsField from "./MarketStandsField"; // MEH-4423
+import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
-export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
+export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, requestFocus, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, submitBounced, t }) {
+  const [attempted, setAttempted] = useState(false);
+  const existingPage = useIdentityMatch(form.phone, !!isUpgrade);
+  const marked = [fieldErrors.producer_name, phoneErrorMessage, fieldErrors.city, fulfilmentError].filter(Boolean).length;
+  // MEH-2640: one question, one gate. MEH-4423: «דוכן בשוק» needs at least one
+  // stand, and every row she started needs a name and a town (the server
+  // refuses a half row; the empty row the box opens is fine). An organizer is
+  // not asked (MEH-2460).
+  const marketProblem = !isOrganizer && fulfilmentHasAxis(form.fulfilment, "market") ? marketStandsProblem(form.market_stands) : null;
+  const fulfilmentMissing = !isOrganizer && !form.fulfilment;
+  // Under the question when nothing is ticked, under the rows when a row is short.
+  const fulfilmentMessage = fulfilmentError && (
+    <p id="register-fulfilment-error" className="text-xs text-error text-start" data-testid="register-fulfilment-error">
+      {fulfilmentError}
+    </p>
+  );
   return (
     <div className="space-y-4" data-testid="register-frame-details">
             <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.business.title"), STEP.DETAILS)}</h2>
@@ -69,9 +86,26 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
               {form.phone && validateIsraeliPhone(form.phone) && (
                 <p className="text-xs text-primary mt-1">{t("auth.register.producer.validation.phone_valid")}</p>
               )}
-              <p className="text-xs text-fg-muted mt-1">
-                {t("auth.register.producer.fields.phone_hint")}
-              </p>
+              {/* A page with this phone already exists: the line takes the place
+                  of the hint, so nothing below it moves (MEH-3918). The whole
+                  story is in the card under «הבא». */}
+              {existingPage && validateIsraeliPhone(form.phone) ? (
+                <p className="text-xs text-text mt-1" data-testid="register-phone-existing">
+                  {t("auth.register.producer.identity_check.phone_line")}{" "}
+                  <Pressable
+                    type="button"
+                    className="font-semibold text-primary underline underline-offset-2 focus-ring rounded-sm"
+                    onClick={() => requestFocus("register-identity-check")}
+                    data-testid="register-phone-existing-link"
+                  >
+                    {t("auth.register.producer.identity_check.phone_link")}
+                  </Pressable>
+                </p>
+              ) : (
+                <p className="text-xs text-fg-muted mt-1">
+                  {t("auth.register.producer.fields.phone_hint")}
+                </p>
+              )}
             </div>
 
             {/* MEH-853: frame-01 city — reuses the MEH-201 CitySearch
@@ -131,11 +165,19 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                 hours and the store link are edited in the dashboard; «חינם»
                 is already in the page subtitle. */}
             {!isOrganizer && (
-            <fieldset className="pt-1 space-y-3" data-testid="register-fulfilment">
+            <fieldset
+              id="register-fulfilment"
+              // Focusable from code only, like the category group on the next step.
+              tabIndex={-1}
+              aria-describedby={fulfilmentError ? "register-fulfilment-error" : undefined}
+              className="pt-1 space-y-3 focus-ring rounded-md"
+              data-testid="register-fulfilment"
+            >
               <legend className="block text-sm font-medium text-text mb-1 text-start">
                 {t("auth.register.producer.fields.fulfilment.legend")}
                 <span aria-hidden="true"> *</span>
               </legend>
+              {!marketProblem && fulfilmentMessage}
               {/* MEH-4006: two yes/no questions, and the «when» only after a
                   yes (Google Business: a place customers visit, a delivery
                   area, or both). The two kinds of place are now one pick of
@@ -213,15 +255,13 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                   t={t}
                 />
               )}
-              {fulfilmentError && (
-                <p id="register-fulfilment-error" className="text-xs text-error" data-testid="register-fulfilment-error">
-                  {fulfilmentError}
-                </p>
-              )}
+              {marketProblem && fulfilmentMessage}
             </fieldset>
             )}
 
 
+            {/* After a bounce from the last step the summary at the top is the alert. */}
+            {attempted && !submitBounced && <MissingCount count={marked} t={t} />}
             <div className="flex gap-3">
               {!isUpgrade && (
                 <Pressable data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
@@ -233,41 +273,28 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                   // validated HERE now, on the step that owns them, instead of two
                   // frames later next to the submit button. runRequiredGate focuses
                   // the first offender; a blocked advance is the whole point.
+                  setAttempted(true);
                   const offenders = runRequiredGate(
                     CROSS_STEP_REQUIRED.filter((c) => c.step === STEP.DETAILS),
                   );
-                  if (offenders.length > 0) return;
                   // MEH-1838 chunk B: mirror the server validator client-side
                   // (schemas.py:857+ _validate_location_mode) rather than relying
-                  // on it. A 422 two frames later names a field the seller can no
-                  // longer see; blocking the advance is the whole point, same as
-                  // the runRequiredGate above.
+                  // on it. Marked in the same click as the fields above it.
+                  let deliveryError = "";
+                  if (fulfilmentMissing) deliveryError = t("auth.register.producer.fields.fulfilment.required");
+                  else if (marketProblem) deliveryError = t(marketProblem.messageKey);
+                  setFulfilmentError(deliveryError);
+                  if (offenders.length > 0) return;
+                  if (deliveryError) {
+                    requestFocus("register-fulfilment");
+                    return;
+                  }
                   // MEH-2460: an organizer has no delivery axis and no
                   // category step — straight on to STORY.
                   if (isOrganizer) {
                     setStepError("");
                     setStep(STEP.STORY);
                     return;
-                  }
-                  // MEH-2640: one question, one gate, and the copy is ours
-                  // rather than borrowed from the admin namespace.
-                  // The old "delivery declared with neither nationwide nor
-                  // cities" hole cannot be reached from here any more: this
-                  // step no longer collects either, and the dashboard editor
-                  // that does owns that validation.
-                  if (!form.fulfilment) {
-                    setFulfilmentError(t("auth.register.producer.fields.fulfilment.required"));
-                    return;
-                  }
-                  // MEH-4423: «דוכן בשוק» needs at least one stand, and every
-                  // row she started needs a name and a town (the server
-                  // refuses a half row; the empty row the box opens is fine).
-                  if (fulfilmentHasAxis(form.fulfilment, "market")) {
-                    const problem = marketStandsProblem(form.market_stands);
-                    if (problem) {
-                      setFulfilmentError(t(problem.messageKey));
-                      return;
-                    }
                   }
                   setStepError("");
                   setStep(STEP.CATEGORY);
@@ -284,7 +311,7 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                 inserted above the fields pushed every field below it, and
                 «הבא» itself, while she was using them. Here it pushes
                 nothing on the form. */}
-            <RegisterIdentityCheck phone={form.phone} signedIn={!!isUpgrade} requester={accountRequester} />
+            <RegisterIdentityCheck match={existingPage} phone={form.phone} requester={accountRequester} />
           </div>
   );
 }

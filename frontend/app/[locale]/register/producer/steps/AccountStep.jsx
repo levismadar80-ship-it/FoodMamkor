@@ -2,9 +2,10 @@
 /**
  * AccountStep — one frame of the business registration wizard.
  * MEH-3294: moved verbatim out of RegisterProducerClient.jsx; every value it
- * reads from the wizard arrives as a prop of the same name. State lives in
- * RegisterProducerClient.jsx — this file holds no hooks.
+ * reads from the wizard arrives as a prop of the same name. The form lives in
+ * RegisterProducerClient.jsx; only what this step has marked lives here.
  */
+import { useState } from "react";
 import PasswordStrength from "@/components/PasswordStrength";
 import ProducerOAuthButtons from "@/components/ProducerOAuthButtons";
 import Input from "@/components/ui/Input";
@@ -13,9 +14,37 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { STEP } from "../registerProducerShared";
+import MissingCount from "./MissingCount";
+
+const V = "auth.register.producer.validation";
+
+/**
+ * The message key of each field that is empty or invalid, in screen order.
+ * @param {{ name: string, email: string, password: string }} form
+ * @returns {Record<string, string>}
+ */
+function accountProblems(form) {
+  /** @type {Record<string, string>} */
+  const problems = {};
+  if (!form.name) problems.name = `${V}.name_required`;
+  if (!form.email) problems.email = `${V}.email_required`;
+  else if (!validateEmail(form.email)) problems.email = `${V}.email_invalid`;
+  if (!form.password) problems.password = `${V}.password_required`;
+  else if (!passwordValid(form.password)) problems.password = `${V}.password_complexity`;
+  return problems;
+}
 
 /** @param {Record<string, any>} props */
 export default function AccountStep({ form, numberedTitle, refreshUser, requestFocus, routePath, router, set, setStep, setStepError, stepError, t }) {
+  // «הבא» was pressed: from here each field shows its problem until it is fixed.
+  const [attempted, setAttempted] = useState(false);
+  // The email was left with something wrong in it, before any «הבא».
+  const [emailLeft, setEmailLeft] = useState(false);
+  const problems = accountProblems(form);
+  const nameError = attempted && problems.name ? t(problems.name) : "";
+  const passwordError = attempted && problems.password ? t(problems.password) : "";
+  const showEmail = attempted || (emailLeft && !!form.email);
+  const emailError = showEmail && problems.email ? t(problems.email) : "";
   return (
     <div className="space-y-4" data-testid="register-frame-account">
       <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</h2>
@@ -54,6 +83,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         placeholder={t("auth.register.producer.fields.name")}
         value={form.name}
         onChange={set("name")}
+        error={nameError}
         required
         dir="rtl"
         // MEH-2481: without these, Chrome's autofill put the saved
@@ -62,6 +92,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         // attributes tell the browser which slot is which.
         autoComplete="name"
       />
+      <div>
       <Input
         id="producer-account-email"
         type="email"
@@ -69,11 +100,22 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         data-testid="register-account-email"
         placeholder={t("auth.register.producer.fields.email")}
         value={form.email}
-        onChange={set("email")}
+        onChange={(e) => {
+          if (validateEmail(e.target.value)) setEmailLeft(false);
+          set("email")(e);
+        }}
+        onBlur={() => setEmailLeft(!!form.email)}
+        invalid={!!emailError}
+        aria-describedby={emailError ? "register-email-error" : undefined}
         required
         dir="ltr"
         autoComplete="email"
       />
+      {/* The line keeps its height while empty: the message appears on leaving
+          the field, often by pressing «הבא», and a button that moved under the
+          finger would miss that press. */}
+      <p id="register-email-error" className="mt-1.5 min-h-4 text-xs text-error text-start">{emailError}</p>
+      </div>
       <EmailTypoHint fieldId="producer-account-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       {/* MEH-328 Chunk C: emailExistsWarning render block removed
           with handleEmailBlur. emailExistsSubmitError block below
@@ -92,6 +134,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           placeholder={t("auth.register.producer.fields.password")}
           value={form.password}
           onChange={set("password")}
+          error={passwordError}
           required
           dir="ltr"
           // MEH-3663: on a Hebrew page the placeholder text sits on the right
@@ -104,37 +147,21 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         <PasswordStrength password={form.password} />
       </div>
       {stepError && <InlineMessage>{stepError}</InlineMessage>}
+      {/* Only after «הבא»: on leaving the email it would push the button down. */}
+      <MissingCount count={attempted ? Object.keys(problems).length : 0} t={t} />
       <Button
         data-testid="register-account-next"
         onClick={() => {
-          // MEH-1807: ACCOUNT already validated its OWN fields on its own
-          // step, so the cross-step defect never existed here — the only
-          // thing missing was focus. The form-level message + role="alert"
-          // are deliberately left alone (pinned by MEH-886); moving them
-          // into three inline slots would be a rewrite of a step that
-          // works, and would drop an assertion that exists on purpose.
-          if (!form.name || !form.email || !form.password) {
-            setStepError(t("auth.register.producer.validation.all_required"));
-            requestFocus(
-              !form.name
-                ? "producer-account-name"
-                : !form.email
-                  ? "producer-account-email"
-                  : "producer-account-password",
-            );
-            return;
-          }
-          if (!validateEmail(form.email)) {
-            setStepError(t("auth.register.producer.validation.email_invalid"));
-            requestFocus("producer-account-email");
-            return;
-          }
-          if (!passwordValid(form.password)) {
-            setStepError(t("auth.register.producer.validation.password_complexity"));
-            requestFocus("producer-account-password");
-            return;
-          }
+          // Every empty or invalid field is marked in this one click
+          // (Sapir 23/12/2026); the form-level role="alert" of MEH-886 is
+          // now the count line.
+          setAttempted(true);
           setStepError("");
+          const firstBad = Object.keys(problems)[0];
+          if (firstBad) {
+            requestFocus(`producer-account-${firstBad}`);
+            return;
+          }
           setStep(STEP.DETAILS);
         }}
         variant="primary" size="lg" className="w-full"

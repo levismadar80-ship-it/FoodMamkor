@@ -13,10 +13,19 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED, STEP } from "../registerProducerShared";
 
 /** @param {Record<string, any>} props */
-export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
+export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, requestFocus, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
   return (
     <div className="space-y-4" data-testid="register-frame-category">
       <h2 id="register-category-heading" className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.category.title"), STEP.CATEGORY)}</h2>
+      {fieldErrors.category_ids && (
+        <p
+          id="register-category-error"
+          data-testid="register-category-error"
+          className="text-xs text-error mt-1 text-start"
+        >
+          {fieldErrors.category_ids}
+        </p>
+      )}
       {/* MEH-1807: the selector is a card grid, not a form control, so it
           has no id to focus and nothing to hang aria-describedby on. A
           labelled group wrapper gives the required-gate both — tabIndex
@@ -45,15 +54,6 @@ export default function CategoryStep({ agreedToTerms, declarationConfirmed, erro
           onRequestCategory={() => setShowCategoryModal(true)}
         />
       </div>
-      {fieldErrors.category_ids && (
-        <p
-          id="register-category-error"
-          data-testid="register-category-error"
-          className="text-xs text-error mt-1 text-start"
-        >
-          {fieldErrors.category_ids}
-        </p>
-      )}
 
       {/* MEH-293: dietary labels moved to per-product (frontend/app/settings/page.jsx ProductsSection). */}
 
@@ -83,7 +83,9 @@ export default function CategoryStep({ agreedToTerms, declarationConfirmed, erro
         farmerDeclarationRequired={farmerDeclarationRequired}
         handleSubmit={handleSubmit}
         loading={loading}
+        missingAbove={fieldErrors.category_ids ? 1 : 0}
         onBack={() => { setStepError(""); setError(""); setStep(STEP.DETAILS); }}
+        requestFocus={requestFocus}
         runRequiredGate={runRequiredGate}
         setAgreedToTerms={setAgreedToTerms}
         setDeclarationConfirmed={setDeclarationConfirmed}
