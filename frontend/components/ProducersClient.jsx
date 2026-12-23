@@ -174,7 +174,7 @@ export default function ProducersClient({
   const [filteredItems, setFilteredItems] = useState(null);
   // A failed request is an error with a retry, never an empty list (ListLoadError).
   const [filterFailed, setFilterFailed] = useState(false);
-  const [sortedPage, setSortedPage] = useState({ status: "ok", attempt: 0 }); // "ok" | "failed" | "retrying"
+  const [sortedPage, setSortedPage] = useState({ status: "ok", attempt: 0 }); // "ok" | "waiting" (new order, first page on its way) | "failed" | "retrying"
   const [moreFailed, setMoreFailed] = useState(false);
   // MEH-1483: sort axis. `sortOrderRef` mirrors it so the stable-identity
   // callbacks (syncUrl / fetchFiltered / loadNextPage, all useCallback([])) can
@@ -297,6 +297,7 @@ export default function ProducersClient({
   }, [searchQ, listLoading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
+  const orderChanges = useRef(0); // which order a request in flight was sent for
   useListReturn({ key: "producers",
     enabled: !listFailed && (!loading || displayItems.length > 0),
     rememberFirstPage: true,
@@ -455,8 +456,8 @@ export default function ProducersClient({
     if (loadingMore || !hasMore) return;
     setLoadingMore(true); setMoreFailed(false);
     // An answer that lands after the order changed belongs to the old list.
-    const order = JSON.stringify(sortRequestParams(sortOrderRef.current, locRef.current));
-    const isCurrent = () => order === JSON.stringify(sortRequestParams(sortOrderRef.current, locRef.current));
+    const sentFor = orderChanges.current;
+    const isCurrent = () => sentFor === orderChanges.current;
     api
       .get("/producers", {
         params: {
@@ -484,17 +485,19 @@ export default function ProducersClient({
       .finally(() => setLoadingMore(false));
   }, [loadingMore, hasMore, nextPage]);
 
+  // Paging before the new order's first page lands would skip businesses.
+  const awaitingFirstPage = sortedPage.status === "waiting";
   // IntersectionObserver — fires when the sentinel enters the viewport.
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasMore || hasActiveChips || moreFailed || listFailed || listLoading) return;
+    if (!el || !hasMore || hasActiveChips || moreFailed || listFailed || listLoading || awaitingFirstPage) return;
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) loadNextPage(); },
       { rootMargin: "300px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, hasActiveChips, moreFailed, listFailed, listLoading, loadNextPage]);
+  }, [hasMore, hasActiveChips, moreFailed, listFailed, listLoading, awaitingFirstPage, loadNextPage]);
 
   // Effect event: the effects below read the filters, not keyed on them.
   const refetchActiveFilters = useEffectEvent(() => {
@@ -527,7 +530,7 @@ export default function ProducersClient({
     { sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages, isDefault: effectiveSort === SORT_DEFAULT },
     (restoreServerPage) => {
       setAppendItems([]); setMoreFailed(false);
-      setSortedPage((s) => ({ ...s, status: "ok" }));
+      setSortedPage((s) => ({ ...s, status: restoreServerPage ? "ok" : "waiting" }));
       if (!restoreServerPage) return;
       setBaseItems(initialItems); // the exact SSR order + pagination
       setNextPage(initialPage + 1);
@@ -541,7 +544,10 @@ export default function ProducersClient({
       prevSortRef.current !== effectiveSort || prevOriginRef.current !== distanceOrigin;
     prevSortRef.current = effectiveSort;
     prevOriginRef.current = distanceOrigin;
-    if (changed) restoredOnReturn.current = false; // the restored pages went with the old order
+    if (changed) {
+      restoredOnReturn.current = false; // the restored pages went with the old order
+      orderChanges.current += 1;
+    }
     const keepPages = restoredOnReturn.current;
     if (changed) refetchActiveFilters();
     if (effectiveSort === SORT_DEFAULT) return; // the render above restored the SSR page

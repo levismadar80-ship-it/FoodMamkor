@@ -269,4 +269,32 @@ describe("ProducersClient: a failed list request", () => {
     expect(screen.queryByTestId("producers-more-error")).toBeNull();
     expect(cards()).toBe(24);
   });
+
+  it("after a failed next page, a new order loads its first page before its next one", async () => {
+    answer = tooMany;
+    render(<ProducersClient {...PROPS} />);
+    await act(async () => ioCallback([{ isIntersecting: true }]));
+    await screen.findByTestId("producers-more-error");
+    let firstPage;
+    answer = () => new Promise((resolve) => { firstPage = resolve; });
+    watched = null;
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
+    expect(watched).toBeNull();
+    await act(async () => firstPage(await page(rows(24), 48)));
+    expect(watched).not.toBeNull();
+  });
+
+  it("a next page asked before leaving an order and coming back to it is ignored", async () => {
+    let late;
+    answer = () => new Promise((resolve) => { late = resolve; });
+    render(<ProducersClient {...PROPS} />);
+    await act(async () => ioCallback([{ isIntersecting: true }]));
+    const answerLate = late;
+    answer = () => page(rows(24), 48);
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
+    await act(async () => {});
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
+    await act(async () => answerLate(await page(rows(24, 72), 96)));
+    expect(cards()).toBe(24);
+  });
 });
