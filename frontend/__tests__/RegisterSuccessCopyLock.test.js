@@ -42,7 +42,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // are still open for someone who has only just registered. The headline now
     // says "a few short items" and `next` enumerates exactly those three, so the
     // screen and the gate agree.
-    expect(S_HE.title).toBe("נרשמתם! נשארו כמה השלמות קצרות");
+    expect(S_HE.title).toBe("נרשמתם. נשארו כמה השלמות קצרות");
     // Same correction, one line down: registration no longer puts the
     // business in review, so the old "we approve within 3 business days"
     // promise was false the moment it was shown.
@@ -68,7 +68,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
   it("English matches the locked strings verbatim", () => {
     // MEH-2136: twins of the Hebrew above. The Hebrew is the approved copy; the
     // English is a translation of it, not a separately-approved string.
-    expect(S_EN.title).toBe("You're signed up — a few short items left");
+    expect(S_EN.title).toBe("You're signed up. A few short items left");
     expect(S_EN.body).toBe(
       "Next step: complete your profile in the dashboard and send it for review.",
     );

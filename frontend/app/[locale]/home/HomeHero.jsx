@@ -173,17 +173,21 @@ export const HERO_END_ID = "home-hero-end";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
+/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void, savedCity?: { city: string | null, ready: boolean, onPick: (city: string) => void }} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const toolbar = useDiscoveryToolbarState("/");
   // One bar at both widths: what it shows and does is written once.
   const bar = {
     showLocation: Boolean(discoveryEntry),
-    locationLabel: toolbar?.locationLabel,
+    // From home's own state, not the toolbar's copy, which is registered later.
+    locationLabel: discoveryEntry
+      ? discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : null)
+      : toolbar?.locationLabel,
     locationAriaName: t("home.location.fulfillment_and_area"),
     onLocation: () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/")),
     onSearch: (/** @type {HTMLElement} */ target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target })),
+    savedCity: discoveryEntry?.savedCity,
     toolbar, reserveFilter: true, className: "shadow-sm",
   };
   const heroRef = useRef(/** @type {HTMLElement | null} */ (null));

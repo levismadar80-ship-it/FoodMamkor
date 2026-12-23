@@ -36,7 +36,7 @@ vi.mock("next-intl", () => ({
       "events.categories.market": "שוק",
       "events.experience_categories.workshop": "סדנה",
       "group_buys.list.hero_title": "קבוצות רכישה",
-      "group_buys.list.hero_subtitle": "קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי",
+      "group_buys.list.hero_subtitle": "קנו ביחד וחסכו: מוצרים מקומיים במחיר קבוצתי",
       "rescue.home.title": "התפנה היום",
       "rescue.home.lead": "סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.",
       "rescue.home.all": "לכל הסלים",
@@ -284,7 +284,7 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     expect(heading("go")).toHaveTextContent(/^מה קורה אצל בתי העסק$/);
     expect(lead("go")).toHaveTextContent(/^שווקים, סדנאות וחוויות אצל עסקים מקומיים\.$/);
     expect(heading("groupBuy")).toHaveTextContent(/^קבוצות רכישה$/);
-    expect(lead("groupBuy")).toHaveTextContent(/^קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי$/);
+    expect(lead("groupBuy")).toHaveTextContent(/^קנו ביחד וחסכו: מוצרים מקומיים במחיר קבוצתי$/);
     expect(heading("rescue")).toHaveTextContent(/^התפנה היום$/);
     expect(within(screen.getByTestId("home-whats-on")).queryByRole("heading", { level: 3 }), "no row is nested under another").toBeNull();
     expect(lead("rescue")).toHaveTextContent(/^סלים של מה שלא נמכר היום, במחיר מוזל\. איסוף עצמי\.$/);
