@@ -18,6 +18,7 @@
 |---|---|---|---|---|---|
 | זמינות האתר | שהאתר והשרת עונים | `.github/workflows/uptime.yml` | GitHub | פעילה | issue ב-GitHub כשנופל |
 | זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | ממתינה להעלאה | issue ב-GitHub כשנופל |
+| האתר איטי או מחזיר שגיאות | 100+ קריאות של מבקרים מעל 2 שניות בחצי שעה, או 50+ תשובות 5xx ברבע שעה (ספים והסבר: [SLO.md](../SLO.md)) | Sentry, monitors 11362896 ו-11362901, רצים כל הזמן | Sentry | פעילה (23/12) | מייל לחשבון ה-Sentry (levismadar80) |
 
 ## כל יום
 
