@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import WhatsThis from "@/components/WhatsThis";
+import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
@@ -235,7 +236,7 @@ export function ContactChannelsCard({
       <fieldset className="mt-5">
         <legend className="text-sm font-medium text-text">{t("primary_legend")}</legend>
         {/* MEH-1115: what the primary channel means, at the point of choice. */}
-        <WhatsThis content={tWhat("primary_channel")} className="mb-1" testId="whats-this-primary-channel" />
+        <WhatsThis content={tWhat("primary_channel")} label={t("primary_legend")} className="mb-1" testId="whats-this-primary-channel" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PRIMARY_METHODS.map((m) => {
             // MEH-1093 F5: disable a method whose backing field is empty up-front
@@ -246,28 +247,23 @@ export function ContactChannelsCard({
             const backingEmpty = backing && !form[backing].trim();
             const disabled = backingEmpty && form.primary_contact_method !== m;
             return (
-              <label
+              <Checkbox
                 key={m}
+                radio
                 title={disabled ? t("hint_empty") : undefined}
-                className={`flex items-start gap-2 text-sm ${
-                  disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                }`}
+                name="primary_contact_method"
+                value={m}
+                checked={form.primary_contact_method === m}
+                disabled={disabled}
+                onChange={() => upd("primary_contact_method", m)}
+                className="flex items-start text-sm"
               >
-                <input
-                  type="radio"
-                  name="primary_contact_method"
-                  value={m}
-                  checked={form.primary_contact_method === m}
-                  disabled={disabled}
-                  onChange={() => upd("primary_contact_method", m)}
-                  className="accent-primary mt-1"
-                />
                 {/* MEH-3999: where the big button takes the customer, per option. */}
                 <span className="flex flex-col">
                   <span>{SHARED_NAME[m] ? tAcc(SHARED_NAME[m]) : t(`primary_${m}`)}</span>
                   <span className="text-xs text-fg-muted">{t(`primary_${m}_desc`)}</span>
                 </span>
-              </label>
+              </Checkbox>
             );
           })}
         </div>

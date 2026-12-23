@@ -1,15 +1,10 @@
 // @ts-check
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import RescueTab from "@/components/dashboard/RescueTab";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import DashboardPage from "@/components/ui/DashboardPage";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 /**
  * Route:    /producer/dashboard/rescue
@@ -21,8 +16,11 @@ export const instant = false;
  *           MEH-3271 (the title is the h1); MEH-4316 («איך זה עובד»);
  *           MEH-4480 (the links and the lead moved into RescueTab: today first).
  */
-export default async function RescueDashboardPage() {
+/** @param {{ params: Promise<{ locale: string }> }} props */
+export default async function RescueDashboardPage({ params }) {
   if (!rescueBagsEnabled()) notFound();
+  // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
+  setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.dashboard");
   const tJoin = await getTranslations("join");
   const tFeature = await getTranslations("business_features.items.rescue_schedule");

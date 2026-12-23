@@ -15,9 +15,10 @@ admin.category_requests.subtitle	19
 admin.kashrut.reminders.subtitle	15
 admin.kashrut.revoke_modal.body	15
 admin.kashrut.stamps.subtitle	17
+admin.kashrut.subtitle	17
 admin.outreach.wa_templates.professional_body	44
 admin.outreach.wa_templates.short_body	22
-admin.outreach.wa_templates.warm_body	51
+admin.outreach.wa_templates.warm_body	52
 admin.passkeys.codes_body	18
 admin.passkeys.subtitle	29
 admin.producers.about_hints.intro	24
@@ -28,14 +29,14 @@ admin.producers.draft_preview.intro	31
 admin.producers.draft_products.intro	23
 admin.producers.draft_products.live_intro	31
 admin.producers.edit.import.photos_hint	21
-admin.producers.form.fields.google_place_id_hint	19
+admin.producers.form.fields.google_place_id_hint	21
 admin.producers.form.fields.in_season_until_hint	52
 admin.producers.form.fields.license_expires_at_hint	15
 admin.producers.form.fields.opening_date_hint	15
 admin.producers.form.fields.recommended_note_hint	23
 admin.producers.form.fields.whatsapp_group_hint	16
 admin.producers.identity_matches.intro	23
-admin.producers.kashrut_grant.intro	26
+admin.producers.kashrut_grant.intro	36
 admin.producers.new.import.photos_hint	24
 admin.producers.orders_on_behalf.intro	22
 admin.producers.product_import.intro	18
@@ -43,7 +44,7 @@ admin.producers.review_link.intro	26
 admin.producers.slug_confirm.intro	22
 admin.reports.flagged.subtitle	20
 admin.settings.checklist.intro	37
-admin.settings.sections.friday_hint	28
+admin.settings.sections.friday_hint	29
 admin.settings.sections.vacation_hint	26
 admin.social_posts.subtitle	30
 admin.testimonials.subtitle	16
@@ -59,6 +60,7 @@ auth.register.producer.preflight.after_body	26
 auth.register.producer.preflight.group_buy_note	19
 auth.register.producer.submit_next_hint	18
 dashboard.producer.availability.intro	19
+dashboard.producer.certificates.intro	39
 dashboard.producer.contact_channels.subtitle	15
 dashboard.producer.days_share.intro	23
 dashboard.producer.delivery.catalog_intro	24

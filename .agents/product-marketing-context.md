@@ -11,7 +11,7 @@
 
 ## Product Overview
 **One-liner:** A Hebrew site (with an English version) where people find food from small local food businesses in Israel.
-**Public one-liner (Hebrew, ADR-047, approved 22/12/2026):** «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» Use it where a machine reads (meta description, structured data, llms.txt). For a consumer, the brand sentence «אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.»; for a business, the tagline «מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.» (docs/BRAND.md §1b). Do not invent a new one.
+**Public one-liner (Hebrew, ADR-047, approved 22/12/2026):** «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» Use it where a machine reads (meta description, structured data, llms.txt). For a consumer, the brand sentence «אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.»; for a business, the tagline «מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.» (docs/BRAND.md §1b). Do not invent a new one.
 **What it does:** Helps readers discover and trust local food businesses near them, and gives each business its own page. Every business is reviewed and approved by a person. Contact is direct — WhatsApp, phone, or Instagram. A business that turns ordering on also takes orders on its page: the buyer has a cart per business, the business confirms the order (some confirm automatically), and payment goes straight to the business. Most businesses do not take orders on the site, so never write that everything can be ordered there.
 **Product category:** Local food discovery, positioned against the marketplace category that dominates Israeli food discovery.
 **Product type:** A site for finding local food; a marketplace (find, order and pay in one place) is the goal, never the description of today (ADR-047). In conversation: «במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.» A person decides who appears, and money never buys a place. «מגזין» is internal only.
@@ -34,7 +34,7 @@ Mehamakor is two-sided. Two primary audiences:
 ## Personas
 | Persona | Cares about | Challenge | Value we promise |
 |---------|-------------|-----------|------------------|
-| Reader / local shopper | Real, local, healthy food close to home; knowing where it comes from | Quality local food isn't discoverable — it's scattered across groups, Google, Instagram | «אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.» |
+| Reader / local shopper | Real, local, healthy food close to home; knowing where it comes from | Quality local food isn't discoverable — it's scattered across groups, Google, Instagram | «אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.» |
 | Business owner | An editorial home, direct customer contact, keeping the customer relationship | Buried on marketplaces that take a cut and flatten their story | Own page with photos + story, direct WhatsApp line, a free base page — every business chosen by hand |
 
 ## Problems & Pain Points

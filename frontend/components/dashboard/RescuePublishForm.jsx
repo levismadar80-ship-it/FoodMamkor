@@ -37,12 +37,13 @@ import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
  *   item: import("./RescueItemFields").RescueItem, setItem: (i: import("./RescueItemFields").RescueItem) => void,
  *   contents: import("./RescueBagContents").BagContents | null,
  *   points: any[], pointId: string, setPointId: (id: string) => void,
- *   busy: boolean, onPublish: (dayOffset: number) => void, onLeave: () => void,
+ *   busy: boolean, ready: boolean, onPublish: (dayOffset: number) => void, onLeave: () => void,
  *   emailNotice: boolean, unverifiedHits: number,
  *   notice: import("./RescueNotice").Notice,
- * }} props onLeave: the business goes on to the weekly schedule from here
+ * }} props onLeave: the business goes on to the weekly schedule from here;
+ *   ready: the pickup points were read, so publishing has a point to go to
  */
-export default function RescuePublishForm({ titled, form, setForm, item, setItem, contents, points, pointId, setPointId, busy, onPublish, onLeave, emailNotice, unverifiedHits, notice }) {
+export default function RescuePublishForm({ titled, form, setForm, item, setItem, contents, points, pointId, setPointId, busy, ready, onPublish, onLeave, emailNotice, unverifiedHits, notice }) {
   const t = useTranslations("rescue.dashboard");
   const tItem = useTranslations("rescue.dashboard.item");
   const tSchedule = useTranslations("rescue.schedule");
@@ -51,7 +52,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
   const set = (/** @type {Partial<PublishForm>} */ patch) => setForm({ ...form, ...patch });
   const cutoff = RESCUE_CANCEL_CUTOFFS.find(([minutes]) => minutes === Number(form.cancelMin)) ?? RESCUE_CANCEL_CUTOFFS[0];
   const labels = { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price };
-  const blocked = busy || itemIncomplete(item);
+  const blocked = busy || !ready || itemIncomplete(item);
   return (
     <section id="rescue-publish-form" className={`${RESCUE_CARD} space-y-3`} data-notice-scope="publish" data-testid="rescue-publish-form" aria-label={t("publish_title")}>
       {/* Opened from the button, which already says it. */}

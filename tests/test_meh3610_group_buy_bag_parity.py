@@ -214,7 +214,7 @@ def test_each_participant_is_reminded_once_with_time_and_place(db):
         "r2@example.com",
     ]
     body = send.call_args_list[0].args[2]
-    assert "מקום איסוף: הסניף בכרמל — הרצל 5, חיפה" in body
+    assert "מקום איסוף: הסניף בכרמל, הרצל 5, חיפה" in body
     assert "מועד איסוף: יום שישי 4.12, 09:00–12:00" in body
     assert "איסוף: בכניסה לחנות" in body
     # PRIVACY CONTRACT (group_buy_notifications): no participant address.
@@ -228,9 +228,15 @@ def test_each_participant_is_reminded_once_with_time_and_place(db):
 
 def test_only_funded_groups_with_a_pickup_by_end_of_tomorrow(db):
     producer, _ = _producer_user(db, email="p3610o@example.com")
-    later_today = _funded_with_pickup(db, producer, datetime(2026, 12, 3, 17, 0, tzinfo=UTC))
-    in_three_days = _funded_with_pickup(db, producer, datetime(2026, 12, 6, 7, 0, tzinfo=UTC))
-    already_past = _funded_with_pickup(db, producer, datetime(2026, 12, 3, 10, 0, tzinfo=UTC))
+    later_today = _funded_with_pickup(
+        db, producer, datetime(2026, 12, 3, 17, 0, tzinfo=UTC)
+    )
+    in_three_days = _funded_with_pickup(
+        db, producer, datetime(2026, 12, 6, 7, 0, tzinfo=UTC)
+    )
+    already_past = _funded_with_pickup(
+        db, producer, datetime(2026, 12, 3, 10, 0, tzinfo=UTC)
+    )
     still_open = _funded_with_pickup(
         db, producer, datetime(2026, 12, 4, 7, 0, tzinfo=UTC), status="open"
     )

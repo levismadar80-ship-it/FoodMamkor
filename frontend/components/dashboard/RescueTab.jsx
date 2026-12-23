@@ -44,8 +44,8 @@ import RescueTodayCard, { RESCUE_CARD } from "@/components/dashboard/RescueToday
 import { EMPTY_ITEM, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import ListLoadError from "@/components/ui/ListLoadError";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-2730: the boxes a message can belong to (see RescueNotice).
@@ -62,12 +62,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const t = useTranslations("rescue.dashboard");
   const tItem = useTranslations("rescue.dashboard.item");
   const tError = useTranslations("error");
+  const tLocations = useTranslations("settings.locations");
   const emailUnverified = useOptionalAuth()?.user?.email_verified === false; // MEH-2918
   const [unverifiedHits, setUnverifiedHits] = useState(0);
 
   // The three lists the screen is built from. null = not read.
   const [lists, setLists] = useState(
-    /** @type {{ loaded: boolean, failed: boolean, orders: any[] | null, offers: any[] | null, schedules: any[] | null }} */ ({
+    /** @type {{ loaded: boolean, failed: boolean, retrying?: boolean, orders: any[] | null, offers: any[] | null, schedules: any[] | null }} */ ({
       loaded: false, failed: false, orders: null, offers: null, schedules: null,
     }),
   );
@@ -121,6 +122,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   // Known only after the list answers: the "add an address" box must not
   // flash while it loads, nor replace the form when the request failed.
   const [locationsLoaded, setLocationsLoaded] = useState(false);
+  // MEH-3625: points that did not load are not «no point»: the screen says so,
+  // and publishing waits for them.
+  const [locationsFailed, setLocationsFailed] = useState(false);
   // MEH-2921: which of those points are in a town where bags are open. null =
   // not known (still loading, or the read failed): the form is not withheld
   // on a guess, the server still refuses a town outside the pilot.
@@ -144,36 +148,60 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const [askingOffer, setAskingOffer] = useState(/** @type {string | null} */ (null));
   const [cancellingOffer, setCancellingOffer] = useState(/** @type {string | null} */ (null));
 
-  const load = useCallback(async () => {
-    const [orders, offers, schedules] = await Promise.allSettled([
+  // The newest load. An older one shows nothing and waits for it, so a button
+  // stays busy until the screen holds the answer its caller waited for.
+  const latestLoad = useRef(/** @type {Promise<void> | null} */ (null));
+  const load = useCallback(() => {
+    /** @type {Promise<void>} */
+    const run = Promise.allSettled([
       api.get("/producers/me/rescue/orders"),
       api.get("/producers/me/rescue/offers"),
       api.get("/producers/me/rescue/schedules"),
-    ]);
-    const rows = (/** @type {PromiseSettledResult<any>} */ r) => (r.status === "fulfilled" && Array.isArray(r.value.data) ? r.value.data : null);
-    const routines = SchedulesOut.safeParse(rows(schedules)); // rule 19
-    // A staff member reads the orders and is refused the rest: not a failure.
-    const refused = (/** @type {PromiseSettledResult<any>} */ r) => r.status === "rejected" && r.reason?.response?.status === FORBIDDEN;
-    // A list that failed keeps what was read before it: a bag or an order
-    // never disappears because one request did.
-    setLists((before) => ({
-      loaded: true,
-      failed: rows(orders) === null || (rows(offers) === null && !refused(offers)) || (!routines.success && !refused(schedules)),
-      orders: rows(orders) ?? before.orders,
-      offers: rows(offers) ?? before.offers,
-      schedules: routines.success ? routines.data : before.schedules,
-    }));
+    ]).then(([orders, offers, schedules]) => {
+      if (latestLoad.current !== run) return latestLoad.current ?? undefined;
+      const rows = (/** @type {PromiseSettledResult<any>} */ r) => (r.status === "fulfilled" && Array.isArray(r.value.data) ? r.value.data : null);
+      const routines = SchedulesOut.safeParse(rows(schedules)); // rule 19
+      // A staff member reads the orders and is refused the rest: not a failure.
+      const refused = (/** @type {PromiseSettledResult<any>} */ r) => r.status === "rejected" && r.reason?.response?.status === FORBIDDEN;
+      // A list that failed keeps what was read before it: a bag or an order
+      // never disappears because one request did.
+      setLists((before) => ({
+        loaded: true,
+        failed: rows(orders) === null || (rows(offers) === null && !refused(offers)) || (!routines.success && !refused(schedules)),
+        orders: rows(orders) ?? before.orders,
+        offers: rows(offers) ?? before.offers,
+        schedules: routines.success ? routines.data : before.schedules,
+      }));
+      return undefined;
+    });
+    latestLoad.current = run;
+    return run;
   }, []);
 
+  const loadLocations = useCallback(
+    () =>
+      api
+        .get("/producers/me/locations")
+        .then((r) => {
+          setLocations(Array.isArray(r.data) ? r.data : []);
+          setLocationsLoaded(true);
+        })
+        .catch(() => setLocationsFailed(true)),
+    [],
+  );
+
+  // «נסו שוב» takes the error down while the new answer is on its way.
+  const retryLists = () => {
+    setLists((before) => ({ ...before, failed: false, retrying: true })); // the answer clears it
+    load();
+  };
+  const retryLocations = () => {
+    setLocationsFailed(false);
+    loadLocations();
+  };
+
   useEffect(() => {
-    const reads = [load()];
-    reads.push(api
-      .get("/producers/me/locations")
-      .then((r) => {
-        setLocations(Array.isArray(r.data) ? r.data : []);
-        setLocationsLoaded(true);
-      })
-      .catch(() => setLocations([])));
+    const reads = [load(), loadLocations()];
     reads.push(api
       .get("/producers/me/rescue/pilot-locations")
       .then((r) => {
@@ -201,7 +229,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       })
       .catch(() => setSavedContents(null)));
     Promise.allSettled(reads).then(() => setSettled(true));
-  }, [load]);
+  }, [load, loadLocations]);
 
   // MEH-2784 (Sapir 6/11, option א׳): an unapproved business is told up
   // front, and gets no form. Pending reads «we are reviewing»; any other
@@ -430,6 +458,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     </section>
   ) : (
     <div className="space-y-3">
+      {locationsFailed && (
+        <ListLoadError message={tLocations("load_failed")} onRetry={retryLocations} testId="rescue-locations-error" className="py-2" />
+      )}
       {!day.quiet && (
         <Button variant="outlined" onClick={() => { clearNotice(); setFormOpen((v) => !v); }} aria-expanded={formOpen} aria-controls="rescue-publish-form" data-testid="rescue-publish-open" className="w-full">
           {t("publish_title")}
@@ -448,6 +479,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           pointId={String(publishLocation?.id ?? "")}
           setPointId={setPickedLocationId}
           busy={publishing}
+          ready={locationsLoaded}
           onPublish={publish}
           onLeave={keepContents}
           emailNotice={emailUnverified || unverifiedHits > 0}
@@ -462,7 +494,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     <RescueScheduleStrip tomorrow={day.tomorrow} today={today} pointName={pointName} onChanged={load} actions={actions} cancel={cancel} notice={notice} />
   );
   // Nothing of today's to show: what is next takes the wide column.
-  const nothingToday = lists.loaded && !lists.failed && !day.quiet && day.cards.length === 0 && day.leftoverTotal === 0;
+  const nothingToday = lists.loaded && !lists.failed && !lists.retrying && !day.quiet && day.cards.length === 0 && day.leftoverTotal === 0;
 
   return (
     <div data-testid="rescue-tab" className="space-y-6">
@@ -481,10 +513,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
         <div className="space-y-5 min-w-0" data-testid="rescue-today">
           {lists.failed && (
-            <div className="space-y-2">
-              <InlineMessage data-testid="rescue-load-failed">{t("load_failed")}</InlineMessage>
-              <Button variant="outlined" size="sm" onClick={load} data-testid="rescue-load-retry">{tError("retry")}</Button>
-            </div>
+            <ListLoadError message={t("load_failed")} onRetry={retryLists} testId="rescue-load-failed" retryTestId="rescue-load-retry" className="py-2" />
           )}
           {day.quiet && publishBlock}
           {(day.handingOver || notice?.at === AT.code) && (

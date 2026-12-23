@@ -130,7 +130,7 @@ export default function TestimonialsCard() {
       {items && count < MAX && (
         <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
           <input type="file" accept="image/*" className="sr-only" onChange={handleFile} disabled={busy} data-testid="testimonials-input" />
-          <span className="cursor-pointer whitespace-nowrap rounded-full bg-primary text-on-primary px-4 py-2 text-sm font-medium">
+          <span className="cursor-pointer whitespace-nowrap rounded-full bg-primary text-white px-4 min-h-touch inline-flex items-center text-sm font-medium">
             {busy ? tProducer("kashrut.uploading") : t("upload_cta")}
           </span>
         </label>
