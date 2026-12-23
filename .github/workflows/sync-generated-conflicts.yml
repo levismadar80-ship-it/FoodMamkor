@@ -220,7 +220,7 @@ jobs:
           github_token: ${{ github.token }}
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 40
-            --allowed-tools "Read,Edit,Glob,Grep,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Write(./.resolve-conflicts-result.txt)"
+            --allowed-tools "Read,Edit,Glob,Grep,Bash(git diff:*),Bash(git status:*),Bash(git log:*),Bash(git show:*),Edit(./.resolve-conflicts-result.txt)"
             --disallowed-tools "WebFetch,WebSearch,NotebookEdit,Bash(git push:*),Bash(git commit:*),Bash(curl:*)"
           prompt: |
             This checkout is the PR branch ${{ matrix.pr.ref }} (PR #${{ matrix.pr.number }}) in the middle of

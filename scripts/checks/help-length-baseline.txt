@@ -9,6 +9,7 @@ admin.analytics.liquidity_hint	25
 admin.analytics.site_orders_hint	19
 admin.audit_log.subtitle	17
 admin.billing.lead	16
+admin.billing.notice.confirm_body	21
 admin.billing.switch_off_body	16
 admin.billing.year_note	18
 admin.business_events.intro	18
@@ -69,6 +70,7 @@ claim.claimed.body	15
 claim.has_business.body	25
 claim.invalid.body	16
 dashboard.producer.availability.intro	19
+dashboard.producer.billing.notice_lead	20
 dashboard.producer.certificates.intro	28
 dashboard.producer.contact_channels.subtitle	15
 dashboard.producer.custom_questions.subtitle	23

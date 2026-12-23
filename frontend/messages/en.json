@@ -9594,8 +9594,7 @@
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
         "remove_cancel": "Cancel",
-        "help": "A YouTube video plays inside the page; one from Instagram or Facebook opens there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here.",
-        "remove_cancel": "Cancel"
+        "help": "A YouTube video plays inside the page; one from Instagram or Facebook opens there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here."
       },
       "billing": {
         "title": "Your plan",

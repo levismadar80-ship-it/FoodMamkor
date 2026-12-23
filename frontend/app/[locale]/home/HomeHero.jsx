@@ -204,7 +204,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const offer = discoveryEntry?.savedCity;
   // From home's own state, not the toolbar's copy, which is registered later.
   const locationLabel = discoveryEntry
-    ? discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : null)
+    ? cityLabel(discoveryEntry.city) || (discoveryEntry.near ? t("home.location.near_me") : null)
     : toolbar?.locationLabel;
   const onLocation = usePlaceTap(offer, locationLabel, pickPlace);
   // One bar at both widths: what it shows and does is written once.

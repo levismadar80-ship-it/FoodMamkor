@@ -1333,3 +1333,11 @@ secret = true
 status = "active"
 set_in = ["github:secret"]
 purpose = "Private key of the same GitHub App; mints a one-hour installation token scoped to this repository (MEH-4440)."
+
+[vars.SENTRY_RELEASE_READ_TOKEN]
+owner = "ci"
+integration = "sentry"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Read-only Sentry token of the hourly release check; request counts per release (MEH-4448, docs/ACCESS.md §4)."

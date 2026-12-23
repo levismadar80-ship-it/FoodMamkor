@@ -103,6 +103,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const [savedContents, setSavedContents] = useState(/** @type {string | null} */ (contentsKey("", [])));
 
   const typicalSeen = useSeen(null); // MEH-3625: the box list as the server sent it
+  const { open: openContents } = typicalSeen;
+  // guard-ok: null is the recorded failure; ListLoadError and a retry show then
   const loadContents = useCallback(() => api
     .get("/producers/me/rescue/typical-items")
     .then((r) => {
@@ -111,9 +113,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       setItems(text);
       setAllergens(codes);
       setSavedContents(contentsKey(text, codes));
-      typicalSeen.open(r.data);
+      openContents(r.data);
     })
-    .catch(() => setSavedContents(null)), [typicalSeen]);
+    .catch(() => setSavedContents(null)), [openContents]);
 
   const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
   const [form, setForm] = useState(

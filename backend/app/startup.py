@@ -943,7 +943,6 @@ def _run_product_order_jobs() -> None:
     """MEH-3296: one 2-minute tick for on-site orders — expire the requests
     nobody answered, then send the messages that are due.
 
-    The last step emails the admin about an order its business never heard of.
     Same shape as _run_rescue_digest_job: fresh session, exceptions swallowed
     so the scheduler thread never dies. Expiry runs first so the buyer's
     «expired» message goes out on the same tick. Both services commit per row,
