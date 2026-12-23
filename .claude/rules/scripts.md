@@ -30,6 +30,7 @@ shared set a «golden path» (Spotify engineering blog, 2020).
 | Check the frontend calls real routes | `python scripts/check_api_contract.py` | mismatches and orphans (testing.md) |
 | Change the same thing in more than 5 files | a codemod in `scripts/codemods/` | the files changed and the ones it could not change (STANDING_RULES, PR #6658) |
 | Move a mocked spec from the fake token to a real demo session | `node scripts/codemods/real-session.mjs [--dry] <spec>…` | changed / skipped per token line, role read from the spec's auth/me stub (MEH-4707) |
+| Change the word for what a business has here («אתר», ADR-049) | `python scripts/checks/owner_word.py list`, `prepare <word> <out.tsv>`, `apply <in.tsv>` | every sentence with the word and a draft with the new one to read before `apply`; the Python emails to edit by hand |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
 

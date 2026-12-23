@@ -75,6 +75,7 @@ pair	terms.sections.pricing.early
 pair	terms.sections.pricing.launch
 pair	terms.sections.pricing.scope
 pair	terms.sections.responsibility.body
+pair	terms.sections.service.body
 pair	terms.sections.verified.declared_body
 pair	terms.sections.verified.intro
 pair	terms.sections.verified.verified_badge_body
@@ -128,7 +129,6 @@ sibling	admin.settings.sections.friday_tooltip_label	admin.settings.sections.fri
 sibling	auth.passwordRecovery.forgot.title	auth.passwordRecovery.forgot.subtitle
 sibling	auth.register.producer.fields.license_optional_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
-sibling	auth.register.producer.gate.producer_heading	auth.register.producer.gate.admin_body
 sibling	auth.register.producer.heading	auth.register.producer.default_description
 sibling	auth.register.producer.story_card.title	auth.register.producer.story_card.body
 sibling	category_pages.h1	category_pages.meta_description
@@ -147,9 +147,7 @@ sibling	dashboard.producer.delivery.heading	dashboard.producer.delivery.subtitle
 sibling	dashboard.producer.delivery.zone_cities_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.zone_free_above_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.zones_label	dashboard.producer.delivery.map_preview_arranged_hint
-sibling	dashboard.producer.description_card.heading	dashboard.producer.description_card.intro
 sibling	dashboard.producer.kashrut.approved_heading	dashboard.producer.kashrut.intro
-sibling	dashboard.producer.kashrut.approved_heading	dashboard.producer.kashrut.kitchen_helper
 sibling	dashboard.producer.kashrut.heading	dashboard.producer.kashrut.filter_hint
 sibling	dashboard.producer.kashrut.heading	dashboard.producer.kashrut.intro
 sibling	dashboard.producer.license.heading	dashboard.producer.license.required_hint
@@ -160,7 +158,6 @@ sibling	dashboard.producer.orders.actions.propose_title	dashboard.producer.order
 sibling	dashboard.producer.orders.settings.cutoff_label	dashboard.producer.orders.settings.advanced_hint
 sibling	dashboard.producer.owner_story.bio_label	dashboard.producer.owner_story.intro
 sibling	dashboard.producer.owner_story.heading	dashboard.producer.owner_story.intro
-sibling	dashboard.producer.vanity_link.label	dashboard.producer.vanity_link.hint
 sibling	dashboard.producer.video.input_label	dashboard.producer.video.hint
 sibling	dashboard.producer.video.replace_label	dashboard.producer.video.hint
 sibling	events.form.repeat.label	events.form.repeat.until_hint

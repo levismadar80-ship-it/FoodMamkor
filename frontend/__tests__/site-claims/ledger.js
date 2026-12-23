@@ -333,7 +333,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.how.step4_text": {
-    sha: "e2301874c945",
+    sha: "6fc13e2a2bd4",
     claims: [
       { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
       { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
@@ -386,7 +386,7 @@ export const SITE_CLAIMS = {
   },
   "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.home.a": {
-    sha: "a578c4e82c2b",
+    sha: "065db77780c3",
     claims: [
       { says: "the business page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "«משוער» is a choice in the location's «דיוק» field", check: () => {
@@ -676,7 +676,7 @@ export const SITE_CLAIMS = {
   },
   "orders_guide.customer_title": { sha: "e9bb669c58ff", noClaim: "a heading over the customer's steps" },
   "orders_guide.customer_1": {
-    sha: "edc9f7349bac",
+    sha: "a3be9d0aac25",
     claims: [{ says: "the customer adds products from the business's page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" }],
   },
   "orders_guide.customer_2": {
@@ -729,7 +729,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "orders_guide.lead": {
-    sha: "51922f8a94bc",
+    sha: "d83c2f8973fe",
     claims: [
       { says: "the customer orders from the page and picks a time the business opened", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
       { says: "the business picks how: fixed hours, by arrangement, or delivery", check: () => ORDER_STYLE_IDS.join() === "hours,coordinated,delivery" },
@@ -824,7 +824,7 @@ export const SITE_CLAIMS = {
     claims: [{ says: "«הזמנה קבועה: לקוחות מזמינים את אותה הזמנה כל שבוע» is a live tool of the page", check: () => hasFeature("standing_orders") }],
   },
   "business_features.items.weekly_summary.label": {
-    sha: "197503a37fcd",
+    sha: "89d91c9d5d80",
     claims: [{ says: "«סיכום שבועי במייל עם הנתונים של העמוד» is a live tool of the page", check: () => hasFeature("weekly_summary") }],
   },
   "about.consumer.can_do.heading": {
@@ -1136,14 +1136,14 @@ export const SITE_CLAIMS = {
   "presence_check.result.gap.updates": { sha: "2285f14c6935", noClaim: "a gap named from her own answers; it says nothing about the site" },
   "presence_check.result.gap.website_not_mobile": { sha: "e85390ddb189", noClaim: "a gap named from her own answers; it says nothing about the site" },
   "presence_check.result.fill.updates": {
-    sha: "c0f38905427f",
+    sha: "2d0fa438312b",
     claims: [
       { says: "a short update shows on the business's page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
       { says: "who saved the business gets a notification on the site", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
     ],
   },
   "presence_check.result.fill.details": {
-    sha: "63d7b4dc43a8",
+    sha: "f1b9a6df2bad",
     claims: [
       { says: "the Google profile tool is in the dashboard", check: () => hasFeature("google_profile") },
       { says: "she connects her own profile", check: "pytest:tests/test_meh3641_owner_google_profile.py::test_link_by_matching_name" },
@@ -1159,7 +1159,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.fill.orders": {
-    sha: "31bf3cdf4255",
+    sha: "f73120ad3653",
     claims: [
       { says: "customers order on the page", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_guest_sends_an_order_priced_by_the_server" },
       { says: "the business picks manual or automatic approval", check: () => ORDER_STYLES.hours.auto_confirm === true && ORDER_STYLES.coordinated.auto_confirm === false },
@@ -1263,7 +1263,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "business_features.items.posts.tip": {
-    sha: "78843ee81d3c",
+    sha: "a397b369ed9a",
     claims: [
       { says: "a post from an approved business alerts its followers", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
       { says: "the post is on the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
@@ -1441,6 +1441,497 @@ export const SITE_CLAIMS = {
       { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "and it is public without it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "about_business.faq.google_how": {
+    sha: "11ba6942e6b9",
+    claims: [
+      { says: "the business page links its category page when the category clears the threshold", check: "vitest:__tests__/ProducerDetailCategoryLinks.test.jsx::MEH-4605: the category page when the server's count clears the gate — crumb and header alike" },
+      { says: "every approved business is listed in the sitemap", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
+      { says: "robots.txt hands the sitemap to Google", check: () => /^Sitemap: https:\/\/mehamakor\.co\.il\/sitemap\.xml$/m.test(readFileSync(path.join(FRONTEND, "public/robots.txt"), "utf8")) },
+      { says: "the sitemap is rebuilt on an hourly cache", check: () => /cacheLife\("hours"\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
+      { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /regionPagePath\(cell\.category\.slug, cell\.regionKey\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
+    ],
+  },
+  "guides.product_photography.subtitle": {
+    sha: "8f97b97c39d2",
+    claims: [
+      { says: "the business photos (gallery) lead the business's page, above the sections", check: () => { const s = readFileSync(path.join(FRONTEND, "app/[locale]/producer/[id]/ProducerDetail.jsx"), "utf8"); const g = s.indexOf("<ImageGallery"); return g > -1 && g < s.indexOf("<ProducerSections"); } },
+    ],
+  },
+  "guides.product_photography.body.s3": {
+    sha: "6776c2cc76e2",
+    claims: [
+      { says: "the business photos (gallery) lead the business's page, above the sections", check: () => { const s = readFileSync(path.join(FRONTEND, "app/[locale]/producer/[id]/ProducerDetail.jsx"), "utf8"); const g = s.indexOf("<ImageGallery"); return g > -1 && g < s.indexOf("<ProducerSections"); } },
+    ],
+  },
+  "guides.product_photography.body.s4": {
+    sha: "a82c53068818",
+    claims: [
+      { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
+      { says: "and in the order form", check: "vitest:__tests__/OrderSheetLines.test.jsx::many lines: a photo line shows the photo, decorative; a failed photo falls back to the initial" },
+      { says: "the business photos (gallery) lead the business's page, above the sections", check: () => { const s = readFileSync(path.join(FRONTEND, "app/[locale]/producer/[id]/ProducerDetail.jsx"), "utf8"); const g = s.indexOf("<ImageGallery"); return g > -1 && g < s.indexOf("<ProducerSections"); } },
+    ],
+  },
+  "guides.product_pricing.body.s0.i4": {
+    sha: "a999fdced88d",
+    claims: [
+      { says: "the page prints the unit a price is for", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per pack (MEH-3474) adds «למארז»" },
+      { says: "the page shows the delivery fee and the free-delivery threshold", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1577 (1/6) both values → one combined line" },
+      { says: "the page shows the delivery minimum", check: "vitest:__tests__/DeliveryTermsMeh3511.test.jsx::Cardinal: «עד 5 ימי עסקים», the minimum, and the express zone on its own terms" },
+    ],
+  },
+  "guides.product_pricing.body.s4": {
+    sha: "eba91ef3c62e",
+    noClaim: "advice on how to answer a price objection; says nothing about what the site does",
+  },
+  "guides.getting_found.subtitle": {
+    sha: "99f368992571",
+    noClaim: "a lead-in that promises advice; says nothing about what the site does",
+  },
+  "guides.getting_found.body.s0.i1": {
+    sha: "4bfb89c61812",
+    claims: [
+      { says: "each business has a short link", check: () => hasFeature("vanity_link") },
+      { says: "«כלים» has the «שיתוף» tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: «כלים» has the «שיתוף» tile and no QR card or share kit of its own" },
+      { says: "the labels are «כלים» and «שיתוף»", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
+      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel" },
+    ],
+  },
+  "guides.getting_found.body.s0.i3": {
+    sha: "8743929a548c",
+    claims: [
+      { says: "«תובנות» and «7 ימים» are the screen's labels", check: () => he.dashboard.producer.nav.insights === "תובנות" && he.dashboard.producer.insights_period.last_7d === "7 ימים" },
+      { says: "a period choice compares with the period before it", check: "vitest:__tests__/InsightsPeriodSwitcher.test.jsx::each card reads its own metric's previous window for the chosen period" },
+      { says: "the previous window is the period just before", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
+    ],
+  },
+  "guides.getting_found.body.s0.i4": {
+    sha: "4b7488727432",
+    claims: [
+      { says: "photos, story, products and reviews each have a short guide", check: () => ["product_photography", "business_story", "product_pricing", "asking_for_reviews"].every((g) => Boolean(he.guides[g]?.title)) },
+      { says: "the page has products, story and reviews", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+    ],
+  },
+  "guides.seasonal_calendar.subtitle": {
+    sha: "fde9a3661fa6",
+    noClaim: "advice about when shoppers look and when to be ready; says nothing about what the site does",
+  },
+  "guides.seasonal_calendar.body.s0.i2": {
+    sha: "ca9187041e7d",
+    claims: [
+      { says: "«כלים» has the «שיתוף» tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: «כלים» has the «שיתוף» tile and no QR card or share kit of its own" },
+      { says: "the labels are «כלים» and «שיתוף»", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
+      { says: "the share page holds the QR card", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: the share page holds the QR card and the share kit" },
+      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel" },
+    ],
+  },
+  "guides.delivery_days.subtitle": {
+    sha: "f72a1ef08513",
+    claims: [
+      { says: "each pickup point has its own row on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "delivery areas show under their days", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
+    ],
+  },
+  "guides.delivery_days.body.s4": {
+    sha: "b854f596806b",
+    noClaim: "a section heading; the paragraph under it carries the claims",
+  },
+  "guides.delivery_days.body.s5": {
+    sha: "fdf545668dfc",
+    claims: [
+      { says: "the public page payload carries no street address", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
+      { says: "the field is «דיוק» with the value «משוער»", check: () => he.settings.locations.form.precision_label === "דיוק" && he.settings.locations.form.precision_approximate === "משוער" },
+      { says: "an approximate location keeps its street and pin off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
+      { says: "no address before the order is confirmed", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
+      { says: "after confirmation the customer sees the address", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_status_page_carries_the_address_once_confirmed" },
+      { says: "an approximate location gives the town only, even after confirmation", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_approximate_location_gives_the_city_only" },
+    ],
+  },
+  "guides.delivery_days.body.s14": {
+    sha: "b680fc34b956",
+    claims: [
+      { says: "a city outside every zone keeps the shared settings", check: "pytest:tests/test_meh4207_zone_days.py::test_a_city_outside_the_zone_keeps_the_shared_hours" },
+      { says: "area days show on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
+      { says: "the order form shows only the hours that reach the customer's city", check: "vitest:__tests__/OrderSheetZoneDays.test.jsx::then shows only the hours that reach that city" },
+      { says: "on the city's delivery days only", check: "pytest:tests/test_meh4207_zone_days.py::test_a_city_with_delivery_days_takes_shared_hours_on_those_days_only" },
+      { says: "a zone with hours of its own takes only those", check: "pytest:tests/test_meh4207_zone_days.py::test_a_zone_with_its_own_hours_takes_only_those" },
+      { says: "the quoted names are the screen's labels", check: () => { const w = he.dashboard.producer.orders.windows; return w.title === "מתי מוסרים הזמנות" && w.delivery === "משלוח" && w.zones_title === "שעות לפי אזור משלוח" && w.zone_own_hours === "שעות אחרות לאזור הזה"; } },
+    ],
+  },
+  "guides.delivery_days.body.s18.i0": {
+    sha: "1db545251741",
+    claims: [
+      { says: "each pickup point has its own row on the page", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1512: renders a row per pickup location — label, city subline, hours, Waze nav" },
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+    ],
+  },
+  "guides.delivery_days.body.s21.i1": {
+    sha: "422d303e1ae6",
+    claims: [
+      { says: "a point shows its days, order cutoff and next pickup", check: "vitest:__tests__/PickupSchedule.test.jsx::one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow" },
+      { says: "with several points the customer picks one, with its date, before WhatsApp", check: "vitest:__tests__/HandoverChooser.test.jsx::open: one row per option, soonest first, each with its date" },
+      { says: "the WhatsApp message names the point and date", check: "vitest:__tests__/HandoverChooser.test.jsx::a row opens WhatsApp naming that point and date" },
+      { says: "the example is the message the site writes", check: () => he.handover_choice.wa_pickup_dated.startsWith("אשמח להזמין לאיסוף ב״{place}״ ב{date}") },
+    ],
+  },
+  "guides.whatsapp_replies.body.s0.i4": {
+    sha: "28ece5ac42d6",
+    claims: [
+      { says: "each business has a short link", check: () => hasFeature("vanity_link") },
+      { says: "«כלים» has the «שיתוף» tile", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: «כלים» has the «שיתוף» tile and no QR card or share kit of its own" },
+      { says: "the labels are «כלים» and «שיתוף»", check: () => he.dashboard.producer.nav.tools === "כלים" && he.share.quiet_label === "שיתוף" },
+      { says: "the share page holds the link and the QR", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel" },
+    ],
+  },
+  "guides.whatsapp_replies.body.s2": {
+    sha: "6cf4911ec455",
+    claims: [
+      { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
+      { says: "products show their price on the page", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per unit shows the price alone, as before" },
+    ],
+  },
+  "guides.whatsapp_replies.body.s4": {
+    sha: "37d4816616cd",
+    claims: [
+      { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
+      { says: "products show their price on the page", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per unit shows the price alone, as before" },
+    ],
+  },
+  "guides.whatsapp_replies.body.s6.i0": {
+    sha: "d14d4598b03c",
+    claims: [
+      { says: "a product's photo shows in the page's product list", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::card WITH image renders the photo, no placeholder, name in body" },
+      { says: "products show their price on the page", check: "vitest:__tests__/ProductPriceUnit.test.jsx::per unit shows the price alone, as before" },
+    ],
+  },
+  "guides.whatsapp_replies.body.s6.i4": {
+    sha: "c4c8a247d9fe",
+    claims: [
+      { says: "a customer who contacted the business can leave a review", check: "pytest:tests/test_reviews.py::test_post_review_success" },
+      { says: "reviews show on the page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+    ],
+  },
+  "guides.events_workshops.subtitle": {
+    sha: "e395f4431f95",
+    claims: [
+      { says: "a workshop-only host passes approval with no products", check: "pytest:tests/test_meh4423_workshop_host_gate.py::test_submit_passes_for_a_workshop_only_host" },
+    ],
+  },
+  "guides.getting_paid.body.s4": {
+    sha: "c1f7a3810f18",
+    claims: [
+      { says: "the owner saves the payment note", check: "pytest:tests/test_meh3035_payment_info.py::test_owner_put_writes_payment_info" },
+      { says: "the note shows in the page's questions", check: "vitest:__tests__/QuestionChipsPayment.test.jsx::note only" },
+    ],
+  },
+  "guides.getting_paid.body.s6": {
+    sha: "33225fafddca",
+    claims: [
+      { says: "the business's page is free: closed paid tools keep it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "there is a pricing page", check: () => PRICING_PATH === "/join/pricing" && existsSync(path.join(FRONTEND, "app/[locale]/join/pricing/page.js")) },
+    ],
+  },
+  "guides.self_check.body.b5": {
+    sha: "eda9554c2001",
+    claims: [
+      { says: "the quoted guide exists and tells how to connect the Google profile", check: () => he.guides.getting_found.title === "איך לקוחות מוצאים אתכם" && he.guides.getting_found.body.s0.i0.includes("בגוגל") },
+    ],
+  },
+  "guides.self_check.body.b9": {
+    sha: "d44f3497416e",
+    noClaim: "advice on a self-test in outside AI tools; says nothing about what the site does",
+  },
+  "guides.self_check.body.b11": {
+    sha: "f680e2f07457",
+    noClaim: "advice about how Google weighs links; says nothing about what the site does",
+  },
+  "guides.self_check.body.b16.i0": {
+    sha: "01d8115dd941",
+    claims: [
+      { says: "the food-type page is linked when enough businesses share the type", check: "vitest:__tests__/ProducerDetailCategoryLinks.test.jsx::MEH-4605: the category page when the server's count clears the gate — crumb and header alike" },
+      { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /regionPagePath\(cell\.category\.slug, cell\.regionKey\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
+    ],
+  },
+  "guides.self_check.body.b16.i2": {
+    sha: "47c9a7a6cca6",
+    claims: [
+      { says: "saving the profile of a live business pings IndexNow (Bing)", check: "pytest:tests/test_indexnow.py::TestProducerWritePoints::test_owner_profile_update_pings" },
+    ],
+  },
+  "guides.self_check.body.b16.i3": {
+    sha: "ccb0a87e1630",
+    claims: [
+      { says: "structured data carries name and city", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+      { says: "and opening hours", check: "vitest:__tests__/seo.test.js::emits openingHoursSpecification parsed from opening_hours" },
+      { says: "and products", check: "vitest:__tests__/seo.test.js::is an OfferCatalog of Offers wrapping Products; a product with no price is a bare Product (MEH-3973)" },
+    ],
+  },
+  "whats_this.primary_channel": {
+    sha: "a569b916506b",
+    claims: [
+      { says: "the chosen channel is the big button", check: "vitest:__tests__/ContactChannelsPreview.test.jsx::shows the saved primary channel as the big button" },
+      { says: "the channel can be changed", check: "pytest:tests/test_owner_mcp_profile.py::test_contact_details_change_after_confirm" },
+    ],
+  },
+  "whats_this.order_window": {
+    sha: "626b7b37e4df",
+    claims: [
+      { says: "the page shows an order status", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::order window: after mount the line renders" },
+      { says: "and a strip of the week's days", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::renders the headed block with compressed weekly ranges" },
+      { says: "today is marked", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::marks exactly one row as today, and it is the right one" },
+      { says: "a branch keeps its own opening hours", check: "pytest:tests/test_owner_mcp_hours.py::test_list_shows_each_place_with_its_hours" },
+    ],
+  },
+  "business_features.groups.found.lead": {
+    sha: "5c0913435ea3",
+    claims: [
+      { says: "approved business pages are listed in the sitemap for search engines", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
+      { says: "they are listed in llms.txt for AI assistants", check: "vitest:__tests__/LlmsTxtBusinesses.test.js::1 business → one line: name, slug URL, description on one line, city" },
+      { says: "the page carries schema.org business data for Google", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+    ],
+  },
+  "business_features.groups.insights.lead": {
+    sha: "0dcb940623b4",
+    claims: [
+      { says: "the insights screen offers 7 days, 30 days and «הכל»", check: "vitest:__tests__/InsightsPeriodSwitcher.test.jsx::has three periods, 30 days pressed by default, and one 30-day number per card" },
+      { says: "switching the period changes the numbers", check: "vitest:__tests__/InsightsPeriodSwitcher.test.jsx::switching the period changes every card, and totals are full numbers (no K)" },
+      { says: "the server counts each window from real visits", check: "pytest:tests/test_analytics.py::TestProducerAnalytics::test_analytics_window_counts" },
+    ],
+  },
+  "business_features.items.page_fill.label": {
+    sha: "d652ab252709",
+    claims: [
+      { says: "the owner's own words become a draft of the page fields, nothing saved yet", check: "pytest:tests/test_meh3483_page_fill.py::test_owner_gets_a_draft_and_nothing_is_saved" },
+      { says: "only the rows she checked are written, after «שמירה»", check: "vitest:__tests__/PageFill.test.jsx::many rows: only the checked ones are written; nothing before «שמירה»" },
+    ],
+  },
+  "business_features.items.owner_assistant.label": {
+    sha: "b8d3596e41ba",
+    claims: [
+      { says: "a chat in the dashboard answers questions", check: "vitest:__tests__/OwnerAssistant.test.jsx::sends the screen with the question and links the answer" },
+      { says: "a requested change is only a preview", check: "pytest:tests/test_meh2109_owner_assistant_tools.py::test_a_change_is_a_preview_and_saves_nothing" },
+      { says: "it is applied when she presses the approve button", check: "pytest:tests/test_meh2109_owner_assistant_tools.py::test_her_button_applies_the_change_once" },
+    ],
+  },
+  "business_features.items.top_product.label": {
+    sha: "76293e6b9d80",
+    claims: [
+      { says: "the owner marks one product", check: "vitest:__tests__/ProductsSectionTopProduct.test.jsx::radio semantics: marking B replaces A rather than adding a second" },
+      { says: "it is featured at the head of the products, out of the grid", check: "vitest:__tests__/ProducerSectionsProducts.test.jsx::signature with a matching grid product: featured with its photo, deduped from the grid" },
+    ],
+  },
+  "business_features.items.multi_locations.label": {
+    sha: "efc45242c457",
+    claims: [
+      { says: "one business holds several branches, pickup points and market stands", check: () => hasFeature("multi_locations") },
+      { says: "an added point shows on the one public page", check: "pytest:tests/test_admin_locations.py::test_admin_adds_a_pickup_point_and_the_public_page_shows_it" },
+      { says: "each location stores its own features, sent to the public page", check: "pytest:tests/test_meh4478_place_features.py::test_the_public_page_reads_the_features" },
+      { says: "the features include three accessibility marks", check: "pytest:tests/test_meh4478_place_features.py::test_the_list_is_eight_features_with_three_for_accessibility" },
+      { says: "seating and takeaway show on the page in words", check: "vitest:__tests__/PlaceFeatures.test.jsx::one line for the place, in the list's words" },
+    ],
+  },
+  "business_features.items.wa_approval.label": {
+    sha: "6e6c52b7efeb",
+    claims: [
+      { says: "approving the business sends it a WhatsApp message", check: "pytest:tests/test_meh_509_pr1_hooks.py::test_approve_fires_approval_template" },
+    ],
+  },
+  "business_features.items.onboarding_emails.label": {
+    sha: "22561e0e6519",
+    claims: [
+      { says: "tip emails start two days after sign-up", check: "pytest:tests/test_onboarding_followup.py::test_step2_due_after_two_days" },
+      { says: "the day-30 email ends the month", check: "pytest:tests/test_onboarding_followup.py::test_step5_variant_a_for_licensed_approved" },
+      { says: "and carries the page's real numbers", check: "pytest:tests/test_onboarding_day30_numbers.py::TestNumbers::test_every_row_from_the_real_tables" },
+    ],
+  },
+  "business_features.items.vanity_link.label": {
+    sha: "3d7eb5aadc25",
+    claims: [
+      { says: "the dashboard copies the short /p/ link", check: "vitest:__tests__/DashboardVanityCopy.test.jsx::copy succeeds → the label flips to «הועתק», the link is on the clipboard, no error" },
+      { says: "the short link redirects to the business page", check: "vitest:__tests__/VanityRedirectKeepsQuery.test.js::control: a bare vanity URL redirects to /<slug>" },
+    ],
+  },
+  "business_features.items.structured_data.label": {
+    sha: "793ba638eb2f",
+    claims: [
+      { says: "the page carries schema.org business data Google reads", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+      { says: "its products are in that data", check: "vitest:__tests__/seo.test.js::is an OfferCatalog of Offers wrapping Products; a product with no price is a bare Product (MEH-3973)" },
+      { says: "AI assistants get a text twin of the page with products", check: "vitest:__tests__/AgentMarkdownNegotiation.test.js::/<slug>.md carries the page's products and prices, which the catalog row lacks (MEH-4735)" },
+    ],
+  },
+  "business_features.items.structured_data.tip": {
+    sha: "261d755b7429",
+    claims: [
+      { says: "name and details are in structured data", check: "vitest:__tests__/seo.test.js::uses @type=FoodEstablishment with required fields" },
+      { says: "place", check: "vitest:__tests__/seo.test.js::includes geo from a locations[] row when Producer.lat/lng are both null" },
+      { says: "opening hours", check: "vitest:__tests__/seo.test.js::emits openingHoursSpecification parsed from opening_hours" },
+      { says: "products", check: "vitest:__tests__/seo.test.js::is an OfferCatalog of Offers wrapping Products; a product with no price is a bare Product (MEH-3973)" },
+      { says: "it happens with no action from the owner: built from the business record", check: "vitest:__tests__/seo.test.js::wraps the output in schema.org @graph (MEH-172 + MEH-452)" },
+    ],
+  },
+  "business_features.items.faq_answers.tip": {
+    sha: "8d5ff575bca5",
+    claims: [
+      { says: "data-filled questions such as delivery are answered on the page", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
+      { says: "the kosher detail she filled shows on the page", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::with kashrut badges: ONE outlined kosher chip in the tags row, BELOW the status line" },
+      { says: "up to 5 questions of her own (questions only: no answer field)", check: "pytest:tests/test_meh2153_custom_questions_validation.py::test_six_questions_rejected_in_hebrew" },
+    ],
+  },
+  "business_features.items.product_orders.label": {
+    sha: "cb4fee8d4e0c",
+    claims: [
+      { says: "customers add products from the business page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
+      { says: "and pick a time the business opened in advance", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
+    ],
+  },
+  "business_features.items.save_share.label": {
+    sha: "6da6370f1a5d",
+    claims: [
+      { says: "a signed-in customer saves the business", check: "vitest:__tests__/FavoriteButton.test.jsx::toggling on writes through to favorites-cache and notifies subscribers" },
+      { says: "and shares it", check: "vitest:__tests__/ShareButton.test.jsx::uses navigator.share as the primary path when available" },
+    ],
+  },
+  "business_features.items.offer.tip": {
+    sha: "ab79d263be61",
+    claims: [
+      { says: "the offer is shown with her headline", check: "vitest:__tests__/OfferBadge.test.jsx::badge variant shows the headline beneath the typed sentence" },
+      { says: "she sets until when; save needs an expiry", check: "vitest:__tests__/OfferBadge.test.jsx::blocks save until an expiry is set, then sends the offer" },
+      { says: "after that date it is gone", check: "pytest:tests/test_producer_offers.py::test_expired_offer_never_leaves_the_api" },
+    ],
+  },
+  "business_features.items.posts.label": {
+    sha: "cc1b7936a097",
+    claims: [
+      { says: "short updates reach the public page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
+      { says: "and are drawn there", check: "vitest:__tests__/ProducerPosts.test.jsx::one update: the heading, the text, no «עוד»" },
+    ],
+  },
+  "business_features.items.views.label": {
+    sha: "8aa975740890",
+    claims: [
+      { says: "a page visit is recorded", check: "pytest:tests/test_analytics.py::TestViewBeaconEndpoint::test_anonymous_view_beacon_records_one_row" },
+      { says: "the owner sees the count per window", check: "pytest:tests/test_analytics.py::TestProducerAnalytics::test_analytics_window_counts" },
+    ],
+  },
+  "business_features.items.search_impressions.label": {
+    sha: "8a238bfab961",
+    claims: [
+      { says: "each on-site search that shows the business is counted", check: "pytest:tests/test_meh4613_search_terms.py::test_a_search_counts_shown_then_a_card_click_and_a_contact" },
+      { says: "the owner sees the count per search term (under five is shown without a number)", check: "pytest:tests/test_meh4613_search_terms.py::test_the_owner_sees_terms_with_rare_ones_hidden" },
+      { says: "the card words it «הופעתם»", check: () => he.dashboard.producer.analytics.search_terms.funnel.startsWith("הופעתם") },
+    ],
+  },
+  "business_features.items.completeness.label": {
+    sha: "9d48845a85e1",
+    claims: [
+      { says: "a list shows what is still missing", check: "vitest:__tests__/ProfileCompletenessCard.test.jsx::many missing → exactly ONE open row (the first), the rest are plain rows" },
+    ],
+  },
+  "business_features.items.testimonial_screenshots.label": {
+    sha: "fa993839383e",
+    claims: [
+      { says: "screenshots show on the business page", check: "vitest:__tests__/TestimonialShots.test.jsx::many: one card each; a tap opens that screenshot, close returns" },
+      { says: "after the site approves them", check: "pytest:tests/test_meh4271_testimonials.py::test_many_public_shows_only_approved_in_upload_order" },
+    ],
+  },
+  "business_features.items.video.label": {
+    sha: "8e0422e937f0",
+    claims: [
+      { says: "YouTube, Instagram and Facebook links are accepted", check: "pytest:tests/test_meh339_producer_video.py::test_parse_accepts" },
+      { says: "the video is public after approval", check: "pytest:tests/test_meh339_producer_video.py::test_admin_approve_makes_it_public" },
+      { says: "and plays on the page", check: "vitest:__tests__/VideoChipMeh339.test.jsx::YouTube: no iframe before the tap; the tap opens a youtube-nocookie player" },
+    ],
+  },
+  "orders_guide.fit": {
+    sha: "029154c664ff",
+    claims: [
+      { says: "order settings belong to a business account with a page", check: "pytest:tests/test_meh3218_product_orders.py::test_settings_need_a_logged_in_business_owner" },
+      { says: "the guide links to sign-up", check: "vitest:__tests__/OrdersGuidePage.test.jsx::links to the price list, signup, the orders tab and contact" },
+    ],
+  },
+  "orders_guide.customer_1_alt": {
+    sha: "56ab97a62438",
+    claims: [
+      { says: "the business page has «הוספה» by each orderable product", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
+      { says: "the screenshot file exists and carries this alt", check: "vitest:__tests__/OrdersGuidePage.test.jsx::shows every screenshot from a file that exists, each with alt text" },
+    ],
+  },
+  "orders_guide.setup_3_see": {
+    sha: "c4b2c0154b63",
+    claims: [
+      { says: "the button by the product reads «הוספה»", check: () => he.producer.detail.order_cart.add === "הוספה" },
+      { says: "it appears on products opened for ordering", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" },
+    ],
+  },
+  "orders_guide.setup_4_see": {
+    sha: "82d388119857",
+    claims: [
+      { says: "the dashboard shows this exact line when setup is done", check: () => `«${he.dashboard.producer.orders.checklist.done}»` === he.orders_guide.setup_4_see },
+    ],
+  },
+  "orders_guide.share_body": {
+    sha: "4643e4e22c36",
+    claims: [
+      { says: "the ready message is headed «מה יש השבוע»", check: () => he.dashboard.producer.orders.share.message.title.startsWith("מה יש השבוע") },
+      { says: "it names products, days and the link", check: "vitest:__tests__/WeeklyMenuShare.test.jsx::names the business, each product with its price, the days and the link" },
+      { says: "with a WhatsApp link that carries it", check: "vitest:__tests__/WeeklyMenuShare.test.jsx::shows the message and a WhatsApp link that carries it" },
+      { says: "the button reads «שליחה בוואטסאפ»", check: () => he.dashboard.producer.share_message.send === "שליחה בוואטסאפ" },
+    ],
+  },
+  "orders_guide.faq_delivery_a": {
+    sha: "08b5eddb317d",
+    claims: [
+      { says: "delivery is picked in the handover windows", check: () => he.dashboard.producer.orders.windows.delivery === "משלוח" },
+      { says: "only served cities can order delivery", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_delivery_the_business_does_not_make_is_refused" },
+      { says: "the business's delivery fee is charged", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_delivery_fee" },
+      { says: "and its minimum holds", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_order_below_the_business_minimum_is_refused" },
+    ],
+  },
+  "rescue_guide.fit": {
+    sha: "72d4be925d15",
+    claims: [
+      { says: "with the pilot list open (*), any town publishes", check: "pytest:tests/test_rescue_all_towns.py::test_star_lets_any_town_publish_list_and_open" },
+      { says: "an unapproved business sees the gate", check: "vitest:__tests__/RescuePendingGate.test.jsx::pending: banner up front, no publish form" },
+    ],
+  },
+  "rescue_guide.customer_1": {
+    sha: "dcebe35abb8d",
+    claims: [
+      { says: "the bag shows on the business page", check: "vitest:__tests__/RescueSectionItems.test.jsx::shows the bag first, then each item named, with its reason" },
+      { says: "in the public surprise-bag list", check: "pytest:tests/test_rescue.py::TestFlagGate::test_the_list_is_public_once_the_flag_is_on" },
+      { says: "and on the map", check: "vitest:__tests__/MapRescueOnMap.test.jsx::the row says «סל הפתעה», today's window in Israel time and the price, and links to the bag" },
+    ],
+  },
+  "group_buys_guide.customer_1": {
+    sha: "9e2f3df0dfb6",
+    claims: [
+      { says: "the group shows on the business page", check: "vitest:__tests__/ProducerActivities.test.jsx::1 group buy: a compact card with no photo and no business name" },
+      { says: "and in the group-buy list", check: "pytest:tests/_test_group_buys_api__p01.py::TestListAndGet::test_list_returns_open_by_default" },
+    ],
+  },
+  "group_buys_guide.setup_2_body": {
+    sha: "07c903041ecd",
+    claims: [
+      { says: "the group price must be below the regular price", check: "pytest:tests/_test_group_buys_api__p01.py::TestCreate::test_group_price_must_be_below_regular" },
+      { says: "an existing product is picked in «מילוי ממוצר קיים»", check: () => he.group_buys.dashboard.form.prefill_label === "מילוי ממוצר קיים" },
+    ],
+  },
+  "group_buys_guide.setup_5_body": {
+    sha: "157e66dfcf03",
+    claims: [
+      { says: "a created group is open in the list", check: "pytest:tests/_test_group_buys_api__p01.py::TestCreate::test_create_happy" },
+      { says: "it can be joined", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
+      { says: "and shows on the business page", check: "vitest:__tests__/ProducerActivities.test.jsx::1 group buy: a compact card with no photo and no business name" },
+    ],
+  },
+  "presence_check.result.fill.reviews": {
+    sha: "a713ced794d0",
+    claims: [
+      { says: "reviews are a section of the business page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "the owner copies a review-request link", check: "vitest:__tests__/RequestReviewCard.test.jsx::copies exactly the URL the server minted, then confirms" },
+      { says: "the link lets the customer write", check: "vitest:__tests__/ReviewsSection.test.jsx::?rt= on the page unlocks the form with no WhatsApp click, and the submit forwards it" },
     ],
   },
 };

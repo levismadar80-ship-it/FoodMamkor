@@ -110,7 +110,7 @@ def build_access_request_email(business: str, name: str, email: str) -> tuple[st
         f"הבקשה נשלחה בשם {who}, מהמייל {addr}.\n\n"
         "מכירים? אפשר להוסיף לצוות בלוח הבקרה, בעמוד «כלים»: "
         f"{settings.frontend_url}/producer/dashboard/tools\n"
-        "לא מכירים? אין צורך לעשות כלום. הבקשה לא נותנת גישה לעמוד."
+        "לא מכירים? אין צורך לעשות כלום. הבקשה לא נותנת גישה לאתר שלכם."
     )
     return subject, body
 

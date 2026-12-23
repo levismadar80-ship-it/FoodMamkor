@@ -90,11 +90,11 @@ def freshness_enabled() -> bool:
 # MEH-3194 (approved 24/11): last month's block goes at {numbers}, and a month
 # with bookings or views leads the subject (freshness_month_numbers.subject).
 # ---------------------------------------------------------------------------
-SUBJECT = "העמוד של {name} במהמקור: הכול עדיין נכון?"
+SUBJECT = "האתר של {name} במהמקור: הכול עדיין נכון?"
 BODY = """\
 היי {name},
 
-{numbers}פעם בחודש אנחנו מוודאים שעמוד העסק מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, האיסוף או המשלוח, המחירים ודרכי הקשר עדיין נכונים?
+{numbers}פעם בחודש אנחנו מוודאים שהאתר שלכם מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, האיסוף או המשלוח, המחירים ודרכי הקשר עדיין נכונים?
 
 כן, הכול נכון:
 {confirm_url}
@@ -116,7 +116,7 @@ class MonthLead:
 
 
 # MEH-4463: one customer question the page does not answer yet.
-QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: {question}\n\n"
+QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה באתר שלכם: {question}\n\n"
 
 
 def build_email(

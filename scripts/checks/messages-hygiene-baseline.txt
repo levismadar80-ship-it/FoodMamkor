@@ -56,7 +56,6 @@ duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
 duplicate	2	בדוק
-duplicate	2	בדף עכשיו
 duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
@@ -157,7 +156,7 @@ duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
 duplicate	2	חנוכה
 duplicate	2	חנות או טופס הזמנות
-duplicate	2	חנות או טופס הזמנות באתר שלכם (קישור)
+duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
 duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	טוענים…
@@ -205,7 +204,7 @@ duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	להרשמה ←
-duplicate	2	להשלמת העמוד
+duplicate	2	להשלמת האתר שלכם
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
@@ -321,8 +320,9 @@ duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
-duplicate	2	צפיות בעמוד
+duplicate	2	צפיות באתר שלכם
 duplicate	2	צפייה
+duplicate	2	צפייה באתר שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
 duplicate	2	קבוצת הרכישה לא נמצאה
@@ -356,7 +356,7 @@ duplicate	2	שיסמכו עליכם
 duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף
-duplicate	2	שיתוף העמוד
+duplicate	2	שיתוף האתר שלכם
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
 duplicate	2	שליחת הודעה בוואטסאפ
@@ -441,7 +441,6 @@ duplicate	3	מאחורי העסק
 duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור | בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
-duplicate	3	מופיע בעמוד העסק
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
@@ -510,6 +509,7 @@ duplicate	4	כתבו לנו
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף
+duplicate	4	מופיע באתר שלכם
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוחים

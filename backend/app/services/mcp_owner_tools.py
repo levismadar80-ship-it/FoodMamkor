@@ -155,7 +155,7 @@ OWNER_SERVER = McpServer(
     instructions=INSTRUCTIONS,
     server_info={
         "name": "mehamakor-owner",
-        "title": "מהמקור: העמוד שלי",
+        "title": "מהמקור: האתר שלי",
         "version": "0.3.0",
     },
 )

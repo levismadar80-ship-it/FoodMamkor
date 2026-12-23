@@ -692,7 +692,7 @@ def test_owner_hears_the_post_is_live(client, db, sent):
     assert "לפוסט: https://www.instagram.com/p/AbC/" in body
     assert "@farm.one" in body
     assert "סטורי" not in body  # Sapir 10/12: no share request
-    [page] = [ln for ln in body.splitlines() if ln.startswith("העמוד שלכם: ")]
+    [page] = [ln for ln in body.splitlines() if ln.startswith("האתר שלכם: ")]
     assert page.endswith("/farm-1")
     assert kw["kind"] == "brand_post_live"
     assert kw["test_cause"] is False

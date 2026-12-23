@@ -43,7 +43,7 @@ describe("ReservistOwnedCard", () => {
   it("renders the approved copy word for word and no Save button", () => {
     renderCard({});
     expect(R.label).toBe("אחד הבעלים משרת במילואים");
-    expect(R.scope_helper).toBe("יופיע כתג בכרטיס ובדף העסק");
+    expect(R.scope_helper).toBe("יופיע כתג בכרטיס ובאתר שלכם");
     expect(screen.getByText(R.scope_helper)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: CHROME.save_cta })).toBeNull();
   });

@@ -167,14 +167,14 @@ class TestCopy:
     def test_views_only(self):
         n = ZERO | {"profile_views": 12}
         assert fmn.block("גבינות", self.OCT, n) == (
-            "כך נראה אוקטובר בעמוד של גבינות במהמקור:\nצפיות בעמוד: 12\n\n"
+            "כך נראה אוקטובר באתר של גבינות במהמקור:\nצפיות באתר שלכם: 12\n\n"
         )
-        assert fmn.subject("גבינות", self.OCT, n) == "גבינות באוקטובר: 12 צפיות בעמוד"
+        assert fmn.subject("גבינות", self.OCT, n) == "גבינות באוקטובר: 12 צפיות באתר שלכם"
         # MEH-4404: one view alone is a thin month — no subject of its own.
         assert fmn.subject("גבינות", self.OCT, ZERO | {"profile_views": 1}) is None
         one_view_one_click = ZERO | {"profile_views": 1, "whatsapp_clicks": 1}
         assert fmn.subject("גבינות", self.OCT, one_view_one_click) == (
-            "גבינות באוקטובר: צפייה אחת בעמוד"
+            "גבינות באוקטובר: צפייה אחת באתר שלכם"
         )
 
     def test_one_free_booking_has_no_value_row(self):
@@ -193,7 +193,7 @@ class TestCopy:
         assert lines[1:4] == [
             "הזמנות והרשמות דרך האתר: 12",
             "שווי ההזמנות: 1200.50 ₪",
-            "צפיות בעמוד: 3",
+            "צפיות באתר שלכם: 3",
         ]
         assert (
             fmn.subject("גבינות", self.OCT, n)
@@ -210,7 +210,7 @@ class TestEmail:
         assert sent[0]["subject"] == f"גבינות הגליל ב{name}: הזמנה אחת דרך מהמקור"
         assert sent[0]["body"].startswith(
             "היי גבינות הגליל,\n\n"
-            f"כך נראה {name} בעמוד של גבינות הגליל במהמקור:\n"
+            f"כך נראה {name} באתר של גבינות הגליל במהמקור:\n"
             "הזמנות והרשמות דרך האתר: 1\nשווי ההזמנות: 86 ₪\n\n"
             # MEH-4463: the page has no payment method yet, so the customer
             # question line comes after the block, before the question.
@@ -221,7 +221,7 @@ class TestEmail:
     def test_quiet_month_is_the_approved_email(self, db, sent):
         _business(db, name="גבינות הגליל")
         pf.send_freshness_emails(db, now=NOW)
-        assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
+        assert sent[0]["subject"] == "האתר של גבינות הגליל במהמקור: הכול עדיין נכון?"
         assert sent[0]["body"].startswith(
             "היי גבינות הגליל,\n\n"
             + pf.QUESTION_LINE.replace("{question}", "איך משלמים?")  # MEH-4463
@@ -246,7 +246,7 @@ class TestEmail:
 
         monkeypatch.setattr(fmn, "month_numbers", boom)
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
-        assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
+        assert sent[0]["subject"] == "האתר של גבינות הגליל במהמקור: הכול עדיין נכון?"
 
 
 class TestThinMonth:
@@ -262,12 +262,12 @@ class TestThinMonth:
 
     def test_five_views_alone_is_a_block(self):
         n = ZERO | {"profile_views": fmn.MIN_VIEWS}
-        assert fmn.block("גבינות", self.OCT, n).splitlines()[1] == "צפיות בעמוד: 5"
+        assert fmn.block("גבינות", self.OCT, n).splitlines()[1] == "צפיות באתר שלכם: 5"
 
     @pytest.mark.parametrize("key", ["bookings", "whatsapp_clicks", "contact_clicks"])
     def test_one_click_or_booking_shows_few_views(self, key):
         n = ZERO | {"profile_views": 2, key: 1}
-        assert "צפיות בעמוד: 2" in fmn.block("גבינות", self.OCT, n)
+        assert "צפיות באתר שלכם: 2" in fmn.block("גבינות", self.OCT, n)
 
 
 class TestMonthBefore:
@@ -281,7 +281,7 @@ class TestMonthBefore:
     def test_many_rows_compared(self):
         lines = fmn.block("גבינות", self.OCT, self.NOW, self.BEFORE).splitlines()
         assert lines[1:4] == [
-            "צפיות בעמוד: 40 (לעומת 25 בספטמבר)",
+            "צפיות באתר שלכם: 40 (לעומת 25 בספטמבר)",
             "קליקים בוואטסאפ: 6 (לעומת 5 בספטמבר)",
             # Contact clicks are not compared (card scope).
             "קליקים על טלפון, אתר ועוד: 7",
@@ -290,14 +290,14 @@ class TestMonthBefore:
     def test_one_row_compared(self):
         n = ZERO | {"profile_views": 12}
         out = fmn.block("גבינות", self.OCT, n, ZERO | {"profile_views": 30})
-        assert out.splitlines()[1] == "צפיות בעמוד: 12 (לעומת 30 בספטמבר)"
+        assert out.splitlines()[1] == "צפיות באתר שלכם: 12 (לעומת 30 בספטמבר)"
 
     @pytest.mark.parametrize("now,then", [(40, 4), (4, 40), (40, 0)])
     def test_too_few_on_either_side_is_not_compared(self, now, then):
         n = ZERO | {"profile_views": now, "whatsapp_clicks": 1}
         before = ZERO | {"profile_views": then}
         out = fmn.block("גבינות", self.OCT, n, before)
-        assert f"צפיות בעמוד: {now}\n" in out
+        assert f"צפיות באתר שלכם: {now}\n" in out
         assert "לעומת" not in out
 
     def test_no_month_before_is_not_compared(self):
@@ -319,7 +319,7 @@ class TestEmailMonthBefore:
         _views(db, p, 8, at=BEFORE_LAST)
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
         before = fmn.month_name(LAST.previous())
-        assert f"צפיות בעמוד: 6 (לעומת 8 ב{before})\n" in sent[0]["body"]
+        assert f"צפיות באתר שלכם: 6 (לעומת 8 ב{before})\n" in sent[0]["body"]
 
     def test_month_before_failure_keeps_the_block(self, db, sent, monkeypatch):
         p, _ = _business(db, name="גבינות הגליל")
@@ -338,7 +338,7 @@ class TestEmailMonthBefore:
         monkeypatch.setattr(fmn, "month_numbers", flaky)
         assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
         assert raised == [LAST.previous()]
-        assert "צפיות בעמוד: 6\n" in sent[0]["body"]
+        assert "צפיות באתר שלכם: 6\n" in sent[0]["body"]
         assert "לעומת" not in sent[0]["body"]
         # The session is usable after the rollback.
         assert db.execute(text("SELECT 1")).scalar() == 1
@@ -360,5 +360,5 @@ class TestEmailMonthBefore:
         p, _ = _business(db, name="גבינות הגליל")
         _views(db, p, 2)
         pf.send_freshness_emails(db, now=NOW)
-        assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
+        assert sent[0]["subject"] == "האתר של גבינות הגליל במהמקור: הכול עדיין נכון?"
         assert "צפיות" not in sent[0]["body"]
