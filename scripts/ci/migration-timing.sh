@@ -74,10 +74,17 @@ alembic_cmd() {
 # The error lines of an alembic log, WITHOUT row values: Postgres puts them in
 # DETAIL («Key (email)=(…)», «Failing row contains (…)») and SQLAlchemy in
 # [parameters: …]. A bad cast puts the value in the message itself
-# (`invalid input syntax for type integer: "…"`). The log is public; the copy holds real staging rows.
+# (`invalid input syntax for type integer: "…"`). The log is public; the copy
+# holds real staging rows. So a quoted string is shown only when a word before it
+# says it is a name (table "x"), and a message the revision itself wrote
+# (RAISE EXCEPTION, RuntimeError) is hidden: only its kind is shown.
 error_lines() {
-  grep -E '^(sqlalchemy|psycopg|FAILED|ERROR|alembic\.util)' "$1" \
-    | sed -E 's/DETAIL:.*//; s/\[parameters:.*//; s/Key \(.*//; s/Failing row contains.*//; s/: ".*/: (value removed)/; s/(value|input|zone|range) ".*/\1 (value removed)/' \
+  grep -E '^(sqlalchemy|psycopg|FAILED|ERROR|alembic\.util|[A-Za-z_]+(Error|Exception):)' "$1" \
+    | sed -E 's/DETAIL:.*//; s/\[parameters:.*//; s/Key \(.*//; s/Failing row contains.*//
+        s/(RaiseException\)?:?) .*/\1 (message written by the revision, hidden)/
+        s/^([A-Za-z_]+(Error|Exception)):.*/\1: (message written by the revision, hidden)/
+        s/\b(relation|table|column|constraint|index|type|schema|function|sequence|extension) "([A-Za-z0-9_.]+)"/\1 <\2>/g
+        s/".*/(value removed)/' \
     | tail -10
 }
 
@@ -237,7 +244,16 @@ PY
   out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
   if [ $rc -eq 0 ] && echo "$out" | grep -q 'branch point'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
 
-  if [ $fails -eq 0 ]; then echo "self-test: all 6 cases behave (2 green, 4 red)"; else echo "self-test FAILED"; fi
+  echo "── case 7 (no data in log): every message shape that can carry a value is cleaned, names stay"
+  printf '%s\n' 'psycopg.errors.X: unit "zzzzzzz" not recognized for type timestamp' \
+    'psycopg.errors.Y: "zzzzzzz" is not a valid binary digit' \
+    'sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) bad phone zzzzzzz' \
+    'RuntimeError: row zzzzzzz is bad' \
+    'psycopg.errors.NotNullViolation: null value in column "note" of relation "t"' > "$dir/messages.log"
+  out=$(error_lines "$dir/messages.log")
+  if [ "$(echo "$out" | wc -l)" -eq 5 ] && echo "$out" | grep -q 'column <note> of relation <t>' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL"; fails=1; fi
+
+  if [ $fails -eq 0 ]; then echo "self-test: all 7 cases behave (2 green, 4 red, 1 log text)"; else echo "self-test FAILED"; fi
   return $fails
 }
 
