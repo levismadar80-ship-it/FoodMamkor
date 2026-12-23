@@ -30,7 +30,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
 
   const missing = useMissingFields([
     { id: "cat-req-name", problem: countLetters(name) < 3 && tMissing("category") },
-  ]);
+  ], { open });
 
   if (!open) return null;
 

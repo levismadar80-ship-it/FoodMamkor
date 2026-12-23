@@ -1,8 +1,8 @@
 /**
  * MEH-3260 — «דיווח על ביקורת»: the ⋮ on a review card and its dialog.
  *
- * Cells: menu closed / open; dialog closed / open; no reason (submit off),
- * a reason (submit on), "other" without / with details; success closes and
+ * Cells: menu closed / open; dialog closed / open; no reason (submit says so),
+ * a reason (it sends), "other" without / with details; success closes and
  * toasts; failure keeps the dialog; the author sees no menu; a guest does;
  * the card list with 0 / 1 / many reviews renders one ⋮ per review.
  */

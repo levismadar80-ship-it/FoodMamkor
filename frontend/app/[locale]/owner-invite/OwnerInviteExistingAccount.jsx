@@ -110,7 +110,10 @@ export default function OwnerInviteExistingAccount({
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
     e.preventDefault();
-    if (!proofReady) return setMessage(t("code_required"));
+    if (!proofReady) {
+      document.getElementById("owner-invite-existing-code")?.focus();
+      return setMessage(t("code_required"));
+    }
     if (!consented) return setMessage(tReg("validation.terms_required"));
     if (farmerRequired && !farmer)
       return setMessage(tReg("validation.farmer_required"));

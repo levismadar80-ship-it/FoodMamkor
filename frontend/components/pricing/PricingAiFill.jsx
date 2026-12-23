@@ -192,7 +192,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           {t("ai_fill.photo")}
         </Button>
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} data-testid="pricing-ai-read">
+        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={photoReading} data-testid="pricing-ai-read">
           {t(`ai_fill.${mode}_send`)}
         </Button>
         {/* always mounted, so a screen reader announces what arrives in it */}

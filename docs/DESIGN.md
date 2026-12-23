@@ -774,7 +774,9 @@ each one: `useMissingFields` (`lib/use-missing-fields.js`), texts in
 `forms.missing`. The form is `noValidate`, so the browser's own bubble does not
 show. Grey stays for: a request that is running, nothing changed to save, a
 limit that was reached, a wait before «שליחה חוזרת», and a typed confirmation
-before a permanent delete. Source: GOV.UK Design System «Button», disabled
+before a permanent delete. The owner invite shows one line for the whole form
+and moves the focus; the bio assistant («צרו תיאור») keeps its grey button with
+a reason written under it. Source: GOV.UK Design System «Button», disabled
 buttons. Guard: `ButtonSaysWhatIsMissing.test.jsx`.
 
 ### State management — opacity-on-cream + fg-muted (ADR-019)

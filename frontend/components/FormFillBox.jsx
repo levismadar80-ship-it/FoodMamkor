@@ -196,7 +196,7 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => read()} loading={reading} loadingText={t("reading")} data-testid={`form-fill-${form}-read`}>
+          <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={photoReading} data-testid={`form-fill-${form}-read`}>
             {t("read")}
           </Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>

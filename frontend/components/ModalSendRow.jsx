@@ -9,6 +9,9 @@
  * Does NOT: validate; the form's onSubmit does (lib/use-missing-fields.js).
  * Related:  CategoryRequestModal.jsx, ReportInfoModal.jsx, ReviewReportMenu.jsx.
  *
+ * closeLocked: close is off too while the message is on its way, for a dialog
+ *              that cannot be dismissed then (Dialog `dismissible={!loading}`).
+ *
  * @example
  * <ModalSendRow t={t} loading={loading} onClose={onClose} />
  */
@@ -16,8 +19,8 @@
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 
-/** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void }} props t: reads `submit`, `submit_loading`, `close` */
-export default function ModalSendRow({ t, loading, onClose }) {
+/** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void, closeLocked?: boolean }} props t: reads `submit`, `submit_loading`, `close` */
+export default function ModalSendRow({ t, loading, onClose, closeLocked = false }) {
   return (
     <div className="flex gap-3 pt-1">
       <Button type="submit" disabled={loading} variant="primary" size="sm" className="flex-1">
@@ -26,7 +29,8 @@ export default function ModalSendRow({ t, loading, onClose }) {
       <Pressable
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
+        disabled={closeLocked && loading}
+        className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition disabled:opacity-50"
       >
         {t("close")}
       </Pressable>

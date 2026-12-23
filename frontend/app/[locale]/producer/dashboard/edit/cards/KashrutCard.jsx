@@ -90,7 +90,11 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
   };
 
   const submit = async () => {
-    if (!badgeCode) return;
+    if (!badgeCode) {
+      setError(t("select_placeholder"));
+      document.getElementById("kashrut-badge-select")?.focus();
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -240,6 +244,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
             onChange={(e) => {
               setBadgeCode(e.target.value);
               setSubmitted(false);
+              setError("");
             }}
             data-testid="kashrut-badge-select"
           >
@@ -287,7 +292,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
 
         <Button
           onClick={submit}
-          disabled={submitting || !badgeCode}
+          disabled={submitting}
           variant="primary" size="sm"
         >
           <span aria-live="polite" aria-atomic="true">

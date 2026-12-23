@@ -571,17 +571,22 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
   });
 
   test("C3 — the ack screen replaces the form and offers the way back", async ({ page }) => {
-    await page.route("**/api/auth/forgot-password", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
-    );
+    let sent = 0;
+    await page.route("**/api/auth/forgot-password", (route) => {
+      sent += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
     await page.goto("/he/forgot-password");
 
     const submit = page.getByTestId("forgot-submit");
-    // Empty field → no submit. The button is disabled, not merely inert.
-    await expect(submit).toBeDisabled();
+    // Empty field → the press says so and puts the cursor there (MEH-4467).
+    const email = await settledField(page, "forgot-email");
+    await submit.click();
+    await expect(page.getByText("כתבו את כתובת המייל")).toBeVisible();
+    await expect(email).toBeFocused();
+    expect(sent, "an empty address must not be sent").toBe(0);
 
-    await (await settledField(page, "forgot-email")).fill(VALID_EMAIL);
-    await expect(submit).toBeEnabled();
+    await email.fill(VALID_EMAIL);
     await submit.click();
 
     await expect(page.getByTestId("forgot-sent")).toBeVisible();

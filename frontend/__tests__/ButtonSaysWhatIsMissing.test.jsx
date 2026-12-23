@@ -117,6 +117,32 @@ describe("the forms", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it("a dialog closed after a refused send reopens quiet", () => {
+    const ui = (open) => (
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <CategoryRequestModal open={open} onClose={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(ui(true));
+    press(he.modals.category_request.submit);
+    expect(screen.getByText(M.category)).toBeTruthy();
+    rerender(ui(false));
+    rerender(ui(true));
+    expect(screen.queryByText(M.category)).toBeNull();
+  });
+
+  it("the line is already the field's description when the focus arrives", () => {
+    wrap(<CategoryRequestModal open onClose={() => {}} />);
+    const field = document.getElementById("cat-req-name");
+    field.blur();
+    let described = "";
+    field.addEventListener("focus", () => {
+      described = document.getElementById(field.getAttribute("aria-describedby") ?? "")?.textContent ?? "";
+    });
+    press(he.modals.category_request.submit);
+    expect(described).toContain(M.category);
+  });
+
   it("a missing category: two letters are not enough, and it says how many", () => {
     wrap(<CategoryRequestModal open onClose={() => {}} />);
     fireEvent.change(document.getElementById("cat-req-name"), { target: { value: "אב" } });

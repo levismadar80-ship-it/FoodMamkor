@@ -100,7 +100,6 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
             >
               <input
                 id={i === 0 ? reasonId : undefined}
-                aria-describedby={missing.of(reasonId) ? `${reasonId}-desc` : undefined}
                 type="radio"
                 name={reasonId}
                 value={r}
@@ -113,7 +112,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
             </label>
           ))}
           {missing.of(reasonId) && (
-            <InlineMessage id={`${reasonId}-desc`} size="xs">{missing.of(reasonId)}</InlineMessage>
+            <InlineMessage size="xs">{missing.of(reasonId)}</InlineMessage>
           )}
         </fieldset>
 
@@ -142,7 +141,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           className="text-start"
         />
 
-        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} />
+        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} closeLocked />
       </form>
     </Dialog>
   );

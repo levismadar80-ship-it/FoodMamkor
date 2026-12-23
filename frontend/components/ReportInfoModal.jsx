@@ -41,7 +41,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const missing = useMissingFields([
     { id: "report-info-message", problem: !message.trim() && tMissing("report") },
     { id: "report-info-email", problem: badEmail && tMissing("email_invalid") },
-  ]);
+  ], { open });
 
   if (!open) return null;
 
