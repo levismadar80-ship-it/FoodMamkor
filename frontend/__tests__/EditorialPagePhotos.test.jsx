@@ -32,6 +32,7 @@ vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children }) => <a>{
 // about the editorial photo.
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+vi.mock("@/components/join/OwnerLoginLink", () => ({ default: () => <span data-testid="join-owner-login" /> }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
   default: ({ fill, priority, ...props }) => <img data-priority={String(!!priority)} {...props} />,

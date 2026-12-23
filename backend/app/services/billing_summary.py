@@ -25,11 +25,7 @@ from sqlalchemy.orm import Session
 from app.models.billing import BILLABLE_KINDS, BillableEvent
 from app import pricing
 from app.models.models import Producer
-from app.pricing import (
-    current_price_list,
-    subscriber_bag_fee_agorot,
-    subscriber_booking_fee_agorot,
-)
+from app.pricing import PriceList, subscriber_fee_agorot
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 # How far back the admin view looks when it counts months in a row.
@@ -93,6 +89,13 @@ class Month:
         """The first instant of the month on the Israel clock."""
         return datetime(self.year, self.month, 1, tzinfo=ISRAEL_TZ)
 
+    def price_list(self) -> PriceList:
+        """The list the threshold is judged by: the one in force on the 1st. A
+        change mid-month waits a month. The subscription fee in summarize() is
+        an estimate by the same list; what a subscriber owes is by the day its
+        paid period begins (services/billing_statement.py)."""
+        return pricing.price_list_on(self.start().date())
+
     def label(self) -> str:
         return f"{self.year:04d}-{self.month:02d}"
 
@@ -113,24 +116,23 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
             BillableEvent.quantity,
             BillableEvent.base_amount_agorot,
             BillableEvent.fee_agorot,
+            BillableEvent.price_list_version,
         )
         .filter(BillableEvent.producer_id == producer_id, *_in_month(month))
         .all()
     )
-    pl = current_price_list()
+    pl = month.price_list()
     per_kind = {kind: {"bookings": 0, "value_agorot": 0} for kind in BILLABLE_KINDS}
     plain_fee = 0
     reduced_fee = 0
-    for kind, quantity, base, fee in rows:
+    for kind, quantity, base, fee, version in rows:
+        # A booking keeps the rates of the list it was recorded under.
+        row_list = pricing.PRICE_LISTS[version]
         bookings = quantity if kind == "rescue_bag" else 1
         per_kind[kind]["bookings"] += bookings
         per_kind[kind]["value_agorot"] += base
         plain_fee += fee
-        reduced_fee += (
-            subscriber_bag_fee_agorot(quantity, pl)
-            if kind == "rescue_bag"
-            else subscriber_booking_fee_agorot(base, pl)
-        )
+        reduced_fee += subscriber_fee_agorot(kind, quantity, base, row_list)
     total = sum(v["bookings"] for v in per_kind.values())
     # The threshold is the month's PAID value, not a count: a free sign-up
     # has no amount and never moves a business over it.
@@ -177,7 +179,6 @@ def _bookings_by_business(
 
 def overview(db: Session, month: Month) -> dict[str, Any]:
     """Every business with a counted booking in `month`, highest value first."""
-    threshold = current_price_list().threshold_paid_bookings_agorot
     # The month and the ones before it, newest first. One read per month feeds
     # both the streak and the history (shadow billing).
     months: list[Month] = [month]
@@ -185,6 +186,11 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         months.append(months[-1].previous())
     by_month = {m.label(): _bookings_by_business(db, m) for m in months}
     this_month = by_month[month.label()]
+    # Each month is judged by the amount that was in force in it (MEH-3180).
+    thresholds = {
+        m.label(): m.price_list().threshold_paid_bookings_agorot for m in months
+    }
+    threshold = thresholds[month.label()]
 
     # Months in a row at or over the threshold, ending with `month`.
     streak = {pid: 0 for pid in this_month}
@@ -192,29 +198,30 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
     for cursor in months:
         counts = by_month[cursor.label()]
         still_running = {
-            pid for pid in still_running if counts.get(pid, (0, 0, 0))[1] >= threshold
+            pid
+            for pid in still_running
+            if counts.get(pid, (0, 0, 0))[1] >= thresholds[cursor.label()]
         }
         if not still_running:
             break
         for pid in still_running:
             streak[pid] += 1
 
-    # Every month is judged by TODAY's amount. One price list exists; once a
-    # second version changes the amount, a past month has to be judged by the
-    # list in force then (the rows carry price_list_version). MEH-3180.
     history = [
         {
             "month": m.label(),
             "businesses": len(by_month[m.label()]),
             "businesses_over_threshold": sum(
-                1 for _, value, _ in by_month[m.label()].values() if value >= threshold
+                1
+                for _, value, _ in by_month[m.label()].values()
+                if value >= thresholds[m.label()]
             ),
             "value_agorot": sum(value for _, value, _ in by_month[m.label()].values()),
             # The same rule as a row's would_pay_agorot, summed over the month.
             "would_pay_total_agorot": sum(
                 fee
                 for _, value, fee in by_month[m.label()].values()
-                if value >= threshold
+                if value >= thresholds[m.label()]
             ),
         }
         for m in months
@@ -278,7 +285,6 @@ def year_to_date(
     Subscriptions are not counted: no subscription exists yet (MEH-3182).
     Sapir's other income is not here either; the ceiling counts all of it.
     """
-    threshold = current_price_list().threshold_paid_bookings_agorot
     known = known or {}
     income = 0
     for number in range(1, month.month + 1):
@@ -287,7 +293,7 @@ def year_to_date(
         counts = known.get(cursor.label())
         if counts is None:
             counts = _bookings_by_business(db, cursor)
-        income += _would_pay(counts, threshold)
+        income += _would_pay(counts, cursor.price_list().threshold_paid_bookings_agorot)
     ceiling_year, ceiling = pricing.exempt_dealer_ceiling(month.year)
     percent = income * 100 // ceiling
     passed = [p for p in pricing.EXEMPT_DEALER_ALERT_PERCENTS if percent >= p]

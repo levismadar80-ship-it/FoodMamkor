@@ -2,20 +2,26 @@
 Module:   pricing
 Purpose:  The server's copy of the price list (ADR-042) and the two fee
           calculations the billing ledger needs. Money is in agorot, as ints.
-Touches:  nothing — pure data and pure functions.
+Touches:  nothing — pure data and pure functions; reads the Israel clock to
+          pick the list in force today.
 Does NOT: charge anyone (nothing is billed in the launch phase), own the
           WORDS (frontend/messages) or the rules (ADR-042). The numbers here
           mirror `frontend/lib/pricing.js` and `docs/PRICING.md`;
           tests/test_meh3179_pricing_mirror.py fails when the three differ.
 Related:  frontend/lib/pricing.js (the site's copy) · docs/PRICING.md ·
-          app/services/billing_ledger.py (the only caller).
-History:  MEH-3179 (creation, 2026-11-14).
+          app/services/billing_ledger.py · app/services/billing_statement.py.
+History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
+          chosen by its date; fractional percents, 2026-12-23).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
+
+from app.utils.clock import israel_today
 
 AGOROT_PER_SHEKEL: Final = 100
 
@@ -26,10 +32,11 @@ class PriceList:
     effective_from: str
     subscription_monthly_agorot: int
     subscription_yearly_agorot: int
-    paid_booking_percent: int
+    # A percent may have a fraction (4.5). int | float, never a string.
+    paid_booking_percent: float
     rescue_bag_fee_agorot: int
     # A subscriber pays the subscription and these reduced rates (no monthly cap).
-    subscriber_booking_percent: int
+    subscriber_booking_percent: float
     subscriber_bag_fee_agorot: int
     # A month is billed only when its PAID bookings reached this amount.
     threshold_paid_bookings_agorot: int
@@ -43,8 +50,11 @@ class PriceList:
     trial_days: int
 
 
-# DO NOT edit a version a business may already have agreed to — add a new
-# entry and move CURRENT_PRICE_LIST_VERSION (same rule as lib/pricing.js).
+# CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
+# business may already have agreed to: add the next version with its own
+# `effective_from`, at least price_change_notice_days ahead (terms §11
+# «change»). Nothing else moves: price_list_on() starts using it on that day (the
+# site too, lib/pricing.js), and a booking counted before keeps its old rate.
 PRICE_LISTS: Final[dict[int, PriceList]] = {
     1: PriceList(
         version=1,
@@ -63,8 +73,6 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
 }
-
-CURRENT_PRICE_LIST_VERSION: Final = 1
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
 # open to every business, whatever its billing state. "billing" = a business
@@ -105,19 +113,25 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # report a booking that did not happen. No email, no «disputed» status.
     "terms11-monthly-summary-and-dispute",
     # §11 «early»: a launch-period joiner pays the subscriber's rates for
-    # launch_joiner_months. No fee calculation reads it.
+    # launch_joiner_months. services/billing_statement.py computes it; nothing
+    # stores who gets it or charges by it yet. Also promised: notice_days of
+    # notice before those months end. The last month is known only once it was
+    # charged, so the reduced rate has to go on until that notice has run out.
     "terms11-launch-joiner-reduced-rate",
-    # §11 «trial»: trial_days without commission for a later joiner. No fee
-    # calculation reads it.
+    # §11 «trial»: trial_days without commission for a later joiner. Computed
+    # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
     # §11 «cancel»: cancel any time; a yearly plan refunds the remaining full
-    # months. No subscription flow exists.
+    # months. services/billing_statement.py computes both; no subscription
+    # flow exists.
     "terms11-cancel-and-refund",
     # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
     # §11 «change»: a new price list takes effect price_change_notice_days
     # after written notice to the businesses. Editing version 1 is blocked by
-    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built.
+    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
+    # and neither is showing the coming list on the price page, which §11 also
+    # promises: the page shows only the list in force.
     "terms11-price-change-notice",
     # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.
@@ -165,8 +179,23 @@ def billing_is_on() -> bool:
     return BILLING_PHASE == "billing"
 
 
+def price_list_on(day: date) -> PriceList:
+    """The price list in force on an Israel calendar day: the newest one that
+    has taken effect. A day before the first list gets the first list."""
+    ordered = [PRICE_LISTS[v] for v in sorted(PRICE_LISTS)]
+    in_force = [pl for pl in ordered if pl.effective_from <= day.isoformat()]
+    return in_force[-1] if in_force else ordered[0]
+
+
 def current_price_list() -> PriceList:
-    return PRICE_LISTS[CURRENT_PRICE_LIST_VERSION]
+    return price_list_on(israel_today())
+
+
+def _percent_of(base_agorot: int, percent: float) -> int:
+    """`percent` of an amount, rounded half up to a whole agora. Decimal, so
+    a fractional percent (4.5) never picks up a binary rounding error."""
+    exact = Decimal(base_agorot) * Decimal(str(percent)) / 100
+    return int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def booking_fee_agorot(base_agorot: int, price_list: PriceList | None = None) -> int:
@@ -174,7 +203,7 @@ def booking_fee_agorot(base_agorot: int, price_list: PriceList | None = None) ->
     pl = price_list or current_price_list()
     if base_agorot <= 0:
         return 0
-    return (base_agorot * pl.paid_booking_percent + 50) // 100
+    return _percent_of(base_agorot, pl.paid_booking_percent)
 
 
 def rescue_bag_fee_agorot(quantity: int, price_list: PriceList | None = None) -> int:
@@ -190,7 +219,7 @@ def subscriber_booking_fee_agorot(
     pl = price_list or current_price_list()
     if base_agorot <= 0:
         return 0
-    return (base_agorot * pl.subscriber_booking_percent + 50) // 100
+    return _percent_of(base_agorot, pl.subscriber_booking_percent)
 
 
 def subscriber_bag_fee_agorot(
@@ -199,3 +228,13 @@ def subscriber_bag_fee_agorot(
     """The reduced fixed fee a subscriber pays for `quantity` collected bags."""
     pl = price_list or current_price_list()
     return max(quantity, 0) * pl.subscriber_bag_fee_agorot
+
+
+def subscriber_fee_agorot(
+    kind: str, quantity: int, base_agorot: int, price_list: PriceList
+) -> int:
+    """The reduced fee of one ledger row: per bag for a rescue bag, a percent
+    for every other kind."""
+    if kind == "rescue_bag":
+        return subscriber_bag_fee_agorot(quantity, price_list)
+    return subscriber_booking_fee_agorot(base_agorot, price_list)

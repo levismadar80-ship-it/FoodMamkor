@@ -1,15 +1,10 @@
 // @ts-check
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import RescueScheduleForm from "@/components/dashboard/RescueScheduleForm";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import DashboardPage from "@/components/ui/DashboardPage";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 /**
  * Route:    /producer/dashboard/rescue/schedule
@@ -18,8 +13,11 @@ export const instant = false;
  * Does NOT: exist while the pilot is off — notFound(), like the rescue tab.
  * History:  MEH-3703 (creation; placement C, Sapir 24/11)
  */
-export default async function RescueSchedulePage() {
+/** @param {{ params: Promise<{ locale: string }> }} props */
+export default async function RescueSchedulePage({ params }) {
   if (!rescueBagsEnabled()) notFound();
+  // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
+  setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.schedule");
   // One string, one key: the title is the tool's name, the way back the till card's.
   const tTool = await getTranslations("business_features.items.rescue_schedule");

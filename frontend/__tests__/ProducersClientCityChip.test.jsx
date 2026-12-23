@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
 
@@ -156,7 +158,16 @@ vi.mock("@/lib/use-user-city", () => ({
   useUserCityInRender: () => savedCity,
 }));
 // MEH-4074: «למתי?» reads the Israel day; fixed so «היום» / «מחר» are known.
-vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-01" }));
+// `serverDay` is the day the HTML was drawn on, read while hydrating as the real hook does.
+let serverDay = "2026-12-01";
+vi.mock("@/lib/use-israel-today", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    default: function useIsraelToday() {
+      return useSyncExternalStore(() => () => {}, () => "2026-12-01", () => serverDay);
+    },
+  };
+});
 vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-12-01" }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -268,6 +279,36 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(window.location.search).not.toMatch(/order_date|available_on/);
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(screen.queryByTestId(TAG)).toBeNull();
+  });
+
+  // MEH-4100: /producers is served from a cache, so its HTML can be drawn on one
+  // day and hydrated on the next. The link's date is judged by the visitor's day.
+  const hydrateCachedYesterday = async (orderDate) => {
+    params = { order_date: orderDate };
+    serverDay = "2026-11-30";
+    window.history.replaceState(null, "", `/producers?order_date=${orderDate}`);
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(<ProducersClient {...PROPS} />);
+    document.body.appendChild(host);
+    const mismatches = [];
+    let root;
+    await act(async () => { root = hydrateRoot(host, <ProducersClient {...PROPS} />, { onRecoverableError: (e) => mismatches.push(e) }); });
+    expect(mismatches).toEqual([]);
+    return () => { act(() => root.unmount()); host.remove(); serverDay = "2026-12-01"; };
+  };
+
+  it("a page cached yesterday: a link to a day that has passed since does not filter", async () => {
+    const cleanup = await hydrateCachedYesterday("2026-11-30");
+    expect(new URLSearchParams(window.location.search).get("order_date")).toBeNull();
+    expect(screen.queryByTestId("producers-empty-filter-date")).toBeNull();
+    cleanup();
+  });
+
+  it("a page cached yesterday: the last day open today is read from the link, not dropped", async () => {
+    const cleanup = await hydrateCachedYesterday("2027-01-29");
+    expect(sentDates()).toContain("2027-01-29");
+    expect(screen.getByTestId("producers-empty-filter-date")).toBeInTheDocument(); // the empty list names the date
+    cleanup();
   });
 
   it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
