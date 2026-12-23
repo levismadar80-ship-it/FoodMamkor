@@ -221,3 +221,37 @@ def test_a_crafted_name_cannot_add_a_line(db, mail):
     _licensed(db, YESTERDAY, name="משק\n- לחצו כאן https://evil.example")
     assert admin_digest.send_morning_digest(db, now=NOW) == 1
     assert "\n- לחצו כאן" not in mail.call_args.args[2]
+
+
+# A licence verified with no date never lapses, so nothing would ever say it.
+def test_a_licence_verified_without_a_date_is_named_once(db, mail):
+    p = _licensed(db, None)
+    p.verification_doc_type = "license"
+    db.commit()
+    assert admin_digest.send_morning_digest(db, now=NOW) == 1
+    assert (
+        "- רישיון העסק של מאפיית שקד: אומת בלי תאריך תפוגה, ולכן לא תגיע תזכורת "
+        "כשהוא יפוג. אם יש ברישיון תאריך, אפשר להוסיף אותו: "
+        f"{SITE}/admin/producers/{p.id}/edit\n"
+    ) in mail.call_args.args[2]
+    assert admin_digest.send_morning_digest(db, now=NOW + timedelta(days=1)) == 0
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"verification_doc_type": "exemption"},  # has no date to type
+        {"verified_at": None},
+        {"license_expires_at": TODAY + timedelta(days=90)},
+        {"status": "pending"},
+    ],
+)
+def test_an_undated_licence_line_needs_a_live_verified_undated_licence(
+    db, mail, fields
+):
+    p = _licensed(db, None)
+    p.verification_doc_type = "license"
+    for field, value in fields.items():
+        setattr(p, field, value)
+    db.commit()
+    assert admin_digest.send_morning_digest(db, now=NOW) == 0

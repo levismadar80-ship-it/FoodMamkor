@@ -8,7 +8,7 @@ Touches:  admin_settings (one row per key); a Postgres session-level
           advisory lock on its own connection.
 Does NOT: decide what a case is or write digest lines (each scan does:
           services/identity_nightly_scan.py, services/product_source_scan.py,
-          services/lapsed_documents.py).
+          services/lapsed_documents.py, services/kashrut_text_claims.py).
 Related:  services/admin_digest.py (where the lines go).
 History:  MEH-3977 (extracted from identity_nightly_scan, MEH-4089, when the
           product-source scan became its second user); MEH-2572

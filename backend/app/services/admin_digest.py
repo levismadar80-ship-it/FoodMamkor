@@ -163,6 +163,10 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     from app.services.lapsed_documents import lapsed_lines
 
     sections[CHECK].extend(lapsed_lines(db, now=now))
+    # MEH-2572: a page that says it is kosher with no current certificate.
+    from app.services.kashrut_text_claims import claim_lines
+
+    sections[CHECK].extend(claim_lines(db, now=now))
     # MEH-3327: today's brand post, waiting for her «כן».
     from app.services.social_post_queue import israel_date_of, todays_post_lines
 

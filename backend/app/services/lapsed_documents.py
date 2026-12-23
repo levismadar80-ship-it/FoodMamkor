@@ -3,7 +3,9 @@
 Module:   lapsed_documents
 Purpose:  The morning digest's line about a business licence, a kashrut
           certificate or an organic / olive-oil certificate whose date has
-          passed: once per document, on the first digest after it lapsed.
+          passed: once per document, on the first digest after it lapsed. And
+          one line about a licence verified with no expiry date, which would
+          otherwise never lapse and never be mentioned.
 Touches:  reads producers and kashrut_badge_requests; writes one
           admin_settings row (REPORTED_KEY), committed by the digest.
 Does NOT: drop a badge. Each badge already lapses on its own date
@@ -55,6 +57,14 @@ BADGE_NAMES = {doc: DOCS[doc]["badge"] for doc in (LICENCE, KASHRUT)}
 LINE = (
     "{document} של {business}: התוקף פג ב-{date}, ו{badge} ירד מהעמוד. לעדכון: {link}"
 )
+
+# The only document that can be verified with no date: a certificate's approval
+# requires one. An exemption has no date to type.
+UNDATED_LINE = (
+    "{document} של {business}: אומת בלי תאריך תפוגה, ולכן לא תגיע תזכורת כשהוא יפוג."
+    " אם יש ברישיון תאריך, אפשר להוסיף אותו: {link}"
+)
+NO_EXPIRY_DOC = "exemption"
 
 
 @dataclass(frozen=True)
@@ -122,6 +132,21 @@ def find_lapsed(db: Session, *, now: datetime | None = None) -> list[LapsedDocum
     return sorted(found, key=lambda d: (d.expired_on, d.business, d.document))
 
 
+def _undated_licences(db: Session) -> dict[str, tuple[UUID, str]]:
+    """Reported key → business, for live businesses verified by a licence with
+    no date. Verifying again is a new key."""
+    rows = db.query(Producer.id, Producer.name, Producer.verified_at).filter(
+        is_business(),
+        Producer.verified_at.isnot(None),
+        Producer.license_expires_at.is_(None),
+        Producer.verification_doc_type.is_distinct_from(NO_EXPIRY_DOC),
+    )
+    return {
+        f"{pid}:{LICENCE}:undated:{israel_date(verified).isoformat()}": (pid, str(name))
+        for pid, name, verified in rows.order_by(Producer.name)
+    }
+
+
 def lapsed_lines(db: Session, *, now: datetime | None = None) -> list[str]:
     """One line per document not reported yet. The saved list is staged in the
     caller's transaction, so a digest that was not sent forgets nothing: the
@@ -129,12 +154,17 @@ def lapsed_lines(db: Session, *, now: datetime | None = None) -> list[str]:
     documents = find_lapsed(db, now=now)
     reported = read_reported(db, REPORTED_KEY)
     fresh = [d for d in documents if d.key not in reported]
-    if fresh:
+    undated = {k: v for k, v in _undated_licences(db).items() if k not in reported}
+    if fresh or undated:
         # Added to, never replaced: a business that is hidden and comes back
         # must not be reported twice. It grows by one short key per lapse, and
         # a renewed document has a new date, so a new key.
-        stage_reported(db, REPORTED_KEY, reported | {d.key for d in fresh})
-    return [_lapsed_line(d) for d in fresh]
+        stage_reported(
+            db, REPORTED_KEY, reported | {d.key for d in fresh} | undated.keys()
+        )
+    return [_lapsed_line(d) for d in fresh] + [
+        _undated_line(pid, name) for pid, name in undated.values()
+    ]
 
 
 def _lapsed_line(document: LapsedDocument) -> str:
@@ -148,4 +178,15 @@ def _lapsed_line(document: LapsedDocument) -> str:
         business=_sanitize_wa_param(document.business),
         date=document.expired_on.strftime("%d/%m/%Y"),
         link=f"{site}/admin/producers/{document.producer_id}/edit",
+    )
+
+
+def _undated_line(producer_id: UUID, business: str) -> str:
+    from app.services.auth_notifications import _sanitize_wa_param
+
+    site = settings.frontend_url.rstrip("/")
+    return UNDATED_LINE.format(
+        document=DOCUMENT_NAMES[LICENCE],
+        business=_sanitize_wa_param(business),
+        link=f"{site}/admin/producers/{producer_id}/edit",
     )
