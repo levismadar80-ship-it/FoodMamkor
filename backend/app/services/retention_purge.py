@@ -22,6 +22,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           days ago are UPDATEd — the suggester's name, email and reason set
           to NULL, the lead kept; a second suggester's reason in `notes`
           is cut to the bare «המלצה נוספת» line.
+          MEH-4467: also `product_order_phone_codes`, one day after
+          `expires_at`, and the seven tables of retention_messages.py.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
@@ -71,6 +73,7 @@ from app.models.order_handover_links import OrderHandoverLink  # MEH-4232
 from app.models.producer_posts import ProducerPost  # MEH-4569
 from app.models.oauth import OAuthGrant  # owner MCP
 from app.models.saved_carts import SavedCart  # Refs MEH-4069
+from app.models.product_orders import ProductOrderPhoneCode  # MEH-4467
 from app.models.models import (
     AlertLog,
     OutreachLead,
@@ -85,6 +88,12 @@ from app.models.models import (
     RescueNoShowTombstone,
 )
 from app.services.rescue_no_show import NO_SHOW_WINDOW_DAYS
+from app.services.retention_messages import (
+    BATCH_SIZE,
+    MessagesPurge,
+    delete_where_in_batches,
+    purge_messages,
+)
 from app.services.analytics_rollup import RAW_RETENTION_DAYS, rollup_watermark
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -115,10 +124,6 @@ OTP_RETENTION_AFTER_EXPIRY = timedelta(days=1)
 # MEH-4569: page updates, like share_links — 90 days after expiry.
 POST_RETENTION_AFTER_EXPIRY = timedelta(days=90)
 
-#: Rows per DELETE statement. Small enough that one batch never holds a long
-#: lock on a table the request path writes to; the loop runs until empty.
-BATCH_SIZE = 5000
-
 
 @dataclass(frozen=True)
 class PurgeResult:
@@ -142,6 +147,7 @@ class PurgeResult:
     posts_deleted: int = 0
     saved_carts_deleted: int = 0
     handover_links_deleted: int = 0
+    messages: MessagesPurge = MessagesPurge()
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -167,23 +173,7 @@ def _delete_in_batches(db: Session, model: Any, time_col: Any, cutoff: datetime)
     """Delete `model` rows with `time_col < cutoff`, BATCH_SIZE at a time,
     committing each batch. Rolls back and re-raises on failure, so the
     session stays usable for the caller (MEH-1824 invariant)."""
-    total = 0
-    while True:
-        ids = select(model.id).where(time_col < cutoff).limit(BATCH_SIZE)
-        try:
-            result = db.execute(
-                delete(model)
-                .where(model.id.in_(ids.scalar_subquery()))
-                .execution_options(synchronize_session=False)
-            )
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
-        deleted = cast("CursorResult[Any]", result).rowcount or 0
-        total += deleted
-        if deleted < BATCH_SIZE:
-            return total
+    return delete_where_in_batches(db, model, time_col < cutoff)
 
 
 def _purge_registrations(db: Session, today: date) -> int:
@@ -442,6 +432,15 @@ def run_purge(
         now - OTP_RETENTION_AFTER_EXPIRY,
     )
 
+    # MEH-4467: codes for an order's phone, same rule: the site-wide ceiling
+    # counts the last 24 h of rows (product_order_phone._count_since).
+    otps += _delete_in_batches(
+        db,
+        ProductOrderPhoneCode,
+        ProductOrderPhoneCode.expires_at,
+        now - OTP_RETENTION_AFTER_EXPIRY,
+    )
+
     # MEH-3225: a deleted account's no-show stops counting after the window,
     # so its hashed row has no reason to stay.
     tombstones = _delete_in_batches(
@@ -520,6 +519,7 @@ def run_purge(
         posts,
         carts,
         handover_links,
+        purge_messages(db, now),
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

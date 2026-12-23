@@ -104,7 +104,8 @@ class CatalogConnection(Base):
 class CatalogSyncRun(Base):
     """One read of one connection. `outcome` is NULL while the run is going.
 
-    Rows older than 90 days are purged (the ingest card adds the purge).
+    Finished runs older than 90 days are purged, except the connection's newest
+    ok run (services/retention_messages.py).
     """
 
     __tablename__ = "catalog_sync_runs"
