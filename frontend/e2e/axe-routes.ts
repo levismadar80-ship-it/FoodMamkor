@@ -144,7 +144,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
     // The demo owner's own business (backend/app/demo_seed), so the form opens.
     { route: "/producer/dashboard/recipes/[id]/edit", api: "/api/producers/ruach-hasadeh/recipes", href: (r) => `/producer/dashboard/recipes/${r.id}/edit` },
   ],
-  consumer: ["/favorites", "/settings", "/messages", "/my-orders"].map(at),
+  consumer: ["/favorites", "/settings", "/my-orders"].map(at),
   admin: [
     ...[
       "/admin",
@@ -190,6 +190,7 @@ export const NOT_SCANNED: Record<string, string> = {
   "/producer/dashboard/rescue/counter-card": FLAG_OFF,
   "/producer/dashboard/rescue/schedule": FLAG_OFF,
   "/my-group-buys": REDIRECT,
+  "/messages": REDIRECT,
   "/p/[slug]": REDIRECT,
   "/producer/dashboard/followers": REDIRECT,
   "/producer/dashboard/preview": "shows only to an owner whose business is not approved yet; the demo owner's is, and is sent on",
