@@ -233,7 +233,7 @@ describe("Header", () => {
     }
     const { rerender } = render(<Header />);
     // The page has not hydrated: both texts wait for globals.css, and a tap asks for the dialog.
-    expect(screen.getByTestId("header-discovery-location").querySelector("[data-saved-city-off]")).toHaveTextContent("home.location.choose_locality");
+    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality")).toHaveAttribute("data-saved-city-off");
     rerender(<><Header /><PageToolbar /></>);
     expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^חיפה\?$/);
     fireEvent.click(screen.getByTestId("header-discovery-location"));

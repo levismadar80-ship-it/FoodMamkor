@@ -67,9 +67,9 @@ describe("DiscoveryEntryRow", () => {
     });
 
     it("before the page is ready it holds both texts, for globals.css to choose from", () => {
-      const { container } = render(ui(saved("חיפה", false)));
-      expect(container.querySelector('[data-saved-city-on="name"]')).not.toBeNull();
-      expect(container.querySelector("[data-saved-city-off]")).toHaveTextContent(L.choose_locality);
+      render(ui(saved("חיפה", false)));
+      expect(screen.getByRole("button").innerHTML).toContain('data-saved-city-on="name"');
+      expect(screen.getByText(L.choose_locality)).toHaveAttribute("data-saved-city-off");
     });
   });
 });
