@@ -128,6 +128,7 @@ vi.mock("react-leaflet", async () => {
         data-testid="marker"
         data-title={title}
         data-icon-class={icon?.options?.className ?? ""}
+        data-icon-size={icon?.options?.iconSize?.join("x") ?? ""}
         data-has-click={String(Boolean(eventHandlers?.click))}
         data-draggable={String(draggable)}
         data-has-dragend={String(Boolean(eventHandlers?.dragend))}
@@ -173,6 +174,7 @@ vi.mock("leaflet", () => ({
     // MEH-1611: real L.divIcon exposes the options it was built with; the
     // location pins are identified through `icon.options.className`.
     divIcon: (o) => ({ options: o }),
+    icon: (o) => ({ options: o }), // MEH-2944: the pin an owner drags
   },
 }));
 
@@ -683,6 +685,14 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
     // ...and the tap-to-expand handler the untouched consumers rely on is still
     // bound, so this is a pure addition rather than a swap.
     expect(marker.dataset.hasClick).toBe("true");
+  });
+
+  // MEH-2944: a pin she has to grab is at least 44px each way.
+  it("only a pin that can be dragged gets the finger-sized icon", () => {
+    const { rerender } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
+    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "45x51");
+    rerender(<MiniMap lat={32.5} lng={34.9} name="א" />);
+    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "");
   });
 
   it("draggableMarker binds dragend and hands the caller the dropped point", () => {

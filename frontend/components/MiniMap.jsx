@@ -300,6 +300,24 @@ function KeepPinInView({ lat, lng }) {
   return null;
 }
 
+// MEH-2944: the pin an owner drags. The drawing stays Leaflet's 25x41 marker
+// with its tip on the same point; transparent padding widens what a finger can
+// grab to 45x51 (docs/DESIGN.md «Interactive sizing minimums»: 44 on a phone).
+// `!` because leaflet.css sets `padding: 0` on every marker image. Built on
+// demand, so a map nobody drags on keeps the default icon.
+function grabbablePin() {
+  return L.icon({
+    iconUrl: "/leaflet/marker-icon.png",
+    iconRetinaUrl: "/leaflet/marker-icon-2x.png",
+    shadowUrl: "/leaflet/marker-shadow.png",
+    iconSize: [45, 51],
+    iconAnchor: [22, 46],
+    shadowSize: [41, 41],
+    shadowAnchor: [12, 41],
+    className: "box-border !px-2.5 !py-[5px]",
+  });
+}
+
 // MEH-2182: which Leaflet events the single-point marker binds. Drag and
 // tap-to-expand are mutually exclusive by design — see the comment on the
 // Marker below for why the click is dropped rather than kept alongside.
@@ -335,6 +353,8 @@ function singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand }) {
 // soon as a pan or zoom put tiles under it — the overlay lost its only exit.
 /** @param {{ box?: { top: number, left: number, width: number, height: number } | null, interactive?: boolean, onExpand?: () => void, mapKey?: string, center: { lat: number | string, lng: number | string }, points?: object[], lat?: number | string, lng?: number | string, name?: string, fallbackLabel?: string, producer?: import("@/types/entities").ProducerSummary, zoom?: number, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props */
 function MapSurface({ box = null, interactive, onExpand, mapKey, center, points, lat, lng, name, fallbackLabel, producer, zoom, draggableMarker, onMarkerDragEnd }) {
+  // Memoised: a new icon object makes react-leaflet swap the pin's element.
+  const pinIcon = useMemo(() => (draggableMarker ? grabbablePin() : undefined), [draggableMarker]);
   return (
     // MEH-3987: a fresh map each time the page it sits on is shown again.
     <RemountWhenShown>
@@ -404,6 +424,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           // that follows a real drag, but a slightly-imprecise tap is exactly
           // what this seller is doing, so we do not rely on that.
           draggable={draggableMarker || undefined}
+          {...(pinIcon ? { icon: pinIcon } : {})}
           // MEH-2944: a drag that reaches the frame's edge moves the map along,
           // so a point outside the first view is reachable in one drag even on
           // the inline map, whose own panning is off. Half of Leaflet's default

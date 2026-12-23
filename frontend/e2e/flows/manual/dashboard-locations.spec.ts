@@ -259,6 +259,13 @@ test.describe("locations editor — dragging the pin", () => {
     await layoutSettled(map);
 
     const box = (await pin.boundingBox())!;
+    // Wide enough for a finger, while the drawing keeps its own size.
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(await pin.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), el.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)];
+    })).toEqual([25, 41]);
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const steps = [1, 2, 3, 4, 5, 6].map((n) => ({ x: from.x + n * 10, y: from.y + n * 5 }));
     if (isMobile) {
