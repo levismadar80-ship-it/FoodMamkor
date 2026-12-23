@@ -76,6 +76,7 @@ async function readLists() {
 export default function RescueTab() {
   const day = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
   const t = useTranslations("rescue.dashboard");
+  const tCommon = useTranslations("common");
   const tSchedule = useTranslations("rescue.schedule"); // MEH-3703
   const emailUnverified = useOptionalAuth()?.user?.email_verified === false; // MEH-2918
   const [unverifiedHits, setUnverifiedHits] = useState(0);
@@ -1027,7 +1028,7 @@ export default function RescueTab() {
                 data-testid="rescue-leftover-undo"
                 className="underline text-primary font-medium disabled:opacity-50"
               >
-                {t("leftover_undo")}
+                {tCommon("undo")}
               </Pressable>
             </p>
           ) : (

@@ -996,6 +996,7 @@
     }
   },
   "common": {
+    "undo": "Undo",
     "date_field": {
       "choose": "Pick a date",
       "clear": "Remove date",
@@ -1544,6 +1545,8 @@
         "after_send": "The request goes without a price. The business sends you a price, and the order is set only if you accept it."
       },
       "order_cart": {
+        "min_short": "{sum} more to reach the minimum order",
+        "min_reached": "You reached the minimum order",
         "open_line": "You can order on the site",
         "owner_line": "Ordering is off on your own business page. Add an order you took by phone or WhatsApp in your dashboard.",
         "owner_link": "Add an order here",
@@ -10891,7 +10894,6 @@
       "leftover_share_text": "{count, plural, one {We have one bag left today} other {We have # bags left today}} from {name} in {city}, free to give away. If you want it, message us.",
       "leftover_donated_help": "Tap after you've given them away, so we know how many bags were saved.",
       "leftover_qty_label": "How many bags were given?",
-      "leftover_undo": "Undo",
       "leftover_upcoming": "After pickup time ends, what wasn't collected will show here.",
       "allergens_title": "Allergens in the bag",
       "allergens_help": "What you tick is shown to buyers on the bag card, next to «as declared by the business».",
@@ -13205,6 +13207,7 @@
     "clear_confirm_title": "Empty the cart of «{name}»?",
     "clear_confirm_body": "This action cannot be undone.",
     "clear_confirm_yes": "Empty",
+    "line_removed": "Removed from the cart",
     "clear_confirm_no": "Cancel",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
