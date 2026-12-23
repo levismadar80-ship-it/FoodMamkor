@@ -14,14 +14,15 @@ const generator = fileURLToPath(new URL("../pr-screenshots.mjs", import.meta.url
 const verdict = fileURLToPath(new URL("../pr-screenshots-verdict.py", import.meta.url));
 
 const stub = `
-const { writeFileSync } = require("node:fs");
+const { appendFileSync, writeFileSync } = require("node:fs");
+const log = (line) => process.env.STEP_LOG && appendFileSync(process.env.STEP_LOG, line + "\\n");
 const browser = (name) => ({
   name: () => name,
   async launch() {
     return {
       async close() {},
       async newContext({ viewport }) {
-        return { async newPage() {
+        return { async addInitScript() {}, async newPage() {
           let url;
           return {
             async goto(destination) {
@@ -30,6 +31,21 @@ const browser = (name) => ({
               return { status: () => 200 };
             },
             async waitForLoadState() {},
+            async waitForFunction() {},
+            async waitForTimeout() {},
+            async evaluate() {},
+            locator: (selector) => ({ first: () => ({
+              async click() { log("click " + selector); },
+              async fill(value) { log("fill " + selector + "=" + value); },
+              async waitFor() {},
+              async evaluate() { log("show " + selector); },
+              async boundingBox() { return { x: 10, y: 20, width: 20, height: 40 }; },
+            }) }),
+            mouse: {
+              async move(x, y) { log("move " + x + "," + y); },
+              async down() { log("down"); },
+              async up() { log("up"); },
+            },
             url: () => url.href,
             viewportSize: () => viewport,
             async screenshot({ path }) { writeFileSync(path, name + ":" + url.pathname); },
@@ -79,4 +95,46 @@ test("derived root and /home pages do not overwrite each other", (t) => {
 
 test("nested routes and literal punctuation keep distinct screenshot files", (t) => {
   assertCaptures(t, ["/", "/home", "/_root", "/food/a-b", "/food/a/b", "/food/a__b"]);
+});
+
+function runState(t, line) {
+  const dir = mkdtempSync(path.join(tmpdir(), "pr-screenshots-test-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const adapter = path.join(dir, "node_modules/@playwright/test");
+  mkdirSync(adapter, { recursive: true });
+  writeFileSync(path.join(adapter, "index.js"), stub);
+  const log = path.join(dir, "steps.log");
+  writeFileSync(log, "");
+  execFileSync(process.execPath, [generator], {
+    env: {
+      ...process.env,
+      CHANGED_FILES: "",
+      PR_BODY: `Screenshot pages: /map\nScreenshot state: ${line}`,
+      BASE_URL: "http://127.0.0.1:3000",
+      OUT_DIR: dir,
+      FRONTEND_DIR: dir,
+      PR_SCREENSHOTS_DRY_RUN: "",
+      STEP_LOG: log,
+    },
+  });
+  const shots = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")).filter((s) => s.state);
+  const steps = readFileSync(log, "utf8").trim().split("\n");
+  return { shots, steps: steps.slice(0, steps.length / 2) };
+}
+
+test("a state line clicks, types, drags and scrolls, in the order written", (t) => {
+  const line = '/map click [data-testid="add"], a:has-text("עוד") fill #city input with "תל אביב" drag .pin by -60,40 show .hint';
+  const { shots, steps } = runState(t, line);
+  assert.deepEqual(steps, [
+    'click [data-testid="add"], a:has-text("עוד")', "fill #city input=תל אביב",
+    "move 20,40", "down", "move -40,80", "up", "show .hint",
+  ]);
+  assert.equal(shots.length, 2);
+  assert.equal(shots[0].error, null);
+  assert.equal(`/map ${shots[0].state}`, line);
+});
+
+test("a fill step without its text is reported as a failed state, not skipped", (t) => {
+  const { shots } = runState(t, "/map fill #city");
+  assert.match(shots[0].error, /needs: fill/);
 });

@@ -93,9 +93,25 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // recorded with its error, and the visual reviewer reports the state as not
 // captured. #6413's broken row lived in such a state; the CI shot of `/`
 // could never have shown it.
+// MEH-2944: three more steps, for a state that clicks alone cannot reach (text
+// that is typed, a pin that is dragged):
+//   fill <selector> with "<text>"   type into a field
+//   drag <selector> by <x>,<y>      drag with the mouse, in pixels
+//   show <selector>                 scroll it to the middle of the shot
 const MAX_STATES = 3;
+function parseSteps(line) {
+  return [...line.matchAll(/(click|fill|drag|show)\s+(.+?)(?=\s+(?:click|fill|drag|show)\s+|$)/g)].map(([, verb, rest]) => {
+    const target = rest.trim();
+    const fill = verb === "fill" && target.match(/^(.+?)\s+with\s+"([^"]*)"$/);
+    const drag = verb === "drag" && target.match(/^(.+?)\s+by\s+(-?\d+)\s*,\s*(-?\d+)$/);
+    const text = `${verb} ${target}`;
+    if (fill) return { verb, selector: fill[1], value: fill[2], text };
+    if (drag) return { verb, selector: drag[1], dx: Number(drag[2]), dy: Number(drag[3]), text };
+    return { verb, selector: target, text };
+  });
+}
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
-  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
+  .map((m) => ({ route: m[1], steps: parseSteps(m[2]) }))
   .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
   .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
@@ -275,6 +291,40 @@ async function loadBelowTheFold(page) {
   await page.waitForTimeout(400);
 }
 
+async function runStep(page, step) {
+  const target = page.locator(step.selector).first();
+  if (step.verb === "fill") {
+    // A step written without its text fails here and is reported, not skipped.
+    if (step.value === undefined) throw new Error(`«${step.text}» needs: fill <selector> with "<text>"`);
+    await target.fill(step.value, { timeout: 10000 });
+  } else if (step.verb === "show") {
+    await target.waitFor({ state: "visible", timeout: 10000 });
+    await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  } else if (step.verb === "drag") {
+    if (step.dx === undefined) throw new Error(`«${step.text}» needs: drag <selector> by <x>,<y>`);
+    await target.waitFor({ state: "visible", timeout: 10000 });
+    await mapTilesDrawn(page); // a pin moves while its map is still settling
+    const box = await target.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + step.dx, y + step.dy, { steps: 8 });
+    await page.mouse.up();
+  } else {
+    await target.click({ timeout: 10000 });
+  }
+}
+
+// A map is on the page before its tiles are: wait for the visible ones, so the
+// shot is not an empty rectangle. Best effort, the shot is taken either way.
+async function mapTilesDrawn(page) {
+  await page
+    .waitForFunction(() => [...document.querySelectorAll(".leaflet-container")].every((map) =>
+      map.querySelector(".leaflet-tile") && !map.querySelector(".leaflet-tile:not(.leaflet-tile-loaded)")), undefined, { timeout: 8000 })
+    .catch(() => {});
+  await page.waitForTimeout(300); // Leaflet fades a loaded tile in over 200 ms
+}
+
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
@@ -282,11 +332,12 @@ async function shootState(page, name, used, st, i) {
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-    for (const sel of st.steps) {
-      await page.locator(sel).first().click({ timeout: 10000 });
+    for (const step of st.steps) {
+      await runStep(page, step);
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
+    await mapTilesDrawn(page);
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
@@ -303,7 +354,7 @@ async function shootState(page, name, used, st, i) {
   }
   manifest.push({
     route: st.route,
-    state: st.steps.map((x) => `click ${x}`).join(" "),
+    state: st.steps.map((x) => x.text).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
