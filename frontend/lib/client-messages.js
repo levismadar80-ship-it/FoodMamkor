@@ -111,6 +111,7 @@ export const ROUTE_NAMESPACES = {
   "(whats-on)": [
     "badges",
     "common",
+    "empty_pages",
     "events",
     "experiences",
     "favorites",
@@ -200,7 +201,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
-  "cart": ["cart", "common", "group_buys", "handover_choice", "map", "opening_hours", "price_unit", "producer"],
+  "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer"],
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
@@ -279,7 +280,7 @@ export const ROUTE_NAMESPACES = {
   "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail"],
   "freshness/confirm": ["page_freshness"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
-  "group-buys": ["badges", "common", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
+  "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "presence_check"],
@@ -343,7 +344,7 @@ export const ROUTE_NAMESPACES = {
   "register/organizer": ["badges", "map", "market_stands", "screenshot_import", "social_consent"],
   "register/producer": ["badges", "map", "market_stands", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
-  "rescue": ["common", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
+  "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "settings", "producer"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "common", "forms", "settings"],

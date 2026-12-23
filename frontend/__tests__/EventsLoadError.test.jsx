@@ -69,6 +69,8 @@ vi.mock("@phosphor-icons/react", () => {
   );
 });
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => getMock(...a) } }));
+// Not under test here; it has its own file (EmptyPageBusinesses.test.jsx).
+vi.mock("@/components/EmptyPageBusinesses", () => ({ default: () => null }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "" }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
