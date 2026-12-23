@@ -1058,7 +1058,11 @@ test("typing a search in the directory keeps it through category and map changes
   await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
   await expect(header).toContainText(mapKeyword);
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();
-  await expect(page.getByTestId("active-search-chip")).toContainText(mapKeyword);
+  // No business matches both, so once the list answers the empty state takes the
+  // strip's place and carries the same removable tag. The strip's own test id is
+  // on screen only until then: waiting for it failed 2 runs of 20.
+  await expect(page.locator('[data-discovery-chrome-route="/producers"]')).toBeAttached();
+  await expect(page.getByRole("button", { name: `הסירו סינון ${mapKeyword}` })).toBeVisible();
 });
 
 // Same filters and browser session; compare the shared control, not map pins,

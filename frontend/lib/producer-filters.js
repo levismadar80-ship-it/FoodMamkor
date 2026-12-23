@@ -136,7 +136,9 @@ export const GATED_AXIS_PREDICATES = {
   // DO NOT check a date here: this runs while /map prerenders, where a clock
   // read fails the build.
   verified: (p) => p.verification_tier === "verified",
-  kosher: (p) => !!p.has_current_kashrut,
+  // The site can go out minutes before the server: until the server sends the
+  // answer, the older field stands in, so the switch does not vanish.
+  kosher: (p) => p.has_current_kashrut ?? !!p.kashrut_verified_at,
   no_kashrut_certificate: (p) => !!p.no_kashrut_certificate, // MEH-4476
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,

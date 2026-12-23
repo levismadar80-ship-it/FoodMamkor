@@ -86,13 +86,16 @@ const PAGES = [
   { path: `/en/producers?city=${encodeURIComponent("חיפה")}`, card: null },
   { path: `/en/events?city=${encodeURIComponent("חיפה")}`, card: null },
 ];
+async function rowsDrawn(page: Page, card: string | null) {
+  if (card) return (await page.getByTestId(card).count()) > 0;
+  return hasEnglishTown(await shownTexts(page));
+}
 for (const { path, card } of PAGES) {
   test(`${decodeURI(path)} shows no town, region or tag in Hebrew`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
-    const drawn = async () => (card ? (await page.getByTestId(card).count()) > 0 : hasEnglishTown(await shownTexts(page)));
-    await expect.poll(drawn, { message: "control: the drawn element, or a town in English" }).toBe(true);
+    await expect.poll(() => rowsDrawn(page, card), { message: "control: the drawn element, or a town in English" }).toBe(true);
     await expect.poll(async () => hebrewLeft(await shownTexts(page))).toEqual([]);
   });
 }

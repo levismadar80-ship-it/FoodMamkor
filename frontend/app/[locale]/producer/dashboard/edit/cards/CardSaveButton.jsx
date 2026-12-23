@@ -1,8 +1,6 @@
 // @ts-check
 "use client";
 
-import Button from "@/components/ui/Button";
-
 /**
  * CardSaveButton — the one save button of an owner's edit card (Sapir 23/12/2026).
  *
@@ -22,6 +20,8 @@ import Button from "@/components/ui/Button";
  *   [key: string]: any,
  * }} props
  */
+import Button from "@/components/ui/Button";
+
 export default function CardSaveButton({ t, saving, saved, savedText, ...rest }) {
   return (
     <Button

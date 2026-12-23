@@ -607,7 +607,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
                   entered ? "opacity-100" : "opacity-50"
                 }`}
               >
-                <Panel key={selected} group={selected} features={byGroup[selected]} t={t} tw={tw} />
+                <Panel group={selected} features={byGroup[selected]} t={t} tw={tw} />
               </div>
             </div>
           </div>

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-105 tables, 1276 columns.
+106 tables, 1289 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -46,6 +46,7 @@
 | `delivery_areas` | 13 | producers |
 | `delivery_waitlist` | 11 | producers, users |
 | `email_events` | 9 | users |
+| `email_log` | 12 | users |
 | `email_outbox` | 13 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
@@ -91,7 +92,7 @@
 | `producer_staff` | 12 | producers, users |
 | `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 152 | products, users |
+| `producers` | 153 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -695,6 +696,33 @@
 - `ix_email_events_created_at` (created_at)
 - `ix_email_events_kind_created_at` (kind, created_at)
 - `ix_email_events_user_id` (user_id)
+
+### `email_log`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | messages |
+| `kind` | `VARCHAR(40)` | NOT NULL |  |  | messages |
+| `outcome` | `VARCHAR(12)` | NOT NULL |  |  | messages |
+| `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | messages |
+| `producer_id` | `UUID` | yes |  |  | messages |
+| `recipient_hash` | `VARCHAR(64)` | NOT NULL |  |  | messages |
+| `recipient_domain` | `VARCHAR(255)` | yes |  |  | messages |
+| `resend_email_id` | `VARCHAR(64)` | yes |  |  | messages |
+| `error` | `VARCHAR(80)` | yes |  |  | messages |
+| `resent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | messages |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | messages |
+
+**CHECK**
+
+- `ck_email_log_outcome`: `outcome IN ('sent', 'redirected', 'failed')`
+
+**Indexes**
+
+- `ix_email_log_created_at_id` (created_at, id)
+- `ix_email_log_recipient_hash` (recipient_hash)
+- `ix_email_log_user_id` (user_id)
 
 ### `email_outbox`
 
@@ -1792,6 +1820,7 @@
 | `coverage_cta_enabled` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
+| `tiktok` | `VARCHAR(200)` | yes |  |  | business |
 | `external_order_form` | `VARCHAR(500)` | yes |  |  | business |
 | `reservation_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | yes | app: `'draft'` |  | business |

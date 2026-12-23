@@ -38,6 +38,11 @@ import { INERT_PRESENT } from "@/lib/inert-attr";
 // The closing band's own CTA takes over ~90px before the band reaches the viewport.
 const CLOSING_LEAD_PX = 90;
 
+// How far above the viewport the closing band still counts as reached. The
+// observer reports only a CHANGE: a jump from above the band to below it (End
+// key, a footer link) never crosses it, and the bar stayed up over the footer.
+const PASSED_REACH_PX = 100000;
+
 // Roles that already have what this bar offers: a producer has a page, an
 // admin registers businesses from elsewhere (BusinessCtaLink.jsx swaps or hides
 // the CTA for exactly these two).
@@ -68,13 +73,13 @@ export default function JoinStickyBar() {
     }
     if (closing) {
       const io = new IntersectionObserver(
-        // Intersecting the viewport grown 90px downward = the band is close.
-        // Above the viewport (top < 0) = we are past it, in the footer.
+        // Intersecting the viewport grown 90px downward = the band is close;
+        // grown upward too, a band already scrolled past still counts.
         (entries) => {
           const entry = entries[entries.length - 1];
           setClosingNear(entry.isIntersecting || entry.boundingClientRect.top < 0);
         },
-        { rootMargin: `0px 0px ${CLOSING_LEAD_PX}px 0px`, threshold: 0 },
+        { rootMargin: `${PASSED_REACH_PX}px 0px ${CLOSING_LEAD_PX}px 0px`, threshold: 0 },
       );
       io.observe(closing);
       observers.push(io);

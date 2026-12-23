@@ -15,15 +15,17 @@
  * Scaffolding mirrors __tests__/DashboardVacationDateReveal.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: 1, name: "דנה", role: "producer" }, loading: false }),
-}));
+// One object, as in the app: a new user on every render refetches the page and resets the form.
+vi.mock("@/lib/auth-context", () => {
+  const auth = { user: { id: 1, name: "דנה", role: "producer" }, loading: false };
+  return { useAuth: () => auth };
+});
 
 vi.mock("next-intl", () => {
   const t = (key) => key;
@@ -142,6 +144,25 @@ describe("Dashboard availability status + pause button (MEH-4467)", () => {
 
     expect(availabilityPost()).toHaveLength(1);
     expect(availabilityPost()[0][1]).toEqual({ state: "accepting_orders" });
+  });
+
+  it("a second tap on «שמרו» while the save is out sends nothing; after a failed save it sends again", async () => {
+    let refuse;
+    postSpy.mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject; }));
+    render(<ProducerDashboardPage />);
+    await screen.findByTestId("availability-status");
+    fireEvent.click(actionButton());
+    fireEvent.click(screen.getByTestId("availability-no-return-date"));
+    const save = () => screen.getByRole("button", { name: "availability.vacation_confirm", hidden: true });
+
+    fireEvent.click(save());
+    fireEvent.click(save());
+    expect(availabilityPost()).toHaveLength(1);
+
+    refuse(new Error("offline"));
+    await waitFor(() => expect(status()).toHaveTextContent("availability.options.accepting_orders"));
+    fireEvent.click(save());
+    expect(availabilityPost()).toHaveLength(2);
   });
 
   it.each(["available_today", "full_this_week"])(

@@ -44,6 +44,11 @@ describe("the gate counts what the server filter returns", () => {
     expect(ready(["kosher"], [row(true)])).toEqual(["kosher"]);
   });
 
+  it("keeps «כשרות» while the server is one release behind and sends no answer", () => {
+    expect(ready(["kosher"], [{ kashrut_verified_at: "2026-01-01T10:00:00Z" }])).toEqual(["kosher"]);
+    expect(ready(["kosher"], [{ kashrut_verified_at: null }])).toEqual([]);
+  });
+
   // /map counts while it prerenders, where reading the clock fails the build.
   it("counts every switch without reading the clock", () => {
     const row = { kashrut_verified_at: "2026-01-01T10:00:00Z", kashrut_expires_at: "2999-01-01T10:00:00Z", verified_at: "2026-01-01T10:00:00Z" };
