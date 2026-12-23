@@ -93,10 +93,22 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // recorded with its error, and the visual reviewer reports the state as not
 // captured. #6413's broken row lived in such a state; the CI shot of `/`
 // could never have shown it.
+//
+// A state that depends on WHO is signed in, which no click reaches, is asked
+// for with `as`: `Screenshot state: /my-orders as phone_verified=false click …`
+// (#7386, 23/12: a row drawn only for an unverified phone, and the demo
+// customer's is verified). The browser is told so by editing the answer of
+// /auth/me on its way in; nothing is written to staging. Only the fields below,
+// so a line can never show a role or a permission the account does not have.
+const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
+function userStateOf(text) {
+  const m = text.match(/^as\s+([a-z_]+)=(true|false)(?=\s|$)/);
+  return m && USER_STATE_FIELDS.includes(m[1]) ? { field: m[1], value: m[2] === "true" } : null;
+}
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
-  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
-  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
+  .map((m) => ({ route: m[1], as: userStateOf(m[2]), steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
+  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && (st.steps.length > 0 || st.as))
   .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
   console.log(pages.join("\n"));
@@ -209,6 +221,10 @@ async function loginOnce(context, account) {
   return session;
 }
 
+// The `as` of the state being shot now, and whether /auth/me was edited for it.
+let userState = null;
+let userStateSeen = false;
+
 const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.env.CHANGED_FILES || "");
 
 async function openPage(browser, contextOptions, account) {
@@ -240,9 +256,16 @@ async function openPage(browser, contextOptions, account) {
       const add = session.cookies
         .filter((c) => !have.includes(c.name + "=") && (c.name === FGP || route.request().url().includes(c.path)))
         .map((c) => `${c.name}=${c.value}`);
-      if (add.length === 0) return await route.continue();
+      const edit = new URL(route.request().url()).pathname === "/api/auth/me" ? userState : null;
+      if (add.length === 0 && !edit) return await route.continue();
       const cookie = [have, ...add].filter(Boolean).join("; ");
       const response = await route.fetch({ headers: { ...headers, cookie }, maxRedirects: 0 });
+      if (edit && response.ok()) {
+        const user = await response.json();
+        await route.fulfill({ response, json: { ...user, [edit.field]: edit.value } });
+        userStateSeen = true;
+        return undefined;
+      }
       return await route.fulfill({ response });
     } catch {
       return route.continue().catch(() => {});
@@ -278,6 +301,8 @@ async function loadBelowTheFold(page) {
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
+  userState = st.as;
+  userStateSeen = false;
   try {
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
@@ -287,6 +312,7 @@ async function shootState(page, name, used, st, i) {
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
+    if (st.as && !userStateSeen) throw new Error(`the signed-in user was never read, so ${st.as.field}=${st.as.value} is not on this shot`);
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
@@ -301,9 +327,10 @@ async function shootState(page, name, used, st, i) {
       problems = [`screenChecks failed: ${e.message.split("\n")[0]}`];
     }
   }
+  userState = null;
   manifest.push({
     route: st.route,
-    state: st.steps.map((x) => `click ${x}`).join(" "),
+    state: [st.as && `as ${st.as.field}=${st.as.value}`, ...st.steps.map((x) => `click ${x}`)].filter(Boolean).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
