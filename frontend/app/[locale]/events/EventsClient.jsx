@@ -619,7 +619,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       {/* Feed */}
       <section className="max-w-5xl mx-auto px-4 pt-4 pb-16">
         {busy ? (
-          <SkeletonRows srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
+          <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
@@ -794,7 +794,7 @@ function NoResults({ t, onReset }) {
 
 // Loading skeleton — mirrors the rail geometry so the layout doesn't jump
 // on hydrate. Cream-toned (opacity-on-cream per ADR-019), not gray blocks.
-function SkeletonRows({ srLabel }) {
+function EventListSkeleton({ srLabel }) {
   return (
     // MEH-1957: role="status" is what makes aria-label permitted here. Without
     // a role this is a generic div, and aria-label on one is `aria-prohibited-attr`

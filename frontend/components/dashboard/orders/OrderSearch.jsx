@@ -81,8 +81,11 @@ export function OrderSearchResults({ search, onChanged, payLink = null }) {
   };
   let body;
   if (search.loading) {
+    // Hidden from screen readers: OrderSearchField's status line says «loading».
     body = (
-      <SkeletonRows count={2} lines={3} rowClassName="rounded-lg border border-border bg-surface p-4" className="space-y-3" label={t("loading")} testId="orders-search-loading" />
+      <div aria-hidden="true">
+        <SkeletonRows count={2} lines={3} rowClassName="rounded-lg border border-border bg-surface p-4" className="space-y-3" label={t("loading")} testId="orders-search-loading" />
+      </div>
     );
   } else if (search.failed) body = <Note text={t("failed")} testId="orders-search-failed" />;
   else if (search.orders.length === 0) body = <Note text={t("empty")} testId="orders-search-empty" />;
