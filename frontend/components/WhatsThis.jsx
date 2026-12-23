@@ -14,6 +14,8 @@
  *           multi-sentence explanations the owner may want to read slowly.
  * Related:  app/[locale]/producer/dashboard/edit/page.js (ContactChannelsCard
  *           ×2), app/[locale]/producer/dashboard/group-buys/page.js (header).
+ *           `label` names what is explained, so two triggers on one card do
+ *           not both read «מה זה?» to a screen reader.
  * History:  MEH-1115 (creation — producer-dashboard disclosure epic MEH-1089).
  */
 
@@ -21,7 +23,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
-export default function WhatsThis({ content, className = "", testId }) {
+export default function WhatsThis({ content, label, className = "", testId }) {
   const t = useTranslations("whats_this");
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -33,10 +35,11 @@ export default function WhatsThis({ content, className = "", testId }) {
       <Pressable
         type="button"
         data-testid={testId}
+        aria-label={label ? `${t("trigger")} ${label}` : undefined}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition"
+        className="min-h-touch min-w-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition"
       >
         {t("trigger")}
       </Pressable>

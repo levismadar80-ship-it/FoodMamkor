@@ -59,6 +59,7 @@
 * `backend/app/services/rescue_schedule.py` · `backend/app/schemas/rescue_schedule.py` — הלוח הקבוע: שמירה, דילוג, והפרסום של כל שעה (MEH-3703).
 * `frontend/components/dashboard/RescueTab.jsx` — מסך הסלים של בית העסק, לפי סדר היום (MEH-4480): קוד האיסוף (רק כל עוד יש מה למסור היום), מה לא נאסף, כרטיס לכל סל של היום עם ההזמנות שלו, «מחר», פרסום, ובסוף מה שקובעים פעם אחת. כשאין שום דבר בחוץ, היום או מחר, הטופס פתוח וראשון; אחרת הוא מאחורי «לפרסם סלים» ונסגר אחרי הפרסום. מה מוצג ומתי מחושב פעם אחת ב-`frontend/lib/rescue-day.js`, והתיבות הן `RescueTodayCard`, `RescueLeftoverCard`, `RescuePublishForm`, `RescueSettings` ו-`RescueOrderRow` באותה תיקייה. שומרים: `frontend/__tests__/RescueDay.test.js` · `frontend/__tests__/RescueDashboardTab.test.jsx` · `frontend/__tests__/RescueSimplerScreens.test.jsx`.
 * `frontend/components/dashboard/RescueScheduleStrip.jsx` · `frontend/components/dashboard/RescueScheduleForm.jsx` — כרטיס «מחר» במסך הסלים (סיכום אחד לכל הנקודות, וכל נקודה מאחורי «לפי נקודה») ודף הלוח (MEH-3703, MEH-4480).
+* `frontend/components/dashboard/RescueTab.jsx` — הזמנות, סלים או לוח שלא נטענו מציגים הודעה אחת עם «נסו שוב», ולא «אין»; מה שכבר נקרא נשאר על המסך. מיקומים שלא נטענו מציגים הודעה ליד הטופס, והפרסום מחכה להם (MEH-3625). הבדיקה: `frontend/__tests__/FailedListIsNotEmpty.test.jsx`.
 
 **טסטים**
 * `tests/test_rescue.py` · `tests/test_rescue_pilot.py` · `tests/test_rescue_migration.py`

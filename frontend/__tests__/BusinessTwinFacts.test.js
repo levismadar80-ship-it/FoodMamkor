@@ -24,7 +24,7 @@ describe("a business that stated nothing more", () => {
   it("has no empty section, label or «null»", () => {
     const body = md({ products: [], delivery_areas: [], locations: [], payment_info: null });
     expect(body).toBe(
-      "# משק\n\n- אומץ\n- https://mehamakor.co.il/farm\n- MCP: `get_business` (slug `farm`) — https://mehamakor.co.il/api/mcp\n",
+      "# משק\n\n- אומץ\n- https://mehamakor.co.il/farm\n- MCP: `get_business` (slug `farm`): https://mehamakor.co.il/api/mcp\n",
     );
   });
 });
@@ -83,7 +83,7 @@ describe("hours", () => {
 describe("delivery and pickup", () => {
   it("one fee: said once, the towns on one line", () => {
     const body = md({ offers_delivery: true, delivery_fee: 29, free_delivery_above: 250, delivery_areas: [area("חיפה"), area("עין הוד")] });
-    expect(body).toContain("## משלוחים\n\n- משלוח: 29 ₪ · מעל 250 ₪ — חינם\n- חיפה, עין הוד\n");
+    expect(body).toContain("## משלוחים\n\n- משלוח: 29 ₪ · מעל 250 ₪: חינם\n- חיפה, עין הוד\n");
   });
   it("fees that differ: each group of towns carries its own, free included", () => {
     const body = md({ offers_delivery: true, delivery_fee: 30, delivery_areas: [area("חיפה"), area("עכו", { delivery_fee: 0 }), area("יפו")] });
