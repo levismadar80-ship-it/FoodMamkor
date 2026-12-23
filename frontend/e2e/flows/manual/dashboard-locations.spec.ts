@@ -235,6 +235,21 @@ test.describe("locations editor — list, add, primary", () => {
 // ── MEH-2944 — an address that is not found is marked by dragging the pin ───
 // Two input types, because Leaflet drags through different listeners: the
 // mouse on `desktop`, touch on `mobile` (hasTouch), sent as real CDP touches.
+type Point = { x: number; y: number };
+async function dragAlong(page: Page, isMobile: boolean, from: Point, steps: Point[]) {
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+    for (const p of steps) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (const p of steps) await page.mouse.move(p.x, p.y);
+    await page.mouse.up();
+  }
+}
+
 test.describe("locations editor — dragging the pin", () => {
   test("a dragged pin fills the coordinates and is what gets saved", async ({ page, isMobile }) => {
     const writes: Rec[] = [];
@@ -270,17 +285,7 @@ test.describe("locations editor — dragging the pin", () => {
     })).toEqual([25, 41]);
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const steps = [1, 2, 3, 4, 5, 6].map((n) => ({ x: from.x + n * 10, y: from.y + n * 5 }));
-    if (isMobile) {
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
-      for (const p of steps) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] });
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      for (const p of steps) await page.mouse.move(p.x, p.y);
-      await page.mouse.up();
-    }
+    await dragAlong(page, isMobile, from, steps);
 
     await expect(form(page).getByText("המיקום עודכן ידנית על המפה")).toBeVisible();
     // The map stayed put: the pin is where she let go, not back in the middle.
