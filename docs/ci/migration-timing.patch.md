@@ -8,7 +8,7 @@
 > [`migration-timing.yml`](./migration-timing.yml), byte for byte, as
 > `.github/workflows/migration-timing.yml` (the sandbox cannot write
 > `.github/workflows/**`). sha256 of the prepared file:
-> `986804bf43fd2cbf3e62393514b8fdc6046a4b2b922157c2665179feb1ea53da`.
+> `2c90b8cc4e945612aa09b3d536d45e0921916a4e2041a982053b8f8df6dbab98`.
 
 ## 1 · Why
 
