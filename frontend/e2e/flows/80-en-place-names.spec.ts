@@ -99,3 +99,30 @@ test("a business page and an event page show their town in English", async ({ pa
     await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
   }
 });
+
+// English names are longer than the Hebrew ones: «Pardes Hanna-Karkur» did not
+// fit beside the category on a phone card, and both were cut with «…».
+test("on a phone, a business card on /en cuts neither the town nor a category that fits a line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/producers");
+  const read = () =>
+    page.getByTestId("card-context").evaluateAll((lines) =>
+      lines.map((line) => {
+        const place = line.querySelector<HTMLElement>("[data-testid='card-place']");
+        const lead = line.querySelector<HTMLElement>(".truncate");
+        const text = document.createRange();
+        if (place) text.selectNodeContents(place);
+        return {
+          text: line.textContent,
+          line: line.clientWidth,
+          town: place ? text.getBoundingClientRect().width : 0,
+          townCut: place ? place.scrollWidth > place.clientWidth + 1 || place.getBoundingClientRect().right > line.getBoundingClientRect().right + 1 : false,
+          // 12px of room for the dot that follows the category.
+          leadCut: lead ? lead.scrollWidth > lead.clientWidth + 1 && lead.scrollWidth + 12 < line.clientWidth : false,
+        };
+      }),
+    );
+  // Control: a town too long for the 70% of the line it used to get.
+  await expect.poll(async () => (await read()).some((c) => c.town > c.line * 0.7), { message: "control: a long town is on screen" }).toBe(true);
+  expect((await read()).filter((c) => c.townCut || c.leadCut)).toEqual([]);
+});
