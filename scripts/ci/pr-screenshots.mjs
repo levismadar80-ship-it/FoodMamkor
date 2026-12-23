@@ -93,12 +93,20 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // recorded with its error, and the visual reviewer reports the state as not
 // captured. #6413's broken row lived in such a state; the CI shot of `/`
 // could never have shown it.
+// `fill <selector> with "<value>"` types a sample value, for a step that opens only
+// after typing (MEH-4467: steps 2 and 3 of the business sign-up). A state that
+// types sends no write to the server: only the screen is captured.
 const MAX_STATES = 3;
+const STEP = /(?:^|\s)(?:fill\s+(\S+)\s+with\s+"([^"]*)"|click\s+(.+?))(?=\s+(?:click|fill)\s+|\s*$)/g;
+function parseSteps(text) {
+  return [...text.matchAll(STEP)].map((x) => (x[1] ? { fill: x[1], value: x[2] } : { click: x[3].trim() }));
+}
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
-  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
+  .map((m) => ({ route: m[1], steps: parseSteps(m[2]) }))
   .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
   .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
+  for (const st of states) console.log(`state ${st.route} ${JSON.stringify(st.steps)}`);
   console.log(pages.join("\n"));
   for (const u of unresolved) console.log(`unresolved ${u}`);
   process.exit(0);
@@ -278,12 +286,18 @@ async function loadBelowTheFold(page) {
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
+  const types = st.steps.some((s) => s.fill);
+  const noWrites = (route) =>
+    ["GET", "HEAD", "OPTIONS"].includes(route.request().method()) ? route.fallback() : route.abort();
   try {
+    if (types) await page.route("**/*", noWrites);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-    for (const sel of st.steps) {
-      await page.locator(sel).first().click({ timeout: 10000 });
+    for (const s of st.steps) {
+      const target = page.locator(s.fill || s.click).first();
+      if (s.fill) await target.fill(s.value, { timeout: 10000 });
+      else await target.click({ timeout: 10000 });
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
@@ -292,7 +306,9 @@ async function shootState(page, name, used, st, i) {
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
   }
   const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${name}.jpg`);
-  await page.screenshot({ path: file, fullPage: false, type: "jpeg", quality: 70 }).catch(() => {});
+  // A form that was typed into is longer than the screen; an open sheet or card is not.
+  if (types) await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); // else the sticky bar lands mid-page
+  await page.screenshot({ path: file, fullPage: types, type: "jpeg", quality: 70 }).catch(() => {});
   let problems = null;
   if (!error && screenChecks) {
     try {
@@ -303,7 +319,7 @@ async function shootState(page, name, used, st, i) {
   }
   manifest.push({
     route: st.route,
-    state: st.steps.map((x) => `click ${x}`).join(" "),
+    state: st.steps.map((s) => (s.fill ? `fill ${s.fill} with "${s.value}"` : `click ${s.click}`)).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -312,6 +328,12 @@ async function shootState(page, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
+  if (types) {
+    // The next state shares this tab: a saved draft must not open it half filled.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
+    await page.goto("about:blank").catch(() => {});
+    await page.unroute("**/*", noWrites).catch(() => {});
+  }
 }
 
 async function shoot(browserType, name, contextOptions) {

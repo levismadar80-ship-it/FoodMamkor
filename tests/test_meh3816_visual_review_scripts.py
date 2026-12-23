@@ -2,6 +2,7 @@
 
 They decide whether `Visual review` may go green, and nothing else in CI ran them.
 """
+import json
 import os
 import subprocess
 import sys
@@ -23,6 +24,34 @@ def test_self_test_passes(script):
     )
     assert r.returncode == 0, r.stdout + r.stderr
     assert "[ok]" in r.stdout
+
+
+def _states(line):
+    r = subprocess.run(
+        ["node", str(ROOT / "scripts/ci/pr-screenshots.mjs")],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, "PR_BODY": f"Screenshot pages: /register/producer\n{line}", "CHANGED_FILES": "", "PR_SCREENSHOTS_DRY_RUN": "1"},
+    )
+    return [json.loads(x.split(" ", 2)[2]) for x in r.stdout.splitlines() if x.startswith("state ")]
+
+
+@pytest.mark.parametrize(
+    ("steps", "expect"),
+    [
+        ('click [data-testid="a"]', [{"click": '[data-testid="a"]'}]),
+        ("click text=שלום לך click #b", [{"click": "text=שלום לך"}, {"click": "#b"}]),
+        (
+            'fill #name with "רותי לוי, please click here" click #next',
+            [{"fill": "#name", "value": "רותי לוי, please click here"}, {"click": "#next"}],
+        ),
+        ('fill #a with "1" fill #b with ""', [{"fill": "#a", "value": "1"}, {"fill": "#b", "value": ""}]),
+    ],
+)
+def test_a_state_line_can_type_and_click(steps, expect):
+    """MEH-4467: a step that opens only after typing can be captured."""
+    assert _states(f"Screenshot state: /register/producer {steps}") == [expect]
 
 
 WORKFLOW = ROOT / ".github/workflows/pr-screenshots.yml"
