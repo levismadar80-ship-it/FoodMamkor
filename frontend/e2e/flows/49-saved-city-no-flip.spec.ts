@@ -34,6 +34,44 @@ async function saveCity(page: import("@playwright/test").Page, city: string) {
   }, city);
 }
 
+/** Every text the visible city button shows, from the first frame. */
+async function recordCityButton(page: import("@playwright/test").Page, ids: string[]) {
+  await page.addInitScript((testIds) => {
+    const seen = ((window as unknown as { __seen: string[] }).__seen = []) as string[];
+    const selector = testIds.map((id) => `[data-testid="${id}"]`).join(",");
+    const tick = () => {
+      for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+        if (!el.offsetParent) continue;
+        // Before React is ready the name is a CSS string, which innerText leaves out.
+        const name = el.querySelector<HTMLElement>('[data-saved-city-on="name"]');
+        const drawn = name?.offsetParent ? getComputedStyle(name, "::after").content.replaceAll('"', "") : "";
+        seen.push((drawn + el.innerText).replaceAll(/\s/g, ""));
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }, ids);
+  return () => page.evaluate(() => [...new Set((window as unknown as { __seen: string[] }).__seen)]);
+}
+
+/**
+ * GET /producers is 120/minute per IP, and the PR burn-in repeats this spec ×10
+ * from one IP: 2 of 310 runs got 429 on /map (23/12). So the two pages that read
+ * it run in the first repeats only. REUSES: 57-order-journey.spec.ts CODE_REPEATS.
+ */
+const LIST_REPEATS = 3;
+const READS_PRODUCERS = new Set(["/producers", "/map"]);
+const overListLimit = (path: string) => READS_PRODUCERS.has(path) && test.info().repeatEachIndex >= LIST_REPEATS;
+
+/** The lists that share the city button, with the desktop's own row. */
+const LISTS = [
+  ["/producers", "producers-bar-location"],
+  ["/map", "map-bar-location"],
+  ["/events", "events-bar-location"],
+  ["/experiences", "events-bar-location"],
+  ["/group-buys", "group-buys-bar-location"],
+] as const;
+
 test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   // MEH-3080 (Sapir 23/12): home's search bar offers it, one tap applies it.
   test("/: the search bar offers the saved city from the first frame, and one tap filters by it", async ({ page }) => {
@@ -113,6 +151,52 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(mark!.x, "the mark is inside the button").toBeGreaterThanOrEqual(box!.x);
   });
 
+  test("/producers: a long saved city leaves the phone's «חיפוש» whole", async ({ page }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project: the desktop header has no city button
+    test.skip(test.info().project.name !== "mobile", "the phone bar only");
+    await saveCity(page, "מודיעין-מכבים-רעות");
+    await page.goto("/producers");
+    await expect(page.getByTestId("header-discovery-location")).toHaveText("מודיעין-מכבים-רעות?");
+    const label = page.getByTestId("header-search-mobile").getByText("חיפוש", { exact: true });
+    expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "pixels cut off the word").toBeLessThanOrEqual(1);
+  });
+
+  for (const [path, row] of LISTS) {
+    const ids = ["header-discovery-location", "map-tablet-bar-location", row];
+
+    test(`${path}: the city button offers the saved city from the first frame, and one tap applies it`, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
+      test.skip(overListLimit(path), "the list route's 120/minute per IP");
+      await saveCity(page, "חיפה");
+      const seen = await recordCityButton(page, ids);
+      await page.goto(path);
+      const button = page.locator(ids.map((id) => `[data-testid="${id}"]`).join(",")).filter({ visible: true });
+      await expect(button).toHaveAccessibleName("ממשיכים עם חיפה");
+      expect(await seen(), "one text from the first frame on").toEqual(["חיפה?"]);
+      expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
+      // The re-sorted list for the tapped city is not this test's subject. An
+      // answer later than 500 ms after the tap counts as a layout shift (CLS
+      // 0.16 on /map, 23/12), so it is held; the load itself stays guarded.
+      await page.route((url) => url.pathname.startsWith("/api/") && url.search.includes("city="), () => {});
+      await button.click();
+      await expect(button).toHaveText("חיפה");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+    if (path === "/group-buys") continue; // reads no city from its link
+
+    test(`${path}: no offer over a city the link names`, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
+      test.skip(overListLimit(path), "the list route's 120/minute per IP");
+      await saveCity(page, "חיפה");
+      const seen = await recordCityButton(page, ids);
+      await page.goto(`${path}?city=עכו`);
+      const button = page.locator(ids.map((id) => `[data-testid="${id}"]`).join(",")).filter({ visible: true });
+      await expect(button).toContainText("עכו");
+      expect((await seen()).filter((text) => text.includes("חיפה") || text.includes("?"))).toEqual([]);
+    });
+  }
+
   test("/group-buys: the city field stays empty and the status chips do not change after the load", async ({ page }) => {
     // A city with an open group buy: the one the old seed would have filled in.
     // The WebKit core suite shares one IP and staging allows it 120 list reads a
@@ -161,13 +245,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     }
     /* eslint-enable playwright/no-conditional-in-test */
 
-    // The city dialog offers the saved city, and picking it is the first
+    // The city button offers the saved city, and a tap on it is the first
     // operation allowed to send the scoped list/count requests.
+    await expect(cityControl).toHaveText(`${city}?`);
     await cityControl.click();
-    await expect(page.locator("#location-modal-city")).toHaveValue("");
-    const offer = page.getByRole("dialog").getByRole("button", { name: new RegExp(city) });
-    await expect(offer).toBeVisible();
-    await offer.click();
     await expect.poll(() =>
       requests.filter(isCityRead).some((request) => {
         const url = new URL(request.url());

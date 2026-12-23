@@ -13,6 +13,7 @@ import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
@@ -437,6 +438,8 @@ export default function MapPage({ initialChipGate = null }) {
     filters.handleCityFilter(city);
     if (city) applyCityOrigin(city);
   }, [filters, applyCityOrigin]);
+  const pickCity = (city) => { setUserCity(city); handleCitySearchSubmit(city); };
+  const savedCityOffered = useSavedCityOffer(userCity, pickCity);
   const handleGpsClick = useCallback(async () => {
     if (gpsLoading) return;
     if (!canLocate()) {
@@ -758,6 +761,7 @@ export default function MapPage({ initialChipGate = null }) {
       singleRow={singleRow}
       locationLabel={singleRow ? filters.urlCity || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
+      savedCity={singleRow ? savedCityOffered : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
       scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
@@ -771,7 +775,7 @@ export default function MapPage({ initialChipGate = null }) {
       // button, so the city line of the desktop shell sits above the row.
       tabletCity={singleRow ? (
         <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" savedCity={savedCityOffered} chip />
       ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
@@ -1043,7 +1047,7 @@ export default function MapPage({ initialChipGate = null }) {
               {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
                   left the desktop row for this dialog. */}
               <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" chip />
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" savedCity={savedCityOffered} chip />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
@@ -1228,7 +1232,7 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
+        onSelectCity={pickCity}
         savedCity={userCity}
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}

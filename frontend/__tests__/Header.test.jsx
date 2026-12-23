@@ -223,6 +223,26 @@ describe("Header", () => {
     expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
   });
 
+  it("offers the page's saved city in the phone bar, and one tap applies it (MEH-3080)", () => {
+    pathnameRef.current = "/events";
+    const onPick = vi.fn();
+    const onLocation = vi.fn();
+    function PageToolbar({ city = null }) {
+      useMobileDiscoveryToolbar({ route: "/events", locationLabel: city, onLocation, savedCity: { city: "חיפה", ready: true, onPick } });
+      return null;
+    }
+    const { rerender } = render(<Header />);
+    // The page has not hydrated: both texts wait for globals.css, and a tap asks for the dialog.
+    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality")).toHaveAttribute("data-saved-city-off");
+    rerender(<><Header /><PageToolbar /></>);
+    expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^חיפה\?$/);
+    fireEvent.click(screen.getByTestId("header-discovery-location"));
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("חיפה");
+    expect(onLocation).not.toHaveBeenCalled();
+    rerender(<><Header /><PageToolbar city="עכו" /></>);
+    expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^עכו$/);
+  });
+
   it("renders the business assistant button once, for every width", () => {
     // MEH-3080 review: it was rendered twice (one copy per breakpoint).
     pathnameRef.current = "/producer/1";
