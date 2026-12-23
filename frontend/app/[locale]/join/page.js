@@ -236,7 +236,7 @@ export default async function JoinPage({ params }) {
           <p className="mt-6">
             <Link href="/producers" className={LINK_CLASS} data-testid="join-real-pages-link">
               {t("video.real_pages_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>
