@@ -241,6 +241,34 @@ test.describe("axe a11y net — public pages", () => {
   }
 });
 
+/**
+ * A run longer than the 15-minute access token (the burn-in opens every page
+ * three times on two sizes) used to refresh the session in every test, passed
+ * the 30-a-minute limit of /auth/refresh, and two admin pages never drew their
+ * title (23/12/2026, run 51414047865). So a refreshed session is kept for the
+ * next tests of this worker: the token and the cookies only, nothing else a
+ * page stored.
+ */
+type SessionState = Awaited<ReturnType<ReturnType<Page["context"]>["storageState"]>>;
+const refreshed: Partial<Record<string, SessionState>> = {};
+
+const tokenOf = (state: SessionState) =>
+  state.origins.flatMap((o) => o.localStorage).find((item) => item.name === "token")?.value;
+
+async function keepRefreshedSession(page: Page, role: string, fixture: string) {
+  const before = refreshed[role] ?? (JSON.parse(fs.readFileSync(fixture, "utf8")) as SessionState);
+  const now = await page.context().storageState();
+  const token = tokenOf(now);
+  if (!token || token === tokenOf(before)) return;
+  refreshed[role] = {
+    cookies: now.cookies,
+    origins: before.origins.map((o) => ({
+      ...o,
+      localStorage: o.localStorage.map((item) => (item.name === "token" ? { ...item, value: token } : item)),
+    })),
+  };
+}
+
 const AUTHED_PASSWORD_ENV = {
   producer: "DEMO_OWNER_PASSWORD",
   admin: "DEMO_ADMIN_PASSWORD",
@@ -258,7 +286,8 @@ for (const role of Object.keys(AUTHED_PASSWORD_ENV) as (keyof typeof AUTHED_PASS
         !process.env[AUTHED_PASSWORD_ENV[role]],
       `no ${fixture} and ${AUTHED_PASSWORD_ENV[role]} is unset — global-setup provisions no ${role} login here`,
     );
-    test.use({ storageState: fixture });
+    // Read for every test, so a session refreshed by an earlier one is used.
+    test.use({ storageState: async ({}, use) => use(refreshed[role] ?? fixture) });
 
     for (const entry of SCANNED[role]) {
       test(entry.route, async ({ page }) => {
@@ -268,6 +297,7 @@ for (const role of Object.keys(AUTHED_PASSWORD_ENV) as (keyof typeof AUTHED_PASS
         await scan(page, entry, `${role} ${entry.route}`);
         const token = await page.evaluate(() => localStorage.getItem("token"));
         expect(token, `${role} storageState must carry a JWT`).toBeTruthy();
+        await keepRefreshedSession(page, role, fixture);
       });
     }
   });
