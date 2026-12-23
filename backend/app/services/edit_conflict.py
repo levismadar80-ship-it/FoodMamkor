@@ -150,7 +150,7 @@ def _as_sent(value: Any, model: type[BaseModel]) -> Any:
         day = row.pop("delivery_day")
         row["delivery_days"] = row.get("delivery_days") or ([day] if day else None)
     if isinstance(row.get("cities"), list):  # read back in the rows' order
-        row["cities"] = sorted(row["cities"])
+        row["cities"] = sorted(row["cities"], key=str)
     row.pop("previous_name", None)  # travels only beside a changed name
     return row
 

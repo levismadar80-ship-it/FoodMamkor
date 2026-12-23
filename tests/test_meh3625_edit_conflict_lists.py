@@ -276,6 +276,15 @@ def test_a_malformed_seen_is_refused_not_a_crash(client, shop, junk):
     assert resp.status_code in (200, 409, 422), resp.text
 
 
+def test_a_malformed_delivery_zone_in_seen_is_not_a_crash(client, shop):
+    _, owner, _ = shop
+    zones = [{"name": "צפון", "cities": ["חיפה"], "delivery_fee": 20}]
+    junk = [{"name": "צפון", "cities": ["עכו", 5, None]}]
+    body = {"delivery_zones": zones, "seen": {"delivery_zones": junk}}
+    resp = client.put("/producers/me", json=body, headers=owner)
+    assert resp.status_code in (200, 409, 422), resp.text
+
+
 # ---------- the admin's screens ----------
 
 
