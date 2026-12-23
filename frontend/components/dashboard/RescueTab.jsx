@@ -115,7 +115,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       setSavedContents(contentsKey(text, codes));
       openContents(r.data);
     })
-    .catch(() => setSavedContents(null)), [openContents]);
+    .catch(() => setSavedContents(null)), [openContents, setItems, setAllergens, setSavedContents]);
 
   const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
   const [form, setForm] = useState(
