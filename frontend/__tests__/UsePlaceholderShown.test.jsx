@@ -1,14 +1,14 @@
 /** MEH-3068: a second placeholder skips its wait only when the first was seen. */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, screen } from "@testing-library/react";
 import { usePlaceholderShown, useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 
 let seen;
 beforeEach(() => {
   vi.useFakeTimers();
   seen = false;
-  document.body.innerHTML = `<main id="main-content"><div class="skeleton-box"></div></main>`;
-  document.querySelector(".skeleton-box").checkVisibility = () => seen;
+  document.body.innerHTML = `<main id="main-content"><div class="skeleton-box" data-testid="box"></div></main>`;
+  screen.getByTestId("box").checkVisibility = () => seen;
 });
 afterEach(() => {
   vi.useRealTimers();
