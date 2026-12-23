@@ -725,7 +725,7 @@ def create_group_buy_for(
         AlertContent(
             title=f"קבוצת רכישה חדשה: {gb.title}",
             body=(
-                f"{producer.name} — {format_price(gb.price_per_unit_group)} "  # type: ignore[arg-type]
+                f"{producer.name}: {format_price(gb.price_per_unit_group)} "  # type: ignore[arg-type]
                 f"במקום {format_price(gb.price_per_unit_regular)}"  # type: ignore[arg-type]
             ),
             url=f"/group-buys/{gb.id}",

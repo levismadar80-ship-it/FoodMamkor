@@ -2,13 +2,15 @@
 
 # MEH-4352: "artisan-dairy" removed (06/12/2026, Sapir): not a kashrut level and
 # no body certifies it; no business held it on prod.
+# MEH-4159: "organic-kosher" removed the same way. Organic is a certificate of
+# its own (organic-certified below), and kashrut is stated by its own level; no
+# public business held it on prod (22/12/2026).
 VALID_BADGE_CODES = frozenset(
     {
         "rabanut",
         "badatz",
         "chalak",
         "mehadrin",
-        "organic-kosher",
         "shmitta",
         "kilayim",
     }
@@ -37,7 +39,6 @@ BADGE_ISSUERS: dict[str, str] = {
     "badatz": "a beit din tzedek kashrut body (בד״ץ)",
     "chalak": "the kashrut body on the certificate (glatt / חלק)",
     "mehadrin": "the kashrut body on the certificate (מהדרין)",
-    "organic-kosher": "an organic control body and a kashrut body",
     "shmitta": "the kashrut body on the certificate (shmitta supervision)",
     "kilayim": "the kashrut body on the certificate (kilayim supervision)",
     "organic-certified": "an organic control body approved by the Ministry of Agriculture",

@@ -157,7 +157,7 @@ describe("ExperienceForm — submit validation (MEH-1809)", () => {
     // rather than fails is a test that stopped measuring.
     // (CI reviewer, PR #2814.)
     expect(
-      screen.queryByText("הכתובת אינה תקינה — התחילו ב-https://"),
+      screen.queryByText("הכתובת אינה תקינה. התחילו ב-https://"),
     ).not.toBeInTheDocument();
   });
 
