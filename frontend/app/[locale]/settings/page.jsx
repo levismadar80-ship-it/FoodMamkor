@@ -42,11 +42,7 @@ import { typedDir } from "@/lib/typed-dir";
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-8 text-fg-muted">
-      {tCommon("loading")}
-    </div>
-  );
+  return <SettingsSkeleton label={tCommon("loading")} />;
 }
 
 /**
@@ -78,6 +74,10 @@ function SettingsSkeleton({ label }) {
 }
 
 export default function SettingsPage() {
+  const { loading } = useAuth();
+  // Outside the Suspense, so one skeleton holds from the server's HTML until
+  // auth answers: the fallback followed by a second skeleton was a blink.
+  if (loading) return <SettingsLoadingFallback />;
   return (
     <Suspense fallback={<SettingsLoadingFallback />}>
       <SettingsPageBody />
@@ -87,8 +87,7 @@ export default function SettingsPage() {
 
 function SettingsPageBody() {
   const tCommon = useTranslations("settings.common");
-  const tA11y = useTranslations("a11y");
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -102,8 +101,8 @@ function SettingsPageBody() {
 
   useEffect(() => {
     // MEH-2982: come back to /settings after signing in, not to "/".
-    if (!authLoading && !user) router.push(loginHrefBackHere());
-  }, [authLoading, user, router]);
+    if (!user) router.push(loginHrefBackHere());
+  }, [user, router]);
 
   const selectTab = useCallback(
     (next) => {
@@ -122,12 +121,11 @@ function SettingsPageBody() {
     [params],
   );
 
-  // MEH-1638: authLoading and unauthenticated were one null-returning branch.
-  //   - authLoading → the answer is not back yet; show the page's shape.
+  // MEH-1638: auth loading and unauthenticated were one null-returning branch.
+  //   - auth loading → SettingsPage shows the page's shape.
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  if (authLoading) return <SettingsSkeleton label={tA11y("loading")} />;
   if (!user) return null;
 
   return (

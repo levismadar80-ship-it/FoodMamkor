@@ -139,7 +139,7 @@ export default function ProducerStrip({
                 <div
                   key={i}
                   aria-hidden="true"
-                  className={look.card}
+                  className={`${look.card} skeleton-reveal`}
                 >
                   <SkeletonBlock as="div" tone="brand" className={look.frame} />
                   <div className="p-2.5">

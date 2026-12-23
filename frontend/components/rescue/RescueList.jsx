@@ -276,7 +276,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           The full page holds the room of the longer empty state, so the
           questions under the list do not jump down when it arrives (23/12). */}
       {offers === null && (
-        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className={`border-t border-border ${limit ? "" : "min-h-[32rem]"}`}>
+        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className={`skeleton-reveal border-t border-border ${limit ? "" : "min-h-[32rem]"}`}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 py-4 border-b border-border">
               <SkeletonBlock className="w-16 h-16 rounded-lg shrink-0" />

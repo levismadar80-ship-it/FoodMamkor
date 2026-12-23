@@ -30,6 +30,7 @@ import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -530,7 +531,8 @@ export default function HeroSearch({
             />
           )}
           {(loading || !resultsAreCurrent) && !hasAutoResults && (
-            <p className="px-3 py-3 text-xs text-fg-muted">{t("loading")}</p>
+            // The rows below: the same thumbnail, two lines and padding.
+            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
           )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
               report absence (NN/g: explain, then give one clear next action).

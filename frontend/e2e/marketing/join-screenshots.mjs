@@ -194,7 +194,7 @@ const FLAT_FRAME_STDEV = 2;
 // satisfied by an empty page. This asks the frame directly whether it is
 // still loading.
 const LOADING_TEXT = /בטעינה|טעינת|טוען|מכינים את התמונה/;
-const SKELETON_SELECTOR = '[class*="skeleton"], [class*="animate-pulse"]';
+const SKELETON_SELECTOR = '[class*="skeleton"]';
 
 // Throws when the framed element is still a loading state. Runs BEFORE the
 // write, for the same reason as assertNotFlat: a loading screen on disk is a

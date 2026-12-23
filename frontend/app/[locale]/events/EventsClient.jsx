@@ -631,7 +631,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       {/* Feed */}
       <section className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
-          <SkeletonRows srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
+          <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
@@ -811,13 +811,13 @@ function NoResults({ t, onReset }) {
 
 // Loading skeleton — mirrors the rail geometry so the layout doesn't jump
 // on hydrate. Cream-toned (opacity-on-cream per ADR-019), not gray blocks.
-function SkeletonRows({ srLabel }) {
+function EventListSkeleton({ srLabel }) {
   return (
     // MEH-1957: role="status" is what makes aria-label permitted here. Without
     // a role this is a generic div, and aria-label on one is `aria-prohibited-attr`
     // (serious) — only reachable while the skeleton is on screen, so warm loads
     // never showed it. Mirrors app/[locale]/loading.js:8-12.
-    <div role="status" aria-busy="true" aria-label={srLabel}>
+    <div role="status" aria-busy="true" aria-label={srLabel} className="skeleton-reveal">
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="grid grid-cols-[64px_1fr] md:grid-cols-[104px_1fr] border-b border-border">
           <div className="py-5 grid justify-items-center content-start gap-2">

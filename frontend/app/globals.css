@@ -850,7 +850,7 @@ html[data-greeting="tu_bishvat"] [data-greeting-word="tu_bishvat"] {
 html:not([data-greeting]):not([data-friday-mode]) [data-hero-tag] {
   display: none;
 }
-/* A stored session sees a «loading» line instead of an empty pane. */
+/* A stored session sees the brand loader instead of an empty pane. */
 html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   display: block;
   visibility: visible;
@@ -1505,6 +1505,38 @@ body:has([aria-modal="true"]:not(
    the wrapper is pinned visible explicitly so the mark can never sit at
    opacity 0 when animations are off. */
 @layer components {
+  /* MEH-3068 — the skeletons' one look (components/Skeleton.jsx): one grey (a
+     15% tint of the quiet ink, so dark mode gets its own), one 1.8 s pulse, and
+     nothing at all for the first 300 ms. The pulse comes last and has no
+     backwards fill, so the reveal decides the opacity until it starts. */
+  .skeleton-box {
+    background-color: rgb(var(--ink-fg-muted) / 0.15);
+    animation:
+      skeleton-reveal 0.2s ease-out 0.3s both,
+      skeleton-pulse 1.8s ease-in-out 0.5s infinite;
+  }
+  .skeleton-pulse {
+    animation: skeleton-pulse 1.8s ease-in-out infinite;
+  }
+  .skeleton-reveal {
+    animation: skeleton-reveal 0.2s ease-out 0.3s both;
+  }
+  /* This placeholder replaces one already on the screen: no second wait. */
+  .loader-instant.skeleton-reveal,
+  .loader-instant .skeleton-reveal {
+    animation: none;
+  }
+  .loader-instant .skeleton-box {
+    animation: skeleton-pulse 1.8s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-box,
+    .skeleton-pulse,
+    .skeleton-reveal,
+    .loader-instant .skeleton-box {
+      animation: none;
+    }
+  }
   .brand-loader {
     display: flex;
     align-items: center;
@@ -1512,6 +1544,10 @@ body:has([aria-modal="true"]:not(
     min-height: 40vh;
     opacity: 0;
     animation: brand-loader-reveal 0.3s ease-out 0.4s forwards;
+  }
+  .brand-loader.loader-instant {
+    opacity: 1;
+    animation: none;
   }
   .brand-loader-mark {
     display: block;
@@ -1537,6 +1573,15 @@ body:has([aria-modal="true"]:not(
       animation: none;
     }
   }
+}
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 @keyframes brand-loader-reveal {
   to {

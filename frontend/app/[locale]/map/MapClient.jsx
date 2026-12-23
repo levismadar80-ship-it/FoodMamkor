@@ -51,6 +51,7 @@ import DiscoverySort from "@/components/DiscoverySort";
 import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useCityLabel } from "@/lib/place-names-context";
+import { SkeletonBlock } from "@/components/Skeleton";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -1069,9 +1070,9 @@ export default function MapPage({ initialChipGate = null }) {
                     MEH-1054. Without it the desktop list read
                     «אין בתי עסק מקומיים באזור» over its own skeleton cards. */}
                 {feed.loading ? (
-                  <span
+                  <SkeletonBlock
                     data-testid="map-list-count-skeleton"
-                    className="skeleton-box rounded-lg inline-block"
+                    className="rounded-lg inline-block"
                     style={{ width: "120px", height: "12px" }}
                     aria-hidden="true"
                   />

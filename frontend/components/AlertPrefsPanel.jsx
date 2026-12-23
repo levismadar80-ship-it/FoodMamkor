@@ -17,7 +17,7 @@ import { errorMessage } from "@/lib/errors";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Switch from "@/components/ui/Switch";
-import { SkeletonBlock } from "@/components/Skeleton";
+import { SkeletonRows } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import Input from "@/components/ui/Input";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -194,7 +194,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
 
   if (loading) {
     return (
-      <SkeletonBlock as="div" tone="none" className="p-4 text-sm text-fg-muted text-center">{t("loading")}</SkeletonBlock>
+      <SkeletonRows count={4} rowClassName="py-2" className="rounded-md border border-border bg-surface p-4 shadow-sm" label={t("loading")} />
     );
   }
 

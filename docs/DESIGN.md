@@ -926,8 +926,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   has a fixed place: the name (2 lines at most), category and city on one line
   (the lead text truncates, the city keeps its room), how it is received, the
   order status. Captions and metadata use the `muted`
-  foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
-  opacity-on-cream) — never a gray placeholder block. While a card's photo
+  foreground (`card-caption`). Loading uses `card-skeleton`: bars in a 15%
+  tint of `fg-muted` («Loading» below), never a solid gray block. While a card's photo
   loads, its box shows a blurred small copy of that same photo (our 320px R2
   copy, `previewPhotoUrl` in `lib/cloudinary.js`, drawn through the image
   optimizer at 32 CSS px, about 1 KB, MEH-4088), removed once the photo is

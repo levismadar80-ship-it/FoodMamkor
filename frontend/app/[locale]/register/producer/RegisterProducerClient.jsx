@@ -69,11 +69,7 @@ import { useHistoryStep } from "@/lib/use-history-step";
 
 function RegisterProducerPageFallback() {
   const t = useTranslations();
-  return (
-    <div className="max-w-2xl mx-auto px-4 py-12 text-center text-fg-muted">
-      {t("auth.register.producer.loading_form")}
-    </div>
-  );
+  return <BrandLoader label={t("auth.register.producer.loading_form")} className="max-w-2xl mx-auto px-4 py-12" />;
 }
 
 // MEH-2773: `kind` comes from the ROUTE, not from a control on the page.
