@@ -8218,6 +8218,9 @@
         "save_error": "The question wasn't saved. Try again.",
         "delete_error": "Couldn't delete it. Try again.",
         "conflict": "This answer doesn't seem to match what your page says about {about}. Check which is right and fix it.",
+        "stale": "You have not gone over this answer for more than half a year. Is it still right?",
+        "stale_yes": "Yes, still right",
+        "stale_yes_aria": "Yes, still right: {question}",
         "conflict_link": "Edit {about}",
         "conflict_about": {
           "delivery": "delivery",

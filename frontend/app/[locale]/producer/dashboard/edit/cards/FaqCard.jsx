@@ -15,7 +15,8 @@
  * Related:  ./CustomQuestionsCard.jsx (renders this as its child) · lib/resolved-questions.js
  *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
  * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx)
- *           · a line under an answer that contradicts the page (FaqConflict.jsx).
+ *           · a line under an answer that contradicts the page (FaqConflict.jsx)
+ *           · a line under one not gone over for half a year (FaqStale.jsx).
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
  * (the list, the form behind «הוספת שאלה») · 10 (the full note replaces the
@@ -41,6 +42,7 @@ import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import FaqConflict, { useFaqConflicts } from "./FaqConflict";
+import FaqStale from "./FaqStale";
 import ReadyQuestions from "./ReadyQuestions";
 import UnansweredTopics from "./UnansweredTopics";
 
@@ -239,15 +241,18 @@ function FaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
  *   profile: any,
  *   onChange: (update: (faqs: Faq[]) => Faq[]) => void,
  *   onTopicAnswered?: (topic: string) => void,
+ *   onStillRight?: (id: string) => void,
  *   reportDirty?: (key: string, dirty: boolean) => void,
  *   active?: boolean,
  * }} props
  *   active — the accordion card around it is open.
  */
-export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportDirty = () => {}, active = false }) {
+export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStillRight = () => {}, reportDirty = () => {}, active = false }) {
   const t = useTranslations("dashboard.producer.faq");
   const faqs = ownerFaqs(profile);
   const conflicts = useFaqConflicts(active, faqs.length > 0);
+  /** @type {string[]} */
+  const stale = Array.isArray(profile?.stale_faq_ids) ? profile.stale_faq_ids : [];
   // null = no form asked for; NEW = a new question; else the id being edited.
   const [editing, setEditing] = useState(/** @type {string | null} */ (null));
   // The topic a new question answers, when it was opened from one.
@@ -288,6 +293,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
     focusNext(`edit-${row.id}`);
     setSaved(true);
     conflicts.saved(row.id);
+    onStillRight(row.id); // saved now, so it is no longer old
   };
 
   return (
@@ -322,7 +328,19 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
                     focusNext("add", "question");
                   }}
                 >
-                  <FaqConflict subject={conflicts.subjectOf(faq.id)} onClose={() => conflicts.close(faq.id)} />
+                  {conflicts.subjectOf(faq.id) ? (
+                    <FaqConflict subject={conflicts.subjectOf(faq.id)} onClose={() => conflicts.close(faq.id)} />
+                  ) : (
+                    stale.includes(faq.id) && (
+                      <FaqStale
+                        faq={faq}
+                        onConfirmed={() => {
+                          onStillRight(faq.id);
+                          focusNext(`edit-${faq.id}`);
+                        }}
+                      />
+                    )
+                  )}
                 </FaqRow>
               )}
             </li>

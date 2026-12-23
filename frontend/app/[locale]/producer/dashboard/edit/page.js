@@ -1226,6 +1226,7 @@ function EditPageInner() {
                 profile={profile}
                 onChange={(update) => setProfile((p) => (p ? { ...p, faqs: update(p.faqs || []) } : p))}
                 onTopicAnswered={(topic) => setProfile((p) => (p ? { ...p, unanswered_topics: (p.unanswered_topics || []).filter((row) => row.topic !== topic) } : p))}
+                onStillRight={(id) => setProfile((p) => (p ? { ...p, stale_faq_ids: (p.stale_faq_ids || []).filter((x) => x !== id) } : p))}
                 reportDirty={reportDirty}
                 active={openKey === "questions"}
               />

@@ -3090,6 +3090,9 @@ POST   /producers/me/faqs/check                  producer  — require_verified_
                                                              saved answers that say the opposite of the page (delivery, pickup, hours,
                                                              ordering, payment, prices, ingredients, kashrut); one Haiku call for all of
                                                              them; AI down or no answers → []; nothing is stored (services/faq_page_check.py)
+POST   /producers/me/faqs/{id}/confirm           producer  — require_verified_producer — 60/hr — «still right»: moves the answer's
+                                                             `updated_at`, not its text; 404 for a missing or another business's id. An
+                                                             answer untouched for 180 days is listed in GET /producers/me `stale_faq_ids`
 GET    /admin/producers/{producer_id}/faqs       admin     — the business's questions (admin edit page)
 DELETE /admin/producers/{producer_id}/faqs/{faq_id}  admin — a question of another business under the path → 404
 ```

@@ -26384,6 +26384,15 @@
             ],
             "title": "Special Hours"
           },
+          "stale_faq_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Stale Faq Ids",
+            "type": "array"
+          },
           "status": {
             "default": "pending",
             "title": "Status",
@@ -52649,6 +52658,53 @@
           }
         ],
         "summary": "Update My Faq",
+        "tags": [
+          "producer-faqs"
+        ]
+      }
+    },
+    "/producers/me/faqs/{faq_id}/confirm": {
+      "post": {
+        "description": "«כן, עדיין נכונה» on an old answer: the text stays, its date moves.",
+        "operationId": "confirm_my_faq_producers_me_faqs__faq_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "faq_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Faq Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Confirm My Faq",
         "tags": [
           "producer-faqs"
         ]
