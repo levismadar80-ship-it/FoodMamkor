@@ -95,6 +95,26 @@ def test_every_question_of_an_accordion_is_read(q):
     assert [r.question for r in site.read_questions(html, faq_page=True)[0]] == ["א?", "ב?", "ג?"]
 
 
+# Many sites build the accordion with no heading at all: the question is only a
+# link that leads nowhere, or a button (seen on a live bakery site, 23/12).
+FOLD = '<li><a href="{}"><span>{} ?</span><i></i></a><div><p>כן, <a href="#">כאן</a>.</p><ul><li>ליד השער</li></ul></div></li>'
+
+
+@pytest.mark.parametrize("href", ["javascript:void(0);", "#", "#q1"])
+def test_a_question_that_is_only_a_link_or_a_button(href):
+    html = f"<ul>{FOLD.format(href, 'א')}{FOLD.format(href, 'ב')}</ul><div>כל הזכויות שמורות</div>"
+    assert site.read_questions(html)[0] == []
+    rows, _ = site.read_questions(html, faq_page=True)
+    assert _pairs(rows) == [("א?", "כן, כאן.\nליד השער"), ("ב?", "כן, כאן.\nליד השער")]
+    html = "<button>א?</button><div>כן.<button>העתקה</button></div><button>ב?</button><div>לא.</div><footer>טלפון</footer>"
+    assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("א?", "כן."), ("ב?", "לא.")]
+
+
+def test_a_table_of_contents_does_not_replace_the_answers():
+    html = '<a href="#a">א?</a><a href="#b">ב?</a><p>מבוא</p><h2>א?</h2><p>כן.</p><h2>ב?</h2><p>לא.</p>'
+    assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("א?", "כן."), ("ב?", "לא.")]
+
+
 def test_an_icon_title_is_not_the_page_title():
     html = "<title>שאלות נפוצות</title><svg><title>חץ</title></svg><h2>יש חניה?</h2><p>כן.</p>"
     assert len(site.read_questions(html)[0]) == 1

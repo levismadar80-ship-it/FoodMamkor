@@ -9,7 +9,7 @@ Touches:  the business's own website, through services/outside_fetch.py only
 Does NOT: save an answer: the owner reads each one, and it is saved by the
           normal route, with its AI check. Guess from free text: a question is
           one the page marks as such (FAQPage JSON-LD, <details>, or a heading
-          that ends in «?» on an FAQ page).
+          or a button that ends in «?» on an FAQ page).
 Related:  services/site_scan.py (the same reading for the business details) ·
           routers/producer_faqs.py (`/producers/me/faqs/from-site`).
 History:  MEH-3506 (creation).
@@ -50,6 +50,8 @@ _SKIPPED = {"script", "style", "noscript", "template", "svg", "select"}
 _ENDS = {"footer", "nav", "form", "aside", "h1"}
 # Closing one of these ends the answer: what follows is another part of the page.
 _PARTS = {"main", "article", "section"}
+# A link that only opens something on the same page.
+_NOWHERE = re.compile(r"\s*(?:#|javascript:|$)", re.I)
 # Read at most this much: ten questions reach the owner (MAX_FAQS).
 _MAX_PAIRS = 60
 _RAW_ANSWER_MAX = 20_000
@@ -73,7 +75,10 @@ class _FaqReader(HTMLParser):
         self.details: list[tuple[str, str]] = []
         self.headed: list[tuple[str, str]] = []
         self._skip = 0
-        self._button = False  # a button inside an answer («copy») is not its text
+        self.toggled: list[tuple[str, str]] = []
+        self._toggle: list[str] | None = None  # text of an open button or «#» link
+        self._items = 0  # how deep in <li> we are, and where the question was
+        self._item = 0
         self._ld = False
         self._href: str | None = None
         self._sink: str | None = None  # what the text being read belongs to
@@ -84,7 +89,11 @@ class _FaqReader(HTMLParser):
 
     def _close_answer(self) -> None:
         if self._question and self._buf and self._sink == "answer":
-            rows = self.details if self._kind == "details" else self.headed
+            rows = {
+                "details": self.details,
+                "headed": self.headed,
+                "toggled": self.toggled,
+            }[self._kind]
             rows.append((self._question, "".join(self._buf)))
         self._question, self._buf, self._sink = "", [], None
 
@@ -98,9 +107,9 @@ class _FaqReader(HTMLParser):
             self._skip += 1
         if self._skip:
             return  # an icon's own <title> is not the page's
-        if tag == "button":
-            # An accordion's question is often a button inside its heading.
-            self._button = self._sink == "answer"
+        self._items += tag == "li"
+        if self._opens_a_fold(tag, a):
+            self._toggle = []
         elif tag in _HEADINGS or tag in ("summary", "title"):
             self._heading_opens(tag)
         elif tag in _ENDS or tag == "details":
@@ -110,6 +119,24 @@ class _FaqReader(HTMLParser):
         if tag == "a" and a.get("href"):
             self._href, self._link_buf = a["href"].strip(), []
 
+    def _opens_a_fold(self, tag: str, a: dict[str, str]) -> bool:
+        """A button, or a link that leads nowhere, outside a heading: on many
+        sites the question of an accordion is only that."""
+        if tag != "button" and not (tag == "a" and _NOWHERE.match(a.get("href", ""))):
+            return False
+        if self._sink in ("heading", "summary", "title"):
+            return False  # the question is a button inside its heading
+        return not (self._kind == "details" and self._sink == "answer")
+
+    def _fold_closes(self, tag: str) -> None:
+        text, self._toggle = "".join(self._toggle or []), None
+        if text.strip().endswith("?"):
+            self._close_answer()
+            self._buf = [text]
+            self._answer_starts("toggled")
+        elif tag == "a" and self._sink == "answer":
+            self._buf.append(text)  # a button's own word («copy») is not the answer
+
     def _heading_opens(self, tag: str) -> None:
         if self._sink == "summary":
             return  # a heading inside a <summary> is the same question
@@ -117,7 +144,7 @@ class _FaqReader(HTMLParser):
             return  # a heading inside an open answer is part of it
         self._close_answer()
         self._sink = tag if tag in ("summary", "title") else "heading"
-        self._buf, self._button = [], False  # a question inside a button is read
+        self._buf, self._toggle = [], None  # a question inside a button is read
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "script" and self._ld:
@@ -126,17 +153,21 @@ class _FaqReader(HTMLParser):
             self._skip = max(0, self._skip - 1)
         elif self._skip:
             return
-        elif tag == "button":
-            self._button = False
-        elif tag == "a" and self._href:
-            self.links.append((self._href, "".join(self._link_buf)))
-            self._href = None
+        elif tag in ("button", "a"):
+            if self._toggle is not None:
+                self._fold_closes(tag)
+            if tag == "a" and self._href:
+                self.links.append((self._href, "".join(self._link_buf)))
+                self._href = None
         else:
             self._text_closes(tag)
 
     def _text_closes(self, tag: str) -> None:
         """An end tag that closes a title, a question or an answer."""
-        if tag in _PARTS and self._kind == "headed" and self._sink == "answer":
+        own_item = tag == "li" and self._items == self._item
+        self._items -= tag == "li" and self._items > 0
+        ends = tag in _PARTS or own_item
+        if ends and self._kind != "details" and self._sink == "answer":
             if "".join(self._buf).strip():  # else the answer is in the next part
                 self._close_answer()
         elif tag == "title" and self._sink == "title":
@@ -151,14 +182,17 @@ class _FaqReader(HTMLParser):
 
     def _answer_starts(self, kind: str) -> None:
         text = " ".join("".join(self._buf).split())
-        self._question = text if text.endswith("?") else ""
+        self._question = f"{text[:-1].rstrip()}?" if text.endswith("?") else ""
+        self._item = self._items
         self._kind, self._buf, self._sink = kind, [], "answer"
 
     def handle_data(self, data: str) -> None:
         if self._ld:
             self.json_ld[-1] += data
         elif not self._skip:
-            if self._sink and not self._button:
+            if self._toggle is not None:
+                self._toggle.append(data)
+            elif self._sink:
                 self._buf.append(data)
             if self._href:
                 self._link_buf.append(data)
@@ -237,7 +271,9 @@ def read_questions(
     faq_page = faq_page or bool(_FAQ_LINK.search(reader.title))
     pairs = [*_from_json_ld(reader.json_ld), *reader.details]
     if faq_page:
-        pairs += reader.headed
+        # Folds last: a table of contents is also links that end with «?», and
+        # the question's own heading further down has the answer.
+        pairs += [*reader.headed, *reader.toggled]
     links = [
         href
         for href, text in reader.links
