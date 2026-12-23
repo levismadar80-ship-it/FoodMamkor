@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { DeviceMobile } from "@phosphor-icons/react";
+import { DeviceMobile, Export } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import { useHydrated } from "@/lib/use-client-store";
@@ -14,7 +14,7 @@ function publishPrompt(value) {
   nativePrompt = value;
   for (const listener of listeners) listener();
 }
-function subscribeInstall(listener) {
+function subscribeToPrompt(listener) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
@@ -44,7 +44,7 @@ export default function InstallPrompt() {
 export function InstallMenuAction({ className = "", iconClass = "" }) {
   const t = useTranslations("modals.install_prompt");
   const hydrated = useHydrated();
-  const deferred = useSyncExternalStore(subscribeInstall, () => nativePrompt, () => null);
+  const deferred = useSyncExternalStore(subscribeToPrompt, () => nativePrompt, () => null);
   const [showInstructions, setShowInstructions] = useState(false);
   const standalone = hydrated && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true);
   const ios = hydrated && /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -72,9 +72,31 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
       </Pressable>
       {showInstructions && !deferred && (
         <p id="install-menu-instructions" className="px-1 pb-3 text-sm text-fg-muted" role="status">
-          {t.rich("ios_instructions", { share: (text) => <strong>{text}</strong>, add: (text) => <strong>{text}</strong> })}
+          <IosAddToHomeSteps />
         </p>
       )}
     </li>
   );
+}
+
+// The iPhone steps on one line, with the share glyph in place of the word
+// (Sapir 23/12). Also under the orders push switch, where iPhone push needs
+// the site on the home screen first.
+export function IosAddToHomeSteps() {
+  const t = useTranslations("modals.install_prompt");
+  return t.rich("ios_instructions", {
+    share: (text) => (
+      // The word stays for screen readers.
+      <Export size={18} weight="bold" className="inline-block align-text-bottom mx-0.5 text-text" role="img" aria-label={String(text)} />
+    ),
+    add: (text) => <strong>{text}</strong>,
+  });
+}
+
+/** True on an iPhone or iPad browser tab (not the installed app). */
+export function useIosBrowserTab() {
+  const hydrated = useHydrated();
+  if (!hydrated) return false;
+  const standalone = window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+  return !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent);
 }

@@ -5135,7 +5135,7 @@
     "install_prompt": {
       "aria_label": "התקנת מהמקור",
       "title": "מהמקור במסך הבית",
-      "ios_instructions": "לחצו על <share>שתף</share> ← <add>הוסף למסך הבית</add>",
+      "ios_instructions": "לחצו על <share>שיתוף</share> ואז על <add>הוסף למסך הבית</add>",
       "android_subtitle": "פותחים כמו אפליקציה, בלי להוריד מחנות",
       "android_cta": "הוסיפו",
       "dismiss_aria": "סגרו"
