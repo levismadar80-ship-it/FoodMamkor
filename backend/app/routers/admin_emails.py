@@ -46,19 +46,17 @@ _REFUSALS: dict[str, tuple[int, dict[str, Any]]] = {
     ),
     "too_soon": (
         409,
-        api_error_detail(
-            "email_log_just_resent", "המייל נשלח שוב לפני פחות מעשר דקות."
-        ),
+        api_error_detail("email_log_just_resent", "המייל נשלח לפני פחות מעשר דקות."),
     ),
     "unreadable": (
-        502,
+        409,
         api_error_detail(
             "email_log_unreadable",
             "לא הצלחנו לקבל את המייל משירות המיילים, ולכן הוא לא נשלח שוב.",
         ),
     ),
     "failed": (
-        502,
+        409,
         api_error_detail(
             "email_log_resend_failed", "השליחה נכשלה. אפשר לנסות שוב בעוד כמה דקות."
         ),
@@ -100,8 +98,9 @@ def resend_email(
     db: Session = Depends(get_db),
 ) -> None:
     """MEH-3404: send this email again to the address it went to. 404 gone,
-    409 not a kind that may be sent again or sent again in the last 10
-    minutes, 502 when Resend did not give the email back or did not take it."""
+    409 with the reason otherwise: not a kind that may be sent again, sent in
+    the last 10 minutes, or Resend did not give the email back or take it (not
+    a 502: the screen hides the reason of every 5xx)."""
     outcome = email_log.resend(db, log_id)
     if outcome != "sent":
         status_code, detail = _REFUSALS[outcome]

@@ -15,7 +15,7 @@
  * History:  MEH-3404 (creation)
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatDate } from "@/lib/format-date";
 import api from "@/lib/api";
@@ -95,11 +95,18 @@ function EmailRow({ row, onResend }) {
   );
 }
 
-/** @param {{ row: SentEmail, busy: boolean, onClose: () => void, onConfirm: () => void }} props */
-function ResendConfirm({ row, busy, onClose, onConfirm }) {
+/** @param {{ row: SentEmail, busy: boolean, onClose: () => void, onConfirm: () => void, fallbackFocus: () => HTMLElement | null }} props */
+function ResendConfirm({ row, busy, onClose, onConfirm, fallbackFocus }) {
   const t = useTranslations("admin");
   return (
-    <Dialog labelledBy="email-resend-title" size="sm" dismissible={!busy} onClose={onClose} className="space-y-4">
+    <Dialog
+      labelledBy="email-resend-title"
+      size="sm"
+      dismissible={!busy}
+      onClose={onClose}
+      fallbackFocus={fallbackFocus}
+      className="space-y-4"
+    >
       <div className="space-y-2">
         <p id="email-resend-title" className="font-medium text-base">
           {t("emails.confirm.title", { kind: kindName(t, row.kind) })}
@@ -114,7 +121,7 @@ function ResendConfirm({ row, busy, onClose, onConfirm }) {
         <Button variant="primary" loading={busy} onClick={onConfirm} data-testid="email-resend-submit">
           {t("emails.confirm.submit")}
         </Button>
-        <Button variant="ghost" data-autofocus onClick={onClose}>
+        <Button variant="ghost" data-autofocus disabled={busy} onClick={onClose}>
           {t("common.cancel")}
         </Button>
       </div>
@@ -124,15 +131,15 @@ function ResendConfirm({ row, busy, onClose, onConfirm }) {
 
 /**
  * The first page is the shared cached read; earlier pages are appended here
- * and belong to one search (`key`), so a new search drops them.
+ * and belong to that exact read (`page`): another search, or a first page that
+ * came back with newer emails, drops them, or rows between the two would be missing.
  * @param {{ q: string, status: string }} search
  */
 function useSentEmails(search) {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
-  const key = JSON.stringify(search);
   const [earlier, setEarlier] = useState(
-    /** @type {{ key: string, rows: SentEmail[], done: boolean }} */ ({ key, rows: [], done: false }),
+    /** @type {{ page: unknown, rows: SentEmail[], done: boolean }} */ ({ page: null, rows: [], done: false }),
   );
   // id → when it was sent again, so the row says so without re-reading the
   // list (a re-read moves the page edge and would hide a row between pages).
@@ -148,7 +155,8 @@ function useSentEmails(search) {
   });
   /** @type {SentEmail[]} */
   const first = /** @type {any} */ (list.data)?.items ?? [];
-  const more = earlier.key === key ? earlier : { key, rows: [], done: false };
+  const page = list.data;
+  const more = earlier.page === page ? earlier : { page, rows: [], done: false };
   const rows = [...first, ...more.rows].map((row) =>
     resent[row.id] ? { ...row, resent_at: resent[row.id], can_resend: false } : row,
   );
@@ -162,7 +170,7 @@ function useSentEmails(search) {
           params: { ...params, before: last.created_at, before_id: last.id },
         });
         const items = res.data?.items ?? [];
-        setEarlier({ key, rows: [...more.rows, ...items], done: items.length < PAGE_SIZE });
+        setEarlier({ page, rows: [...more.rows, ...items], done: items.length < PAGE_SIZE });
       },
       t("emails.load_error"),
     );
@@ -259,6 +267,7 @@ export default function AdminEmailsPage() {
   const [search, setSearch] = useState({ q: "", status: "all" });
   const [confirm, setConfirm] = useState(/** @type {SentEmail | null} */ (null));
   const emails = useSentEmails(search);
+  const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
 
   const resend = (/** @type {SentEmail} */ row) =>
     run(`resend:${row.id}`, async () => {
@@ -290,7 +299,10 @@ export default function AdminEmailsPage() {
         {emails.rows.length > 0 && (
           <>
             <p className="text-fg-muted text-sm">{t("emails.resend_hint")}</p>
-            <EmailTable rows={emails.rows} onResend={setConfirm} />
+            {/* Focus comes back here when the pressed button is gone. */}
+            <div ref={listRef} tabIndex={-1} role="group" aria-label={t("emails.title")}>
+              <EmailTable rows={emails.rows} onResend={setConfirm} />
+            </div>
           </>
         )}
         {emails.hasMore && (
@@ -307,6 +319,7 @@ export default function AdminEmailsPage() {
           busy={isBusy(`resend:${confirm.id}`)}
           onClose={() => setConfirm(null)}
           onConfirm={() => resend(confirm)}
+          fallbackFocus={() => listRef.current}
         />
       )}
     </>

@@ -498,6 +498,7 @@ erDiagram
         string kind "services/email_log.py EMAIL_KINDS (MEH-3404)"
         string outcome "sent | redirected | failed (CHECK)"
         uuid user_id FK "nullable, SET NULL"
+        uuid producer_id "business at send time, no FK"
         string recipient_hash "keyed fingerprint, never the address"
         string recipient_domain
         string resend_email_id "joins email_events for the delivery status"

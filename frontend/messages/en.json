@@ -832,7 +832,7 @@
       "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up.",
       "email_log_not_found": "This email is no longer in the list. The list keeps 30 days.",
       "email_log_not_resendable": "This email can't be sent again.",
-      "email_log_just_resent": "This email was sent again less than ten minutes ago.",
+      "email_log_just_resent": "This email was sent less than ten minutes ago.",
       "email_log_unreadable": "The email couldn't be read from the email service, so it wasn't sent.",
       "email_log_resend_failed": "Sending failed. You can try again in a few minutes."
     }
@@ -3970,9 +3970,10 @@
         "order_buyer_cant_come": "Customer can't make the pickup",
         "order_received": "Order received",
         "order_confirmed": "Order confirmed",
-        "order_ready_email": "Order ready",
-        "order_closed_email": "Order closed",
-        "order_review_request": "Review request after an order",
+        "order_ready": "Order ready",
+        "order_closed": "Order closed",
+        "order_sample": "Sample order, to the business's extra address",
+        "review_request": "Review request after an order",
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
         "order_repeat_skipped_buyer": "Repeat order skipped, to the customer",
         "order_repeat_stopped_business": "Repeat order stopped, to the business",

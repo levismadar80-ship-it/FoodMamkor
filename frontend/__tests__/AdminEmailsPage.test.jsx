@@ -153,4 +153,35 @@ describe("admin sent emails", () => {
     );
     expect(screen.getByTestId("email-resend")).toBeTruthy();
   });
+
+  it("while it sends, «ביטול» is off; then focus lands on the list, not on nothing", async () => {
+    answer([row(1)]);
+    let finish = () => {};
+    apiMock.post.mockReturnValue(new Promise((resolve) => (finish = () => resolve({}))));
+    renderPage();
+    const opener = await screen.findByTestId("email-resend");
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByTestId("email-resend-submit"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: he.admin.common.cancel }).disabled).toBe(true),
+    );
+    finish();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("group", { name: M.title })));
+  });
+
+  it("back to a search whose first page has newer emails: the earlier pages are dropped", async () => {
+    answer(many(1, PAGE), [row(99)], [], many(201, PAGE));
+    renderPage();
+    fireEvent.click(await screen.findByTestId("emails-more"));
+    await screen.findByText("owner99@farm.co.il");
+    const filter = screen.getByLabelText(M.filter.label);
+    fireEvent.change(filter, { target: { value: "problem" } });
+    await screen.findByText(M.empty_problem);
+    fireEvent.change(filter, { target: { value: "all" } });
+    await screen.findByText("owner201@farm.co.il");
+    expect(screen.queryByText("owner99@farm.co.il")).toBeNull();
+    expect(screen.getByTestId("emails-more")).toBeTruthy();
+  });
 });

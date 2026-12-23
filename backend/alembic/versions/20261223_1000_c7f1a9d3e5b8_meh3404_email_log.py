@@ -10,7 +10,7 @@ are deleted after 30 days (services/retention_purge.py) and with the account.
 
 Expand-only per ADR-007: a new table, nothing existing changes. No address,
 subject or words of an email: a domain, a keyed fingerprint of the address and
-the account id. Whether it arrived stays in email_events, joined by Resend's id.
+the account and business ids. Whether it arrived stays in email_events, joined by Resend's id.
 
 Downgrade drops the table; the log is lost.
 """
@@ -35,6 +35,7 @@ def upgrade() -> None:
         sa.Column("kind", sa.String(length=40), nullable=False),
         sa.Column("outcome", sa.String(length=12), nullable=False),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("producer_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("recipient_hash", sa.String(length=64), nullable=False),
         sa.Column("recipient_domain", sa.String(length=255), nullable=True),
         sa.Column("resend_email_id", sa.String(length=64), nullable=True),

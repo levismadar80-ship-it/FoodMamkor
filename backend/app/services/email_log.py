@@ -42,7 +42,9 @@ logger = logging.getLogger(__name__)
 # again. False when an old copy would be wrong or harmful:
 #   - a password, code, sign-in or invite link (expired, or a secret);
 #   - words tied to their day («היום», «מחר», «התפנה מקום», «חזר למלאי»);
-#   - a digest, a nudge or a mailing the person can unsubscribe from.
+#   - a digest, a nudge or a mailing the person can unsubscribe from;
+#   - an instruction or a time a later change may have replaced: «return the
+#     money», a moved event, a new pickup time.
 # tests/test_meh3404_email_log.py fails when a send in the code has no kind, a
 # kind that is not here, or one with no Hebrew name in admin.emails.kinds.
 EMAIL_KINDS: dict[str, bool] = {
@@ -87,7 +89,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "kashrut_rejected": True,
     "video_approved": True,
     "video_rejected": True,
-    "review_new": True,
+    "review_new": False,
     "review_reply": True,
     "brand_post_live": True,
     "brand_post_failed": True,
@@ -99,15 +101,16 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_buyer_cant_come": False,
     "order_received": True,
     "order_confirmed": True,
-    "order_ready_email": False,
-    "order_closed_email": True,
-    "order_review_request": False,
+    "order_ready": False,
+    "order_closed": True,
+    "order_sample": False,
+    "review_request": False,
     "order_repeat_skipped_business": True,
     "order_repeat_skipped_buyer": True,
     "order_repeat_stopped_business": True,
     "order_repeat_stopped_buyer": True,
     "owner_orders_tomorrow": False,
-    "prepay_refund": True,
+    "prepay_refund": False,
     "cart_reminder": False,
     "slot_freed": False,
     "back_in_stock": False,
@@ -128,7 +131,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "group_buy_expired": True,
     "group_buy_final_price": True,
     "group_buy_waitlist_place": False,
-    "group_buy_pickup_changed": True,
+    "group_buy_pickup_changed": False,
     "group_buy_allergens_changed": True,
     "group_buy_pickup_reminder": False,
     "group_buy_no_show": True,
@@ -138,9 +141,9 @@ EMAIL_KINDS: dict[str, bool] = {
     "waitlist_offer": False,
     "owner_new_registration": True,
     "registration_cancelled": True,
-    "registration_moved": True,
+    "registration_moved": False,
     "registration_dropped": True,
-    "registration_updated": True,
+    "registration_updated": False,
     "registration_reminder": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
@@ -185,7 +188,11 @@ _PROBLEM_EVENTS = (
     "email.failed",
 )
 
-# A second press within this window sends nothing.
+# Sent after the account is erased; a row would keep that person for 30 more days.
+_NOT_LOGGED = frozenset({"account_deleted"})
+
+# An email that went out, or was sent again, within this window is not sent again.
+# Counting the first send too stops a press on the fresh copy a resend leaves.
 RESEND_COOLDOWN = timedelta(minutes=10)
 
 # The insert's foreign key takes a share lock on the user row. A caller that
@@ -201,7 +208,6 @@ CUSTOMER_DETAIL_KINDS = frozenset(
         "order_buyer_cancelled",
         "order_repeat_skipped_business",
         "order_repeat_stopped_business",
-        "prepay_refund",
         "group_buy_joined",
         "group_buy_funded",
         "owner_new_registration",
@@ -231,16 +237,16 @@ def address_hash(address: str) -> str:
     ).hexdigest()
 
 
-def _account_id(db: Session, address: str) -> Any:
-    """The account behind an address: the business account first when two share
+def _account_behind(db: Session, address: str) -> tuple[Any, Any]:
+    """(account id, its business id) behind an address: the business account first when two share
     it, as routers/resend_webhook._fields picks it (Refs MEH-4259)."""
     match = (
-        db.query(User.id)
+        db.query(User.id, User.producer_id)
         .filter(func.lower(User.email) == address.strip().lower())
         .order_by(User.producer_id.is_(None), User.created_at, User.id)
         .first()
     )
-    return match[0] if match else None
+    return (match[0], match[1]) if match else (None, None)
 
 
 def record_send(
@@ -253,6 +259,8 @@ def record_send(
 ) -> None:
     """Write the row for one email. Best-effort in its own short session: the
     email has already left or failed, so nothing here may raise."""
+    if kind in _NOT_LOGGED:
+        return
     try:
         from app.database import SessionLocal
 
@@ -260,11 +268,13 @@ def record_send(
         _, _, domain = to.rpartition("@")
         with SessionLocal() as db:
             db.execute(text(f"SET LOCAL lock_timeout = {_LOCK_TIMEOUT_MS}"))
+            user_id, producer_id = _account_behind(db, to)
             db.add(
                 EmailLog(
                     kind=kind,
                     outcome=outcome,
-                    user_id=_account_id(db, to),
+                    user_id=user_id,
+                    producer_id=producer_id,
                     recipient_hash=address_hash(to),
                     recipient_domain=domain.strip().lower()[:255] or None,
                     resend_email_id=str(email_id)[:64] if email_id else None,
@@ -303,8 +313,8 @@ def _statuses(db: Session, rows: list[EmailLog]) -> dict[Any, Status]:
 
 def _can_resend(row: EmailLog, status: Status, account: Account | None) -> bool:
     """A spam complaint is a «stop», so that email is never sent again. One
-    with a customer's details goes again only to an account that still runs a
-    business and still has that address (it may have been detached since)."""
+    with a customer's details goes again only to an account that still runs the
+    same business and still has that address (it may have been detached since)."""
     if not (row.resend_email_id and EMAIL_KINDS.get(str(row.kind), False)):
         return False
     if status == "complained":
@@ -314,6 +324,7 @@ def _can_resend(row: EmailLog, status: Status, account: Account | None) -> bool:
     return bool(
         account
         and account.producer_id
+        and account.producer_id == row.producer_id
         and address_hash(account.email) == row.recipient_hash
     )
 
@@ -457,6 +468,7 @@ def resend(db: Session, log_id: UUID) -> ResendOutcome:
         update(EmailLog)
         .where(
             EmailLog.id == log_id,
+            EmailLog.created_at < now - RESEND_COOLDOWN,
             or_(
                 EmailLog.resent_at.is_(None),
                 EmailLog.resent_at < now - RESEND_COOLDOWN,

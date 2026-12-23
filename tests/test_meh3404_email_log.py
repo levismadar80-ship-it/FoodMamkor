@@ -248,9 +248,22 @@ def _resend(client, headers, log_id):
     return client.post(f"/admin/emails/{log_id}/resend", headers=headers)
 
 
+def _sent_earlier(db):
+    """The rows, moved out of the window in which nothing is sent again."""
+    rows = _rows(db)
+    for row in rows:
+        row.created_at -= email_log.RESEND_COOLDOWN + timedelta(minutes=1)
+    db.commit()
+    return rows
+
+
+def _refused(response, code):
+    assert (response.status_code, response.json()["detail"]["code"]) == (409, code)
+
+
 def test_send_again_sends_the_same_email_once(client, db, outbox, admin_headers):
     _send()
-    [row] = _rows(db)
+    [row] = _sent_earlier(db)
     assert _resend(client, admin_headers, row.id).status_code == 204
     first, second = outbox.values()
     for part in ("to", "subject", "text", "html", "tags"):
@@ -262,12 +275,14 @@ def test_send_again_sends_the_same_email_once(client, db, outbox, admin_headers)
     again = _resend(client, admin_headers, row.id)
     assert again.status_code == 409
     assert again.json()["detail"]["code"] == "email_log_just_resent"
+    # nor does a press on the fresh copy send a third
+    _refused(_resend(client, admin_headers, copy.id), "email_log_just_resent")
     assert len(outbox) == 2
 
 
 def test_send_again_works_once_the_cooldown_passed(client, db, outbox, admin_headers):
     _send()
-    [row] = _rows(db)
+    [row] = _sent_earlier(db)
     row.resent_at = utc_now() - email_log.RESEND_COOLDOWN - timedelta(seconds=1)
     db.commit()
     assert _resend(client, admin_headers, row.id).status_code == 204
@@ -275,7 +290,7 @@ def test_send_again_works_once_the_cooldown_passed(client, db, outbox, admin_hea
 
 def test_a_security_email_is_never_sent_again(client, db, outbox, admin_headers):
     _send(kind="password_reset")
-    [row] = _rows(db)
+    [row] = _sent_earlier(db)
     [item] = _list(client, admin_headers)
     assert item["can_resend"] is False
     r = _resend(client, admin_headers, row.id)
@@ -286,7 +301,7 @@ def test_a_security_email_is_never_sent_again(client, db, outbox, admin_headers)
     assert len(outbox) == 1
 
 
-def test_customer_details_go_again_only_to_who_still_runs_the_business(
+def test_customer_details_go_again_only_to_who_still_runs_that_business(
     client, db, outbox, admin_headers
 ):
     producer = make_producer(db, name="משק")
@@ -294,13 +309,16 @@ def test_customer_details_go_again_only_to_who_still_runs_the_business(
     owner.producer_id = producer.id
     db.commit()
     _send(kind="order_new_order")
-    [row] = _rows(db)
+    [row] = _sent_earlier(db)
     assert _list(client, admin_headers)[0]["can_resend"] is True
 
-    owner.producer_id = None
-    db.commit()
-    assert _list(client, admin_headers)[0]["can_resend"] is False
-    assert _resend(client, admin_headers, row.id).status_code == 409
+    # detached, then running another business: neither gets the customer's details
+    other = make_producer(db, name="מאפייה")
+    for producer_id in (None, other.id):
+        owner.producer_id = producer_id
+        db.commit()
+        assert _list(client, admin_headers)[0]["can_resend"] is False
+        _refused(_resend(client, admin_headers, row.id), "email_log_not_resendable")
     assert len(outbox) == 1
 
 
@@ -309,15 +327,15 @@ def test_a_copy_to_an_extra_address_is_never_sent_again(
 ):
     """It may have been removed, paused or unsubscribed since."""
     _send(to="partner@farm.co.il", kind="order_copy")
-    [row] = _rows(db)
-    assert _resend(client, admin_headers, row.id).status_code == 409
+    [row] = _sent_earlier(db)
+    _refused(_resend(client, admin_headers, row.id), "email_log_not_resendable")
 
 
 def test_a_spam_complaint_stops_that_email(client, db, outbox, admin_headers):
     _send()
-    [row] = _rows(db)
+    [row] = _sent_earlier(db)
     _event(db, row, "email.complained")
-    assert _resend(client, admin_headers, row.id).status_code == 409
+    _refused(_resend(client, admin_headers, row.id), "email_log_not_resendable")
     assert len(outbox) == 1
 
 
@@ -325,16 +343,36 @@ def test_an_email_resend_no_longer_has_gives_the_claim_back(
     client, db, outbox, admin_headers, monkeypatch
 ):
     _send()
-    [row] = _rows(db)
+    [row] = _sent_earlier(db)
 
     def gone(_):
         raise RuntimeError("not found")
 
     monkeypatch.setattr(resend.Emails, "get", staticmethod(gone))
-    r = _resend(client, admin_headers, row.id)
-    assert (r.status_code, r.json()["detail"]["code"]) == (502, "email_log_unreadable")
+    _refused(_resend(client, admin_headers, row.id), "email_log_unreadable")
     [row] = _rows(db)
     assert row.resent_at is None
+
+
+def test_a_resend_that_fails_can_be_pressed_again(
+    client, db, outbox, admin_headers, monkeypatch
+):
+    _send()
+    [row] = _sent_earlier(db)
+
+    def refuse(_):
+        raise RuntimeError("down")
+
+    with monkeypatch.context() as down:
+        down.setattr(resend.Emails, "send", staticmethod(refuse))
+        _refused(_resend(client, admin_headers, row.id), "email_log_resend_failed")
+    assert _resend(client, admin_headers, row.id).status_code == 204
+
+
+def test_an_email_the_business_can_stop_is_never_sent_again():
+    from app.services.owner_email_prefs import CATALOG
+
+    assert [k for k in CATALOG if email_log.EMAIL_KINDS[k]] == []
 
 
 def test_send_again_of_a_missing_row_is_404(client, admin_headers):
@@ -355,14 +393,20 @@ def test_rows_go_after_30_days(db, outbox):
     assert [r.kind for r in _rows(db)] == ["prepay_refund"]
 
 
-def test_rows_go_with_the_account(db, outbox):
+def test_rows_go_with_the_account(client, db, outbox):
     _send()  # before the account exists: found by the address fingerprint
     user = make_user(db, email=OWNER)
     _send()
     _send(to="other@farm.co.il")
-    email_log.erase_for_account(db, user.id, user.email)
-    db.commit()
-    assert [r.recipient_domain for r in _rows(db)] == ["farm.co.il"]
+    headers = auth_header(user)
+    r = client.request(
+        "POST", "/auth/me/delete", headers=headers, json={"password": "Zx7Yp9Mq2Lr4"}
+    )
+    assert r.status_code == 200, r.text
+    # nor does the goodbye email leave a row behind
+    assert "account_deleted" in {p["tags"][0]["value"] for p in outbox.values()}
+    [left] = _rows(db)
+    assert left.recipient_hash == email_log.address_hash("other@farm.co.il")
 
 
 # --- every email has a name -------------------------------------------------
@@ -416,8 +460,6 @@ def test_kinds_built_at_runtime_are_listed():
         *_COMPOSERS,
         *(f"onboarding_{step}" for step, *_ in onboarding_followup._FOLLOWUP_STEPS),
         *(f"order_{k}" for k in product_order_outbox._BUSINESS_KINDS),
-        *(f"order_{k}" for k in product_order_outbox._BUYER_EMAIL_KINDS),
-        "order_confirmed",
         admin_digest.DIGEST_KIND,
         cart_reminder.EMAIL_KIND,
         document_expiry_email.KIND,
@@ -427,6 +469,27 @@ def test_kinds_built_at_runtime_are_listed():
         rescue_reminders.EVENING_REMINDER_KIND,
     }
     assert built - set(email_log.EMAIL_KINDS) == set()
+
+
+def test_order_email_kinds_are_listed():
+    """_mail(to, subject, body, test, "<kind>"): the two order outboxes."""
+    found = set()
+    for name in ("product_order_outbox", "order_destination_outbox"):
+        tree = ast.parse((APP / "services" / f"{name}.py").read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "id", getattr(node.func, "attr", "")) == "_mail"
+                and isinstance(node.args[4], ast.Constant)
+            ):
+                found.add((name, node.args[4].value))
+    assert {k for _, k in found} - set(email_log.EMAIL_KINDS) == set()
+    # An extra address may have been removed or unsubscribed since.
+    assert {k for n, k in found if n == "order_destination_outbox"} == {
+        "order_copy",
+        "order_sample",
+    }
+    assert len(found) >= 7
 
 
 def test_outbox_kinds_are_listed():

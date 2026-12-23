@@ -100,6 +100,10 @@ class EmailLog(Base):
     user_id = Column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # The business that account ran when the email went out. Compared only, so no
+    # foreign key: an email with a customer's details is not sent again to an
+    # account that has moved to another business.
+    producer_id = Column(UUID(as_uuid=True), nullable=True)
     recipient_hash = Column(String(64), nullable=False)
     recipient_domain = Column(String(255), nullable=True)
     # Resend's id for the email: the join to email_events, and what «שליחה
