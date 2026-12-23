@@ -256,7 +256,7 @@ export default function DeliveryChecker({
               variant="text"
               size="sm"
               onClick={locateMe}
-              loading={locating}
+              loading={locating} loadingText={tGeo("geo_loading")}
               leadingIcon={<LocateMeIcon size={16} weight="bold" />}
               className="shrink-0 -ms-3"
               data-testid="delivery-checker-locate"
