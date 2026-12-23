@@ -186,19 +186,19 @@ def _heard_another_way(db: Session, order: ProductOrder, now: datetime) -> bool:
     return copied is not None
 
 
-def _one_line(text: object) -> str:
+def _no_line_or_link(text: object) -> str:
     # Typed by the business: it cannot add a line or a link to the email.
     from app.services.auth_notifications import _sanitize_wa_param
 
     return _no_links(_sanitize_wa_param(str(text or "")))
 
 
-def build_email(
+def _unreached_email(
     order: ProductOrder, producer: Producer, codes: dict[str, str], has_owner: bool
 ) -> tuple[str, str]:
     """(subject, body). Names the business, never the buyer."""
-    business = _one_line(producer.name) or "בית עסק ללא שם"
-    phone = _one_line(producer.phone)
+    business = _no_line_or_link(producer.name) or "בית עסק ללא שם"
+    phone = _no_line_or_link(producer.phone)
     if str(order.status) == "confirmed":
         state = CONFIRMED.format(day=_day(order.slot_start))
     elif isinstance(order.expires_at, datetime):
@@ -235,7 +235,7 @@ def _alert_one(db: Session, order: ProductOrder, now: datetime) -> bool:
     codes = _why_unreached(db, order, owner)
     if codes is None:
         return False
-    subject, body = build_email(order, producer, codes, owner is not None)
+    subject, body = _unreached_email(order, producer, codes, owner is not None)
     enqueue_email(
         db,
         KIND,
