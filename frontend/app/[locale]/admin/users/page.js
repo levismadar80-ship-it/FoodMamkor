@@ -412,7 +412,7 @@ export default function AdminUsersPage() {
             <Pressable
               onClick={() => setPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
+              className="min-h-touch px-3 py-1.5 rounded-md border border-border md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.prev")}
             </Pressable>
@@ -422,7 +422,7 @@ export default function AdminUsersPage() {
             <Pressable
               onClick={() => setPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
+              className="min-h-touch px-3 py-1.5 rounded-md border border-border md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.next")}
             </Pressable>
