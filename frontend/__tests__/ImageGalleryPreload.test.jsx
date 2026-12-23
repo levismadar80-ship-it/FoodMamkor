@@ -35,12 +35,15 @@ const carousel = () => screen.getByTestId("gallery-carousel");
 const slides = () => within(carousel()).getAllByTestId("slide");
 const visible = () => slides().filter((el) => !el.className.includes("opacity-0"));
 
-function swipeNext() {
+function swipe(fromX, toX) {
   const el = carousel();
-  fireEvent.touchStart(el, { touches: [{ clientX: 300 }] });
-  fireEvent.touchMove(el, { touches: [{ clientX: 100 }] });
+  fireEvent.touchStart(el, { touches: [{ clientX: fromX }] });
+  fireEvent.touchMove(el, { touches: [{ clientX: toX }] });
   fireEvent.touchEnd(el);
 }
+
+/** The next photo on a Hebrew page: the finger moves right (MEH-4467). */
+const swipeNext = () => swipe(100, 300);
 
 describe("carouselSlides — which slides stay mounted", () => {
   it("0 photos: none", () => expect(carouselSlides(0, 0)).toEqual([]));
@@ -77,6 +80,22 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     expect(visible()[0]).toBe(nextBefore);
     expect(slides()[0]).toBe(nextBefore);
     expect(slides().map((el) => el.dataset.src)).toContain(OUR(2));
+  });
+
+  it.each([
+    ["rtl", "right", 100, 300],
+    ["ltr", "left", 300, 100],
+  ])("%s: a finger moving %s shows the next photo, like the full-screen view", (dir, _way, from, to) => {
+    document.documentElement.setAttribute("dir", dir);
+    try {
+      render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+      swipe(from, to);
+      expect(visible()[0].dataset.src).toBe(OUR(1));
+      swipe(to, from);
+      expect(visible()[0].dataset.src).toBe(OUR(0));
+    } finally {
+      document.documentElement.removeAttribute("dir");
+    }
   });
 
   it("one photo: one slide, visible", () => {
