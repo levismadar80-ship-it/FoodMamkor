@@ -6,7 +6,7 @@
  * Purpose:  The visitor's route for a day of visits (MEH-4784): up to
  *           MAX_ROUTE_STOPS businesses picked on /map, in the order she set.
  * Touches:  localStorage `mehamakor:visit-route:v1` (Sapir 23/12). The privacy
- *           page says so (privacy.sections.cookies.storage_10). A route not
+ *           page says so (privacy.sections.cookies.storage_11). A route not
  *           written for ROUTE_TTL_MS (a change, or the refresh of a visit to
  *           the map) is dropped on the next read.
  * Does NOT: build the link (lib/nav-links.js routeNavLink), draw anything

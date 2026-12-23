@@ -7,7 +7,7 @@
  * Does NOT: call the API, hold a signed-in person's favorites (that is
  *           lib/favorites-cache.js), or survive cleared browser data.
  * Related:  lib/use-guest-heart.js, app/[locale]/favorites/GuestFavorites.jsx.
- *           Named in /privacy (sections.cookies.storage_10).
+ *           Named in /privacy (sections.cookies.storage_12).
  */
 import { cancelFavoriteOnLogin, clearPendingAction, readPendingAction } from "@/lib/post-login-action";
 import { notifyClientStore } from "@/lib/use-client-store";
