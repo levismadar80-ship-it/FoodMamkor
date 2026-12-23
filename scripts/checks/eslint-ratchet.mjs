@@ -301,7 +301,8 @@ function hasCommit(sha) {
 /**
  * The commit this change is measured against, or null. In CI the checkout is one
  * commit deep: a PR is checked out as its merge into staging and staging is one
- * squash per PR, so either way it is the first parent, fetched by its id.
+ * squash per PR, so either way it is the first parent, fetched by its id. A run
+ * started by hand on a branch sees only that branch's last commit; it gates nothing.
  */
 function commitBefore() {
   try {
@@ -346,11 +347,25 @@ async function rowsAt(base, files) {
   return aggregate(results);
 }
 
+/** Every extension ESLint lints here; one left out would let its rise pass unseen. */
+export function isSource(file) {
+  return /\.[cm]?[jt]sx?$/.test(file);
+}
+
+/** A release (staging into main) or its back-merge: many PRs, each judged when it entered staging. */
+export function holdsManyPRs({ GITHUB_BASE_REF: base, GITHUB_HEAD_REF: head } = process.env) {
+  return (base === "main" && head === "staging") || (base === "staging" && head === "main");
+}
+
 /** Replaces a complexity rise over the baseline by the rise this change brings. */
 async function judgeComplexityByChange(risen, current) {
   const over = risen.find((r) => r.rule === COMPLEXITY_RULE);
   if (!over) return risen;
   const rest = risen.filter((r) => r !== over);
+  if (holdsManyPRs()) {
+    console.log(`  note: ${COMPLEXITY_RULE} is ${over.was} -> ${over.now} over the baseline; a release is not judged, its PRs were.`);
+    return rest;
+  }
   const base = commitBefore();
   if (!base) {
     console.log("  note: no earlier commit to compare with; complexity is compared to the committed baseline.");
@@ -359,7 +374,7 @@ async function judgeComplexityByChange(risen, current) {
   const paths = SCAN_DIRS.filter((d) => d !== "__tests__").map((d) => `frontend/${d}`);
   const changed = git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", base, "--", ...paths);
   const added = git("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard", "--", ...paths);
-  const files = new Set(`${changed}\n${added}`.split("\n").filter((f) => /\.(js|jsx|mjs|tsx?)$/.test(f)));
+  const files = new Set(`${changed}\n${added}`.split("\n").filter(isSource));
   const own = ownRise(await rowsAt(base, files), current, files);
   if (own) return [...rest, own];
   console.log(`  note: ${COMPLEXITY_RULE} is ${over.was} -> ${over.now} over the baseline, but not from this change (${files.size} changed file(s) compared).`);
@@ -401,6 +416,11 @@ function selfTest() {
     ["a point this change adds is", ownRise(lint("lib", 60), lint("lib", 61), new Set(["frontend/lib/x.jsx"]))?.now, 46],
     ["a tangled function in a new file is", ownRise(new Map(), lint("lib", 20), new Set(["frontend/lib/x.jsx"]))?.now, 5],
     ["complexity has control rows of its own", controlAnchors(new Map([["a.js\teqeqeq", 1], [`b.js\t${COMPLEXITY_RULE}`, 9]]), (rule) => rule === COMPLEXITY_RULE, () => true)[0]?.file, "b.js"],
+    ["a .cjs file is compared", isSource("frontend/lib/x.cjs") && isSource("frontend/lib/x.mts") && isSource("frontend/app/x.jsx"), true],
+    ["a stylesheet is not", isSource("frontend/app/x.css"), false],
+    ["a release is not judged as one change", holdsManyPRs({ GITHUB_BASE_REF: "main", GITHUB_HEAD_REF: "staging" }), true],
+    ["a hotfix into main is", holdsManyPRs({ GITHUB_BASE_REF: "main", GITHUB_HEAD_REF: "feature/meh-1-x" }), false],
+    ["a PR into staging is", holdsManyPRs({ GITHUB_BASE_REF: "staging", GITHUB_HEAD_REF: "feature/meh-1-x" }), false],
     ["no other rule gets the grace", onlyWarns("eqeqeq", "2026-01-01"), false],
   ];
   for (const [name, got, expected] of pointCases) {
@@ -427,7 +447,7 @@ function selfTest() {
 export function structuralParseFailures(results, frontendDir = FRONTEND_DIR) {
   return results.flatMap(({ filePath, messages = [] }) => {
     const rel = relative(frontendDir, filePath).split(sep).join("/");
-    if (!/^(app|components|lib|hooks)\/.+\.(js|jsx|mjs|tsx?)$/.test(rel)) return [];
+    if (!/^(app|components|lib|hooks)\//.test(rel) || !isSource(rel)) return [];
     return messages.filter(({ fatal }) => fatal)
       .map(({ line, message }) => `${rel}:${line ?? "?"}: ${message}`);
   });
