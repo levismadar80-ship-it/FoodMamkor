@@ -3,7 +3,9 @@
 
 import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
@@ -104,10 +106,16 @@ export default function HomeClient({
   const openDiscoveryLocation = useCallback(() => { setFromHero(true); setLocationModalOpen(true); }, [setLocationModalOpen]);
   const closeDiscoveryLocation = useCallback(() => { setFromHero(false); setLocationModalOpen(false); }, [setLocationModalOpen]);
   const fulfillment = discoveryFulfillmentMode(chips);
+  // A city picked in the search bar filters in place, with no scroll to the list.
+  const heroCityOptions = { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" };
+  useNoteChosenWay(fulfillment);
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
   const homeOrders = useHomeOrders();
   const hydrated = useHydrated();
+  // After useHomePage: its mount effect reads the URL's city and a remembered
+  // «קרוב אליי», and the offer waits for both.
+  const savedCityOffered = useSavedCityOffer(userCity, (city) => handleCitySelected(city, heroCityOptions));
 
   // MEH-879's banner single-slot (Friday strip > location banner) ended with
   // MEH-3080 (11/12): the location banner is gone, so the Friday strip no
@@ -124,7 +132,8 @@ export default function HomeClient({
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
-        onPick: openDiscoveryLocation }} />
+        onPick: openDiscoveryLocation,
+        savedCity: savedCityOffered }} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}
@@ -132,7 +141,7 @@ export default function HomeClient({
         open={locationModalOpen}
         onClose={closeDiscoveryLocation}
         fulfillmentControl={fromHero ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} /> : undefined}
-        onSelectCity={(city) => handleCitySelected(city, fromHero ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
+        onSelectCity={(city) => handleCitySelected(city, fromHero ? heroCityOptions : undefined)}
         onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero })}
         savedCity={userCity}
         currentCity={cityActive || ""}
