@@ -1,5 +1,6 @@
 import logging
 import secrets
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 from app.market import MARKET  # MEH-4444
@@ -257,8 +258,28 @@ class Settings(BaseSettings):
         # pydantic-settings reads both SECRET_KEY and JWT_SECRET_KEY via env
         # aliases below.
 
+    # MEH-4467: a value of only spaces counts as empty, for every setting. Every
+    # secret is checked with `if not secret`, and "   " used to pass that check.
+    # DO NOT strip real values here: a changed SECRET_KEY signs everyone out.
+    @field_validator("*", mode="before")
+    @classmethod
+    def _blank_is_empty(cls, value: object) -> object:
+        return "" if isinstance(value, str) and not value.strip() else value
+
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+def _default_env_from_railway(s: Settings) -> None:
+    """ENV missing on Railway → take Railway's own name for the environment.
+
+    MEH-4467: the database choice and the start-up checks read `env` alone, so
+    a forgotten ENV made production behave like a developer's machine."""
+    named = s.railway_environment.strip().lower()
+    if named in ("production", "staging") and (
+        "env" not in s.model_fields_set or not s.env
+    ):
+        s.env = named
 
 
 def _choose_database_url(s: Settings) -> None:
@@ -280,8 +301,8 @@ def _choose_database_url(s: Settings) -> None:
 
 
 def _require_secret_key(s: Settings) -> None:
-    if s.secret_key == _DEV_SECRET_SENTINEL:
-        if s.env.lower() == "production":
+    if s.secret_key in ("", _DEV_SECRET_SENTINEL):
+        if _is_production(s):
             # SECURITY FIX #1: fail-fast in production with no secret set
             raise RuntimeError(
                 "SECURITY: JWT_SECRET_KEY (or SECRET_KEY) must be set in "
@@ -355,6 +376,7 @@ def _load_settings() -> Settings:
         os.environ["SECRET_KEY"] = os.environ["JWT_SECRET_KEY"]
 
     s = Settings()
+    _default_env_from_railway(s)
     _choose_database_url(s)
     _require_secret_key(s)
     is_production = _is_production(s)
