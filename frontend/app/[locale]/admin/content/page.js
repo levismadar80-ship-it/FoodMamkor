@@ -15,6 +15,7 @@ import { detailToMessage } from "@/lib/errors";
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
@@ -188,18 +189,18 @@ function CategoriesEditor() {
           <legend className="mb-1">{t("content.categories.license_question")}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {[true, false].map((value) => (
-              <label key={String(value)} className="inline-flex items-center gap-2 min-h-11">
-                <input
-                  type="radio"
-                  name="requires_license"
-                  checked={requiresLicense === value}
-                  onChange={() => {
-                    setRequiresLicense(value);
-                    setLicenseMissing(false);
-                  }}
-                />
+              <Checkbox
+                key={String(value)}
+                radio
+                name="requires_license"
+                checked={requiresLicense === value}
+                onChange={() => {
+                  setRequiresLicense(value);
+                  setLicenseMissing(false);
+                }}
+              >
                 {t(value ? "content.categories.license_yes" : "content.categories.license_no")}
-              </label>
+              </Checkbox>
             ))}
           </div>
           {licenseMissing && (
