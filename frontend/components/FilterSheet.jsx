@@ -19,6 +19,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
 
 /**
  * Module:   FilterSheet
@@ -196,9 +197,6 @@ const APPLY_KEY = {
   group_buys: "filters.sheet.apply_group_buys",
 };
 
-// Drag-down distance (px) on the mobile handle that dismisses the sheet.
-const DRAG_CLOSE_PX = 80;
-
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
 // controls/BottomNav (1000) and the cookie banner (1100), below chat (9999).
 // A stable default: a fresh [] per render would change on every render.
@@ -250,7 +248,7 @@ export default function FilterSheet({
   // MEH-2748: registry chips carry no words; attach label/subtext from messages.
   const withChipCopy = useChipCopy();
   const panelRef = useRef(null);
-  const dragStartY = useRef(null);
+  const dragHandle = useDragToClose({ panelRef, onClose });
 
   const focusables = () => {
     if (!panelRef.current) return [];
@@ -386,16 +384,6 @@ export default function FilterSheet({
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
-  const onHandleTouchStart = (e) => {
-    dragStartY.current = e.touches[0].clientY;
-  };
-  const onHandleTouchEnd = (e) => {
-    if (dragStartY.current == null) return;
-    const dy = e.changedTouches[0].clientY - dragStartY.current;
-    dragStartY.current = null;
-    if (dy > DRAG_CLOSE_PX) onClose();
-  };
-
   // Every choice in the panel is the same selection button (MEH-3080, 22/12):
   // a pill, with an ⓘ at its end when it carries an explaining line.
   const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
@@ -445,11 +433,14 @@ export default function FilterSheet({
         // too: its restored 16px showed the next option under the buttons.
         className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
       >
-        {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome). */}
+        {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome).
+            MEH-4467: the sheet follows the finger. The negative margin with the
+            same padding gives the finger the whole top strip without moving the
+            line; touch-none keeps the browser from scrolling instead. */}
         <div
-          className="flex justify-center pb-2 cursor-grab lg:hidden"
-          onTouchStart={onHandleTouchStart}
-          onTouchEnd={onHandleTouchEnd}
+          className="flex justify-center -mx-4 -mt-4 pt-4 pb-2 cursor-grab touch-none lg:hidden"
+          data-testid="filter-sheet-handle"
+          {...dragHandle}
           aria-hidden="true"
         >
           <div className="w-11 h-[5px] rounded-full bg-[#D4C5A9]" />

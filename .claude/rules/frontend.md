@@ -84,6 +84,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Steps of one screen held in React state (a wizard, a quiz): each step a `?step=` history entry, so the phone's own Back returns a step (Sapir 22/12) | `use-history-step.js` | `useHistoryStep` |
 | A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export) |
 | A sideways swipe between photos, in the page's direction (/he: finger right = next) (MEH-4467) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
+| A phone sheet that follows the finger on its handle and closes on a pull or a flick down · what a release meant (flick or slow drag, also `MapBottomSheet`) (MEH-4467) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
 
 ---
 
