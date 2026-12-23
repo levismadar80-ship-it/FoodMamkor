@@ -96,7 +96,7 @@ export default function StickyContactBar({
         // just unnecessary but wrong -- it would park the bar a bar-height BELOW
         // the fold and make the 150ms exit visibly overshoot.
         transform: isBarVisible ? "translateY(0)" : "translateY(100%)",
-        transition: isBarVisible ? "transform 200ms ease-out" : "transform 150ms ease-in",
+        transition: isBarVisible ? "transform 200ms ease-out" : "transform 150ms ease-out",
         // MEH-2148: this was always here and was always inert -- the bar sat
         // above the home indicator, so there was nothing to inset for. Flush to
         // the edge it starts doing its job: it keeps the CTA off the indicator.

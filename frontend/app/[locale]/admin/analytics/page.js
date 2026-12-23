@@ -108,7 +108,7 @@ export default function AdminAnalyticsPage() {
                   </div>
                   <div className="bg-border rounded-full h-2">
                     <div
-                      className="bg-primary rounded-full h-2 transition-all"
+                      className="bg-primary rounded-full h-2 transition-[width]"
                       style={{ width: `${(c.count / maxCat) * 100}%` }}
                     />
                   </div>
