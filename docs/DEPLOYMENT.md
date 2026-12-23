@@ -2107,8 +2107,11 @@ python scripts/restore_from_backup.py mehamakor_production_20260507T230000Z.dump
 ```
 
 The script restores to this computer only, because it drops what is in the
-target. Another host has to be typed again in `--allow-host <host>`, and the
-production database is refused even then (MEH-4467).
+target. Another host has to be typed again in `--allow-host <host>`. With
+`DATABASE_URL_PRODUCTION` set, the production database is refused even then;
+without it, only an address that contains the word "production" is (MEH-4467).
+Write the address as `postgresql://user:password@host:port/name`; any other
+form is refused.
 
 Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 [docs/runbooks/dr-drill.md](./runbooks/dr-drill.md).
