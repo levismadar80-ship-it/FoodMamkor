@@ -316,7 +316,7 @@ def _once(rows: list[MenuRow]) -> list[MenuRow]:
     return list(by_name.values())
 
 
-def _menu_row(item: dict[str, Any]) -> MenuRow | None:
+def _row_from_reading(item: dict[str, Any]) -> MenuRow | None:
     """One dish, or None when it has no name."""
     # MEH-3671: the model may decorate a dish name; the product schema
     # refuses emoji in names, so it is dropped here, before review.
@@ -357,7 +357,9 @@ def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
     A price outside 1–10,000 is dropped and flagged rather than clamped, and a
     max below the min is dropped: a wrong price must reach the owner as a
     question, never as a number."""
-    read = (_menu_row(item) for item in items[:MAX_ROWS] if isinstance(item, dict))
+    read = (
+        _row_from_reading(item) for item in items[:MAX_ROWS] if isinstance(item, dict)
+    )
     return _once([row for row in read if row is not None])
 
 

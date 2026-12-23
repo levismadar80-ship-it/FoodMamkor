@@ -101,7 +101,7 @@ def _refuse_bad_window(local_start: datetime, local_end: datetime) -> None:
         raise _handover_refusal(HANDOVER_PASSED_DETAIL)
 
 
-def _touches_alcohol_night(local_start: datetime, local_end: datetime) -> bool:
+def _agreed_hour_touches_night(local_start: datetime, local_end: datetime) -> bool:
     return local_start.time() < ALCOHOL_NIGHT_ENDS or (
         local_end.date() > local_start.date() or local_end.time() > ALCOHOL_NIGHT_STARTS
     )
@@ -136,7 +136,7 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
     if shabbat_observant and is_rest_time(local_start, local_end):
         raise _handover_refusal(HANDOVER_REST_DETAIL)
     has_alcohol = any(line.contains_alcohol for line in order.items)
-    if has_alcohol and _touches_alcohol_night(local_start, local_end):
+    if has_alcohol and _agreed_hour_touches_night(local_start, local_end):
         raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
     return local_start.astimezone(UTC), local_end.astimezone(UTC)
 
