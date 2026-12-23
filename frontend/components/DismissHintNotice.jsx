@@ -8,7 +8,8 @@
  * Does NOT: save anything — `onUndo` does (hooks/useDismissedHints.js).
  * Related:  components/DismissHintMenu.jsx (the ⋮ that hides) ·
  *           CustomerQuestions.jsx · ProfileCompletenessCard.jsx ·
- *           producer/OwnerAttentionCard.jsx — its three users.
+ *           producer/OwnerAttentionCard.jsx ·
+ *           producer/CommunityRow.jsx — its users.
  * History:  MEH-4467 (one component for the three copies of MEH-4463's line).
  */
 
