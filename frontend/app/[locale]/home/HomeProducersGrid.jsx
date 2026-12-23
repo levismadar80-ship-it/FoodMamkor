@@ -46,7 +46,7 @@ import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget"; // MEH-3080: the «show more» step
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
@@ -676,10 +676,9 @@ export function HomeProducersGrid({
           )}
           {!producers.length && !producersLoading && cityActive && chips.has_delivery && !chips.pickup_points && onFulfillmentChange && (
             <div className="mb-4 flex justify-center">
-              <Pressable type="button" onClick={() => onFulfillmentChange("pickup")}
-                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">
+              <Button variant="outlined" size="sm" onClick={() => onFulfillmentChange("pickup")}>
                 {t("home.location.try_pickup", { city: cityActive })}
-              </Pressable>
+              </Button>
             </div>
           )}
           {/* MEH-1487: region fallback — when a city filter returned 0 but the
@@ -777,7 +776,7 @@ export function HomeProducersGrid({
               ) : (
                 <Link
                   href={geoActive ? "/map" : scopedMapHref}
-                  className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
+                  className={buttonLook("primary", "lg")}
                 >
                   {t("home.producers.explore_map")}
                 </Link>

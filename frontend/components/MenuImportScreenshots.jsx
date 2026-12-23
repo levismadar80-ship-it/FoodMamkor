@@ -52,7 +52,7 @@ export function ScreenshotEntries({ busy, onFiles }) {
   return (
     <>
       {SOURCES.map(({ source, Icon }) => (
-        <Button key={source} type="button" variant="text" size="sm" aria-expanded={open === source}
+        <Button key={source} type="button" variant="outlined" size="sm" aria-expanded={open === source}
           aria-controls={panelId} data-testid={`${source}-entry`}
           leadingIcon={<Icon size={16} aria-hidden="true" />}
           onClick={() => setOpen((o) => (o === source ? null : source))}>

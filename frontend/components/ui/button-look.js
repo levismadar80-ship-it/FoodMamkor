@@ -34,8 +34,8 @@ const SIZE_CLASSES = {
 };
 
 /**
- * The pill look, for a control that has to be an <a> to an outside page and
- * so cannot be a <button> (MEH-3895 ui/PrepayButton). One owner of the classes.
+ * The pill look, for a link that looks like a button (an <a> cannot be a
+ * <button>; first use MEH-3895 ui/PrepayButton). One owner of the classes.
  * @param {string} [variant]
  * @param {string} [size]
  */

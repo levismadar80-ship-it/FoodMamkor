@@ -36,6 +36,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
+import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
@@ -282,14 +283,9 @@ export function ReviewReply({ review, isOwner, onSaved }) {
         )}
         <div className="flex items-center gap-4 mt-2">
           {/* MEH-1103: action buttons carry min-h-touch (WCAG 2.5.5). */}
-          <Pressable
-            type="button"
-            onClick={save}
-            disabled={saving || draft.trim().length < 2}
-            className="min-h-touch bg-primary-dark text-white px-5 py-1.5 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
-          >
-            {saving ? t("submit_saving") : t("reply_save")}
-          </Pressable>
+          <Button size="sm" onClick={save} loading={saving} disabled={draft.trim().length < 2}>
+            {t("reply_save")}
+          </Button>
           <Pressable
             type="button"
             onClick={() => { setDraft(reply || ""); setEditing(false); setError(""); }}
@@ -949,13 +945,9 @@ export default function ReviewsSection({
               </InlineMessage>
             )}
             <div className="flex items-center gap-4">
-              <Pressable
-                type="submit"
-                disabled={submitting || photoBusy}
-                className="min-h-touch bg-primary-dark text-white px-6 py-2 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
-              >
-                {submitting ? t("submit_saving") : t("submit")}
-              </Pressable>
+              <Button type="submit" size="sm" loading={submitting} disabled={photoBusy}>
+                {t("submit")}
+              </Button>
               <Pressable
                 type="button"
                 onClick={() => {

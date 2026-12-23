@@ -17,7 +17,7 @@ import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
@@ -479,7 +479,7 @@ function PrimaryLink({ href, children, testid }) {
     <Link
       href={href}
       data-testid={testid}
-      className="min-h-touch w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white rounded-full px-6 py-2 font-medium hover:bg-primary-dark transition"
+      className={`${buttonLook()} w-full sm:w-auto`}
     >
       {children}
     </Link>

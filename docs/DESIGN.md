@@ -795,7 +795,10 @@ Concrete applications:
 
 Corners are softly rounded, never pill-shaped on non-action rectangles.
 **Buttons (actions) are `rounded-full`** — `frontend/components/ui/Button.jsx`
-is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). Inputs use
+is the canonical action radius (ruling «⚖️ 03/11», MEH-1687 E). A link that is an
+action takes its classes from `buttonLook()` (`components/ui/button-look.js`), never
+its own. Equal choices, such as the ways to import products, are all outlined next
+to the one filled action, and fill their row on a phone (Sapir 23/12/2026). Inputs use
 `rounded.sm` (8px); cards use `rounded.lg` (16px) — `rounded.md` (12px) is the
 in-between for smaller cards; modals use `rounded.xl` (20px). **No
 `rounded-full` on non-action rectangles** (cards, inputs, containers) — beyond

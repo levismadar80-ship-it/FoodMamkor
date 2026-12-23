@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Star, Warning } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
@@ -123,7 +123,7 @@ function ToolbarActions({ onExport }) {
       </Pressable>
       <Link
         href="/admin/producers/new"
-        className="inline-flex items-center justify-center min-h-touch md:min-h-0 bg-primary text-white px-4 py-2 rounded-full text-sm whitespace-nowrap text-center"
+        className={`${buttonLook("primary", "sm")} whitespace-nowrap`}
       >
         {t("producers.toolbar.new_producer")}
       </Link>

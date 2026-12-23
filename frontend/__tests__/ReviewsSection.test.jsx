@@ -67,6 +67,7 @@ vi.mock("@/lib/contact-tracking", () => ({
       : localStorage.getItem(`contacted_${id}`) || null,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  CircleNotch: () => null,
   Star: (props) => <span data-testid="icon-star" {...props} />,
   X: (props) => <span {...props} />,
   Plus: (props) => <span {...props} />, // MEH-3034 photo tile

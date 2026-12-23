@@ -49,6 +49,10 @@ import {
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
 
+// The ways to import are equal choices: one look, and on a phone each row of
+// them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
+// the next button of the group is CatalogSync's.
+const ENTRY_ROW = "flex flex-wrap items-center gap-2 [&>button]:flex-auto sm:[&>button]:flex-none";
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
@@ -269,10 +273,10 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
           <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
           <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
-          <div className="flex flex-wrap items-center gap-2">{entry}</div>
+          <div className={ENTRY_ROW}>{entry}</div>
         </section>
       ) : (
-        <div data-testid="menu-button" className="mb-4 flex flex-wrap items-center gap-2">{entry}</div>
+        <div data-testid="menu-button" className={`mb-2 ${ENTRY_ROW}`}>{entry}</div>
       )}
     </>
   );
