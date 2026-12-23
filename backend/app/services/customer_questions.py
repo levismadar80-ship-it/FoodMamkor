@@ -6,8 +6,10 @@ Purpose:  The questions customers usually ask a business of a given category
           not answer yet. One answer on the page answers every customer.
 Touches:  Reads a Producer and its loaded categories / products. Writes the
           transient `customer_questions_missing` that ProducerOwnerOut
-          serializes. One query of its own: the order hours, and only when a
-          pickup point says no day itself.
+          serializes. Two queries of its own, each only when its answer is
+          still missing: the order hours, when a pickup point says no day
+          itself, and the owner's questions and answers (MEH-3506), when the
+          caller did not attach them.
 Does NOT: ask about anything the page cannot answer in a field we have
           (sourdough, free-range, goat milk live only in the description, so
           they are left out until they have a field). Does not store a
@@ -26,10 +28,13 @@ History:  MEH-4463, 08/12/2026 (Sapir: «מאשרת את ההמלצה תעשה �
           22/12/2026: delivery days and pickup days (Sapir: a reminder to
           owners to fill them; 28 of the 34 live businesses state no day, and
           the day filter can only match a day that is written).
+          23/12/2026: an answer she wrote under «שאלות ותשובות» counts too
+          (MEH-3506, Sapir: connect the two), where words are the answer.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable
 
@@ -383,9 +388,44 @@ def asked_questions(producer: Any) -> list[str]:
     ]
 
 
+# MEH-3506: questions her own words can answer, and how such a question reads.
+# Only these three: the others feed a filter, the cart or the kashrut badge,
+# which read the field and never a sentence, so for them the field stays asked.
+# Matched on the question alone; a wording missed here only keeps the tip shown.
+_WRITTEN: dict[str, re.Pattern[str]] = {
+    "payment": re.compile(r"משלמ|לשלם|תשלום|אשראי|מזומן|פייבוקס|בביט(?!\w)"),
+    "ingredients": re.compile(r"רכיבים|ממה (?:\w+ ){0,2}עשוי"),
+    "storage": re.compile(r"לאחסן|מאחסנ|אחסון|נשמר|כמה זמן (?:\w+ )?מחזיק"),
+}
+
+
+def _own_questions(producer: Any) -> list[str]:
+    """The questions she answered under «שאלות ותשובות»."""
+    attached = getattr(producer, "faqs", None)
+    if attached is not None:
+        return [f.question for f in attached]
+    from app.models.producer_faqs import ProducerFaq
+
+    session = getattr(sa_inspect(producer, raiseerr=False), "session", None)
+    if session is None:
+        return []
+    rows = session.query(ProducerFaq.question).filter(
+        ProducerFaq.producer_id == producer.id
+    )
+    return [question for (question,) in rows]
+
+
 def missing_questions(producer: Any) -> list[str]:
     """Question ids this page does not answer yet, most important first."""
-    return [qid for qid in asked_questions(producer) if not _ANSWERED[qid](producer)]
+    missing = [qid for qid in asked_questions(producer) if not _ANSWERED[qid](producer)]
+    if not any(qid in _WRITTEN for qid in missing):
+        return missing
+    own = _own_questions(producer)
+    return [
+        qid
+        for qid in missing
+        if qid not in _WRITTEN or not any(_WRITTEN[qid].search(q) for q in own)
+    ]
 
 
 def attach_customer_questions(producer: Any) -> None:

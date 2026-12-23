@@ -24,8 +24,8 @@ const faq = (n) => ({ id: `f${n}`, question: `שאלה ${n}?`, answer: `תשוב
 const many = (n) => Array.from({ length: n }, (_, i) => faq(i));
 
 /** The page around the card: it holds the profile. */
-function Host({ faqs, topics, hidden, reportDirty }) {
-  const [profile, setProfile] = useState({ id: "p", faqs, unanswered_topics: topics, dismissed_hints: hidden });
+function Host({ faqs, topics, hidden, products, reportDirty }) {
+  const [profile, setProfile] = useState({ id: "p", faqs, unanswered_topics: topics, dismissed_hints: hidden, products });
   return (
     <FaqCard
       profile={profile}
@@ -35,10 +35,10 @@ function Host({ faqs, topics, hidden, reportDirty }) {
     />
   );
 }
-const openCard = (faqs, reportDirty = vi.fn(), { topics, hidden } = {}) => {
+const openCard = (faqs, reportDirty = vi.fn(), { topics, hidden, products } = {}) => {
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem" onError={() => {}}>
-      <Host faqs={faqs} topics={topics} hidden={hidden} reportDirty={reportDirty} />
+      <Host faqs={faqs} topics={topics} hidden={hidden} products={products} reportDirty={reportDirty} />
     </NextIntlClientProvider>,
   );
   return reportDirty;
@@ -294,5 +294,53 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     fireEvent.click(undo);
     const row = await screen.findByTestId("unanswered-topic-parking");
     await waitFor(() => expect(within(row).getByTestId("unanswered-answer")).toHaveFocus());
+  });
+});
+
+describe("ReadyQuestions (MEH-3506)", () => {
+  const chips = () => screen.queryAllByTestId(/^faq-ready-/).map((b) => b.textContent);
+  const products = [{ id: "x" }];
+
+  it("a tap writes the question and lands on the answer; a second tap clears it", () => {
+    openCard([], undefined, { products });
+    expect(chips()).toHaveLength(4);
+    fireEvent.click(screen.getByTestId("faq-ready-event_orders"));
+    expect(screen.getByLabelText(T.question_label)).toHaveValue(T.topic_questions.event_orders);
+    expect(screen.getByLabelText(T.answer_label)).toHaveFocus();
+    expect(screen.getByTestId("faq-ready-event_orders")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("faq-ready-event_orders"));
+    expect(screen.getByLabelText(T.question_label)).toHaveValue("");
+  });
+
+  it("text she wrote is safe: the chips wait until it is saved or cleared", () => {
+    openCard([], undefined, { products });
+    write("יש חניה?", "");
+    expect(screen.getByTestId("faq-ready-event_orders")).toBeDisabled();
+    write("", "");
+    expect(screen.getByTestId("faq-ready-event_orders")).toBeEnabled();
+  });
+
+  it("with questions saved, the topics wait behind the add button", () => {
+    openCard(many(2), undefined, { products });
+    expect(chips()).toEqual([]);
+    fireEvent.click(screen.getByTestId("faq-add"));
+    expect(chips()).toHaveLength(4);
+  });
+
+  it("leaves out what she answered, hid, or already sees as unanswered", () => {
+    const answered = { id: "a", question: T.topic_questions.event_orders, answer: "כן" };
+    openCard([answered], undefined, { products, topics: [{ topic: "how_made", asked: 1 }], hidden: ["chat_topic:raw_materials"] });
+    fireEvent.click(screen.getByTestId("faq-add"));
+    expect(chips()).toEqual(["visits", "parking", "freezing_serving", "custom_orders"].map((k) => T.topics[k]));
+  });
+
+  it("a business with no products gets only topics that fit it", () => {
+    openCard([], undefined, { products: [] });
+    expect(chips()).toEqual(["visits", "parking", "order_changes"].map((k) => T.topics[k]));
+  });
+
+  it("nothing left to offer: no label is left behind", () => {
+    openCard([], undefined, { products: [], hidden: ["chat_topic:visits", "chat_topic:parking", "chat_topic:order_changes"] });
+    expect(screen.queryByTestId("faq-ready")).toBeNull();
   });
 });

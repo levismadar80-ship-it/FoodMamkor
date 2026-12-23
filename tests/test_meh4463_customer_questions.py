@@ -450,3 +450,60 @@ def test_dismissed_vegan_question_leaves_card_and_is_an_allowed_key():
     b.dismissed_hints = ["question:vegan"]
     assert "vegan" not in missing_questions(b)
     assert is_allowed_hint("question:vegan")
+
+
+def _with_faqs(*questions, **kw):
+    return business(cats=("prepared",), faqs=[NS(question=q) for q in questions], **kw)
+
+
+def test_her_own_answer_counts_where_words_are_the_answer():
+    # MEH-3506 (23/12): she wrote it under «שאלות ותשובות», so the card must
+    # not call it missing.
+    bare = dict(products=[product(ingredients="", storage_info="")])
+    assert {"payment", "ingredients", "storage"} <= set(
+        missing_questions(_with_faqs(**bare))
+    )
+    for question, qid in (
+        ("איך משלמים?", "payment"),
+        ("אפשר לשלם בביט?", "payment"),
+        ("מה הרכיבים של הממרח?", "ingredients"),
+        ("ממה זה עשוי?", "ingredients"),
+        ("איך מאחסנים, ועד מתי זה טוב?", "storage"),
+        ("כמה זמן זה נשמר במקרר?", "storage"),
+    ):
+        left = missing_questions(_with_faqs(question, **bare))
+        assert qid not in left, question
+        assert len(left) == len(missing_questions(_with_faqs(**bare))) - 1, question
+
+
+def test_her_own_answer_does_not_replace_a_field_a_filter_reads():
+    b = _with_faqs(
+        "זה כשר?",
+        "יש בזה גלוטן או אגוזים?",
+        "כמה זה עולה?",
+        "כמה עולה משלוח?",
+        "אתם שומרים שבת?",
+        products=[product(price_min=None, allergens=None)],
+        offers_delivery=True,
+    )
+    assert missing_questions(b) == [
+        "kosher",
+        "allergens",
+        "prices",
+        "delivery_fee",
+        "payment",
+    ]
+
+
+def test_her_own_answer_is_read_from_the_db_when_not_attached(db):
+    from app.models.producer_faqs import ProducerFaq
+    from conftest import make_producer
+
+    p = make_producer(db, name="מאפיית תשובות")
+    assert "payment" in missing_questions(p)
+    db.add(
+        ProducerFaq(producer_id=p.id, question="איך משלמים?", answer="בביט או במזומן")
+    )
+    db.commit()
+    db.refresh(p)
+    assert "payment" not in missing_questions(p)
