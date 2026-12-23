@@ -81,6 +81,7 @@ test.describe("presence check (/join/check)", () => {
     // Nothing is missing, so the title does not say that something is left.
     await expect(page.locator("#presence-q-title")).toHaveText("הנוכחות שלכם חזקה מאוד.");
     await expectSeen(page.getByTestId("presence-no-gaps"), "no-gaps line");
+    await expect(page.getByTestId("presence-cta-band").getByRole("heading")).toHaveText("רוצים עמוד גם במהמקור?");
     await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL);
 
     // Share sends the score link, without the /he prefix (the final URL, no redirect).

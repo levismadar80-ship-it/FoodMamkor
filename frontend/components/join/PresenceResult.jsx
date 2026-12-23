@@ -177,7 +177,7 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
       ) : null}
 
       <section className="mt-12 rounded-lg bg-primary px-5 py-8 text-center text-white" data-testid="presence-cta-band">
-        <Heading level={2} className="mb-3 !text-white">{t("cta_heading")}</Heading>
+        <Heading level={2} className="mb-3 !text-white">{t(r.gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
         <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-surface-card sm:w-auto`} onClick={onCta} data-testid="presence-cta">
           {t("cta")}

@@ -1152,6 +1152,7 @@ export const SITE_CLAIMS = {
       { says: "they are refused everything else, settings included", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
     ],
   },
+  "presence_check.result.cta_heading_full": { sha: "979de6c4b8b1", noClaim: "a question to the business; the line under it carries the claims" },
   "presence_check.result.cta_heading": {
     sha: "d53fbd88cfdc",
     claims: [
