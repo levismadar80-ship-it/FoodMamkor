@@ -457,9 +457,11 @@ export const SITE_CLAIMS = {
     ],
   },
   "orders_guide.customer_3_after": {
-    sha: "e384a3b4b657",
+    sha: "1391502a5043",
     claims: [
-      { says: "the phone is proven with a code before the order goes", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_without_whatsapp_there_is_no_code_and_so_no_order" },
+      { says: "a phone nobody proved with a code gets no order", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_without_whatsapp_there_is_no_code_and_so_no_order" },
+      { says: "a guest's order without a new code goes only from the device that proved the phone", check: "pytest:tests/test_meh3684_guest_device.py::test_without_the_cookie_the_same_order_is_refused" },
+      { says: "a signed-in buyer's phone counts only once verified", check: "pytest:tests/test_meh3680_verified_buyer_order.py::test_an_unverified_account_phone_still_needs_a_code" },
       { says: "a code works once and only for its phone", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_code_works_once_and_only_for_its_own_phone" },
       { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
     ],

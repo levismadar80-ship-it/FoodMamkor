@@ -41,6 +41,7 @@ from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import retired_slugs  # MEH-2528
 from app.services.booking_cancellations import delist_business  # MEH-3227
+from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
@@ -368,3 +369,6 @@ def _erase_contact_trail(
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )
+        # MEH-3684: the «הסר» that ended a remembered device was just erased
+        # above, so the device is forgotten too, or it would work again.
+        forget_phones(db, phones)

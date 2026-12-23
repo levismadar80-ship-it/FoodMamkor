@@ -6,7 +6,8 @@
  *           number, «שליחת קוד», then the six-digit code field. A guest, and a
  *           logged-in buyer on any other phone, proves it with the code.
  *           A signed-in buyer ordering to her own verified phone gets the
- *           number alone: no code step (MEH-3680).
+ *           number alone: no code step (MEH-3680), and so does a guest who
+ *           proved the number on this device in the last 30 days (MEH-3684).
  * Does NOT: send the order or check the code — the order route checks it
  *           with the order (POST /product-orders), so a code is tried once.
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js::askPhoneCode,
