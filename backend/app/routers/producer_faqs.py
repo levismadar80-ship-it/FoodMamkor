@@ -233,7 +233,7 @@ def faqs_from_my_site(
     """The questions and answers on the business's own website, for her to look
     over. Saves nothing. The address is the one on her page, never the body's."""
     producer = _faq_business(db, user)
-    website = producer.website
+    website: Any = producer.website  # typed as a Column without the mypy plugin
     existing = [row.question for row in faqs_query(db, producer.id)]
     # MEH-3481: no pooled connection is held through the outside fetch.
     db.rollback()
