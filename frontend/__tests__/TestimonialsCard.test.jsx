@@ -11,6 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import SHARED from "@/lib/server-constants.json";
 import api from "@/lib/api";
+import { buttonLook } from "@/components/ui/Button";
 import TestimonialsCard from "@/components/producer/TestimonialsCard";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
@@ -46,6 +47,15 @@ describe("TestimonialsCard", () => {
     expect(screen.queryByTestId("testimonials-list")).toBeNull();
     expect(screen.queryByTestId("testimonials-nudge")).toBeNull();
     expect(screen.getByText(copy.hint.replace("{max}", String(SHARED.max_testimonial_images)))).toBeTruthy();
+  });
+
+  // 23/12: the label's colour class named a token that does not exist, so it
+  // was dark text on the dark green button.
+  it("the upload button has the look of the site's filled buttons", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    renderCard();
+    await screen.findByTestId("testimonials-input");
+    expect(screen.getByText(copy.upload_cta)).toHaveClass(buttonLook("primary"));
   });
 
   it("1 screenshot shows its status", async () => {
