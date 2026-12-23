@@ -1657,7 +1657,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > small JSON POSTs are never refused this way). The request body is read
 > before the request may run: **408** «הבקשה הגיעה לאט מדי…» after 15 s with
 > no new bytes or 300 s in total; **413** «הבקשה גדולה מדי.» above 10 MB
-> (declared or received). 408 / 413 close the connection.
+> (declared or received). 408 / 413 close the connection. A client that hangs
+> up before its body arrived is logged as **499** (nobody receives it).
 
 > **MEH-2109 — RFC 9457 problem documents, on request**
 > (`backend/app/problem_details.py`). A client that sends
