@@ -69,12 +69,13 @@ def test_walking_the_cursor_sees_every_business_once_while_one_is_added(client, 
 
 
 def test_control_offset_paging_repeats_a_row_when_one_is_added(client, db):
-    """Control: the same walk by offset shows the problem the cursor solves."""
+    """Control: the same walk by offset shows the problem the cursor solves.
+    Newest first, so the business that joins lands on top."""
     _seed(db, 5)
-    page1 = _names(client.get("/producers?limit=2&offset=0"))
+    page1 = _names(client.get("/producers?sort=newest&limit=2&offset=0"))
     make_producer(db, name="עסק חדש שהצטרף")
     db.commit()
-    page2 = _names(client.get("/producers?limit=2&offset=2"))
+    page2 = _names(client.get("/producers?sort=newest&limit=2&offset=2"))
     assert set(page1) & set(page2)
 
 
