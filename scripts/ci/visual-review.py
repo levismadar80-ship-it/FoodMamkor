@@ -167,6 +167,9 @@ def brief(folder, body, out_path):
         lines.append(f"- `{os.path.join(folder, s['file'])}` — route `{s.get('route')}`, "
                      f"{s.get('browser')} {vp.get('width')}×{vp.get('height')}"
                      + (f", after `{s['state']}`" if s.get("state") else ""))
+        if str(s.get("state") or "").startswith("as "):
+            lines.append("  - the browser was told this about the signed-in user; the account and every other "
+                         "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")

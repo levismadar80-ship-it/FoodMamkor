@@ -21,21 +21,31 @@ const browser = (name) => ({
     return {
       async close() {},
       async newContext({ viewport }) {
-        let handler;
+        let handler, opened = 0;
         return { async route(_, h) { handler = h; }, async addInitScript() {}, async addCookies() {},
           async cookies() { return [{ name: "__Secure-Fgp", value: "x", path: "/" }]; },
           request: { async post() { return { status: () => 200, ok: () => true, json: async () => ({ access_token: "t" }) }; } },
           async newPage() {
-          let url, me = "", clicked = "";
+          let url, me = "", other = "", clicked = "";
           return {
             async goto(destination) {
               url = new URL(destination);
               if (url.origin !== "http://127.0.0.1:3000") throw new Error("not a fixture URL");
               me = clicked = "";
-              if (handler && !process.env.STUB_NO_ME) await handler({
+              const { STUB_NO_ME, STUB_STATUS, STUB_ONCE } = process.env;
+              // STUB_ONCE: the page reads the user on its first opening only.
+              const skip = STUB_NO_ME || (STUB_ONCE && opened++ > 0);
+              // Another answer with the same field, which must reach the page as it is.
+              if (handler && !skip) await handler({
+                request: () => ({ url: () => url.origin + "/api/producers/me", allHeaders: async () => ({ cookie: "" }) }),
+                async continue() {},
+                async fetch() { return { ok: () => true, json: async () => ({ phone_verified: true }) }; },
+                async fulfill({ json }) { if (json) other = ":EDITED"; },
+              });
+              if (handler && !skip) await handler({
                 request: () => ({ url: () => url.origin + "/api/auth/me", allHeaders: async () => ({ cookie: name === "chromium" ? "__Secure-Fgp=x" : "" }) }),
                 async continue() { me = ":served"; },
-                async fetch() { return { ok: () => true, json: async () => ({ role: "consumer", phone_verified: true }) }; },
+                async fetch() { return { ok: () => !STUB_STATUS, json: async () => { if (STUB_STATUS === "html") throw new Error("not JSON"); return { role: "consumer", phone_verified: true }; } }; },
                 async fulfill({ json }) { me = json ? ":" + JSON.stringify(json) : ":served"; },
               });
               return { status: () => 200 };
@@ -46,7 +56,7 @@ const browser = (name) => ({
             async waitForTimeout() {},
             url: () => url.href,
             viewportSize: () => viewport,
-            async screenshot({ path }) { writeFileSync(path, name + ":" + url.pathname + (process.env.STUB_ME ? me + clicked : "")); },
+            async screenshot({ path }) { writeFileSync(path, name + ":" + url.pathname + (process.env.STUB_ME ? me + other + clicked : "")); },
           };
         } };
       },
@@ -122,12 +132,31 @@ test("`as` edits the signed-in user for its own shot only, in both browsers", (t
   }
 });
 
-test("a field outside the list is never edited", (t) => {
-  const shots = captureStates(t, PAGE + "Screenshot state: /my-orders as role=true click #open");
-  assert.deepEqual(shots.filter((m) => m.state).map((m) => [m.state, m.shot.includes("role")]), [["click #open", false], ["click #open", false]]);
-});
+for (const as of ["as role=true", "as phone_verified=False", "As phone_verified=false", "as phone_verified = false",
+  "as phone_verified=false,", "as phone_verified=false as email_verified=false", "as"]) {
+  test(`\`${as}\` is an error on its shot, never a shot of the unchanged user`, (t) => {
+    for (const steps of ["", " click #open"]) {
+      const shots = captureStates(t, PAGE + "Screenshot state: /my-orders " + as + steps).filter((m) => m.state);
+      assert.equal(shots.length, 2);
+      for (const m of shots) {
+        assert.equal(m.state, as + steps);
+        assert.match(m.error, /`as` takes one of phone_verified, email_verified/);
+        assert.ok(!m.shot.includes("#open"));
+      }
+    }
+  });
+}
 
-test("a state whose user was never read is reported, not passed", (t) => {
-  const shots = captureStates(t, PAGE + "Screenshot state: /my-orders as phone_verified=false", { STUB_NO_ME: "1" });
-  assert.ok(shots.filter((m) => m.state).every((m) => /never read/.test(m.error)));
+for (const [why, extra] of [["was never read", { STUB_NO_ME: "1" }], ["came back as an error", { STUB_STATUS: "401" }], ["was not JSON", { STUB_STATUS: "html" }]]) {
+  test(`a state whose user ${why} is reported, not passed`, (t) => {
+    const shots = captureStates(t, PAGE + "Screenshot state: /my-orders as phone_verified=false", extra).filter((m) => m.state);
+    assert.equal(shots.length, 2);
+    assert.ok(shots.every((m) => /never read/.test(m.error)));
+  });
+}
+
+test("a user read for one state does not vouch for the next", (t) => {
+  const line = "Screenshot state: /my-orders as phone_verified=false\n";
+  const shots = captureStates(t, PAGE + line + line, { STUB_ONCE: "1" }).filter((m) => m.state && m.browser === "chromium");
+  assert.deepEqual(shots.map((m) => /never read/.test(m.error || "")), [false, true]);
 });

@@ -100,11 +100,19 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // customer's is verified). The browser is told so by editing the answer of
 // /auth/me on its way in; nothing is written to staging. Only the fields below,
 // so a line can never show a role or a permission the account does not have.
+// Only the signed-in user changes: a screen that reads the same fact from another
+// answer (the owner dashboard reads /producers/me) still shows the real one.
+// An `as` that is not exactly one such field is an error on the shot, never ignored.
 const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 function userStateOf(text) {
-  const m = text.match(/^as\s+([a-z_]+)=(true|false)(?=\s|$)/);
-  return m && USER_STATE_FIELDS.includes(m[1]) ? { field: m[1], value: m[2] === "true" } : null;
+  if (!/^as\b/i.test(text)) return null;
+  const m = text.match(/^as\s+([a-z_]+)=(true|false)(?=\s+click\s|\s*$)/);
+  if (m && USER_STATE_FIELDS.includes(m[1])) return { field: m[1], value: m[2] === "true", label: `as ${m[1]}=${m[2]}` };
+  return {
+    label: text.split(/\s+click\s+/)[0].slice(0, 80),
+    error: `\`as\` takes one of ${USER_STATE_FIELDS.join(", ")} with =true or =false, then the clicks`,
+  };
 }
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
   .map((m) => ({ route: m[1], as: userStateOf(m[2]), steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
@@ -301,18 +309,19 @@ async function loadBelowTheFold(page) {
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
-  userState = st.as;
+  userState = st.as?.error ? null : st.as;
   userStateSeen = false;
   try {
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    if (st.as?.error) throw new Error(st.as.error);
     for (const sel of st.steps) {
       await page.locator(sel).first().click({ timeout: 10000 });
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
     await waitForLoadedState?.(page);
-    if (st.as && !userStateSeen) throw new Error(`the signed-in user was never read, so ${st.as.field}=${st.as.value} is not on this shot`);
+    if (st.as && !userStateSeen) throw new Error(`the signed-in user was never read, so \`${st.as.label}\` is not on this shot (it needs a page the capture opens signed in)`);
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
@@ -330,7 +339,7 @@ async function shootState(page, name, used, st, i) {
   userState = null;
   manifest.push({
     route: st.route,
-    state: [st.as && `as ${st.as.field}=${st.as.value}`, ...st.steps.map((x) => `click ${x}`)].filter(Boolean).join(" "),
+    state: [st.as?.label, ...st.steps.map((x) => `click ${x}`)].filter(Boolean).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
