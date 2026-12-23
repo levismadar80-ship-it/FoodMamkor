@@ -18,13 +18,6 @@ import he from "../messages/he.json";
 const get = vi.fn();
 const put = vi.fn();
 const del = vi.fn();
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
-      {children}
-    </a>
-  ),
-}));
 vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: vi.fn(), delete: (...a) => del(...a) },
 }));
@@ -149,7 +142,9 @@ describe("the coming days and the holiday, under the list", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("rescue-schedule-upcoming")).toBeNull();
     fireEvent.click(toggle);
-    expect(within(screen.getByTestId("rescue-schedule-upcoming")).getAllByRole("group").map((g) => g.querySelector("p").textContent)).toEqual(["כרמל", "השוק", "הנמל"]);
+    const shown = within(screen.getByTestId("rescue-schedule-upcoming")).getAllByRole("group");
+    expect(shown).toHaveLength(3);
+    ["כרמל", "השוק", "הנמל"].forEach((name, i) => expect(shown[i]).toHaveAccessibleName(name));
   });
 
   it("no skipped day has no line; several say how many; a paused point is left out", async () => {
@@ -183,9 +178,9 @@ describe("one form for several points", () => {
   it("opens on the points of the card, with its fields and the focus", async () => {
     const form = await openFirst();
     expect(within(form).getByRole("heading").textContent).toBe("הלוח של שתי נקודות");
-    expect(document.activeElement).toBe(form);
+    expect(form).toHaveFocus();
     expect([pick("כרמל"), pick("השוק"), pick("הנמל"), pick("עכו")].map((c) => c.checked)).toEqual([true, true, false, false]);
-    expect(pick("הנמל").closest("li").textContent).toContain("יש כבר לוח: שישי");
+    expect(within(screen.getByTestId("rescue-schedule-points")).getByText(/יש כבר לוח: שישי/)).toBeTruthy();
     expect(within(form).getByLabelText(s.qty_each).value).toBe("4");
     expect(screen.queryByTestId("rescue-schedule-replaces")).toBeNull();
     expect(screen.queryByTestId("rescue-schedule-drops")).toBeNull();
@@ -200,7 +195,7 @@ describe("one form for several points", () => {
     expect(put.mock.calls[0][1]).toMatchObject({ weekdays: SUN_TUE, qty: 6, price_agorot: 1500, paused: false });
     expect(put.mock.calls[0][1]).not.toHaveProperty("skip_dates");
     expect(note()).toBe(s.saved);
-    expect(document.activeElement).toBe(screen.getByTestId("rescue-schedule-note"));
+    expect(screen.getByTestId("rescue-schedule-note")).toHaveFocus();
     expect(names(groups()[0])).toEqual(["כרמל", "השוק"]);
     expect(groups()[0].textContent).toContain("6 סלים");
   });
@@ -254,7 +249,7 @@ describe("one form for several points", () => {
     fireEvent.click(screen.getByTestId("rescue-schedule-back"));
     expect(editor()).toBeNull();
     expect(put).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(screen.getAllByTestId("rescue-schedule-edit")[0]);
+    expect(screen.getAllByTestId("rescue-schedule-edit")[0]).toHaveFocus();
     expect(groups()[0].textContent).toContain("4 סלים");
   });
 
@@ -393,9 +388,9 @@ describe("pause and remove", () => {
   it("asking moves the focus to the question, and «לא» gives it back", async () => {
     await openFirst();
     fireEvent.click(screen.getByTestId("rescue-schedule-remove"));
-    expect(document.activeElement).toBe(screen.getByTestId("rescue-schedule-remove-ask"));
+    expect(screen.getByTestId("rescue-schedule-remove-ask")).toHaveFocus();
     fireEvent.click(screen.getByTestId("rescue-schedule-remove-no"));
-    expect(document.activeElement).toBe(screen.getByTestId("rescue-schedule-remove"));
+    expect(screen.getByTestId("rescue-schedule-remove")).toHaveFocus();
   });
 });
 

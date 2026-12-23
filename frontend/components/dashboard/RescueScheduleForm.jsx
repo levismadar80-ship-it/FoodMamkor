@@ -16,7 +16,7 @@
  * History:  MEH-3703 (creation; a full form per point) · several branches
  *           (04/12) «copy to the others» · MEH-4480 (one form for all of them).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
@@ -33,6 +33,7 @@ import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } 
 import { dayMonth, groupRoutines, placeOf, pointId, upcomingSkips } from "@/lib/rescue-routine";
 import useBackCloses from "@/lib/use-back-closes";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 
 const LOCATIONS = "/producer/dashboard/edit#locations";
 
@@ -40,23 +41,14 @@ const LOCATIONS = "/producer/dashboard/edit#locations";
 export default function RescueScheduleForm({ today }) {
   const t = useTranslations("rescue.schedule");
   const tShared = useTranslations();
-  const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
-  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const fallbackDay = useIsraelToday(); // MEH-3861: when no `today` is passed
-
-  const load = useCallback(() => {
-    setFailed(false);
-    api
-      .get("/producers/me/rescue/schedules")
-      .then((r) => {
-        // Rule 19: the shape is checked before it is read.
-        const parsed = SchedulesOut.safeParse(r.data);
-        if (parsed.success) setRows(parsed.data);
-        else setFailed(true);
-      })
-      .catch(() => setFailed(true));
-  }, []);
-  useEffect(load, [load]);
+  const { data: rows, error: failed, setData: setRows } = useKeyedRead(`rescue-schedules:${attempt}`, async () => {
+    const r = await api.get("/producers/me/rescue/schedules");
+    // Rule 19: the shape is checked before it is read.
+    return /** @type {any[]} */ (SchedulesOut.parse(r.data));
+  });
+  const load = () => setAttempt((n) => n + 1);
 
   if (failed) {
     return (
