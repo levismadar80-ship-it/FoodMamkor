@@ -192,7 +192,6 @@ duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק — נסו שוב
 duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
-duplicate	2	לא חובה. ערים שלא משלחים אליהן
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
 duplicate	2	לא עכשיו
@@ -425,7 +424,6 @@ duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
-duplicate	3	לא חובה
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
@@ -530,6 +528,7 @@ duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	חיפוש
 duplicate	5	כותרת
+duplicate	5	לא חובה
 duplicate	5	משלוח חינם
 duplicate	5	נדחה
 duplicate	5	נסו שוב

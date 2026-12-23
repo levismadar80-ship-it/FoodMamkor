@@ -653,8 +653,8 @@ export default function RescueTab() {
               />
             </label>
             {!isItem && <div className="font-body-sm text-sm col-span-2">
-              <FieldHelpLabel htmlFor="rescue-publish-worth" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
-              <Input id="rescue-publish-worth" inline size="xs"
+              <FieldHelpLabel htmlFor="rescue-publish-worth" helpId="rescue-publish-worth-about" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
+              <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline size="xs"
                 type="number"
                 min={0}
                 inputMode="numeric"

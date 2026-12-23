@@ -103,7 +103,7 @@
     "passwordRecovery": {
       "forgot": {
         "title": "Reset password",
-        "subtitle": "We'll send you a link to reset your password",
+        "subtitle": "Enter the email you signed up with",
         "success_main": "✓ If the email exists in our system — a reset link will be sent",
         "success_contact_prefix": "Didn't receive it? Contact us:",
         "email_placeholder": "Your email",
@@ -392,7 +392,7 @@
         },
         "story_card": {
           "title": "Your story becomes your business page",
-          "body": "What you write here becomes your business page on Mehamakor — the place where customers meet you before they meet what you sell. Not a product description. A story."
+          "body": "This is where customers meet you, before they meet your products. Not a product description. A story."
         },
         "photo_disclosure": "To send your page for review you'll need at least one photo — you upload it from your dashboard after signing up.",
         "submit_next_hint": "After signing up, you'll complete your page in the dashboard and send it for review. We'll get back to you, usually within 3 business days of sending.",
@@ -1715,7 +1715,7 @@
         "kg": "{count} kg"
       },
       "card_title": "Offer",
-      "scope_helper": "Your offer appears on your page and on your card in listings. You can remove it any time, and it disappears on its own at the end date.",
+      "scope_helper": "Shown on your business page and its card in lists. It disappears on the end date. One offer at a time.",
       "type_label": "Offer type",
       "type_none": "No active offer",
       "threshold_label": "Over what amount or quantity? (optional)",
@@ -2850,7 +2850,7 @@
           "delivery_nationwide": "Delivery nationwide",
           "delivery_cities_label": "Cities delivered to",
           "delivery_excluded_label": "Except:",
-          "delivery_excluded_hint": "Optional — cities you don't deliver to",
+          "delivery_excluded_hint": "Optional",
           "pickup_points": "Pickup points across the country",
           "pickup_managed_in_locations": "Pickup points are managed in the locations editor",
           "delivery_area_cities": "Delivery cities (comma-separated)",
@@ -8015,7 +8015,7 @@
         "delivery_nationwide": "Delivery nationwide",
         "delivery_cities_label": "Cities delivered to",
         "delivery_excluded_label": "Nationwide delivery, except these cities:",
-        "delivery_excluded_hint": "Optional — cities you don't deliver to",
+        "delivery_excluded_hint": "Optional",
         "delivery_cities_optional_hint": "You can save without cities. The business page will say «Delivery by arrangement».",
         "fee_label": "Delivery fee (₪, 0 = free)",
         "fee_placeholder": "35",
@@ -8035,10 +8035,10 @@
         "bulk_apply": "Apply to selected cities",
         "area_fee_inherits": "Inherits {fee} ₪",
         "area_fee_inherits_free": "Inherits: free delivery",
-        "default_block_title_nationwide": "Nationwide delivery terms",
+        "default_block_title_nationwide": "Nationwide delivery terms (optional)",
         "default_block_hint_nationwide": "This fee applies to all your deliveries, except zones on other terms set below.",
         "area_fee_free": "Free delivery",
-        "default_block_title": "Default for all areas",
+        "default_block_title": "Terms for all areas (optional)",
         "default_block_hint": "This fee applies to every delivery area. You can override it per area in the list below.",
         "save_cta": "Save",
         "saving": "Saving…",
@@ -11704,7 +11704,7 @@
   },
   "account_deleted": {
     "heading": "Account deleted",
-    "body": "Your account has been deleted, along with your profile, favorites and the reviews you wrote. A confirmation email is on its way."
+    "body": "Your profile, favorites and the reviews you wrote were deleted too. A confirmation email is on its way."
   },
   "page_freshness": {
     "meta_title": "Page check",

@@ -99,7 +99,6 @@ sibling	accessibility.sections.contact.coordinator_label	accessibility.sections.
 sibling	accessibility.sections.contact.title	accessibility.sections.contact.intro
 sibling	accessibility.sections.gaps.title	accessibility.sections.gaps.body
 sibling	accessibility.sections.standard.title	accessibility.sections.standard.body
-sibling	account_deleted.heading	account_deleted.body
 sibling	admin.audit_log.title	admin.audit_log.subtitle
 sibling	admin.billing.ready_title	admin.billing.lead
 sibling	admin.billing.rows_title	admin.billing.switch_on_body
@@ -115,7 +114,6 @@ sibling	admin.passkeys.title	admin.passkeys.subtitle
 sibling	admin.producers.alcohol.label	admin.producers.alcohol.intro
 sibling	admin.producers.draft_products.live_title	admin.producers.draft_products.intro
 sibling	admin.producers.draft_products.live_title	admin.producers.draft_products.live_intro
-sibling	admin.producers.form.fields.delivery_cities_label	admin.producers.form.fields.delivery_excluded_hint
 sibling	admin.producers.form.fields.license_label	admin.producers.form.fields.license_required_hint
 sibling	admin.producers.kashrut_grant.badge_label	admin.producers.kashrut_grant.intro
 sibling	admin.producers.kashrut_grant.cert_label	admin.producers.kashrut_grant.intro
@@ -126,12 +124,10 @@ sibling	admin.producers.review_link.title	admin.producers.review_link.intro
 sibling	admin.recipes.title	admin.recipes.subtitle
 sibling	admin.reports.flagged.heading	admin.reports.flagged.subtitle
 sibling	admin.settings.sections.friday_tooltip_label	admin.settings.sections.friday_hint
-sibling	auth.passwordRecovery.forgot.title	auth.passwordRecovery.forgot.subtitle
 sibling	auth.register.producer.fields.license_optional_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.gate.producer_heading	auth.register.producer.gate.admin_body
 sibling	auth.register.producer.heading	auth.register.producer.default_description
-sibling	auth.register.producer.story_card.title	auth.register.producer.story_card.body
 sibling	category_pages.h1	category_pages.meta_description
 sibling	claim.claimed.title	claim.claimed.body
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
@@ -140,7 +136,6 @@ sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.b
 sibling	dashboard.producer.delivery.area_min_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.bulk_label	dashboard.producer.delivery.zones_hint
 sibling	dashboard.producer.delivery.business_min_label	dashboard.producer.delivery.business_min_hint
-sibling	dashboard.producer.delivery.delivery_cities_label	dashboard.producer.delivery.delivery_excluded_hint
 sibling	dashboard.producer.delivery.fee_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.free_above_label	dashboard.producer.delivery.fill_intro
 sibling	dashboard.producer.delivery.zone_cities_label	dashboard.producer.delivery.zones_hint

@@ -8,7 +8,7 @@
 #
 # USAGE
 #   bash scripts/checks/help-length-guard.sh                    # self-test, then the gate
-#   bash scripts/checks/help-length-guard.sh --update-baseline  # regenerate
+#   bash scripts/checks/help-length-guard.sh --update-baseline  # shrink; refuses new lines without --accept-new
 #   bash scripts/checks/help-length-guard.sh --self-test        # fixtures only
 set -uo pipefail
 PY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/help_length.py"

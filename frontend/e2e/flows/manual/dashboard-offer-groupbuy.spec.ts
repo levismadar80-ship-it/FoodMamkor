@@ -120,7 +120,7 @@ test.describe("offer card — the custom type", () => {
   const expires = (page: Page) => page.getByTestId("offer-expires-input");
   const save = (page: Page) => page.getByTestId("offer-save");
   const headlineError = (page: Page) => page.getByTestId("offer-headline-error");
-  const REQUIRED = "להטבה בניסוח חופשי חייבת להיות כותרת";
+  const REQUIRED = "כתבו את ההטבה";
 
   /** MEH-3785: the offer has its own page under «כלים» (it was a card in the edit page's products group). */
   async function openOffer(page: Page) {

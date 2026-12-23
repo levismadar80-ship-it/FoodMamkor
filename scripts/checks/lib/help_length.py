@@ -13,7 +13,10 @@ Related:  docs/COPY_STYLE.md §9 (the rule) · components/FieldHelpLabel.jsx.
 History:  MEH-4237 follow-up (Sapir 23/12/2026: «איך תמנע מזה לקרות שוב»).
 
 WHAT COUNTS AS BEHIND A MARK
-  A key passed as `help={…}` / `help: …` in the frontend, and every key of a
+  A key passed as `help={…}` to FieldHelpLabel or `<WhatsThis content={…}` in
+  the frontend, read with the namespace of the translator that reads it
+  (`const t = useTranslations("dashboard.producer.delivery")`), so
+  one hidden `zones_hint` does not hide another card's. And every key of a
   `help` group (events.form.help.*), which only ever feeds that prop.
 """
 
@@ -31,18 +34,30 @@ MAX_WORDS = 14
 SCREENS = (
     "dashboard.", "admin.", "settings.", "auth.register.", "group_buys.dashboard.",
     "rescue.dashboard.", "rescue.schedule.", "recipes.form.", "events.form.",
-    "experiences.new.", "contact_channels.", "forms.",
+    "experiences.new.", "contact_channels.", "contact_fields.", "forms.", "producer.offer.",
+    "sweep_tail.followers.", "sweep_tail.alert_prefs.",
 )
 HELP_KEY = re.compile(
-    r"(^|_)(subtitle|intro|desc|description|lead|hint|help|helper|body|blurb|caption|where|note|paragraph)$"
+    r"(^|_)(subtitle|intro|desc|description|lead|hint|help|helper|body|blurb|caption|where|note|paragraph)(_nationwide|_many)?$"
 )
-HELP_PROP = re.compile(r"\bhelp(?:=\{|:\s*)([^\n]*)")
+HELP_PROP = re.compile(r"(?:\bhelp=\{|<WhatsThis\s+content=\{)([^\n]*)")
+CALL = re.compile(r"\b(\w+)\(([^()]*)\)")
+TRANSLATOR = re.compile(r"\b(\w+)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*[\"']([\w.]+)[\"']")
 QUOTED = re.compile(r"[\"'`]([a-z][\w.]*)[\"'`]")
 
 
 def behind_mark(sources: list[str]) -> set[str]:
-    """Key endings that the code hands to a `help` prop."""
-    return {key for src in sources for m in HELP_PROP.finditer(src) for key in QUOTED.findall(m.group(1))}
+    """Full keys the code hands to a «?». A translator that arrives as a prop
+    has no namespace in its file: its key is not counted as hidden."""
+    keys = set()
+    for src in sources:
+        spaces: dict[str, set[str]] = {}
+        for name, space in TRANSLATOR.findall(src):
+            spaces.setdefault(name, set()).add(space)
+        for prop in HELP_PROP.findall(src):
+            for name, args in CALL.findall(prop):
+                keys |= {f"{space}.{key}" for space in spaces.get(name, ()) for key in QUOTED.findall(args)}
+    return keys
 
 
 def scan(flat: dict[str, str], hidden: set[str]) -> dict[str, int]:
@@ -50,7 +65,7 @@ def scan(flat: dict[str, str], hidden: set[str]) -> dict[str, int]:
     for key, value in flat.items():
         if not key.startswith(SCREENS) or not HELP_KEY.search(key.rpartition(".")[2]):
             continue
-        if ".help." in key or any(key.endswith("." + h) for h in hidden):
+        if ".help." in key or key in hidden:
             continue
         # A dash or a bullet standing alone is not a word.
         n = sum(any(c.isalnum() for c in w) for w in re.sub(r"<[^>]*>", " ", value).split())
@@ -89,13 +104,20 @@ def run() -> int:
         for k in new:
             print(f"  {k} ({current[k]} words) = {flat[k]}", file=sys.stderr)
         print("  Write it shorter, or put it behind the label's «?»: <FieldHelpLabel help={t(…)} />.\n"
-              "  Money, privacy, consent, licence or a limit that blocks saving stays visible: add its line\n"
-              "  to scripts/checks/help-length-baseline.txt and say why in the PR.", file=sys.stderr)
+              "  Money, privacy, consent, licence or a limit that blocks saving stays visible:\n"
+              "  --update-baseline --accept-new, and say why in the PR.", file=sys.stderr)
     return 1 if new else 0
 
 
-def write_baseline() -> int:
+def write_baseline(accept_new: bool) -> int:
     hits = scan(load(HE), behind_mark(frontend_sources()))
+    frozen = {k: int(n) for k, n in (ln.split("\t") for ln in read_baseline(BASELINE))} if BASELINE.exists() else {}
+    new = verdict(hits, frozen)
+    if new and not accept_new:
+        print("::error::help-length: --update-baseline only shrinks. New or longer:\n  " + "\n  ".join(new)
+              + "\n  Shorten them, or put them behind a «?». One that must stay visible (COPY_STYLE.md §9)\n"
+              "  is added with --update-baseline --accept-new, and the PR says why.", file=sys.stderr)
+        return 1
     BASELINE.write_text(
         "# Written by scripts/checks/help-length-guard.sh --update-baseline (MEH-4237 follow-up)\n"
         "# Long explanations that are printed on a working screen, with their word count.\n"
@@ -109,12 +131,19 @@ def write_baseline() -> int:
 
 def self_test() -> int:
     long, short = " ".join(["מילה"] * 15), " ".join(["מילה"] * 14)
-    hidden = behind_mark(['<FieldHelpLabel label={t("a")} help={t("days_hint")} />', '<Field help={t(x ? "one_hint" : "two_hint")} />'])
+    hidden = behind_mark([
+        'const t = useTranslations("dashboard.a"); <FieldHelpLabel label={t("a")} help={t("days_hint")} />',
+        'const t = useTranslations("dashboard.a"); <Field help={t(x ? "one_hint" : "two_hint")} />',
+        'const tw = useTranslations("dashboard.w"); <WhatsThis content={tw("open_hint")} />',
+    ])
     cases = {
         "new long line red": ({"dashboard.a.hint": long}, {}, 1),
         "at the limit green": ({"dashboard.a.hint": short}, {}, 0),
         "a lone dash is not a word": ({"dashboard.a.hint": short + " —"}, {}, 0),
         "behind «?» green": ({"dashboard.a.days_hint": long, "dashboard.a.one_hint": long, "dashboard.a.two_hint": long}, {}, 0),
+        "behind «what is this» green": ({"dashboard.w.open_hint": long}, {}, 0),
+        "same ending on another card red": ({"dashboard.b.days_hint": long}, {}, 1),
+        "nationwide variant red": ({"dashboard.b.zones_hint_nationwide": long}, {}, 1),
         "help group green": ({"events.form.help.title_body": long}, {}, 0),
         "public page not read": ({"about.a.body": long}, {}, 0),
         "frozen green": ({"dashboard.a.hint": long}, {"dashboard.a.hint": 15}, 0),
@@ -131,4 +160,4 @@ def self_test() -> int:
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         sys.exit(self_test())
-    sys.exit(write_baseline() if "--update-baseline" in sys.argv else run())
+    sys.exit(write_baseline("--accept-new" in sys.argv) if "--update-baseline" in sys.argv else run())

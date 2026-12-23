@@ -433,8 +433,8 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
           <Input inline size="xs" type="number" min={0} value={draft.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-schedule-price" className="w-full mt-1" />
         </label>
         <div className="font-body-sm text-sm col-span-2">
-          <FieldHelpLabel htmlFor={worthId} label={tf("worth")} help={tf("worth_help")} testId="rescue-schedule-worth-help" />
-          <Input id={worthId} inline size="xs" type="number" min={0} inputMode="numeric" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-schedule-worth" className="w-full" />
+          <FieldHelpLabel htmlFor={worthId} helpId={`${worthId}-help`} label={tf("worth")} help={tf("worth_help")} testId="rescue-schedule-worth-help" />
+          <Input id={worthId} aria-describedby={`${worthId}-help`} inline size="xs" type="number" min={0} inputMode="numeric" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-schedule-worth" className="w-full" />
         </div>
         {/* Hour and minute selects, not <input type="time">, which shows AM/PM
             on a device set to English (MEH-3823). min-w-0: MEH-2730. */}
