@@ -13302,6 +13302,77 @@
         "title": "NoteIn",
         "type": "object"
       },
+      "OfferHit": {
+        "description": "An event, experience, open group buy or surprise bag in search results.\n\n`title` is null for a bag with no named item (the site calls it a surprise\nbag); `date` is null when there is no one day to show.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "experience",
+              "group_buy",
+              "rescue"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "producer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "OfferHit",
+        "type": "object"
+      },
       "OptionGroupProductsIn": {
         "additionalProperties": false,
         "description": "Every dish that uses the group, from the group's side («להחיל על…»).",
@@ -19418,6 +19489,21 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -19463,14 +19549,6 @@
               "$ref": "#/components/schemas/DeliveryAreaOut"
             },
             "title": "Delivery Areas",
-            "type": "array"
-          },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
             "type": "array"
           },
           "delivery_count": {
@@ -21979,6 +22057,21 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -22001,14 +22094,6 @@
               "$ref": "#/components/schemas/DeliveryAreaOut"
             },
             "title": "Delivery Areas",
-            "type": "array"
-          },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
             "type": "array"
           },
           "delivery_count": {
@@ -23061,6 +23146,21 @@
             "title": "Cuisine Styles",
             "type": "array"
           },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -23083,14 +23183,6 @@
               "$ref": "#/components/schemas/DeliveryAreaOut"
             },
             "title": "Delivery Areas",
-            "type": "array"
-          },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
             "type": "array"
           },
           "delivery_count": {
@@ -25340,6 +25432,21 @@
             "title": "Customer Questions Missing",
             "type": "array"
           },
+          "date_match": {
+            "anyOf": [
+              {
+                "enum": [
+                  "day",
+                  "arrangement"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Match"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -25362,14 +25469,6 @@
               "$ref": "#/components/schemas/DeliveryAreaOut"
             },
             "title": "Delivery Areas",
-            "type": "array"
-          },
-          "delivery_cities": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Delivery Cities",
             "type": "array"
           },
           "delivery_count": {
@@ -33918,6 +34017,11 @@
       },
       "ReviewsPage": {
         "properties": {
+          "can_write_first": {
+            "default": false,
+            "title": "Can Write First",
+            "type": "boolean"
+          },
           "page": {
             "title": "Page",
             "type": "integer"
@@ -34690,6 +34794,14 @@
             ],
             "title": "Corrected Query"
           },
+          "offers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OfferHit"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
           "producers": {
             "default": [],
             "items": {
@@ -34901,9 +35013,25 @@
             ],
             "title": "Reason"
           },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store"
+          },
           "url": {
             "title": "Url",
             "type": "string"
+          },
+          "whatsapp_link": {
+            "default": false,
+            "title": "Whatsapp Link",
+            "type": "boolean"
           }
         },
         "required": [
@@ -50920,6 +51048,23 @@
           },
           {
             "in": "query",
+            "name": "available_on",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Available On"
+            }
+          },
+          {
+            "in": "query",
             "name": "city",
             "required": false,
             "schema": {
@@ -60372,6 +60517,16 @@
             "schema": {
               "default": false,
               "title": "As Typed",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offers",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Offers",
               "type": "boolean"
             }
           }

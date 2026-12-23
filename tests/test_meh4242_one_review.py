@@ -323,3 +323,95 @@ def test_one_writer_of_producer_reviews():
         and path.name != "engagement.py"  # the class definition itself
     )
     assert writers == ["routers/reviews.py"], writers
+
+
+def _can_write_first(client, shop, viewer=None, page=1):  # noqa: F811
+    r = client.get(
+        f"/producers/{shop['producer'].id}/reviews",
+        params={"page": page},
+        headers=auth_header(viewer) if viewer else {},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["can_write_first"]
+
+
+def test_the_page_tells_a_bag_buyer_she_may_write(client, db, shop, rescue_on):  # noqa: F811
+    """The business page reads this and opens the form without a contact
+    click. Before the hand-over, to a guest and to a stranger: no."""
+    offer = _seed_offer(db, shop["location"], qty_total=2)
+    buyer = make_user(db, email="page1@example.com")
+    stranger = make_user(db, email="page2@example.com")
+    db.commit()
+    order = client.post(
+        "/rescue/orders",
+        json={"offer_id": str(offer.id), "qty": 1},
+        headers=auth_header(buyer),
+    ).json()
+    assert _can_write_first(client, shop, buyer) is False
+    handed = client.post(
+        f"/rescue/orders/{order['id']}/handed", headers=auth_header(shop["owner"])
+    )
+    assert handed.status_code == 200, handed.text
+
+    assert _can_write_first(client, shop, buyer) is True
+    assert _can_write_first(client, shop, buyer, page=2) is False
+    assert _can_write_first(client, shop, stranger) is False
+    assert _can_write_first(client, shop) is False
+
+
+def test_the_page_says_no_once_she_has_a_review(client, db, shop, rescue_on):  # noqa: F811
+    """Even hidden, so off the list: an empty form would overwrite it."""
+    buyer, order = _handed_order(client, db, shop, "page3@example.com")
+    assert _rate(client, buyer, order).status_code == 201
+    assert _can_write_first(client, shop, buyer) is False
+    db.query(ProducerReview).update({"is_hidden": True})
+    db.commit()
+    assert _can_write_first(client, shop, buyer) is False
+
+
+def test_the_page_says_no_where_the_write_is_refused(client, db, shop, rescue_on):  # noqa: F811
+    """Guard 2 (her own business) refuses the write, so the page does not
+    offer it, though a handed bag is on her account."""
+    from app.models.rescue import RescueOrder
+
+    _buyer, order = _handed_order(client, db, shop, "page4@example.com")
+    db.query(RescueOrder).filter(RescueOrder.id == order["id"]).update(
+        {"user_id": shop["owner"].id}
+    )
+    db.commit()
+    assert _can_write_first(client, shop, shop["owner"]) is False
+
+
+@pytest.mark.parametrize("case", [("handed", True), ("confirmed", False)])
+def test_the_page_tells_a_product_order_buyer(client, db, shop, case):  # noqa: F811
+    status, expected = case
+    buyer = make_user(db, email=f"page-{status}@example.com")
+    db.commit()
+    _product_order(db, shop, buyer, status)
+    assert _can_write_first(client, shop, buyer) is expected
+
+
+def test_a_contact_click_from_another_device_is_enough(client, db, shop):  # noqa: F811
+    from app.models.models import ContactClick
+
+    caller = make_user(db, email="page5@example.com")
+    db.commit()
+    assert _can_write_first(client, shop, caller) is False
+    db.add(
+        ContactClick(producer_id=shop["producer"].id, user_id=caller.id, method="phone")
+    )
+    db.commit()
+    assert _can_write_first(client, shop, caller) is True
+
+
+def test_the_page_says_no_to_a_competitor(client, db, shop, rescue_on, monkeypatch):  # noqa: F811
+    """Guard 2b: the owner of a same-category business bought a bag."""
+    buyer, _order = _handed_order(client, db, shop, "page6@example.com")
+    assert _can_write_first(client, shop, buyer) is True
+    other = Producer(name="משק אחר", city="חיפה", status="approved")
+    db.add(other)
+    db.flush()
+    buyer.producer_id = other.id
+    db.commit()
+    monkeypatch.setattr(reviews_mod, "_shares_category", lambda *_a: True)
+    assert _can_write_first(client, shop, buyer) is False

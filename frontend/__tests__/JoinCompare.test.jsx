@@ -33,7 +33,7 @@ describe("JoinCompare", () => {
   it("shows only the rows it is given, in their order", () => {
     render(<JoinCompare rows={SHORT_ROWS} />);
     const rows = screen.getAllByTestId("join-compare-row");
-    expect(rows.map((r) => r.querySelector("p").textContent)).toEqual(SHORT_ROWS.map((k) => he.join.compare.rows[k].topic));
+    SHORT_ROWS.forEach((k, i) => expect(within(rows[i]).getByText(he.join.compare.rows[k].topic)).toBeInTheDocument());
     expect(rows.length).toBeLessThan(COMPARE_ROWS.length);
   });
 

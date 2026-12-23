@@ -43,7 +43,7 @@ const ISRAEL_TODAY_CHECK_MS = 60_000;
 // on /producers, all set up again whenever the list came back into view.
 /** @type {Set<() => void>} */
 const dayListeners = new Set();
-/** @type {ReturnType<typeof setInterval> | null} */
+/** @type {ReturnType<typeof setTimeout> | null} */
 let dayTimer = null;
 
 function notifyDayListeners() {
@@ -57,17 +57,26 @@ function notifyDayListeners() {
   }
 }
 
+// MEH-4100: the check falls on the start of a minute, so a countdown or a
+// closing time turns when the clock does, not up to 59 s after it.
+function armDayTimer() {
+  dayTimer = setTimeout(() => {
+    armDayTimer();
+    notifyDayListeners();
+  }, ISRAEL_TODAY_CHECK_MS - (Date.now() % ISRAEL_TODAY_CHECK_MS));
+}
+
 /** @param {() => void} onChange */
 function subscribeToDayChange(onChange) {
   dayListeners.add(onChange);
   if (dayTimer === null) {
-    dayTimer = setInterval(notifyDayListeners, ISRAEL_TODAY_CHECK_MS);
+    armDayTimer();
     document.addEventListener("visibilitychange", notifyDayListeners);
   }
   return () => {
     dayListeners.delete(onChange);
     if (dayListeners.size === 0 && dayTimer !== null) {
-      clearInterval(dayTimer);
+      clearTimeout(dayTimer);
       dayTimer = null;
       document.removeEventListener("visibilitychange", notifyDayListeners);
     }

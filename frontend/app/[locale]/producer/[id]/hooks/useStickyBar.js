@@ -24,7 +24,7 @@ export function useStickyBar({ producerId }) {
     const el = inlineCTARef.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([entry]) => setIsBarVisible(!entry.isIntersecting),
+      (entries) => setIsBarVisible(!entries.at(-1)?.isIntersecting),
       { threshold: 0 },
     );
     io.observe(el);

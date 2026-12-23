@@ -108,6 +108,16 @@ def _open_until(day: date, cutoff: Cutoff | None) -> datetime:
     return local.replace(tzinfo=ISRAEL_TZ).astimezone(UTC)
 
 
+def offered_on(
+    day: date, cutoff: Cutoff | None, closed: ClosedDays, now: datetime
+) -> bool:
+    """Whether a row that hands over on this weekday still does on this date:
+    not closed, not a festival, and its orders are still open."""
+    if closed.covers(day) or day in festival_days(day.year):
+        return False
+    return _open_until(day, cutoff) > now.astimezone(UTC)
+
+
 def upcoming_dates(
     days: list[str] | None,
     cutoff: Cutoff | None,
@@ -125,17 +135,14 @@ def upcoming_dates(
     found: list[dict[str, str]] = []
     for offset in range(HORIZON_DAYS):
         day = today + timedelta(days=offset)
-        if israel_weekday(day) not in wanted or closed.covers(day):
+        if israel_weekday(day) not in wanted:
             continue
-        if day in festival_days(day.year):
-            continue
-        until = _open_until(day, cutoff)
-        if until <= now.astimezone(UTC):
+        if not offered_on(day, cutoff, closed, now):
             continue
         found.append(
             {
                 "date": day.isoformat(),
-                "open_until": until.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "open_until": _open_until(day, cutoff).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
         )
         if len(found) == count:

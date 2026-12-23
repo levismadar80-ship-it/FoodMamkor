@@ -2091,8 +2091,10 @@ Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 - **Alerting on cron failure (MEH-3533).** Each run sends a Sentry Crons
   check-in to `production-db-backup`, and a failed run (any non-zero exit,
   including an unexpected raise → exit 4) sends an error event to the
-  project's issue alerts. A run that never starts is reported only when the
-  Crons monitor has a seat (it was created disabled, 20/11/2026: no free seat).
+  project's issue alerts. The Crons
+  monitor is disabled (no free seat), so a run that never starts is caught by
+  the backend: `job_staleness.py` alerts when the last recorded backup is over
+  26 hours old ([BACKUPS.md](./BACKUPS.md)).
 - **Railway log retention is 7 days on the free tier.** If a backup error
   occurs and is not noticed within a week, the post-mortem trail is gone.
   Phase 2.5 follow-up: stream cron logs to Sentry or to R2 itself.

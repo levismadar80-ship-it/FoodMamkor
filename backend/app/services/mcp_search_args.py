@@ -331,6 +331,7 @@ NOT_EXPOSED: dict[str, str] = {
     "delivery_cities": "The single delivers_to covers one town at a time.",
     "delivery_days": "The single delivery_day covers it.",
     "availability_state": "Businesses on a break stay hidden, as on the site's default list.",
+    "available_on": "An agent asks when it wants to order: order_date answers that with a real slot. This one also keeps businesses that stated no day.",
     "low_carb": "Withdrawn as a claim (MEH-2047); not shown on the site either.",
     "exclude": "Internal: the business page's «similar businesses».",
     "ids": "Internal: set by the meaning-based fallback, never by a request.",

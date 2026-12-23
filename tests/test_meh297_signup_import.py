@@ -175,6 +175,29 @@ def test_scan_returns_the_details_and_rows_and_needs_no_account(client, fake_sit
     assert body["address"] == "הרצל 1"
     assert body["products"][0]["name"] == "חלה"
     assert fake_site["url"] == SHOP_URL
+    # MEH-4407 prefill: the presence check reads these for «how do customers order?»
+    assert body["store"] == "shopify"
+    assert body["whatsapp_link"] is False
+
+
+def test_scan_names_quickfood_as_the_store_of_a_site_it_runs(client, monkeypatch):
+    # The mark as nuna-rest.co.il prints it (measured 22/12).
+    html = '<html><body><img src="https://quickfood.co.il/quickfood-mark.png"></body></html>'
+    monkeypatch.setattr(route, "scan_site", lambda url: read_html(SHOP_URL, html))
+    monkeypatch.setattr(route, "products_for", lambda scan: [])
+    r = client.post("/register/producer/import/scan", json={"url": SHOP_URL, "owner_confirmed": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["store"] == "quickfood"
+
+
+def test_scan_says_when_the_page_links_to_a_whatsapp_chat(client, monkeypatch):
+    html = '<html><body><a href="https://wa.me/972541234567">וואטסאפ</a></body></html>'
+    monkeypatch.setattr(route, "scan_site", lambda url: read_html(SHOP_URL, html))
+    monkeypatch.setattr(route, "products_for", lambda scan: [])
+    r = client.post("/register/producer/import/scan", json={"url": SHOP_URL, "owner_confirmed": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["whatsapp_link"] is True
+    assert r.json()["store"] is None
 
 
 def test_scan_of_an_unreachable_site_says_why(client, monkeypatch):
