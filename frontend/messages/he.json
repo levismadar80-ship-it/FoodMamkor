@@ -8212,7 +8212,6 @@
         "delete_error": "השאלה לא נמחקה. נסו שוב.",
         "conflict": "נראה שהתשובה הזאת לא מתאימה למה שכתוב בעמוד שלכם על {about}. כדאי לבדוק מה נכון ולתקן.",
         "conflict_link": "לעריכת {about}",
-        "conflict_close": "סגירה",
         "conflict_about": {
           "delivery": "המשלוחים",
           "pickup": "מקומות האיסוף",

@@ -8219,7 +8219,6 @@
         "delete_error": "Couldn't delete it. Try again.",
         "conflict": "This answer doesn't seem to match what your page says about {about}. Check which is right and fix it.",
         "conflict_link": "Edit {about}",
-        "conflict_close": "Close",
         "conflict_about": {
           "delivery": "delivery",
           "pickup": "pickup places",

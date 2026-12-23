@@ -152,12 +152,12 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     return row
 
 
-def _business_key(request: Request) -> str:
+def _faq_check_key(request: Request) -> str:
     key = getattr(request.state, "ai_key", None)
     return key or get_real_client_ip(request)
 
 
-def _mark_owner(
+def _mark_faq_owner(
     request: Request, user: User = Depends(require_verified_producer)
 ) -> User:
     # REUSES: routers/product_describe.py — a paid AI call is capped per
@@ -168,10 +168,10 @@ def _mark_owner(
 
 @router.post("/producers/me/faqs/check", response_model=list[FaqConflictOut])
 @limiter.limit("20/hour")
-@limiter.limit("30/day", key_func=_business_key)
+@limiter.limit("30/day", key_func=_faq_check_key)
 def check_my_faqs(
     request: Request,  # required by slowapi
-    user: User = Depends(_mark_owner),
+    user: User = Depends(_mark_faq_owner),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Her own answers that contradict her page. Reads only; an AI that is off
