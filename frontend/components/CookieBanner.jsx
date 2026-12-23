@@ -118,8 +118,8 @@ export default function CookieBanner() {
       data-parse-whole=""
       aria-label={t("aria_label")}
     >
-      <div className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="flex-1 min-w-[8.5rem] text-xs md:text-sm text-text">
+      <div data-testid="cookie-row" className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p data-testid="cookie-text" className="flex-1 min-w-[8.5rem] text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
               <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
@@ -128,7 +128,7 @@ export default function CookieBanner() {
             ),
           })}
         </p>
-        <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+        <div data-testid="cookie-answers" className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
           <Button
             variant="primary"
             size="sm"
