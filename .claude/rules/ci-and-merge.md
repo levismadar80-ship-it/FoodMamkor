@@ -155,7 +155,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
     line (also `fill <selector> with "<text>"`, `drag <selector> by <x>,<y>`,
-    `show <selector>`; MEH-2944). **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    `show <selector>`, `answer <path> with <json>` for a route staging does not have yet; MEH-2944). **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,

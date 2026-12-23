@@ -98,13 +98,19 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //   fill <selector> with "<text>"   type into a field
 //   drag <selector> by <x>,<y>      drag with the mouse, in pixels
 //   show <selector>                 scroll it to the middle of the shot
+//   answer <path> with <json>       GET <path> answers this when, and only when,
+//                                   the staging server says 404: a route this
+//                                   PR adds is not there before the merge. A
+//                                   route that exists keeps its real answer.
 const MAX_STATES = 3;
 function parseSteps(line) {
-  return [...line.matchAll(/(click|fill|drag|show)\s+(.+?)(?=\s+(?:click|fill|drag|show)\s+|$)/g)].map(([, verb, rest]) => {
+  return [...line.matchAll(/(click|fill|drag|show|answer)\s+(.+?)(?=\s+(?:click|fill|drag|show|answer)\s+|$)/g)].map(([, verb, rest]) => {
     const target = rest.trim();
     const fill = verb === "fill" && target.match(/^(.+?)\s+with\s+"([^"]*)"$/);
     const drag = verb === "drag" && target.match(/^(.+?)\s+by\s+(-?\d+)\s*,\s*(-?\d+)$/);
+    const answer = verb === "answer" && target.match(/^(\/\S+)\s+with\s+(\{.*\}|\[.*\])$/);
     const text = `${verb} ${target}`;
+    if (answer) return { verb, path: answer[1], json: answer[2], text };
     if (fill) return { verb, selector: fill[1], value: fill[2], text };
     if (drag) return { verb, selector: drag[1], dx: Number(drag[2]), dy: Number(drag[3]), text };
     return { verb, selector: target, text };
@@ -292,6 +298,17 @@ async function loadBelowTheFold(page) {
 }
 
 async function runStep(page, step) {
+  if (step.verb === "answer") {
+    if (!step.path) throw new Error(`«${step.text}» needs: answer <path> with <json>`);
+    JSON.parse(step.json); // bad JSON fails the step here, not inside the page
+    await page.route((url) => url.pathname === step.path, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      if (response.status() !== 404) return route.fulfill({ response });
+      return route.fulfill({ status: 200, contentType: "application/json", body: step.json });
+    });
+    return;
+  }
   const target = page.locator(step.selector).first();
   if (step.verb === "fill") {
     // A step written without its text fails here and is reported, not skipped.

@@ -31,6 +31,17 @@ const browser = (name) => ({
               return { status: () => 200 };
             },
             async waitForLoadState() {},
+            // Calls the handler as a GET would, once per server answer.
+            async route(matches, handler) {
+              if (!matches(new URL("http://127.0.0.1:3000/api/new"))) throw new Error("wrong path");
+              for (const status of [404, 200]) {
+                await handler({
+                  request: () => ({ method: () => "GET" }),
+                  fetch: async () => ({ status: () => status }),
+                  fulfill: async ({ response, body }) => log("server " + status + " -> " + (response ? "its own answer" : body)),
+                });
+              }
+            },
             async waitForFunction() {},
             async waitForTimeout() {},
             async evaluate() {},
@@ -137,4 +148,15 @@ test("a state line clicks, types, drags and scrolls, in the order written", (t) 
 test("a fill step without its text is reported as a failed state, not skipped", (t) => {
   const { shots } = runState(t, "/map fill #city");
   assert.match(shots[0].error, /needs: fill/);
+});
+
+test("an answer step fills in only for a route the server does not have", (t) => {
+  const { shots, steps } = runState(t, '/map answer /api/new with {"center":{"lat":32.9,"lng":35}} click #go');
+  assert.equal(shots[0].error, null);
+  assert.deepEqual(steps, ['server 404 -> {"center":{"lat":32.9,"lng":35}}', "server 200 -> its own answer", "click #go"]);
+});
+
+test("an answer step with broken JSON is reported", (t) => {
+  const { shots } = runState(t, "/map answer /api/new with {nope} click #go");
+  assert.ok(shots[0].error);
 });
