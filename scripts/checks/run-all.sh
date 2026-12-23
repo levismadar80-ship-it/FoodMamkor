@@ -91,15 +91,18 @@ SELF_NAME="$(basename "${BASH_SOURCE[0]}")"
 # re-derives it anyway); cd makes that true no matter where the caller stood.
 cd "$REPO_ROOT" || exit 1
 
-# On a PR runner, fetch the two lines of history the guards compare, once: the
-# base and this PR's head. Each guard then finds their merge base and skips its
+# On a PR runner, fetch the history the guards compare, once: the base, this
+# PR's head, and staging. Each guard then finds their merge base and skips its
 # own `git fetch --deepen`, which names no branch and so downloaded the history
 # of every branch on origin (633 of them: 74 s and 1.1 GiB a time, measured
 # 23/12/2026). If this fetch fails or the merge base is older than it reaches,
 # the guards deepen for themselves as before (MEH-4467).
 if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "${GITHUB_BASE_REF:-}" ] &&
   [[ "${GITHUB_REF:-}" =~ ^refs/pull/([0-9]+)/merge$ ]]; then
-  git fetch --no-tags --quiet --depth=100 origin \
+  # staging too: secrets-scan-guard compares with origin/staging whatever the base.
+  extra=()
+  [ "$GITHUB_BASE_REF" = "staging" ] || extra=("+refs/heads/staging:refs/remotes/origin/staging")
+  git fetch --no-tags --quiet --depth=100 origin ${extra[@]+"${extra[@]}"} \
     "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF" \
     "+refs/pull/${BASH_REMATCH[1]}/head:refs/remotes/pull/${BASH_REMATCH[1]}/head" 2>/dev/null || true
 fi

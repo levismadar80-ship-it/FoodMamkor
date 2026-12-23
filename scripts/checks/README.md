@@ -96,6 +96,12 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 
 ---
 
+**History on a PR runner.** `run-all.sh` fetches the base, the PR head and
+staging once. A guard that needs more deepens only when
+`git merge-base "origin/$GITHUB_BASE_REF" HEAD` still fails. Never run a fetch
+with `--deepen` and no such test: it names no branch and downloads every
+branch's history.
+
 ## Current guards
 
 | Guard | Guards against | Ticket |
