@@ -171,17 +171,44 @@ async function health(page: Page): Promise<string> {
  * and Next's own `hasMissedTraversal` (client/components/app-router.js) goes
  * to the right page. Measured 23/12 with slowed chunks: #418 in 3 of 3, the
  * right page in 3 of 3. Nothing on our side draws it wrong, so a hydration
- * report from such a document, and only from one, is not a find.
+ * report from such a document, once, is not a find.
+ *
+ * Returns a filter for the guard's hydration reports. The guard keeps every
+ * error of the walk and lists them in order, so an excused one is remembered
+ * by its place: it stays excused on the next page, and a new one is judged
+ * by itself.
  */
-async function markEarlyBack(page: Page) {
-  await page.addInitScript(() => {
+async function excuseEarlyBack(page: Page, hydrationReports: () => string[]) {
+  const MARK = "random-taps: early back";
+  let early = false;
+  let excused = 0;
+  const settle = () => {
+    const n = hydrationReports().length;
+    if (early && n > excused) {
+      excused = n;
+      early = false;
+    }
+  };
+  page.on("console", (m) => {
+    if (m.text() === MARK) early = true;
+  });
+  // The document that had the early Back is being left: judge what it threw.
+  page.on("request", (r) => {
+    if (!r.isNavigationRequest() || r.frame() !== page.mainFrame()) return;
+    settle();
+    early = false;
+  });
+  await page.addInitScript((mark) => {
     window.addEventListener("popstate", () => {
       const reactOwns = Object.keys(document).some((k) => k.startsWith("__reactContainer$"));
-      if (!reactOwns) (window as unknown as { __earlyBack: boolean }).__earlyBack = true;
+      if (!reactOwns) console.debug(mark);
     }, true);
-  });
+  }, MARK);
+  return () => {
+    settle();
+    return hydrationReports().slice(excused);
+  };
 }
-const wasEarlyBack = (page: Page) => page.evaluate(() => (window as unknown as { __earlyBack?: boolean }).__earlyBack === true).catch(() => false);
 
 /**
  * `rounds` walks of `perRound` steps, each from `path`. Stops at the first
@@ -193,7 +220,14 @@ export async function randomWalk(
   o: { path: string; seed: string; rounds: number; perRound: number; origin: string; guard: LoadGuardState; browserName: string },
 ): Promise<Walk> {
   const random = seededRandom(o.seed);
-  await markEarlyBack(page);
+  // A 429 is the API's limit per address: ten walks from one machine reach
+  // it, a person does not.
+  const reported = () => loadGuardFailures(o.guard, { browserName: o.browserName, navigated: true, cls: false }).filter((e) => !/\bstatus code 429\b/.test(e));
+  const isHydration = (e: string) => e.startsWith("hydration mismatch");
+  const newHydration = await excuseEarlyBack(page, () => reported().filter(isHydration));
+  // Reads of a dead tab only fail, and a failed read is no verdict (health).
+  let crashed = false;
+  page.on("crash", () => { crashed = true; });
   const walk: Walk = { steps: [], acted: 0, writes: await keepInside(page, o.origin), problems: [] };
   for (let round = 0; round < o.rounds; round += 1) {
     await page.goto(o.origin);
@@ -205,12 +239,9 @@ export async function randomWalk(
       const did = await unlessFrozen(act(page, random).catch((e: Error) => `lost (${e.message.split("\n")[0].slice(0, 80)})`));
       walk.steps.push(did === FROZEN ? "lost (no answer yet)" : did);
       if (did !== FROZEN && !did.startsWith("lost")) walk.acted += 1;
-      await page.waitForTimeout(STEP_PAUSE_MS);
-      const state = await health(page);
-      // A 429 is the API's limit per address: ten walks from one machine reach
-      // it, a person does not.
-      const reported = loadGuardFailures(o.guard, { browserName: o.browserName, navigated: true, cls: false }).filter((e) => !/\bstatus code 429\b/.test(e));
-      const errors = reported.length > 0 && (await wasEarlyBack(page)) ? reported.filter((e) => !e.startsWith("hydration mismatch")) : reported;
+      if (!crashed) await page.waitForTimeout(STEP_PAUSE_MS).catch(() => {});
+      const state = crashed ? "the tab crashed" : await health(page);
+      const errors = [...newHydration(), ...reported().filter((e) => !isHydration(e))];
       if (state === "ok" && errors.length === 0) continue;
       walk.problems = [...(state === "ok" ? [] : [state]), ...errors].map(
         (p) => `${p}\n  on ${page.url()}, seed «${o.seed}», after:\n  ${walk.steps.slice(-6).join("\n  ")}`,

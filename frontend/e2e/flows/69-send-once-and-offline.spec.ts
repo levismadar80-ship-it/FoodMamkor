@@ -148,8 +148,11 @@ async function openBreakForm(page: Page) {
   await hydrated(pause, "the break button");
   await pause.click();
   await pickDate(page, page.getByLabel("חזרה ב:"), israelDayPlus(10));
-  return { card, send: card.getByRole("button", { name: "שמרו" }), date: page.getByLabel("חזרה ב:") };
+  return { send: card.getByRole("button", { name: "שמרו" }), date: page.getByLabel("חזרה ב:") };
 }
+
+/** The status line changes before the answer (optimistic); only this toast says the save went through. */
+const breakSaved = (page: Page) => page.getByRole("status").filter({ hasText: "נשמר" });
 
 test.describe("send once (MEH-4300 C)", () => {
   for (const f of FORMS) {
@@ -165,13 +168,13 @@ test.describe("send once (MEH-4300 C)", () => {
   }
 
   test("owner's break: a double tap saves once", async ({ page }) => {
-    const { card, send } = await openBreakForm(page);
+    const { send } = await openBreakForm(page);
     const answer = () => ({ status: 200, body: { availability_state: "on_vacation", vacation_until: israelDayPlus(10) } });
     const writes = await holdWrites(page, "**/api/producers/me/availability-state", "POST", answer, HOLD_MS);
     const taps = await rapidTaps(page, send);
     expect(writes.firstAt(), "control: the first tap sent nothing").not.toBeNull();
     expect(taps.lastSentAt - writes.firstAt()!, "control: every tap was sent while the first request was held").toBeLessThan(HOLD_MS);
-    await expect(card.getByTestId("availability-status")).toContainText("בהפסקה", { timeout: 10_000 });
+    await expect(breakSaved(page), "the page never said it was saved").toBeVisible({ timeout: 10_000 });
     expect(writes.count(), "requests that left the browser").toBe(1);
   });
 
@@ -222,7 +225,7 @@ test.describe("network drop mid-send (MEH-4300 D)", () => {
   }
 
   test("owner's break aborted: Hebrew error, the date stays, the retry saves", async ({ page }) => {
-    const { card, send, date } = await openBreakForm(page);
+    const { send, date } = await openBreakForm(page);
     // Aborted, not setOffline: signInAs answers unstubbed writes itself, and a
     // route is asked before the network is.
     const SAVE = "**/api/producers/me/availability-state";
@@ -234,7 +237,7 @@ test.describe("network drop mid-send (MEH-4300 D)", () => {
     const answer = () => ({ status: 200, body: { availability_state: "on_vacation", vacation_until: israelDayPlus(10) } });
     const writes = await holdWrites(page, SAVE, "POST", answer, 0);
     await send.click();
-    await expect(card.getByTestId("availability-status")).toContainText("בהפסקה", { timeout: 10_000 });
+    await expect(breakSaved(page), "the retry never went through").toBeVisible({ timeout: 10_000 });
     expect(writes.count(), "the retry's requests").toBe(1);
   });
 

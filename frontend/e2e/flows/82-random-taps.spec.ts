@@ -12,7 +12,10 @@ import { signInAs } from "./_real-session";
  * Runs:     the nightly run and a manual run of e2e.yml, and any local run.
  *           Not on PRs or staging pushes: a random find there would block a
  *           change that did not cause it. The self-tests run everywhere, so a
- *           PR that breaks the monkey itself is red.
+ *           PR that breaks the monkey itself is red. A nightly red holds the
+ *           merge queue (staging_health.py) like any other nightly spec: the
+ *           retry walks the same seed, so only a find that repeats is red, and
+ *           one that does not gets a flaky card.
  * Seed:     the CI run's id, so each night walks elsewhere and a retry walks
  *           the same way. Replay a night here:
  *           GITHUB_RUN_ID=<run> npx playwright test 82-random --project=mobile
@@ -65,7 +68,7 @@ test.describe("random taps: self-tests", () => {
     ["a crash in a tap handler", BUTTON("null.x"), /pageerror/],
     ["a blank page", BUTTON("document.body.replaceChildren()"), /blank page/],
     ["the site's error screen", BUTTON("document.querySelector('h1').textContent='משהו השתבש — נסו שוב'"), /error screen/],
-    ["a frozen page", BUTTON("const t=Date.now();while(Date.now()-t<14000);"), /frozen/],
+    ["a frozen page", BUTTON("const t=Date.now();while(Date.now()-t<16000);"), /frozen/],
   ] as const) {
     test(`self-test: ${what} is found, with its seed`, async ({ page }) => {
       const walk = await walkOver(page, html);
@@ -75,11 +78,40 @@ test.describe("random taps: self-tests", () => {
   }
 
   test("self-test: a healthy page passes, and a write and a link away stay inside", async ({ page }) => {
-    const walk = await walkOver(page, `${BUTTON("fetch('/api/contact',{method:'POST'})")}<a href="https://elsewhere.test/" style="display:block;height:200px">away</a>`);
+    // A beacon too: the WhatsApp click is counted with one.
+    const walk = await walkOver(page, `${BUTTON("fetch('/api/contact',{method:'POST'});navigator.sendBeacon('/api/newsletter','x')")}<a href="https://elsewhere.test/" style="display:block;height:200px">away</a>`);
     expect(walk.problems).toEqual([]);
     expect(walk.writes).toContain("POST /api/contact");
+    expect(walk.writes, "a beacon left the browser").toContain("POST /api/newsletter");
     expect(walk.steps.join("\n"), "control: the link away was tapped").toContain("a[away]");
     expect(page.url()).toBe(`${ORIGIN}/`);
+  });
+
+  const HYDRATION_ERROR = "throw new Error('Minified React error #418')";
+  const EARLY_BACK = "dispatchEvent(new PopStateEvent('popstate'));";
+
+  test("self-test: the hydration error of an early Back is excused, also after the next page load", async ({ page }) => {
+    const walk = await walkOver(page, BUTTON(`if(window.n){location.reload();return}n=1;${EARLY_BACK}${HYDRATION_ERROR}`));
+    expect(walk.problems).toEqual([]);
+    expect(walk.steps.filter((s) => s.includes("button[go]")).length, "control: the error was thrown, then the page left").toBeGreaterThan(2);
+  });
+
+  for (const [what, js] of [
+    ["with no early Back", HYDRATION_ERROR],
+    ["after an excused one, in the same page", `if(!window.n){n=1;${EARLY_BACK}}${HYDRATION_ERROR}`],
+  ] as const) {
+    test(`self-test: a hydration error ${what} is found`, async ({ page }) => {
+      const walk = await walkOver(page, BUTTON(js));
+      expect(walk.problems.join("\n")).toMatch(/hydration mismatch/);
+    });
+  }
+
+  test("self-test: a tab that crashes is found", async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    const walking = walkOver(page, BUTTON(""));
+    await page.getByRole("button").waitFor();
+    cdp.send("Page.crash").catch(() => {}); // never answers: the tab is gone
+    expect((await walking).problems.join("\n")).toMatch(/the tab crashed/);
   });
 
   test("self-test: one seed makes one walk, another seed another", () => {

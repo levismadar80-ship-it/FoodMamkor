@@ -215,14 +215,14 @@ describe("route message namespaces (MEH-4088)", () => {
   // «שעות» on a business page showed the raw key «opening_hours.heading».
   it("a search a page hands to the header reads only core namespaces", () => {
     const handed = [...src].flatMap(([f, text]) =>
-      [...text.matchAll(/\bscopedSearch: \(.*?\n {4}\},/gs)].flatMap(([block]) =>
+      [...text.matchAll(/\bscopedSearch: \(.*?(?:\n {4}\},|\/>,\n)/gs)].flatMap(([block]) =>
         [...block.matchAll(/<([A-Z]\w+)/g)].map(([, name]) => {
           const spec = text.match(new RegExp(`import ${name}\\b[^;]*? from "([^"]+)"`))?.[1];
           return spec && resolveImport(f, spec);
         }),
       ),
     );
-    expect(handed.map((f) => f && path.basename(f))).toEqual(["BusinessQuickFind.jsx"]);
+    expect(handed.map((f) => f && path.basename(f))).toEqual(["BusinessQuickFind.jsx", "OfferScopedSearch.jsx"]);
     const missing = [...reads(handed)].filter((ns) => !WHOLE_CORE.includes(ns));
     expect(missing, "add the keys to CORE_SUBTREES in lib/client-messages.js").toEqual([]);
   });
