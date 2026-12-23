@@ -11,7 +11,8 @@ Does NOT: charge anyone (nothing is billed in the launch phase), own the
 Related:  frontend/lib/pricing.js (the site's copy) · docs/PRICING.md ·
           app/services/billing_ledger.py · app/services/billing_statement.py.
 History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
-          chosen by its date; fractional percents, 2026-12-23).
+          chosen by its date; fractional percents; the notice switch,
+          2026-12-23).
 """
 
 from __future__ import annotations
@@ -84,6 +85,17 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
 
+# MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
+# sent notice_days BEFORE the phase moves, so it has its own switch, and like
+# BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
+# change. False = the admin's button answers 409 and no email leaves.
+BILLING_NOTICES_OPEN: bool = False
+
+# The first day after the launch period (Israel date). None = it still runs, so
+# every business is a launch joiner (§11 «early»). Set once, with the date the
+# price page publishes price_change_notice_days ahead.
+LAUNCH_OVER_FROM: date | None = None
+
 # MEH-3180: known holes that cost nothing while nothing is charged and must be
 # closed before the switch moves. A test keeps BILLING_PHASE at "launch" while
 # this is not empty; remove a line only in the change that fixes it.
@@ -103,12 +115,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # «terms.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # §11 «launch»: billing starts only after written notice, notice_days
-    # ahead. Nothing records when (or whether) the notice was sent.
-    "terms11-notice-sent-record",
-    # §11 «nochoice»: no answer by the end of the notice → page only. Nothing
-    # writes business_billing.state (docs/STATE_MACHINES.md, "no writer").
-    "terms11-notice-expiry-to-page-only",
     # §11 «dispute»: a monthly summary before the charge, and dispute_days to
     # report a booking that did not happen. No email, no «disputed» status.
     "terms11-monthly-summary-and-dispute",

@@ -1325,15 +1325,20 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     # (One import for the four, to stay under ruff's 50-statement cap.)
     from app.services import (
+        billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
         document_expiry_email,
         holiday_campaigns_job,
     )
 
-    holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
-    document_expiry_email.register_document_expiry(followup_scheduler)
-    cart_reminder_job.register_cart_reminders(followup_scheduler)
+    for register in (
+        holiday_campaigns_job.register_holiday_campaigns,
+        document_expiry_email.register_document_expiry,
+        billing_notice.register_billing_notice,
+        cart_reminder_job.register_cart_reminders,
+    ):
+        register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge

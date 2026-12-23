@@ -829,7 +829,15 @@
       "handover_list_empty": "אין ברשימה הזאת הזמנות שמחכות למסירה, או שהיום שלה כבר עבר",
       "signup_import_not_confirmed": "כדי לייבא, צריך לסמן שהעסק והתוכן שלכם",
       "signup_import_too_big": "אפשר להעלות עד 5 קבצים, וכל קובץ עד 4 מ״ב",
-      "signup_import_unavailable": "לא הצלחנו לקרוא את התפריט כרגע. אפשר להמשיך בהרשמה רגילה."
+      "signup_import_unavailable": "לא הצלחנו לקרוא את התפריט כרגע. אפשר להמשיך בהרשמה רגילה.",
+      "billing_no_open_notice": "אין כרגע בחירה פתוחה, או שהמועד שלה עבר.",
+      "billing_track_not_offered": "האפשרות הזאת לא זמינה לכם כרגע.",
+      "billing_prices_changed": "המחירים השתנו מאז שהעמוד נפתח. רעננו אותו ובחרו שוב.",
+      "billing_notices_closed": "שליחת הודעות על תחילת החיוב עדיין סגורה.",
+      "billing_notice_not_eligible": "אפשר לשלוח רק לבית עסק שמופיע באתר ועוד לא התחיל בחיוב.",
+      "billing_notice_no_owner": "אין לבית העסק חשבון עם מייל מאומת, ולכן אין למי לשלוח.",
+      "billing_notice_already_sent": "ההודעה כבר נשלחה לבית העסק, או שהיא נשלחת ברגע זה.",
+      "billing_notice_not_delivered": "המייל לא יצא, וההודעה לא נרשמה. נסו שוב."
     }
   },
   "home": {

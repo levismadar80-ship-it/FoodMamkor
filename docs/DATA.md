@@ -752,6 +752,25 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   newest first, each as it would have been billed (shadow billing; computed on
   read, nothing stored). Read by `/admin/billing` (MEH-3182).
 
+**Notice and track (MEH-3180 stage 3, `services/billing_notice.py`,
+`services/billing_track.py`).** Terms §11: nobody is charged before a written
+notice, `notice_days` ahead.
+- 🔒 `POST /admin/producers/{producer_id}/billing/notice` (60/hour) → `{ sent_on,
+  ends_on }`. Emails the notice to the owner's verified address, once per
+  business; the day is recorded only when the mail service took the email. 409
+  while `pricing.BILLING_NOTICES_OPEN` is False (today), when it was already
+  sent, for a business that is not live, or with no verified owner email; 502
+  when the email did not leave.
+- 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
+  offered, must_choose, track, track_starts_on, prices }`.
+- 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
+  (20/hour, verified email) → the same shape. Only while a notice runs, and only
+  on the prices of that notice (409 otherwise). May be changed until the last
+  day; each change is confirmed by email.
+- The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
+  festival) ends the notices whose last day passed and queues reminders 14 and
+  3 days before the end.
+
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
 for the month that just ended and emails `ADMIN_EMAIL` «הגיע הזמן» when
@@ -794,7 +813,9 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 )
 ```
 
-**Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`), no writer yet.**
+**Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
+and state changes are written by the notice and track routes below; statements
+and adjustments have no writer yet.
 All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
 same id, kept), so they outlive the business like the ledger. No card, bank
 account, email address or provider id.
@@ -839,8 +860,7 @@ open. Once it is `billing`, a business in `page_only` or `unpaid` gets **403**
 | product orders (MEH-3216) | none yet — the route that turns ordering on joins the list with that work |
 
 Never closed: the page, WhatsApp / link / free sign-ups, editing or running an
-item that already exists. Nothing moves a business between states yet (the
-billing stage). `tests/test_meh3180_billing_state.py` fails when a route listed
+item that already exists. `tests/test_meh3180_billing_state.py` fails when a route listed
 in `capabilities.PAID_TOOL_ROUTES` stops asking.
 
 ### Experiences (community workshops — **admin-moderated**)

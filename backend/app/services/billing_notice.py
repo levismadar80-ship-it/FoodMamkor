@@ -1,0 +1,468 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
+"""
+Module:   billing_notice
+Purpose:  The written notice terms §11 requires before a business is charged:
+          sends it once, on an admin's click, and records the day it left.
+          Two reminders before it ends, and a confirmation of the track.
+Touches:  billing_notices; business_billing and billing_tracks through
+          services/billing_track.py; sends the notice through Resend and
+          queues the other emails in email_outbox.
+Does NOT: send a notice by itself, or at all while
+          pricing.BILLING_NOTICES_OPEN is False. Does NOT charge. Does NOT send
+          the end-of-launch-rates notice (`joiner_end`): it counts charged
+          months, which start with the monthly statement (stage 4).
+Related:  app/services/billing_track.py (what may be chosen, and the end) ·
+          app/routers/billing.py · docs/PRICING.md · terms §11.
+History:  MEH-3180 (stage 3, 2026-12-23).
+
+The row is the proof of the 60 days, so `sent_at` is written only after the
+mail service took the email (send_email_result, not the outbox: an outbox row
+says «owed», not «sent»). A crash between the two leaves a claim with no
+`sent_at`; it counts as not sent, and after CLAIM_MINUTES the admin may press
+again. The business may then get the email twice, and only the later one counts.
+
+An account notice: the owner cannot opt out of it (owner_email_prefs).
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app import pricing
+from app.config import settings
+from app.market import MARKET
+from app.models.billing import BusinessBilling
+from app.models.billing_accounts import TRACKS, BillingNotice
+from app.models.models import Producer, User
+from app.models.utc_datetime import as_utc
+from app.pricing import PriceList
+from app.sentry import capture_background_exception
+from app.services import billing_track
+from app.services.capabilities import billing_state
+from app.services.document_expiry_email import (
+    previous_sending_day,  # the day before, skipping Shabbat and festivals
+)
+from app.services.email import send_email_result
+from app.services.email_outbox import enqueue_email
+from app.services.hebrew_calendar import is_rest_day
+from app.services.job_heartbeat import (
+    BILLING_NOTICE_CRON,
+    BILLING_NOTICE_TZ,
+    cron_monitor_config,
+    heartbeat,
+)
+from app.services.producer_listing import is_business_row
+from app.services.rescue_reminders import (
+    _already_ran,  # noqa: PLC2701 — one run per kind per Israel day
+)
+from app.services.weekly_owner_summary import (
+    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
+)
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from app.utils.money import shekels_text
+
+logger = logging.getLogger(__name__)
+
+KIND_NOTICE = "billing_notice"
+KIND_REMINDER = "billing_notice_reminder"
+KIND_TRACK = "billing_track"
+REMIND_DAYS_BEFORE = (14, 3)
+CLAIM_MINUTES = 5
+
+
+class NoticesClosed(Exception):
+    """pricing.BILLING_NOTICES_OPEN is False."""
+
+
+class NotEligible(Exception):
+    """Not a live business, or it already left the launch state."""
+
+
+class NoOwnerEmail(Exception):
+    """No unblocked owner with a verified email: nobody to notify."""
+
+
+class AlreadySent(Exception):
+    """This business already got this notice, or it is being sent now."""
+
+
+class NotDelivered(Exception):
+    """The mail service did not take the email."""
+
+
+# ---------- the words ----------
+
+
+def _day(day: date) -> str:
+    return day.strftime("%d/%m/%Y")
+
+
+def _shekels(agorot: int) -> str:
+    return f"{shekels_text(agorot)} {MARKET.currency_symbol}"
+
+
+def _percent(value: float) -> str:
+    return f"{value:g}%"
+
+
+def _choose_link() -> str:
+    return f"{settings.frontend_url}/he/producer/dashboard/billing"
+
+
+def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
+    """One track in one line, with its prices."""
+    reduced = _percent(pl.subscriber_booking_percent)
+    if track == "monthly":
+        return (
+            f"מנוי חודשי: {_shekels(pl.subscription_monthly_agorot)} לחודש, "
+            f"ועמלה של {reduced} על הזמנה בתשלום"
+        )
+    if track == "yearly":
+        return (
+            f"מנוי שנתי: {_shekels(pl.subscription_yearly_agorot)} לשנה, "
+            f"ועמלה של {reduced} על הזמנה בתשלום"
+        )
+    if track == "page_only":
+        # Product orders stay open on this track and keep their commission
+        # (docs/PRICING.md, Sapir 15/12), so «free» is said of the page alone.
+        rate = reduced if joiner else _percent(pl.paid_booking_percent)
+        return (
+            "רק העמוד: העמוד עצמו בחינם, ואי אפשר לפתוח הרשמות בתשלום "
+            "וקבוצות רכישה חדשות. על הזמנות מוצרים מהעמוד, ועל הרשמות וקבוצות "
+            f"שכבר פתוחות, יש עמלה של {rate}"
+        )
+    if joiner:
+        return (
+            f"עמלה מופחתת: {reduced} על הזמנה בתשלום, בלי דמי מנוי, "
+            f"ב-{pl.launch_joiner_months} החודשים הראשונים שבהם תחויבו"
+        )
+    return (
+        f"עמלה על הזמנה: {_percent(pl.paid_booking_percent)} על הזמנה בתשלום, "
+        "בלי דמי מנוי"
+    )
+
+
+def build_notice_email(
+    business: str, ends_on: date, pl: PriceList, *, joiner: bool
+) -> tuple[str, str]:
+    """(subject, body) of the notice itself."""
+    starts = _day(ends_on + timedelta(days=1))
+    subject = f"מהמקור: מ-{starts} מתחילה עמלה על הזמנות בתשלום"
+    opening = (
+        f"שלום {business},\n\n"
+        f"מ-{starts} נתחיל לגבות מבתי העסק עמלה על הזמנות בתשלום שנרשמות "
+        f"דרך האתר. עד {_day(ends_on)}, כולל, הכול בחינם.\n\n"
+    )
+    limits = (
+        "עמלה משלמים רק על חודש שבו ההזמנות בתשלום דרך האתר הגיעו ל-"
+        f"{_shekels(pl.threshold_paid_bookings_agorot)}. "
+        "פניות בוואטסאפ, בטלפון ובמייל והרשמות בחינם אינן נספרות. "
+        f"{'' if joiner else 'דמי מנוי משלמים גם בחודש בלי הזמנות. '}"
+        f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
+    )
+    kept = "הזמנות שכבר נרשמו מתקיימות כרגיל.\n\n"
+    if joiner:
+        body = (
+            f"{opening}"
+            "הצטרפתם בתקופת ההשקה, ולכן זה מה שתשלמו:\n"
+            f"{track_words('commission', pl, joiner=True)}.\n\n"
+            f"{limits}"
+            f"אין צורך לעשות דבר. עד {_day(ends_on)} אפשר גם לבחור אחרת:\n"
+            f"{track_words('page_only', pl, joiner=True)}. {kept}"
+        )
+    else:
+        tracks = "\n".join(f"- {track_words(t, pl, joiner=False)}" for t in TRACKS)
+        body = (
+            f"{opening}"
+            f"עד {_day(ends_on)} צריך לבחור איך להמשיך:\n{tracks}\n\n"
+            f"{limits}"
+            f"בלי בחירה עד אז, תישארו רק עם העמוד. {kept}"
+        )
+    return subject, f"{body}לבחירה: {_choose_link()}\n\nצוות מהמקור"
+
+
+def build_reminder_email(
+    business: str, ends_on: date, chosen: str | None, pl: PriceList, *, joiner: bool
+) -> tuple[str, str]:
+    subject = f"מהמקור: אפשר לבחור איך להמשיך עד {_day(ends_on)}"
+    if chosen is not None:
+        now = f"הבחירה שלכם כרגע: {track_words(chosen, pl, joiner=joiner)}."
+    elif joiner:
+        now = (
+            "בלי שינוי מצידכם, זה מה שתשלמו: "
+            f"{track_words('commission', pl, joiner=True)}."
+        )
+    else:
+        now = "עוד לא בחרתם. בלי בחירה, תישארו רק עם העמוד."
+    body = (
+        f"שלום {business},\n\n"
+        f"מ-{_day(ends_on + timedelta(days=1))} מתחילה עמלה על הזמנות בתשלום "
+        f"דרך האתר.\n{now}\n\n"
+        f"אפשר לבחור או לשנות עד {_day(ends_on)}, כולל.\n"
+        f"לבחירה: {_choose_link()}\n\n"
+        "צוות מהמקור"
+    )
+    return subject, body
+
+
+def build_track_email(  # noqa: PLR0913 — the facts one confirmation states
+    business: str,
+    track: str,
+    starts: date,
+    pl: PriceList,
+    *,
+    joiner: bool,
+    by_default: bool,
+) -> tuple[str, str]:
+    """The confirmation: what was chosen, or what happened without a choice."""
+    subject = f"מהמקור: איך ממשיכים מ-{_day(starts)}"
+    lead = "לא נבחרה דרך אחרת, ולכן" if by_default else "רשמנו את הבחירה שלכם."
+    end = (
+        ""
+        if by_default
+        else f"אפשר לשנות עד {_day(starts - timedelta(days=1))}, כולל.\n"
+    )
+    body = (
+        f"שלום {business},\n\n"
+        f"{lead} מ-{_day(starts)}:\n{track_words(track, pl, joiner=joiner)}.\n\n"
+        f"{end}"
+        f"לפרטים: {_choose_link()}\n\n"
+        "צוות מהמקור"
+    )
+    return subject, body
+
+
+# ---------- sending the notice ----------
+
+
+def _claim(db: Session, producer_id: UUID, version: int, now: datetime) -> Any:
+    """Take the one row of this notice, or refuse. Committed before the send,
+    so two clicks cannot both send."""
+    db.execute(
+        insert(BillingNotice)
+        .values(
+            producer_id=producer_id,
+            producer_ref=producer_id,
+            kind="start",
+            about="",
+            price_list_version=version,
+            created_at=now,
+            updated_at=now - timedelta(minutes=CLAIM_MINUTES),
+        )
+        .on_conflict_do_nothing(constraint="uq_billing_notices_once")
+    )
+    row: Any = (
+        db.query(BillingNotice)
+        .filter(
+            BillingNotice.producer_id == producer_id,
+            BillingNotice.kind == "start",
+            BillingNotice.about == "",
+        )
+        .with_for_update()
+        .populate_existing()
+        .one()
+    )
+    held = as_utc(row.updated_at) > now - timedelta(minutes=CLAIM_MINUTES)
+    if row.sent_at is not None or held:
+        db.rollback()
+        raise AlreadySent
+    row.price_list_version = version
+    row.updated_at = now
+    db.commit()
+    return row
+
+
+def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
+    """Send the notice to one business and record the day. Commits."""
+    if not pricing.BILLING_NOTICES_OPEN:
+        raise NoticesClosed
+    producer_id: Any = producer.id
+    state = billing_state(db, producer_id)
+    if not is_business_row(producer) or state not in ("launch", "notice"):
+        raise NotEligible
+    owner = _owner(db, producer_id)
+    if owner is None or owner.is_test:
+        raise NoOwnerEmail
+    now = utc_now()
+    today = as_utc(now).astimezone(ISRAEL_TZ).date()
+    ends_on = today + timedelta(days=pricing.price_list_on(today).notice_days)
+    # The list the business will be charged by, not the one of today.
+    pl = pricing.price_list_on(ends_on + timedelta(days=1))
+    joiner = billing_track.is_launch_joiner(producer)
+    subject, body = build_notice_email(str(producer.name), ends_on, pl, joiner=joiner)
+    address = str(owner.email)
+    notice = _claim(db, producer_id, pl.version, now)
+    outcome = send_email_result(address, subject, body, kind=KIND_NOTICE)
+    if outcome != "sent":
+        logger.error("[BILLING-NOTICE] not sent: %s", outcome)
+        db.delete(notice)
+        db.commit()
+        raise NotDelivered
+    notice.sent_at = now
+    notice.ends_on = ends_on
+    billing_track.move_state(db, producer_id, "notice", "notice_sent", pl.version)
+    db.commit()
+    return notice  # type: ignore[no-any-return]
+
+
+# ---------- the choice, and the daily run ----------
+
+
+def _queue_track_email(
+    db: Session, producer: Producer, notice: Any, track: str, *, by_default: bool
+) -> None:
+    owner: User | None = _owner(db, producer.id)  # type: ignore[arg-type]
+    if owner is None:
+        return
+    subject, body = build_track_email(
+        str(producer.name),
+        track,
+        billing_track.first_day(notice),
+        pricing.PRICE_LISTS[notice.price_list_version],
+        joiner=not billing_track.must_choose(notice.kind, producer),
+        by_default=by_default,
+    )
+    test = bool(owner.is_test or producer.is_test)
+    enqueue_email(db, KIND_TRACK, str(owner.email), subject, body, test_cause=test)
+
+
+def record_choice(
+    db: Session, producer: Producer, track: str, version: int, user_id: UUID
+) -> None:
+    """The owner's choice and its confirmation email, in one transaction."""
+    row, changed = billing_track.choose_track(db, producer, track, version, user_id)
+    if changed:
+        notice = billing_track.open_notice(db, producer.id)
+        _queue_track_email(db, producer, notice, str(row.track), by_default=False)
+    db.commit()
+
+
+def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
+    today = israel_today()
+    last_day = (
+        BillingNotice.ends_on < today if ended else BillingNotice.ends_on >= today
+    )
+    rows = (
+        db.query(BillingNotice, Producer)
+        .join(Producer, Producer.id == BillingNotice.producer_id)
+        .join(BusinessBilling, BusinessBilling.producer_id == Producer.id)
+        .filter(
+            BusinessBilling.state == "notice",
+            BillingNotice.kind.in_(billing_track.TRACK_NOTICES),
+            last_day,
+        )
+        .order_by(BillingNotice.ends_on)
+        .all()
+    )
+    return [(notice, producer) for notice, producer in rows]
+
+
+def end_due_notices(db: Session) -> int:
+    """Apply every notice whose last day has passed. Safe to run twice: the
+    state leaves `notice`, so the business is not found again."""
+    done = 0
+    for notice, producer in _in_notice(db, ended=True):
+        try:
+            with db.begin_nested():
+                by_default = billing_track.end_notice(db, notice, producer)
+                if by_default is not None:
+                    _queue_track_email(
+                        db, producer, notice, by_default, by_default=True
+                    )
+            done += 1
+        except Exception as exc:  # noqa: BLE001 — isolate one business
+            capture_background_exception(exc, task="billing_notice.end")
+    db.commit()
+    return done
+
+
+def _reminder_is_due(ends_on: date, today: date) -> bool:
+    """A day that fell on Shabbat or a festival goes out on the next one."""
+    since = previous_sending_day(today)
+    return any(since < ends_on - timedelta(days=n) <= today for n in REMIND_DAYS_BEFORE)
+
+
+def _queue_reminder(db: Session, notice: Any, producer: Any) -> bool:
+    owner = _owner(db, producer.id)
+    if owner is None:
+        return False
+    row = billing_track.running_track(db, producer.id)
+    chosen = (
+        str(row.track)
+        if row is not None and row.starts_on == billing_track.first_day(notice)
+        else None
+    )
+    subject, body = build_reminder_email(
+        str(producer.name),
+        notice.ends_on,
+        chosen,
+        pricing.PRICE_LISTS[notice.price_list_version],
+        joiner=not billing_track.must_choose(notice.kind, producer),
+    )
+    test = bool(owner.is_test or producer.is_test)
+    enqueue_email(db, KIND_REMINDER, str(owner.email), subject, body, test_cause=test)
+    return True
+
+
+def send_notice_reminders(db: Session) -> int:
+    """Queue the reminders due today, once a day."""
+    today = israel_today()
+    if _already_ran(db, KIND_REMINDER, today):
+        db.rollback()
+        return 0
+    queued = 0
+    for notice, producer in _in_notice(db, ended=False):
+        if not _reminder_is_due(notice.ends_on, today):
+            continue
+        try:
+            with db.begin_nested():
+                queued += _queue_reminder(db, notice, producer)
+        except Exception as exc:  # noqa: BLE001 — isolate one business
+            capture_background_exception(exc, task="billing_notice.reminder")
+    db.commit()
+    return queued
+
+
+@heartbeat(
+    "billing-notice-daily",
+    cron_monitor_config(BILLING_NOTICE_CRON, timezone=BILLING_NOTICE_TZ),
+)
+def run_billing_notice_job() -> None:
+    """End the notices whose last day passed and remind the others. Nothing on
+    Shabbat or a festival; the next day covers it."""
+    from app.database import SessionLocal
+
+    if is_rest_day(israel_today()):
+        return
+    db = SessionLocal()
+    try:
+        ended = end_due_notices(db)
+        reminded = send_notice_reminders(db)
+        logger.info("[BILLING-NOTICE] ended=%s reminded=%s", ended, reminded)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="billing_notice")
+        logger.error("[BILLING-NOTICE] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_billing_notice(scheduler: Any) -> None:
+    """Daily at 09:10 Israel, after the document-expiry run."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler.add_job(
+        run_billing_notice_job,
+        CronTrigger.from_crontab(BILLING_NOTICE_CRON, timezone=BILLING_NOTICE_TZ),
+        id="meh_3180_billing_notice_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=50 * 60,
+    )

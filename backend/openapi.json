@@ -2639,6 +2639,93 @@
         "title": "AvailabilityStateUpdate",
         "type": "object"
       },
+      "BillingAccountOut": {
+        "properties": {
+          "choose_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choose Until"
+          },
+          "must_choose": {
+            "title": "Must Choose",
+            "type": "boolean"
+          },
+          "offered": {
+            "items": {
+              "enum": [
+                "monthly",
+                "yearly",
+                "commission",
+                "page_only"
+              ],
+              "type": "string"
+            },
+            "title": "Offered",
+            "type": "array"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/BillingPricesOut"
+          },
+          "state": {
+            "enum": [
+              "launch",
+              "notice",
+              "active",
+              "page_only",
+              "unpaid"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "enum": [
+                  "monthly",
+                  "yearly",
+                  "commission",
+                  "page_only"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "track_starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Starts On"
+          }
+        },
+        "required": [
+          "state",
+          "choose_until",
+          "offered",
+          "must_choose",
+          "track",
+          "track_starts_on",
+          "prices"
+        ],
+        "title": "BillingAccountOut",
+        "type": "object"
+      },
       "BillingHistoryMonthOut": {
         "description": "One past month as it would have been billed (shadow billing).",
         "properties": {
@@ -2694,6 +2781,26 @@
           "value_agorot"
         ],
         "title": "BillingKindOut",
+        "type": "object"
+      },
+      "BillingNoticeOut": {
+        "properties": {
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "sent_on": {
+            "format": "date",
+            "title": "Sent On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sent_on",
+          "ends_on"
+        ],
+        "title": "BillingNoticeOut",
         "type": "object"
       },
       "BillingOverviewOut": {
@@ -2812,6 +2919,50 @@
         "title": "BillingOverviewRowOut",
         "type": "object"
       },
+      "BillingPricesOut": {
+        "description": "The price list the business will be charged by.",
+        "properties": {
+          "launch_joiner_months": {
+            "title": "Launch Joiner Months",
+            "type": "integer"
+          },
+          "paid_booking_percent": {
+            "title": "Paid Booking Percent",
+            "type": "number"
+          },
+          "subscriber_booking_percent": {
+            "title": "Subscriber Booking Percent",
+            "type": "number"
+          },
+          "subscription_monthly_agorot": {
+            "title": "Subscription Monthly Agorot",
+            "type": "integer"
+          },
+          "subscription_yearly_agorot": {
+            "title": "Subscription Yearly Agorot",
+            "type": "integer"
+          },
+          "threshold_paid_bookings_agorot": {
+            "title": "Threshold Paid Bookings Agorot",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "subscription_monthly_agorot",
+          "subscription_yearly_agorot",
+          "paid_booking_percent",
+          "subscriber_booking_percent",
+          "threshold_paid_bookings_agorot",
+          "launch_joiner_months"
+        ],
+        "title": "BillingPricesOut",
+        "type": "object"
+      },
       "BillingSummaryOut": {
         "properties": {
           "bookings": {
@@ -2890,6 +3041,30 @@
           "price_list_version"
         ],
         "title": "BillingSummaryOut",
+        "type": "object"
+      },
+      "BillingTrackIn": {
+        "properties": {
+          "price_list_version": {
+            "title": "Price List Version",
+            "type": "integer"
+          },
+          "track": {
+            "enum": [
+              "monthly",
+              "yearly",
+              "commission",
+              "page_only"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "track",
+          "price_list_version"
+        ],
+        "title": "BillingTrackIn",
         "type": "object"
       },
       "BillingYearOut": {
@@ -39606,6 +39781,55 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/billing/notice": {
+      "post": {
+        "description": "Send one business the written notice of terms §11. Once per business.",
+        "operationId": "admin_send_billing_notice_admin_producers__producer_id__billing_notice_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingNoticeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Send Billing Notice",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/catalog-platform": {
       "get": {
         "operationId": "admin_catalog_platform_admin_producers__producer_id__catalog_platform_get",
@@ -51661,6 +51885,32 @@
         ]
       }
     },
+    "/producers/me/billing/account": {
+      "get": {
+        "operationId": "my_billing_account_producers_me_billing_account_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Account",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/producers/me/billing/summary": {
       "get": {
         "description": "The caller's own business only — the id comes from the session, never the URL.",
@@ -51714,6 +51964,52 @@
           }
         ],
         "summary": "My Billing Summary",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/track": {
+      "post": {
+        "operationId": "choose_billing_track_producers_me_billing_track_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingTrackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Choose Billing Track",
         "tags": [
           "billing"
         ]

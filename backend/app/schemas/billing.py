@@ -9,6 +9,7 @@ History:  MEH-3181 (creation, 2026-11-14).
 
 from __future__ import annotations
 
+from datetime import date
 from uuid import UUID
 
 from typing import Literal
@@ -91,3 +92,44 @@ class BillingOverviewOut(BaseModel):
     # The month and the five before it, newest first.
     history: list[BillingHistoryMonthOut]
     rows: list[BillingOverviewRowOut]
+
+
+# ---------- MEH-3180 stage 3: the notice and the track ----------
+
+BillingTrackName = Literal["monthly", "yearly", "commission", "page_only"]
+
+
+class BillingPricesOut(BaseModel):
+    """The price list the business will be charged by."""
+
+    version: int
+    subscription_monthly_agorot: int
+    subscription_yearly_agorot: int
+    paid_booking_percent: float
+    subscriber_booking_percent: float
+    threshold_paid_bookings_agorot: int
+    launch_joiner_months: int
+
+
+class BillingAccountOut(BaseModel):
+    state: Literal["launch", "notice", "active", "page_only", "unpaid"]
+    # Set while a notice runs; all None / empty otherwise.
+    choose_until: date | None
+    offered: list[BillingTrackName]
+    # The launch joiner's notice asks for nothing (terms §11 «early»).
+    must_choose: bool
+    # The track that runs, or the one chosen to start on `track_starts_on`.
+    track: BillingTrackName | None
+    track_starts_on: date | None
+    prices: BillingPricesOut
+
+
+class BillingTrackIn(BaseModel):
+    track: BillingTrackName
+    # The price list on the screen when the button was pressed.
+    price_list_version: int
+
+
+class BillingNoticeOut(BaseModel):
+    sent_on: date
+    ends_on: date

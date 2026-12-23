@@ -829,7 +829,15 @@
       "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed",
       "signup_import_not_confirmed": "To import, tick that the business and its content are yours",
       "signup_import_too_big": "You can upload up to 5 files, each up to 4 MB",
-      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up."
+      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up.",
+      "billing_no_open_notice": "There is nothing to choose right now, or the deadline has passed.",
+      "billing_track_not_offered": "This option isn't available to you right now.",
+      "billing_prices_changed": "The prices changed since you opened this page. Refresh it and choose again.",
+      "billing_notices_closed": "Sending notices about the start of billing is still closed.",
+      "billing_notice_not_eligible": "You can send this only to a business that is live on the site and hasn't started billing.",
+      "billing_notice_no_owner": "This business has no account with a verified email, so there is no one to send to.",
+      "billing_notice_already_sent": "The notice was already sent to this business, or is being sent right now.",
+      "billing_notice_not_delivered": "The email didn't go out, and the notice wasn't recorded. Please try again."
     }
   },
   "home": {
