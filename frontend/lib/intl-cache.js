@@ -15,12 +15,38 @@
  *           calls 3-4 s vs ~66 ms in V8, 80-90% of it locale lookup
  *           (bugs.webkit.org 213454). `toLocaleString(locale, …)` and
  *           `localeCompare(b, locale)` build one per call too.
+ *           A locale that is not a language tag («.well-known», «api_v1»: the
+ *           first segment of a scanner's or an AI tool's URL, which reaches the
+ *           page as params.locale while the layout answers 404) formats in the
+ *           market's locale instead of throwing. Before, five pages answered 500
+ *           there (MEH-4467, 23/12).
  * Does NOT: cache a formatter whose constructor threw (an unknown time zone
  *           throws again on the next call, as before); format anything.
  * Related:  lib/israel-date.js, lib/order-window-status.js, lib/format-date.js
  *           (callers); scripts/ios-sim/swipe_host.py (the measurement).
  * History:  MEH-4167 (creation, 09/12).
  */
+import { MARKET } from "./site-region.js";
+
+/**
+ * The locale, or the market's own when it is not a valid language tag. Asked
+ * only when a formatter is built, so a cached read costs nothing more.
+ * @param {string | undefined} locale
+ * @returns {string | undefined}
+ */
+function validLocale(locale) {
+  if (locale === undefined) return locale;
+  try {
+    Intl.getCanonicalLocales(locale);
+    return locale;
+  } catch {
+    return MARKET.locale;
+  }
+}
+
+// The locale can come from a visitor's URL, so the store is capped: past this
+// it starts over. The site itself uses a few dozen keys.
+const MAX_FORMATTERS = 500;
 
 /** @type {Map<string, unknown>} */
 const formatters = new Map();
@@ -38,6 +64,7 @@ function cached(kind, build, locale, options) {
   let formatter = /** @type {T | undefined} */ (formatters.get(key));
   if (!formatter) {
     formatter = build();
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
     formatters.set(key, formatter);
   }
   return formatter;
@@ -50,7 +77,7 @@ function cached(kind, build, locale, options) {
  */
 export function dateTimeFormat(locale, options = {}) {
   // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
-  return cached("date", () => new Intl.DateTimeFormat(locale, options), locale, options);
+  return cached("date", () => new Intl.DateTimeFormat(validLocale(locale), options), locale, options);
 }
 
 /**
@@ -60,7 +87,7 @@ export function dateTimeFormat(locale, options = {}) {
  */
 export function numberFormat(locale, options = {}) {
   // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
-  return cached("number", () => new Intl.NumberFormat(locale, options), locale, options);
+  return cached("number", () => new Intl.NumberFormat(validLocale(locale), options), locale, options);
 }
 
 /**
@@ -70,7 +97,7 @@ export function numberFormat(locale, options = {}) {
  */
 export function listFormat(locale, options = {}) {
   // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
-  return cached("list", () => new Intl.ListFormat(locale, options), locale, options);
+  return cached("list", () => new Intl.ListFormat(validLocale(locale), options), locale, options);
 }
 
 /**
@@ -82,5 +109,5 @@ export function listFormat(locale, options = {}) {
  */
 export function collator(locale, options = {}) {
   // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
-  return cached("collator", () => new Intl.Collator(locale, options), locale, options);
+  return cached("collator", () => new Intl.Collator(validLocale(locale), options), locale, options);
 }
