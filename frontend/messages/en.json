@@ -7080,6 +7080,9 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_50": {
+            "i0": "In the sign-up list of a workshop or event you can click «Export CSV» and download it as a file that opens in Excel. The file also includes cancellations and the waitlist."
+          },
           "v1_5_49": {
             "i0": "You can ask customers to pay in advance or leave a deposit, and the money goes straight to you.",
             "i1": "You can add staff to your account, so they manage orders with you.",
