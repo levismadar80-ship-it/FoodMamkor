@@ -20,7 +20,7 @@ import { useAuth } from "@/lib/auth-context";
 import ExperienceForm from "@/components/ExperienceForm";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import { SkeletonForm } from "@/components/Skeleton";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 const LIST_HREF = "/producer/dashboard/experiences";
 
@@ -57,9 +57,8 @@ export default function EditExperiencePage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <DashboardPage template="form" back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")}>
       {/* MEH-999: entered from the experiences list, so back goes there. */}
-      <PageHeader back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")} />
       {error ? (
         <p className="text-fg-muted">{error}</p>
       ) : experience ? (
@@ -67,6 +66,6 @@ export default function EditExperiencePage() {
       ) : (
         <SkeletonForm fields={5} label={t("loading")} className="py-4" />
       )}
-    </div>
+    </DashboardPage>
   );
 }

@@ -132,3 +132,36 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     ג׳, and no page said they exist until the 09/12 audit. A monthly
     features-vs-copy check (`docs/audits/announce-check.md`) catches what a
     PR line cannot: a tool whose line said «later».
+
+---
+
+50. **A bug fix is proven, and says what prevents the next one (Sapir
+    23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר», then «כן
+    ותאמץ את מה שגוגל עושה»).** A PR whose title starts with `fix` or `hotfix`
+    and changes product code carries two lines:
+    - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
+      PR's own tests with the fix taken out; a test that stays green does not
+      hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
+      it, revert the fix by hand, run the spec, and write `by hand: <what went red>`.
+    - `Prevents:` the test, guard or default that stops this **kind** of bug,
+      not only this case. A fix that only limits the damage says `mitigation
+      only, <MEH-N or PR>` and links the real fix.
+
+    **The same failure a second time means the first fix was a plaster:** the
+    second PR changes what allowed it (a default, a type, a generated file)
+    and says so. Precedent: a new environment variable missing from
+    `docs/env-registry.toml` threw PRs out of the merge queue on 21/12 (#7094)
+    and again on 22/12 (#7142).
+
+    **A post-mortem** ([docs/INCIDENTS/TEMPLATE.md](../../docs/INCIDENTS/TEMPLATE.md))
+    is written the same day when users saw it on production: the site or
+    sign-in down, data lost or shown to the wrong person, an order or a
+    message lost, or a release rolled back or hotfixed. Its actions are sorted
+    into Mitigate, Repair, Prevent and Detect, each with an owner and a card or PR.
+    Source: Google SRE, sre.google/workbook/postmortem-culture («mostly
+    mitigative» actions are named there as the flaw to fix) and «Postmortem
+    Action Items», research.google/pubs/pub45906; read through search excerpts
+    on 23/12, not in full. The list of triggers above is ours.
+    `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
+    and blocks from 30/12. It reads the lines; whether the cause is the real
+    one, the rule-5a reviewer reads.

@@ -17,6 +17,15 @@ Example:
 - [ ] Docs / config only (skip mobile testing)
 - [ ] Hotfix (direct to `main` — back-merge to `staging` immediately after)
 
+## Bug fix
+
+<!-- Title starts with fix or hotfix and product code changed? (.claude/rules/code-change.md rule 50)
+"Fix proof: <what python scripts/pr/fix-proof.py prints>"; an e2e-only fix adds "by hand: <what went red with the fix reverted>".
+"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>". -->
+
+Fix proof:
+Prevents:
+
 ## Reuse
 
 <!-- Adds a file under frontend/components, frontend/lib, frontend/hooks or backend/app/services?

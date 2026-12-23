@@ -16,8 +16,12 @@ import { detailToMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import Pressable from "@/components/ui/Pressable";
 
-/** @param {{ gb: any, user: any, onChanged: () => Promise<void> | void }} props */
-export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
+/**
+ * `waiting`: it is not known yet who is looking or whether she already joined
+ * (MEH-4100), so the buttons wait like the join button does.
+ * @param {{ gb: any, user: any, waiting?: boolean, onChanged: () => Promise<void> | void }} props
+ */
+export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onChanged }) {
   const t = useTranslations("group_buys.detail");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -52,7 +56,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
           <Pressable
             type="button"
             onClick={() => act("leave")}
-            disabled={busy}
+            disabled={busy || waiting}
             className="w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
             {t("waitlist_leave")}
@@ -60,7 +64,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
         </>
       ) : (
         <>
-          <Button variant="outlined" size="lg" className="w-full" disabled={busy} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
+          <Button variant="outlined" size="lg" className="w-full" disabled={busy || waiting} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
             {t("waitlist_cta")}
           </Button>
           <p className="text-xs text-fg-muted text-center">{t("waitlist_hint")}</p>

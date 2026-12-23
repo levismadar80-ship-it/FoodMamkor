@@ -50,6 +50,40 @@ test.describe("Producer register wizard (5-frame)", () => {
     });
   });
 
+  // Sapir 22/12: the phone's own Back (browser button, iPhone swipe) returns
+  // to the previous step with what was typed, instead of leaving the sign-up.
+  test("the phone's Back walks the steps back, keeping what was typed", async ({ page }) => {
+    await page.goto("/register/producer");
+    await expect(page.getByTestId("register-frame-account")).toBeVisible();
+    await page.getByTestId("register-account-name").fill("טסט בדיקה");
+    await page.getByTestId("register-account-email").fill(`back+${Date.now()}@mehamakor.online`);
+    await page.getByTestId("register-account-password").fill("Abcdefgh1234");
+    await page.getByTestId("register-account-next").click();
+    await expect(page.getByTestId("register-frame-details")).toBeVisible();
+    await page.getByTestId("register-details-name").fill("העסק שלי");
+    await page.getByTestId("register-details-phone").fill("0501234567");
+    await pickCity(page.getByTestId("register-details-city"), "תל אביב");
+    await checkSettled(page.getByTestId("register-fulfilment-onsite"));
+    await page.getByTestId("register-details-next").click();
+    await expect(page.getByTestId("register-frame-category")).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByTestId("register-frame-details")).toBeVisible();
+    await expect(page.getByTestId("register-details-name")).toHaveValue("העסק שלי");
+    await page.goBack();
+    await expect(page.getByTestId("register-frame-account")).toBeVisible();
+    await expect(page.getByTestId("register-account-name")).toHaveValue("טסט בדיקה");
+    expect(new URL(page.url()).pathname).toMatch(/\/register\/producer$/);
+
+    // The screen's own «חזרה» adds no entry: after it, the phone's Back
+    // leaves no step behind to land on twice.
+    await page.getByTestId("register-account-next").click();
+    await expect(page.getByTestId("register-frame-details")).toBeVisible();
+    await page.getByTestId("register-details-back").click();
+    await expect(page.getByTestId("register-frame-account")).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.get("step")).toBeNull();
+  });
+
   test("ACCOUNT → DETAILS → CATEGORY → CONFIRM (new-registration path, MEH-3656)", async ({ page }) => {
     await page.goto("/register/producer");
 

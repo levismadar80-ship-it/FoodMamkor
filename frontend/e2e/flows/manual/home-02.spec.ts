@@ -696,7 +696,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(tiles).toBeVisible(FIRST_PAINT);
       await expect(scope(page).getByTestId("home-category-row")).toBeHidden();
       await expect(bar).toHaveCSS("position", "sticky");
-      await expect(scope(page).getByTestId("home-filter-row")).toBeHidden();
+      await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(0);
       await expect(tools).toBeVisible();
       // One bar (Sapir 15/12): the hero's search, city and filter dock into the
       // header row on scroll, so home has no second set in the header.
@@ -740,7 +740,6 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(place).toBeFocused();
-      await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);
     });
   }
 });

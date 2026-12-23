@@ -36,6 +36,12 @@ Optional env:
                         an error event, which the project's issue alerts pick
                         up on any plan.
 
+After a successful upload the script records the time in the production
+database (admin_settings, key `job_ok:production-db-backup`). The backend reads
+it every 30 minutes and alerts when it is over 26 hours old, so a backup that
+never runs is seen without a Sentry Crons seat
+(backend/app/services/job_staleness.py, MEH-3533).
+
 Exit codes:
   0 — pg_dump succeeded AND R2 upload succeeded
   1 — pg_dump failed (output preserved in tempdir for inspection)
@@ -115,8 +121,8 @@ def checkin_url(dsn: str, status: str, slug: str = CHECKIN_MONITOR_SLUG) -> str 
 
     DSN shape: https://<public_key>@<host>/<project_id>
     URL shape: https://<host>/api/<project_id>/cron/<slug>/<public_key>/?status=<status>
-    (Sentry docs, Crons → HTTP check-ins). stdlib only: the cron image
-    installs boto3 and nothing else.
+    (Sentry docs, Crons → HTTP check-ins). stdlib only: the cron image has no
+    Sentry SDK.
     """
     try:
         parts = urllib.parse.urlsplit(dsn.strip())
@@ -150,6 +156,45 @@ def send_checkin(status: str) -> bool:
     if not ok:
         log.warning("Sentry check-in (%s) returned HTTP %s", status, resp.status)
     return ok
+
+
+# The key backend/app/services/job_staleness.py reads (OK_KEY + the slug).
+LAST_OK_KEY = f"job_ok:{CHECKIN_MONITOR_SLUG}"
+RECORD_TIMEOUT_SEC = 10
+
+
+def record_last_ok(database_url: str) -> bool:
+    """Write the time of this successful backup where the backend checks it.
+
+    Never raises: the dump is already in R2, so a failure here must not turn a
+    good backup into a failed run. It does raise an alert a day later, since the
+    backend then sees an old time.
+    """
+    try:
+        # Imported here: only this step needs the driver.
+        import psycopg2
+
+        conn = psycopg2.connect(
+            database_url,
+            connect_timeout=RECORD_TIMEOUT_SEC,
+            options=f"-c statement_timeout={RECORD_TIMEOUT_SEC * 1000}",
+        )
+        try:
+            with conn, conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO admin_settings (key, value, updated_at) "
+                    "VALUES (%s, %s, now()) "
+                    "ON CONFLICT (key) DO UPDATE "
+                    "SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at",
+                    (LAST_OK_KEY, datetime.now(timezone.utc).isoformat()),
+                )
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001 — bookkeeping is best-effort by design
+        # The type only: a driver message can carry the connection string.
+        log.warning("Could not record the backup time: %s", type(exc).__name__)
+        return False
+    return True
 
 
 def send_failure_event(code: int) -> bool:
@@ -349,6 +394,7 @@ def run_backup() -> int:
             return EXIT_UPLOAD_FAILED
 
         log.info("Backup OK — %s (%d bytes)", filename, size_bytes)
+        record_last_ok(cfg["DATABASE_URL"])
         return EXIT_OK
 
 
