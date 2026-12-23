@@ -8689,6 +8689,24 @@
         "title": "FavoriteOut",
         "type": "object"
       },
+      "FavoritesShareOut": {
+        "description": "`token` is null while the list is private.",
+        "properties": {
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "FavoritesShareOut",
+        "type": "object"
+      },
       "ForgotPasswordRequest": {
         "properties": {
           "email": {
@@ -34875,6 +34893,22 @@
         "title": "SeasonalRecipeOut",
         "type": "object"
       },
+      "SharedFavoritesOut": {
+        "properties": {
+          "businesses": {
+            "items": {
+              "$ref": "#/components/schemas/ProducerListOut"
+            },
+            "title": "Businesses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "businesses"
+        ],
+        "title": "SharedFavoritesOut",
+        "type": "object"
+      },
       "SheetConnectionCreate": {
         "properties": {
           "consent": {
@@ -60642,6 +60676,49 @@
         ]
       }
     },
+    "/shared-favorites/{token}": {
+      "get": {
+        "description": "The list behind a link. No login: the token is the key.",
+        "operationId": "get_shared_favorites_shared_favorites__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedFavoritesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Shared Favorites",
+        "tags": [
+          "favorites"
+        ]
+      }
+    },
     "/staff-invites/accept": {
       "post": {
         "description": "Join a business's order staff. Single use: the conditional UPDATE's\nrow count is the lock, so of two simultaneous accepts exactly one wins.",
@@ -61331,6 +61408,74 @@
           }
         ],
         "summary": "Get Favorites",
+        "tags": [
+          "favorites"
+        ]
+      }
+    },
+    "/users/me/favorites-share": {
+      "delete": {
+        "operationId": "stop_share_users_me_favorites_share_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Stop Share",
+        "tags": [
+          "favorites"
+        ]
+      },
+      "get": {
+        "operationId": "get_share_users_me_favorites_share_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritesShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Share",
+        "tags": [
+          "favorites"
+        ]
+      },
+      "post": {
+        "description": "The user's link. A live one is returned as it is, so a link already\nsent keeps working. Two taps at once end with one row.",
+        "operationId": "start_share_users_me_favorites_share_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoritesShareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Start Share",
         "tags": [
           "favorites"
         ]

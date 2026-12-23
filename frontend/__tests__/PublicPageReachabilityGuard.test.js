@@ -166,6 +166,7 @@ const ROUTES = {
   "/order/[id]": { kind: "noindex" },
   "/order/handover": { kind: "noindex" }, // MEH-4232: opened only by the link the owner sends
   "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
+  "/favorites/shared/[token]": { kind: "noindex" },
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526

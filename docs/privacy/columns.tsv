@@ -220,6 +220,10 @@ favorite_alerts.push_subscription	technical	browser push endpoint
 favorite_alerts.updated_at	cookies	a user's alert settings for a business they saved
 favorite_alerts.user_id	cookies	a user's alert settings for a business they saved
 favorite_alerts.whatsapp_opt_in	cookies	a user's alert settings for a business they saved
+favorite_share_links.created_at	favorites_share	when a user started sharing the businesses they saved (MEH-4783)
+favorite_share_links.token	favorites_share	the link that shows a user's saved businesses, without their name, to whoever holds it (MEH-4783)
+favorite_share_links.updated_at	favorites_share	when that link last changed
+favorite_share_links.user_id	favorites_share	whose saved businesses the link shows
 favorites.created_at	cookies	a business a user saved
 favorites.producer_id	cookies	a business a user saved
 favorites.user_id	cookies	a business a user saved

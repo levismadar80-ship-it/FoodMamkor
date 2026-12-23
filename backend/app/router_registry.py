@@ -40,6 +40,7 @@ from app.routers import (
     events,
     experiences,
     favorites,
+    favorites_share,
     google_rating,
     group_buys,
     group_buy_capacity,
@@ -359,6 +360,13 @@ def _include_group_buys(app: FastAPI) -> None:
     app.include_router(group_buys.me_router)
 
 
+def _include_favorites(app: FastAPI) -> None:
+    """What a customer saved, and the link that shows it to others."""
+    app.include_router(favorites.router)
+    app.include_router(favorites_share.router)  # MEH-4783
+    app.include_router(saved_items.router)  # MEH-2557
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -381,8 +389,7 @@ def register_routers(app: FastAPI) -> None:
     _include_owner_links(app)
     app.include_router(producers.router)
     app.include_router(organizers.router)  # MEH-2461
-    app.include_router(favorites.router)
-    app.include_router(saved_items.router)  # MEH-2557
+    _include_favorites(app)
     _include_admin(app)
     app.include_router(admin_extra.router)
     # MEH-3646 (MEH-796): the home_products router was deleted. It was unmounted

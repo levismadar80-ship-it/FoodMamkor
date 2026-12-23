@@ -604,6 +604,13 @@ export const SITE_CLAIMS = {
       { says: "saving alone switches nothing on", check: "pytest:tests/test_alerts.py::TestGetAlertPrefs::test_no_row_returns_all_false" },
     ],
   },
+  "about.consumer.can_do.items.share_list": {
+    sha: "fc237b960ddd",
+    claims: [
+      { says: "a link opens the list of saved businesses to whoever holds it", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_guest_with_the_link_sees_the_list_newest_first_and_it_stays_live" },
+      { says: "sharing can be stopped, and the link stops working", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_stopped_link_is_dead_for_good" },
+    ],
+  },
   "about.consumer.can_do.items.orders": {
     sha: "c751b744ddf9",
     claims: [

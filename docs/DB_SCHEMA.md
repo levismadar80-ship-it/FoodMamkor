@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-98 tables, 1202 columns.
+99 tables, 1206 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -45,6 +45,7 @@
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
 | `favorite_alerts` | 14 | producers, users |
+| `favorite_share_links` | 4 | users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
@@ -669,6 +670,19 @@
 **Indexes**
 
 - `ix_favorite_alerts_producer_id` (producer_id)
+
+### `favorite_share_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | favorites_share |
+| `token` | `VARCHAR(32)` | NOT NULL |  | UNIQUE | favorites_share |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | favorites_share |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | favorites_share |
+
+**UNIQUE**
+
+- `uq_favorite_share_links_token`: (token)
 
 ### `favorites`
 

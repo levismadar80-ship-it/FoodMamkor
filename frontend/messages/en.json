@@ -832,7 +832,8 @@
       "handover_list_empty": "No orders on this list are waiting to be handed over, or its day has passed",
       "signup_import_not_confirmed": "To import, tick that the business and its content are yours",
       "signup_import_too_big": "You can upload up to 5 files, each up to 4 MB",
-      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up."
+      "signup_import_unavailable": "We could not read the menu right now. You can continue with regular sign-up.",
+      "favorites_share_not_found": "The link to this list is no longer active"
     }
   },
   "home": {
@@ -4811,6 +4812,7 @@
         "heading": "What you can do here",
         "items": {
           "alerts": "Save a business to your favourites, turn on alerts, and get an update when it adds a new product, event or delivery area.",
+          "share_list": "Send a link to the businesses you saved, and stop sharing at any time.",
           "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
           "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
           "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
@@ -5575,6 +5577,30 @@
       "quiet_label": "Save",
       "login_prompt_message": "To save businesses you love, sign in",
       "login_prompt_message_saved_item": "To save to your favorites, sign in"
+    },
+    "share": {
+      "title": "Share your favorites",
+      "intro": "Create a link to the businesses you saved and send it to anyone you like. Everyone who opens it sees them, even without signing in. Your name is not shown, and you can stop sharing at any time.",
+      "intro_live": "The link is on. Everyone who opens it sees the businesses you saved. Your name is not shown.",
+      "scope": "The list updates by itself: a business you add shows up in the link too, and what you remove disappears from it. Saved events, experiences and recipes are not included.",
+      "create": "Create a link to the list",
+      "send": "Send link",
+      "copy": "Copy link",
+      "send_failed": "We couldn't open the share window. You can copy the link and send it.",
+      "stop": "Stop sharing",
+      "stop_note": "This link will stop working. If you share again, you'll get a new link.",
+      "cancel": "Keep sharing",
+      "stopped": "Sharing stopped, and the link no longer works"
+    },
+    "shared": {
+      "title": "A list shared with you",
+      "intro": "The list updates by itself. To save a business to your own favorites too, tap the heart.",
+      "empty_title": "The list is empty right now",
+      "empty_body": "The link works. Businesses added to it will show up here.",
+      "gone_body": "Sharing may have been stopped, or the link was only partly copied. You can ask the person who sent it for a new one.",
+      "description": "The list updates by itself, and you can see it without signing in.",
+      "og_title": "Businesses I saved on Mehamakor",
+      "og_description": "Open the link to see the list."
     }
   },
   "report": {
@@ -6165,6 +6191,10 @@
           "ugc": {
             "label": "Content you create:",
             "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it."
+          },
+          "favorites_share": {
+            "label": "Sharing your favorites:",
+            "value": "If you choose to create a link to the businesses you saved, anyone who has the link can see the list, without your name. You can stop sharing at any time on the favorites page. The link then stops working and we delete it."
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
