@@ -37,17 +37,19 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 
 const LOCATIONS = "/producer/dashboard/edit#locations";
 
+async function readSchedules() {
+  const r = await api.get("/producers/me/rescue/schedules");
+  // Rule 19: the shape is checked before it is read.
+  return /** @type {any[]} */ (SchedulesOut.parse(r.data));
+}
+
 /** @param {{ today?: string }} props */
 export default function RescueScheduleForm({ today }) {
   const t = useTranslations("rescue.schedule");
   const tShared = useTranslations();
   const [attempt, setAttempt] = useState(0);
   const fallbackDay = useIsraelToday(); // MEH-3861: when no `today` is passed
-  const { data: rows, error: failed, setData: setRows } = useKeyedRead(`rescue-schedules:${attempt}`, async () => {
-    const r = await api.get("/producers/me/rescue/schedules");
-    // Rule 19: the shape is checked before it is read.
-    return /** @type {any[]} */ (SchedulesOut.parse(r.data));
-  });
+  const { data: rows, error: failed, setData: setRows } = useKeyedRead(`rescue-schedules:${attempt}`, readSchedules);
   const load = () => setAttempt((n) => n + 1);
 
   if (failed) {
@@ -69,11 +71,20 @@ export default function RescueScheduleForm({ today }) {
   }
   const merge = (/** @type {any[]} */ next) =>
     setRows((all) => (all || []).map((r) => next.find((n) => pointId(n) === pointId(r)) || r));
-  return <Schedules rows={rows} today={today || fallbackDay} onRows={merge} />;
+  // A skip changes only the skipped days. Its answer may come after a save's,
+  // still holding the schedule from before it.
+  const mergeSkips = (/** @type {any[]} */ next) =>
+    setRows((all) => (all || []).map((r) => {
+      const skips = next.find((n) => pointId(n) === pointId(r))?.schedule?.skip_dates;
+      return r.schedule && skips ? { ...r, schedule: { ...r.schedule, skip_dates: skips } } : r;
+    }));
+  // Kept as they are when this read fails too: the form still says who did not take it.
+  const reread = () => readSchedules().then(merge, () => {});
+  return <Schedules rows={rows} today={today || fallbackDay} onRows={merge} onSkips={mergeSkips} onReread={reread} />;
 }
 
-/** @param {{ rows: any[], today: string, onRows: (rows: any[]) => void }} props */
-function Schedules({ rows, today, onRows }) {
+/** @param {{ rows: any[], today: string, onRows: (rows: any[]) => void, onSkips: (rows: any[]) => void, onReread: () => Promise<void> }} props */
+function Schedules({ rows, today, onRows, onSkips, onReread }) {
   const t = useTranslations("rescue.schedule");
   const { groups, empty, inexact } = groupRoutines(rows);
   const exact = rows.filter((r) => r.exact);
@@ -108,7 +119,7 @@ function Schedules({ rows, today, onRows }) {
 
   const rest = (
     <>
-      <Extras rows={exact} named={!single} today={today} onRows={onRows} />
+      <Extras rows={exact} named={!single} today={today} onRows={onSkips} />
       {inexact.length > 0 && (
         <div data-testid="rescue-schedule-not-exact">
           <p className="text-sm text-fg-muted">{t("inexact", { n: inexact.length, places: inexact.map(placeOf).join(", ") })}</p>
@@ -120,7 +131,7 @@ function Schedules({ rows, today, onRows }) {
   if (single) {
     return (
       <div className="space-y-4">
-        <RescueRoutineEditor rows={exact} points={[pointId(only)]} origin={only.schedule ? [pointId(only)] : []} single title={inexact.length ? t("title_place", { place: placeOf(only) }) : t("title_plain")} onRows={onRows} />
+        <RescueRoutineEditor rows={exact} points={[pointId(only)]} origin={only.schedule ? [pointId(only)] : []} single title={inexact.length ? t("title_place", { place: placeOf(only) }) : t("title_plain")} onRows={onRows} onReread={onReread} />
         {rest}
       </div>
     );
@@ -133,7 +144,7 @@ function Schedules({ rows, today, onRows }) {
             <ArrowRight size={16} weight="bold" aria-hidden="true" className="ltr:rotate-180" />
             {t("back")}
           </Pressable>
-          <RescueRoutineEditor key={editing.points.join()} rows={exact} points={editing.points} origin={editing.origin} single={false} onRows={onRows} onDone={close} onBusy={setBusy} />
+          <RescueRoutineEditor key={editing.points.join()} rows={exact} points={editing.points} origin={editing.origin} single={false} onRows={onRows} onReread={onReread} onDone={close} onBusy={setBusy} />
         </div>
       )}
       <div ref={list} className={`space-y-4 ${editing ? "max-lg:hidden" : ""}`} data-testid="rescue-schedule-list">

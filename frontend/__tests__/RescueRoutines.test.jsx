@@ -460,3 +460,57 @@ describe("while a save is on its way", () => {
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
   });
 });
+
+describe("an answer that was lost on the way", () => {
+  /** The point takes the request, and the phone never hears back. */
+  const loseAnswer = (mock, n) => {
+    const real = mock.getMockImplementation();
+    mock.mockImplementation((u, body) => {
+      const answered = real(u, body);
+      return u === url(n) ? answered.then(() => Promise.reject(new Error("timeout"))) : answered;
+    });
+    return () => mock.mockImplementation(real);
+  };
+  const setQty = (value) => fireEvent.change(screen.getByTestId("rescue-schedule-qty"), { target: { value } });
+
+  it("a point that did save is read again, so going back to the old fields reaches it too", async () => {
+    await openFirst();
+    const heard = loseAnswer(put, 2);
+    setQty("6");
+    save();
+    await screen.findByTestId("rescue-schedule-retry");
+    heard();
+    setQty("4");
+    save();
+    await waitFor(() => expect(editor()).toBeNull());
+    expect(rows.slice(0, 2).map((r) => r.schedule.qty)).toEqual([4, 4]);
+  });
+
+  it("a pause after it sends the schedule the point holds now", async () => {
+    await openFirst();
+    const heard = loseAnswer(put, 2);
+    setQty("6");
+    save();
+    await screen.findByTestId("rescue-schedule-retry");
+    heard();
+    fireEvent.click(screen.getByTestId("rescue-schedule-pause"));
+    await waitFor(() => expect(note()).toBe(s.paused_help));
+    expect(rows.slice(0, 2).map((r) => [r.schedule.qty, r.schedule.paused])).toEqual([[6, true], [6, true]]);
+  });
+
+  it("a skipped day answered after a save does not bring the old schedule back on screen", async () => {
+    await openFirst();
+    fireEvent.click(screen.getByTestId("rescue-schedule-upcoming-toggle"));
+    const real = put.getMockImplementation();
+    const before = rows[0];
+    let answerSkip;
+    put.mockImplementation((u, body) => (u.includes("/skips/") ? new Promise((ok) => { answerSkip = ok; }) : real(u, body)));
+    fireEvent.click(screen.getAllByTestId("rescue-schedule-upcoming-day")[0]);
+    setQty("6");
+    save();
+    await waitFor(() => expect(editor()).toBeNull());
+    await act(async () => answerSkip({ data: { ...before, schedule: { ...before.schedule, skip_dates: ["2026-12-13"] } } }));
+    expect(names(groups()[0])).toEqual(["כרמל", "השוק"]);
+    expect(screen.getByTestId("rescue-schedule-upcoming-toggle").textContent).toBe(`${s.upcoming_title}מדלגים על יומיים`);
+  });
+});

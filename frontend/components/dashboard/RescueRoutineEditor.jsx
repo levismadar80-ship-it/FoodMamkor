@@ -42,24 +42,29 @@ import { draftProblem, draftBody, draftOf, placeOf, pointId, routineBody, savePl
 const putSchedule = (/** @type {any} */ row, /** @type {object} */ body) => api.put(`/producers/me/rescue/locations/${pointId(row)}/schedule`, body);
 const dropSchedule = (/** @type {any} */ row) => api.delete(`/producers/me/rescue/locations/${pointId(row)}/schedule`);
 
+const SERVER_ERROR = 500;
+
 /** One request per point, all sent even when one fails. @param {[any, () => Promise<any>][]} calls */
 async function sendAll(calls) {
   const results = await Promise.allSettled(calls.map(([, call]) => call()));
   const failed = calls.filter((_, i) => results[i].status === "rejected").map(([row]) => row);
   const next = results.flatMap((r) => (r.status === "fulfilled" ? [r.value.data] : []));
+  // No answer, or a server error: the point may have taken it all the same.
+  const unsure = results.some((r) => r.status === "rejected" && !(r.reason?.response?.status < SERVER_ERROR));
   const details = results.flatMap((r) => (r.status === "rejected" ? [detailToMessage(r.reason?.response?.data?.detail)] : []));
-  return { failed, next, detail: [...new Set(details.filter(Boolean))].join(" ") };
+  return { failed, next, unsure, detail: [...new Set(details.filter(Boolean))].join(" ") };
 }
 
 /**
  * @param {{
  *   rows: any[], points: string[], origin: string[], single: boolean, title?: string,
- *   onRows: (rows: any[]) => void, onDone?: (note: string) => void, onBusy?: (busy: boolean) => void,
+ *   onRows: (rows: any[]) => void, onReread: () => Promise<void>, onDone?: (note: string) => void, onBusy?: (busy: boolean) => void,
  * }} props rows: every point bags can go out from; points: ticked at the start;
  *   origin: those that hold the schedule being edited; single: the business has
- *   one such point, so the form is the page and stays open after a save
+ *   one such point, so the form is the page and stays open after a save;
+ *   onReread: reads the points again, and never rejects
  */
-export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onDone, onBusy }) {
+export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onReread, onDone, onBusy }) {
   const t = useTranslations("rescue.schedule");
   const tDash = useTranslations("rescue.dashboard");
   const [origin, setOrigin] = useState(firstOrigin);
@@ -99,8 +104,10 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
     onBusy?.(true);
     setNote(null);
     setAsking(false);
-    const { failed, next, detail } = await sendAll(calls);
+    const { failed, next, unsure, detail } = await sendAll(calls);
     onRows(next);
+    // The next save and pause go by what the points hold, so it is read again.
+    if (unsure) await onReread();
     setBusy(false);
     onBusy?.(false);
     const done = calls.map(([row]) => row).filter((row) => !failed.includes(row)).map(pointId);
