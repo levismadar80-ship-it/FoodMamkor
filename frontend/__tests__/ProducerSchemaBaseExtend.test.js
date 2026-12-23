@@ -67,6 +67,8 @@ const DETAIL_ONLY = [
   // line in the contact card; on ProducerDetailOut, not ProducerListOut.
   "secondary_phone",
   "secondary_phone_label",
+  // MEH-4564: detail-only, the TikTok button in the contact card.
+  "tiktok",
   // MEH-3216 stage 5b put takes_site_orders here; MEH-4000 moved it to
   // ProducerListOut (every listing card carries it, for the «הזמנה במהמקור» chip).
   // MEH-2952 chunk 3: detail-only — the page's robots / JSON-LD switch, on
