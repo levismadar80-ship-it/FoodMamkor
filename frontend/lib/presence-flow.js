@@ -51,7 +51,7 @@ export function suggestFromPlaces(places) {
 /**
  * Answers that need no question of their own: the website, when she said she
  * has one (and gave no link that says otherwise) or is not online, and the photos on a Google profile she says is not there
- * (or cannot be: a business that only ships).
+ * (or has no fixed place, so none is asked of her).
  * @param {{ places: string[], suggested: Record<string, string> }} start
  * @param {Record<string, string>} answers
  * @returns {Record<string, string>}

@@ -52,8 +52,9 @@ export const QUESTIONS = [
       { id: "unsure", points: 3 },
       { id: "no", points: 0 },
       // Google lists only a business that meets its customers in person
-      // (support.google.com/business/answer/13763036): one that only ships by
-      // courier has nothing to fix here, so it is neither a gap nor a strength.
+      // (support.google.com/business/answer/13763036). With no fixed place
+      // there is nothing she must fix here, so it is neither a gap nor a
+      // strength; one that delivers in person and has a profile picks «yes».
       { id: "no_place", points: 13, neutral: true },
     ],
   },

@@ -49,7 +49,7 @@ describe("skipped questions", () => {
     expect(stepPosition(index("mentions"), settled)).toEqual({ current: 12, total: 12 });
   });
 
-  it("a business that only ships cannot be on Google Maps: no photos question either", () => {
+  it("a business with no fixed place is not asked about photos on Google Maps", () => {
     expect(settledAnswers(none, { maps: "no_place" })).toEqual({ photos: "no_profile" });
   });
 

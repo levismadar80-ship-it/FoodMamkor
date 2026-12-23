@@ -1155,7 +1155,6 @@ presence_check.result.fill.photos c6ccf6d663aa
 presence_check.result.fill.products 2375b00a1ab2
 presence_check.result.fill.reviews 0a5e30402583
 presence_check.result.gap.ai e79c189875f2
-presence_check.result.gap.hours ee433fe70943
 presence_check.result.gap.maps 83e9cf40f66c
 presence_check.result.gap.mentions 4df275e8404d
 presence_check.result.gap.ordering 91fa855da69c
@@ -1176,7 +1175,6 @@ presence_check.result.share cad1b58d753c
 presence_check.result.share_text f87d0434972c
 presence_check.result.strengths_heading 1e1caf99e0e1
 presence_check.result.works.ai a8605079e67f
-presence_check.result.works.hours 9d0c7c05baf3
 presence_check.result.works.maps 66b506961bb3
 presence_check.result.works.mentions 23d002dc4401
 presence_check.result.works.ordering 96ccfb9fc758

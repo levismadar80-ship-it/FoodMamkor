@@ -12624,7 +12624,7 @@
         "ai": "AI assistants can't tell people about you",
         "products": "Customers can't see what you sell and for how much",
         "ordering": "No clear way to order from you in advance",
-        "hours": "Customers don't know when and how they get their order",
+        "hours": "Customers don't know when and how to buy from you",
         "faq": "Customers have to ask you and wait for an answer, even about things everyone asks",
         "photos": "Without photos it's hard to tell what you sell, so customers move on to another business",
         "reviews": "Not enough reviews to help new customers decide",
@@ -12653,7 +12653,7 @@
         "ai": "You show up in AI answers",
         "products": "Your products and prices are online",
         "ordering": "People can order from you online",
-        "hours": "Hours and delivery are in one place",
+        "hours": "When and how to buy from you is written in one place",
         "faq": "You wrote answers to the questions that repeat",
         "photos": "Your Google profile has photos",
         "reviews": "You have many reviews",
@@ -12672,7 +12672,7 @@
         "title": "My presence check score: {score} out of 100"
       },
       "kept": "If you open a page from this device, your page's dashboard will mark what the check found missing.",
-      "note": "The score is based only on your answers. The score and what is missing are kept only on this device.",
+      "note": "The score is based only on your answers. The result is kept only on this device.",
       "previous": "Last time you got {previous}, and now {score}.",
       "previous_same": "You got {score} last time too."
     }

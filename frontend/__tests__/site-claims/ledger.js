@@ -797,9 +797,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.note": {
-    sha: "3a563c00f9b8",
+    sha: "54b860e0b0b8",
     claims: [
-      { says: "the score and what was missing are kept, on this device only", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
+      { says: "the result (the score and what was missing) is kept, on this device only", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
       { says: "no score is counted that is not from her answers", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
     ],
   },
@@ -1152,6 +1152,8 @@ export const SITE_CLAIMS = {
       { says: "they are refused everything else, settings included", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
     ],
   },
+  "presence_check.result.gap.hours": { sha: "b9aa9e76790a", noClaim: "what her own answer means for her customers; it says nothing about the site" },
+  "presence_check.result.works.hours": { sha: "2a5295b07134", noClaim: "her own answer, said back to her" },
   "presence_check.result.cta_heading_full": { sha: "979de6c4b8b1", noClaim: "a question to the business; the line under it carries the claims" },
   "presence_check.result.cta_heading": {
     sha: "d53fbd88cfdc",
