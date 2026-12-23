@@ -42,6 +42,7 @@ set -uo pipefail
 ALEMBIC_DIR="backend"
 MAX_SECONDS=180
 TARGET=""
+ADMIN_URL_DRIFT="${ADMIN_URL:-}"
 ADMIN_URL=""
 SELF_TEST=0
 ALEMBIC_BIN="${ALEMBIC_BIN:-}"
@@ -200,6 +201,18 @@ run_timing() {
   start=$(current_rev)
   if [ -z "$heads" ]; then echo "::error::alembic heads printed nothing (wrong --alembic-dir?)"; exit 1; fi
   if [ -z "$start" ]; then echo "::error::the target has no alembic_version row; restore it first"; exit 1; fi
+  # TRIAL ONLY: the staging copy against a database built from the revisions alone.
+  if [ "$SELF_TEST" -eq 0 ] && [ -n "$ADMIN_URL_DRIFT" ]; then
+    local real="$TARGET" at_copy at_built
+    at_copy=$(schema)
+    psql "$ADMIN_URL_DRIFT" -X -q -c "CREATE DATABASE built_from_code" >/dev/null
+    TARGET="${ADMIN_URL_DRIFT%/*}/built_from_code"
+    alembic_cmd upgrade "$start" >/dev/null 2>&1 || echo "::error::building from code failed"
+    at_built=$(schema)
+    echo "DRIFT: $(echo "$at_copy" | wc -l) objects on the copy, $(echo "$at_built" | wc -l) built from code (< copy, > code)"
+    diff <(echo "$at_copy") <(echo "$at_built") | grep '^[<>]' | sed 's/^/DRIFT /'
+    TARGET="$real"
+  fi
   summary "### Migrations on a copy of staging (MEH-4458)"
   summary ""
   summary "From \`$start\` to head \`$heads\`. Limit per revision: ${MAX_SECONDS}s. Staging holds fewer rows than production, so these times are a lower bound."
