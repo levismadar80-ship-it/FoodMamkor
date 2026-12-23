@@ -115,8 +115,8 @@ def get_my_producer(
         raise business_not_found()
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
+    attach_faqs(db, producer)  # MEH-3506, before the questions that read them
     attach_customer_questions(producer)  # MEH-4463
-    attach_faqs(db, producer)  # MEH-3506
     # MEH-3999 follow-up: the same answer as the public page, for the
     # contact-card preview in «עריכה».
     attach_takes_site_orders(db, producer, producer)

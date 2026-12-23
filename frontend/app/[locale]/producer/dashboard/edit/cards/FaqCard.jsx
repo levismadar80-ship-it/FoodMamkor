@@ -13,7 +13,7 @@
  *           answer on the page (CustomQuestionsCard.jsx, the card around it).
  * Related:  ./CustomQuestionsCard.jsx (renders this as its child) · lib/resolved-questions.js
  *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
- * History:  MEH-3506 (creation).
+ * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx).
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
  * (the list, the form behind «הוספת שאלה») · 10 (the full note replaces the
@@ -38,6 +38,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import ReadyQuestions from "./ReadyQuestions";
 import UnansweredTopics from "./UnansweredTopics";
 
 const NEW = "new";
@@ -267,7 +268,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
   // dirty goes off here, not with the form's unmount: a locked «עריכה» cannot take the focus.
   const close = () => {
     setDirty(false);
-    if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add");
+    if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add", "question");
     setTopic(null);
     setEditing(null);
   };
@@ -325,6 +326,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
         </InlineMessage>
       )}
 
+      {adding && (
+        <ReadyQuestions profile={profile} picked={topic} locked={dirty} onPick={(topicKey) => open(NEW, topicKey)} />
+      )}
       {adding && (
         <FaqForm
           key={topic ?? NEW}

@@ -746,6 +746,6 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
 
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
+    attach_faqs(db, producer)  # MEH-3506, before the questions that read them
     attach_customer_questions(producer)  # MEH-4463
-    attach_faqs(db, producer)  # MEH-3506
     return producer
