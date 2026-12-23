@@ -33,6 +33,8 @@ from typing import Sequence, Union
 
 from alembic import op
 
+# squawk-ok: adding-not-nullable-field — these tables hold hundreds to a few thousand rows, so the scan is milliseconds; lock_timeout is 5 s
+
 revision: str = "344c57283756"
 down_revision: Union[str, None] = "3e34086fbb85"
 branch_labels: Union[str, Sequence[str], None] = None
