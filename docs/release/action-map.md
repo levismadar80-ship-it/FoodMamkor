@@ -756,7 +756,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/freshness/confirm` | GAP | GAP | GAP |
 | `/group-buys/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:70` | covered |
 | `/group-buys` | `frontend/e2e/flows/46-hub-tab-switch.spec.ts:189` | `frontend/__tests__/HubMetadataNoindex.test.js:32` | covered |
-| `/help` | GAP | `frontend/__tests__/HelpPage.test.jsx:24` | covered |
+| `/help` | GAP | `frontend/__tests__/HelpPage.test.jsx:25` | covered |
 | `/holiday-hours/confirm` | GAP | GAP | GAP |
 | `/join/check` | `frontend/e2e/flows/67-presence-check.spec.ts:47` | `frontend/__tests__/title-pattern.test.js:178` | covered |
 | `/join/check/s/[score]` | `frontend/e2e/flows/67-presence-check.spec.ts:123` | `frontend/__tests__/title-pattern.test.js:179` | covered |
