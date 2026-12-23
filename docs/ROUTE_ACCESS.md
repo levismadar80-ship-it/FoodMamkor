@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-562 routes. admin: 177 · verified business owner: 16 · business owner: 110 · signed in: 110 · anyone (sign-in optional): 25 · anyone: 124
+566 routes. admin: 177 · verified business owner: 16 · business owner: 110 · signed in: 113 · anyone (sign-in optional): 25 · anyone: 125
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -550,6 +550,7 @@
 | POST | `/reviews/{review_id}/reply/suggest` | signed in | 30 per 1 day; 10 per 1 hour |
 | GET | `/search` | anyone | 60 per 1 minute |
 | GET | `/search/products` | anyone | 60 per 1 minute |
+| GET | `/shared-favorites/{token}` | anyone | 300 per 1 minute |
 | POST | `/staff-invites/accept` | signed in | 10 per 1 hour |
 | POST | `/staff-invites/preview` | anyone | 30 per 1 hour |
 | GET | `/stats` | anyone | 60 per 1 minute |
@@ -567,6 +568,9 @@
 | PUT | `/users/me/cart-reminder` | signed in | 30 per 1 hour |
 | GET | `/users/me/email-status` | signed in | 60 per 1 minute |
 | GET | `/users/me/favorites` | signed in | — |
+| DELETE | `/users/me/favorites-share` | signed in | 20 per 1 hour |
+| GET | `/users/me/favorites-share` | signed in | 60 per 1 minute |
+| POST | `/users/me/favorites-share` | signed in | 20 per 1 hour |
 | DELETE | `/users/me/favorites/{producer_id}` | signed in | 60 per 1 minute |
 | POST | `/users/me/favorites/{producer_id}` | signed in | 60 per 1 minute |
 | GET | `/users/me/favorites/{producer_id}/alerts` | signed in | — |
