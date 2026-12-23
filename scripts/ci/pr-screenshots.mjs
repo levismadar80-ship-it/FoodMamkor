@@ -125,9 +125,11 @@ const { chromium, webkit } = require("@playwright/test");
 // the fresh reviewer with the images. Best effort: a head without the helper
 // still gets its screenshots, and the manifest says the checks did not run.
 let screenChecks = null;
+// A head from before MEH-4778 has no waitForLoadedState; its shots are taken as before.
+let waitForLoadedState = null;
 try {
   const helper = path.join(process.env.FRONTEND_DIR || path.join(root, "frontend"), "e2e", "_screen-checks.mjs");
-  ({ screenChecks } = await import(pathToFileURL(helper).href));
+  ({ screenChecks, waitForLoadedState = null } = await import(pathToFileURL(helper).href));
 } catch (e) {
   console.log(`pr-screenshots: screenChecks unavailable (${e.message.split("\n")[0]})`);
 }
@@ -267,6 +269,8 @@ async function loadBelowTheFold(page) {
     })
     .catch(() => {});
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  // «Network idle» is not «drawn»: a lazy map was photographed mid-load (MEH-4778).
+  await waitForLoadedState?.(page);
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
   await page.waitForTimeout(400);
 }
@@ -282,6 +286,7 @@ async function shootState(page, name, used, st, i) {
       await page.locator(sel).first().click({ timeout: 10000 });
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
+    await waitForLoadedState?.(page);
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);

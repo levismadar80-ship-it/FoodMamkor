@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { act } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 
-import useIsraelToday from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { RENDER_TIME_META } from "@/lib/render-time";
 
 // MEH-3861: a page cached on the server before midnight and hydrated after it.
@@ -18,7 +18,12 @@ function Day() {
 const SERVER_AT = Date.parse("2026-11-26T21:59:30Z");
 const CLIENT_AT = Date.parse("2026-11-26T22:01:00Z");
 
+/** @type {import("react-dom/client").Root[]} */
+const roots = [];
+
 afterEach(() => {
+  // a root left mounted keeps the shared minute timer, on the last test's clock
+  act(() => roots.splice(0).forEach((root) => root.unmount()));
   vi.useRealTimers();
   document.body.innerHTML = "";
   document.head.querySelectorAll(`meta[name="${RENDER_TIME_META}"]`).forEach((m) => m.remove());
@@ -42,7 +47,7 @@ async function hydrateAcross(serverAt, clientAt, { withTag = true } = {}) {
   const recoverable = [];
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   await act(async () => {
-    hydrateRoot(host, <Day />, { onRecoverableError: (e) => recoverable.push(e) });
+    roots.push(hydrateRoot(host, <Day />, { onRecoverableError: (e) => recoverable.push(e) }));
   });
   const hydrationLogs = consoleError.mock.calls.filter((c) => /hydrat|did not match/i.test(String(c[0])));
   consoleError.mockRestore();
@@ -74,5 +79,24 @@ describe("useIsraelToday across midnight (MEH-3861)", () => {
     const { render } = await import("@testing-library/react");
     const { getByTestId } = render(<Day />);
     expect(getByTestId("day").textContent).toBe("2026-11-27");
+  });
+});
+
+describe("useNow ticks with the clock (MEH-4100)", () => {
+  function Minute() {
+    return <p data-testid="minute">{useNow().toISOString().slice(11, 16)}</p>;
+  }
+
+  it("opened at 10:00:45, it turns at 10:01:00 and again at 10:02:00, not a minute after it opened", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(Date.parse("2026-12-01T10:00:45Z"));
+    const { getByTestId } = render(<Minute />);
+    const text = () => getByTestId("minute").textContent;
+    act(() => vi.advanceTimersByTime(14_000));
+    expect(text()).toBe("10:00");
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(text()).toBe("10:01");
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(text()).toBe("10:02");
   });
 });

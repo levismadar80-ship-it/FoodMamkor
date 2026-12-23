@@ -2,14 +2,13 @@
 "use client";
 /**
  * Module:   OrderDateRow
- * Purpose:  «למתי?» on the businesses list (MEH-4074): «היום · מחר · תאריך אחר»,
+ * Purpose:  «מתי?» on home, the businesses list and the map (MEH-4074): «היום · מחר · תאריך אחר»,
  *           and a date field after «תאריך אחר». A chosen date keeps only the
- *           businesses with an open order slot that day.
+ *           businesses a customer can receive from that day, and lists the
+ *           ones that stated no day last.
  * Does NOT: filter anything itself — it hands `YYYY-MM-DD` (or "" to clear) to
- *           `onChange`, and ProducersClient sends it as `?order_date=`. Not the
- *           weekday delivery chip (DeliveryDayRow.jsx); the page shows one of
- *           the two at a time.
- * Related:  lib/order-date.js (the dates), backend/app/services/order_date_filter.py
+ *           `onChange`, and the page sends it as `?available_on=`.
+ * Related:  lib/order-date.js (the dates), backend/app/services/available_on.py
  * History:  MEH-4074 (creation)
  */
 
@@ -25,23 +24,32 @@ import { israelToday } from "@/lib/israel-date";
 import { ORDER_DATE_MAX_DAYS, addDays, readOrderDate } from "@/lib/order-date";
 
 /**
- * The date a page opened with `?order_date=` asks for, or "" (lib/order-date.js).
+ * The date a page opened with `?available_on=` (or an old `?order_date=` link) asks for, or "" (lib/order-date.js).
  * @param {{ get: (key: string) => string | null }} searchParams
+ * @param {string} [today] useIsraelToday() when called while rendering (MEH-4100)
  */
-export function initOrderDate(searchParams) {
-  return readOrderDate(searchParams.get("order_date"), israelToday());
+export function initOrderDate(searchParams, today) {
+  const raw = searchParams.get("available_on") || searchParams.get("order_date");
+  // The clock is read only when there is a date to judge: a clock read fails the build of a prerendered page.
+  return raw ? readOrderDate(raw, today ?? israelToday()) : "";
 }
 
 /**
- * @param {{ value: string, onChange: (date: string) => void }} props
+ * @param {{ value: string, onChange: (date: string) => void, showTitle?: boolean }} props showTitle=false: the caller's heading already asks «מתי?»
  */
-export default function OrderDateRow({ value, onChange }) {
+export default function OrderDateRow({ value, onChange, showTitle = true }) {
   const t = useTranslations("producers.order_date");
   const tDay = useTranslations("opening_hours"); // the same «היום» (messages-hygiene)
   const today = useIsraelToday();
   const tomorrow = addDays(today, 1);
   const [otherOpen, setOtherOpen] = useState(false);
   const [asked, setAsked] = useState(0);
+  // Cleared from outside the row (the applied tag, «ניקוי הכל»): close the field too.
+  const [seenValue, setSeenValue] = useState(value);
+  if (value !== seenValue) {
+    setSeenValue(value);
+    if (!value) setOtherOpen(false);
+  }
   const row = useRef(/** @type {HTMLDivElement | null} */ (null));
   // After her tap on «תאריך אחר» the field takes focus, which also scrolls it
   // into view: at 390 the row scrolls sideways and the field opened off screen.
@@ -62,7 +70,7 @@ export default function OrderDateRow({ value, onChange }) {
   };
   return (
     <div ref={row} className="flex shrink-0 flex-wrap items-center gap-2" data-testid="order-date-row">
-      <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>
+      {showTitle && <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>}
       <PillChoice
         hideLabel
         label={t("title")}
@@ -75,6 +83,8 @@ export default function OrderDateRow({ value, onChange }) {
           { value: "other", label: t("other") },
         ]}
       />
+      {/* The field and the ✕ wrap together, so the ✕ is never alone on a line. */}
+      <div className="flex items-center gap-2 empty:hidden">
       {choice === "other" && (
         <DateField
           size="sm"
@@ -98,6 +108,7 @@ export default function OrderDateRow({ value, onChange }) {
           <X size={14} weight="bold" aria-hidden="true" />
         </IconButton>
       )}
+      </div>
     </div>
   );
 }

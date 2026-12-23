@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
+import useBackCloses from "@/lib/use-back-closes";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
 // card (EventDetailClient / ExperienceDetailClient `lg:grid`).
@@ -59,8 +60,7 @@ export function useInView(ref, active = true) {
     if (!active) return undefined;
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    // The LAST entry is the current state; a fast scroll can queue several.
-    const io = new IntersectionObserver((entries) => setInView(entries.at(-1).isIntersecting), {
+    const io = new IntersectionObserver((entries) => setInView(Boolean(entries.at(-1)?.isIntersecting)), {
       threshold: 0,
       rootMargin: COVERED_BOTTOM,
     });
@@ -82,7 +82,7 @@ function useFooterInView() {
     if (!footer) return undefined;
     // The observer reports the first state itself; until then null reads the
     // same as «not in view» to the one caller (MEH-4467: no setState here).
-    const io = new IntersectionObserver((entries) => setInView(entries.at(-1).isIntersecting));
+    const io = new IntersectionObserver((entries) => setInView(Boolean(entries.at(-1)?.isIntersecting)));
     io.observe(footer);
     return () => io.disconnect();
   }, []);
@@ -143,6 +143,7 @@ export function StickyRegistrationBar({ note, children }) {
  * through the caller's onClose.
  */
 export function RegistrationSheet({ title, closeLabel, onClose, children }) {
+  useBackCloses(true, onClose); // the phone's Back closes the sheet (Sapir 22/12)
   const dialogRef = useRef(null);
 
   useEffect(() => {

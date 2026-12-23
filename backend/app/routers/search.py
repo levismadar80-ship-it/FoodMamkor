@@ -1,7 +1,8 @@
 """Smart-search endpoint for the hero autocomplete + /search results page (MEH-13).
 
-Returns grouped matches across producers, producer-products, cities, and
-categories — capped and rate-limited so the frontend can fire on every
+Returns grouped matches across producers, producer-products, cities,
+categories and, when asked (`offers=true`), events, experiences, open group
+buys and bags — capped and rate-limited so the frontend can fire on every
 keystroke without abuse.
 
 Matching is plain ILIKE, fine at this scale (~hundreds of producers). pg_trgm
@@ -37,6 +38,7 @@ from app.schemas.schemas import (
     SearchOut,
 )
 from app.services.natural_search import fallback_queries, parse_query
+from app.services.offer_search import matching_offers
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
     matching_products,
@@ -86,19 +88,23 @@ _token_conditions = token_conditions
 
 @router.get("/search", response_model=SearchOut)
 @limiter.limit("60/minute")
-def smart_search(
+def smart_search(  # noqa: PLR0913 — query parameters FastAPI reads
     request: Request,
     q: str = Query("", max_length=200),
     limit: int = Query(8, ge=1, le=20),
     # MEH-3415: «לחפש בכל זאת» — the client asks for the query exactly as
     # typed, with no keyboard-layout re-read.
     as_typed: bool = Query(False),
+    # Asked for by a client that draws them. A client that does not would show
+    # «nothing found» for a search only an offer matches, in place of the
+    # corrected or shortened query it gets today.
+    offers: bool = Query(False),
     db: Session = Depends(get_db),
 ) -> SearchOut:
     q_clean = (q or "").strip()
     if not q_clean:
         return _empty()
-    result = _search_once(db, q_clean, limit)
+    result = _search_once(db, q_clean, limit, offers)
     if _is_empty(result) and not as_typed:
         # MEH-3415 — nothing for the query as typed: re-read it on the other
         # keyboard layout ("sca" -> "דבש") and try once more. Only on a miss,
@@ -110,7 +116,7 @@ def smart_search(
         # word («גבינע» → «גבינה»), shown with the same note.
         spell = partial(correct_query, db)
         for alternative in fallback_queries(q_clean, spell):
-            corrected = _search_once(db, alternative, limit)
+            corrected = _search_once(db, alternative, limit, offers)
             if not _is_empty(corrected):
                 corrected.corrected_query = alternative
                 return corrected
@@ -149,12 +155,18 @@ def search_products(
 
 def _is_empty(result: SearchOut) -> bool:
     return not (
-        result.producers or result.products or result.cities or result.categories
+        result.producers
+        or result.products
+        or result.cities
+        or result.categories
+        or result.offers
     )
 
 
-def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
-    """The four grouped sub-queries for one cleaned query string."""
+def _search_once(
+    db: Session, q_clean: str, limit: int, with_offers: bool = False
+) -> SearchOut:
+    """The five grouped sub-queries for one cleaned query string."""
     # MEH-1664 — tokenise once; every sub-query below AND-s the same per-token
     # conditions over its own column set. q_clean stays the raw cleaned query
     # so the relevance boosts keep comparing against what the user typed.
@@ -252,4 +264,6 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
         products=products,
         cities=cities,
         categories=categories,
+        # Events, experiences, open group buys and bags (Sapir 22/12/2026).
+        offers=matching_offers(db, tokens, limit) if with_offers else [],
     )

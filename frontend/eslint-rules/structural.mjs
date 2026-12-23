@@ -235,8 +235,11 @@ const dialogContract = {
 /*
  * no-route-push-state (MEH-3463). history.pushState that writes another route
  * leaves Next holding one URL with another page's tree. A route change goes
- * through the router; a same-path query push is allowed only with an
- * narrow AST exception in ProducersClient for its existing query-only push.
+ * through the router; a same-path push is allowed only in the owners below,
+ * once each, with an address built from the browser's own pathname:
+ * ProducersClient (a category pick, MEH-1084), lib/use-history-step.js (a
+ * step of one screen) and lib/use-back-closes.js (an open overlay's entry on
+ * the very same address) — Sapir 22/12, the phone's Back.
  */
 /** `history`, `window.history`, `document.defaultView.history`, …: any chain whose last name is `name`. */
 const memberName = (n) =>
@@ -246,7 +249,7 @@ const endsIn = (n, name) => {
   if (!n) return false;
   return n.type === "Identifier" ? n.name === name : n.type === "MemberExpression" && memberName(n) === name;
 };
-const QUERY_PUSH_OWNER = "components/ProducersClient.jsx";
+const QUERY_PUSH_OWNERS = new Set(["components/ProducersClient.jsx", "lib/use-history-step.js", "lib/use-back-closes.js"]);
 
 function bindingOf(sourceCode, node) {
   let scope = sourceCode.getScope(node);
@@ -265,7 +268,8 @@ function samePathUrl(n, sourceCode, depth) {
   if (!n || depth > 5) return false;
   if (n.type === "MemberExpression") {
     const loc = unchain(n.object);
-    return memberName(n) === "pathname" && memberIs(loc, "window", "location")
+    // `href` is the address on screen itself: the same path by definition.
+    return (memberName(n) === "pathname" || memberName(n) === "href") && memberIs(loc, "window", "location")
       && !bindingOf(sourceCode, loc.object)?.defs.length;
   }
   if (n.type === "TemplateLiteral") {
@@ -294,7 +298,7 @@ const noRoutePushState = {
     docs: { description: "Change route through the router, never history.pushState" },
     schema: [],
     messages: {
-      push: "Use router.push or <Link> (MEH-3463); only the one existing same-path query push in ProducersClient is allowed.",
+      push: "Use router.push or <Link> (MEH-3463); a same-path push is allowed only once in each owner of QUERY_PUSH_OWNERS.",
     },
   },
   create(context) {
@@ -304,7 +308,7 @@ const noRoutePushState = {
       CallExpression(n) {
         const c = unchain(n.callee);
         if (!c || c.type !== "MemberExpression" || memberName(c) !== "pushState" || !endsIn(c.object, "history")) return;
-        if (frontendPath(context) === QUERY_PUSH_OWNER && !usedException && samePathUrl(n.arguments[2], sourceCode, 0)) {
+        if (QUERY_PUSH_OWNERS.has(frontendPath(context)) && !usedException && samePathUrl(n.arguments[2], sourceCode, 0)) {
           usedException = true;
           return;
         }

@@ -193,10 +193,10 @@ def stored_order(db, shop, status="pending", **over) -> ProductOrder:
 FACTS = delivery.DeliveryFacts(
     offers_delivery=True,
     nationwide=False,
-    cities=frozenset({"חיפה", "עכו"}),
     excluded_cities=frozenset(),
     fee=30,
     free_above=200,
+    has_area=True,
 )
 
 

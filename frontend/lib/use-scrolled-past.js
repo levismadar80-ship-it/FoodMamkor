@@ -43,9 +43,8 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance
       const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
       topInset = headerHeight + (mobileToolbar && mobile?.matches ? 0 : extraTop) + clearance;
       watcher = new IntersectionObserver(
-        // The LAST entry is the current state; a fast scroll can queue several.
         (entries) => {
-          const entry = entries.at(-1);
+          const entry = entries[entries.length - 1];
           const top = entry.rootBounds ? entry.rootBounds.top : topInset;
           setPast(!entry.isIntersecting && entry.boundingClientRect.bottom <= top);
         },

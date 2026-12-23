@@ -146,8 +146,7 @@ export function HomeActiveOrderBar({ orders }) {
     if (typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") return undefined;
     const footer = document.querySelector("footer[data-site-footer]");
     if (!footer) return undefined;
-    // The LAST entry is the current state; a fast scroll can queue several.
-    const io = new window.IntersectionObserver((entries) => setFooterInView(entries.at(-1).isIntersecting));
+    const io = new window.IntersectionObserver((entries) => setFooterInView(Boolean(entries.at(-1)?.isIntersecting)));
     io.observe(footer);
     return () => io.disconnect();
   }, []);

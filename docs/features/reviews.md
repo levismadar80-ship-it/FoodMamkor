@@ -16,7 +16,7 @@
 * `frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx` — «מה לקוחות כתבו לנו» בדף העסק, מיד אחרי «מוצרים»: שורה בגלילה הצידה, לחיצה פותחת את ה-Lightbox. ליד הכותרת «!» קטן: לחיצה פותחת Popover עם «צילומים שבית העסק בחר להציג. מהמקור לא מאמתת את מה שכתוב בהם.»
 * `frontend/app/[locale]/admin/testimonials/page.js` — תור האישור של האדמין; המונה `pending_testimonials` ב-`/admin/dashboard`.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
-* `frontend/components/ReviewsSection.jsx`
+* `frontend/components/ReviewsSection.jsx` — הטופס נפתח כשהשרת עונה `can_write_first` בעמוד הראשון של הביקורות (MEH-4242): מי שקיבלה סל הצלה או הזמנה, או פנתה ממכשיר אחר, כותבת מדף בית העסק בלי ללחוץ קודם על כפתור קשר. אותם תנאים כמו בשמירה עצמה. לחיצה על כפתור קשר באותו ביקור, או קישור לביקורת, פותחים כמו קודם.
 * `backend/app/services/review_photos.py` · `backend/app/routers/upload.py` (`POST /upload/review-photo`) · `frontend/components/ReviewPhotoPicker.jsx` · `frontend/components/ReviewPhotoRow.jsx` · `frontend/components/admin/AdminReviewPhotos.jsx` — תמונות בביקורת (MEH-3034). ההעלאה מקודדת מחדש ל-JPEG בלי EXIF/GPS והערות (HEIC עובר המרה ב-Cloudinary, שמוחקת מטא-דאטה כברירת מחדל; נבדק לפי RELEASE_CHECKLIST § ד׳), בודקת ב-AI לפני השמירה (REJECTED = 422 ושום דבר לא נשמר; בלי verdict התמונה עוברת), ושומרת בתת-תיקייה `reviews` של המעלה. ביקורת מקבלת רק כתובות משם. הסתרה: `PUT /admin/review-photos/{photo_id}/hide` ו-`/unhide`; תמונה מוסתרת לא חוזרת, לא בעריכה ולא בביקורת על עסק אחר (השוואה לפי מזהה הקובץ; הסתרה חלה על אותו קובץ בכל הביקורות של הכותבת), ואינה תופסת אחד משלושת המקומות. תמונה שהוסרה, ביקורת שנמחקה, חשבון שנמחק ובית עסק שנמחק משחררים את הקבצים מ-Cloudinary אחרי ה-commit. התמונות מוצגות גם בלוח הבקרה של בית העסק (`frontend/app/[locale]/producer/dashboard/reviews/page.js`).
 * `backend/app/services/review_ordered_here.py` — «הזמנה דרך מהמקור» (MEH-4127): תווית על ביקורת של מי שקיבלה הזמנה (`handed`) מאותו בית עסק דרך האתר. מחושב בכל קריאה, שאילתה אחת לכל עמוד, לא נשמר ולא משנה דירוג או סדר.
 * `frontend/components/producer/RequestReviewCard.jsx` — בקשת ביקורת מלקוחה. מתחת לכפתור קישור למדריך `frontend/app/[locale]/about/for-businesses/guides/asking-for-reviews/` (29/11/2026).
@@ -40,7 +40,7 @@
 * `tests/test_meh4271_testimonials.py` — צילומי המלצות: רק מאושר ציבורי, בעלים רק של העסק שלה, מגבלה 10, magic bytes, הדירוג לא זז.
 * `frontend/__tests__/TestimonialShots.test.jsx` — הבלוק הציבורי (0 / 1 / הרבה, פתוח / סגור).
 * `frontend/__tests__/TestimonialsCard.test.jsx` · `frontend/__tests__/AdminTestimonialsQueue.test.jsx` — הכרטיס של בעלת העסק ותור האדמין (0 / 1 / הרבה).
-* `tests/test_meh4242_one_review.py` — מערכת ביקורות אחת: דירוג סל הופך לביקורת על בית העסק, נבדק, נספר בדירוג, לא דורס ביקורת קודמת; הזמנה שנמסרה פותחת את הטופס.
+* `tests/test_meh4242_one_review.py` — מערכת ביקורות אחת: דירוג סל הופך לביקורת על בית העסק, נבדק, נספר בדירוג, לא דורס ביקורת קודמת; הזמנה שנמסרה פותחת את הטופס; `can_write_first` אומר מה שהשמירה תענה. `frontend/__tests__/ReviewsSection.test.jsx` — הטופס בדף נפתח לפיו (0/1/רבים).
 * `tests/test_meh3034_review_photos.py` · `frontend/__tests__/ReviewPhotos.test.jsx` — תמונות: ניקוי EXIF/GPS, דחייה לפני שמירה, רק העלאה של המחברת מתיקיית הביקורות, תקרה של 3, הסתרה באדמין; 0/1/רבים בטופס ובתצוגה.
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 
