@@ -19,3 +19,13 @@ export const DISCOVERY_CHIP_SELECTED = "bg-primary text-white border-primary";
 
 /** The «סינון» trigger on every discovery page. */
 export const FILTER_TRIGGER_CLASS = `${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE}`;
+
+/** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
+ * as low as the chips beside it from md up, 44px on a phone, where it stands
+ * alone. The frame does not clip (no overflow-hidden): ::after reaches past it. */
+export const DISCOVERY_SWITCH = "inline-flex shrink-0 rounded-full border border-border bg-surface-card";
+
+/** One half of the switch: 36px inside the frame's two 1px borders is the
+ * chips' 38px, and ::after keeps 44px to tap. */
+export const DISCOVERY_SWITCH_TAB =
+  "relative inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch text-sm font-medium transition first:rounded-s-full last:rounded-e-full md:px-4 md:py-1.5 md:min-h-[36px] md:after:absolute md:after:inset-x-0 md:after:-inset-y-1 md:after:content-['']";

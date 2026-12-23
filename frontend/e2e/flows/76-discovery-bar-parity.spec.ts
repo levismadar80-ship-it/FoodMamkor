@@ -381,6 +381,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                 controls: [
                   ...["city", "filter"].map((n) => bar.querySelector<HTMLElement>(`[data-discovery-slot="${n}"] button`)),
                   bar.querySelector<HTMLElement>('[data-discovery-slot="chipRow"] [aria-pressed]'),
+                  // The end slot too («רשימה / לוח שנה»): left out until 23/12, so it
+                  // stood 46px high beside 38px chips and this test was green.
+                  bar.querySelector<HTMLElement>('[data-discovery-slot="end"] :is([role=tablist], button)'),
                 ]
                   .filter((el): el is HTMLElement => Boolean(el?.checkVisibility()))
                   .map((el) => {
