@@ -7,4 +7,4 @@ L2	זרימות בדפדפן (Playwright)	frontend/e2e/flows/**/*.spec.ts	מסל
 L2	השוואת מסכים (VRT)	frontend/e2e/visual/**/*.spec.ts	שינוי ויזואלי לא מכוון מול תמונת בסיס	Playwright E2E (Vercel preview)	יחד עם זרימות הדפדפן
 L2	Safari (WebKit core)	frontend/e2e/webkit-core.txt	באגים שמופיעים רק ב-Safari, ברשימת specs קבועה	Playwright E2E (WebKit core — blocking)	PR עם run-e2e; push ל-staging רק במצב ציבורי
 L3	מסלולי זהב על staging	frontend/e2e/golden/*.spec.ts	הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים	—	ידני (--project=golden), לפני גרסה
-L3	מוטציות בקוד כסף והרשאות	scripts/mutation/run.sh	טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות	—	פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים)
+L3	מוטציות בקוד כסף והרשאות	scripts/mutation/run.sh	טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות	—	ידני, ב-PR שנוגע בקבצים האלה (כשעה)

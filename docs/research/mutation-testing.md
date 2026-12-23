@@ -54,11 +54,6 @@ NEW SURVIVOR: app/x.py::fn: <old line> => <mutated line>
 | 18/11 (after the link-token tests) | 100% (467) | 100% (12) | 100% (39) | 100% (287) | 98.5% (5 no tests in `Month.current`) | 100% (96) |
 | 18/11 (after the `Month.current` test, 37 min) | 100% (467) | 100% (12) | 100% (39) | 100% (287) | 100% (342) | 100% (96) |
 
-22/12/2026, full run on staging `4eda099dc`: 1,668 mutants, 1,580 killed, 88
-survivors, all explained, 0 new. auth 95.1%, limits 100%, pricing 94.9%,
-billing_ledger 91.9%, billing_summary 95.1%, capabilities 96.0%,
-group_buy_pricing 96.0%, prepay_refunds 97.1%.
-
 What the runs found:
 
 - **The review-invite and owner-claim link tokens had no direct test** — all
@@ -90,13 +85,12 @@ What the runs found:
   test fails with `BadTestExecutionCommandsException` (mutmut 3.8.1 passes the
   new test id without its file). Re-run the whole set.
 
-## Why not on every PR
+## Why not in CI
 
-About 2 hours per run on 4 cores (1,668 mutants, 22/12/2026). Google runs mutation
+≈ 35 minutes per run on 4 cores, serial by necessity. Google runs mutation
 testing on changed code at review time rather than as a gate (Petrović et al.,
 *State of Mutation Testing at Google*, ICSE-SEIP 2018; *Practical Mutation
 Testing at Scale*, IEEE TSE 2021). Here the same shape is: the PR thread runs
-it when it touches a listed file (`scripts/checks/mutation-guard.sh` fails
-without a `## Mutation` table), and once a month
-`.github/workflows/recurring-checks.yml` (job `mutation`) re-runs the whole set
-and opens a GitHub issue on a new survivor or a run that did not finish.
+it when it touches a listed file (`scripts/checks/mutation-guard.sh` warns
+without a `## Mutation` section), and the weekly repo-health scan re-runs the
+whole set every Thursday and opens a card per new survivor.

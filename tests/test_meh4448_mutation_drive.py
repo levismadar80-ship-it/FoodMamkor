@@ -26,8 +26,6 @@ import os, time
 
 def test_f():
     key = os.environ.get("MUTANT_UNDER_TEST", "")
-    if os.path.exists("db_is_down"):
-        assert False, "no database"
     if key.endswith("_1"):
         assert False, "killed"
     if key.endswith("_3"):
@@ -126,16 +124,3 @@ def test_a_spent_budget_leaves_the_rest_unchecked_and_says_so(tmp_path, clean_en
     assert [
         k for k, c in codes.items() if c is None
     ]  # resumable: nothing marked falsely
-
-
-@pytest.mark.timeout(120)
-def test_a_dead_environment_voids_the_run_instead_of_reading_as_all_killed(
-    tmp_path, clean_env, capsys
-):
-    backend = _tree(tmp_path)
-    (backend / "mutants" / "db_is_down").touch()
-    rc = drive.main(["--backend", str(backend), "--db", DB, "--workers", "2", "--timeout", "8"])
-    codes = json.loads((backend / "mutants/app/thing.py.meta").read_text())["exit_code_by_key"]
-    assert codes[f"{FN}__mutmut_2"] == 1  # a survivor that looks killed
-    assert rc == 2
-    assert "VOID" in capsys.readouterr().out

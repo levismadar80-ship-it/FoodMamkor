@@ -15,12 +15,11 @@ on:
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
-    - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
     - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | monthly | quarterly | ai_golden | mutation | ready_not_queued"
+        description: "weekly | monthly | quarterly | ai_golden | ready_not_queued"
         required: true
         default: weekly
 
@@ -265,77 +264,6 @@ jobs:
               ? 'טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.'
               : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
             const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
-            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
-            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
-            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
-
-  # MEH-4448: do the tests still catch bugs in the money-and-permissions code?
-  mutation:
-    permissions:
-      contents: read
-      issues: write
-    name: Mutation run (money and permissions)
-    if: github.event.schedule == '17 22 3 * *' || inputs.job == 'mutation'
-    # 2 h 05 min on 4 cores (22/12/2026). Free while the repo is public.
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    services:
-      postgres:
-        image: mirror.gcr.io/library/postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: mehamakor_mutation
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "latest"
-      - name: Install dependencies
-        run: uv sync --frozen
-        working-directory: backend
-      - name: Run every mutant
-        id: run
-        # Below the job's own limit, so the issue step still runs after a hang.
-        timeout-minutes: 325
-        env:
-          # Stop after 5 h, so a slow runner reports INCOMPLETE instead of being killed.
-          MUTATION_BUDGET: "18000"
-          SECRET_KEY: ci-test-secret-not-for-production
-        run: |
-          set +e
-          bash scripts/mutation/run.sh > "$RUNNER_TEMP/mutation.txt" 2>&1
-          code=$?
-          cat "$RUNNER_TEMP/mutation.txt"
-          # run.sh: 1 = a new survivor, 2 = the run is void or incomplete.
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
-      - name: Open or update the issue
-        # failure(): the setup broke or the run hung, so there is no verdict.
-        if: failure() || steps.run.outputs.found == '1'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          CODE: ${{ steps.run.outputs.code }}
-        with:
-          script: |
-            const fs = require('fs');
-            const file = process.env.RUNNER_TEMP + '/mutation.txt';
-            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
-            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const missed = process.env.CODE === '1';
-            const title = missed ? 'בדיקת מוטציות: באג מכוון שאף טסט לא תפס' : 'בדיקת מוטציות: ההרצה לא הושלמה';
-            const body = ['```', report.slice(-60000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title);
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
