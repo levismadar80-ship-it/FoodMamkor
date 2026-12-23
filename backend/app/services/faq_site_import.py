@@ -128,7 +128,15 @@ class _FaqReader(HTMLParser):
             return
         elif tag == "button":
             self._button = False
-        elif tag in _PARTS and self._kind == "headed" and self._sink == "answer":
+        elif tag == "a" and self._href:
+            self.links.append((self._href, "".join(self._link_buf)))
+            self._href = None
+        else:
+            self._text_closes(tag)
+
+    def _text_closes(self, tag: str) -> None:
+        """An end tag that closes a title, a question or an answer."""
+        if tag in _PARTS and self._kind == "headed" and self._sink == "answer":
             if "".join(self._buf).strip():  # else the answer is in the next part
                 self._close_answer()
         elif tag == "title" and self._sink == "title":
@@ -140,9 +148,6 @@ class _FaqReader(HTMLParser):
         elif tag == "details":
             self._close_answer()
             self._kind = "headed"
-        elif tag == "a" and self._href:
-            self.links.append((self._href, "".join(self._link_buf)))
-            self._href = None
 
     def _answer_starts(self, kind: str) -> None:
         text = " ".join("".join(self._buf).split())
@@ -200,7 +205,9 @@ def _usable(pairs: Iterable[tuple[str, str]]) -> list[SiteFaq]:
     out: dict[str, SiteFaq] = {}
     for raw_question, raw_answer in islice(pairs, _MAX_PAIRS):
         question = " ".join((sanitize_text(raw_question[:2000], 2000) or "").split())
-        answer = _answer_lines(sanitize_text(raw_answer[:_RAW_ANSWER_MAX], _RAW_ANSWER_MAX) or "")
+        answer = _answer_lines(
+            sanitize_text(raw_answer[:_RAW_ANSWER_MAX], _RAW_ANSWER_MAX) or ""
+        )
         if not any(c.isalnum() for c in question) or len(question) > FAQ_QUESTION_MAX:
             continue
         if not any(c.isalnum() for c in answer):

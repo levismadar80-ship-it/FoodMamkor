@@ -146,6 +146,11 @@ def test_only_another_page_of_the_same_site_is_followed(href):
     assert fetch.asked == [HOME]
 
 
+def test_a_link_inside_the_home_page_does_not_hide_the_faq_page():
+    fetch = _fetch({HOME: '<a href="#faq">FAQ</a><a href="/faq">FAQ</a>', FAQ: "<h2>יש חניה?</h2><p>כן.</p>"})
+    assert site.from_site(HOME, [], fetch)[0] == "found"
+
+
 def test_a_shared_host_is_not_read_and_a_platform_faq_is_not_hers():
     fetch = _fetch({"https://mypips.app/sandraperot": '<a href="/faq">FAQ</a>'})
     assert site.from_site("https://www.instagram.com/bakery", [], fetch) == ("none", [])
