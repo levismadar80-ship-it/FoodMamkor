@@ -37,7 +37,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.models import ProducerLocation
-from app.services.listing_order import _order_day
+from app.services.producer_queries import _order_day
 from app.services.producer_listing import build_producers_query
 from app.utils.clock import israel_today
 from tests.conftest import make_producer
@@ -310,7 +310,7 @@ class TestDailyOrder:
         return made
 
     def _on(self, monkeypatch, day):
-        monkeypatch.setattr("app.services.listing_order.israel_today", lambda: day)
+        monkeypatch.setattr("app.services.producer_queries.israel_today", lambda: day)
 
     def test_same_order_all_day_and_across_pages(self, client, db, monkeypatch):
         made = self._made(db)

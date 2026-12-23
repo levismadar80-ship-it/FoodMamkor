@@ -24,7 +24,7 @@ from app.allergens import ALLERGEN_CODES
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.schemas.schemas import DELIVERY_DAYS, ProducerRandomOut
-from app.services.listing_order import SORT_DAILY
+from app.services.producer_queries import SORT_DAILY
 from app.services.producer_listing import (
     MAX_CITIES_PER_QUERY,
     catalog_default_availability_condition,
