@@ -551,7 +551,7 @@ export default function LocationsEditor({
             setEditingId(null);
             setAdding(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
+          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
           data-testid="locations-add"
         >
           <Plus size={16} weight="bold" />
