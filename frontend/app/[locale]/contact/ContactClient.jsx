@@ -157,7 +157,7 @@ export default function ContactClient() {
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="inline-block py-3 md:py-1.5 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />

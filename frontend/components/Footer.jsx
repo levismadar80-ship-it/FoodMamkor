@@ -405,7 +405,7 @@ export default function Footer({ year }) {
                           <Link prefetch={false}
                             href={link.href}
                             {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                            className="flex w-fit min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8"
+                            className="flex w-fit min-w-touch min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8 md:min-w-8"
                           >
                             {link.label}
                           </Link>
