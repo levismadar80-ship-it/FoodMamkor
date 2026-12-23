@@ -42,6 +42,7 @@ async function askedFor(page: Page): Promise<string[]> {
 }
 
 test.describe("MEH-4300 a call from a page that is still arriving", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser name, which the product cannot move
   test.skip(({ browserName }) => browserName !== "chromium", "the drop is Chromium's, and the calls are read over CDP");
 
   let half: Awaited<ReturnType<typeof halfPage>>;

@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * MEH-4300: a tap on a phone number (or an email address) while the page is
  * still arriving must not cost the visitor the page.
