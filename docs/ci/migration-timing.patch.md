@@ -1,12 +1,12 @@
 # Patch — new workflow `migration-timing.yml`: a PR's migrations run on a copy of staging (MEH-4458)
 
-> **Status: applied 23/12/2026** by an ordinary PR (MEH-4766). Prepared 08/12/2026. Sapir asked for it on 08/12 in the thread
+> **Status: applied 23/12/2026** by an ordinary PR (MEH-4766), with the action pins of the other workflows, and two more places kept free of row values: the database container log and the restore errors. Prepared 08/12/2026. Sapir asked for it on 08/12 in the thread
 > «Prepare the site to run in another country» («ואת הדבר ששווה להעתיק בהמשך תוסיף»,
 > then «אז תתקן את זה גם עכשיו»). The file to paste is
 > [`migration-timing.yml`](./migration-timing.yml), byte for byte, as
 > `.github/workflows/migration-timing.yml` (the sandbox cannot write
 > `.github/workflows/**`). sha256 of the prepared file:
-> `dd396c3a966d16831f647296bc83420fee9e38a707a5213a307d267d374c493e`.
+> `263d0fc42db218fd3d6ac831ebade14791530c6f8ae92e3e2fc13e5e55726514`.
 > The register row moves to `applied` in the PR that carries the workflow.
 
 ## 1 · Why

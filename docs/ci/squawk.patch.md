@@ -1,11 +1,11 @@
 # Patch — new workflow `squawk.yml`: lint the SQL of every new Alembic revision (MEH-4275)
 
-> **Status: applied 23/12/2026** by an ordinary PR (MEH-4766). Prepared 08/12/2026. Sapir approved squawk in CI on 08/12
+> **Status: applied 23/12/2026** by an ordinary PR (MEH-4766), with the action pins of the other workflows. Prepared 08/12/2026. Sapir approved squawk in CI on 08/12
 > (card «שניהם», thread «Prepare the site to run in another country»). The file
 > to paste is [`squawk.yml`](./squawk.yml), byte for byte, as
 > `.github/workflows/squawk.yml` (the sandbox cannot write `.github/workflows/**`).
 > sha256 of the prepared file:
-> `0055859b86abecb15fa46dbc1a961de14abf4da7f4ffa83fe476d706a075624a`.
+> `6eb8fd6515053c60994f5af9d2eecb3115c3f04b4ac7a211eb8cd062534109d6`.
 > The register row moves to `applied` in the PR that carries the workflow.
 
 ## 1 · Why

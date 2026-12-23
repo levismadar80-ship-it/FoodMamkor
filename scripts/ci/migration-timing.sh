@@ -73,10 +73,11 @@ alembic_cmd() {
 
 # The error lines of an alembic log, WITHOUT row values: Postgres puts them in
 # DETAIL («Key (email)=(…)», «Failing row contains (…)») and SQLAlchemy in
-# [parameters: …]. The log is public; the copy holds real staging rows.
+# [parameters: …]. A bad cast puts the value in the message itself
+# (`invalid input syntax for type integer: "…"`). The log is public; the copy holds real staging rows.
 error_lines() {
   grep -E '^(sqlalchemy|psycopg|FAILED|ERROR|alembic\.util)' "$1" \
-    | sed -E 's/DETAIL:.*//; s/\[parameters:.*//; s/Key \(.*//; s/Failing row contains.*//' \
+    | sed -E 's/DETAIL:.*//; s/\[parameters:.*//; s/Key \(.*//; s/Failing row contains.*//; s/: ".*/: (value removed)/; s/(value|input|zone|range) ".*/\1 (value removed)/' \
     | tail -10
 }
 
@@ -220,7 +221,13 @@ PY
   out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
   if [ $rc -eq 1 ] && echo "$out" | grep -qi 'unique' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
 
-  echo "── case 5 (green): a branch point (r2 → a, b → merge m) is timed as one step"
+  echo "── case 5 (red, no data in log): a cast that meets a word → exit 1, value not printed"
+  rev r3 '"r2"' 'op.execute("UPDATE t SET note = repeat(chr(122), 7); ALTER TABLE t ALTER COLUMN note TYPE integer USING note::integer")'
+  start_at_r1 meh4458_cast
+  out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
+  if [ $rc -eq 1 ] && echo "$out" | grep -q 'invalid input syntax' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; fails=1; fi
+
+  echo "── case 6 (green): a branch point (r2 → a, b → merge m) is timed as one step"
   rm -f "$dir/versions/r3.py"
   rev a '"r2"' 'op.execute("SELECT 1")'
   rev b '"r2"' 'op.execute("SELECT 1")'
@@ -230,7 +237,7 @@ PY
   out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
   if [ $rc -eq 0 ] && echo "$out" | grep -q 'branch point'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
 
-  if [ $fails -eq 0 ]; then echo "self-test: all 5 cases behave (2 green, 3 red)"; else echo "self-test FAILED"; fi
+  if [ $fails -eq 0 ]; then echo "self-test: all 6 cases behave (2 green, 4 red)"; else echo "self-test FAILED"; fi
   return $fails
 }
 

@@ -38,7 +38,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18
+        image: mirror.gcr.io/library/postgres:18
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -143,7 +143,7 @@ jobs:
           fi
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -152,6 +152,23 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
         working-directory: backend
+
+      # The runner prints this container's own log when the job ends, and Postgres
+      # writes the failing row there (DETAIL, CONTEXT). The log is public, so the
+      # server logs nothing below PANIC. Before the copy, so no row precedes it.
+      - name: Keep row values out of the database container's log
+        run: |
+          psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -q \
+            -c "ALTER SYSTEM SET log_min_messages = 'panic'" \
+            -c "ALTER SYSTEM SET log_min_error_statement = 'panic'" \
+            -c "SELECT pg_reload_conf()"
+          for _ in 1 2 3 4 5; do
+            LEVEL=$(psql "$ADMIN_URL" -tAc "SHOW log_min_messages")
+            [ "$LEVEL" = "panic" ] && exit 0
+            sleep 1
+          done
+          echo "::error::log_min_messages is '$LEVEL', not panic: a failing row would be printed. Stopping before the copy."
+          exit 1
 
       # CONTROL FIRST: a slow revision and a failing one must go red here.
       - name: Self-test the timing script (must show the red cases)
@@ -169,8 +186,15 @@ jobs:
         run: |
           set -o pipefail
           createdb -h localhost -U postgres mehamakor_migration_copy
-          pg_dump -Fc --no-owner --no-acl "$SOURCE_URL" \
-            | pg_restore --no-owner --no-acl -d "$TARGET_URL"
+          # pg_restore prints the failing row (DETAIL, CONTEXT): keep its errors in
+          # a file and show only which table failed.
+          ERRORS="$RUNNER_TEMP/pg_restore.err"
+          if ! pg_dump -Fc --no-owner --no-acl "$SOURCE_URL" \
+            | pg_restore --no-owner --no-acl -d "$TARGET_URL" 2>"$ERRORS"; then
+            echo "::error::copying staging failed ($(grep -c 'error:' "$ERRORS") restore errors; row values are not shown)"
+            grep -oE 'COPY failed for table "[^"]+"' "$ERRORS" | sort -u | head -20 || true
+            exit 1
+          fi
           vacuumdb --analyze-only -h localhost -U postgres -d mehamakor_migration_copy
 
       - name: Run each pending revision and time it
