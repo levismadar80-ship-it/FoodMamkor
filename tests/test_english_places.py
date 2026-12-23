@@ -102,10 +102,31 @@ def test_an_english_product_and_town_are_read_together():
     assert city.city == "פתח תקווה"
 
 
-def test_a_region_in_english_is_its_towns():
-    group = parse_query("the Sharon").groups[-1]
+@pytest.mark.parametrize(
+    ("typed", "town"),
+    [
+        ("the Sharon", "רעננה"),
+        ("Galilee", "כרמיאל"),
+        ("the Galilee", "כרמיאל"),
+        ("Negev", "באר שבע"),
+        ("south", "באר שבע"),
+    ],
+)
+def test_a_region_in_english_is_its_towns(typed, town):
+    (group,) = parse_query(typed).groups
     assert group.kind == "region"
-    assert "רעננה" in group.cities
+    assert town in group.cities
+
+
+@pytest.mark.parametrize("typed", ["Carmel בחיפה", "Adi cakes Haifa"])
+def test_a_second_place_word_does_not_take_the_town(typed):
+    cities = [g.city for g in parse_query(typed).groups if g.kind == "city"]
+    assert cities == ["חיפה"]
+
+
+def test_tel_aviv_does_not_reach_towns_that_start_like_its_short_form():
+    assert "תא" not in places_starting("Tel Aviv")
+    assert places_starting("Tel Aviv") == ["תל אביב-יפו"]
 
 
 def test_a_business_with_a_latin_town_word_in_its_name_is_still_found(client, db):

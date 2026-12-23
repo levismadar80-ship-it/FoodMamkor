@@ -63,7 +63,19 @@ _ALSO_CALLED = {
     "Herzelia": "הרצליה",
     "Zichron": "זכרון יעקב",
     "Rishon": "ראשון לציון",
+    # Regions, as app/data/regions.py REGION_WORDS writes them.
+    "Galilee": "הגליל",
+    "Galil": "הגליל",
+    "Golan": "הגולן",
+    "Golan Heights": "הגולן",
+    "Negev": "הנגב",
+    "Center": "המרכז",
+    "Centre": "המרכז",
+    "Krayot": "הקריות",
+    "Jezreel Valley": "עמק יזרעאל",
 }
+# «תא» is the display list's key for «ת"א»; as a prefix it reaches «תאשור».
+_NOT_A_NAME = frozenset({"תא"})
 
 
 def fold_english(value: str) -> str:
@@ -84,6 +96,8 @@ def _index() -> dict[str, tuple[str, ...]]:
     index: dict[str, list[str]] = {}
     pairs = [(en, he) for he, en in places.items()] + list(_ALSO_CALLED.items())
     for english, hebrew in pairs:
+        if hebrew in _NOT_A_NAME:
+            continue
         name = canonical_city(hebrew) or hebrew
         names = index.setdefault(fold_english(english), [])
         if name not in names:

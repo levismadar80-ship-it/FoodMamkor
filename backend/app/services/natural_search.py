@@ -385,6 +385,11 @@ def parse_query(query: str) -> ParsedQuery:
     groups: list[Group] = []
     fillers: list[str] = []
     seen_city = False
+    # MEH-3637: a place written in Hebrew is the place of the query, wherever it
+    # stands («Carmel בחיפה»); an English one beside it stays text.
+    hebrew_place = any(
+        _city_at(tokens, k) or _region_at(tokens, k) for k in range(len(tokens))
+    )
     i = 0
     while i < len(tokens):
         tag = _tag_at(tokens, i)
@@ -423,11 +428,13 @@ def parse_query(query: str) -> ParsedQuery:
             groups.append(Group("text", tuple(tokens[i : i + n]), alt=hebrew))
             i += n
             continue
-        place = None if seen_city else _english_place_at(tokens, i)
+        place = None if seen_city or hebrew_place else _english_place_at(tokens, i)
         if place:
             n, group = place
             groups.append(group)
-            seen_city = True
+            # A small locality read as words leaves the place open: «Adi cakes
+            # Haifa» is still about Haifa.
+            seen_city = group.kind != "text"
             i += n
             continue
         if tokens[i].lower() in FILLER_WORDS:

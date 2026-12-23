@@ -92,6 +92,29 @@ describe("the town field on /en", () => {
     expect(options()).toEqual(["Petah Tikva פתח תקווה"]);
   });
 
+  it.each([["Tel Aviv", "תל אביב-יפו"], ["Akko", "עכו"]])("leaving the field after %s hands out the one town the server offered", async (typed, stored) => {
+    api.get.mockResolvedValue({ data: [stored] });
+    const onChange = vi.fn();
+    render(<Field onChange={onChange} />);
+    type(typed);
+    expect(onChange).toHaveBeenLastCalledWith(typed, { known: false });
+    await settle();
+    expect(options()).toHaveLength(1);
+    fireEvent.blur(input());
+    expect(onChange).toHaveBeenLastCalledWith(stored, { known: true });
+    expect(input()).toHaveValue(placeNames.places[stored.replace("-", " ")]);
+  });
+
+  it("leaving the field with several towns offered changes nothing", () => {
+    const onChange = vi.fn();
+    render(<Field onChange={onChange} />);
+    type("Kiryat");
+    expect(options().length).toBeGreaterThan(1);
+    fireEvent.blur(input());
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(input()).toHaveValue("Kiryat");
+  });
+
   it("shows a saved town in English, and empties when the page clears it", () => {
     render(<Field initial="חיפה" />);
     expect(input()).toHaveValue("Haifa");

@@ -232,6 +232,15 @@ export default function CitySearch({
     onSubmit?.(city);
   };
 
+  // «Tel Aviv», «Petach Tikva», «Akko»: the server knows the spelling, so the
+  // list shows one town, but the text is not that town's shown name. Leaving
+  // the field takes the one town offered, so English never stays as the value.
+  const settleEnglish = () => {
+    if (!LATIN_QUERY.test(text) || isKnown(value) || matches.length !== 1) return;
+    setDraft({ text: townLabel(matches[0]), value: matches[0] });
+    emit(matches[0], true);
+  };
+
   // The async half: a fetch that resolves after the emit may change the answer
   // for the value the user still has in the field. Report that flip through
   // onKnownChange, never through a second onChange (see the prop doc above).
@@ -369,6 +378,7 @@ export default function CitySearch({
           onFocus={openOnFocus ? () => setIsOpen(true) : undefined}
           onClick={!openOnFocus ? () => { setHighlight(0); setIsOpen(true); } : undefined}
           onKeyDown={handleKeyDown}
+          onBlur={settleEnglish}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
           autoComplete="off"
