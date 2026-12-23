@@ -7,10 +7,12 @@ Purpose:  What a nightly admin scan shares: one advisory lock so two
 Touches:  admin_settings (one row per key); a Postgres session-level
           advisory lock on its own connection.
 Does NOT: decide what a case is or write digest lines (each scan does:
-          services/identity_nightly_scan.py, services/product_source_scan.py).
+          services/identity_nightly_scan.py, services/product_source_scan.py,
+          services/lapsed_documents.py).
 Related:  services/admin_digest.py (where the lines go).
 History:  MEH-3977 (extracted from identity_nightly_scan, MEH-4089, when the
-          product-source scan became its second user).
+          product-source scan became its second user); MEH-2572
+          (stage_reported, for the digest's own transaction).
 """
 
 from __future__ import annotations
@@ -64,12 +66,18 @@ def read_reported(db: Session, key: str) -> set[str]:
     return {k for k in keys if isinstance(k, str)} if isinstance(keys, list) else set()
 
 
-def save_reported(db: Session, key: str, keys: set[str]) -> None:
-    """Replace the list under `key` and commit (with any lines queued before)."""
+def stage_reported(db: Session, key: str, keys: set[str]) -> None:
+    """Replace the list under `key` in the caller's transaction (the caller
+    commits, or rolls it back with an email that was not sent; MEH-2572)."""
     value = json.dumps(sorted(keys))
     row: Any = db.get(AdminSetting, key)
     if row is None:
         db.add(AdminSetting(key=key, value=value))
     else:
         row.value = value
+
+
+def save_reported(db: Session, key: str, keys: set[str]) -> None:
+    """Replace the list under `key` and commit (with any lines queued before)."""
+    stage_reported(db, key, keys)
     db.commit()

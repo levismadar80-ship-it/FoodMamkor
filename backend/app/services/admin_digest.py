@@ -3,9 +3,10 @@ Module:   admin_digest
 Purpose:  One morning email to the admin instead of one email per event.
           A notice that does not need her action now is written here with
           `defer`; at 08:00 Israel `send_morning_digest` sends everything
-          collected, with the businesses waiting 2+ business days and the
-          ready pages nobody took for 30 days (draft_reminder), as one
-          email. Nothing collected → no email.
+          collected, with the businesses waiting 2+ business days, the
+          ready pages nobody took for 30 days (draft_reminder) and the
+          licences and certificates whose date has passed
+          (lapsed_documents), as one email. Nothing collected → no email.
 Touches:  DB table email_outbox (rows kind="admin_digest": inserted by
           `defer`, finished by the digest); Resend via email.send_email_result.
 Does NOT: send the urgent notices (new business, reports, contact form …):
@@ -157,6 +158,11 @@ def send_morning_digest(db: Session, *, now: datetime | None = None) -> int:
     from app.services.draft_reminder import reminder_lines
 
     sections[CHECK].extend(reminder_lines(db, now=now))
+    # MEH-2572: a licence or certificate that lapsed, once per document. The
+    # "already reported" list is saved by this function's commit only.
+    from app.services.lapsed_documents import lapsed_lines
+
+    sections[CHECK].extend(lapsed_lines(db, now=now))
     # MEH-3327: today's brand post, waiting for her «כן».
     from app.services.social_post_queue import israel_date_of, todays_post_lines
 
