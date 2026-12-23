@@ -58,6 +58,157 @@ router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 # email counts the same numbers the dashboard shows.
 
 
+def _views_by_day(db: Session, pid: UUID) -> list[dict[str, Any]]:
+    # Views by day for the last 30 days, zero-filled.
+    # MEH-1894: the whole window runs on the Israel calendar day. Three parts
+    # move together, and they have to — fixing only one is what produces an
+    # off-by-a-few-hours bucket.
+    #   1. the anchor: israel_today(), not the server's UTC date.
+    #   2. the bucket: created_at is a NAIVE UTC column (models.py:1461), so
+    #      it is first labelled UTC and then converted to Israel local before
+    #      func.date() cuts the day. Without this the day boundary falls at
+    #      midnight UTC = 02:00/03:00 Israel, so a 00:30 view counts as
+    #      yesterday. The double cast is required precisely BECAUSE the column
+    #      is naive; a tz-aware column would need only the inner one.
+    #   3. the cutoff: Israel midnight of the oldest day, expressed back in
+    #      naive UTC to match the column. Leaving the old naive
+    #      datetime.combine() here would silently drop the first 2-3 hours of
+    #      the oldest bucket, since that bucket starts at 21:00/22:00 UTC the
+    #      previous day.
+    today = israel_today()
+    window_start = datetime.combine(
+        today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
+    ).astimezone(timezone.utc)
+    israel_day = israel_day_of(ProducerPageView.created_at)
+    # MEH-160: the chart dedupes per DAY on the same column the windowed
+    # counters use, so the series and the headline number cannot disagree.
+    # Grouped by the day already, so the day-less shape of the helper applies.
+    daily_rows = (
+        db.query(
+            israel_day.label("day"),
+            # `israel_day` is already the GROUP BY key, so the day inside
+            # the DISTINCT tuple is constant per group — the same count, and
+            # no shorthand to get wrong (adversarial review, round 2).
+            unique_views_count(israel_day).label("count"),
+        )
+        .filter(
+            ProducerPageView.producer_id == pid,
+            ProducerPageView.created_at >= window_start,
+        )
+        .group_by(israel_day)
+        .all()
+    )
+    by_day = {str(row.day): int(row.count) for row in daily_rows}
+    views_by_day = []
+    for i in range(29, -1, -1):
+        d = today - timedelta(days=i)
+        views_by_day.append(
+            {"date": d.isoformat(), "count": by_day.get(d.isoformat(), 0)}
+        )
+    return views_by_day
+
+
+def _top_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
+    # Top cities (viewers who had a city attached — i.e. logged-in viewers).
+    # MEH-160: same unit as profile_views — one visitor per city per day.
+    # Grouped by city, not by day, so the day travels inside the DISTINCT.
+    city_views = unique_views_count(israel_day_of(ProducerPageView.created_at))
+    top_city_rows = (
+        db.query(
+            ProducerPageView.city,
+            city_views.label("count"),
+        )
+        .filter(
+            ProducerPageView.producer_id == pid,
+            ProducerPageView.city.isnot(None),
+        )
+        .group_by(ProducerPageView.city)
+        .order_by(city_views.desc())
+        .limit(5)
+        .all()
+    )
+    return [{"city": row.city, "count": int(row.count)} for row in top_city_rows]  # type: ignore[call-overload]  # labelled column, not tuple.count
+
+
+def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
+    # MEH-1676 ── coverage_requests: "לא מגיעים ל{עיר}?" clicks grouped by
+    # the city they asked about, last 30 days, most-requested first. The city
+    # has been captured since MEH-1677 (`producer_whatsapp_clicks.city`) and
+    # no screen read it until now. `city IS NOT NULL` is the whole filter: an
+    # ordinary WhatsApp click stores NULL there by construction (only
+    # CoverageRequestCta sends a body), so NULL means "not a coverage click"
+    # and the two kinds cannot be confused. Counted raw, like the WhatsApp KPI
+    # on the route — the table carries no viewer hash — so one visitor tapping twice
+    # is two requests; the dashboard copy says "פניות", not "אנשים".
+    # The city is the visitor's typed text (outer whitespace stripped only), so
+    # «Haifa» / «haifa» and a doubled inner space are one city: group on a
+    # case- and whitespace-folded key and show one spelling of it.
+    city_key = func.lower(
+        func.regexp_replace(func.trim(ProducerWhatsAppClick.city), r"\s+", " ", "g")
+    )
+    coverage_rows = (
+        db.query(
+            func.min(ProducerWhatsAppClick.city).label("city"),
+            func.count(ProducerWhatsAppClick.id).label("count"),
+        )
+        .filter(
+            ProducerWhatsAppClick.producer_id == pid,
+            ProducerWhatsAppClick.city.isnot(None),
+            ProducerWhatsAppClick.clicked_at >= utc_now() - timedelta(days=30),
+        )
+        .group_by(city_key)
+        .order_by(func.count(ProducerWhatsAppClick.id).desc(), city_key)
+        .limit(5)
+        .all()
+    )
+    return [
+        {"city": row.city, "count": int(row.count)}  # type: ignore[call-overload]  # labelled column, not tuple.count
+        for row in coverage_rows
+    ]
+
+
+def _pickup_hosts(db: Session, pid: UUID) -> list[dict[str, Any]]:
+    # MEH-2673 ── pickup_hosts: waitlist visitors who ticked «אשמח לארח נקודת
+    # מסירה ב{עיר}». Ticking is consent for THIS business to see the email —
+    # the form says so under the box — so the filter is this producer's rows
+    # only (`pid` is the caller's own business, require_producer on the route), and
+    # a plain waitlist signup (wants_to_host False) never appears. Newest
+    # CONFIRMATION first (not signup — a late click on an old signup is still
+    # news); capped so a popular business gets a readable card, not a dump.
+    host_rows = (
+        db.query(DeliveryWaitlistEntry.email, DeliveryWaitlistEntry.city)
+        .filter(
+            DeliveryWaitlistEntry.producer_id == pid,
+            DeliveryWaitlistEntry.wants_to_host.is_(True),
+        )
+        .order_by(
+            DeliveryWaitlistEntry.host_confirmed_at.desc().nulls_last(),
+            DeliveryWaitlistEntry.created_at.desc(),
+        )
+        .limit(50)
+        .all()
+    )
+    return [{"email": row.email, "city": row.city} for row in host_rows]
+
+
+def _weekly_trend(last_7d: int, prev_7d_views: int) -> str:
+    # MEH-57 ── weekly_trend: compare last 7d views vs previous 7d (days 14→7).
+    # MEH-160: the comparison arm has to use the SAME unit as `last_7d`, which
+    # is deduped. Comparing deduped-now against raw-then reads "down" on
+    # perfectly flat traffic — a permanent regression, not a rounding wobble:
+    # any repeat visitor deflates only one side of the subtraction.
+    # MEH-4036: the number is the «תובנות» comparison's own previous week,
+    # [now-14d, now-7d) deduped — one owner, not a second query.
+    if last_7d == 0 and prev_7d_views == 0:
+        return "stable"
+    if prev_7d_views == 0:
+        return "up"
+    if last_7d == 0:
+        return "down"
+    change = (last_7d - prev_7d_views) / prev_7d_views
+    return "up" if change > 0.10 else "down" if change < -0.10 else "stable"
+
+
 @router.get("/analytics", response_model=None)
 def producer_analytics(
     user: User = Depends(require_producer),
@@ -141,130 +292,6 @@ def producer_analytics(
     average_rating = float(producer.avg_rating or 0)
     total_reviews = int(producer.reviews_count or 0)
 
-    # Views by day for the last 30 days, zero-filled.
-    # MEH-1894: the whole window runs on the Israel calendar day. Three parts
-    # move together, and they have to — fixing only one is what produces an
-    # off-by-a-few-hours bucket.
-    #   1. the anchor: israel_today(), not the server's UTC date.
-    #   2. the bucket: created_at is a NAIVE UTC column (models.py:1461), so
-    #      it is first labelled UTC and then converted to Israel local before
-    #      func.date() cuts the day. Without this the day boundary falls at
-    #      midnight UTC = 02:00/03:00 Israel, so a 00:30 view counts as
-    #      yesterday. The double cast is required precisely BECAUSE the column
-    #      is naive; a tz-aware column would need only the inner one.
-    #   3. the cutoff: Israel midnight of the oldest day, expressed back in
-    #      naive UTC to match the column. Leaving the old naive
-    #      datetime.combine() here would silently drop the first 2-3 hours of
-    #      the oldest bucket, since that bucket starts at 21:00/22:00 UTC the
-    #      previous day.
-    today = israel_today()
-    window_start = datetime.combine(
-        today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
-    ).astimezone(timezone.utc)
-    israel_day = israel_day_of(ProducerPageView.created_at)
-    # MEH-160: the chart dedupes per DAY on the same column the windowed
-    # counters use, so the series and the headline number cannot disagree.
-    # Grouped by the day already, so the day-less shape of the helper applies.
-    daily_rows = (
-        db.query(
-            israel_day.label("day"),
-            # `israel_day` is already the GROUP BY key, so the day inside
-            # the DISTINCT tuple is constant per group — the same count, and
-            # no shorthand to get wrong (adversarial review, round 2).
-            unique_views_count(israel_day).label("count"),
-        )
-        .filter(
-            ProducerPageView.producer_id == pid,
-            ProducerPageView.created_at >= window_start,
-        )
-        .group_by(israel_day)
-        .all()
-    )
-    by_day = {str(row.day): int(row.count) for row in daily_rows}
-    views_by_day = []
-    for i in range(29, -1, -1):
-        d = today - timedelta(days=i)
-        views_by_day.append(
-            {"date": d.isoformat(), "count": by_day.get(d.isoformat(), 0)}
-        )
-
-    # Top cities (viewers who had a city attached — i.e. logged-in viewers).
-    # MEH-160: same unit as profile_views — one visitor per city per day.
-    # Grouped by city, not by day, so the day travels inside the DISTINCT.
-    city_views = unique_views_count(israel_day)
-    top_city_rows = (
-        db.query(
-            ProducerPageView.city,
-            city_views.label("count"),
-        )
-        .filter(
-            ProducerPageView.producer_id == pid,
-            ProducerPageView.city.isnot(None),
-        )
-        .group_by(ProducerPageView.city)
-        .order_by(city_views.desc())
-        .limit(5)
-        .all()
-    )
-    top_cities = [{"city": row.city, "count": int(row.count)} for row in top_city_rows]  # type: ignore[call-overload]  # labelled column, not tuple.count
-
-    # MEH-1676 ── coverage_requests: "לא מגיעים ל{עיר}?" clicks grouped by
-    # the city they asked about, last 30 days, most-requested first. The city
-    # has been captured since MEH-1677 (`producer_whatsapp_clicks.city`) and
-    # no screen read it until now. `city IS NOT NULL` is the whole filter: an
-    # ordinary WhatsApp click stores NULL there by construction (only
-    # CoverageRequestCta sends a body), so NULL means "not a coverage click"
-    # and the two kinds cannot be confused. Counted raw, like the WhatsApp KPI
-    # above — the table carries no viewer hash — so one visitor tapping twice
-    # is two requests; the dashboard copy says "פניות", not "אנשים".
-    # The city is the visitor's typed text (outer whitespace stripped only), so
-    # «Haifa» / «haifa» and a doubled inner space are one city: group on a
-    # case- and whitespace-folded key and show one spelling of it.
-    city_key = func.lower(
-        func.regexp_replace(func.trim(ProducerWhatsAppClick.city), r"\s+", " ", "g")
-    )
-    coverage_rows = (
-        db.query(
-            func.min(ProducerWhatsAppClick.city).label("city"),
-            func.count(ProducerWhatsAppClick.id).label("count"),
-        )
-        .filter(
-            ProducerWhatsAppClick.producer_id == pid,
-            ProducerWhatsAppClick.city.isnot(None),
-            ProducerWhatsAppClick.clicked_at >= utc_now() - timedelta(days=30),
-        )
-        .group_by(city_key)
-        .order_by(func.count(ProducerWhatsAppClick.id).desc(), city_key)
-        .limit(5)
-        .all()
-    )
-    coverage_requests = [
-        {"city": row.city, "count": int(row.count)}  # type: ignore[call-overload]  # labelled column, not tuple.count
-        for row in coverage_rows
-    ]
-
-    # MEH-2673 ── pickup_hosts: waitlist visitors who ticked «אשמח לארח נקודת
-    # מסירה ב{עיר}». Ticking is consent for THIS business to see the email —
-    # the form says so under the box — so the filter is this producer's rows
-    # only (`pid` is the caller's own business, require_producer above), and
-    # a plain waitlist signup (wants_to_host False) never appears. Newest
-    # CONFIRMATION first (not signup — a late click on an old signup is still
-    # news); capped so a popular business gets a readable card, not a dump.
-    host_rows = (
-        db.query(DeliveryWaitlistEntry.email, DeliveryWaitlistEntry.city)
-        .filter(
-            DeliveryWaitlistEntry.producer_id == pid,
-            DeliveryWaitlistEntry.wants_to_host.is_(True),
-        )
-        .order_by(
-            DeliveryWaitlistEntry.host_confirmed_at.desc().nulls_last(),
-            DeliveryWaitlistEntry.created_at.desc(),
-        )
-        .limit(50)
-        .all()
-    )
-    pickup_hosts = [{"email": row.email, "city": row.city} for row in host_rows]
-
     # MEH-57 ── conversion_rate: contact actions / profile views × 100 (30d).
     #
     # MEH-2157: the numerator is EVERY logged contact action — the WhatsApp CTA
@@ -301,25 +328,6 @@ def producer_analytics(
         else 0.0
     )
 
-    # MEH-57 ── weekly_trend: compare last 7d views vs previous 7d (days 14→7).
-    # MEH-160: the comparison arm has to use the SAME unit as `last_7d`, which
-    # is deduped. Comparing deduped-now against raw-then reads "down" on
-    # perfectly flat traffic — a permanent regression, not a rounding wobble:
-    # any repeat visitor deflates only one side of the subtraction.
-    # MEH-4036: the number is the «תובנות» comparison's own previous week,
-    # [now-14d, now-7d) deduped — one owner, not a second query.
-    prev_7d_views = previous["profile_views"]["last_7d"]
-    last_7d = profile_views["last_7d"]
-    if last_7d == 0 and prev_7d_views == 0:
-        weekly_trend = "stable"
-    elif prev_7d_views == 0:
-        weekly_trend = "up"
-    elif last_7d == 0:
-        weekly_trend = "down"
-    else:
-        change = (last_7d - prev_7d_views) / prev_7d_views
-        weekly_trend = "up" if change > 0.10 else "down" if change < -0.10 else "stable"
-
     return {
         "profile_views": profile_views,
         "search_appearances": search_appearances,
@@ -344,13 +352,15 @@ def producer_analytics(
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),
         "total_reviews": total_reviews,
-        "views_by_day": views_by_day,
-        "top_cities": top_cities,
-        "coverage_requests": coverage_requests,
-        "pickup_hosts": pickup_hosts,
+        "views_by_day": _views_by_day(db, pid),
+        "top_cities": _top_cities(db, pid),
+        "coverage_requests": _coverage_requests(db, pid),
+        "pickup_hosts": _pickup_hosts(db, pid),
         # MEH-2529: `rank_in_city` (a per-request city ranking query) and
         # `profile_strength` (a second completeness score beside the
         # dashboard's own, MEH-1002) were computed here and read by no screen.
         "conversion_rate": conversion_rate,
-        "weekly_trend": weekly_trend,
+        "weekly_trend": _weekly_trend(
+            profile_views["last_7d"], previous["profile_views"]["last_7d"]
+        ),
     }
