@@ -42,7 +42,7 @@ REPORTED_KEY = "lapsed_documents_reported"
 
 LICENCE = "license"
 KASHRUT = "kashrut"
-# Internal copy, to the admin only (wording chosen 23/12/2026).
+# Internal copy, to the admin only.
 DOCUMENT_NAMES = {
     # The words of the owner's own reminder emails, for the same two documents.
     LICENCE: DOCS[LICENCE]["name"],
@@ -130,9 +130,10 @@ def lapsed_lines(db: Session, *, now: datetime | None = None) -> list[str]:
     reported = read_reported(db, REPORTED_KEY)
     fresh = [d for d in documents if d.key not in reported]
     if fresh:
-        # Replaced, not extended: a renewed or removed document drops out, so
-        # the list never outgrows today's lapsed documents.
-        stage_reported(db, REPORTED_KEY, {d.key for d in documents})
+        # Added to, never replaced: a business that is hidden and comes back
+        # must not be reported twice. It grows by one short key per lapse, and
+        # a renewed document has a new date, so a new key.
+        stage_reported(db, REPORTED_KEY, reported | {d.key for d in fresh})
     return [_lapsed_line(d) for d in fresh]
 
 

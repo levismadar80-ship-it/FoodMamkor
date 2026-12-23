@@ -125,6 +125,17 @@ def test_a_new_lapse_does_not_repeat_the_old_one(db, mail):
     assert "רישיון העסק של א:" not in body
 
 
+def test_a_business_hidden_and_shown_again_is_not_repeated(db, mail):
+    first = _licensed(db, YESTERDAY, name="א")
+    admin_digest.send_morning_digest(db, now=NOW)
+    first.status = "inactive"
+    _licensed(db, TODAY, name="ב")
+    admin_digest.send_morning_digest(db, now=NOW + timedelta(days=1))
+    first.status = "approved"
+    db.commit()
+    assert admin_digest.send_morning_digest(db, now=NOW + timedelta(days=2)) == 0
+
+
 @pytest.mark.parametrize("make", [_licensed, _kosher])
 def test_the_printed_day_itself_is_still_valid(db, make):
     make(db, TODAY)
@@ -191,12 +202,17 @@ def test_a_document_that_gave_no_badge_is_silent(db):
     assert _found(db) == []
 
 
-def test_only_live_real_businesses(db):
-    _licensed(db, YESTERDAY, name="טיוטה", status="draft")
-    test_row = _licensed(db, YESTERDAY, name="בדיקה")
-    test_row.is_test = True
-    organizer = _licensed(db, YESTERDAY, name="שוק")
-    organizer.kind = "organizer"
+@pytest.mark.parametrize(
+    "hidden", [{"status": "draft"}, {"is_test": True}, {"kind": "organizer"}]
+)
+def test_only_live_real_businesses(db, hidden):
+    p = _licensed(db, YESTERDAY)
+    p.kashrut_verified_at = CHECKED
+    p.kashrut_expires_at = certificate_expiry(YESTERDAY)
+    _certificate(db, p, YESTERDAY)
+    assert len(_found(db)) == 3
+    for field, value in hidden.items():
+        setattr(p, field, value)
     db.commit()
     assert _found(db) == []
 
