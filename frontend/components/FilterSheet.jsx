@@ -404,7 +404,7 @@ export default function FilterSheet({
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
       />
       <div
         ref={panelRef}
@@ -424,7 +424,7 @@ export default function FilterSheet({
         // the footer's own pb, where it sits UNDER the footer instead of under
         // a scrolling body. Desktop
         // too: its restored 16px showed the next option under the buttons.
-        className={`vv-pin fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0" : "lg:end-0"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
+        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
       >
         {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome). */}
         <div

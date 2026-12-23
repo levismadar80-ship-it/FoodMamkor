@@ -427,7 +427,7 @@ export default function ProductSheet({
 
   return (
     <div
-      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 md:items-center"
+      className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 enter-scrim md:items-center"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
@@ -443,7 +443,7 @@ export default function ProductSheet({
         // sits on the bottom edge on a phone, so every height change used to
         // move its top, and the photo with it. A single product keeps the
         // content-sized sheet.
-        className={`vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
+        className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
           canPage ? "h-[85vh]" : ""
         }`}
       >

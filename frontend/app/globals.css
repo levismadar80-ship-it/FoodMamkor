@@ -1040,18 +1040,6 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   }
 }
 
-/* Slide-up animation for the mobile bottom sheet on /map */
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* FINAL_AUDIT: consistent vertical rhythm — 80px desktop / 48px mobile */
 .section-y {
   padding-top: 80px;
@@ -1517,6 +1505,31 @@ body:has([aria-modal="true"]:not(
     inset-inline: min(0px, calc((100% - 44px) / 2));
   }
 }
+
+/* MEH-4467: how a window opens. One entrance per shape, so it says where the
+   window came from: a phone sheet rises from the bottom edge, a centred dialog
+   grows a little in place, a popover grows out of the thing that was pressed
+   (its origin is the caller's `origin-*` class or inline transformOrigin), and
+   the backdrop behind them fades. Enter only: the windows unmount at once, so
+   closing stays instant.
+   - `from` frames only and no fill, so nothing is left on the panel when the
+     movement ends: a leftover transform would trap a `fixed` child (MEH-2622).
+   - The sheet moves `transform` because `translate` belongs to .vv-pin; the
+     others move `scale`, which composes with a caller's own transform.
+   - A backdrop fades its colour, not its opacity: it is often the panel's parent.
+   - Not for what opens many times a day (the header search, the user menu, an
+     admin row menu, suggestion lists): those stay instant.
+   Reduced motion: the global off-switch above. */
+@layer utilities {
+  .enter-scrim { animation: enter-scrim 200ms ease-out; }
+  .enter-sheet { animation: enter-sheet 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .enter-dialog { animation: enter-dialog 200ms cubic-bezier(0.25, 1, 0.5, 1); }
+  .enter-popover { animation: enter-popover 150ms cubic-bezier(0.25, 1, 0.5, 1); }
+}
+@keyframes enter-scrim { from { background-color: transparent; } }
+@keyframes enter-sheet { from { transform: translateY(100%); } }
+@keyframes enter-dialog { from { opacity: 0; scale: 0.96; } }
+@keyframes enter-popover { from { opacity: 0; scale: 0.97; } }
 
 /* MEH-3987: the entry reveal of components/FadeInSection.jsx. Two classes and
    a transition, so a page that is kept alive and shown again has nothing to

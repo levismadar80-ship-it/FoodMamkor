@@ -1339,6 +1339,14 @@ file, and nobody writes their values by hand (see «Dark mode palette»):
 
 - Motion: `.duration-fast|base|slow` (180/420/640ms) + `.ease-quart`
   (`cubic-bezier(.25,1,.5,1)` — the same curve already used by `.scroll-hint`).
+- **How a window opens (MEH-4467):** `.enter-sheet` (a phone sheet rises from
+  the bottom edge, 280ms), `.enter-dialog` (a centred dialog grows from 0.96,
+  200ms), `.enter-popover` (a bubble or a small panel grows from 0.97 out of
+  its trigger, 150ms, with an `origin-*` class or an inline `transformOrigin`)
+  and `.enter-scrim` (its backdrop fades). They take breakpoint prefixes
+  (`enter-sheet md:enter-dialog`). Opening only; closing is instant. What
+  people open many times a day (header search, user menu, row menus,
+  suggestion lists) has no entrance.
 - `.focus-ring` — a 2px `rgba(46,104,83,0.40)` ring that tokenizes the existing
   inline `ring-primary/40` idiom.
 - `.action-ghost` / `.action-ghost-on-dark` — transparent button whose
