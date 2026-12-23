@@ -30,7 +30,9 @@ import { useHydrated, useStoredValue } from "@/lib/use-client-store";
  *   live pill clearance incl. safe-area) + an 8px gap, falling back to the
  *   static expanded geometry (safe-area + 72px) where no pill renders. Never
  *   hardcode the pill height here — that magic-number twin is what MEH-1950
- *   removed. Stacks text-over-buttons so nothing clips at 360–390px.
+ *   removed. MEH-3080 (Sapir 23/12): text and answers share one row at every
+ *   width, so the notice covers less (390px: 93px tall → 61px); below ~350px,
+ *   or with longer words, the answers wrap under the text, never clip.
  * Desktop: bottom-0. localStorage key: "cookieConsent" ("all" | "essential").
  * MEH-4308: light surface-card band (it was bg-primary-dark, a dark strip over
  *   the light site, like the old account sheet); both answers keep equal weight.
@@ -116,8 +118,8 @@ export default function CookieBanner() {
       data-parse-whole=""
       aria-label={t("aria_label")}
     >
-      <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
-        <p className="text-xs md:text-sm text-text">
+      <div className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="flex-1 min-w-[8.5rem] text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
               <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
@@ -126,7 +128,7 @@ export default function CookieBanner() {
             ),
           })}
         </p>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="primary"
             size="sm"

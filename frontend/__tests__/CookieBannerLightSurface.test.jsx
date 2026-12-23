@@ -52,3 +52,20 @@ describe("cookie banner surface", () => {
     }
   });
 });
+
+// MEH-3080 (Sapir 23/12): the notice stays at the bottom and covers less. Text
+// and answers share one row on a phone (61px at 390, was 93px); on a very
+// narrow screen the answers wrap under the text instead of being cut. jsdom has
+// no layout, so the classes are the contract; heights were measured in Chromium.
+describe("cookie banner height", () => {
+  it("lays the text beside the answers at every width, with a wrap for narrow screens", () => {
+    render(<CookieBanner />);
+    const answers = screen.getByTestId("cookie-accept-all").parentElement;
+    const row = answers.parentElement;
+    expect(has(row, "flex-wrap") && has(row, "items-center") && has(row, "py-2")).toBe(true);
+    expect(has(row, "flex-col")).toBe(false);
+    expect(has(answers, "shrink-0")).toBe(true);
+    expect(has(row.querySelector("p"), "flex-1")).toBe(true);
+    expect([...row.querySelector("p").classList].some((c) => c.startsWith("min-w-["))).toBe(true);
+  });
+});
