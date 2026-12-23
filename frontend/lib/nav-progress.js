@@ -6,7 +6,8 @@
  *           not yet arrived", for the top bar (components/NavigationProgress).
  * Touches:  nothing outside this module; written by instrumentation-client.js
  *           (Next's documented `onRouterTransitionStart`, every Link click,
- *           router.push and router.replace), read by the bar.
+ *           router.push and router.replace), read by the bar, which
+ *           also moves the focus on arrival (lib/focus-new-page.js).
  * Does NOT: count a Back/Forward step (a kept page comes back at once) or a
  *           navigation that changes only the query or hash (the pathname,
  *           which is what ends the bar, would never change).
