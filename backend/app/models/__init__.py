@@ -91,6 +91,9 @@ from app.models.billing import (
     BusinessBilling,
 )
 
+# MEH-3180: notices, tracks, statements and corrections, registered here too.
+import app.models.billing_accounts  # noqa: E402,F401
+
 # MEH-4568: own module, registered here for the same reason as billing.
 from app.models.holiday_hours import HolidayHoursReminder
 

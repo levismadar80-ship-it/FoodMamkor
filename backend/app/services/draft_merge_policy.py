@@ -241,6 +241,11 @@ APPEND_TABLES = frozenset(
         "producer_name_change_requests",
         "category_requests",
         "billable_events",
+        # MEH-3180: what billing wrote about her, kept like the ledger.
+        "billing_notices",
+        "billing_statements",
+        "billing_adjustments",
+        "billing_state_changes",
         # MEH-4572: her add-on groups follow her dishes, which move to the
         # draft linked to them; the draft's own groups stay with its dishes.
         "product_option_groups",
@@ -261,6 +266,7 @@ REPLACE_TABLES = frozenset(
         "producer_order_settings",
         "producer_order_windows",
         "business_billing",
+        "billing_tracks",  # MEH-3180: one running track per business
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",

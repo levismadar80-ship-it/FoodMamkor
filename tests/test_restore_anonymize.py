@@ -101,6 +101,7 @@ EXEMPT: dict[str, str] = {
     "outreach_leads.instagram": "a business's public profile",
     "producers.owner_bio": "the owner's bio as written for her public page",
     "home_products.photo": "the listing's public photo",
+    "billing_state_changes.reason": "why a billing state changed, a fixed code the server writes (MEH-3180)",
     "retired_slugs.reason": "why a URL slug was retired, admin text about a page",
     "search_queries.query": "a search string with no user link",
     "experiences.moderation_reason": "moderation verdict about a listing",

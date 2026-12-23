@@ -94,7 +94,10 @@ when the line has moved.
   the same row lock). "Owed" = no mark and
   `confirmed` / `ready`, or `handed` from 28/11/2026 (`OWED_HANDED_SINCE`).
 - **Paid subscription.** `business_billing.state` has five values
-  (launch / notice / active / page_only / unpaid) and no code writes it.
+  (launch / notice / active / page_only / unpaid) and no code writes it. The
+  same holds for the records of MEH-3180 stage 2 (`models/billing_accounts.py`):
+  a statement (`draft → sent → due → paid / unpaid`, or `nothing_due`) and a
+  correction to one (`open → accepted / rejected`).
   `BILLING_PHASE` is `"launch"`, so every paid tool is open to everyone.
 
 ## 1. Account (`users`)
@@ -311,6 +314,8 @@ section above when it has transitions worth drawing.
 | `billable_events.status` | 6 |
 | `producer_staff.status` | 6 |
 | `business_billing.state` | "What does not exist" (no writer) |
+| `billing_statements.status` | "What does not exist" (no writer) |
+| `billing_adjustments.status` | "What does not exist" (no writer) |
 | `product_orders.status` | "What does not exist" (no route yet) |
 | `product_orders.payment_status` | "What does not exist" (no route yet) |
 | `product_order_repeats.state` | 6 |
