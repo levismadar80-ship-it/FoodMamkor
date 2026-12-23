@@ -406,8 +406,8 @@ export async function axeChecks(page) {
  *   WARN only at 0: the first screen offers nothing to do. No upper line:
  *   the header and nav alone are 15–25 controls (staging, 15/12), so a
  *   count line would flag every page and mean nothing.
- * - Uneven heights in one row (WARN): boxed controls on one line that differ
- *   by more than 2px.
+ * - Uneven heights in one row (WARN): boxed controls of up to 64px on one
+ *   line of a flex row in <main> that differ by more than 2px.
  * @param {import("@playwright/test").Page} page
  */
 export async function discoveryChecks(page) {
@@ -562,17 +562,19 @@ export async function discoveryChecks(page) {
 
     // 6 — controls drawn as boxes in one row, at different heights (Sapir
     // 23/12: a 46px switch beside 38px chips on /events). A switch (tablist,
-    // radiogroup, group) with its own frame is one box. Out: what is laid over
-    // the row (position absolute or fixed) and a control inside another.
+    // radiogroup, group) with its own frame is one box. Flex rows only.
     const FRAME = '[role="tablist"],[role="radiogroup"],[role="group"]';
     const isBox = (el) => {
       const s = getComputedStyle(el);
-      const clear = (c) => c === "transparent" || /, 0\)$/.test(c);
+      const clear = (c) => c === "transparent" || /^rgba\(.*, 0\)$/.test(c);
       return (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && !clear(s.borderTopColor)) || !clear(s.backgroundColor);
     };
-    const overlaid = (el, row) => {
+    // Not standing in the row itself: laid over it, inside a column (a wrapper
+    // taller than a control) or inside another frame (a search pill's button).
+    const apart = (el, row) => {
       for (let n = el; n && n !== row; n = n.parentElement) {
         if (/absolute|fixed/.test(getComputedStyle(n).position)) return true;
+        if (n !== el && (n.getBoundingClientRect().height > 64 || isBox(n))) return true;
       }
       return false;
     };
@@ -581,7 +583,7 @@ export async function discoveryChecks(page) {
       const s = getComputedStyle(row);
       if (!s.display.includes("flex") || s.flexDirection.startsWith("column")) return;
       const boxes = Array.from(row.querySelectorAll(`a[href],button,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]),${FRAME}`))
-        .filter((el) => isVisible(el) && isBox(el) && !overlaid(el, row));
+        .filter((el) => isVisible(el) && isBox(el) && !apart(el, row));
       const own = boxes.filter((el) => !boxes.some((b) => b !== el && b.contains(el)));
       // Over 64px it is a card or a tile, not a control.
       const sizes = own.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.height <= 64);

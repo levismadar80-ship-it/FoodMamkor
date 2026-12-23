@@ -242,6 +242,20 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).not.toContain("Uneven heights");
   });
 
+  test("a clear button with a black border counts as a box", async ({ page }) => {
+    await load(page, line(["48", "56"].map((h) => box(Number(h), `כפתור ${h}`, "background:transparent;color:#1c1a17;border:1px solid #000")).join("")));
+    const r = await screenChecks(page, "black-border");
+    expect(r.problems.join("\n")).toContain("Uneven heights in one row");
+  });
+
+  test("two columns, and a button inside a search pill, are not one row", async ({ page }) => {
+    const col = (h: number, n: string) => `<div><p>טקסט</p><p>טקסט</p>${box(h, n)}</div>`;
+    const pill = `<div style="border:1px solid #1c1a17;padding:4px;display:flex"><input type="text" aria-label="כתובת" style="border:0">${box(48, "שליחה")}</div>`;
+    await load(page, line(`${col(48, "אחד")}${col(56, "שניים")}`).replace("</main>", `<div style="display:flex;align-items:center">${pill}${box(58, "ביטול")}</div></main>`));
+    const r = await screenChecks(page, "columns");
+    expect(r.problems.join("\n")).not.toContain("Uneven heights");
+  });
+
   test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
     test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");

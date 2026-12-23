@@ -21,8 +21,8 @@ export const DISCOVERY_CHIP_SELECTED = "bg-primary text-white border-primary";
 export const FILTER_TRIGGER_CLASS = `${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE}`;
 
 /** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
- * as low as the chips beside it from md up, 44px on a phone, where it stands
- * alone. The frame does not clip (no overflow-hidden): ::after reaches past it. */
+ * as low as the chips beside it from md up. On a phone, where it stands beside
+ * the page tabs, each half is 44px. The frame does not clip (no overflow-hidden): ::after reaches past it. */
 export const DISCOVERY_SWITCH = "inline-flex shrink-0 rounded-full border border-border bg-surface-card";
 
 /** One half of the switch: 36px inside the frame's two 1px borders is the
