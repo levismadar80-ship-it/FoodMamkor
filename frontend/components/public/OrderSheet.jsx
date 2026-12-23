@@ -104,7 +104,8 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
+// MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
@@ -171,6 +172,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     const blank = {
       // MEH-3080: the way she already chose in this visit, when it is offered here.
       fulfilment: (manual ? ways[0] : openingWay(ways)) ?? "pickup",
+      wayPicked: false,
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
       // MEH-4231: the city she saved on the site (or in her profile) starts
@@ -188,9 +190,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       repeat: false,
     };
     const kept = drafts.get(producer.id);
-    // A kept fulfilment the menu no longer offers falls back to the first.
-    if (kept && !(/** @type {string[]} */ (ways)).includes(kept.fulfilment)) return { ...blank, ...kept, fulfilment: blank.fulfilment };
-    return { ...blank, ...kept };
+    // A kept way that she did not pick, or that the menu no longer offers, gives way to the opening one.
+    const keepsWay = kept?.wayPicked && (/** @type {string[]} */ (ways)).includes(kept.fulfilment);
+    return { ...blank, ...kept, fulfilment: keepsWay ? kept.fulfilment : blank.fulfilment };
   });
   useEffect(() => {
     drafts.set(producer.id, keptPart(form));
@@ -337,7 +339,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   };
 
   // MEH-4231: no delivery to her city: one tap back to pickup, when offered.
-  const toPickup = () => set({ fulfilment: "pickup", slot: "" });
+  const pickWay = (/** @type {string} */ way) => {
+    if (!manual) noteChosenWay(way);
+    set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), wayPicked: true, slot: "" });
+  };
+  const toPickup = () => pickWay("pickup");
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
   // order still needs a slot (letting it go without one is MEH-4012).
@@ -361,10 +367,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
-        <WayChoice ways={ways} value={fulfilment} onChange={(way) => {
-          if (!manual) noteChosenWay(way);
-          set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" });
-        }} />
+        <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (
           <>

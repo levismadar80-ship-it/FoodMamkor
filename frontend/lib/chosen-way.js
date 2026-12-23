@@ -37,14 +37,17 @@ export function openingWay(ways) {
 
 /**
  * Follows a list's delivery / pickup filter. Taking the choice back on the same
- * list forgets it; opening another list with nothing chosen does not.
+ * list forgets it; opening another list with nothing chosen does not. Only a
+ * change on the list counts: a list shown again on Back runs its effects again
+ * (MEH-3987), and must not undo what she picked in an order since.
  * @param {string} mode discoveryFulfillmentMode(chips)
  */
 export function useNoteChosenWay(mode) {
   const before = useRef("");
   useEffect(() => {
+    if (mode === before.current) return;
     if (isWay(mode)) noteChosenWay(mode);
-    else if (isWay(before.current)) forgetChosenWay();
+    else if (chosen === before.current) forgetChosenWay();
     before.current = mode;
   }, [mode]);
 }

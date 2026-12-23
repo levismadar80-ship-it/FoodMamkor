@@ -5,6 +5,7 @@
  * offers both / only the other one · a choice taken back · «both» · a draft
  * she already has · an order the owner adds.
  */
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -80,6 +81,47 @@ describe("the order sheet opens on the way she chose", () => {
     second.unmount();
     open("a");
     expect(option("delivery")).toBeChecked();
+  });
+
+  it("a list shown again on Back does not undo the way she picked since", () => {
+    const List = () => { useNoteChosenWay("delivery"); return null; };
+    const page = (mode) => <Activity mode={mode}><List /></Activity>;
+    const list = render(page("visible"));
+    list.rerender(page("hidden"));
+    const first = open("a");
+    fireEvent.click(option("pickup"));
+    first.unmount();
+    list.rerender(page("visible"));
+    open("b");
+    expect(option("pickup")).toBeChecked();
+  });
+
+  it("a list that is cleared does not forget a different way, picked in an order", () => {
+    const list = chooseOnList("pickup");
+    const first = open("a");
+    fireEvent.click(option("delivery"));
+    first.unmount();
+    list.rerender({ mode: "all" });
+    open("b");
+    expect(option("delivery")).toBeChecked();
+  });
+
+  it("a sheet she only looked at does not hold back a way chosen later", () => {
+    open("a").unmount();
+    chooseOnList("delivery");
+    open("a");
+    expect(option("delivery")).toBeChecked();
+  });
+
+  it("«לעבור לאיסוף עצמי» after a refused city counts as her pick", async () => {
+    chooseOnList("delivery");
+    const first = open("a", ["pickup", "delivery"]);
+    vi.mocked(api.post).mockRejectedValue({ response: { status: 422, data: { detail: { code: "city_not_served", message: "אין משלוח" } } } });
+    fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "אילת" } });
+    fireEvent.click(await screen.findByRole("button", { name: S.to_pickup }, { timeout: 3000 }));
+    first.unmount();
+    open("b");
+    expect(option("pickup")).toBeChecked();
   });
 
   it("an order the owner adds neither uses it nor changes it", () => {
