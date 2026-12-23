@@ -21,7 +21,7 @@ vi.mock("next-intl", () => ({
       removed_toast: "הוסר מהמועדפים",
       add_aria: "הוסיפו למועדפים",
       remove_aria: "הסר ממועדפים",
-      login_prompt_message_saved_item: "כדי לשמור למועדפים — היכנסו",
+      login_prompt_message_saved_item: "כדי לשמור למועדפים, היכנסו",
       generic: "משהו השתבש",
     })[key] ?? key,
 }));
@@ -76,7 +76,7 @@ describe("SaveButton — guest", () => {
     render(<SaveButton itemType="recipe" itemId={RID} />);
     fireEvent.click(screen.getByRole("button", { name: "הוסיפו למועדפים" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("כדי לשמור למועדפים — היכנסו")).toBeInTheDocument();
+    expect(screen.getByText("כדי לשמור למועדפים, היכנסו")).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
     expect(JSON.parse(sessionStorage.getItem("pending_action"))).toMatchObject({
       type: "save:recipe",

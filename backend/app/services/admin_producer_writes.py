@@ -378,7 +378,7 @@ def admin_update_producer_row(
             status_code=422,
             detail=api_error_detail(
                 "admin_business_status_edit_blocked",
-                "לא ניתן לשנות סטטוס בעריכה — יש להשתמש באישור, בדחייה או בהשעיה.",
+                "לא ניתן לשנות סטטוס בעריכה. יש להשתמש באישור, בדחייה או בהשעיה.",
             ),
         )
     category_ids = payload.pop("category_ids", None)

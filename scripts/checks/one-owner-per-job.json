@@ -250,7 +250,7 @@
           "file": "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx"
         },
         {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx"
+          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/BadgeRequestForm.jsx"
         },
         {
           "file": "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"

@@ -507,7 +507,7 @@ ADMIN_SERVER = McpServer(
     ui_resources=mcp_apps_admin.ADMIN_UI_RESOURCES,
     server_info={
         "name": "mehamakor-admin",
-        "title": "מהמקור — ניהול",
+        "title": "מהמקור: ניהול",
         "version": "0.1.0",
     },
 )

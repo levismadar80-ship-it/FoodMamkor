@@ -40,7 +40,7 @@ import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildOrganizerJsonLd, serializeJsonLd, clampDescription } from "@/lib/seo"; // MEH-3348
+import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences } from "@/lib/seo"; // MEH-3348
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -105,10 +105,7 @@ export async function generateMetadata(props) {
   const t = await getTranslations({ locale, namespace: "organizers.page" });
   // MEH-4459: tagline and description together, as on a business page, cut
   // on a word. The tagline alone left ~90 characters.
-  const ownText = [organizer.short_description, organizer.description]
-    .map((s) => s?.trim())
-    .filter(Boolean)
-    .join(" — ");
+  const ownText = joinSentences([organizer.short_description, organizer.description]);
   const description =
     clampDescription(ownText) || t("meta_description_fallback", { name: organizer.name });
   return {
