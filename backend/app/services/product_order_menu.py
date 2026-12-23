@@ -334,7 +334,7 @@ def attach_home_pickup(db: Session, targets: list[Any]) -> None:
     takes orders. `pickup_points` keeps meaning "has a pickup point": the
     business page builds its pickup block from it, and there is no point to
     show here. SQL twin: store_condition.home_pickup_condition."""
-    takers = [t.id for t in targets if t.takes_site_orders]
+    takers = [t.id for t in targets if getattr(t, "takes_site_orders", False)]
     if not takers:
         return
     found = set(

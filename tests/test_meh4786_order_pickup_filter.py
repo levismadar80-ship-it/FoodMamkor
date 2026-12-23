@@ -162,6 +162,18 @@ def test_the_owner_reads_the_same_on_her_own_page(client, db):
         assert res.json()["offers_pickup"] is expected, name
 
 
+def test_the_owner_page_opens_with_the_site_flag_off(client, db, monkeypatch):
+    """With the flag off nothing sets takes_site_orders on the owner's row."""
+    producer = _taker(db, "pickup hours")
+    owner = make_user(db, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
+    res = client.get("/producers/me", headers=auth_header(owner))
+    assert res.status_code == 200, res.text
+    assert res.json()["offers_pickup"] is False
+
+
 def test_favorites_say_the_same(client, db):
     shapes = _shapes(db)
     user = make_user(db)
