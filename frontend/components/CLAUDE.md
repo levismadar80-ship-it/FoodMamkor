@@ -101,6 +101,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A page's contact channels (primary button + named circles; a business that takes site orders leads with «להזמנה» and its contact as a round icon, MEH-4001) — business and organizer pages | `app/[locale]/producer/[id]/components/ContactCard.jsx` (no ready-made questions in it — MEH-3460) | `ContactCardOneOwnerGuard` (look), `ContactChannelsOneOwner` (hrefs) |
 | Head of a «מה קורה» hub tab | `HubShell.jsx` | `HubShellGuard` |
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
+| One closed row that opens on a tap (native `<details>`): a card row, or `look="inline"` inside a card | `ui/DisclosureRow.jsx` | `DisclosureRow` |
 | A link to that «שאלות נפוצות», above the list or on an offer page | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` + ESLint `structural/date-format-owner` |
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button since 15/12) | `Breadcrumb.jsx` | `Breadcrumb` |

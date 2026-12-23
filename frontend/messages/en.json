@@ -4736,9 +4736,7 @@
   "about": {
     "updated_at": "Updated: {date}",
     "img": {
-      "story_caption": "A farmers' market. Where it all began.",
       "story_alt": "Colourful produce in baskets at a farmers' market",
-      "duo_caption": "The produce speaks for itself. That's the point.",
       "duo_rear_alt": "Olive oil bottles and tins from Meshek 24 on a wooden table in the grove",
       "duo_front_alt": "A hand holding a jar of Meshek Dvir honey in front of rows of jar lids",
       "duo_credit": "Pictured: <rear>Meshek 24</rear> and <front>Meshek Dvir</front>."
@@ -4747,28 +4745,8 @@
       "name": "Sapir Schnapp",
       "role": "Founder, Mehamakor"
     },
-    "chapter": {
-      "1": {
-        "label": "The story"
-      },
-      "2": {
-        "label": "The difference"
-      },
-      "3": {
-        "label": "Why Mehamakor"
-      },
-      "4": {
-        "label": "Our criteria"
-      }
-    },
-    "biz_strip_lead": "Run a food business?",
     "biz_strip": "Common questions about joining",
-    "exit": {
-      "story": "Meet the businesses",
-      "benefits": "Open the map"
-    },
     "comparison": {
-      "eyebrow": "The difference",
       "col_brand": "Mehamakor",
       "col_super": "At the supermarket",
       "row1_brand": "You know exactly who's behind it",
@@ -4788,6 +4766,7 @@
         "image_aria": "Photo of Sapir, founder of Mehamakor",
         "image_alt": "Sapir, founder of Mehamakor",
         "greeting": "Why I started Mehamakor",
+        "full": "Read the full story",
         "p1": "We love good food, and even more the people behind it. It always mattered to us to know where our food comes from, and we wanted to eat better — healthier, more local.",
         "p2": "But we quickly discovered that it isn't accessible. To find truly good food, we had to search for hours — asking the right people, joining WhatsApp groups, searching on Google and Instagram.",
         "p3": "And then it hit us: the problem isn't that there's no good food. The problem is that people don't know where to find it.",
@@ -4800,35 +4779,19 @@
       "can_do": {
         "heading": "What you can do here",
         "items": {
-          "alerts": "Save a business to your favourites, turn on alerts, and get an update when it adds a new product, event or delivery area.",
-          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
-          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
-          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
-          "payment": "You pay the business directly. Mehamakor charges you nothing.",
-          "app": "You can add the site to your phone's home screen and open it like an app."
+          "alerts": "Save a business to your favourites, turn on alerts, and hear when it has something new",
+          "orders": "Order from businesses that take orders on the site, follow your order, and set one to repeat every week",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email",
+          "waitlist": "No delivery to your city yet? Leave your email and hear when there is",
+          "payment": "You pay the business directly. Mehamakor charges you nothing",
+          "app": "Add the site to your home screen and open it like an app"
         }
       },
       "parallax": {
         "quote": "Good food — not something we keep to ourselves"
       },
-      "benefits": {
-        "heading": "Why Mehamakor",
-        "local": {
-          "title": "Close to you",
-          "body": "Businesses from your area, with the shortest possible chain. Less distance, more freshness."
-        },
-        "trust": {
-          "title": "Everything in one place",
-          "body": "Instead of scrolling through WhatsApp groups, Facebook and Instagram: every business on one site."
-        },
-        "community": {
-          "title": "A choice that supports",
-          "body": "Every choice you make goes straight to the businesses — not to a big chain, but to someone nearby."
-        }
-      },
       "logo": {
-        "eyebrow": "The story behind the mark",
-        "heading": "About the logo",
+        "heading": "What's the story of the logo?",
         "image_alt": "The Mehamakor logo: five pomegranate seeds",
         "body1": "Five pomegranate seeds, each in its own colour, touching to form one flower. The pomegranate is one of the Seven Species, a fruit of this land. Each seed stands on its own, and together they are whole.",
         "body2": "So are the businesses here: each with its own story.",
@@ -4840,16 +4803,15 @@
         "cta": "Have a story? Tell us"
       },
       "values": {
-        "eyebrow": "Our criteria",
         "heading": "How we choose",
-        "intro": "Behind every product there's a person, a family, a small business and a story. Not everything labeled \"natural\" is actually natural, and not everything labeled \"local\" is actually local. We know that. That's why we go through every business before they join — asking, looking into things, and sometimes visiting in person. Here's what matters to us:",
+        "intro": "Not everything labeled \"natural\" is actually natural, and not everything labeled \"local\" is actually local. That's why we go through every business before they join — asking, looking into things, and sometimes visiting in person.",
         "transparency": {
           "title": "Transparency",
-          "body": "You should know who's behind the product you're buying. On the business's page you can read about it, see where it is, and contact it with questions."
+          "body": "The page shows who is behind the product and where they are, and you can contact them with questions."
         },
         "proximity": {
           "title": "Proximity",
-          "body": "We prefer businesses close to you, with the shortest possible chain — from the field to you."
+          "body": "We prefer nearby businesses and a short chain."
         },
         "quality": {
           "title": "Quality",
@@ -4857,8 +4819,10 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge. A business that has not shown one yet is listed without it."
-        }
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category."
+        },
+        "licence": "In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge. A business that has not shown one yet is listed without it.",
+        "not_for_sale": "Badges don't affect the order businesses appear in, and they can't be bought."
       },
       "verification": {
         "heading": "How we verify",
@@ -4888,8 +4852,7 @@
       },
       "messages_link": "How does contacting businesses work?",
       "contact": {
-        "heading": "Talk to us",
-        "subtitle": "Know a business you love? Have a question or an idea? We'd love to hear from you.",
+        "heading": "Have a question or an idea?",
         "name_label": "Full name",
         "name_placeholder": "Your full name",
         "email_label": "Email",
@@ -12223,12 +12186,36 @@
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor inside {assistants}",
     "install": {
-      "title": "One-click install",
       "cursor": "Add to <ui>Cursor</ui>",
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it.",
-      "open": "Open in <ui>{name}</ui>",
-      "chat_note": "The address is copied. On the screen that opens, select Add and paste it."
+      "open": "Open in <ui>{name}</ui>"
+    },
+    "goals": {
+      "title": "What do you want to do?",
+      "search": "Search",
+      "order": "Order",
+      "manage": "Run a business"
+    },
+    "other_app": "Other",
+    "manage": {
+      "all": "Everything it can do",
+      "orders": {
+        "title": "Orders",
+        "body": "confirm or decline them, change times, and switch ordering on the site on or off"
+      },
+      "products": {
+        "title": "Products",
+        "body": "update price and stock, add a product"
+      },
+      "page": {
+        "title": "Business page",
+        "body": "hours, vacation, payment and delivery"
+      },
+      "activity": {
+        "title": "Activity",
+        "body": "events, surprise bags, recipes, reviews and how many people visited the page"
+      }
     },
     "sections": {
       "about": {
@@ -12237,42 +12224,19 @@
       },
       "examples": {
         "title": "What you can ask",
-        "item_1": "“Where can I buy goat cheese near Haifa?”",
-        "item_2": "“Is there a surprise bag in Tel Aviv today?”",
-        "item_3": "“What can I order from a bakery for Friday, and how much will it cost?”"
-      },
-      "tools": {
-        "title": "What you can search",
-        "intro": "On the public connection, with no sign-in, the assistant can search:",
-        "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
-        "item_get_business": "Everything about one business: hours, delivery, contact and products",
-        "item_list_categories": "Every kind of food on the site",
-        "item_search_events": "Upcoming events: markets, picking days and tastings",
-        "item_search_experiences": "Workshops and experiences at businesses",
-        "item_search_group_buys": "Group buys you can still join",
-        "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
-        "item_search_recipes": "Recipes from the businesses",
-        "item_get_order_menu": "What you can order from a business, for which day, and for how much",
-        "item_quote_order": "What an order will cost, before you send it"
-      },
-      "connect": {
-        "title": "How to connect",
-        "item_claude": "Claude: in Settings open Connectors, choose Add custom connector and paste the URL.",
-        "item_chatgpt": "ChatGPT: in Settings open Apps & Connectors in Developer mode, create a connector and paste the URL.",
-        "item_perplexity_gemini": "Perplexity and Gemini: in Settings add a custom connector and paste the URL.",
-        "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
-      },
-      "data": {
-        "title": "What it shows, and what it doesn't",
-        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+        "item_1": "Where can I buy goat cheese near Haifa?",
+        "item_2": "Is there a surprise bag in Tel Aviv today?",
+        "item_3": "What can I order from a bakery for Friday, and how much will it cost?",
+        "no_login": "No sign-up and no login."
       },
       "customers": {
         "title": "For customers: order through your assistant",
-        "body": "With a separate connection to your Mehamakor account you can also order from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
+        "body": "In a conversation, order from businesses that take orders on the site, check the status of an order, cancel it, or accept a change the business proposed.",
+        "confirm": "The assistant shows the order and the price, and sends it only after you approve.",
+        "phone": "You need an account with a verified phone number."
       },
       "business": {
         "title": "For businesses: manage your page from Claude or ChatGPT",
-        "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
         "item_orders": "see new orders, and confirm or decline them",
         "item_ordering": "switch ordering on the site on or off, and change the ordering settings",
         "item_products": "update a product's price, description, ingredients, allergens or stock, or delete it",
@@ -12286,17 +12250,44 @@
         "item_recipes": "add, edit or delete recipes",
         "item_reviews": "read reviews and reply to them",
         "item_stats": "see how many people visited your page, and how many tapped to contact you, for example on WhatsApp or by phone",
-        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when a product or a recipe is deleted. It cannot change your business name, address or photos. You can disconnect it any time in your account settings.",
-        "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when it deletes something.",
+        "limits": "It cannot change your business name, address or photos. You can disconnect it any time in your account settings."
       },
-      "contact": {
-        "title": "Questions and problems",
-        "body": "A question, or something in the connection not working? <link>Write to us on the contact page</link>."
+      "connect": {
+        "title": "How to connect",
+        "copy": "Copy the address:",
+        "item_claude": "Select <ui>Add custom connector</ui> and paste it. The screen didn't open? It is in Settings, under <ui>Connectors</ui>.",
+        "item_chatgpt_settings": "In Settings, open <ui>Apps & Connectors</ui> and turn on <ui>Developer mode</ui>.",
+        "item_chatgpt": "Create a new connector and paste it.",
+        "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
+        "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
+        "sign_in": "Sign in with your Mehamakor account and approve."
+      },
+      "tools": {
+        "title": "What you can search",
+        "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
+        "item_get_business": "Everything about one business: hours, delivery, contact and products",
+        "item_list_categories": "Every kind of food on the site",
+        "item_search_events": "Upcoming events: markets, picking days and tastings",
+        "item_search_experiences": "Workshops and experiences at businesses",
+        "item_search_group_buys": "Group buys you can still join",
+        "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
+        "item_search_recipes": "Recipes from the businesses",
+        "item_get_order_menu": "What you can order from a business, for which day, and for how much",
+        "item_quote_order": "What an order will cost, before you send it"
+      },
+      "data": {
+        "title": "What the assistant sees, and what it doesn't",
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account. The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
       },
       "technical": {
         "title": "Technical details",
         "body": "The public connection is a Streamable HTTP server, with no login and no API key.",
         "limits": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+      },
+      "contact": {
+        "title": "Questions and problems",
+        "body": "<link>Something not working? Write to us</link>"
       }
     }
   },

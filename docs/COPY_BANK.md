@@ -233,33 +233,26 @@
 | **Why** | Old closer was arrhythmic and passive ("businesses that always existed"). New copy is direct, rhythm-preserving, non-boastful. PR #579 merged 2026-05-10. |
 | **MEH** | MEH-208 / MEH-209 |
 
-### /about — Benefits section (heading + 3 pillars)
+### /about — Benefits section — 🗑️ RETIRED (23/12/2026)
 | Field | Value |
 |---|---|
-| **Heading** | `למה מהמקור` (NEW — `about.consumer.benefits.heading`) |
-| **Pillar 1** | `קרוב אלייך` · body `בתי עסק מהאזור שלך, עם שרשרת קצרה ככל האפשר. פחות דרך, יותר טריות.` |
-| **Pillar 2** | `אפשר לסמוך` · body `כל בית עסק נבדק אישית לפני שהוא עולה לאתר. אנחנו שואלות, מבררות, ולפעמים גם מבקרות — לפני שאומרות כן.` |
-| **Pillar 3** | `בחירה שתומכת` · body `כל בחירה הולכת ישירות לבתי העסק — לא לרשת גדולה, אלא לאדם מהסביבה.` (MEH-3988: «קנייה» → «בחירה», less commerce register; was `קנייה שתומכת`) |
-| **Previous** | titles `אוכל אמיתי קרוב אלייך` / `לסמוך על מה שאת אוכלת` / `לעזור לעסקים הקטנים`; trust body said `רק בתי עסק מאומתים. אנחנו בודקות כל אחת...` |
-| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (Section 3) |
-| **Status** | ✅ (MEH-750 — swallows MEH-746) |
-| **Why** | S8 copy wave: tighter pillar titles + added section heading. `trust.body` drops "מאומתים" — MEH-742 gate (verified/declared lock) + MEH-579 over-claim guard. MEH-746 (same key) swallowed here. |
-| **MEH** | MEH-750 (refs MEH-742, MEH-579, MEH-746) |
+| **Was** | `למה מהמקור` with three pillars: `קרוב אלייך` · `אפשר לסמוך` · `בחירה שתומכת` (keys `about.consumer.benefits.*`) |
+| **Status** | 🗑️ Retired, Sapir 23/12/2026 (Refs MEH-2827): the page said the same thing in the hero, the comparison table and «כך אנחנו בוחרות». |
 
 ### /about — About the logo (MEH-3988)
 | Field | Value |
 |---|---|
-| **Current** | `eyebrow` `הסיפור מאחורי הסמל` · `heading` `על הלוגו` · `body1` `חמישה גרגירי רימון, כל אחד בצבע משלו, שנוגעים זה בזה ויוצרים פרח אחד. הרימון הוא אחד משבעת המינים, פרי של הארץ הזאת. כל גרגיר עומד בפני עצמו, ויחד הם שלם.` · `body2` `ככה גם בתי העסק שכאן: לכל אחד הסיפור שלו.` · `closing` `וכל בחירה באחד מהם עוזרת לפרח הזה לגדול.` · `image_alt` `הלוגו של מהמקור: חמישה גרגירי רימון` · wordmark reuses `about.comparison.col_brand` (messages-hygiene) |
+| **Current** | `heading` `מה הסיפור של הלוגו?` (23/12/2026, was `על הלוגו` with an eyebrow) · `body1` `חמישה גרגירי רימון, כל אחד בצבע משלו, שנוגעים זה בזה ויוצרים פרח אחד. הרימון הוא אחד משבעת המינים, פרי של הארץ הזאת. כל גרגיר עומד בפני עצמו, ויחד הם שלם.` · `body2` `ככה גם בתי העסק שכאן: לכל אחד הסיפור שלו.` · `closing` `וכל בחירה באחד מהם עוזרת לפרח הזה לגדול.` · `image_alt` `הלוגו של מהמקור: חמישה גרגירי רימון` · wordmark reuses `about.comparison.col_brand` (messages-hygiene) |
 | **i18n keys** | `about.consumer.logo.*` (he + en) |
-| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (`data-testid="about-logo"`, after Benefits) |
+| **Location** | `frontend/components/about/LogoStory.jsx` (`data-testid="about-logo"`, the last closed row under «שאלות נפוצות») |
 | **Status** | ✅ (MEH-3988) |
 | **Why** | The meaning of the MEH-637 mark was nowhere a reader could see it. Closing line ties to «בחירה שתומכת». |
 
 ### /about — Values intro opening + contact subtitle (MEH-3988)
 | Field | Value |
 |---|---|
-| **values.intro** | prepended `מאחורי כל מוצר יש אדם, משפחה, עסק קטן וסיפור. ` — rest unchanged. Taken almost verbatim from Soul to Table at Sapir's explicit request (one sentence). |
-| **contact.subtitle** | `מכירים בית עסק שאתם אוהבים? יש לכם שאלה או רעיון? נשמח לשמוע.` (was `שאלות, רעיונות, או סתם שלום — נשמח לשמוע מכם`). Instead of a WhatsApp button, which MEH-2832 (one contact form) rules out. |
+| **values.intro** | prepended `מאחורי כל מוצר יש אדם, משפחה, עסק קטן וסיפור. ` — rest unchanged. Taken almost verbatim from Soul to Table at Sapir's explicit request (one sentence). Removed again 23/12/2026 when the page was shortened. |
+| **contact.subtitle** | `מכירים בית עסק שאתם אוהבים? יש לכם שאלה או רעיון? נשמח לשמוע.` (was `שאלות, רעיונות, או סתם שלום — נשמח לשמוע מכם`). Instead of a WhatsApp button, which MEH-2832 (one contact form) rules out. Retired 23/12/2026: the closing band's `contact.heading` is `יש לכם שאלה או רעיון?`. |
 | **values.quality.body** | `חומרי גלם שאפשר לזהות…` (was `חומרי גלם אמיתיים שאפשר לזהות…`; Sapir 28/11, no «אמיתי» on /about) |
 | **Status** | ✅ (MEH-3988) |
 

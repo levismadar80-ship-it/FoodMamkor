@@ -334,14 +334,32 @@ export const SITE_CLAIMS = {
   // /about (shoppers)
   // Reported 15/12: «מקום הכנה נקי, אחסון נכון, ועמידה ברגולציה» is what we
   // ask of a business; no code checks a kitchen.
-  "about.consumer.values.safety.body": {
-    sha: "0e398e523e79",
+  "about.consumer.values.safety.body": { sha: "414b21346212", noClaim: "what we look for in a business; the badge rule is values.licence" },
+  "about.consumer.values.licence": {
+    sha: "5a5e3a9b4944",
     claims: [
       { says: "some categories need a production licence", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_with_license_succeeds" },
       { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
     ],
   },
+  "about.consumer.values.not_for_sale": {
+    sha: "f87bbadb8679",
+    claims: [
+      { says: "the list is ordered by date, not by badges", check: "pytest:tests/test_producer_listing_stable_order.py::TestVisibleOrderUnchanged::test_visible_order_unchanged" },
+      { says: "no badge has a price", check: () => !/badge|verified|recommend/i.test(JSON.stringify(currentPriceList())) },
+    ],
+  },
+  "about.consumer.values.intro": {
+    sha: "de76b356f5e2",
+    claims: [
+      { says: "every business is approved by us before it shows", check: "pytest:tests/_test_api__p03.py::TestProducers::test_list_producers_returns_only_approved" },
+    ],
+  },
+  "about.consumer.values.proximity.body": { sha: "60299ad55dc6", noClaim: "what we prefer when choosing; the site promises no distance" },
+  "about.consumer.story.full": { sha: "f8d73c7a666f", noClaim: "the label of the closed row that holds the rest of the story" },
+  "about.consumer.logo.heading": { sha: "04ffa9768b62", noClaim: "a question; the row under it answers" },
+  "about.consumer.contact.heading": { sha: "83ddc3921328", noClaim: "a question; the links under it answer" },
 
   // the business-features list
   "business_features.groups.page.lead": {
@@ -589,7 +607,7 @@ export const SITE_CLAIMS = {
     noClaim: "a heading: it names the list below, which is checked item by item",
   },
   "about.consumer.can_do.items.alerts": {
-    sha: "732709c932ab",
+    sha: "16196488704d",
     claims: [
       { says: "saving a business sends its followers updates on new products, events and delivery areas", check: () => hasFeature("follower_updates", "save_share", "delivery_areas") },
       { says: "the alert reaches only those who switched it on", check: "pytest:tests/test_alerts.py::TestFireAlerts::test_only_optedin_rows_for_alert_type_receive" },
@@ -597,32 +615,32 @@ export const SITE_CLAIMS = {
     ],
   },
   "about.consumer.can_do.items.orders": {
-    sha: "c751b744ddf9",
+    sha: "ff1ae44b06f8",
     claims: [
       { says: "businesses that take orders on the site can be ordered from", check: () => hasFeature("product_orders") },
       { says: "an order can be repeated every week", check: () => hasFeature("standing_orders") },
     ],
   },
   "about.consumer.can_do.items.restock": {
-    sha: "8252bee27e0f",
+    sha: "2e8aeb45308e",
     claims: [
       { says: "a sold-out product has a notify-me control that emails", check: () => hasFeature("restock_alerts") },
     ],
   },
   "about.consumer.can_do.items.waitlist": {
-    sha: "21640f81afc0",
+    sha: "c53466115ffa",
     claims: [
       { says: "a city with no delivery takes an email and is told when the business starts", check: () => hasFeature("waitlist") },
     ],
   },
   "about.consumer.can_do.items.payment": {
-    sha: "2b7ccb3776a9",
+    sha: "8943a7d1d824",
     claims: [
       { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
   "about.consumer.can_do.items.app": {
-    sha: "5f14498c8fb6",
+    sha: "e4823733831c",
     claims: [
       { says: "the site can be added to the home screen and opens as an app", check: () => JSON.parse(readFileSync(path.join(FRONTEND, "public/manifest.json"), "utf8")).display === "standalone" },
     ],
@@ -928,7 +946,7 @@ export const SITE_CLAIMS = {
   "about.consumer.story.image_aria": { sha: "59fc6a091205", noClaim: "the accessible name of the founder's photo" },
   "about.consumer.values.quality.body": { sha: "a53f0d8556ef", noClaim: "what we prefer, and advice to ask the business; the site promises no check of ingredients" },
   "about.consumer.values.transparency.body": {
-    sha: "5b43db856e05",
+    sha: "ba3cf1520aa1",
     claims: [
       { says: "the business page has its story and photos, and a button to reach it", check: () => hasFeature("gallery_story", "primary_cta") },
       { says: "the page shows who is behind it and where it is", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },

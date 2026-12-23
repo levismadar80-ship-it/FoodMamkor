@@ -1,15 +1,15 @@
 // @ts-check
-/* eslint-disable max-lines, max-lines-per-function */
+/* eslint-disable max-lines-per-function */
 "use client";
 
 /**
  * AboutClient — consumer /about page.
- * S8 Direction D "Feature Standfirst": editorial cream longread —
- * hero · founder story (portrait standfirst) · cream pull-quote ·
- * 3-pillar benefits (gold numerals) · testimonials
- * invitation band · values (bordered box) · CTA · contact signpost (→ /contact).
- * Visual restyle only — every string resolves from about.consumer.* keys.
- * History: MEH-100 (founder portrait); MEH-135 (S8 Direction D port).
+ * One idea per block, the long versions in closed rows (Sapir 23/12/2026):
+ * hero · founder story · comparison table · how we choose, with the badges ·
+ * what you can do here · two businesses' photos · FAQ · one closing band.
+ * Every string resolves from about.* keys.
+ * History: MEH-100 (founder portrait); MEH-135 (S8 Direction D port);
+ *          Refs MEH-2827 (halved on a phone, Sapir 23/12/2026).
  */
 
 import { Link } from "@/i18n/navigation";
@@ -31,6 +31,7 @@ import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 
@@ -54,8 +55,7 @@ const STORY_IMAGE =
 // via the Admin API). The bread entry went
 // with the band it fed (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
-const DUO_REAR_WIDTH = 900;
-const DUO_FRONT_WIDTH = 640;
+const DUO_WIDTH = 900;
 
 // MEH-1112: testimonials section render-gated OFF until real testimonials
 // exist (NN/g: real social proof or nothing — no empty-shelf placeholder).
@@ -67,56 +67,10 @@ const SHOW_TESTIMONIALS = false;
 // verified-badge popover link (MEH-1334, PR #1936).
 const SHOW_VERIFICATION = true;
 
-// MEH-2439: the decorative 01–04 numerals were removed — they numbered
-// nothing a reader acts on, and "01/02/03" on every block is the generic
-// template tell this pass set out to remove.
-const BENEFITS = [{ key: "local" }, { key: "trust" }, { key: "community" }];
 const VALUES = [{ key: "transparency" }, { key: "proximity" }, { key: "quality" }, { key: "safety" }];
 // MEH-841: the three comparison rows (two-column table since 05/11). Order is
 // the locked editorial order — do not re-sort.
 const COMPARE_STOPS = ["row1", "row2", "row3"];
-
-// MEH-1130: the chapter mark that replaces the plain eyebrow on the
-// five narrative sections — "<label>" in gold, then a hairline gold rule
-// running to the section's end edge, so the page reads as a magazine longread
-// rather than a stack of blocks.
-//
-// COLOUR: gold-deep (#7a5a10), NOT accent (#896714), and the deviation from
-// the card's "accent gold" is deliberate and measured. Against the two
-// surfaces this mark renders on, accent is 4.61:1 on background (#f5f0e8)
-// but only 4.14:1 on background-alt (#ede4d2) — under AA for 13px text, and
-// chapters 03/04 sit on background-alt. gold-deep is 5.62:1 and 5.05:1, i.e.
-// passes on both. This is the same finding the previous Eyebrow comment
-// recorded from the other end (it fell back to fg-muted for it); gold-deep
-// keeps the gold the card asked for and the contrast the axe spec requires.
-//
-// MEH-2439 dropped the "0N · " numeral prefix (it was aria-hidden, so the
-// accessible name was already the label alone). Where this renders as the
-// section's own heading (Benefits, as="h2") that name is the label.
-//
-// That name is UNCHANGED from before, but not automatically, and the
-// distinction matters: the old <Eyebrow as="h2"> announced
-// `about.consumer.benefits.heading` and this announces
-// `about.chapter.3.label`. Two different keys. They render the same string
-// only because the bundles give them equal values — a fact about he.json /
-// en.json, not a property of this markup, and nothing here would notice if a
-// later edit moved one of them.
-//
-// So the claim is not carried by this comment. `AboutChapterLabelParity.test.js`
-// asserts the equality for all four reused labels in both locales, and fails
-// if a sixth chapter is added without a mirror entry. (Chapter 01 is exempt:
-// the story section had no eyebrow, so "הסיפור" is genuinely new copy.)
-/** @param {{ label: import("react").ReactNode, as?: import("react").ElementType }} props */
-function Chapter({ label, as: Tag = "p" }) {
-  return (
-    <div className="flex items-center gap-3 mb-3 md:mb-4">
-      <Tag className="block font-body-md text-sm font-semibold text-gold-deep shrink-0">
-        {label}
-      </Tag>
-      <span aria-hidden="true" className="h-px flex-1 bg-accent/35" />
-    </div>
-  );
-}
 
 // MEH-2193: chapter exit. A text link, never a button — the single primary CTA
 // stays in Close, and three competing buttons mid-page would flatten that
@@ -144,6 +98,20 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
+/** A link on the green closing band: a 44px row of its own on every width.
+ * @param {{ href: string, testId?: string, children: import("react").ReactNode }} props */
+function CloseLink({ href, testId, children }) {
+  return (
+    <Link
+      href={href}
+      data-testid={testId}
+      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:text-background-alt rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+    >
+      {children}
+    </Link>
+  );
+}
+
 /**
  * @param {{ updated?: string, faq?: import("react").ReactNode, unlisted?: string[] }} props
  *   updated: the «עודכן» month, from lib/page-dates (MEH-4459).
@@ -167,10 +135,8 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
   // MEH-2192: honest freshness stamp. Literal month/year from he.json — NOT a
   // build-time date, which would re-stamp on every deploy and signal a review
   // that never happened.
-  const tMainNav = useTranslations("nav");
   const tAbout = useTranslations("about");
-  // MEH-2827: the trust group's chapter mark and the real badge labels.
-  const tBadges = useTranslations("about_badges");
+  // MEH-2827: the real badge labels.
   const tBadgeCopy = useTranslations("badges");
   const tTier = useTranslations("producer.badge");
   const tTrust = useTranslations("trust");
@@ -178,16 +144,10 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
   const tNav = useTranslations("nav.footer");
   const [imgFailed, setImgFailed] = useState(false);
 
-  // text-only section marker label, start-aligned (RTL-safe). No rule — tonal
-  // blocks (bg-background-alt) do the separation now. fg-muted keeps AA on BOTH
-  // cream and background-alt (accent gold fails 4.5:1 at this size). Label is a
-  // <p> by default so it never outranks the section h2; pass as="h2" where the
-  // label IS the section heading (Benefits).
-
   return (
     <div className="relative bg-background">
       {/* ======== 01 — Hero (cream editorial · anchored) ======== */}
-      <section className="bg-background py-9 md:py-14 scroll-mt-24">
+      <section className="bg-background pt-9 pb-6 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
           <PageTitle kind="hero" className="max-w-[15ch]">
             {t("hero.heading")}
@@ -231,16 +191,15 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           below it returns to a single column at the same width as every other
           chapter.
 
-          3:2 here and 4:3 on mobile: the landscape crop keeps the fold intact
-          on a phone, where a 3:2 at full width already costs ~250px. The
-          container matches the chapter eyebrow rule below it (max-w-3xl), so
-          the image's edges line up with the rule that opens chapter 01. */}
-      <section className="bg-background pb-9 md:pb-14 scroll-mt-24">
+          3:2 from md; a 200px band on a phone (Sapir 23/12/2026), so the
+          story starts on the first screen after it. The container matches
+          the chapters below it (max-w-3xl), so the image's edges line up with the text. */}
+      <section className="bg-background md:pb-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
           <figure data-testid="about-lede-figure" className="m-0 -mx-4 md:mx-0">
             <div
               data-testid="about-lede-image-box"
-              className="relative w-full aspect-[4/3] md:aspect-[3/2] max-h-[460px] overflow-hidden rounded-none md:rounded-xl bg-background-alt"
+              className="relative w-full h-[200px] md:h-auto md:aspect-[3/2] md:max-h-[460px] overflow-hidden rounded-none md:rounded-xl bg-background-alt"
             >
               {imgFailed ? null : (
                 <Image
@@ -269,160 +228,41 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 />
               )}
             </div>
-            <figcaption className="mt-3 px-4 md:px-0 font-body-md text-sm text-fg-muted leading-snug">
-              {tAbout("img.story_caption")}
-            </figcaption>
           </figure>
         </div>
       </section>
 
-      {/* ======== Chapter 01 — Sapir's story (single column) ========
-          MEH-1130 removed the framed portrait standfirst that stood here since
-          MEH-100; MEH-2211 removes the side bleed that replaced it. The
-          photograph is now the lede above, so this section is prose only and
-          returns to `max-w-3xl` — the same column as every other chapter, and
-          the same width the business line below it uses.
-
-          `overflow-x-clip` went with the bleed: nothing here breaks out of the
-          container any more, so there is no 50vw overshoot left to clip. */}
-      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <Chapter label={tAbout("chapter.1.label")} />
-          <div className="font-body-md text-lg text-text/90 leading-[1.75] space-y-5">
-            {/* Chapter 01's h2. It carries `about-story-h2` so the chapter-02
-                heading below can be asserted to share these exact classes —
-                the two chapter headings must read as one rank, and a class
-                string is the only thing that guarantees it. */}
-            <SectionHeading
-              data-testid="about-story-h2"
-              className="leading-tight !mb-6"
-            >
-              {t("story.greeting")}
-            </SectionHeading>
-            <p className="text-fg-muted">{t("story.p1")}</p>
-            <p>{t("story.p2")}</p>
-            <p>{t("story.p3")}</p>
-            <p>{t("story.p4")}</p>
-            <p>{t("story.p5")}</p>
-            {/* MEH-3988: the invitation that closes the story (Sapir 28/11). */}
-            <p className="font-headline-md font-bold text-primary">{t("story.p6")}</p>
-            {/* SIGNATURE — the personal anchor that replaces the face.
-                Accent-gold rule on the inline-start edge, square corners.
-
-                story.caption3 is kept VERBATIM from the figcaption that was
-                removed with the portrait: it is editorial copy, not a photo
-                credit, so it survives the card it happened to live inside.
-                story.caption1 does NOT survive — its opening clause IS
-                signature.role (founder role, MEH-3323; one founder since MEH-4779), and the two would have read
-                twice, three lines apart. Both keys remain in he.json and
-                en.json untouched, so restoring either is a one-line change
-                if Sapir wants it back. */}
-            {/* MEH-2827 (FinalAbout, Sapir 08/11): quote first, then who said
-                it — a gold quote mark, the sentence at headline weight, and a
-                quiet attribution row. The side rule is gone. Same strings. */}
-            <div data-testid="about-signature" className="!mt-10 relative">
-              <span aria-hidden="true" className="block font-headline-display font-bold text-accent text-6xl leading-none h-8 -mb-1">
-                ”
-              </span>
-              <p className="font-headline-md font-bold text-text text-[clamp(20px,5.5vw,24px)] leading-snug max-w-[24ch]">
-                {t("story.caption3")}
-              </p>
-              <p className="mt-4 flex items-center gap-2 font-body-md text-sm">
-                <span aria-hidden="true" className="h-px w-6 bg-accent" />
-                <span className="font-semibold text-primary">{tAbout("signature.name")}</span>
-                <span className="text-fg-muted">· {tAbout("signature.role")}</span>
-              </p>
+      {/* ======== The founder's story ========
+          Three paragraphs carry it; the rest, word for word, is in the closed
+          row under the signature (Sapir 23/12/2026). There is no photograph of
+          the founder on this page (MEH-1130, «face-not-focal»). */}
+      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pt-8 pb-4 md:py-14 scroll-mt-24">
+        <div className="max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
+          <SectionHeading size="content" data-testid="about-story-h2" className="leading-tight">
+            {t("story.greeting")}
+          </SectionHeading>
+          <p>{t("story.p1")}</p>
+          <p className="font-semibold text-text">{t("story.p3")}</p>
+          <p>{t("story.p5")}</p>
+          <p data-testid="about-signature" className="text-fg-muted">
+            <span className="font-semibold text-primary">{tAbout("signature.name")}</span> · {tAbout("signature.role")}
+          </p>
+          <DisclosureRow look="inline" testId="about-story-full" summary={t("story.full")}>
+            <div className="space-y-3">
+              <p>{t("story.p2")}</p>
+              <p>{t("story.p4")}</p>
+              <p>{t("story.p6")}</p>
+              <p>{t("story.caption3")}</p>
             </div>
-          </div>
-          <ExitLink href="/producers" testId="about-exit-story" spacing="mt-6">
-            {tAbout("exit.story")}
-          </ExitLink>
-
-          {/* Business line — the early owner-facing exit. Until now the only
-              one was a demoted link inside Close, at the very bottom.
-
-              MEH-2211, two changes in one block. It was a full-width
-              `bg-background-alt` band, and of the five visual languages
-              Sapir's 29/08 review found stacked in this seam that band was the
-              loudest: a tonal full-bleed surface reads as a section of its
-              own, so a one-line aside announced itself as a chapter. It is now
-              an inline block separated by a hairline rule instead of a tone
-              change — the lead muted, only the link primary, so the seam
-              carries one accent rather than a slab. `border-border` is the
-              hairline the comparison spine already uses; no new token.
-
-              And it now lives INSIDE chapter 01's section rather than in one
-              of its own. That is what makes the B4 spacing fall out of
-              existing tokens instead of new ones: `mt-10` puts it ~40px below
-              the exit link (inside a chapter), while the gap to chapter 02 is
-              this section's `md:pb-14` plus chapter 02's `md:py-14` — the
-              largest gap in the seam, which is exactly where the chapter
-              break should read. DOM order is unchanged; only the wrapper is. */}
-          {/* MEH-2827: lead + link on ONE row (flex-wrap: it still wraps on a
-              narrow phone rather than overflowing). */}
-          <div className="mt-8 border-t border-border pt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <p
-              id="about-biz-lead"
-              className="font-body-md text-base text-fg-muted leading-snug"
-            >
-              {tMainNav("business_question")}
-            </p>
-            {/* aria-labelledby, and it is load-bearing rather than belt-and-braces.
-                The copy used to be ONE string inside the anchor, so the link's
-                accessible name was «בעלת עסק? כך זה עובד אצלנו» — self-describing
-                (MEH-2507 renamed the CTA «שאלות נפוצות על הצטרפות»: the old one
-                read like the checking process, which is the /about/process link).
-                Splitting the lead out into a sibling <p> for the visual design
-                silently cut that name down to «כך זה עובד אצלנו», which in a
-                screen reader's link list reads "here's how it works" with nothing
-                saying who it is for. WCAG 2.4.4 (Link Purpose in Context, level A)
-                counts context from the SAME sentence, paragraph, list item or
-                cell — a preceding sibling paragraph is not on that list, and
-                IS 5568 applies to this page.
-
-                Pointing at both ids rebuilds the exact pre-split name from the
-                two elements that render it, so the visual design change costs
-                the screen-reader user nothing. Measured on the running page:
-                getByRole("link", {name: "בעלת עסק? כך זה עובד אצלנו"}) returned 0
-                before this and 1 after, with a control query passing in both. */}
-            <LocaleLink
-              href="/about/for-businesses"
-              data-testid="about-biz-strip"
-              aria-labelledby="about-biz-lead about-biz-cta"
-              className="tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <span id="about-biz-cta">{tAbout("biz_strip")}</span>
-              <ArrowLeft size={16} aria-hidden="true" />
-            </LocaleLink>
-          </div>
+          </DisclosureRow>
         </div>
       </FadeInSection>
 
-      {/* ======== Chapter 02 — the difference (two-column table) · MEH-841 ========
-          MEH-2211 folds the pull-quote into this chapter instead of leaving it
-          as a section of its own. Once the choose block and the bread band came
-          out, the quote was left hanging between two chapters belonging to
-          neither, and Sapir's 29/08 call is that it becomes chapter 02's
-          headline: the sentence the chapter is about, promoted rather than
-          moved. This is the MEH-1130 AC3 chaptering decision, not a reorder —
-          the CONTENT order is untouched, the quote still precedes
-          «מה שמשתנה בדרך», and only the eyebrow rises by one element.
-
-          Two consequences worth stating because they are easy to get wrong:
-
-          1. The quote is an <h2> now, so it drops `border-s-2 border-accent
-             ps-6` — a heading does not also carry a blockquote's side rule, and
-             the chapter's own hairline rule already sits directly above it. Its
-             classes are IDENTICAL to chapter 01's h2 (`about-story-h2`), which
-             is what makes the two chapters read as one rank; the QA harness
-             asserts the two class strings are equal rather than eyeballing it.
-          2. «מה שמשתנה בדרך» was this section's <h2>, then a lead paragraph;
-             it was removed on 05/11 with the spine — the table's column heads
-             say what is compared. */}
-      <FadeInSection as="section" data-testid="about-comparison" {...REVEAL_PRESET} className="bg-background py-9 md:py-14 scroll-mt-24">
+      {/* ======== The difference (two-column table, MEH-841) ========
+          The pull-quote is this section's heading (MEH-2211). */}
+      <FadeInSection as="section" data-testid="about-comparison" {...REVEAL_PRESET} className="bg-background pt-5 pb-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <Chapter label={tAbout("chapter.2.label")} />
-          <SectionHeading className="leading-tight !mb-6">
+          <SectionHeading size="content" className="leading-tight mb-4">
             {t("parallax.quote")}
           </SectionHeading>
           {/* 05/11 (Sapir, option A): a two-column table replaced the gold-dot
@@ -467,14 +307,14 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 <tr key={row}>
                   <th
                     scope="row"
-                    className={`py-4 md:py-5 ps-3 pe-4 md:pe-8 text-start align-top font-headline-md font-bold text-primary-dark text-lg md:text-xl leading-snug bg-surface-card border-x border-b border-border ${i === COMPARE_STOPS.length - 1 ? "rounded-b-xl" : ""}`}
+                    className={`py-3 md:py-5 ps-3 pe-4 md:pe-8 text-start align-top font-headline-md font-bold text-primary-dark text-lg md:text-xl leading-snug bg-surface-card border-x border-b border-border ${i === COMPARE_STOPS.length - 1 ? "rounded-b-xl" : ""}`}
                   >
                     <span className="flex gap-2">
                       <Check size={18} weight="bold" aria-hidden="true" className="mt-1 shrink-0 text-primary" />
                       <span>{tCompare(`${row}_brand`)}</span>
                     </span>
                   </th>
-                  <td className="py-4 md:py-5 ps-3 align-top font-body-md text-fg-muted text-base md:text-lg leading-relaxed border-b border-border">
+                  <td className="py-3 md:py-5 ps-3 align-top font-body-md text-fg-muted text-base md:text-lg leading-relaxed border-b border-border">
                     <span className="flex gap-2">
                       <Minus size={16} aria-hidden="true" className="mt-1.5 shrink-0 text-fg-muted/70" />
                       <span>{tCompare(`${row}_super`)}</span>
@@ -487,26 +327,66 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
         </div>
       </FadeInSection>
 
-      {/* ======== 03 — Benefits (alt-tone block w/ Values · centered gold numerals) ======== */}
+      {/* ======== How we choose, with the badges ========
+          Merges the criteria and «מה אומרים התגים» (MEH-3667): both answer
+          «מי בדק את העסקים». The badge box keeps the old anchors
+          #verification, #editors-pick and #community-leader, so links already
+          out there still land on the badges. In-app links go to
+          /about/badges#<anchor> (lib/badges.js) or /about/process.
+          SHOW_VERIFICATION still gates the verified seal. */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-6xl mx-auto px-4 md:px-12">
-          <Chapter label={tAbout("chapter.3.label")} as="h2" />
-          {/* 22/12: the cards are start-aligned on the phone like the chapter
-              label above them; centred only as three columns (Sapir: «לא סימטרי»). */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">
-            {BENEFITS.map(({ key }) => (
-              <div key={key} className="text-start md:text-center">
-                <h3 className="font-headline-md font-bold text-text text-2xl leading-tight mb-2.5">
-                  {t(`benefits.${key}.title`)}
+        <div className="max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
+          <SectionHeading size="content" className="leading-tight">
+            {t("values.heading")}
+          </SectionHeading>
+          <p>{t("values.intro")}</p>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-4 md:gap-x-14 md:gap-y-7">
+            {VALUES.map(({ key }) => (
+              <article key={key}>
+                <h3 className="font-headline-md font-bold text-text text-lg md:text-xl">
+                  {t(`values.${key}.title`)}
                 </h3>
-                <p className="font-body-md text-base text-fg-muted leading-relaxed whitespace-pre-line">
-                  {t(`benefits.${key}.body`)}
+                <p className="text-fg-muted leading-normal md:leading-relaxed mt-0.5">
+                  {t(`values.${key}.body`)}
                 </p>
-              </div>
+              </article>
             ))}
           </div>
-          <ExitLink href="/map" testId="about-exit-benefits">
-            {tAbout("exit.benefits")}
+          <div data-testid="about-trust" className="relative rounded-lg bg-background p-4 md:p-6 space-y-3">
+            {SHOW_VERIFICATION && <span id="verification" aria-hidden="true" className="absolute top-0 scroll-mt-24" />}
+            <span id="editors-pick" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
+            <span id="community-leader" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
+            <ul data-testid="about-badge-faces" className="flex flex-wrap items-center gap-2">
+              {SHOW_VERIFICATION && (
+                <li>
+                  <VerifiedChip label={tTier("verified_label")} />
+                </li>
+              )}
+              <li>
+                <span
+                  data-testid="editors-pick-chip"
+                  className={`inline-flex items-center text-xs px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
+                >
+                  {tBadgeCopy("recommended.label")}
+                </span>
+              </li>
+              <li>
+                {/* TrustBadge's tier-4 face without its tooltip wrapper (a
+                    role-less span with aria-label). AboutTrustCards.test.jsx
+                    asserts the classes match the real TrustBadge. */}
+                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
+                  {tTrust("tier_4.label")}
+                </span>
+              </li>
+            </ul>
+            <p>{t("values.licence")}</p>
+            <p>{t("values.not_for_sale")}</p>
+            <ExitLink href="/about/badges" testId="about-badges-link" spacing="min-h-touch">
+              {t("badges_link.label")}
+            </ExitLink>
+          </div>
+          <ExitLink href="/about/process" testId="about-process-link" spacing="min-h-touch">
+            {tProcess("crosslink_from_about")}
           </ExitLink>
         </div>
       </FadeInSection>
@@ -514,171 +394,34 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
       {/* MEH-4506: what a customer can do here beyond searching. */}
       <WhatYouCanDo />
 
-      {/* ======== MEH-3988 — About the logo (Sapir 28/11) ========
-          The five-seed mark (MEH-637) with its meaning. Order on the page:
-          Benefits → this → the duo image band → Values, all on background-alt;
-          the mark sits on a background-tone panel so it reads as a mounted
-          object. Static, no chapter number: it is an aside to chapter 03.
-          The wordmark reuses about.comparison.col_brand on purpose — the
-          messages-hygiene guard refuses a fourth copy of «מהמקור»; if that
-          column header is ever reworded, give this caption its own key. */}
-      <FadeInSection as="section" data-testid="about-logo" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-5xl mx-auto px-4 md:px-12 flex flex-col md:flex-row md:items-center gap-8 md:gap-16">
-          <figure className="m-0 md:flex-1 flex flex-col items-center gap-3 rounded-lg bg-background px-4 py-7 md:py-12">
-            <Image
-              src="/logo.svg"
-              alt={t("logo.image_alt")}
-              width={220}
-              height={220}
-              unoptimized
-              className="w-[140px] h-[140px] md:w-[220px] md:h-[220px]"
-            />
-            <figcaption className="font-headline-display font-bold text-primary text-3xl md:text-4xl leading-none">
-              {tCompare("col_brand")}
-            </figcaption>
-          </figure>
-          <div className="md:flex-[1.3] min-w-0">
-            <Chapter label={t("logo.eyebrow")} />
-            <SectionHeading className="leading-tight !mb-5">
-              {t("logo.heading")}
-            </SectionHeading>
-            <div className="font-body-md text-lg text-text/90 leading-[1.75] space-y-4">
-              <p>{t("logo.body1")}</p>
-              <p>{t("logo.body2")}</p>
-            </div>
-            <p className="mt-5 pt-5 border-t border-accent/35 font-headline-md font-bold text-primary text-xl md:text-2xl leading-snug">
-              {t("logo.closing")}
-            </p>
-          </div>
-        </div>
-      </FadeInSection>
-
-      {/* ======== MEH-1130 — image band 2 (offset duo) ========
-          Rear image larger, front image smaller and overlapping toward the end
-          edge with a cream border that reads as a print mount against the
-          background-alt tone this section shares with Benefits and Values.
-
-          The overlap is a NEGATIVE MARGIN, not absolute positioning: the front
-          block stays in flow, so it contributes its own height, nothing is
-          removed from the layout, and there is no z-index to get wrong — DOM
-          order alone paints it on top. Static by construction, which is what
-          the card asked for (no parallax, no sticky). */}
-      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14">
-        <div className="max-w-5xl mx-auto px-4 md:px-12">
+      {/* ======== Two listed businesses' own photos (22/12) ======== */}
+      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pb-9 md:pb-14">
+        <div className="max-w-3xl mx-auto px-4 md:px-12">
           <figure data-testid="about-band-duo" className="m-0">
-            <div className="relative w-[86%] md:w-[68%] aspect-[4/3] rounded-md overflow-hidden bg-background">
-              <Image
-                src={optimizeCloudinary(DUO_REAR.src, {
-                  aspectRatio: "4:3",
-                  width: DUO_REAR_WIDTH,
-                })}
-                alt={tAbout("img.duo_rear_alt")}
-                fill
-                sizes="(min-width: 1024px) 630px, 86vw"
-                className="object-cover"
-                priority={false}
-              />
+            <div className="grid grid-cols-2 gap-2.5 md:gap-4">
+              {[
+                { photo: DUO_REAR, alt: "img.duo_rear_alt" },
+                { photo: DUO_FRONT, alt: "img.duo_front_alt" },
+              ].map(({ photo, alt }) => (
+                <div key={photo.slug} className="relative aspect-[5/4] rounded-lg overflow-hidden bg-background-alt">
+                  <Image
+                    src={optimizeCloudinary(photo.src, { aspectRatio: "5:4", width: DUO_WIDTH })}
+                    alt={tAbout(alt)}
+                    fill
+                    sizes="(min-width: 768px) 328px, 46vw"
+                    className="object-cover"
+                    priority={false}
+                  />
+                </div>
+              ))}
             </div>
-            <div className="relative w-[46%] md:w-[28%] aspect-[3/4] -mt-[14%] md:-mt-[30%] ms-auto me-0 md:me-[8%] rounded-md overflow-hidden border-[5px] border-background bg-background">
-              <Image
-                src={optimizeCloudinary(DUO_FRONT.src, {
-                  aspectRatio: "3:4",
-                  width: DUO_FRONT_WIDTH,
-                })}
-                alt={tAbout("img.duo_front_alt")}
-                fill
-                sizes="(min-width: 1024px) 260px, 46vw"
-                className="object-cover"
-                priority={false}
-              />
-            </div>
-            <figcaption className="mt-4 font-body-md text-sm text-fg-muted leading-snug">
-              {tAbout("img.duo_caption")}{" "}
+            <figcaption className="mt-2 font-body-md text-sm text-fg-muted leading-snug">
               {tAbout.rich("img.duo_credit", {
                 rear: (chunks) => creditName(DUO_REAR.slug, chunks),
                 front: (chunks) => creditName(DUO_FRONT.slug, chunks),
               })}
             </figcaption>
           </figure>
-        </div>
-      </FadeInSection>
-
-      {/* ======== 04 — Values (bordered editorial container · gold numerals) ======== */}
-      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <Chapter label={tAbout("chapter.4.label")} />
-          <div className="border-2 border-accent/30 rounded-lg p-8 md:p-14">
-            <SectionHeading className="leading-tight">
-              {t("values.heading")}
-            </SectionHeading>
-            <p className="font-body-md text-fg-muted text-lg leading-relaxed mt-4 max-w-[54ch]">
-              {t("values.intro")}
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-x-14 md:gap-y-9 mt-8">
-              {VALUES.map(({ key }) => (
-                <article key={key}>
-                  <h3 className="font-headline-md font-bold text-text text-xl">
-                    {t(`values.${key}.title`)}
-                  </h3>
-                  <p className="font-body-md text-fg-muted text-base leading-relaxed mt-2">
-                    {t(`values.${key}.body`)}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </FadeInSection>
-
-      {/* ======== Trust group — "מה אומרים התגים" (MEH-2827 → MEH-3667) ========
-          MEH-3667 (Sapir 21/11, «8 גם תתקן»): the three full badge cards
-          (1,201px at 390) moved to /about/badges, which explains every badge;
-          two pages carried the same text. What stays here is the chapter mark,
-          that page's own intro, the three badge faces and the link.
-
-          The old anchors #verification, #editors-pick and #community-leader
-          stay on this section so links already out there still land on the
-          badges summary. In-app links now go to /about/badges#<anchor>
-          (lib/badges.js) or /about/process (BadgeRow, ImageGallery).
-          SHOW_VERIFICATION still gates the verified seal. */}
-      <FadeInSection as="section" data-testid="about-trust" {...REVEAL_PRESET} className="relative bg-background py-9 md:py-14">
-        {SHOW_VERIFICATION && <span id="verification" aria-hidden="true" className="absolute top-0 scroll-mt-24" />}
-        <span id="editors-pick" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
-        <span id="community-leader" aria-hidden="true" className="absolute top-0 scroll-mt-24" />
-        <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <Chapter label={tBadges("h1")} as="h2" />
-          <p className="font-body-md text-fg-muted text-base leading-relaxed">{tBadges("intro")}</p>
-          <ul data-testid="about-badge-faces" className="mt-4 flex flex-wrap items-center gap-2">
-            {SHOW_VERIFICATION && (
-              <li>
-                <VerifiedChip label={tTier("verified_label")} />
-              </li>
-            )}
-            <li>
-              <span
-                data-testid="editors-pick-chip"
-                className={`inline-flex items-center text-xs px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
-              >
-                {tBadgeCopy("recommended.label")}
-              </span>
-            </li>
-            <li>
-              {/* TrustBadge's tier-4 face without its tooltip wrapper (a
-                  role-less span with aria-label). AboutTrustCards.test.jsx
-                  asserts the classes match the real TrustBadge. */}
-              <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
-                {tTrust("tier_4.label")}
-              </span>
-            </li>
-          </ul>
-          <LocaleLink
-            href="/about/badges"
-            data-testid="about-badges-link"
-            className="mt-5 inline-flex min-h-touch items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {t("badges_link.label")}
-            <ArrowLeft size={16} aria-hidden="true" />
-          </LocaleLink>
         </div>
       </FadeInSection>
 
@@ -708,98 +451,36 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
       {/* ======== 06b — Shopper FAQ (MEH-4406) ======== */}
       {/* The questions a shopper asks before buying (Edentory's home FAQ, 14/12).
           A server slot, so its FAQPage JSON-LD is in the first HTML. */}
-      {faq && <div className="bg-background pt-9 md:pt-14">{faq}</div>}
+      {/* The hub lists are wider; here the rows keep this page's column. */}
+      {faq && <div className="bg-background [&>section]:max-w-3xl md:[&>section]:px-12">{faq}</div>}
 
-      {/* ======== 07 — Close (consumer-primary CTA · business demoted) ======== */}
-      <FadeInSection as="section" {...REVEAL_PRESET} className="bg-primary text-background py-12 md:py-20 scroll-mt-24">
-        {/* MEH-2439: the close sits on the full brand green (was the off-palette
-            mint green-50) with the button inverted to cream, so the page ends on
-            the same colour the home featured block and footer use. */}
-        <div className="max-w-2xl mx-auto px-4 text-center">
-          {/* single primary CTA — consumer */}
+      {/* ======== The close: one button, then every way on ========
+          One band on the full brand green (MEH-2439). It took in the contact
+          section that stood under it (MEH-2832), so the page ends once.
+          id="contact" stays for old /about#contact links (MEH-1113); the
+          form itself is on /contact. */}
+      <FadeInSection as="section" data-testid="about-close" data-meets-footer="" {...REVEAL_PRESET} className="bg-primary text-background py-9 md:py-14 scroll-mt-24">
+        <div className="max-w-3xl mx-auto px-4 md:px-12">
           <Link
             href="/map"
-            className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-lg font-semibold text-lg hover:bg-background-alt transition-colors duration-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+            className="inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-background text-primary rounded-full font-semibold text-base hover:bg-background-alt transition-colors duration-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
           >
             {t("cta.explore")}
             <ArrowLeft size={20} aria-hidden="true" />
           </Link>
-          {/* business pitch line — lead-in for the demoted actions below (cta.heading verbatim). MEH-2439: set in the headline face on the green so the band reads as an ending, still after the one primary button. */}
-          <p className="mt-7 font-headline-md font-bold text-xl text-background max-w-[44ch] mx-auto leading-relaxed">
-            {t("cta.heading")}
-          </p>
-          {/* MEH-1112: two secondary actions (business hub + MEH-534 acceptance-process
-              cross-link) demoted to one quiet muted row — small, underlined, non-bold —
-              so only "גלו בתי עסק קרובים" reads as the primary CTA (per MEH-1049/MEH-907). */}
-          {/* 05/11: the three links don't fit one line at 375, and a wrap left a
-              «·» alone on the second line. Below md they stack as a column and
-              the dots are hidden; md+ keeps the one dotted row. */}
-          {/* MEH-4472: stacked on a phone, each link is its own 44px row (no gap,
-              so no two hit areas overlap); md+ keeps the dotted row. */}
-          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 md:gap-y-2 font-body-md text-sm text-background/90">
-            <Link
-              href="/about/for-businesses"
-              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-            >
-              {t("cta.register")}
-            </Link>
-            <span aria-hidden="true" className="hidden md:inline text-gold-on-dark">·</span>
-            <Link
-              href="/about/process"
-              data-testid="about-close-process-link"
-              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-            >
-              {tProcess("crosslink_from_about")}
-            </Link>
-            {/* MEH-1289: reader-facing "why local" editorial cross-link. */}
-            <span aria-hidden="true" className="hidden md:inline text-gold-on-dark">·</span>
-            <Link
-              href="/about/why-local"
-              data-testid="about-close-why-local-link"
-              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
-            >
-              {t("cta.why_local_link")}
-            </Link>
+          <h2 className="mt-7 font-headline-md font-bold text-xl leading-snug">{t("cta.heading")}</h2>
+          <div className="mt-1 flex flex-wrap gap-x-5">
+            <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
+            <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
           </div>
-        </div>
-      </FadeInSection>
-
-      {/* ======== 08 — Contact (signpost to /contact, MEH-2832) ======== */}
-      {/* MEH-1113: id="contact" — kept as the anchor old /about#contact links
-          land on. scroll-mt-24 offsets the sticky header. */}
-      <FadeInSection id="contact" data-chat-hide="" as="section" {...REVEAL_PRESET} className="bg-background py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-2xl mx-auto px-4 md:px-12">
-          <SectionHeading className="leading-tight">
-            {t("contact.heading")}
-          </SectionHeading>
-          <p className="font-body-md text-fg-muted text-lg mt-3 max-w-[48ch] leading-relaxed">
-            {t("contact.subtitle")}
-          </p>
-          {/* MEH-1323: quiet cross-link to /messages ("how contacting businesses
-              works") — closes the desktop ORPHAN from the MEH-1311 route audit.
-              Mirrors the testimonials-CTA link treatment. */}
-          <Link
-            href="/messages"
-            className="inline-flex items-center gap-2 mt-4 text-primary font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-          >
-            {t("messages_link")}
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Link>
-
-          {/* MEH-2832: /contact («דברו איתנו») is the site's one contact form —
-              the form that stood here (MEH-1113) moved there with its topic
-              select. The section stays as a signpost: same heading, subtitle
-              and /messages link (MEH-1323), and id="contact" so old
-              /about#contact links still land somewhere that leads on. */}
-          <div className="mt-6">
-            <Link
-              href="/contact"
-              data-testid="about-contact-link"
-              className="inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-background rounded-full font-body-md font-semibold hover:bg-primary-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              {tNav("contact")}
-              <ArrowLeft size={18} aria-hidden="true" />
-            </Link>
+          <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
+            <h2 className="font-headline-md font-bold text-xl leading-snug">{t("contact.heading")}</h2>
+            <div className="mt-1 flex flex-wrap gap-x-5">
+              <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
+              <CloseLink href="/messages">{t("messages_link")}</CloseLink>
+              <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>
+              <CloseLink href="/about/why-local" testId="about-close-why-local-link">{t("cta.why_local_link")}</CloseLink>
+            </div>
           </div>
         </div>
       </FadeInSection>

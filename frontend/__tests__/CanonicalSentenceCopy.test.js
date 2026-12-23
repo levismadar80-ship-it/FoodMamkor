@@ -43,13 +43,12 @@ describe("canonical sentence copy (MEH-2313)", () => {
     expect(he.seo.login.og_description).toBe(APPROVED_LOGIN_OG);
   });
 
-  it("the two lines that say some businesses ARE small stay as they were", () => {
+  it("the line that says some businesses ARE small stays as it was", () => {
     // These claim small businesses exist, not that all of them are small —
     // out of scope by the card, and a sweep must not catch them.
     // MEH-3988 (Sapir 28/11) rewrote story.p4 on purpose; its small-business
     // claim is now «מאפייה קטנה» (one named example), so that is what a
     // «קטנים» sweep must leave alone.
     expect(he.about.consumer.story.p4).toContain("מאפייה קטנה");
-    expect(he.about.consumer.benefits.local.body).toContain("קטנים");
   });
 });

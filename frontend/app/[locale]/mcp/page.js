@@ -10,20 +10,25 @@
  * Does NOT: call the MCP server, or list tools from it at runtime (the list
  *           below is copy; docs/MCP.md is the engineering source).
  * Related:  backend/app/routers/mcp.py, backend/app/services/mcp_protocol.py,
- *           docs/MCP.md, components/legal/LegalPage.jsx (the shell).
+ *           docs/MCP.md, components/mcp/McpGuide.jsx (the two cards).
  * History:  MEH-2109 (creation, 03/12/2026; 11/12: contact → /contact,
  *           addresses wrap only before a "/", components/mcp/ServerUrl;
  *           13/12: rewritten for people first — examples, then tools, the
- *           address inside «connect», transport and limits last).
+ *           address inside «connect», transport and limits last;
+ *           23/12: Refs MEH-2827, one goal and one assistant at a time, the
+ *           long lists in closed rows. All of it stays in the server HTML).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
-import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
-import { formatAiAssistants, assistantsWithScreen } from "@/lib/ai-assistants";
+import PageTitle from "@/components/ui/PageTitle";
+import DisclosureRow from "@/components/ui/DisclosureRow";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN, formatAiAssistants } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
+import McpGuide from "@/components/mcp/McpGuide";
+import { MCP_GOAL_SCRIPT } from "@/lib/mcp-goal-inline";
 
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
@@ -52,8 +57,9 @@ const TOOL_NAMES = [
   "quote_order",
 ];
 
-const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
 const EXAMPLE_KEYS = ["item_1", "item_2", "item_3"];
+// «לנהל עסק», in four lines; the full list is BUSINESS_ITEMS.
+const MANAGE_AREAS = ["orders", "products", "page", "activity"];
 
 // What a business can ask its connected assistant (services/mcp_owner_tools.py).
 const BUSINESS_ITEMS = [
@@ -94,139 +100,120 @@ const ltrLabel = (chunks) => (
  * (messages-hygiene-guard: one string, one key). @param {T} tc
  */
 const copyLabels = (tc) => ({ copy: tc("copy"), copied: tc("copied"), copyFailed: tc("copy_failed") });
-/** @type {{ id: string, renderBody: (tr: T, labels: ReturnType<typeof copyLabels>, newWindow: string) => import("react").ReactNode }[]} */
-const SECTIONS = [
-  { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
-  {
-    // Sapir 12/12: the page opens with what a person can ask, not with the
-    // protocol; the address, transport and limits went to «פרטים טכניים».
-    id: "examples",
-    renderBody: (tr) => (
-      <ul className="list-disc ps-6 space-y-2" data-testid="mcp-examples">
-        {EXAMPLE_KEYS.map((key) => (
-          <li key={key}>{tr(`sections.examples.${key}`)}</li>
+
+/** What a person can ask, as chat bubbles. @param {{ tr: T }} props */
+const SearchPanel = ({ tr }) => (
+  <>
+    {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role, as in OrderProgress */}
+    <ul role="list" className="space-y-2" data-testid="mcp-examples">
+      {EXAMPLE_KEYS.map((key) => (
+        <li key={key} className="w-fit rounded-lg rounded-es-sm bg-background-alt px-3.5 py-2.5">
+          {tr(`sections.examples.${key}`)}
+        </li>
+      ))}
+    </ul>
+    <p className="mt-3 text-fg-muted">{tr("sections.examples.no_login")}</p>
+  </>
+);
+
+/** MEH-2109: customers order through their own assistant. @param {{ tr: T }} props */
+const OrderPanel = ({ tr }) => (
+  <div data-testid="mcp-customers" className="space-y-3">
+    <p>{tr("sections.customers.body")}</p>
+    <p className="font-semibold text-text">{tr("sections.customers.confirm")}</p>
+    <p className="text-fg-muted">{tr("sections.customers.phone")}</p>
+  </div>
+);
+
+/** @param {{ tr: T }} props */
+const ManagePanel = ({ tr }) => (
+  <div data-testid="mcp-business" className="space-y-3">
+    <dl className="space-y-3">
+      {MANAGE_AREAS.map((area) => (
+        <div key={area}>
+          <dt className="font-semibold text-text">{tr(`manage.${area}.title`)}</dt>
+          <dd className="text-fg-muted">{tr(`manage.${area}.body`)}</dd>
+        </div>
+      ))}
+    </dl>
+    <p className="font-semibold text-text">{tr("sections.business.safety")}</p>
+    <p className="text-fg-muted">{tr("sections.business.limits")}</p>
+    <DisclosureRow look="inline" testId="mcp-business-all" summary={tr("manage.all")}>
+      <ul className="list-disc ps-6 space-y-2">
+        {BUSINESS_ITEMS.map((key) => (
+          <li key={key}>{tr(`sections.business.item_${key}`)}</li>
         ))}
       </ul>
-    ),
-  },
-  {
-    id: "tools",
-    renderBody: (tr) => (
-      <>
-        <p className="mb-3">{tr("sections.tools.intro")}</p>
-        {/* Design pass 3 (10/12): what the tool does first (that is what a
-            reader looks for), its name under it for the assistant; two
-            columns from sm. At 390 two columns would wrap every line. */}
-        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role, as in OrderProgress */}
-        <ul role="list" className="grid gap-x-6 sm:grid-cols-2" data-testid="mcp-tools">
-          {TOOL_NAMES.map((name, i) => (
-            <li
-              key={name}
-              // A line under every row but the last one; in two columns, also
-              // none under the other cell of the last row.
-              className={`flex flex-col gap-1 py-3 border-border ${
-                i === TOOL_NAMES.length - 1
-                  ? ""
-                  : i === TOOL_NAMES.length - 2 && TOOL_NAMES.length % 2 === 0
-                    ? "border-b sm:border-b-0"
-                    : "border-b"
-              }`}
-            >
-              <span className="text-text">{tr(`sections.tools.item_${name}`)}</span>
-              <span className="text-fg-muted">{ltrCode(name)}</span>
-            </li>
-          ))}
-        </ul>
-      </>
-    ),
-  },
-  {
-    // The connect steps say «מדביקים את הכתובת», so the address is right here.
-    id: "connect",
-    renderBody: (tr, labels, newWindow) => (
-      <>
-        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={labels} className="mb-3" />
-        {/* MEH-3200: the editors that publish an install link get one tap;
-            the rest paste the address (the list under it). */}
-        <InstallLinks
-          url={MCP_URL}
-          className="mb-4"
-          labels={{
-            title: tr("install.title"),
-            cursor: tr.rich("install.cursor", { ui: ltrLabel }),
-            vscode: tr.rich("install.vscode", { ui: ltrLabel }),
-            note: tr("install.note"),
-            open: Object.fromEntries(
-              assistantsWithScreen().map((a) => [a.name, tr.rich("install.open", { name: a.name, ui: ltrLabel })]),
-            ),
-            chatNote: tr("install.chat_note"),
-            newWindow,
-          }}
-        />
-        <ul className="list-disc ps-6 space-y-2">
-          {CLIENT_KEYS.map((key) => (
-            <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode, ui: ltrLabel })}</li>
-          ))}
-        </ul>
-      </>
-    ),
-  },
-  {
-    id: "data",
-    renderBody: (tr) =>
-      tr.rich("sections.data.body", {
-        privacy: (chunks) => <Link href="/privacy">{chunks}</Link>,
-      }),
-  },
-  {
-    // MEH-2109: customers order through their own assistant (customer MCP).
-    id: "customers",
-    renderBody: (tr, labels) => (
-      <div data-testid="mcp-customers">
-        <p className="mb-2">{tr("sections.customers.body")}</p>
-        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" copyLabels={labels} />
-      </div>
-    ),
-  },
-  {
-    id: "business",
-    renderBody: (tr, labels) => (
-      <div data-testid="mcp-business">
-        <p className="mb-3">{tr.rich("sections.business.intro", { ui: ltrLabel })}</p>
-        <ul className="list-disc ps-6 space-y-2 mb-3">
-          {BUSINESS_ITEMS.map((key) => (
-            <li key={key}>{tr(`sections.business.item_${key}`)}</li>
-          ))}
-        </ul>
-        <p className="mb-3">{tr("sections.business.safety")}</p>
-        <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
-        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" copyLabels={labels} />
-      </div>
-    ),
-  },
-  {
-    id: "contact",
-    // Sapir 11/12: the site's contact form, not a mailto (it also shows the
-    // address, for whoever wants to write by mail).
-    renderBody: (tr) =>
-      tr.rich("sections.contact.body", {
-        link: (chunks) => (
-          <Link href="/contact" data-testid="mcp-contact-link">
-            {chunks}
-          </Link>
-        ),
-      }),
-  },
-  {
-    id: "technical",
-    renderBody: (tr) => (
-      <>
-        <p className="mb-3">{tr.rich("sections.technical.body", { ui: ltrLabel })}</p>
-        <p>{tr("sections.technical.limits")}</p>
-      </>
-    ),
-  },
-];
+    </DisclosureRow>
+  </div>
+);
+
+/** What each tool does, its name under it for the assistant. @param {{ tr: T }} props */
+const ToolList = ({ tr }) => (
+  // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role, as in OrderProgress
+  <ul role="list" className="grid gap-x-6 gap-y-4 sm:grid-cols-2" data-testid="mcp-tools">
+    {TOOL_NAMES.map((name) => (
+      <li key={name} className="flex flex-col gap-1">
+        <span className="text-text">{tr(`sections.tools.item_${name}`)}</span>
+        <span className="text-fg-muted">{ltrCode(name)}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+/**
+ * The steps of each listed assistant (lib/ai-assistants.json, so a new one
+ * shows here with the general «custom connector» step). @param {T} tr
+ */
+function assistantSteps(tr) {
+  /** @param {string} key */
+  const text = (key) => tr.rich(`sections.connect.${key}`, { ui: ltrLabel });
+  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode }>} */
+  const own = {
+    Claude: { paste: text("item_claude") },
+    ChatGPT: { before: text("item_chatgpt_settings"), paste: text("item_chatgpt") },
+  };
+  return AI_ASSISTANTS.map((name) => ({
+    name,
+    href: CONNECTORS_SCREEN[name],
+    openLabel: tr.rich("install.open", { name, ui: ltrLabel }),
+    ...(own[name] ?? { paste: text("item_custom") }),
+  }));
+}
+
+/** «אחר»: the editors with an install link (MEH-3200), then any other app.
+ * @param {{ tr: T, newWindow: string }} props */
+const OtherApp = ({ tr, newWindow }) => (
+  <>
+    <InstallLinks
+      url={MCP_URL}
+      className="mb-4"
+      labels={{
+        cursor: tr.rich("install.cursor", { ui: ltrLabel }),
+        vscode: tr.rich("install.vscode", { ui: ltrLabel }),
+        note: tr("install.note"),
+        newWindow,
+      }}
+    />
+    <p>{tr.rich("sections.connect.item_other", { code: ltrCode })}</p>
+  </>
+);
+
+/** @param {{ tr: T }} props */
+const DetailRows = ({ tr }) => (
+  <div className="space-y-2">
+    <DisclosureRow testId="mcp-tools-row" summary={tr("sections.tools.title")}>
+      <ToolList tr={tr} />
+    </DisclosureRow>
+    <DisclosureRow testId="mcp-data-row" summary={tr("sections.data.title")}>
+      <p>{tr.rich("sections.data.body", { privacy: (chunks) => <Link href="/privacy">{chunks}</Link> })}</p>
+    </DisclosureRow>
+    <DisclosureRow testId="mcp-technical-row" summary={tr("sections.technical.title")}>
+      <p className="mb-3">{tr.rich("sections.technical.body", { ui: ltrLabel })}</p>
+      <p>{tr("sections.technical.limits")}</p>
+    </DisclosureRow>
+  </div>
+);
 
 export default async function McpDocsPage({ params }) {
   const { locale } = await params;
@@ -234,17 +221,49 @@ export default async function McpDocsPage({ params }) {
   const tr = await getTranslations({ locale, namespace: "mcp_docs" });
   const labels = copyLabels(await getTranslations({ locale, namespace: "admin.producers.claim" }));
   const newWindow = (await getTranslations({ locale, namespace: "a11y" }))("new_window");
+  /** @param {string} url @param {string} testId */
+  const address = (url, testId) => ({ url, box: <ServerUrl url={url} testId={testId} copyLabels={labels} /> });
   return (
-    <LegalPage
-      testId="mcp-docs-page"
-      heading={tr("heading", { assistants: formatAiAssistants(locale) })}
-      // The same words as the footer link that leads here (one string, one key).
-      dateLines={[(await getTranslations({ locale, namespace: "nav.footer" }))("developers")]}
-      sections={SECTIONS.map((section) => ({
-        id: section.id,
-        title: tr(`sections.${section.id}.title`),
-        body: section.renderBody(tr, labels, newWindow),
-      }))}
-    />
+    <section className="min-h-svh" data-testid="mcp-docs-page">
+      <div className="max-w-3xl mx-auto px-4 pt-8 pb-12 md:py-16 space-y-5">
+        <div>
+          <PageTitle kind="page" className="mb-3">
+            {tr("heading", { assistants: formatAiAssistants(locale) })}
+          </PageTitle>
+          <p className="text-text/90 leading-relaxed">{tr.rich("sections.about.body", { ui: ltrLabel })}</p>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: MCP_GOAL_SCRIPT }} />
+        <McpGuide
+          labels={{
+            goals: { search: tr("goals.search"), order: tr("goals.order"), manage: tr("goals.manage") },
+            goalTitle: tr("goals.title"),
+            connectTitle: tr("sections.connect.title"),
+            other: tr("other_app"),
+            copy: tr("sections.connect.copy"),
+            newWindow,
+          }}
+          panels={{ search: <SearchPanel tr={tr} />, order: <OrderPanel tr={tr} />, manage: <ManagePanel tr={tr} /> }}
+          addresses={{
+            search: address(MCP_URL, "mcp-url"),
+            order: address(MCP_CUSTOMER_URL, "mcp-customer-url"),
+            manage: address(MCP_OWNER_URL, "mcp-owner-url"),
+          }}
+          assistants={assistantSteps(tr)}
+          otherApp={<OtherApp tr={tr} newWindow={newWindow} />}
+          signIn={tr("sections.connect.sign_in")}
+        />
+        <DetailRows tr={tr} />
+        {/* Sapir 11/12: the site's contact form, not a mailto. */}
+        <p>
+          {tr.rich("sections.contact.body", {
+            link: (chunks) => (
+              <Link href="/contact" data-testid="mcp-contact-link" className="inline-flex items-center min-h-touch">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      </div>
+    </section>
   );
 }

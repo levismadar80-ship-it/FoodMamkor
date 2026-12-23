@@ -11,8 +11,9 @@ import assistants from "../../../lib/ai-assistants.json";
  *           tests/test_meh2109_mcp_docs_page.py holds those keys equal to the
  *           live server's tools/list — together: rendered = copy = server.
  * Touches:  a static page only. No API, no auth.
- * Related:  app/[locale]/mcp/page.js, manual/legal.spec.ts (same shell).
- * History:  MEH-2109 (creation, 03/12/2026).
+ * Related:  app/[locale]/mcp/page.js, manual/legal.spec.ts .
+ * History:  MEH-2109 (creation, 03/12/2026); Refs MEH-2827 (23/12/2026:
+ *           one goal and one assistant at a time, lists in closed rows).
  */
 
 const MCP_URL = "https://mehamakor.co.il/api/mcp";
@@ -38,15 +39,29 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
   });
 }
 
-// MEH-2109: the signed-in servers. Each section shows its own address, and the
+// MEH-2109: the signed-in servers. Each goal shows its own address, and the
 // business list renders every item the copy has (a dropped key goes red).
 for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const) {
-  test(`/${locale}/mcp shows the customer and business sections`, async ({ page }) => {
-    await page.goto(`/${locale}/mcp`);
+  test(`/${locale}/mcp shows the customer and business goals, opened by their anchors`, async ({ page }) => {
+    // The footer links here: /mcp#customers opens «order», /mcp#business «run a business».
+    await page.goto(`/${locale}/mcp#customers`);
     const main = scope(page);
-    await expect(main.getByTestId("mcp-docs-page")).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByTestId("mcp-customers")).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByTestId("mcp-business")).toBeHidden();
+    await expect(main.getByTestId("mcp-url")).toBeHidden();
     await expect(main.getByTestId("mcp-customers")).toContainText(copy.sections.customers.body);
     await expect(main.getByTestId("mcp-customer-url")).toHaveText(`${MCP_URL}/customer`);
+    await expect(main.getByTestId("mcp-customer-url")).toBeVisible();
+    await expect(main.getByTestId("mcp-owner-url")).toBeHidden();
+    // A real click, on a phone after opening the footer's closed group.
+    const link = page.locator('footer[data-site-footer] a[href$="/mcp#business"]').first();
+    if (!(await link.isVisible())) {
+      const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
+      await page.locator(`button[aria-controls="${groupId}"]`).click();
+    }
+    await link.click();
+    await expect(main.getByTestId("mcp-business")).toBeVisible();
+    await expect(main.getByTestId("mcp-owner-url")).toBeVisible();
     await expect(main.getByTestId("mcp-owner-url")).toHaveText(`${MCP_URL}/owner`);
     const items = Object.keys(copy.sections.business).filter((k) => k.startsWith("item_"));
     await expect(main.getByTestId("mcp-business").locator("li")).toHaveCount(items.length);
@@ -67,8 +82,10 @@ test("/he/mcp wraps the server addresses only before a /", async ({ page }) => {
   await page.goto("/he/mcp");
   const main = scope(page);
   await expect(main.getByTestId("mcp-docs-page")).toBeVisible({ timeout: 15_000 });
-  for (const id of ["mcp-url", "mcp-customer-url", "mcp-owner-url"]) {
+  for (const [goal, id] of [["search", "mcp-url"], ["order", "mcp-customer-url"], ["manage", "mcp-owner-url"]]) {
+    await main.getByTestId(`mcp-tab-${goal}`).click();
     const box = main.getByTestId(id);
+    await expect(box).toBeVisible();
     // The characters that begin a line: a character whose top is below the
     // one before it. Read from the layout, so it fails on a real mid-word cut.
     const starts = await box.evaluate((el) => {
@@ -94,4 +111,50 @@ test("/he/mcp wraps the server addresses only before a /", async ({ page }) => {
     expect(starts[0], id).toBe("h");
     for (const ch of starts.slice(1)) expect(ch, id).toBe("/");
   }
+});
+
+// Refs MEH-2827: the steps change with the assistant, and the numbers count
+// only what shows.
+test("/he/mcp: picking an assistant swaps the steps, and «other» is for search only", async ({ page }) => {
+  await page.goto("/he/mcp");
+  const main = scope(page);
+  const steps = main.getByTestId("mcp-steps").locator(":scope > li:visible");
+  await expect(main.getByTestId("mcp-open-claude")).toBeVisible({ timeout: 15_000 });
+  await expect(steps).toHaveCount(2);
+  await main.getByRole("radio", { name: "ChatGPT" }).click();
+  await expect(main.getByTestId("mcp-open-claude")).toBeHidden();
+  await expect(main.getByTestId("mcp-open-chatgpt")).toBeVisible();
+  await expect(steps).toHaveCount(3);
+  await main.getByRole("radio", { name: he.mcp_docs.other_app }).click();
+  await expect(main.getByTestId("mcp-install-cursor")).toBeVisible();
+  await main.getByTestId("mcp-tab-order").click();
+  await expect(main.getByRole("radio", { name: he.mcp_docs.other_app })).toHaveCount(0);
+  await expect(main.getByTestId("mcp-open-claude")).toBeVisible();
+  await expect(steps).toHaveCount(3);
+});
+
+// The page is the public documentation URL of the assistants' directories:
+// every address and every step shows without JavaScript too.
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("/he/mcp shows every goal, address and assistant", async ({ page }) => {
+    await page.goto("/he/mcp");
+    const main = page.getByTestId("mcp-docs-page");
+    for (const id of ["mcp-examples", "mcp-customers", "mcp-business", "mcp-url", "mcp-customer-url", "mcp-owner-url", "mcp-open-claude", "mcp-open-chatgpt", "mcp-install"]) {
+      await expect(main.getByTestId(id), id).toBeVisible();
+    }
+  });
+});
+
+// Without this the page arrived with «search» open and jumped once the script
+// ran (CLS 0.162 on a phone). The bundles are blocked: only the inline script
+// and its CSS (lib/mcp-goal-inline.js) answer.
+test("/he/mcp#business opens its goal before the script runs", async ({ page }) => {
+  await page.route(/\/_next\/static\/.*\.js/, (route) => route.abort());
+  await page.goto("/he/mcp#business");
+  const main = scope(page);
+  await expect(main.getByTestId("mcp-business")).toBeVisible();
+  await expect(main.getByTestId("mcp-owner-url")).toBeVisible();
+  await expect(main.getByTestId("mcp-examples")).toBeHidden();
+  await expect(main.getByTestId("mcp-url")).toBeHidden();
 });

@@ -7,6 +7,7 @@ import { buildOrganizationNode, serializeJsonLd } from "@/lib/seo";
 import { buildAlternates, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import HubFaq from "@/components/HubFaq";
+import LogoStory from "@/components/about/LogoStory";
 import { SHOPPER_FAQ } from "@/lib/shopper-faq";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { API_URL } from "@/lib/env";
@@ -89,7 +90,7 @@ export default async function AboutPage({ params }) {
           component needs no useLocale (its tests mock next-intl without it). */}
       {/* MEH-4406: the shopper FAQ is a server component (FAQPage JSON-LD in
           the first HTML), handed to the client page as a slot. */}
-      <AboutClient unlisted={duo.filter((_, i) => gone[i])} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} />} />
+      <AboutClient unlisted={duo.filter((_, i) => gone[i])} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale}><LogoStory locale={locale} /></HubFaq>} />
     </>
   );
 }
