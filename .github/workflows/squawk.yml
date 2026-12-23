@@ -1,0 +1,67 @@
+name: squawk on new migrations
+
+# MEH-4275 — squawk (squawkhq.com) lints the SQL of every Alembic revision a PR
+# adds, so a statement that would lock a production table for writes (a plain
+# CREATE INDEX, a column type change, a NOT NULL column without a default) is
+# caught before merge. The logic and the rule lists are in
+# scripts/ci/squawk-new-revisions.sh; its --self-test runs first as a control.
+# Advisory: this workflow is not part of `CI gate`, so a red does not block a
+# merge by itself. docs/MIGRATIONS.md «נעילות» asks whoever merges a PR with a
+# new revision to read it first.
+# No database and no secret: each revision is rendered offline (--sql).
+
+"on":
+  pull_request:
+    paths:
+      - "backend/alembic/versions/**"
+      - "backend/alembic/env.py"
+      - "scripts/ci/squawk-new-revisions.sh"
+      - "scripts/ci/squawk/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  squawk:
+    name: squawk on new migrations
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      # squawk-cli and its per-platform binary packages, pinned with integrity
+      # hashes by scripts/ci/squawk/package-lock.json. The binary comes in an
+      # optional dependency, so no install script is needed or run.
+      - name: Install squawk (lockfile)
+        run: npm ci --ignore-scripts --prefix scripts/ci/squawk
+
+      - name: Control (self-test)
+        run: bash scripts/ci/squawk-new-revisions.sh --self-test
+
+      - name: Lint the revisions this PR adds
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/ci/squawk-new-revisions.sh --base "$BASE_SHA"
