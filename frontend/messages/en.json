@@ -7762,7 +7762,6 @@
         "rows": {
           "orders": "Turn on orders on the site",
           "faq": "Write answers to the questions customers ask again and again",
-          "google": "Connect your Google profile and check that the details match",
           "google": "Connect your Google profile and check that its details match your page",
           "reviews": "Ask customers for reviews"
         },
