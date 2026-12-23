@@ -32,9 +32,7 @@ HEADER = "x-human-check"
 MAX_TOKEN_LENGTH = 2048  # Cloudflare's documented maximum
 TIMEOUT_SECONDS = 5.0
 
-REFUSED_DETAIL = (
-    "לא הצלחנו לוודא שאתם לא רובוט, ולכן לא שלחנו. נסו שוב, ואם זה חוזר, רעננו את הדף"
-)
+REFUSED_DETAIL = "לא הצלחנו לוודא שאתם לא רובוט, ולכן לא שלחנו. נסו שוב"
 
 # The form a token was made for. The browser names it when it asks for the
 # token, so one from the newsletter cannot be spent on an order code.

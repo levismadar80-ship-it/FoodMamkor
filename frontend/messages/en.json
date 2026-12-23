@@ -554,7 +554,7 @@
       }
     },
     "api": {
-      "human_check_failed": "We could not confirm that you are not a robot, so nothing was sent. Try again, and if it happens again, refresh the page",
+      "human_check_failed": "We could not confirm that you are not a robot, so nothing was sent. Try again. If it happens again, an ad blocker may be in the way: turn it off for this site or try another browser",
       "group_buy_already_joined": "You have already joined this group buy",
       "group_buy_approved_business_only": "Only approved businesses can open a group buy",
       "group_buy_cancel_after_deadline": "You can't cancel after the deadline",
