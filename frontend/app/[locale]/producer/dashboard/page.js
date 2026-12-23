@@ -2,7 +2,7 @@
 "use client";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
@@ -241,7 +241,11 @@ export default function ProducerDashboardPage() {
       prev ? { ...prev, producer: { ...prev.producer, availability_confirmed_at: iso } } : prev,
     );
 
+  // A second tap while a save is on its way must not send it again. The switch
+  // is optimistic, so the button stays where it is and takes the tap.
+  const savingAvailability = useRef(false);
   const setAvailabilityState = async (state) => {
+    if (savingAvailability.current) return;
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
     // (mirrors availability_validation.resolve_vacation_until:85-86 intent).
@@ -265,6 +269,7 @@ export default function ProducerDashboardPage() {
           }
         : prev,
     );
+    savingAvailability.current = true;
     try {
       const body = { state };
       if (state === "on_vacation" && vacationUntil) body.vacation_until = vacationUntil;
@@ -342,6 +347,8 @@ export default function ProducerDashboardPage() {
         .catch(() => {
           showToast.error(t("error_availability_update"));
         });
+    } finally {
+      savingAvailability.current = false;
     }
   };
 
