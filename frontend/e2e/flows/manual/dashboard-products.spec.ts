@@ -436,7 +436,7 @@ test.describe("products card — edit flow", () => {
     await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
     const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל.")).toBeVisible();
+    await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
     await dialog.getByRole("button", { name: "ביטול" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(rowOf(page, "לחם שיפון")).toBeVisible();

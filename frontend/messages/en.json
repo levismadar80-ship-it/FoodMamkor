@@ -9472,7 +9472,7 @@
       "toast_deleted_undo": "Undo",
       "delete_confirm": {
         "title": "Delete \"{name}\"?",
-        "body": "You’ll have a few seconds to undo it.",
+        "body": "You’ll have a few seconds to undo it. After that the product can’t be brought back.",
         "confirm": "Delete",
         "cancel": "Cancel"
       },
