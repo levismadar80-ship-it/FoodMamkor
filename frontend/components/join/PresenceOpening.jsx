@@ -39,12 +39,9 @@ import ToggleChips from "@/components/ui/ToggleChips";
  * What was read wins over what the places imply, except that a WhatsApp link
  * on her site does not undo «customers order on Wolt».
  * @param {string[]} places @param {Record<string, string>} found @param {"site" | null} by
- * @param {ReturnType<typeof linkKind>} [kind]
  */
-function merge(places, found, by, kind) {
+function merge(places, found, by) {
   const told = suggestFromPlaces(places);
-  // The link she gave as her website is another site's page: ask her.
-  if (kind === "other" || kind === "ordering") delete told.website;
   const read = { ...found };
   if (told.ordering === "online" && read.ordering === "whatsapp") delete read.ordering;
   const origin = by ? Object.fromEntries(Object.keys(read).map((id) => [id, by])) : {};
@@ -102,7 +99,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
     const base = { places, url: link, owner, name: "" };
     if (!reads) {
       const unread = Boolean(link) && !kind;
-      return onStart({ ...base, ...merge(places, suggestFromLink(link), null, kind), failed: unread ? "site" : null });
+      return onStart({ ...base, ...merge(places, suggestFromLink(link), null), failed: unread ? "site" : null });
     }
     setBusy(true);
     const result = await read();

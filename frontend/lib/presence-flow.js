@@ -41,8 +41,8 @@ export function suggestFromPlaces(places) {
   if (places.includes("none")) return { website: "no", maps: "no", products: "no" };
   /** @type {Record<string, string>} */
   const out = {};
-  if (places.includes("site")) out.website = "yes";
-  else if (places.includes("social")) out.website = "social_only";
+  // «Our website» marks nothing: whether it reads well on a phone is hers to say.
+  if (places.includes("social") && !places.includes("site")) out.website = "social_only";
   if (places.includes("ordering")) out.ordering = "online";
   else if (places.includes("whatsapp")) out.ordering = "whatsapp";
   return out;
@@ -65,9 +65,8 @@ export function settledAnswers({ places, suggested }, answers) {
   const out = {};
   const offline = places.includes("none");
   const maps = answers.maps ?? suggested.maps;
-  if (offline) Object.assign(out, { website: "no", ai: "no", products: "no" });
-  // A link she gave as her website may be another site's page: that one is asked.
-  else if (places.includes("site") && suggested.website === "yes") out.website = "yes";
+  if (offline) Object.assign(out, { website: "no", ai: "no", products: "no", updates: "no" });
+  // A business with a website is asked how it reads on a phone, so it is not settled.
   else if (places.includes("social") && !places.includes("site")) out.website = "social_only";
   // Wolt or another ordering site: customers already order online.
   if (places.includes("ordering")) out.ordering = "online";
@@ -78,7 +77,8 @@ export function settledAnswers({ places, suggested }, answers) {
   const listed = picked + (maps === "no" ? 0 : 1) + (toldLater ? 1 : 0);
   if (places.length > 0 && listed < 2) out.details = "one_place";
   if (maps === "no") out.photos = "no_profile";
-  // The maps answer says how many reviews there are.
+  // The maps answer says how many reviews there are. «Under 20» counts as «5 to
+  // 20»: a shorter check, and either way the result says there are too few.
   if (maps === "yes_reviews") out.reviews = "many";
   else if (maps === "yes_few_reviews") out.reviews = "few";
   else if (maps === "no" && offline) out.reviews = "almost_none";

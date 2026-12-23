@@ -2,7 +2,7 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers twelve tap
+ *           check (/join/check, MEH-4407). A business owner answers thirteen tap
  *           questions; the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that
@@ -62,6 +62,8 @@ export const QUESTIONS = [
     fill: "page",
     answers: [
       { id: "yes", points: 10 },
+      // Sapir 23/12: a site that is hard to read on a phone loses the visitor.
+      { id: "yes_not_mobile", points: 6 },
       { id: "social_only", points: 5 },
       { id: "no", points: 0 },
     ],
@@ -96,8 +98,8 @@ export const QUESTIONS = [
     category: "order",
     fill: "products",
     answers: [
-      { id: "with_prices", points: 12 },
-      { id: "no_prices", points: 6 },
+      { id: "with_prices", points: 11 },
+      { id: "no_prices", points: 5 },
       { id: "no", points: 0 },
     ],
   },
@@ -106,8 +108,8 @@ export const QUESTIONS = [
     category: "order",
     fill: "orders",
     answers: [
-      { id: "online", points: 16 },
-      { id: "whatsapp", points: 7 },
+      { id: "online", points: 14 },
+      { id: "whatsapp", points: 6 },
       { id: "phone", points: 5 },
       { id: "none", points: 0 },
     ],
@@ -117,8 +119,20 @@ export const QUESTIONS = [
     category: "order",
     fill: "hours",
     answers: [
-      { id: "yes", points: 12 },
-      { id: "partly", points: 6 },
+      { id: "yes", points: 10 },
+      { id: "partly", points: 5 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    // Sapir 23/12/2026: do customers who already bought hear about something
+    // new. In «order» (repeat orders), whose 40 is now 14 / 11 / 10 / 5.
+    id: "updates",
+    category: "order",
+    fill: "updates",
+    answers: [
+      { id: "list", points: 5 },
+      { id: "posts_only", points: 2 },
       { id: "no", points: 0 },
     ],
   },
@@ -147,6 +161,7 @@ export const QUESTIONS = [
     answers: [
       // MEH-4735 + MEH-4407 photos (train 19, 21/12): rebalanced so «trust»
       // stays 20 with four questions: reviews 8, photos 5, mentions 4, replies 3.
+      // Over 20, 5 to 20, under 5 (Sapir 23/12: a number, not «many»).
       { id: "many", points: 8 },
       { id: "few", points: 4 },
       { id: "almost_none", points: 0 },

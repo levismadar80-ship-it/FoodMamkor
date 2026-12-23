@@ -62,7 +62,9 @@ it("her website: the found answers are pre-selected and she can pick another", a
   expect(pressed()).toEqual([]); // type: nothing says it
   answer("bakery");
   answer("unsure"); // maps
-  expect(question().dataset.question).toBe("details"); // the website was already answered
+  expect(question().dataset.question).toBe("website"); // how it reads on a phone is hers to say
+  expect(pressed()).toEqual([]);
+  answer("yes");
   answer("yes");
   answer("unknown"); // ai
   expect(pressed()).toEqual(["presence-answer-with_prices"]);
@@ -81,7 +83,7 @@ it("a scan that fails marks nothing from the site and says so", async () => {
   fireEvent.click(screen.getByTestId("presence-owner"));
   start();
   expect(await screen.findByTestId("presence-scan-failed")).toBeInTheDocument();
-  for (const id of ["bakery", "unsure", "yes", "unknown"]) answer(id);
+  for (const id of ["bakery", "unsure", "yes", "yes", "unknown"]) answer(id);
   expect(screen.queryByTestId("presence-scan-failed")).toBeNull();
   expect(question().dataset.question).toBe("products");
   expect(pressed()).toEqual([]);
@@ -109,7 +111,7 @@ it("Back to the opening screen keeps the link, and starting again reads nothing 
   expect(screen.getByTestId("presence-url")).toHaveValue("bakery.example.co.il");
   start();
   await screen.findByTestId("presence-question");
-  for (const id of ["bakery", "unsure", "yes", "unknown"]) answer(id);
+  for (const id of ["bakery", "unsure", "yes", "yes", "unknown"]) answer(id);
   expect(pressed()).toEqual(["presence-answer-with_prices"]);
   expect(api.post).toHaveBeenCalledTimes(1);
 });
@@ -167,7 +169,7 @@ it("Instagram and WhatsApp, not on Google: only what is still open is asked", ()
     marked[question().dataset.question] = pressed();
     answer(question().dataset.question === "reviews" ? "almost_none" : within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")).dataset.testid.slice("presence-answer-".length));
   }
-  expect(asked).toEqual(["ai", "products", "ordering", "hours", "reviews", "mentions"]);
+  expect(asked).toEqual(["ai", "products", "ordering", "hours", "updates", "reviews", "mentions"]);
   expect(marked.ordering).toEqual(["presence-answer-whatsapp"]);
   expect(screen.getByTestId("presence-result")).toBeInTheDocument();
 });
@@ -225,4 +227,17 @@ it("the Google Maps question opens a search for the name she typed, and sends no
   fireEvent.change(screen.getByTestId("presence-maps-name"), { target: { value: "מאפיית השכונה, חיפה" } });
   expect(link().searchParams.get("query")).toBe("מאפיית השכונה, חיפה");
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it("a website that is hard to read on a phone: the result says that, not that there is no page", () => {
+  renderHe(<PresenceCheck />);
+  place("site");
+  start();
+  while (screen.queryByTestId("presence-question")) {
+    const first = within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-"));
+    answer(question().dataset.question === "website" ? "yes_not_mobile" : first.dataset.testid.slice("presence-answer-".length));
+  }
+  expect(screen.getAllByTestId("presence-gap")).toHaveLength(1);
+  expect(screen.getByTestId("presence-gap")).toHaveTextContent("האתר לא נוח לקריאה בטלפון");
+  expect(screen.getByTestId("presence-gap")).not.toHaveTextContent("אין עמוד אחד");
 });

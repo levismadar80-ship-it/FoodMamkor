@@ -101,7 +101,7 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
-| `/join/check` | Free presence check for business owners: about 10 questions by the kind of business (5 when not online yet), a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
+| `/join/check` | Free presence check for business owners: about 11 questions by the kind of business (5 when not online yet), a score, what Mehamakor fills in (MEH-4407); linked from the top of /join/tools and indexed since 22/12 |
 | `/join/check/s/[score]` | The shared link of a presence-check result: the same check, with a preview image of the score (MEH-4407 v2, noindex) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |

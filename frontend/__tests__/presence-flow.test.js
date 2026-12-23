@@ -15,7 +15,7 @@ describe("the opening question", () => {
 
   it.each([
     [[], {}],
-    [["site", "maps"], { website: "yes" }],
+    [["site", "maps"], {}],
     [["social", "whatsapp"], { website: "social_only", ordering: "whatsapp" }],
     [["whatsapp", "ordering", "maps"], { ordering: "online" }],
     [["none"], { website: "no", maps: "no", products: "no" }],
@@ -35,9 +35,9 @@ describe("the opening question", () => {
 describe("skipped questions", () => {
   const none = { places: [], suggested: {} };
 
-  it("nothing picked asks all twelve", () => {
+  it("nothing picked asks all thirteen", () => {
     expect(settledAnswers(none, {})).toEqual({});
-    expect(stepPosition(11, {})).toEqual({ current: 12, total: 12 });
+    expect(stepPosition(12, {})).toEqual({ current: 13, total: 13 });
   });
 
   const settle = (places, answers = {}) => settledAnswers({ places, suggested: suggestFromPlaces(places) }, answers);
@@ -45,11 +45,11 @@ describe("skipped questions", () => {
 
   it("how many questions each kind of business is asked", () => {
     for (const [kind, places, answers, count] of /** @type {const} */ ([
-    ["a bakery with a site and many Google reviews", ["site", "maps"], { maps: "yes_reviews" }, 10],
-    ["Instagram and WhatsApp, not on Google", ["social", "whatsapp"], { maps: "no", reviews: "almost_none" }, 8],
-    ["Instagram, few Google reviews", ["social"], { maps: "yes_few_reviews" }, 10],
-    ["WhatsApp only, not on Google", ["whatsapp"], { maps: "no", reviews: "few" }, 10],
-    ["Wolt and Google", ["ordering", "maps"], { maps: "yes_reviews" }, 10],
+    ["a bakery with a site and many Google reviews", ["site", "maps"], { maps: "yes_reviews" }, 12],
+    ["Instagram and WhatsApp, not on Google", ["social", "whatsapp"], { maps: "no", reviews: "almost_none" }, 9],
+    ["Instagram, few Google reviews", ["social"], { maps: "yes_few_reviews" }, 11],
+    ["WhatsApp only, not on Google", ["whatsapp"], { maps: "no", reviews: "few" }, 11],
+    ["Wolt and Google", ["ordering", "maps"], { maps: "yes_reviews" }, 11],
     ["not online yet", ["none"], {}, 5],
     ])) expect(asked(places, answers), kind).toHaveLength(count);
   });
@@ -62,9 +62,9 @@ describe("skipped questions", () => {
   it("no Google profile: the photos there are not asked, forward or back", () => {
     const settled = settledAnswers(none, { maps: "no" });
     expect(settled).toEqual({ photos: "no_profile" });
-    expect(stepFrom(index("hours"), 1, settled)).toBe(index("reviews"));
-    expect(stepFrom(index("reviews"), -1, settled)).toBe(index("hours"));
-    expect(stepPosition(index("mentions"), settled)).toEqual({ current: 11, total: 11 });
+    expect(stepFrom(index("updates"), 1, settled)).toBe(index("reviews"));
+    expect(stepFrom(index("reviews"), -1, settled)).toBe(index("updates"));
+    expect(stepPosition(index("mentions"), settled)).toEqual({ current: 12, total: 12 });
   });
 
   it("the maps answer says how many reviews there are; hardly any means none to reply to", () => {
@@ -86,7 +86,7 @@ describe("skipped questions", () => {
 
   it("what the opening question said is not asked again", () => {
     const website = (places, suggested) => settledAnswers({ places, suggested }, {}).website;
-    expect(website(["site"], { website: "yes" })).toBe("yes");
+    expect(website(["site"], {})).toBeUndefined(); // asked how it reads on a phone
     expect(website(["none"], { website: "no" })).toBe("no");
     expect(website(["social"], { website: "social_only" })).toBe("social_only");
     expect(website(["maps"], {})).toBeUndefined();

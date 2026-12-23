@@ -26,7 +26,8 @@ const SCORE_DAYS = 365;
 const MAX_SCORE = 100;
 // Up when an answer changes its meaning: an unfinished check from before is
 // then dropped, not read wrongly. 2 (23/12): the maps answer says how many reviews.
-const PROGRESS_VERSION = 2;
+// 3 (23/12): a question was added, so a saved step would open another question.
+const PROGRESS_VERSION = 3;
 
 /** @typedef {import("@/components/join/PresenceOpening").Start} Start */
 /** @typedef {{ step: number, answers: Record<string, string>, start: Start | null }} Progress */

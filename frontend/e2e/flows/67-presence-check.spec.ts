@@ -16,14 +16,15 @@ import { hydrated } from "./_hydrated";
  *           part, the /join draft card's request link, the share page
  *           and its preview image. 21/12: the photos question, and with
  *           #6988 the mentions question (twelve, train 19). 23/12: the opening
- *           question; without a Google profile the photos are not asked.
+ *           question; without a Google profile the photos are not asked. Later that day: the question about
+ *           customers who already bought (thirteen).
  */
 
-const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"];
+const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "updates", "photos", "reviews", "replies", "mentions"];
 // The first maps answer is «many reviews», so the reviews are not asked again.
 const ALL_BEST = ALL.filter((id) => id !== "reviews");
-const GAP_COUNT_ALL = 11;
-const STRENGTH_COUNT_ALL = 11;
+const GAP_COUNT_ALL = 12;
+const STRENGTH_COUNT_ALL = 12;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
@@ -69,7 +70,7 @@ test.describe("presence check (/join/check)", () => {
   test("one gap: only WhatsApp ordering is missing", async ({ page }) => {
     await page.goto("/he/join/check");
     await answerAll(page, "first", { ordering: "whatsapp" }, ALL_BEST);
-    await expect(page.getByTestId("presence-score-value")).toHaveText("91");
+    await expect(page.getByTestId("presence-score-value")).toHaveText("92");
     await expect(page.getByTestId("presence-gap")).toHaveCount(1);
     await expect(page.getByTestId("presence-gap")).toHaveAttribute("data-fill", "orders");
     await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL - 1);
@@ -113,7 +114,7 @@ test.describe("presence check (/join/check)", () => {
     // The website is known from the opening question, and with one place online
     // no details can differ: neither is asked.
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "ai");
-    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 9");
+    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 10");
     await page.goto("/he/join/check");
     const go = page.getByTestId("presence-resume-go");
     await hydrated(go, "the continue button");

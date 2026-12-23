@@ -4,7 +4,7 @@
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
- *           up to twelve tap questions one per screen (lib/presence-flow.js
+ *           up to thirteen tap questions one per screen (lib/presence-flow.js
  *           skips those already answered), then the result (PresenceResult).
  *           The answers stay on this device; only a website link
  *           she chose to give is sent, to be read (PresenceOpening).

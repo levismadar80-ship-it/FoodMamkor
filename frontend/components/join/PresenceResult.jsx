@@ -15,6 +15,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  BellRinging,
   Camera,
   ChatCircleText,
   Check,
@@ -41,7 +42,9 @@ import PresenceActions from "@/components/join/PresenceActions";
 const REGISTER = "/register/producer";
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
-const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
+const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera, updates: BellRinging };
+// An answer whose «missing» line differs from its question's: this business has a website.
+const GAP_LINE = { yes_not_mobile: "website_not_mobile" };
 const BAND_TONE = {
   strong: { stroke: "stroke-primary", text: "text-primary" },
   partial: { stroke: "stroke-warning-600", text: "text-warning-700" },
@@ -96,7 +99,7 @@ function CategoryBars({ categories }) {
   );
 }
 
-/** @param {{ gap: { question: string, fill: string } }} props */
+/** @param {{ gap: { question: string, answer: string, fill: string } }} props */
 function GapCard({ gap }) {
   const t = useTranslations("presence_check.result");
   const Icon = FILL_ICON[gap.fill];
@@ -104,7 +107,7 @@ function GapCard({ gap }) {
     <li className="overflow-hidden rounded-lg border border-border bg-surface-card" data-testid="presence-gap" data-fill={gap.fill}>
       <div className="flex items-start gap-3 px-4 py-3">
         <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
-        <p><span className="sr-only">{t("missing_label")}: </span>{t(`gap.${gap.question}`)}</p>
+        <p><span className="sr-only">{t("missing_label")}: </span>{t(`gap.${GAP_LINE[gap.answer] ?? gap.question}`)}</p>
       </div>
       <div className="flex items-start gap-3 bg-primary/5 px-4 py-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">

@@ -88,7 +88,7 @@ export function suggestFromLink(raw) {
 export function suggestFromScan(scan) {
   if (!scan?.ok) return {};
   /** @type {Suggestions} */
-  const out = { website: "yes" };
+  const out = {}; // the website's phone layout is not read: that question stays open
   const products = Array.isArray(scan.products) ? scan.products : [];
   // Products with a price only: a page whose markup has no price may still
   // print one, so «no prices» would be a guess (open, never a wrong answer).

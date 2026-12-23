@@ -77,7 +77,7 @@ it("a finished check keeps only its score, and the next one is compared with it"
   tap("presence-start");
   finish({ ordering: "whatsapp" });
   expect(screen.getByTestId("presence-previous")).toHaveTextContent("45");
-  expect(screen.getByTestId("presence-previous")).toHaveTextContent("91");
+  expect(screen.getByTestId("presence-previous")).toHaveTextContent("92");
   expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
   expect(Object.keys(JSON.parse(localStorage.getItem(SCORE_KEY))).sort()).toEqual(["at", "score"]);
 });
@@ -108,7 +108,7 @@ it("Back past «restart» to the last question asks what is open instead of fail
 
 it("an unfinished check is offered for 14 days, and a broken value is ignored", () => {
   const now = Date.UTC(2026, 11, 23);
-  const raw = (at, v = 2) => JSON.stringify({ v, at, step: 2, answers: { type: "dairy", maps: "gone" }, start: null });
+  const raw = (at, v = 3) => JSON.stringify({ v, at, step: 2, answers: { type: "dairy", maps: "gone" }, start: null });
   expect(parseProgress(raw(now - 13 * DAY), now)).toEqual({ step: 2, answers: { type: "dairy" }, start: null });
   expect(parseProgress(raw(now - 15 * DAY), now)).toBeNull();
   // Before 23/12 «with reviews» did not say how many: such a check is not continued.

@@ -1136,10 +1136,6 @@ presence_check.q.products.a.no 795bc8ac7b3a
 presence_check.q.products.a.no_prices 1e9eee37c599
 presence_check.q.products.a.with_prices 9e456943919a
 presence_check.q.products.title 0df9e0b9f379
-presence_check.q.reviews.a.almost_none 56123ab00fd3
-presence_check.q.reviews.a.few e0db2ff2c4ef
-presence_check.q.reviews.a.many 9ccbc7f711f5
-presence_check.q.reviews.title 133dbb80bc35
 presence_check.q.type.a.bakery b5682ba05efc
 presence_check.q.type.a.cooking 5fd069ffa0be
 presence_check.q.type.a.dairy 4847985538ec
@@ -1148,7 +1144,6 @@ presence_check.q.type.a.produce 6591a32add62
 presence_check.q.type.title 11e2a5709ed7
 presence_check.q.website.a.no a959e5128c18
 presence_check.q.website.a.social_only 87db8354493e
-presence_check.q.website.a.yes 895f26d5aef7
 presence_check.q.website.title 5747d62132e6
 presence_check.restart be5e094aea53
 presence_check.result.band.partial 3fb9405da60e
