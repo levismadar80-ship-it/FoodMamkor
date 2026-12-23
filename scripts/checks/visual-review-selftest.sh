@@ -3,9 +3,11 @@
 # Module:   visual-review-selftest.sh
 # Purpose:  Run the self-test of scripts/ci/visual-review.py, which decides
 #           whether the required `Visual review` status passes. Nothing ran it
-#           in CI before 22/12 (MEH-3816).
+#           in CI before 22/12 (MEH-3816). Since 23/12 also the tests of the
+#           capture script it reads from, which nothing ran either.
 # Does NOT: call a model or the network.
 # Related:  scripts/ci/visual-review.py, .github/workflows/pr-screenshots.yml
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 -I scripts/ci/visual-review.py --self-test
+node --test --test-reporter=dot scripts/ci/__tests__/pr-screenshots.test.mjs

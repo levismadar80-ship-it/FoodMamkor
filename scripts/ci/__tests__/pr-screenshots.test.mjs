@@ -21,18 +21,30 @@ const browser = (name) => ({
     return {
       async close() {},
       async newContext({ viewport }) {
-        return { async newPage() {
+        return { async addInitScript() {}, async newPage() {
           let url;
+          let text;
+          let match = () => false;
+          let handler;
           return {
+            async route(isHeld, fn) { match = isHeld; handler = fn; },
+            async unroute() { match = () => false; },
+            async waitForTimeout() {},
+            async evaluate() {},
             async goto(destination) {
               url = new URL(destination);
               if (url.origin !== "http://127.0.0.1:3000") throw new Error("not a fixture URL");
+              // The page asks for its data: an answer turns "loading" into "loaded".
+              text = "loading";
+              const answer = async () => { text = "loaded"; };
+              if (match(new URL("/api/list", url))) handler({ request: () => ({ resourceType: () => "fetch" }), fallback: answer });
+              else await answer();
               return { status: () => 200 };
             },
             async waitForLoadState() {},
             url: () => url.href,
             viewportSize: () => viewport,
-            async screenshot({ path }) { writeFileSync(path, name + ":" + url.pathname); },
+            async screenshot({ path }) { writeFileSync(path, name + ":" + url.pathname + (process.env.STUB_TEXT ? ":" + text : "")); },
           };
         } };
       },
@@ -79,4 +91,33 @@ test("derived root and /home pages do not overwrite each other", (t) => {
 
 test("nested routes and literal punctuation keep distinct screenshot files", (t) => {
   assertCaptures(t, ["/", "/home", "/_root", "/food/a-b", "/food/a/b", "/food/a__b"]);
+});
+
+test("a `hold` state is shot while its request waits, and the page after it is loaded", (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "pr-screenshots-test-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const adapter = path.join(dir, "node_modules/@playwright/test");
+  mkdirSync(adapter, { recursive: true });
+  writeFileSync(path.join(adapter, "index.js"), stub);
+  const run = (state) => {
+    execFileSync(process.execPath, [generator], {
+      env: {
+        ...process.env,
+        STUB_TEXT: "1",
+        CHANGED_FILES: "",
+        PR_BODY: `Screenshot pages: /food\nScreenshot state: ${state}`,
+        BASE_URL: "http://127.0.0.1:3000",
+        OUT_DIR: dir,
+        FRONTEND_DIR: dir,
+        PR_SCREENSHOTS_DRY_RUN: "",
+      },
+    });
+    return JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")).filter((s) => s.browser === "webkit");
+  };
+  const [held, page] = run("/food hold /list");
+  assert.deepEqual([held.state, held.error], ["hold /list", null]);
+  assert.equal(readFileSync(path.join(dir, held.file), "utf8"), "webkit:/food:loading");
+  assert.equal(readFileSync(path.join(dir, page.file), "utf8"), "webkit:/food:loaded");
+  const [missed] = run("/food hold /other");
+  assert.match(missed.error, /no request to \/other/);
 });
