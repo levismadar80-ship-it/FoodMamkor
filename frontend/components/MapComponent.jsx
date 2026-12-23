@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import "@/lib/leaflet-zoom-teardown";
 import "leaflet/dist/leaflet.css";
 import "leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css";
 import "leaflet-defaulticon-compatibility";
