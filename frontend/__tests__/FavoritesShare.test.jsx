@@ -1,7 +1,7 @@
 // MEH-4783: «שיתוף» on /favorites. The cells: 0 / 1 / many businesses, with the
 // link off or on, the panel closed or open, and a share state that failed to load.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 
@@ -46,8 +46,8 @@ describe("the button", () => {
   it("is not drawn with nothing saved and no link", async () => {
     draw(0);
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    await act(async () => {}); // the answer is in, not only asked for
-    expect(opener()).toBeNull();
+    // Given time after the answer, not only right after the question.
+    await expect(screen.findByTestId("favorites-share-open", {}, { timeout: 200 })).rejects.toThrow();
   });
 
   it("stays when the link's state failed to load, so a live link can still be stopped", async () => {
@@ -81,6 +81,7 @@ describe("the panel", () => {
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("favorites-share-create"));
     expect(await screen.findByText(URL)).toBeTruthy();
+    expect(screen.getByTestId("favorites-share-live")).toHaveFocus();
     expect(api.post).toHaveBeenCalledWith(PATH);
   });
 
@@ -149,8 +150,11 @@ describe("the panel", () => {
     draw(5);
     await openPanel();
     fireEvent.click(await screen.findByTestId("favorites-share-stop"));
-    const [first] = screen.getByRole("group", { name: share.stop_note }).querySelectorAll("button");
-    expect(first.textContent).toBe(share.cancel);
+    const [first] = within(screen.getByRole("group", { name: share.stop_note })).getAllByRole("button");
+    expect(first).toHaveTextContent(share.cancel);
+    expect(first).toHaveFocus();
+    fireEvent.click(first);
+    expect(screen.getByTestId("favorites-share-stop")).toHaveFocus();
   });
 
   it("a state that failed to load is an error with a retry, never «create»", async () => {
