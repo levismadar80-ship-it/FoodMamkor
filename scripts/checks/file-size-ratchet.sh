@@ -7,10 +7,12 @@
 #           past its frozen count (warning only, pre-launch) — and when it
 #           shrinks, lower its number in the baseline.
 #           And a PR may not add more than GROWTH_MAX lines, net, to a source
-#           file already over GROWTH_OVER lines: until 23/12/2026 a file could
+#           file that ends up over GROWTH_OVER lines: until 23/12/2026 a file could
 #           climb from 1,000 to 1,499 with nothing said, and five backend files
 #           had reached the limit that way (Sapir: «כל מה שחסר אצלנו תתקן»).
-#           Warns until GROWTH_BLOCK_FROM, then fails.
+#           Warns until GROWTH_BLOCK_FROM, then fails. When the lines must stay
+#           (a revert, say), a comment `growth-ok: <why>` added to the file in
+#           the same PR allows that PR alone: it must be a line the PR adds.
 # Touches:  nothing — reads tracked files, prints file:line, exits 0/1.
 # Does NOT: count alembic revisions (outside backend/app) or generated
 #           files (frontend/lib/generated/). Tests and scripts are counted
@@ -82,17 +84,28 @@ growth() {
     n=$(git show "HEAD:$f" 2>/dev/null | wc -l | tr -d ' ')
     [ "$n" -gt "$GROWTH_OVER" ] || continue
     git cat-file -e "$base:$f" 2>/dev/null || continue
+    if grep -qE '^\+.*growth-ok: [^[:space:]]' <<<"$(git diff "$base" HEAD -- "$f")"; then continue; fi
     echo "$f:1: this change adds $((add - del)) lines to a file that now has $n. Put the new part in a file of its own and import it."
   done
 }
 
+# judge_growth <named files> <today> — prints them, returns 1 from the blocking day
+judge_growth() {
+  [ -n "$1" ] || return 0
+  if [[ "$2" < "$GROWTH_BLOCK_FROM" ]]; then
+    echo "WARNING (blocks from $GROWTH_BLOCK_FROM): more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"; printf '%s\n' "$1"; return 0
+  fi
+  echo "more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"; printf '%s\n' "$1"; return 1
+}
+
 # Whose growth to judge: one PR's. A Mergify batch and a hand-made merge train
-# hold many PRs, each judged on its own; a release holds all of them.
+# hold many PRs, each judged on its own; a release and its back-merge hold all
+# of them. A train and a back-merge are known by their branch name only.
 growth_base() {
   local parents
   parents="$(git cat-file -p HEAD | grep -c '^parent ' || true)"
   if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
-    case "${GITHUB_HEAD_REF:-}" in *-train-*) return 1 ;; esac
+    case "${GITHUB_HEAD_REF:-}" in main | *-train | *-train-* | *-backmerge-* | *-back-merge-*) return 1 ;; esac
     [ "${GITHUB_BASE_REF:-}" = "staging" ] && ! is_merge_queue_batch || return 1
     [ "$parents" = "2" ] && git rev-parse --verify --quiet 'HEAD^1^{commit}' && return 0
     echo "unresolved"; return 0
@@ -114,21 +127,31 @@ if [ "${1:-}" = "--self-test" ]; then
   (
     cd "$tmp"; git init -q r; cd r; mkdir -p x
     commit() { git add -A; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm "$1"; }
-    seq 1 1200 >x/big.py; seq 1 1200 >x/small-add.py; seq 1 990 >x/crosses.py; seq 1 300 >x/short.py; commit base
+    seq 1 1200 >x/big.py; seq 1 1200 >x/small-add.py; seq 1 990 >x/crosses.py; seq 1 300 >x/short.py; seq 1 1001 >x/excused.py; commit base
     base="$(git rev-parse HEAD)"
-    seq 1 1221 >x/big.py; seq 1 1220 >x/small-add.py; seq 1 1011 >x/crosses.py; seq 1 900 >x/short.py; seq 1 1300 >x/new.py; commit change
+    { echo "# growth-ok: a revert"; seq 1 1100; } >x/excused.py; seq 1 1221 >x/big.py; seq 1 1220 >x/small-add.py; seq 1 1011 >x/crosses.py; seq 1 900 >x/short.py; seq 1 1300 >x/new.py; commit change
     git diff --numstat --no-renames "$base" HEAD | growth "$base" | cut -d: -f1 | tr '\n' ' '
   ) >"$tmp/grew"
   [ "$(cat "$tmp/grew")" = "x/big.py x/crosses.py " ] || { echo "self-test FAIL: growth named '$(cat "$tmp/grew")', expected big.py and crosses.py only"; exit 1; }
-  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=feature/meh-1-train-9 growth_base >/dev/null; then echo "self-test FAIL: a merge train was judged as one PR"; exit 1; fi
+  for ref in main feature/meh-1-train-9 feature/meh-1-admin-train feature/meh-1-backmerge-v1; do
+    if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF="$ref" growth_base >/dev/null; then echo "self-test FAIL: $ref holds many PRs and was judged as one"; exit 1; fi
+  done
+  echo '{"pull_request":{"user":{"login":"mergify[bot]"}}}' >"$tmp/event"
+  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=mergify/merge-queue/a GITHUB_EVENT_PATH="$tmp/event" growth_base >/dev/null; then echo "self-test FAIL: a Mergify batch was judged as one PR"; exit 1; fi
+  [ "$(cd "$tmp/r" && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=feature/meh-1-x growth_base)" = "unresolved" ] || { echo "self-test FAIL: a PR checkout with no base commit was not called unresolved"; exit 1; }
+  judge_growth "x/big.py" 2026-12-29 | grep -q '^WARNING ' || { echo "self-test FAIL: no warning the day before the date"; exit 1; }
+  if judge_growth "x/big.py" 2026-12-30 >/dev/null; then echo "self-test FAIL: growth passed on the blocking day"; exit 1; fi
   if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main GITHUB_HEAD_REF=staging growth_base >/dev/null; then echo "self-test FAIL: a release was judged as one PR"; exit 1; fi
-  echo "self-test: 6/6 cases behaved"; exit 0
+  echo "self-test: every case behaved"; exit 0
 fi
 
 [ -f "$BASELINE" ] || { echo "$BASELINE:1: baseline missing"; exit 1; }
 files="$(list_sources)"
 count=$(printf '%s\n' "$files" | grep -c . || true)
 [ "$count" -gt 100 ] || { echo "file-size-ratchet: listed only $count source files — the listing is broken, every pass is void"; exit 1; }
+for root in backend/app/ frontend/app/ frontend/components/ frontend/lib/ frontend/hooks/; do
+  grep -q "^$root" <<<"$files" || { echo "file-size-ratchet: no file listed under $root — the listing is broken, every pass is void"; exit 1; }
+done
 tfiles="$(list_tests_and_scripts)"
 tcount=$(printf '%s\n' "$tfiles" | grep -c . || true)
 [ "$tcount" -gt 500 ] || { echo "file-size-ratchet: listed only $tcount test/script files — the listing is broken, every pass is void"; exit 1; }
@@ -145,14 +168,9 @@ if base="$(growth_base)"; then
     echo "file-size-ratchet: this PR's base commit is not in the checkout, so growth cannot be judged"; exit 1
   fi
   grown="$(git -c core.quotePath=false diff --numstat --no-renames "$base" HEAD -- | awk -F'\t' 'NR==FNR { src[$0] = 1; next } $3 in src' <(printf '%s\n' "$files") - | growth "$base")"
-  if [ -n "$grown" ]; then
-    if [[ "${FILE_GROWTH_TODAY:-$(date -u +%F)}" < "$GROWTH_BLOCK_FROM" ]]; then
-      echo "WARNING (blocks from $GROWTH_BLOCK_FROM): more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"
-    else
-      echo "more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"; bad=1
-    fi
-    printf '%s\n' "$grown"
-  fi
+  judge_growth "$grown" "${FILE_GROWTH_TODAY:-$(date -u +%F)}" || bad=1
+else
+  echo "file-size-ratchet: growth is not judged here (not a PR of its own into staging, or origin/staging is missing)"
 fi
 
 [ "$bad" = 0 ] || exit 1

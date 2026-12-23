@@ -190,12 +190,12 @@ Forward-only — existing files retrofit only when otherwise edited.
 An agent reads a big file in slices and misses what is outside the slice.
 
 - **New source file ≤ 1,500 lines** — `scripts/checks/file-size-ratchet.sh`
-  fails above that (scans `backend/app`, `frontend/{app,components,lib}`, and
+  fails above that (scans `backend/app`, `frontend/{app,components,lib,hooks}`, and
   since 20/11 also `tests/`, `frontend/__tests__/`, `frontend/e2e/`, `scripts/`,
   `backend/scripts/`; only `lib/generated/` excluded).
-- **A source file over 1,000 lines grows by at most 20 lines in one PR** (the
-  same guard; warns until 30/12/2026, then fails; Sapir 23/12). A bigger
-  addition goes in a file of its own that the big one imports.
+- **A PR adds at most 20 lines to a source file that ends over 1,000** (the same
+  guard; warns until 30/12/2026, then fails; Sapir 23/12). More goes in a file of
+  its own; a revert adds a `growth-ok: <why>` comment, which counts for that PR only.
 - **A file in `scripts/checks/file-size-baseline.txt` does not grow.** When a
   task touches one, put the new or changed part in its own module and import it
   (a router helper → `backend/app/services/`, a dashboard card → its own file).
