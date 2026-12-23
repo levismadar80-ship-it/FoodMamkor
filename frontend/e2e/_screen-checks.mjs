@@ -765,7 +765,7 @@ export async function numberRowChecks(page) {
   return page.evaluate(() => {
     const STAT_MIN_FONT = 18;
     const STAT_TOLERANCE = 3;
-    const STAT_NEAR = 240;
+    const STAT_NEAR = 320;
     const NUMBER = /^[\s\u200e\u200f\u2066-\u2069]*(?:[₪$€+−-]?\s*\d[\d,.]*\s*[%₪$€+]?|—)[\s\u200e\u200f\u2066-\u2069]*$/;
     const REPEATED = 'li,tr,article,[role="listitem"],[role="row"]';
     const out = [];
@@ -775,7 +775,10 @@ export async function numberRowChecks(page) {
       // The outermost element that holds nothing but the number.
       if (!NUMBER.test(el.textContent || "") || el.closest(REPEATED) || el.closest('[aria-hidden="true"],svg')) return;
       if (el.parentElement && el.parentElement !== main && NUMBER.test(el.parentElement.textContent || "")) return;
-      const s = getComputedStyle(el);
+      // Its size is that of the innermost wrapper: <div><p class="text-2xl">28</p></div>.
+      let inner = el;
+      while (inner.children.length === 1) inner = inner.children[0];
+      const s = getComputedStyle(inner);
       if (s.visibility !== "visible" || parseFloat(s.fontSize) < STAT_MIN_FONT) return;
       const range = document.createRange();
       range.selectNodeContents(el);

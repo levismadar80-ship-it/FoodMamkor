@@ -51,7 +51,7 @@ function Stats({ orders }) {
   const tOrders = useTranslations("dashboard.producer.orders");
   const s = summary(orders);
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-x-2">
       <Stat label={tOrders("title")} value={String(s.count)} testId="calendar-stat-count" />
       <Stat label={t("stat_total")} value={`${shekelsText(s.totalAgorot)}\u00A0${MARKET.currencySymbol}`} testId="calendar-stat-total" />
       <Stat label={t("stat_to_collect")} value={`${shekelsText(s.toCollectAgorot)}\u00A0${MARKET.currencySymbol}`} tone="bg-primary/5" testId="calendar-stat-to-collect" />

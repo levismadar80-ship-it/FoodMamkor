@@ -365,7 +365,7 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
   // The strip of 23/12: a label over one number is a line longer than its neighbours'.
   const strip = (align: string) => `<div style="display:flex;align-items:${align}">
     <div style="width:90px"><p style="margin:0">קליקים על טלפון ואתר</p><p style="margin:0;font-size:24px">28</p></div>
-    <div style="width:90px"><p style="margin:0">דירוג</p><p style="margin:0;font-size:24px">4.7</p></div></div>`;
+    <div style="width:90px"><p style="margin:0">דירוג</p><div><p style="margin:0;font-size:24px">4.7</p></div></div></div>`;
 
   test("numbers side by side at different heights are flagged; on one line they are not", async ({ page }) => {
     await load(page, doc(`${CLEAN}${strip("flex-start")}`));

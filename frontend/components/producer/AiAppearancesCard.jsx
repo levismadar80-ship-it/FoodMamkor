@@ -62,7 +62,7 @@ export default function AiAppearancesCard({ appearances, period }) {
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 mb-4">
+          <dl className="grid grid-cols-2 gap-x-3 mb-4">
             <div className="rounded-md bg-background-alt p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-shown">
               <dt className="text-xs text-fg-muted">{t("shown")}</dt>
               <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.shown)}</dd>
