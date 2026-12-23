@@ -13,7 +13,7 @@
  *           וגם לקבוצות רכישה»).
  */
 import { getTranslations } from "next-intl/server";
-import { CaretDown } from "@phosphor-icons/react/ssr";
+import FaqRow from "@/components/FaqRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { serializeJsonLd } from "@/lib/seo";
 import { urlForLocalePath } from "@/lib/i18n-seo";
@@ -47,13 +47,7 @@ export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, ope
       </SectionHeading>
       <div className="space-y-2">
         {items.map((i, index) => (
-          <details key={i.key} open={openFirst && index === 0} className="group rounded-lg border border-border bg-surface">
-            <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-4 py-3 font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
-              <span>{i.q}</span>
-              <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary" />
-            </summary>
-            <p className="px-4 pb-4 pt-1 text-base leading-relaxed text-text/90">{i.a}</p>
-          </details>
+          <FaqRow key={i.key} question={i.q} open={openFirst && index === 0}>{i.a}</FaqRow>
         ))}
       </div>
     </section>

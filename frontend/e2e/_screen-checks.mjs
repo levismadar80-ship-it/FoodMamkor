@@ -473,6 +473,8 @@ export async function discoveryChecks(page) {
     // a search field, so a combobox counts only with "search" in its test id
     // or a search word in its name or placeholder.
     const SEARCH_WORD = /search|חיפוש|חפש|מחפש/i;
+    // «חפשו עיר…» in a form (/recommend) picks a place; it searches nothing.
+    const PLACE_WORD = /עיר|יישוב|כתובת|\bcity\b|\btown\b|\baddress\b/i;
     const TEXTLIKE = ':is(input:not([type]),input[type="text"],input[type="search"])';
     const searches = Array.from(
       document.querySelectorAll(
@@ -480,9 +482,20 @@ export async function discoveryChecks(page) {
       ),
     )
       .filter((el) => el.getAttribute("role") !== "combobox" || el.closest('[role="search"]') ||
-        SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`))
+        (SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`) && !PLACE_WORD.test(label(el))))
       .filter(isVisible);
-    const uniqueSearches = [...new Set(searches)];
+    // The header's search is a button that looks like a field and opens a
+    // sheet, so a page with its own field next to it showed two searches and
+    // this check saw one (the /help page, 23/12/2026). Not while a dialog is
+    // open: the sheet covers the button that opened it.
+    const dialogOpen = [...document.querySelectorAll('[aria-modal="true"]')].some(isVisible);
+    const pills = dialogOpen ? [] : [...document.querySelectorAll('header button[data-testid^="header-search"]')].filter(isVisible);
+    // A filter over a list already on the page (a long menu, the orders, the
+    // category picker) does not compete with the site search: Wolt keeps both.
+    // Two of the page's own fields still count.
+    const LIST_FILTERS = '[data-testid="product-search"],[data-testid="orders-search"],[data-testid="order-products-search"],[data-testid="category-search"]';
+    const besidePill = searches.filter((el) => !el.matches(LIST_FILTERS));
+    const uniqueSearches = [...new Set(besidePill.length ? [...pills, ...searches] : searches)];
     if (uniqueSearches.length > 1) {
       out.push({
         severity: "HIGH",

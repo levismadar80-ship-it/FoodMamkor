@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Link from "@/components/ui/Link";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -127,8 +128,11 @@ export default function ContactClient() {
           </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}
-          <p className="text-fg-muted text-start mb-8">
+          <p className="text-fg-muted text-start">
             {t("subtitle")}
+          </p>
+          <p className="text-fg-muted text-start mt-1 mb-8" data-testid="contact-help-line">
+            {t.rich("help_line", { link: (chunks) => <Link href="/help">{chunks}</Link> })}
           </p>
 
           <div className="bg-green-50/60 border border-border rounded-md p-4 mb-6 text-sm">

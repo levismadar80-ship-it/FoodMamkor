@@ -206,6 +206,8 @@ export const ROUTE_NAMESPACES = {
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
+  // lib/help-topics.js names FAQ paths of these three; the scope test reads a path as a read.
+  "help": ["group_buys", "help", "join", "rescue"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
