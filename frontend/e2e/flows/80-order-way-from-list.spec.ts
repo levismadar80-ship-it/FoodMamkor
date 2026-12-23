@@ -31,6 +31,7 @@ for (const [way, filter] of [["משלוח", "has_delivery"], ["איסוף עצמ
     await page.locator(`main a[href*="/${MANY.slug}"]`).first().click();
     await page.waitForURL(new RegExp(`/${MANY.slug}`));
     await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeVisible();
     await page.getByTestId("order-bar-open").click();
     const ways = page.getByTestId("order-sheet").getByTestId("order-sheet-fulfilment");
     await expect(ways.getByRole("radio", { name: way })).toHaveAttribute("aria-checked", "true");
