@@ -1716,6 +1716,14 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   page and the logo fade across in 320 ms instead of jumping. None under
   reduced motion; a browser without the View Transitions API just switches.
   Guard: `frontend/__tests__/ThemeChoiceFade.test.js`.
+- **The card's photo moves into the business page.** The photo of the tapped
+  business card grows into the photo at the top of the page in 320 ms, ease-out
+  (`frontend/lib/use-photo-flight.js`, React `<ViewTransition>`). One photo and
+  nothing else: the rest of the page appears at once, and Back returns to the
+  list at once. The map's small card does not take part. None under reduced
+  motion or without the View Transitions API. An eager `<img>` inside the
+  moving box holds the movement up to 500 ms, so the logo there is lazy.
+  Guard: `frontend/e2e/flows/83-card-photo-to-page.spec.ts`.
 
 ## References
 

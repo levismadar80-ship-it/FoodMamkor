@@ -250,6 +250,46 @@ html[dir="rtl"] {
   animation-duration: 320ms;
 }
 
+/* Card photo to business page (lib/use-photo-flight.js): the tapped card's
+   photo grows into the photo at the top of the page, over the same crossfade.
+   The two boxes differ in shape on a desktop, so each photo covers the moving
+   box instead of being stretched in it.
+   ::view-transition: when the rest of the page needs no fade, React shows the
+   new page at once and collapses this overlay to 0x0 so that taps reach the
+   page. Chrome then paints none of it, and the photo was missing until the
+   movement ended. min-* keeps it painted; pointer-events keeps the taps.
+   Reduced motion never gets here (the hook gives no name); the media rule is
+   the second lock, for a setting changed mid-visit. */
+::view-transition {
+  min-width: 100%;
+  min-height: 100%;
+  pointer-events: none;
+}
+/* direction: the box keeps its left edge as it grows. Under the page's rtl
+   Chrome measures its right edge and records a layout shift every frame
+   (0.05 in all). */
+::view-transition-group(.business-photo) {
+  direction: ltr;
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+}
+::view-transition-image-pair(.business-photo) {
+  overflow: hidden;
+}
+::view-transition-old(.business-photo),
+::view-transition-new(.business-photo) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 320ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
 /* Brand touches on the browser's own controls (Sapir 07/12/2026): selected
    text gets a light tint of the brand green instead of the system blue, the
    text cursor is green, and native checkboxes, radios and range sliders take

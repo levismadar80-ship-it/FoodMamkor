@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -45,6 +45,7 @@ import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
+import { PHOTO_FLIGHT_CLASS, usePhotoFlight } from "@/lib/use-photo-flight";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { producerCardTagline } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
@@ -389,6 +390,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const prefetchPage = () => router.prefetch(localizedHref);
   const intent = { onPointerEnter: prefetchPage, onTouchStart: prefetchPage, onFocus: prefetchPage };
 
+  // The tapped card's photo moves into the business page's photo.
+  const flight = usePhotoFlight(producer.id);
+
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
     if (onClick) {
@@ -401,6 +405,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
     <article
+      onClickCapture={flight.onClickCapture}
       onClick={handleRootClick}
       data-testid="producer-card"
       className={[
@@ -427,6 +432,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               the 4:3 photo of a narrow card did not. At 200% text the pills
               covered the middle of the photo link (flows/71 E, MEH-3080).
               6rem is under the 4:3 height of every phone card at 100%. */}
+          <ViewTransition name={showsPhoto ? flight.name : undefined} share={PHOTO_FLIGHT_CLASS} default="none">
           <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] min-h-[6rem] overflow-hidden bg-background">
             {imgPreview && (
               <Image
@@ -531,6 +537,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </div>
             )}
           </BusinessCardPhoto>
+          </ViewTransition>
         </Link>
 
         <CardHeart producer={producer} onCountChange={bumpFavCount} />
