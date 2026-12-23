@@ -94,7 +94,7 @@ CASES = {
     ),
     "rejected": (
         lambda sent: _producer_rejected_html(BUSINESS, "חסר פרט"),
-        f"עדכון לגבי העסק &quot;{BUSINESS_HTML}&quot;",
+        f"בקשת ההצטרפות של &quot;{BUSINESS_HTML}&quot; לא אושרה בשלב זה",
         f"שלום {BUSINESS_HTML},",
     ),
 }
@@ -125,3 +125,10 @@ def test_the_inbox_preview_does_not_repeat_the_heading(case, sent):
     assert preview, "no preview line"
     assert preview.group(1).strip() and preview.group(1) != heading
     assert "<b>" not in preview.group(1)
+
+
+def test_the_staff_invite_button_does_not_read_as_approving_an_order(sent):
+    """«לאישור ההזמנה» is the order emails' label for approving an order."""
+    html = CASES["staff_invite"][0](sent)
+    assert ">לאישור ההצטרפות</a>" in html
+    assert "לאישור ההזמנה" not in html

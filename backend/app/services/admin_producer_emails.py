@@ -352,7 +352,7 @@ def _producer_rejected_html(
     )
     # MEH-3621: the one email frame (email_layout.frame), logo included.
     return frame(
-        f"עדכון לגבי העסק &quot;{safe_name}&quot;",
+        f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
         greeting_html(f"שלום {_single_line(name)},")
         + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
         'margin:0 0 24px;direction:rtl;">'
