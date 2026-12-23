@@ -48,11 +48,6 @@ import { placeNamesFor } from "@/lib/city-label-server";
 import { getNavSupply } from "@/lib/listing-supply";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // MEH-1831 / MEH-2029: the four brand typefaces are self-hosted from .woff2
 // files committed in this repo, and the build makes no network request for
 // them. The loader lives in app/fonts.js — next/font calls have to sit in a

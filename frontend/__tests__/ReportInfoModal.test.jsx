@@ -11,13 +11,13 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) => {
     const flat = {
       title: "עדכון פרטים",
-      placeholder: "מה לא מדויק? שעות, טלפון, כתובת — כל פרט עוזר",
+      placeholder: "מה לא מדויק? שעות, טלפון, כתובת. כל פרט עוזר",
       email_label: "מייל לעדכון חוזר (לא חובה)",
       submit: "שליחה",
       submit_loading: "בשליחה…",
       close: "סגרו",
-      "toasts.success": "תודה! נבדוק ונעדכן בהקדם",
-      "toasts.error": "שגיאה בשליחה — נסו שוב",
+      "toasts.success": "תודה, נבדוק ונעדכן בהקדם",
+      "toasts.error": "שגיאה בשליחה. נסו שוב",
     };
     return flat[key] ?? key;
   },

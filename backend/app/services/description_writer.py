@@ -54,7 +54,7 @@ What the owner already wrote: {current}
 
 Rules:
 - One or two sentences, at most 250 characters. Plain, warm, concrete; no \
-superlatives, no exclamation marks, no emoji, no hashtags.
+superlatives, no exclamation marks, no em dashes, no emoji, no hashtags.
 - Say only what the name and the details above support. Never claim kashrut, \
 organic, gluten-free, vegan, sugar-free, lactose-free, dairy-, nut-, egg- \
 or soy-free, parve, natural, preservative-free or health benefits unless the \

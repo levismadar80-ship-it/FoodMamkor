@@ -1,8 +1,8 @@
 """
 Module:   test_meh2151_approval_email_wire_payload
 Purpose:  Assert the producer-approval email at the ONE boundary no other test
-          reaches — the outbound Resend payload — so the em-dash
-          in the locked copy is proven to survive the wire, and the MEH-331
+          reaches — the outbound Resend payload — so the Hebrew
+          of the locked copy is proven to survive the wire, and the MEH-331
           `Content-Transfer-Encoding: base64` header is proven to still ride
           along with the HTML part.
 Touches:  `resend.Emails.send` is monkeypatched; no network. MEH-3535: the
@@ -52,14 +52,10 @@ import pytest
 import app.routers.admin_decisions as admin_module
 import app.services.email as email_module
 
-# The characters the MEH-2134 locked copy depends on. `—` is the separator
-# in the dashboard line. `|` was the one in the founder signature, which
-# MEH-3594 replaced with the team sign-off, so it is no longer a canary. Such
-# characters are the
-# shapes that historically come back as mojibake when a latin-1 assumption
-# creeps into a transport, which is why they are the named canaries rather than
-# a generic "some Hebrew".
-EM_DASH = "—"
+# A character outside latin-1 that every version of the copy holds (the brand
+# name). It comes back as mojibake when a latin-1 assumption creeps into a
+# transport. It was the long dash until MEH-3652 took long dashes out of the copy.
+CANARY = "ק"
 
 
 @pytest.fixture
@@ -124,7 +120,7 @@ def test_both_parts_reach_the_transport_not_just_the_builder(wire):
 
 
 @pytest.mark.parametrize("part", ["text", "html"])
-@pytest.mark.parametrize("char, label", [(EM_DASH, "em-dash")])
+@pytest.mark.parametrize("char, label", [(CANARY, "Hebrew letter")])
 def test_the_locked_punctuation_reaches_the_transport_utf8_encodable(wire, part, char, label):
     """The character is present, and the string it sits in can actually be encoded.
 
@@ -165,12 +161,12 @@ def test_both_assertions_above_can_actually_go_red():
     """
     # (1) the membership half: a latin-1 read of the UTF-8 bytes, which is
     #     exactly what mojibake in an inbox is.
-    mojibake = EM_DASH.encode("utf-8").decode("latin-1")
-    assert EM_DASH not in mojibake, (
-        "the synthetic mangled payload still contains a real em-dash — "
+    mojibake = CANARY.encode("utf-8").decode("latin-1")
+    assert CANARY not in mojibake, (
+        "the synthetic mangled payload still contains the real letter — "
         "this control proves nothing as constructed"
     )
-    assert len(mojibake) == 3, "expected the classic three-byte latin-1 rendering"
+    assert len(mojibake) == 2, "expected the classic two-byte latin-1 rendering"
 
     # (2) the encodability half: a lone surrogate is a valid Python `str` that
     #     CANNOT be encoded to UTF-8. This is what makes the bare

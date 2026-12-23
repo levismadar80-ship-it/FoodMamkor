@@ -86,7 +86,7 @@ export default async function MapPage({ params }) {
           {producers.map((p) => (
             <li key={p.id}>
               <Link href={`/${p.slug}`}>
-                {p.name}{p.city ? ` — ${cityLabelFor(locale, p.city)}` : ""}
+                {p.name}{p.city ? ` | ${cityLabelFor(locale, p.city)}` : ""}
               </Link>
             </li>
           ))}
