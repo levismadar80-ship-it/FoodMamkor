@@ -24,9 +24,11 @@ export function withSeen(payload, record) {
   /** @type {Record<string, any>} */
   const seen = {};
   for (const key of Object.keys(payload)) {
-    // Categories are read as rows and written by id.
+    // Read as rows, written as a flat list of ids or cities.
     if (key === "category_ids" && Array.isArray(record.categories)) {
       seen[key] = record.categories.map((/** @type {any} */ c) => c.id);
+    } else if (key === "delivery_area_cities" && Array.isArray(record.delivery_areas)) {
+      seen[key] = record.delivery_areas.map((/** @type {any} */ a) => a.city);
     } else if (record[key] !== undefined) {
       seen[key] = record[key];
     }

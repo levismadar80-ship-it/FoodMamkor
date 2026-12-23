@@ -23,6 +23,11 @@ describe("withSeen", () => {
     });
   });
 
+  it("reads delivery_area_cities from the delivery areas the API sends", () => {
+    const record = { delivery_areas: [{ city: "חיפה", min_order: 50 }] };
+    expect(withSeen({ delivery_area_cities: [] }, record).seen).toEqual({ delivery_area_cities: ["חיפה"] });
+  });
+
   it("with no record, or none of its fields, the payload is left alone", () => {
     const payload = { name: "חדש" };
     expect(withSeen(payload, null)).toBe(payload);

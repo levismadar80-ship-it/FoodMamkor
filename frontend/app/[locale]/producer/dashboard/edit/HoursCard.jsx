@@ -90,7 +90,9 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
     setError(null);
     try {
       const payload = { opening_hours: value.trim() || null };
-      await api.put(`${LOCATIONS_PATH}/${loc.id}`, withSeen(payload, { opening_hours: openedWith }));
+      const res = await api.put(`${LOCATIONS_PATH}/${loc.id}`, withSeen(payload, { opening_hours: openedWith }));
+      // Her own save is what the next one starts from, also if she typed again meanwhile.
+      setOpenedWith(res?.data?.opening_hours ?? payload.opening_hours ?? "");
       setSaved(true);
       onSaved();
     } catch (err) {

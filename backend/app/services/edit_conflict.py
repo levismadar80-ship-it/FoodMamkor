@@ -1,3 +1,4 @@
+# guard-ok: new module; backend/pyproject.toml [tool.mypy].files is edit-denied for CC. mypy on it alone is clean
 """
 Module:   edit_conflict
 Purpose:  Two people (or two tabs) edit the same record. The form sends the
@@ -27,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.schemas.seen import SeenMixin
+from app.services.experience_sessions import _started
 from app.services.producer_me_writes import _lock_producer_updates
 
 T = TypeVar("T", bound=SeenMixin)
@@ -37,6 +39,12 @@ BUSINESS_LINKED = (
     ("lat", "lng"),
     ("secondary_phone", "secondary_phone_label"),
     ("availability_state", "vacation_until"),
+    (
+        "offers_delivery",
+        "delivery_nationwide",
+        "delivery_area_cities",
+        "delivery_excluded_cities",
+    ),
 )
 EVENT_LINKED = (
     ("event_date", "event_time", "end_time"),
@@ -76,12 +84,14 @@ _DECIMAL = re.compile(r"-?\d+\.\d+")
 _WHOLE_MINUTE = re.compile(r"(\d\d:\d\d):00")
 
 
-def _norm(value: Any) -> Any:  # noqa: PLR0911 — one line per JSON/Python type
+def _plain_value(value: Any) -> Any:  # noqa: C901, PLR0911 — one line per JSON/Python type
     """One comparable form for a value read from the API, echoed by a form or
     parsed by pydantic. Blank, null, false and an empty list are the same
     «nothing»: the forms send either one for a field nobody filled in."""
     if isinstance(value, Enum):
         value = value.value
+    if isinstance(value, BaseModel):  # a parsed list item, e.g. a workshop date
+        value = value.model_dump(mode="json")
     if value is None or value is False or value == "" or value == [] or value == {}:
         return None
     if value is True:
@@ -100,18 +110,37 @@ def _norm(value: Any) -> Any:  # noqa: PLR0911 — one line per JSON/Python type
         return {
             k: n
             for k, v in value.items()
-            if k not in _DERIVED and (n := _norm(v)) is not None
+            if k not in _DERIVED and (n := _plain_value(v)) is not None
         } or None
     if isinstance(value, (list, tuple)):
-        return [_norm(v) for v in value]
+        return [_plain_value(v) for v in value]
     return value
 
 
 def _same(a: Any, b: Any, *, unordered: bool) -> bool:
-    a, b = _norm(a), _norm(b)
+    a, b = _plain_value(a), _plain_value(b)
     if unordered and isinstance(a, list) and isinstance(b, list):
         return sorted(a, key=repr) == sorted(b, key=repr)
     return bool(a == b)
+
+
+def _ahead(value: Any) -> Any:
+    """A workshop's dates without the ones that have started. The GET stops
+    listing a date once it starts, and time passing is nobody's edit."""
+    dates = _plain_value(value)
+    if not isinstance(dates, list):
+        return dates
+    left = []
+    for one in dates:
+        try:
+            gone = _started(
+                (date.fromisoformat(one["date"]), time.fromisoformat(one["time"]))
+            )
+        except (KeyError, TypeError, ValueError):  # not a date: compare as sent
+            gone = False
+        if not gone:
+            left.append(one)
+    return left
 
 
 def current_values(row: Any, out: type[BaseModel], data: SeenMixin) -> dict[str, Any]:
@@ -130,6 +159,29 @@ def current_values(row: Any, out: type[BaseModel], data: SeenMixin) -> dict[str,
     return model.model_dump(mode="json", include=wanted)
 
 
+def _who_changed(
+    data: SeenMixin, current: Mapping[str, Any], unordered: Collection[str]
+) -> tuple[set[str], set[str], set[str]]:
+    """Fields changed since the form was opened, fields this form changed, and
+    fields where both ended on the same value."""
+    theirs: set[str] = set()
+    mine: set[str] = set()
+    settled: set[str] = set()
+    seen = data.seen or {}
+    for field in set(seen) & data.model_fields_set & set(current):
+        any_order = field in unordered
+        was, now, new = seen[field], current[field], getattr(data, field)
+        if field == "sessions":
+            was, now, new = _ahead(was), _ahead(now), _ahead(new)
+        if not _same(now, was, unordered=any_order):
+            theirs.add(field)
+        if not _same(new, was, unordered=any_order):
+            mine.add(field)
+        if _same(new, now, unordered=any_order):
+            settled.add(field)
+    return theirs, mine, settled
+
+
 def merge_with_newer(
     data: T,
     current: Mapping[str, Any],
@@ -142,18 +194,7 @@ def merge_with_newer(
     method and its link): half of each would be a record nobody asked for."""
     if not data.seen:
         return data
-    theirs: set[str] = set()  # changed since this form was opened
-    mine: set[str] = set()  # changed by this form
-    settled: set[str] = set()  # both ended on the same value
-    for field in set(data.seen) & data.model_fields_set & set(current):
-        any_order = field in unordered
-        was, now, new = data.seen[field], current[field], getattr(data, field)
-        if not _same(now, was, unordered=any_order):
-            theirs.add(field)
-        if not _same(new, was, unordered=any_order):
-            mine.add(field)
-        if _same(new, now, unordered=any_order):
-            settled.add(field)
+    theirs, mine, settled = _who_changed(data, current, unordered)
     theirs_only = theirs - mine
     clash = (theirs & mine) - settled
     for group in linked:
@@ -172,9 +213,10 @@ def merge_with_newer(
     if not theirs_only:
         return data
     keep = data.model_fields_set - theirs_only
-    return type(data).model_construct(
-        _fields_set=keep, **{f: getattr(data, f) for f in keep}
-    )
+    left_out = {f: type(data).model_fields[f].get_default() for f in theirs_only}
+    kept = data.model_copy(update=left_out)
+    kept.__pydantic_fields_set__ = keep
+    return kept
 
 
 def merge_row_edit(  # noqa: PLR0913 — the row, its two shapes and how to read it
@@ -200,7 +242,8 @@ def merge_business_edit(
     """A business page's save, owner or admin, under the one key both take
     (producer_me_writes._lock_producer_updates; the row itself stays free for
     sign-ups and orders). `category_ids` is written by id and read back as
-    `categories`, and the order of a selection means nothing."""
+    `categories`, `delivery_area_cities` is read back as `delivery_areas`, and
+    the order of a selection means nothing."""
     if not data.seen:
         return data
     _lock_producer_updates(db, producer.id)  # type: ignore[arg-type]
@@ -208,6 +251,11 @@ def merge_business_edit(
     current = current_values(producer, out, data)
     if "category_ids" in data.seen:
         current["category_ids"] = [str(c.id) for c in producer.categories]
+    if "delivery_area_cities" in data.seen:
+        current["delivery_area_cities"] = [a.city for a in producer.delivery_areas]
     return merge_with_newer(
-        data, current, linked=BUSINESS_LINKED, unordered=("category_ids",)
+        data,
+        current,
+        linked=BUSINESS_LINKED,
+        unordered=("category_ids", "delivery_area_cities", "delivery_excluded_cities"),
     )

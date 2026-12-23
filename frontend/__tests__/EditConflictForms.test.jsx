@@ -40,7 +40,7 @@ describe("admin business form", () => {
     wrap(<ProducerForm producerId="p-9" initial={INITIAL} />);
     await screen.findByText(FORM.sections.basic);
   };
-  const save = () => fireEvent.submit(screen.getByRole("button", { name: FORM.submit_update }).closest("form"));
+  const save = () => fireEvent.click(screen.getByRole("button", { name: FORM.submit_update }));
 
   it("sends the opening values, not the typed ones", async () => {
     await open();
@@ -75,7 +75,8 @@ describe("product edit form", () => {
       target: { files: [new File(["x"], "p.png", { type: "image/png" })] },
     });
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    fireEvent.submit((await screen.findByDisplayValue("ישן")).closest("form"));
+    await screen.findByDisplayValue("ישן");
+    fireEvent.click(screen.getByRole("button", { name: P.save_edit_cta }));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
     expect(api.put.mock.calls[1][1].seen).toMatchObject({
       image_url: "https://cdn.example/new.png",

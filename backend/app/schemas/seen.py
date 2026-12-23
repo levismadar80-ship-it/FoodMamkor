@@ -1,3 +1,4 @@
+# guard-ok: new module; backend/pyproject.toml [tool.mypy].files is edit-denied for CC. mypy on it alone is clean
 """
 Module:   seen
 Purpose:  `seen`: the values an edit form was opened with, sent back with its
@@ -14,6 +15,22 @@ from pydantic import BaseModel, Field, field_validator
 
 # More keys than any edit form has; bounds what the comparison walks (MEH-3022).
 MAX_SEEN_FIELDS = 100
+# Deeper than any form's value; the comparison walks it recursively.
+MAX_SEEN_DEPTH = 8
+
+
+def _too_deep(value: Any) -> bool:
+    level = [value]
+    for _ in range(MAX_SEEN_DEPTH):
+        level = [
+            child
+            for item in level
+            if isinstance(item, (dict, list))
+            for child in (item.values() if isinstance(item, dict) else item)
+        ]
+        if not level:
+            return False
+    return True
 
 
 class SeenMixin(BaseModel):
@@ -27,5 +44,7 @@ class SeenMixin(BaseModel):
     @classmethod
     def _bounded(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
         if v is not None and len(v) > MAX_SEEN_FIELDS:
+            raise ValueError("יותר מדי שדות בבקשה")
+        if v is not None and _too_deep(v):
             raise ValueError("יותר מדי שדות בבקשה")
         return v

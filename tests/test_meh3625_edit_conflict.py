@@ -8,8 +8,11 @@ from datetime import timedelta
 
 import pytest
 from app.models.models import Event, Experience, ProducerLocation, Product
+from app.schemas.experiences import ExperienceUpdate
+from app.services.edit_conflict import EXPERIENCE_LINKED, merge_with_newer
 from app.utils.clock import israel_today
 from conftest import auth_header, make_producer, make_user
+from fastapi import HTTPException
 
 
 @pytest.fixture()
@@ -331,3 +334,96 @@ def test_workshop_owner_and_admin(client, db, shop):
             headers=admin,
         )
     )
+
+
+def _date(days, count=0):
+    day = (israel_today() + timedelta(days=days)).isoformat()
+    return {"date": day, "time": "10:00", "participants_count": count}
+
+
+def _merge_workshop(seen, body, now):
+    """The merge alone, for the parsed date lists (no route needed)."""
+    data = ExperienceUpdate(**body, seen=seen)
+    out = merge_with_newer(data, now, linked=EXPERIENCE_LINKED)
+    return out.model_fields_set - {"seen"}
+
+
+def test_workshop_dates_nobody_touched_here_are_kept_as_the_other_left_them():
+    opened = {"sessions": [{**_date(9), "spots_left": 5, "registered": 0}]}
+    now = {"sessions": [{**_date(9, count=3), "spots_left": 2, "registered": 0}]}
+    assert _merge_workshop(opened, {"sessions": [_date(9)]}, now) == set()
+
+    course = [{"date": _date(d)["date"], "time": "10:00"} for d in (9, 16)]
+    moved = [{"date": _date(d)["date"], "time": "10:00"} for d in (10, 16)]
+    kept = _merge_workshop(
+        {"course_meetings": course},
+        {"course_meetings": course},
+        {"course_meetings": moved},
+    )
+    assert kept == set()
+
+
+def test_a_workshop_date_that_started_meanwhile_is_not_an_edit():
+    opened = {"sessions": [_date(-1), _date(9)]}
+    now = {"sessions": [_date(9)]}
+    body = {"sessions": [_date(-1), _date(9), _date(16)]}
+    assert _merge_workshop(opened, body, now) == {"sessions"}
+
+
+def test_both_changed_the_workshop_dates():
+    with pytest.raises(HTTPException) as refused:
+        _merge_workshop(
+            {"sessions": [_date(9)]},
+            {"sessions": [_date(9), _date(16)]},
+            {"sessions": [_date(9), _date(23)]},
+        )
+    assert refused.value.status_code == 409
+
+
+def test_admin_note_keeps_the_delivery_the_owner_turned_on(client, db, shop):
+    producer, owner, admin = shop
+    _, theirs = _open_both(client, producer, owner, admin)
+    turned_on = client.put(
+        "/producers/me",
+        json={"offers_delivery": True, "delivery_area_cities": ["חיפה", "עכו"]},
+        headers=owner,
+    )
+    assert turned_on.status_code == 200, turned_on.text
+
+    def save(cities):
+        body = {
+            "offers_delivery": False,
+            "delivery_area_cities": cities,
+            "admin_notes": "לחזור אליהם",
+        }
+        seen = {
+            "offers_delivery": theirs["offers_delivery"],
+            "delivery_area_cities": [a["city"] for a in theirs["delivery_areas"]],
+            "admin_notes": theirs.get("admin_notes"),
+        }
+        return client.put(
+            f"/admin/producers/{producer.id}",
+            json={**body, "seen": seen},
+            headers=admin,
+        )
+
+    resp = save([])
+    assert resp.status_code == 200, resp.text
+    db.refresh(producer)
+    assert producer.offers_delivery is True
+    assert {a.city for a in producer.delivery_areas} == {"חיפה", "עכו"}
+    assert producer.admin_notes == "לחזור אליהם"
+    _conflict(save(["צפת"]))
+
+
+def test_a_deeply_nested_seen_is_refused(client, shop):
+    _, owner, _ = shop
+    deep = []
+    for _ in range(200):
+        deep = [deep]
+    resp = client.put(
+        "/producers/me",
+        json={"description": "ביצים", "seen": {"description": deep}},
+        headers=owner,
+    )
+    assert resp.status_code == 422, resp.text
