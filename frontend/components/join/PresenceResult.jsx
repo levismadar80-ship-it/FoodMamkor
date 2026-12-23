@@ -7,7 +7,7 @@
  *           an owner asks (Sapir 23/12: the parts looked thrown one after
  *           another): how am I doing (ring), why (a bar per part, what
  *           already works), what to fix first (the three gaps that cost most,
- *           the rest behind one button), and one place to act.
+ *           unchecked ones last, the rest behind one button), and one place to act.
  *           A new part answers one of these four or replaces one; it is not
  *           added at the end.
  * Does NOT: score (lib/presence-check.js) or promise numbers we do not have
@@ -130,6 +130,7 @@ function GapCard({ gap }) {
 /** What costs the most points first; the rest on request. @param {{ gaps: Parameters<typeof GapCard>[0]["gap"][] }} props */
 function Gaps({ gaps }) {
   const t = useTranslations("presence_check.result");
+  const tc = useTranslations("forms.category_selector"); // «הצגת פחות», one copy
   const [open, setOpen] = useState(false);
   const rest = gaps.length - FIRST_GAPS;
   const folds = rest > 1;
@@ -145,7 +146,7 @@ function Gaps({ gaps }) {
           className="mt-2"
           expanded={open}
           onClick={() => setOpen(!open)}
-          label={open ? t("gaps_less") : t("gaps_more", { count: rest })}
+          label={open ? tc("show_less") : t("gaps_more", { count: rest })}
           aria-controls="presence-gaps"
           data-testid="presence-gaps-more"
         />
@@ -160,7 +161,7 @@ function Strengths({ strengths }) {
   if (strengths.length === 0) return null;
   return (
     <section className="mt-8" aria-labelledby="presence-strengths-title" data-testid="presence-strengths">
-      <Heading level={3} id="presence-strengths-title" className="mb-2">{t("strengths_heading")}</Heading>
+      <Heading level={2} size={3} id="presence-strengths-title" className="mb-2">{t("strengths_heading")}</Heading>
       <ul className="flex flex-col gap-1.5 text-sm">
         {strengths.map((s) => (
           <li key={s.question} className="flex items-center gap-2">
