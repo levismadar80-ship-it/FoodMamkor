@@ -32,13 +32,14 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 export default function CategoriesGrid({ tiles }) {
   const intent = useIntentPrefetch();
   return (
-    <ul className="mt-6 grid grid-cols-3 gap-3 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">
+    <ul className="mt-6 grid grid-cols-3 gap-3 max-[359px]:gap-2 md:mt-8 md:grid-cols-4 md:gap-4 lg:grid-cols-6" data-testid="categories-tiles">
       {tiles.map((tile) => {
         const { glyph: Glyph } = resolveCategoryGlyph(tile.glyphSource);
         const style = tile.glyphSource?.slug ? CATEGORY_STYLES[tile.glyphSource.slug] : undefined;
         const tint = style ? (style.textColor ?? style.color) : undefined;
         return (
           <li key={tile.key}>
+            {/* Tighter under 360px, so «Vegetables» stays in one piece at 320. */}
             {/* MEH-4088: no prefetch on sight; loaded on intent (MEH-2850). */}
             <Link
               prefetch={false}
@@ -46,7 +47,7 @@ export default function CategoriesGrid({ tiles }) {
               href={tile.href}
               data-testid="categories-tile"
               data-href={tile.href}
-              className="group flex h-full flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-3 text-center transition-colors hover:border-primary focus-ring md:py-5"
+              className="group flex h-full flex-col items-center gap-1 rounded-lg border border-border bg-surface px-2 py-3 text-center max-[359px]:px-1 transition-colors hover:border-primary focus-ring md:py-5"
             >
               <span className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-background text-primary" style={tint ? { color: tint } : undefined}>
                 {/* The fallback Leaf too at the default weight: only the
