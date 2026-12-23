@@ -143,6 +143,12 @@ UPDATE reports SET
 UPDATE producer_name_change_requests SET
     reason = NULL;
 
+-- MEH-3180: a business's words about a charge may name a customer. The column
+-- is NOT NULL and never empty, so the text is replaced.
+UPDATE billing_adjustments SET
+    reason = 'redacted',
+    answer = NULL;
+
 UPDATE rescue_reviews SET
     photo_url = NULL;
 
