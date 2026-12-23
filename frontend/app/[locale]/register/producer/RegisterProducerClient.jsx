@@ -1171,7 +1171,7 @@ function RegisterProducerPageBody({ routeKind }) {
             <Link
               href="/register/organizer"
               data-testid="register-preflight-organizer-link"
-              className="text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-block tap-area text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {t("auth.register.producer.preflight.organizer_link")}
             </Link>
