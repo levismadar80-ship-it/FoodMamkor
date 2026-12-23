@@ -9462,9 +9462,10 @@
       "toast_added": "המוצר נוסף",
       "toast_updated": "המוצר עודכן",
       "toast_deleted": "המוצר נמחק",
+      "toast_deleted_undo": "ביטול",
       "delete_confirm": {
         "title": "למחוק את \"{name}\"?",
-        "body": "הפעולה לא ניתנת לביטול.",
+        "body": "אחרי המחיקה יהיו לכם כמה שניות לבטל.",
         "confirm": "מחיקה",
         "cancel": "ביטול"
       },

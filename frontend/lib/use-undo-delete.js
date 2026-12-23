@@ -1,0 +1,93 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   useUndoDelete
+ * Purpose:  «ביטול» after a delete. The row leaves the screen at once, the
+ *           toast offers «ביטול», and the request is sent only when the toast
+ *           is gone. So «ביטול» puts back the very same row, with its photo,
+ *           its place and everything that hangs on it; the server deletes for
+ *           good and has nothing to restore from.
+ * Does NOT: ask before deleting (the caller's dialog). Hold two deletes at
+ *           once: a second delete sends the first.
+ * Sends early when: the screen closes, the tab is hidden or closed (a delete
+ *           that was confirmed must not be lost), or the caller awaits flush()
+ *           before a write that must not meet the row on the server.
+ * Related:  components/ProductsSection.jsx, lib/toast.js (action.onClick),
+ *           __tests__/ProductDeleteUndo.test.jsx.
+ *
+ * @example
+ * const undo = useUndoDelete();
+ * undo.start({ send, restore, failed, message: t("deleted"), label: t("undo") });
+ */
+
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { dismissToast, showToast } from "@/lib/toast";
+
+export const UNDO_MS = 8000;
+const TOAST_ID = "undo-delete";
+
+// The delete on its way to the server. Outside the hook, so a screen that
+// closes and opens again waits for it before it reads the list.
+let sending = /** @type {Promise<void> | null} */ (null);
+
+/**
+ * @typedef {{ send: () => Promise<unknown>, restore: () => void, failed: () => void,
+ *   message: string, label: string }} PendingDelete
+ *   send: the request; restore: put the row back; failed: say it was not deleted
+ */
+
+export function useUndoDelete() {
+  const pending = useRef(/** @type {(PendingDelete & { timer: ReturnType<typeof setTimeout> }) | null} */ (null));
+
+  const take = useCallback(() => {
+    const job = pending.current;
+    if (!job) return null;
+    pending.current = null;
+    clearTimeout(job.timer);
+    dismissToast(TOAST_ID);
+    return job;
+  }, []);
+
+  /** Send a waiting delete now. Null when nothing is waiting or on its way. */
+  const flush = useCallback(() => {
+    const job = take();
+    if (!job) return sending;
+    const mine = job.send().then(
+      () => {},
+      () => {
+        job.restore();
+        job.failed();
+      },
+    ).finally(() => {
+      if (sending === mine) sending = null;
+    });
+    sending = mine;
+    return mine;
+  }, [take]);
+
+  const start = useCallback((/** @type {PendingDelete} */ job) => {
+    flush();
+    pending.current = { ...job, timer: setTimeout(flush, UNDO_MS) };
+    showToast.success(job.message, {
+      id: TOAST_ID,
+      duration: UNDO_MS,
+      action: { label: job.label, onClick: () => take()?.restore() },
+    });
+  }, [flush, take]);
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [flush]);
+
+  return useMemo(() => ({ start, flush }), [start, flush]);
+}

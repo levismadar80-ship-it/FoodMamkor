@@ -89,9 +89,10 @@ const regroup = (list, groups) => sectionsOf(list, groups).flatMap((s) => s.item
  * (backend/app/services/product_organize.py) with drafts in scope.
  * `onGroupsChange` (optional) is told after a group list is saved, so a
  * sibling that shows group names (the admin import panel) can re-read them.
- * @param {{ products: Product[], onProductsChange: (next: Product[]) => void, basePath?: string, onGroupsChange?: () => void }} props
+ * @param {{ products: Product[], onProductsChange: (next: Product[]) => void, basePath?: string, onGroupsChange?: () => void, beforeOrder?: () => Promise<void> | null }} props
+ *   beforeOrder: awaited before the order is saved: the server wants exactly the rows it has
  */
-export default function ProductOrganizer({ products, onProductsChange, basePath = "/producers/me", onGroupsChange }) {
+export default function ProductOrganizer({ products, onProductsChange, basePath = "/producers/me", onGroupsChange, beforeOrder }) {
   const t = useTranslations("settings.products.organize");
   const [open, setOpen] = useState(false);
   /** @type {[Group[], (g: Group[]) => void]} */
@@ -165,6 +166,8 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     }
     inFlightRef.current = true;
     try {
+      const waiting = beforeOrder?.();
+      if (waiting) await waiting;
       await api.put(`${basePath}/product-order`, { product_ids: next.map((p) => p.id) });
       confirmedRef.current = next;
       const pos = new Map(next.map((p, i) => [p.id, i]));

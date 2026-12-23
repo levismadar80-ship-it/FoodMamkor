@@ -9469,9 +9469,10 @@
       "toast_added": "Product added",
       "toast_updated": "Product updated",
       "toast_deleted": "Product deleted",
+      "toast_deleted_undo": "Undo",
       "delete_confirm": {
         "title": "Delete \"{name}\"?",
-        "body": "This action cannot be undone.",
+        "body": "You’ll have a few seconds to undo it.",
         "confirm": "Delete",
         "cancel": "Cancel"
       },
