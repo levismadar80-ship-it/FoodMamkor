@@ -397,10 +397,13 @@ function EditPageInner() {
   // #location on a delivery-only profile (card not mounted) is a silent no-op.
   // Deps deliberately EXCLUDE `group` (reads groupRef instead): a group change
   // must NOT re-run this and re-resolve a stale hash — that bounced "back to
-  // all sections" straight back into the group.
+  // all sections" straight back into the group. MEH-3506: nor may a save do it
+  // (it changes `profile`): a hash is followed once, and again only on a click.
+  const followedHashRef = useRef(/** @type {string | null} */ (null));
   useEffect(() => {
     if (!profile) return;
     const applyHash = () => {
+      followedHashRef.current = window.location.hash;
       const key = ANCHOR_TO_KEY[window.location.hash.replace(/^#/, "")];
       if (!key) return;
       const g = KEY_TO_GROUP[key];
@@ -425,7 +428,7 @@ function EditPageInner() {
           ?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     };
-    applyHash();
+    if (followedHashRef.current !== window.location.hash) applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
   }, [profile, router, pathname, groupRef]);

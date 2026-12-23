@@ -84,6 +84,11 @@ export function useFaqConflicts(active, any) {
   };
 }
 
+/** The address already ends with this anchor: the browser fires no `hashchange`, so say it. @param {string} anchor */
+const followAgain = (anchor) => {
+  if (window.location.hash === `#${anchor}`) window.dispatchEvent(new HashChangeEvent("hashchange"));
+};
+
 /** @param {{ subject: string | undefined, onClose: () => void }} props */
 export default function FaqConflict({ subject, onClose }) {
   const t = useTranslations("dashboard.producer.faq");
@@ -98,7 +103,7 @@ export default function FaqConflict({ subject, onClose }) {
       <span className="min-w-0">
         {t("conflict", { about })}
         <span className="flex flex-wrap gap-x-4">
-          <a href={`#${anchor}`} className="inline-flex items-center min-h-touch text-primary underline focus-ring rounded" data-testid="faq-conflict-link">
+          <a href={`#${anchor}`} onClick={() => followAgain(anchor)} className="inline-flex items-center min-h-touch text-primary underline focus-ring rounded" data-testid="faq-conflict-link">
             {t("conflict_link", { about })}
           </a>
           <Pressable tapArea onClick={onClose} className="text-fg-muted hover:text-text underline min-h-touch" data-testid="faq-conflict-close">
