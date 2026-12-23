@@ -10,6 +10,7 @@ import { render, screen, within } from "@testing-library/react";
 vi.mock("@/lib/use-api", () => ({ useUserApi: () => ({ data: undefined }) }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => {},
   getTranslations: async (scope) => (key) => `${scope}.${key}`,
 }));
 vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: () => true }));
@@ -23,7 +24,7 @@ const STEPS = ["ask", "check", "hand", "mark"];
 
 describe("MEH-4292 counter card design", () => {
   it("every step has an icon and its number, in order", async () => {
-    render(await CounterCardPage());
+    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     STEPS.forEach((key, i) => {
       const icon = screen.getByTestId(`counter-step-${key}-icon`);
       expect(icon.querySelector("svg")).not.toBeNull();
@@ -32,7 +33,7 @@ describe("MEH-4292 counter card design", () => {
   });
 
   it("the four code boxes sit on the «ask» step only", async () => {
-    render(await CounterCardPage());
+    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     const boxes = screen.getAllByTestId("counter-code-boxes");
     expect(boxes).toHaveLength(1);
     expect(screen.getByTestId("counter-step-ask").contains(boxes[0])).toBe(true);
@@ -40,7 +41,7 @@ describe("MEH-4292 counter card design", () => {
   });
 
   it("the no-show case is its own line under «mark», nowhere else", async () => {
-    render(await CounterCardPage());
+    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     const mark = screen.getByTestId("counter-step-mark");
     expect(within(mark).getByText("rescue.counter_card.step.mark")).toBeTruthy();
     expect(within(mark).getByText("rescue.counter_card.step.mark_no_show")).toBeTruthy();
@@ -48,7 +49,7 @@ describe("MEH-4292 counter card design", () => {
   });
 
   it("shows the brand row and the payment line", async () => {
-    const { container } = render(await CounterCardPage());
+    const { container } = render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     expect(container.querySelector('img[src="/logo.svg"]')).not.toBeNull();
     expect(screen.getByText("rescue.counter_card.footer")).toBeTruthy();
   });
@@ -56,7 +57,7 @@ describe("MEH-4292 counter card design", () => {
   // The @page rule is a config shape nothing else runs in vitest; the one-page
   // A5 fit is measured on the rendered page (PDF in the PR evidence).
   it("prints on an A5 page with no margin", async () => {
-    const { container } = render(await CounterCardPage());
+    const { container } = render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     const css = [...container.querySelectorAll("style")].map((s) => s.textContent).join("");
     expect(css).toMatch(/@page\s*{\s*size:\s*A5;\s*margin:\s*0;?\s*}/);
   });

@@ -47,7 +47,7 @@ def _rejection_reason_suffix(reason: str) -> str:
 
 # MEH-2134: LOCKED copy, approved by Sapir 20/08/2026, shipped verbatim.
 _APPROVED_COMMUNITY_BLOCK = (
-    "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור — שווקים ואירועים "
+    "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור: שווקים ואירועים "
     "לפני כולם, ומה חדש באתר. פעם-פעמיים בחודש, רק אנחנו כותבות שם, ואפשר "
     "לצאת בכל רגע:"
 )
@@ -56,9 +56,9 @@ _APPROVED_COMMUNITY_BLOCK = (
 # Labels only — the URL is appended on its own line beneath each, mirroring
 # the community block's `label:\n{url}` shape so all three read alike.
 _APPROVED_VIEW_PAGE_LABEL = "ככה עמוד העסק נראה ללקוחות:"
-_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים — לוח הבקרה:"
+_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים בלוח הבקרה:"
 _APPROVED_HTML_BUTTON_LABEL = "לצפייה בעמוד העסק"
-_APPROVED_HTML_DASHBOARD_LABEL = "לוח הבקרה — עדכון פרטים ומוצרים"
+_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון פרטים ומוצרים"
 
 
 def _approval_links(slug: str | None) -> tuple[str, str]:

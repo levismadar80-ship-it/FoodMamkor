@@ -1,10 +1,13 @@
-"""MEH-4460: every NEW table meets four base rules; existing gaps only shrink.
+"""MEH-4460: every NEW table meets five base rules; existing gaps only shrink.
 
 Rules, checked over `Base.metadata` with every model module imported:
   timestamps  created_at and updated_at columns
   fk_index    each foreign key's first column leads an index, the PK or a
               unique constraint (Postgres does not index FKs by itself)
   bool_null   no nullable Boolean (three states where two were meant)
+  fk_ondelete each foreign key says what a delete of its parent does
+              (CASCADE / SET NULL / RESTRICT), as GitLab's migration guide
+              requires; Postgres' silent default is NO ACTION (MEH-4443)
   retention   a row in docs/data/retention.tsv saying how long rows are kept
 
 Tables that broke a rule before this test are listed in
@@ -45,6 +48,7 @@ FIX = {
     "timestamps": "add created_at and updated_at (server_default now(); updated_at onupdate)",
     "fk_index": "add index=True on the FK column, or an Index that starts with it",
     "bool_null": "make it nullable=False with a server_default",
+    "fk_ondelete": "pass ondelete= to ForeignKey: CASCADE (the row is the parent's), SET NULL (keep it), or RESTRICT",
     "retention": "add a row to docs/data/retention.tsv (table, policy, where)",
 }
 
@@ -106,6 +110,8 @@ def gaps(metadata: MetaData, retention: set[str]) -> set[tuple[str, str]]:
             first = fk.elements[0].parent.name
             if first not in leads:
                 found.add(("fk_index", f"{name}.{first}"))
+            if not fk.ondelete:
+                found.add(("fk_ondelete", f"{name}.{first}"))
         for col in cols:
             if isinstance(col.type, Boolean) and col.nullable:
                 found.add(("bool_null", f"{name}.{col.name}"))
@@ -172,7 +178,10 @@ def test_each_rule_catches_its_own_gap() -> None:
             Column(
                 "parent_id",
                 Integer,
-                ForeignKey("parent.id"),
+                ForeignKey(
+                    "parent.id",
+                    ondelete=None if broken.get("fk_ondelete") else "CASCADE",
+                ),
                 index=not broken.get("fk_index"),
             ),
             Column("flag", Boolean, nullable=bool(broken.get("bool_null"))),
@@ -187,6 +196,7 @@ def test_each_rule_catches_its_own_gap() -> None:
     assert gaps(build(timestamps=True), full) == {("timestamps", "child")}
     assert gaps(build(fk_index=True), full) == {("fk_index", "child.parent_id")}
     assert gaps(build(bool_null=True), full) == {("bool_null", "child.flag")}
+    assert gaps(build(fk_ondelete=True), full) == {("fk_ondelete", "child.parent_id")}
     assert gaps(build(), {"parent"}) == {("retention", "child")}
 
 
