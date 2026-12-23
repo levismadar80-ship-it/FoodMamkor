@@ -97,8 +97,10 @@ describe("dashboard reviews page (MEH-3107)", () => {
     const row = await screen.findByTestId("owner-review");
     const date = within(row).getByText(/2026/);
     expect(date).toHaveAttribute("dir", "ltr");
-    expect(date.parentElement).toHaveClass("ms-2");
-    expect(date.parentElement).not.toHaveAttribute("dir");
+    const gap = within(row).getByText((_, el) => el.matches(".ms-2") && el.textContent.includes("2026"));
+    expect(gap).toContainElement(date);
+    expect(gap).not.toBe(date);
+    expect(gap).not.toHaveAttribute("dir");
   });
 
   it("many: unanswered first, newest first inside each group", async () => {
