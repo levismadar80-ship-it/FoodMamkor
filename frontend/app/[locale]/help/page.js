@@ -15,7 +15,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import HelpClient from "./HelpClient";
 import { businessHelp, customerHelp } from "@/lib/help-topics";
 import { indexGuideCards } from "@/lib/owner-guides";
-import { pricingCopyValues } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE, urlForLocalePath } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -50,7 +50,7 @@ export default async function HelpPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale });
-  const values = pricingCopyValues();
+  const values = await pricingCopyValuesToday();
   /** @param {import("@/lib/help-topics").HelpGroup[]} groups */
   const read = (groups) => groups.map((g) => ({
     key: g.key,
