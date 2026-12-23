@@ -272,6 +272,12 @@ rows and refuses a higher total unless `--allow-increase` is given, for a new
 rule born at today's count. Every run first requires ESLint to report one known
 baseline finding (the control), so a dead ESLint cannot pass as zero.
 
+One rule is counted in points: `sonarjs/cognitive-complexity` (MEH-4467). Its rows
+hold how far each file's functions are over the limit of 15, summed, so making a
+tangled function worse raises the number and splitting it lowers it. Until
+30/12/2026 a rise only warns. To fix a red: move the branch you added into a
+small function, hook or component.
+
 ## Not every file here is a guard — `console-sweep.mjs` (MEH-1966)
 
 `console-sweep.mjs` is a **diagnostic tool**, not a guard, and the dispatcher

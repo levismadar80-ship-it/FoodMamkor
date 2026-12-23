@@ -53,9 +53,11 @@ They surface concretely the same patterns these principles guard against:
 | `PLR0913 max-args=5`, `C901 max-complexity=10`, `PLR0911 max-returns=6` | Ruff (backend) | exec §8 — same intent at the Python layer |
 | `PLR0915 max-statements=50`, `PLR0912 max-branches=12` | Ruff (backend) | exec §7 — keeps Python functions small enough to lazy-edit |
 
-Frontend ESLint is warn mode, held by `npm run lint:ratchet`; backend Ruff
-PL rules are errors with `per-file-ignores` naming their refactor ticket
-(MEH-444).
+The frontend rows above are warnings that no gate holds. What is held is how
+hard a function is to read: `sonarjs/cognitive-complexity`, limit 15, whose
+points over the limit may only go down (`npm run lint:ratchet`, blocking from
+30/12/2026, MEH-4467). Backend Ruff PL rules are errors with
+`per-file-ignores` naming their refactor ticket (MEH-444).
 
 The same ratchet (`scripts/checks/eslint-ratchet.mjs`, GATED list) also holds
 the design-system rules (MEH-3829): a raw `<button>`, `<select>`, `<textarea>`,

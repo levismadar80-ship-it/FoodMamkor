@@ -23,6 +23,19 @@
  * on a two-letter variable, and a gate like that gets routed around. File
  * size has its own owner (file-size-ratchet.sh).
  *
+ * HOW HARD A FUNCTION IS TO READ IS COUNTED IN POINTS, NOT FINDINGS
+ * -----------------------------------------------------------------
+ * `sonarjs/cognitive-complexity` (already on, at its default of 15) gives each
+ * function a score. Counting findings would miss a function that goes from 16
+ * to 60, and would punish splitting one bad function into two milder ones. So
+ * its row holds the points ABOVE 15, summed: any added branch in a function
+ * that is already too complex raises the number, and any split lowers it.
+ * Product code only (`hooks/` included, `__tests__/` not). ESLint's own
+ * `complexity` rule stays a warning: it also counts `?.`, `??` and `&&` in JSX,
+ * so it scores a long flat component as if it were tangled (532 functions over
+ * its limit against 96 here, measured 23/12/2026). A rise warns until
+ * COMPLEXITY_BLOCK_FROM and fails from that day.
+ *
  * THE GATE IS THE PER-RULE TOTAL; (file, rule) IS THE DIAGNOSTIC
  * --------------------------------------------------------------
  * A baseline keyed only by file breaks on every move or split: the count
@@ -95,7 +108,25 @@ const GATED = [
   "testing-library/",
   "vitest/",
   "structural/",
+  // MEH-4467 (Sapir 23/12/2026): counted in points over the limit, see above.
+  "sonarjs/cognitive-complexity",
 ];
+
+const COMPLEXITY_RULE = "sonarjs/cognitive-complexity";
+const COMPLEXITY_BLOCK_FROM = "2026-12-30";
+
+/** Points a finding adds to its row: 1, or how far a function is over the complexity limit. */
+export function weight({ ruleId, message = "" }) {
+  if (ruleId !== COMPLEXITY_RULE) return 1;
+  const found = message.match(/Complexity from (\d+) to the (\d+) allowed/);
+  if (!found) throw new Error(`eslint-ratchet: cannot read the score in "${message}"; the plugin changed its wording.`);
+  return Number(found[1]) - Number(found[2]);
+}
+
+/** A rise that only warns today (its rule is still before its blocking date). */
+export function onlyWarns(rule, today) {
+  return rule === COMPLEXITY_RULE && today < COMPLEXITY_BLOCK_FROM;
+}
 
 export function isGated(ruleId) {
   if (!ruleId) return false;
@@ -114,9 +145,11 @@ export function aggregate(results, frontendDir = FRONTEND_DIR) {
     for (const message of file.messages || []) {
       if (!isGated(message.ruleId)) continue;
       // Hooks are newly scanned only for structural coverage; do not expand unrelated ratchets.
-      if (rel.startsWith("frontend/hooks/") && !message.ruleId.startsWith("structural/")) continue;
+      const complexity = message.ruleId === COMPLEXITY_RULE;
+      if (rel.startsWith("frontend/hooks/") && !complexity && !message.ruleId.startsWith("structural/")) continue;
+      if (rel.startsWith("frontend/__tests__/") && complexity) continue;
       const key = `${rel}\t${message.ruleId}`;
-      out.set(key, (out.get(key) || 0) + 1);
+      out.set(key, (out.get(key) || 0) + weight(message));
     }
   }
   return out;
@@ -174,6 +207,7 @@ export function parseBaseline(text) {
 function serialize(rows) {
   const header = [
     "# eslint-ratchet baseline (MEH-3160) — file<TAB>rule<TAB>count, gated rules only.",
+    "# sonarjs/cognitive-complexity rows hold points over the limit of 15, not a count of findings.",
     "# The gate is the per-rule TOTAL; these rows name where a rise happened.",
     "# Regenerate: node scripts/checks/eslint-ratchet.mjs --update-baseline (refuses a higher total).",
   ];
@@ -257,6 +291,25 @@ function selfTest() {
   if (agg.size !== 2 || agg.get("frontend/lib/x.js\teqeqeq") !== 1 || agg.get("frontend/lib/x.js\treact-hooks/refs") !== 1) {
     bad += 1; console.error("  self-test FAIL: aggregate must keep gated rules only (eqeqeq, react-hooks/refs) and drop id-length / null");
   }
+  const score = (n) => ({ ruleId: COMPLEXITY_RULE, message: `Refactor this function to reduce its Cognitive Complexity from ${n} to the 15 allowed.` });
+  const lint = (dir, ...scores) => aggregate([{ filePath: join(FRONTEND_DIR, dir, "x.jsx"), messages: scores.map(score) }]);
+  const points = (dir, ...scores) => totalsByRule(lint(dir, ...scores)).get(COMPLEXITY_RULE) || 0;
+  const pointCases = [
+    ["one function at 60 is 45 points", points("lib", 60), 45],
+    ["a worse function is a rise though the finding count is the same", compare(lint("lib", 16), lint("lib", 60)).risen.length, 1],
+    ["splitting 60 into 25 and 25 is not a rise", compare(lint("lib", 60), lint("lib", 25, 25)).risen.length, 0],
+    ["hooks/ is counted", points("hooks", 20), 5],
+    ["__tests__/ is not", points("__tests__", 60), 0],
+    ["warns the day before", onlyWarns(COMPLEXITY_RULE, "2026-12-29"), true],
+    ["blocks on the day", onlyWarns(COMPLEXITY_RULE, COMPLEXITY_BLOCK_FROM), false],
+    ["no other rule gets the grace", onlyWarns("eqeqeq", "2026-01-01"), false],
+  ];
+  for (const [name, got, expected] of pointCases) {
+    if (got !== expected) { bad += 1; console.error(`  self-test FAIL: ${name} — expected ${expected}, got ${got}`); }
+  }
+  let unreadable = false;
+  try { weight({ ruleId: COMPLEXITY_RULE, message: "too complex" }); } catch { unreadable = true; }
+  if (!unreadable) { bad += 1; console.error("  self-test FAIL: a score it cannot read must throw, not count as zero"); }
   const fatalFixtures = [
     { filePath: join(FRONTEND_DIR, "hooks", "invalid.tsx"), messages: [{ fatal: true, line: 1, message: "bad TSX" }] },
     { filePath: join(FRONTEND_DIR, "lib", "invalid.mjs"), messages: [{ fatal: true, line: 2, message: "bad module" }] },
@@ -267,7 +320,7 @@ function selfTest() {
     bad += 1; console.error("  self-test FAIL: source parse failures must fail closed only within structural scope");
   }
   if (bad) fail(`${bad} self-test case(s) failed; the comparator cannot be trusted.`);
-  console.log(`eslint-ratchet self-test PASS — ${cases.length + 2} case(s).`);
+  console.log(`eslint-ratchet self-test PASS — ${cases.length + pointCases.length + 3} case(s).`);
   // The anchored case: the real ESLint, the real config, one real repo file.
   control(parseBaseline(readFileSync(BASELINE_PATH, "utf8")));
 }
@@ -315,15 +368,22 @@ function main() {
   if (!baselineExists) fail(`no baseline at ${relative(REPO_ROOT, BASELINE_PATH)}; run --update-baseline once.`);
   console.log(`eslint-ratchet: ${scanned.length} files scanned; gated findings ${total(current)} (baseline ${total(baseline)}).`);
   for (const f of fallen) console.log(`  improved: ${f.rule} ${f.was} -> ${f.now} (run --update-baseline to lock it in)`);
-  if (risen.length) {
-    for (const r of risen) {
-      console.error(`  NEW: ${r.rule} ${r.was} -> ${r.now}`);
-      for (const w of r.where) console.error(`       ${w}`);
+  const today = process.env.ESLINT_RATCHET_TODAY || new Date().toISOString().slice(0, 10);
+  for (const r of risen) {
+    const warns = onlyWarns(r.rule, today);
+    console.error(`  ${warns ? "WARNING (blocks from " + COMPLEXITY_BLOCK_FROM + ")" : "NEW"}: ${r.rule} ${r.was} -> ${r.now}`);
+    for (const w of r.where) console.error(`       ${w}`);
+    if (r.rule === COMPLEXITY_RULE) {
+      console.error("       These are points over the limit of 15. Move the branch you added into a small function, hook or component of its own.");
+      if (warns) console.log(`::warning::eslint-ratchet: function complexity rose ${r.was} -> ${r.now} (blocks from ${COMPLEXITY_BLOCK_FROM}): ${r.where.join("; ")}`);
     }
-    fail(`${risen.length} gated rule(s) have more findings than the baseline. These were warnings until MEH-3160; fix them (npx eslint <file>).`);
   }
-  if (moved) console.log(`  note: ${moved} baseline row(s) are stale (code moved or was fixed); totals did not rise.`);
-  console.log("eslint-ratchet OK — no gated rule above its baseline.");
+  const blocking = risen.filter((r) => !onlyWarns(r.rule, today));
+  if (blocking.length) {
+    fail(`${blocking.length} gated rule(s) have more findings than the baseline. These were warnings until MEH-3160; fix them (npx eslint <file>).`);
+  }
+  if (!risen.length && moved) console.log(`  note: ${moved} baseline row(s) are stale (code moved or was fixed); totals did not rise.`);
+  console.log(`eslint-ratchet OK — ${risen.length ? "a rise that only warns until its date" : "no gated rule above its baseline"}.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
