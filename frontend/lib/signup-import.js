@@ -137,6 +137,7 @@ const readPendingRaw = () => localStorage.getItem(PENDING_KEY);
 export function usePendingImport(email) {
   const raw = useStoredValue(readPendingRaw, null);
   return useMemo(() => {
+    // eslint-disable-next-line clock/no-clock-in-render -- `raw` is null on the server, so this never runs there; useNow() would hand the review a new list every minute
     const pending = raw && email ? readPendingImport() : null;
     return pending && pending.account === accountTag(email ?? "")
       ? { rows: pending.rows, source: pending.source, readInfo: pending.readInfo }

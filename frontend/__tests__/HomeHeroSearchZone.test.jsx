@@ -342,9 +342,11 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
   });
 
   it("renders no photo row and no business link", () => {
-    const { container } = render(<HomeHero {...baseProps} />);
+    render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    expect(container.querySelectorAll("a[href]")).toHaveLength(0);
+    // The one link is the cart in the docked search row (Sapir 22/12), not a business.
+    const links = screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(links).toEqual(["/cart"]);
   });
 });
 
@@ -365,8 +367,12 @@ it("the shared sheet prefills the listing query and can edit or clear it locally
 it("is the same search bar as the top row: city, then search, then filter, sticky (Sapir 15/12)", () => {
   const onPick = vi.fn();
   const { container } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
-  const bars = container.querySelectorAll("[data-mobile-discovery-cluster]");
-  expect(bars).toHaveLength(1);
+  // Sapir 22/12: one component at both widths, the phone's and (from md) the desktop's.
+  const bars = [...container.querySelectorAll("[data-mobile-discovery-cluster]")];
+  expect(bars.map((bar) => [...bar.querySelectorAll("button")].map((el) => el.dataset.testid))).toEqual([
+    ["home-entry-location", "home-search-entry"],
+    ["home-bar-location", "home-search-entry-desktop"],
+  ]);
   const place = screen.getByTestId("home-entry-location");
   const search = screen.getByTestId("home-search-entry");
   expect(place.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -376,6 +382,19 @@ it("is the same search bar as the top row: city, then search, then filter, stick
   expect(onPick).not.toHaveBeenCalled();
   fireEvent.click(place);
   expect(onPick).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the cart in the docked row, after the search bar, as the header does on every other page (Sapir 22/12)", () => {
+  // On home the header row is hidden on a phone and this slot takes its place,
+  // so without a cart here a scrolled visitor had no way to her carts.
+  render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick: vi.fn() }} />);
+  const cart = screen.getByTestId("header-cart-link");
+  expect(cart).toHaveAttribute("href", "/cart");
+  // After the phone search bar and before the desktop bar: the phone's docked row.
+  const search = screen.getByTestId("home-search-entry");
+  const desktop = screen.getByTestId("home-search-entry-desktop");
+  expect(search.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(cart.compareDocumentPosition(desktop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {

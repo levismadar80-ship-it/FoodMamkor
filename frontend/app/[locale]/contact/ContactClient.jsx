@@ -122,7 +122,7 @@ export default function ContactClient() {
         {/* MEH-2565: card from md up only — on a phone the form uses the full width. */}
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalContact): the standard page title, start-aligned. */}
-          <PageTitle kind="page" tone="primary" className="mb-3 text-start">
+          <PageTitle kind="page" className="mb-3 text-start">
             {t("title")}
           </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
@@ -217,7 +217,7 @@ export default function ContactClient() {
                 <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
                   {t("topic_label")}
                 </label>
-                <Select inline size="sm"
+                <Select inline size="md"
                   id="contact-topic"
                   data-testid="contact-topic"
                   value={form.topic}
@@ -238,7 +238,7 @@ export default function ContactClient() {
                     *
                   </span>
                 </label>
-                <Textarea inline size="sm"
+                <Textarea inline size="md"
                   id="contact-message"
                   value={form.message}
                   onChange={set("message")}
@@ -246,7 +246,7 @@ export default function ContactClient() {
                   rows={5}
                   aria-invalid={fieldErrors.message ? true : undefined}
                   aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                  className="w-full resize-none"
+                  className="w-full resize-none py-2"
                 />
                 {fieldErrors.message && (
                   <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">

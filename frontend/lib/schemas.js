@@ -58,6 +58,8 @@ export const ProducerListSchema = z.object({
   // the sessionStorage GPS fix (ProducerCard.jsx:179) — this preserves the
   // server value for any future distance-aware consumer.
   distance_km: z.number().nullable().optional(),
+  // MEH-4074: set only on a list asked for one date (lib/date-match.js).
+  date_match: z.enum(["day", "arrangement"]).nullable().optional().catch(null),
   phone: z.string().nullable().optional(),
   city: z.string().nullable().optional(),
   // MEH-766 ch5: is_verified dropped from the backend contract (ADR-022) —
@@ -94,8 +96,7 @@ export const ProducerListSchema = z.object({
   //     int→uuid migration on the category PK (mirrors producer.id pattern).
   // MEH-902: delivery_areas is now declared (was excluded in MEH-901 because
   // the API serializer dropped it — fixed at backend ProducerListOut:744).
-  // The flat `delivery_cities` column the API also returns is unused / a
-  // separate cleanup ticket; we do NOT declare it here.
+  // The old flat `delivery_cities` left the response with MEH-903.
   categories: z.array(z.object({
     id: z.union([z.string(), z.number()]).optional(),
     name: z.string().nullable().optional(),
@@ -362,9 +363,8 @@ export const ProducerListSchema = z.object({
   // on the two parsed feeds, home grid + /map.
   //
   // Checked before declaring, per MEH-1719 §2ד: schemas.js documents exactly
-  // TWO deliberate omissions — `delivery_cities` (:51-52) and the
-  // comment-only `organic_certified` / free-text `kosher` (:111-116). Neither
-  // covers any field below. **No documented rationale was found for any of
+  // ONE deliberate omission, the comment-only `organic_certified` / free-text
+  // `kosher` (:111-116), and it covers no field below. **No documented rationale was found for any of
   // these nine**, and they look exactly like the six prior recurrences, so
   // they are declared rather than preserved.
   //

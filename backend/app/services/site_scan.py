@@ -63,6 +63,10 @@ _PRODUCT_TYPES = {"product", "menuitem", "individualproduct", "productmodel"}
 _PLATFORM_MARKS = (
     ("shopify", ("cdn.shopify.com", "shopify.theme")),
     ("woocommerce", ("wp-content/plugins/woocommerce", "woocommerce-page")),
+    # MEH-4407 prefill: a site QuickFood runs takes orders online (nuna-rest.co.il
+    # shows the QuickFood mark on every page, measured 22/12). No product list
+    # is asked for it (services/store_products.py knows only the two above).
+    ("quickfood", ("quickfood.co.il/quickfood-mark",)),
 )
 _DAY_NAMES = {
     "mo": "Monday", "tu": "Tuesday", "we": "Wednesday", "th": "Thursday",

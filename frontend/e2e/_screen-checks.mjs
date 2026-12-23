@@ -8,6 +8,41 @@
 // Not a spec: nothing here is matched by playwright.config.ts testMatch.
 import AxeBuilder from "@axe-core/playwright";
 
+/** A loading message the page still shows («טעינת מפה…»). One owner: the check
+ * below reports it, and waitForLoadedState() waits for it to go. */
+const LOADING_SOURCE = String.raw`(טוען|טעינת|בטעינה|Loading)[^\n]{0,24}(\.\.\.|…)\s*$`;
+
+/**
+ * Wait until no loading message is drawn, then return true; false when one is
+ * still there after `timeout` (it is then really stuck, and check 0 says so).
+ * MEH-4778: «network idle» fires before a lazy block has drawn. Measured on
+ * /map with a 6× slower CPU: idle at 0.8 s, the map at 2.6 s, so the capture
+ * photographed «טעינת מפה…» and the reviewer reported a stuck map.
+ * @param {import("@playwright/test").Page} page
+ * @param {number} [timeout]
+ */
+export async function waitForLoadedState(page, timeout = 10_000) {
+  try {
+    await page.waitForFunction(
+      (source) => {
+        const re = new RegExp(source);
+        return !Array.from(document.querySelectorAll("body *")).some(
+          (el) =>
+            el.children.length === 0 &&
+            re.test((el.textContent || "").trim()) &&
+            el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+            el.getBoundingClientRect().width > 2,
+        );
+      },
+      LOADING_SOURCE,
+      { timeout },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The 7 layout checks of MEH-233, evaluated in-page.
  * @param {import("@playwright/test").Page} page
@@ -15,7 +50,7 @@ import AxeBuilder from "@axe-core/playwright";
  * @returns {Promise<{docW:number,W:number,H:number,viewport:string,out:{check:number,checkName:string,severity:string,detail:string}[]}>}
  */
 export async function runLayoutChecks(page, viewportName) {
-  return page.evaluate((vp) => {
+  return page.evaluate(({ vp, loadingSource }) => {
     const out = [];
     const W = window.innerWidth;
     const H = window.innerHeight;
@@ -84,7 +119,7 @@ export async function runLayoutChecks(page, viewportName) {
 
     // MEH-3816: a loading message ("טוען…") is a state, not truncation. It is
     // reported once, as a sign the screen was measured before it settled.
-    const LOADING_RE = /(טוען|טעינת|בטעינה|Loading)[^\n]{0,24}(\.\.\.|…)\s*$/;
+    const LOADING_RE = new RegExp(loadingSource);
 
     // CHECK 2 — text ending "..." that is NOT a CSS ellipsis. HIGH.
     // CSS text-overflow:ellipsis is intentional and acceptable; a literal
@@ -140,6 +175,10 @@ export async function runLayoutChecks(page, viewportName) {
     // attribution. A hit area widened by an absolutely placed ::before/::after
     // (the house pattern) counts at its widened size.
     const FLOOR = W < 768 ? 44 : 32;
+    // DESIGN.md «Documented exceptions»: the badge pills and «+N» on a business
+    // card stay at 24px (WCAG 2.5.8 AA), because a bigger reach took the taps
+    // meant for the card's photo (MEH-4162, MEH-4300). Under 24 is still a fault.
+    const floorFor = (el) => (el.matches("button") && el.closest('[data-testid="card-badge-strip"]') ? 24 : FLOOR);
     const px = (v) => (/^-?[\d.]+px$/.test(v) ? parseFloat(v) : null);
     const hitSize = (el, r) => {
       let w = r.width, h = r.height;
@@ -174,7 +213,8 @@ export async function runLayoutChecks(page, viewportName) {
       if (el.closest(".leaflet-control-attribution")) return;
       const r = el.getBoundingClientRect();
       const { w, h } = hitSize(el, r);
-      if (w < FLOOR - 0.5 || h < FLOOR - 0.5) {
+      const floor = floorFor(el);
+      if (w < floor - 0.5 || h < floor - 0.5) {
         smallCount++;
         if (small.length < 6) small.push(`${desc(el)} (${Math.round(w)}×${Math.round(h)})`);
       }
@@ -296,7 +336,7 @@ export async function runLayoutChecks(page, viewportName) {
     }
 
     return { docW, W, H, viewport: vp, out };
-  }, viewportName);
+  }, { vp: viewportName, loadingSource: LOADING_SOURCE });
 }
 
 /**

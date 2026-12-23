@@ -1147,6 +1147,41 @@ describe("MEH-4590: /join's import link lands on the opener", () => {
     expect(screen.queryByTestId("register-hero-heading")).toBeNull();
   });
 
+  // Sapir 22/12: Back from the filled form shows the preview again; going on a
+  // second time must not write the scan over what she corrected meanwhile.
+  it("Back to the preview and on again keeps her correction", async () => {
+    globalThis.__registerSearch = "import=1";
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user" };
+    api.post.mockResolvedValueOnce({ data: {
+      ok: true, reason: null, url: "https://bakery.example.com", name: "מאפיית הדוגמה", phone: null, city: null,
+      address: null, description: null, instagram: null, facebook: null, opening_hours: [], products: [],
+    } });
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    fireEvent.click(await screen.findByTestId("import-way-link"));
+    fireEvent.click(screen.getByTestId("import-owner-confirm"));
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    fireEvent.click(await screen.findByTestId("import-continue"));
+    await waitFor(() => expect(ph("producer_name").value).toBe("מאפיית הדוגמה"));
+    fireEvent.change(ph("producer_name"), { target: { value: "המאפייה של דנה" } });
+    window.history.back();
+    fireEvent.click(await screen.findByTestId("import-continue"));
+    await waitFor(() => expect(ph("producer_name").value).toBe("המאפייה של דנה"));
+
+    // A new read is a new answer: it fills the form.
+    api.post.mockResolvedValueOnce({ data: {
+      ok: true, reason: null, url: "https://bakery.example.com", name: "מאפיית הבוקר", phone: null, city: null,
+      address: null, description: null, instagram: null, facebook: null, opening_hours: [], products: [],
+    } });
+    window.history.back();
+    await screen.findByTestId("import-preview-name");
+    window.history.back();
+    fireEvent.click(await screen.findByTestId("import-scan"));
+    fireEvent.click(await screen.findByTestId("import-continue"));
+    await waitFor(() => expect(ph("producer_name").value).toBe("מאפיית הבוקר"));
+  });
+
   it("without it the form opens as before", async () => {
     await renderWizard();
     expect(screen.queryByTestId("import-opener")).toBeNull();
