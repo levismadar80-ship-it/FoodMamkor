@@ -12,15 +12,8 @@ const full = () => prefetch.mock.calls.filter(([, o]) => o?.kind === "full").map
 function Card({ href, top = 0 }) {
   const { card, intent } = useCardPrefetch(router, href);
   return (
-    <article
-      {...card}
-      ref={(el) => {
-        card.ref.current = el;
-        if (el) el.getBoundingClientRect = () => ({ top, bottom: top + 300, left: 0, right: 300, width: 300, height: 300 });
-      }}
-      data-testid={href}
-    >
-      <a href={href} data-testid={`link ${href}`} {...intent}>name</a>
+    <article {...card} data-testid={href} data-top={top}>
+      <button type="button" data-testid={`link ${href}`} {...intent}>name</button>
     </article>
   );
 }
@@ -39,12 +32,17 @@ beforeEach(() => {
   vi.useFakeTimers();
   prefetch.mockClear();
   window.history.replaceState(null, "", `/list-${Math.random()}`); // a fresh page budget
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function box() {
+    const top = Number(this.dataset.top);
+    return { top, bottom: top + 300, left: 0, right: 300, width: 300, height: 300 };
+  });
   vi.stubGlobal("innerHeight", 800);
   vi.stubGlobal("innerWidth", 400);
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   delete navigator.connection;
 });
 
