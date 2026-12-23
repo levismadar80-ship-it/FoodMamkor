@@ -13,8 +13,9 @@
  * Does NOT: fetch anything on load, or after a scroll no finger made (Back
  *           puts the list in its place, a link jumps): that weight was taken
  *           off these pages on purpose (MEH-4088). Nor on data saver or a slow
- *           connection. A swipe that starts on a card still fetches only the
- *           light part, as before.
+ *           connection where the browser says so; Safari never does
+ *           (no navigator.connection), so an iPhone always fetches. A swipe
+ *           that starts on a card still fetches only the light part, as before.
  * Related:  components/ProducerCard.jsx (the one user) ·
  *           lib/use-intent-prefetch.js (menus and tabs, light part only) ·
  *           e2e/flows/84-card-opens-ready-page.spec.ts.
