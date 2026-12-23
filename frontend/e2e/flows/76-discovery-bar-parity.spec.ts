@@ -46,6 +46,9 @@ import { hydrated } from "./_hydrated";
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
+/** Pages whose «סינון» asks the server what each choice leaves
+ *  (lib/use-facet-counts.js) and hides a choice that leaves nothing. */
+const COUNTED: readonly string[] = ["/", "/producers", "/map"];
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
 const SLACK_PX = 32;
@@ -212,8 +215,15 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
       await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
+      // Until the counts answer, the panel shows every choice, then drops the
+      // ones that leave nothing. Three equal reads can all land before a slow
+      // answer (staging, 23/12: 546 ms), so wait for the answer itself.
+      const counts = COUNTED.includes(route)
+        ? page.waitForResponse((r) => r.url().includes("facets=true") && r.ok())
+        : null;
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
+      await counts;
       sheet = await stableChoices(page, SHEET);
       await page.keyboard.press("Escape");
       await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
