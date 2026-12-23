@@ -330,7 +330,7 @@ class TestPersona2OAuthProducer:
 # ===========================================================================
 # P5 — pending producer: admin request-changes → owner resubmit loop
 # ===========================================================================
-_FEEDBACK = "חסרה תמונה — יש להעלות לפחות תמונה אחת"
+_FEEDBACK = "חסרה תמונה. יש להעלות לפחות תמונה אחת"
 TEST_IMAGE = "https://res.cloudinary.com/demo/image/upload/sample.jpg"
 
 

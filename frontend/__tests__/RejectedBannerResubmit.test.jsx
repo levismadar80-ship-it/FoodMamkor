@@ -142,7 +142,7 @@ describe("RejectedBanner — the click (MEH-2210)", () => {
 
   it("409 at the cap → the server's detail is shown, button stays, parent NOT called", async () => {
     api.post.mockRejectedValueOnce({
-      response: { status: 409, data: { detail: "הגעתם למספר השליחות המקסימלי — צרו איתנו קשר" } },
+      response: { status: 409, data: { detail: "הגעתם למספר השליחות המקסימלי. צרו איתנו קשר" } },
     });
     const { onResubmitted } = renderBanner({ count: 2 });
     fireEvent.click(screen.getByTestId("status-rejected-resubmit"));

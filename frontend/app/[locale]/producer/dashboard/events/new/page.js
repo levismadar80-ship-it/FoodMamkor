@@ -69,7 +69,7 @@ export default function NewEventPage() {
 
   if (createdPending) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
+      <div className="max-w-2xl mx-auto px-4 py-10">
         <div
           className="bg-green-50 border border-primary rounded-md p-6 text-center"
           role="status"

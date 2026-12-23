@@ -185,6 +185,7 @@ describe("answers that come late or in a shape we cannot read", () => {
   });
 
   it("the rescue tab: a hand-over stays busy until the newest orders are on screen", async () => {
+    // eslint-disable-next-line no-restricted-syntax -- the test's own date, on the clock the screen reads; nothing is hydrated here
     const order = (id, status) => ({ id, status, qty: 1, pickup_code: id, date: israelToday(), pickup_end: "2099-01-01T00:00:00Z" });
     answers["/producers/me"] = { name: "מאפייה", status: "approved" };
     answers["/producers/me/rescue/orders"] = [order("A1", "reserved"), order("B2", "reserved")];

@@ -46,6 +46,9 @@ import { hydrated } from "./_hydrated";
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
+/** Pages whose «סינון» asks the server what each choice leaves
+ *  (lib/use-facet-counts.js) and hides a choice that leaves nothing. */
+const COUNTED: readonly string[] = ["/", "/producers", "/map"];
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
 const SLACK_PX = 32;
@@ -212,8 +215,15 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
       await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
+      // Until the counts answer, the panel shows every choice, then drops the
+      // ones that leave nothing. Three equal reads can all land before a slow
+      // answer (staging, 23/12: 546 ms), so wait for the answer itself.
+      const counts = COUNTED.includes(route)
+        ? page.waitForResponse((r) => r.url().includes("facets=true") && r.ok())
+        : null;
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
+      await counts;
       sheet = await stableChoices(page, SHEET);
       await page.keyboard.press("Escape");
       await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
@@ -536,7 +546,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
   // 22/12: smooth scrolling took the wheel, so a mouse over the open panel
   // moved the page and the panel's last filters could not be reached.
   test("the mouse wheel over an open «סינון» scrolls the panel, not the page", async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } });
+    // 500 high: with the demo data's few choices the panel is only a little
+    // taller than its frame at 600, and has less than the 50px below to scroll.
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 } });
     try {
       const page = await ctx.newPage();
       await page.goto("/producers");
@@ -548,6 +560,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect(panel).toBeVisible();
       const box = (await panel.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the wheel over a desktop panel is the subject
       await page.mouse.wheel(0, 200);
       await expect.poll(() => panel.evaluate((el) => el.scrollTop), { message: "the panel scrolled" }).toBeGreaterThan(50);
       expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(0);
@@ -570,6 +583,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const header = await page.locator("header").first().boundingBox();
         const before = await bar.boundingBox();
         expect(before!.y, `@${width}: at the top of the page the search sits below the header, under the title`).toBeGreaterThan(header!.y + header!.height);
+        // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the describe runs in the desktop Chromium project only
         await page.mouse.wheel(0, 1200);
         await expect.poll(async () => Math.round((await bar.boundingBox())!.y), { message: `@${width}: scrolled, the search docks at the top` }).toBeLessThanOrEqual(16);
         const off = await centreOffset(page, HOME_SEARCH[side]);

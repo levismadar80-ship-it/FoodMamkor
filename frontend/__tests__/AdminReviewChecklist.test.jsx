@@ -423,7 +423,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // The copy has to branch, or the dialog reads "נשארו null סעיפים".
     const unavailable = confirmMessage(null);
     expect(unavailable).toBe(
-      "רשימת הבדיקה לא נטענה — לא ניתן לוודא שכל הסעיפים נבדקו.",
+      "רשימת הבדיקה לא נטענה, אז אי אפשר לוודא שכל הסעיפים נבדקו.",
     );
     expect(unavailable).not.toMatch(/null|\d/);
     // …and the counted case is untouched.
