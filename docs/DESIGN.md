@@ -779,8 +779,13 @@ component state treatments use exactly two mechanisms:
 
 Concrete applications:
 
-- **Loading skeleton:** cream background, content at 30% opacity on cream. No
-  `loading-bg-*` token.
+- **Loading:** a screen that waits shows a shape, never a line of loading text
+  (MEH-3068, Sapir 23/12/2026; guard: `LoadingTextGuard`). Known shape → a
+  skeleton of the same size (`components/Skeleton.jsx`: one grey, a 15% tint of
+  `fg-muted`; one 1.8s pulse; no `loading-bg-*` token). Unknown shape →
+  `BrandLoader`. Nothing shows for the first 300–400 ms, so a fast load has no
+  flash. A placeholder that replaces one already on the screen goes under
+  `loader-instant`, which skips that wait. The words stay for screen readers.
 - **Vacation / unavailable:** background stays cream; text = `fg-muted`. The
   vacation banner is **not** amber and **not** slate — it recedes via
   `fg-muted`, it does not recolor.

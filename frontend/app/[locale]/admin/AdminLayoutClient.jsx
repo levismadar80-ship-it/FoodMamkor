@@ -194,6 +194,7 @@ function AdminShell({ children }) {
   // The phone «עוד» panel: holds the path it was opened on, so it is closed
   // again on the next page (a pick from it navigates) with no effect.
   const [moreOpenOn, setMoreOpenOn] = useState(null);
+  const [entryPath] = useState(pathname);
   // Cleared on the next page, so going back to the page it was opened on
   // does not find it open again.
   if (moreOpenOn !== null && moreOpenOn !== pathname) setMoreOpenOn(null);
@@ -370,7 +371,9 @@ function AdminShell({ children }) {
   return (
     // data-admin-root: every table element under it stacks below md by default
     // (globals.css, MEH-2426 / MEH-3531); `.table-keep` opts one out.
-    <div data-admin-root className="flex flex-col md:flex-row min-h-svh">
+    // loader-instant: on the page the admin entered by, its placeholder takes
+    // over from the BrandLoader above, so it does not wait again.
+    <div data-admin-root className={`flex flex-col md:flex-row min-h-svh ${pathname === entryPath ? "loader-instant" : ""}`}>
       {/* MEH-4318: light sidebar in the site's own palette, like the owner
           dashboard's nav (was dark green, the last dark panel on the site).
           RTL, so it's on the right. */}

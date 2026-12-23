@@ -26,6 +26,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonTable } from "@/components/Skeleton";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -270,8 +271,8 @@ export default function AdminOutreachPage() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7} className="text-center py-8 text-muted">
-                    {t("outreach.loading_leads")}
+                  <td colSpan={7} className="py-2">
+                    <SkeletonTable rows={5} cols={7} label={t("outreach.loading_leads")} />
                   </td>
                 </tr>
               )}

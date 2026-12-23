@@ -19,6 +19,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonTable } from "@/components/Skeleton";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -303,8 +304,8 @@ export default function AdminReviewsPage() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-muted">
-                    {t("reviews.loading")}
+                  <td colSpan={6} className="py-2">
+                    <SkeletonTable rows={5} cols={6} label={t("reviews.loading")} />
                   </td>
                 </tr>
               )}
