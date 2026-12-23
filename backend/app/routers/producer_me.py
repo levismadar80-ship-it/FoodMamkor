@@ -39,7 +39,10 @@ from app.schemas.schemas import (
     ProductUpdate,
 )
 from app.services.owner_attention import owner_attention  # MEH-3108
-from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
+from app.services.product_order_menu import (  # MEH-3999
+    attach_home_pickup,
+    attach_takes_site_orders,
+)
 from app.services.customer_questions import (
     asked_questions,
     attach_customer_questions,
@@ -118,6 +121,7 @@ def get_my_producer(
     # MEH-3999 follow-up: the same answer as the public page, for the
     # contact-card preview in «עריכה».
     attach_takes_site_orders(db, producer, producer)
+    attach_home_pickup(db, [producer])  # MEH-4786: the map-card preview
     return producer
 
 

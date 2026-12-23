@@ -198,7 +198,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const mapTags = fulfillmentTags(
     {
       delivers: form.offersDelivery && (form.nationwide || form.cities.length > 0),
-      offersPickup: (profile?.locations ?? []).some(
+      // MEH-4786: or site orders collected at the main address (from the server).
+      offersPickup: !!profile?.offers_pickup || (profile?.locations ?? []).some(
         (loc) => loc?.kind === "pickup" || loc?.kind === "market_stand",
       ),
       storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),

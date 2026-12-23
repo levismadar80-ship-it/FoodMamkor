@@ -249,7 +249,8 @@ def attach_badge_fields(producer: Any) -> Any:
     #   delivers      ↔ producer_listing._has_delivery_condition()
     #   offers_pickup ↔ producer_listing._pickup_condition() with no city
     #   (MEH-4786: its site-orders arm is added after this, by
-    #   product_order_menu.attach_home_pickup, where takes_site_orders is set)
+    #   product_order_menu.attach_home_pickup, where takes_site_orders is set;
+    #   `pickup_points` below stays "has a pickup point")
     #   (MEH-4222: `?pickup_points=true` = offers_pickup OR sells_on_site)
     # The mirror is two forms of one rule (SQL for the filter, Python for the
     # payload) because this module cannot import producer_listing — that module
