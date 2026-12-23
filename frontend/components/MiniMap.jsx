@@ -17,6 +17,7 @@ import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
 import { MiniMapNavRow } from "@/components/NavAppGlyphs";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
+import { spreadPins } from "@/lib/mini-map-spread";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 
@@ -116,10 +117,16 @@ const SECONDARY_TOOLTIP_OFFSET_Y = -(SECONDARY_PIN_PX / 2 + TOOLTIP_GAP_PX);
 // are dropped too — nothing on this map is selectable.
 // Inline hex is the documented Leaflet divIcon exception (raw HTML string, no
 // Tailwind): #fff = surface.
-function locationIcon(location, producer) {
+function pinSize(location) {
+  return isSecondaryKind(location?.kind) ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
+}
+
+// `move`: where the pin is drawn relative to its point (usePinMoves). The
+// tooltip opens from the pin, not from the bare point beside it.
+function locationIcon(location, producer, move) {
   const secondary = isSecondaryKind(location?.kind);
   const { color, icon: GlyphIcon } = styleForProducer(producer);
-  const size = secondary ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
+  const size = pinSize(location);
   const inner = secondary
     ? categoryGlyphSvg(GlyphIcon, { color, weight: "regular", size: 13 })
     : categoryGlyphSvg(GlyphIcon);
@@ -135,7 +142,8 @@ function locationIcon(location, producer) {
     html,
     className: `mehamakor-minimap-pin${secondary ? " mehamakor-minimap-pin-secondary" : ""}`,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconAnchor: [size / 2 - move.dx, size / 2 - move.dy],
+    tooltipAnchor: [move.dx, move.dy],
   });
 }
 
@@ -167,12 +175,39 @@ function FitToPoints({ points, zoom, refitKey = "" }) {
   return null;
 }
 
+// Two close points on a zoomed-out map would draw one pin over the other, and
+// the covered one is too small to tap (WCAG 2.5.8). Worked out again on every
+// zoom: a pan moves all pins together.
+/** @param {{ lat: number, lng: number, kind?: string }[]} points */
+function usePinMoves(points) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useEffect(() => {
+    const read = () => setZoom(map.getZoom());
+    map.on("zoomend", read);
+    return () => {
+      map.off("zoomend", read);
+    };
+  }, [map]);
+  return useMemo(
+    () =>
+      spreadPins(
+        points.map((point) => {
+          const { x, y } = map.project([point.lat, point.lng], zoom);
+          return { x, y, size: pinSize(point) };
+        }),
+      ),
+    [map, points, zoom],
+  );
+}
+
 // One pin per point, with its label (and opening hours when the row carries
 // them). The tooltip is hover-only, which is a desktop affordance — the
 // authoritative, tap-reachable version of the same information is the pickup
 // list DeliveryBlock renders in text directly beside this map (MEH-1512), so
 // nothing here is reachable only by hovering.
 function LocationPins({ points, producer, fallbackLabel, onExpand }) {
+  const moves = usePinMoves(points);
   return points.map((location, index) => {
     const label = location.label || fallbackLabel;
     // MEH-1682: the same split locationIcon() uses to SIZE the pin, recomputed
@@ -182,7 +217,7 @@ function LocationPins({ points, producer, fallbackLabel, onExpand }) {
       <Marker
         key={location.id ?? `${location.lat}-${location.lng}-${index}`}
         position={[location.lat, location.lng]}
-        icon={locationIcon(location, producer)}
+        icon={locationIcon(location, producer, moves[index])}
         // MEH-1659: a pin tap expands, same as a tap on the canvas. Leaflet
         // delivers a marker click to the MARKER and not to the map, so the
         // canvas handler below cannot cover this case (same split as

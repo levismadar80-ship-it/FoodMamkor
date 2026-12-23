@@ -25,7 +25,7 @@ vi.mock("next/dynamic", () => ({
 // Just enough Leaflet for MiniMap's inline map to render in jsdom.
 vi.mock("react-leaflet", () => {
   const map = {
-    setView() {}, fitBounds() {}, invalidateSize() {}, on() {}, off() {},
+    getZoom: () => 14, project: () => ({ x: 0, y: 0 }), setView() {}, fitBounds() {}, invalidateSize() {}, on() {}, off() {},
     getContainer: () => document.createElement("div"),
     dragging: { enable() {}, disable() {} }, touchZoom: { enable() {}, disable() {} },
     doubleClickZoom: { enable() {}, disable() {} }, scrollWheelZoom: { enable() {}, disable() {} },

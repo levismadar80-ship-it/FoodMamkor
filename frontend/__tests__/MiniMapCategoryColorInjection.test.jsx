@@ -42,6 +42,9 @@ vi.mock("react-leaflet", async () => {
   const { createContext, useContext } = await vi.importActual("react");
   const MapStubContext = createContext(null);
   const mapStub = {
+    // Pins far apart: lib/mini-map-spread.js has its own test on a real projection.
+    getZoom: () => 14,
+    project: ([lat, lng]) => ({ x: lng * 1e5, y: -lat * 1e5 }),
     setView: () => {},
     fitBounds: () => {},
     dragging: { enable: () => {}, disable: () => {} },

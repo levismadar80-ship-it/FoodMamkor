@@ -100,12 +100,18 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     const res = await page.request.get("/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
-    const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string }>);
+    const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string; lat?: number | null; lng?: number | null; locations?: unknown[] | null }>);
     if (producers.length === 0) {
       // test.skip(condition, ...) throws to abort the test — no return needed.
       test.skip(true, "No producers in the feed — staging DB may be empty");
     }
-    const target = [...producers].sort((a, b) => String(a.id).localeCompare(String(b.id)))[0];
+    // Among them, the business with the most points on its map (23/12): pins of
+    // close points are what covered each other, and most businesses have one.
+    const points = (p: { locations?: unknown[] | null }) => p.locations?.length ?? 0;
+    const target = producers
+      .filter((p) => p.lat != null && p.lng != null)
+      .sort((a, b) => points(b) - points(a) || String(a.id).localeCompare(String(b.id)))[0];
+    expect(target, "no business in the feed has a point on the map").toBeTruthy();
 
     await page.goto(`/producer/${target.id}`);
     await page.waitForLoadState("domcontentloaded");
@@ -119,6 +125,13 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
       `navigation failed — /producer/${target.id} rendered Next's error page, not a producer detail`,
     ).toHaveCount(0);
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
+    // The map's pins are part of the scan. The map arrives after the page, so a
+    // scan that did not wait saw them only sometimes (failed once and passed on
+    // retry, 23/12).
+    const pins = page.locator(".leaflet-container .leaflet-marker-icon");
+    // No scrolling to it: the sticky header would then cover part of the map, and
+    // axe counts what lies under it as too small to press.
+    await expect(pins.first()).toBeVisible({ timeout: 20_000 });
     const results = await analyze(page);
     summarize("/producer/[id]", results);
     expect(gateViolations(results), "critical/serious axe violations on /producer/[id]").toEqual([]);
