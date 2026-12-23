@@ -128,6 +128,12 @@ describe("a link to a row opens it", () => {
     }
   });
 
+  it("delivery and pickup each have a row only when the business set them", () => {
+    const keysOf = (producer) => infoRowsOf(producer, TODAY).map((r) => r.key);
+    expect(keysOf({ ...BASE, ...DELIVERY })).toEqual(["delivery"]);
+    expect(keysOf({ ...BASE, offers_delivery: false, pickup_points: true })).toEqual(["pickup"]);
+  });
+
   it("#section-delivery leads to pickup, or to the stores, when there is no delivery", () => {
     const idOf = (producer) => infoRowsOf(producer, TODAY)[0].id;
     expect(idOf({ ...BASE, pickup_points: true, locations: [POINT] })).toBe("section-delivery");

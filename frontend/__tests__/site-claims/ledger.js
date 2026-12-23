@@ -84,8 +84,8 @@ export const SITE_CLAIMS = {
   "shopper_faq.items.pickup.a": {
     sha: "47d0384739db",
     claims: [
-      { says: "the page shows pickup only when the business set it", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::does not render DeliveryBlock when the producer has no delivery/pickup signal" },
-      { says: "a pickup-only business shows no delivery line", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::a pickup-only producer with no point named: the row's line alone, no DeliveryBlock" },
+      { says: "the page shows pickup only when the business set it", check: "vitest:__tests__/BusinessInfo.test.jsx::delivery and pickup each have a row only when the business set them" },
+      { says: "a pickup-only business shows no delivery line", check: "vitest:__tests__/BusinessInfo.test.jsx::delivery and pickup each have a row only when the business set them" },
       {
         says: "an order offers only the ways the business offers",
         check: () =>
