@@ -178,7 +178,7 @@ function FitToPoints({ points, zoom, refitKey = "" }) {
 // Two close points on a zoomed-out map would draw one pin over the other, and
 // the covered one is too small to tap (WCAG 2.5.8). Worked out again on every
 // zoom: a pan moves all pins together.
-/** @param {{ lat: number, lng: number, kind?: string }[]} points */
+/** @param {{ lat: number, lng: number, kind?: string, is_primary?: boolean }[]} points */
 function usePinMoves(points) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());
@@ -194,7 +194,7 @@ function usePinMoves(points) {
       spreadPins(
         points.map((point) => {
           const { x, y } = map.project([point.lat, point.lng], zoom);
-          return { x, y, size: pinSize(point) };
+          return { x, y, size: pinSize(point), primary: point.is_primary === true };
         }),
       ),
     [map, points, zoom],

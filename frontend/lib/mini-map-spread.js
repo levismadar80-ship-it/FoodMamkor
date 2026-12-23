@@ -7,7 +7,8 @@
  * Does NOT: change a point's coordinates, group pins (that is /map's
  *           markercluster), or touch Leaflet: MiniMap.jsx projects the points
  *           for the current zoom and applies the result to the icon's anchor,
- *           so zooming in brings every pin back to its place.
+ *           so zooming in brings every pin back to its place. Two points on
+ *           the very same spot are the exception: they stay side by side.
  * Related:  components/MiniMap.jsx LocationPins
  * History:  MEH-953 follow-up (23/12/2026): a pickup point had 18 of its 24px
  *           free beside the shop's pin (axe target-size, WCAG 2.5.8).
@@ -21,7 +22,7 @@ const DIRECTIONS = 16;
 const FRAME_MARGIN_PX = 16;
 const FRAME_MIN_HALF_PX = 100;
 
-/** @typedef {{ x: number, y: number, size: number }} Pin centre and side, px */
+/** @typedef {{ x: number, y: number, size: number, primary?: boolean }} Pin centre and side, px; primary = the business's main point */
 
 // Boxes, not circles: a tap lands on the pin's square, and axe measures it.
 /** @param {Pin} a @param {Pin} b */
@@ -63,8 +64,8 @@ function nearestFree(pin, placed, inFrame) {
 }
 
 /**
- * How far to draw each pin from its own point. Larger pins (the business
- * itself) are placed first, so it is the small pickup pin that moves.
+ * How far to draw each pin from its own point. The business's main point is
+ * placed first and never moves, then larger pins, so a pickup pin gives way.
  * @param {Pin[]} pins
  * @returns {{ dx: number, dy: number }[]} in the order given
  */
@@ -79,7 +80,7 @@ export function spreadPins(pins) {
   const placed = [];
   /** @type {{ dx: number, dy: number }[]} */
   const moves = pins.map(() => ({ dx: 0, dy: 0 }));
-  const order = pins.map((_, index) => index).sort((a, b) => pins[b].size - pins[a].size || a - b);
+  const order = pins.map((_, index) => index).sort((a, b) => Number(pins[b].primary ?? false) - Number(pins[a].primary ?? false) || pins[b].size - pins[a].size || a - b);
   for (const index of order) {
     const pin = pins[index];
     const spot = placed.some((other) => covers(pin, other)) ? nearestFree(pin, placed, inFrame) : pin;

@@ -1104,6 +1104,17 @@ describe("pins of close points do not cover each other", () => {
     expect(pickup.dataset.tooltipAnchor).toBe("20,0");
   });
 
+  it("of two branches, the main one stays on its point whatever the order", () => {
+    const branches = [
+      { id: "b", kind: "branch", label: "סניף", lat: 32.5, lng: 34.9501, is_primary: false },
+      { id: "a", kind: "branch", label: "החנות", lat: 32.5, lng: 34.95, is_primary: true },
+    ];
+    render(<MiniMap lat={32.5} lng={34.95} name="החנות" locations={branches} />);
+    const [branch, main] = anchors();
+    expect(main).toBe("16,16");
+    expect(branch).not.toBe("16,16");
+  });
+
   it("zoomed in to where there is room, the pickup is back on its point", () => {
     render(<MiniMap lat={32.5} lng={34.95} name="החנות" locations={locations} />);
     const [map] = leafletStubs.maps;
