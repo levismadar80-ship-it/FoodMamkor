@@ -705,13 +705,6 @@ frontend/__tests__/FooterCopyrightYear.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/FooterCopyrightYear.test.jsx	design-system/no-html-button	1
 frontend/__tests__/FooterCopyrightYear.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/FooterCopyrightYear.test.jsx	no-restricted-syntax	1
-frontend/__tests__/FooterDiscoverReserve.test.jsx	@next/next/no-img-element	1
-frontend/__tests__/FooterDiscoverReserve.test.jsx	design-system/no-html-anchor	2
-frontend/__tests__/FooterDiscoverReserve.test.jsx	design-system/no-html-button	1
-frontend/__tests__/FooterDiscoverReserve.test.jsx	jsx-a11y/anchor-is-valid	1
-frontend/__tests__/FooterDiscoverReserve.test.jsx	sonarjs/unused-import	1
-frontend/__tests__/FooterDiscoverReserve.test.jsx	testing-library/no-container	4
-frontend/__tests__/FooterDiscoverReserve.test.jsx	testing-library/no-node-access	9
 frontend/__tests__/FooterHubLinks.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/FooterHubLinks.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/FooterHubLinks.test.jsx	design-system/no-html-button	1
@@ -723,6 +716,12 @@ frontend/__tests__/FooterIntentPrefetch.test.jsx	design-system/no-html-button	1
 frontend/__tests__/FooterIntentPrefetch.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/FooterIntentPrefetch.test.jsx	testing-library/no-container	1
 frontend/__tests__/FooterIntentPrefetch.test.jsx	testing-library/no-node-access	3
+frontend/__tests__/FooterLinkColumns.test.jsx	@next/next/no-img-element	1
+frontend/__tests__/FooterLinkColumns.test.jsx	design-system/no-html-anchor	2
+frontend/__tests__/FooterLinkColumns.test.jsx	design-system/no-html-button	1
+frontend/__tests__/FooterLinkColumns.test.jsx	jsx-a11y/anchor-is-valid	1
+frontend/__tests__/FooterLinkColumns.test.jsx	testing-library/no-container	1
+frontend/__tests__/FooterLinkColumns.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/FooterLoginLink.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/FooterLoginLink.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/FooterLoginLink.test.jsx	design-system/no-html-button	1

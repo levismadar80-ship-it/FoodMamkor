@@ -25,7 +25,6 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useAuth } from "@/lib/auth-context";
-import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
@@ -47,7 +46,9 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  * canonical docs/DESIGN.md §Footer spec.
  *
  * Structure (top → bottom):
- *   1. 3-column body — Brand / Navigation / Newsletter. The Navigation
+ *   1. Body — Brand / Navigation (three link groups) / Newsletter: five
+ *      columns from xl:; from md: brand and newsletter share the first row and
+ *      the groups the second; stacked on a phone. The Navigation
  *      column carries the quiet producer nav-link → /register/producer
  *      (MEH-721). The dedicated "add business" pitch panel that used to
  *      sit above this body was removed in MEH-721 — the producer CTA now
@@ -74,12 +75,11 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» held the height of all seven links on desktop from the
- *     first paint, so the gated links no longer pushed the footer down when
- *     they arrived.
- *   - MEH-3847 follow-up (13/12): the hold covers only the gates the server did not answer
- *     «no» (discoverReserve), so a hub with nothing no longer leaves an
- *     empty band under «גלו».
+ *   - MEH-4467 (Sapir 23/12): from md: up the link groups sit side by side,
+ *     so the desktop footer is half as tall. «גלו» (at most 7 links) is always
+ *     shorter than its neighbours (8 each), so a gated link that arrives late
+ *     no longer moves anything and MEH-3847's height hold (discoverReserve)
+ *     is gone.
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
  *     owners, opened the «לבתי עסק» group (nav.footer.brand_tagline).
@@ -87,48 +87,6 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     opened the folded «לבתי עסק» group as a paragraph before the links and
  *     she was not sure it belonged there. The group is links only now.
  */
-// MEH-3847: «גלו» gets up to four links (events, experiences, group buys,
-// rescue bags) only once their checks answer, after the first paint. On
-// desktop the groups are stacked, so a growing list pushed the rest of the
-// footer down (CLS 0.42 on /recommend, MEH-3809 guard). Its space is held for
-// all seven links from the first paint: 7 × 24px rows + 6 × 8px gaps = 216px
-// (each <li> measured 24px at 1280, 25/11; the seventh, AI ordering, was
-// added 11/12). On a phone the list is a closed
-// accordion row, so nothing is held there.
-// MEH-3847 follow-up (Sapir 13/12): since MEH-4060 the server answers each gate in the
-// first frame, so a gate it answered «no» never adds a row; holding a row for
-// it left an empty band of up to three rows under «גלו» on every page. Only a
-// gate the server shows or could not answer (null) keeps its row. Index =
-// such gates: 3 + n rows × 32px (design sweep 21/12, finding 14: each link is a
-// 32px row on desktop now, no gap between rows; was 24px rows + 8px gaps).
-const DISCOVER_RESERVE_BY_OPEN_GATES = Object.freeze([
-  "",
-  "md:min-h-[8rem]",
-  "md:min-h-[10rem]",
-  "md:min-h-[12rem]",
-  "md:min-h-[14rem]",
-]);
-
-/**
- * The «גלו» height hold for the gates the server did not rule out.
- * @param {{ events: boolean | null, experiences: boolean | null, groupBuys: boolean | null, rescue: boolean | null }} server
- * @returns {string}
- */
-export function discoverReserve({ events, experiences, groupBuys, rescue }) {
-  const open = [events, experiences, groupBuys, rescue].filter((answer) => answer !== false).length;
-  return DISCOVER_RESERVE_BY_OPEN_GATES.at(open) ?? "";
-}
-
-/** The server's four nav answers (MEH-4060), turned into the «גלו» hold. */
-function useDiscoverReserve() {
-  return discoverReserve({
-    events: useServerNavSupply("events"),
-    experiences: useServerNavSupply("experiences"),
-    groupBuys: useServerNavSupply("groupBuys"),
-    rescue: useServerNavSupply("rescue"),
-  });
-}
-
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
   const t = useTranslations();
@@ -187,10 +145,7 @@ export default function Footer({ year }) {
   // MEH-2858: no orphan lists — group buys and rescue bags join «גלו» the
   // same way, only while they have at least one public item.
   const showGroupBuys = useHubNavGate("groupBuys");
-  // MEH-3847 follow-up: «גלו» holds rows only for the gates the server did not
-  // answer «no» (one declaration: Footer sits at its max-statements budget).
-  const showRescue = useHubNavGate("rescue"),
-    reserve = useDiscoverReserve();
+  const showRescue = useHubNavGate("rescue");
 
   // MEH-1177 (ADR-024): the flat 8-link nav mixed two audiences (readers +
   // producers). NN/g "Footers 101" — group links by secondary audience rather
@@ -277,12 +232,12 @@ export default function Footer({ year }) {
 
   return (
     <footer data-site-footer className="mt-16 bg-primary-dark text-green-50">
-      <div className="max-w-7xl mx-auto px-4 py-12">
+      <div className="max-w-7xl mx-auto px-4 py-12 md:py-10">
         {/* MEH-721: the "add your business" pitch panel was removed from the
             global footer. The producer CTA stays reachable via the quiet
             footer nav-link below and the /about/for-businesses CTAs (MEH-923). */}
-        {/* ================= 3-column body ================= */}
-        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-8">
+        {/* ================= Body ================= */}
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
           {/* Column 1 — Brand. MEH-867: sr-only <h2> doubles as the footer
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled. */}
@@ -348,11 +303,13 @@ export default function Footer({ year }) {
               mobile; MEH-2397 replaced that with stacked, closed accordion
               rows — one per group, three since MEH-2858 (the open 2-col grid
               still cost ~340px on every page and the footer outgrew the
-              content on /login). Desktop (md:) is the original flex-col stack
-              with every list open. */}
+              content on /login). From md: every list is open and the three
+              groups are three equal columns: under the brand and the newsletter
+              (md:order-last), then between them from xl:, where the nav spans
+              three equal tracks with the same gap (MEH-4467). */}
           <nav
             aria-label={t("nav.footer.nav_aria")}
-            className="flex flex-col divide-y divide-white/10 border-y border-white/10 md:divide-y-0 md:border-0 md:gap-6"
+            className="flex flex-col divide-y divide-white/10 border-y border-white/10 md:order-last md:col-span-2 md:grid md:grid-cols-3 md:gap-8 md:divide-y-0 md:border-0 xl:order-none xl:col-span-3"
           >
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
@@ -395,7 +352,7 @@ export default function Footer({ year }) {
                       holds the group's links, so they fold on a phone. */}
                   <div
                     id={group.id}
-                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? reserve : ""}`}
+                    className={`${open ? "flex" : "hidden"} md:flex flex-col`}
                   >
                     <ul className="flex flex-col pb-4 md:pb-0">
                       {group.links.map((link) => (
