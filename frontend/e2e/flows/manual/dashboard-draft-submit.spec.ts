@@ -214,7 +214,7 @@ test.describe("draft card — matrix cells", () => {
     await expect(banner(page)).toHaveAttribute("data-state-ready", "true");
     await cta(page).click();
     await expect(page.getByTestId("draft-submit-confirm")).toHaveCount(0);
-    await expect(page.getByText("העמוד נשלח לבדיקה — נעדכן אתכם, בדרך כלל תוך 3 ימי עסקים.")).toBeVisible();
+    await expect(page.getByText("העמוד נשלח לבדיקה. נעדכן אתכם, בדרך כלל תוך 3 ימי עסקים.")).toBeVisible();
     await expect(page.getByTestId("status-pending-banner")).toBeVisible();
     expect(posts.filter((p) => p.url === "submit-for-review")).toHaveLength(1);
   });
@@ -254,10 +254,10 @@ test.describe("Email confirmation from the draft", () => {
     const row = checklist(page).getByTestId("completeness-open-email_verified");
     await expect(row).toContainText("אישור כתובת המייל");
     await expect(cta(page)).toHaveCount(0);
-    await expect(page.getByText("אמתו את כתובת המייל שלכם — כך נשמור על החשבון שלכם")).toHaveCount(0);
+    await expect(page.getByText("אמתו את כתובת המייל שלכם, כך נשמור על החשבון")).toHaveCount(0);
 
     await row.getByRole("button", { name: "שלחו לי שוב את מייל האישור" }).click();
-    await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח!");
+    await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח");
     expect(resends).toEqual(["POST"]);
   });
 });
