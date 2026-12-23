@@ -64,7 +64,9 @@ const usedExempt = new Set();
 // Parsing every screen took 5.9 s on CI, past the 5 s test limit. A file with no
 // loading word and no loading key's last part cannot hold a hit, so it is not parsed.
 const loadingTails = [...new Set(loadingPaths.map((k) => k.slice(k.lastIndexOf(".") + 1)))];
-const mayHold = (src) => LOADING_WORDS.test(src) || loadingTails.some((tail) => src.includes(`${tail}"`) || src.includes(`${tail}'`));
+// Looser than LOADING_WORDS on purpose: in source the word may follow a `>` or a quote.
+const LOADING_ANYWHERE = /באימות|רק רגע|טעינ|טוענ|טוען|נטענ|נטען/;
+const mayHold = (src) => LOADING_ANYWHERE.test(src) || loadingTails.some((tail) => src.includes(`${tail}"`) || src.includes(`${tail}'`));
 
 const tagOf = (el) => (ts.isJsxElement(el) ? el.openingElement : el).tagName.getText();
 const attrsOf = (el) => (ts.isJsxElement(el) ? el.openingElement : el).attributes.getText();
@@ -160,6 +162,13 @@ describe("LoadingTextGuard (MEH-3068)", () => {
     expect(findLoadingText(wrap(`<BrandLoader label={t("loading")} />`))).toEqual([]);
     expect(findLoadingText(wrap(`<span className="sr-only">{t("loading")}</span>`))).toEqual([]);
     expect(findLoadingText(wrap(`<Button>{t("loading")}</Button>`))).toEqual([]);
+  });
+
+  it("does not skip a file whose loading words sit right after a tag (control)", () => {
+    for (const word of ["בטעינה…", "באימות…", "רק רגע", "טעינת דף", "טוענים"]) {
+      expect(mayHold(`<p>${word}</p>`), word).toBe(true);
+    }
+    expect(mayHold("<p>שלום</p>")).toBe(false);
   });
 
   it("no screen shows a line of loading text", () => {
