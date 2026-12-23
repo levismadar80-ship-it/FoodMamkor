@@ -558,6 +558,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect(panel).toBeVisible();
       const box = (await panel.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the wheel over a desktop panel is the subject
       await page.mouse.wheel(0, 200);
       await expect.poll(() => panel.evaluate((el) => el.scrollTop), { message: "the panel scrolled" }).toBeGreaterThan(50);
       expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(0);
@@ -580,6 +581,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const header = await page.locator("header").first().boundingBox();
         const before = await bar.boundingBox();
         expect(before!.y, `@${width}: at the top of the page the search sits below the header, under the title`).toBeGreaterThan(header!.y + header!.height);
+        // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the describe runs in the desktop Chromium project only
         await page.mouse.wheel(0, 1200);
         await expect.poll(async () => Math.round((await bar.boundingBox())!.y), { message: `@${width}: scrolled, the search docks at the top` }).toBeLessThanOrEqual(16);
         const off = await centreOffset(page, HOME_SEARCH[side]);
