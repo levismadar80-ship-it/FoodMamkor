@@ -38,7 +38,9 @@ import { draftProblem, draftBody, draftOf, placeOf, pointId, routineBody, savePl
 
 /** @typedef {{ text: string, error?: boolean, saved?: string, retry?: () => void } | null} Note saved: the line before a partial failure; retry: what «נסו שוב» does */
 
-const scheduleUrl = (/** @type {any} */ row) => `/producers/me/rescue/locations/${pointId(row)}/schedule`;
+// The address is written inside each call: that is how unwired-route-guard finds the caller.
+const putSchedule = (/** @type {any} */ row, /** @type {object} */ body) => api.put(`/producers/me/rescue/locations/${pointId(row)}/schedule`, body);
+const dropSchedule = (/** @type {any} */ row) => api.delete(`/producers/me/rescue/locations/${pointId(row)}/schedule`);
 
 /** One request per point, all sent even when one fails. @param {[any, () => Promise<any>][]} calls */
 async function sendAll(calls) {
@@ -111,8 +113,8 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
 
   async function save() {
     const { done, failed, detail, places } = await send([
-      .../** @type {[any, () => Promise<any>][]} */ (plan.put.map((r) => [r, () => api.put(scheduleUrl(r), draftBody(draft, paused))])),
-      .../** @type {[any, () => Promise<any>][]} */ (plan.drop.map((r) => [r, () => api.delete(scheduleUrl(r))])),
+      .../** @type {[any, () => Promise<any>][]} */ (plan.put.map((r) => [r, () => putSchedule(r, draftBody(draft, paused))])),
+      .../** @type {[any, () => Promise<any>][]} */ (plan.drop.map((r) => [r, () => dropSchedule(r)])),
     ]);
     const dropped = plan.drop.map(pointId).filter((id) => done.includes(id));
     const saved = done.filter((id) => !dropped.includes(id));
@@ -129,7 +131,7 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
 
   /** @param {any[]} at the points still to change @param {boolean} to */
   async function pause(at, to) {
-    const { done, failed, detail, places } = await send(at.map((r) => [r, () => api.put(scheduleUrl(r), { ...routineBody(r.schedule), paused: to })]));
+    const { done, failed, detail, places } = await send(at.map((r) => [r, () => putSchedule(r, { ...routineBody(r.schedule), paused: to })]));
     if (done.length) setPaused(to);
     if (failed.length === 0) return setNote({ text: t(to ? "paused_help" : "resumed") });
     return fail(t("pause_failed", { places }), detail, () => pause(failed, to));
@@ -137,7 +139,7 @@ export default function RescueRoutineEditor({ rows, points, origin: firstOrigin,
 
   /** @param {any[]} at the points still to remove */
   async function remove(at) {
-    const { done, failed, detail, places } = await send(at.map((r) => [r, () => api.delete(scheduleUrl(r))]));
+    const { done, failed, detail, places } = await send(at.map((r) => [r, () => dropSchedule(r)]));
     setOrigin((ids) => ids.filter((id) => !done.includes(id)));
     // Unticked too, or the next save would give them the schedule back.
     if (!single) setTicked((ids) => ids.filter((id) => !done.includes(id)));
