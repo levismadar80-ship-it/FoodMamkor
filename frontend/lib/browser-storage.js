@@ -38,6 +38,8 @@ export const GOES_ON_SIGN_OUT = [
   "recently_viewed",
   "mehamakor_recent_searches",
   "personal_match_v1",
+  "guest_favorites", // on sign-in they moved to the account
+  "mehamakor:visit-route:v1",
   "verify-banner-dismissed",
   "mehamakor.otp_sent_at",
   "mehamakor.user_otp_sent_at",
@@ -55,9 +57,8 @@ export const STAYS_ON_THE_DEVICE = [
   "cookieConsent",
   "mehamakor.orderRing",
   "friday_mode_override",
-  "pwa_visits",
-  "pwa_dismiss_until",
   "favorite_hint_shown",
+  "guest_favorites_signin_hint",
   "user_city", // a settlement, chosen signed in or not (MEH-1485: a sign-out leaves it)
   "user_location",
   "mehamakor_home_near_me",
