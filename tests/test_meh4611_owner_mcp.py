@@ -7,6 +7,7 @@ fields that were missing (custom request, paid, pickup code, agreed hour).
 """
 
 import json
+import re
 import pytest
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
@@ -206,7 +207,9 @@ def test_the_order_shows_hebrew_status_agorot_and_the_missing_fields(
     assert body["paid"] is False
     assert body["is_custom"] is True and body["guests"] == 12
     assert body["pickup_code_required"] is True
-    assert "1234" not in json.dumps(body)  # the customer's proof stays hers
+    # The customer's proof stays hers. As a word of its own: an id can hold
+    # "1234" by chance.
+    assert not re.search(r"(?<![\w-])1234(?![\w-])", json.dumps(body))
     assert body["agreed_start"] is None and body["time_coordinated"] is False
     listed = _ok(_call(client, token, "list_orders"))["orders"][0]
     assert listed["status_text"] == "חדשה" and listed["total_agorot"] == 5600

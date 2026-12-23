@@ -22,7 +22,6 @@ import {
 } from "@/lib/filter-taxonomy";
 import { activeOfferMarks } from "@/lib/map-offer-marks";
 import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, readDiscoveryScope, writeDiscoveryScope, discoveryApiScope, discoveryFulfillmentChips } from "@/lib/filter-url";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { haversineKm } from "@/lib/distance";
 import { weightedRating } from "@/lib/rating-gate";
 import { producerInBounds, producerPoints } from "@/lib/producer-points";
@@ -497,12 +496,6 @@ export function useMapFilters({
     setActiveProducerId(null);
   };
 
-  const selectDeliveryDay = (day) => {
-    if (!urlCity || !DELIVERY_DAYS.includes(day)) return;
-    const days = discovery.days.includes(day) ? discovery.days.filter((d) => d !== day) : [...discovery.days, day];
-    updateDiscovery({ days, orderDate: "", intent: "delivery" });
-  };
-
   // docs/archive/MAP_IMPROVEMENTS.md #8 — toggle one legend row.
   // MEH-3076: a row is a GROUP (`name` is its key); before, rows were 8
   // category names, 2 of them stale, so a vegetable or soap business matched
@@ -666,7 +659,6 @@ export function useMapFilters({
     chipState,
     discovery,
     updateDiscovery,
-    selectDeliveryDay,
     showAllPickupPoints,
     offerMarks, // MEH-3824
     setChipState,

@@ -21,7 +21,7 @@ import { FilterEmptyState } from "@/components/ProducersClient";
 
 const CATS = [
   { id: 1, name: "לחמים ואפייה", slug: "bread" },
-  { id: 2, name: "קטגוריה חדשה", slug: "brand-new" },
+  { id: 2, name: "קטגוריה חדשה", slug: "brand-new" }, // not one of the main categories: not offered (Sapir 22/12)
 ];
 const renderIn = (locale, messages) =>
   render(
@@ -31,15 +31,15 @@ const renderIn = (locale, messages) =>
   );
 
 describe("search-empty category chips — names per locale (MEH-3076)", () => {
-  it("/en shows the English name, and the DB name for a category with no entry", () => {
+  it("/en shows the English name, of the main categories only", () => {
     renderIn("en", en);
     const chips = screen.getAllByTestId("producers-empty-category").map((b) => b.textContent);
-    expect(chips).toEqual(["Bread & Baking", "קטגוריה חדשה"]);
+    expect(chips).toEqual(["Bread & Baking"]);
   });
 
   it("/he shows the DB names", () => {
     renderIn("he", he);
     const chips = screen.getAllByTestId("producers-empty-category").map((b) => b.textContent);
-    expect(chips).toEqual(["לחמים ואפייה", "קטגוריה חדשה"]);
+    expect(chips).toEqual(["לחמים ואפייה"]);
   });
 });

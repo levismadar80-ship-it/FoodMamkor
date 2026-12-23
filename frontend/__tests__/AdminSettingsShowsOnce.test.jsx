@@ -79,9 +79,41 @@ describe("MEH-3818 — the settings page shows once", () => {
     expect(screen.queryByText(HOLIDAY)).toBeNull();
     await act(async () => { vi.advanceTimersByTime(SECTIONS_WAIT_MS); });
     expect(screen.getByText(HOLIDAY)).toBeInTheDocument();
+    // MEH-4724: the card holds the list's place, not one line. One line here is
+    // what pushed the cards below it down when the list came (0.53, staging).
+    const rows = screen.getByTestId("checklist-settings-loading");
+    expect(rows.children.length).toBeGreaterThanOrEqual(7);
+    expect(screen.getByText(CHECKLIST_TITLE)).toBeInTheDocument();
     // …and the late list still lands in the card.
     await act(async () => releaseChecklist());
     expect(screen.getByDisplayValue("פרטים בסיסיים")).toBeInTheDocument();
+  });
+
+  // MEH-4724: staging answered /auth/passkey after the cap (18/12). The card was
+  // nothing until then, and came in above the sections already on screen.
+  it("keeps the passkey card's place when its answer comes after the cap", async () => {
+    vi.useFakeTimers();
+    let releasePasskeys;
+    api.get.mockImplementation((url) =>
+      url === "/auth/passkey"
+        ? new Promise((resolve) => { releasePasskeys = () => resolve({ data: { ...PASSKEYS, enabled: true } }); })
+        : answer(url),
+    );
+    render(<AdminSettingsPage />);
+    await flush();
+    await act(async () => { vi.advanceTimersByTime(SECTIONS_WAIT_MS); });
+
+    const held = screen.getByTestId("passkey-settings-loading");
+    expect(held).toHaveTextContent(he.admin.passkeys.title);
+    const place = [...held.parentElement.children].indexOf(held);
+    expect(place).toBeLessThan(
+      [...held.parentElement.children].findIndex((el) => el.contains(screen.getByText(HOLIDAY))),
+    );
+
+    await act(async () => releasePasskeys());
+    const card = screen.getByTestId("passkey-settings");
+    expect([...card.parentElement.children].indexOf(card)).toBe(place);
+    expect(screen.queryByTestId("passkey-settings-loading")).toBeNull();
   });
 
   it("reads the checklist once, from the page (the card does not read it again)", async () => {
