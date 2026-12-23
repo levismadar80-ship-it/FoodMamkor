@@ -896,9 +896,7 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     return "\n".join([heading, *lines]) + "\n" if lines else ""
 
 
-def order_facts(
-    order: ProductOrder, place: str | None = None, *, show_total: bool = True
-) -> str:
+def order_facts(order: ProductOrder, place: str | None = None) -> str:
     """The order as one fact per line: day, hour, pickup or delivery, the
     pickup address when `place` is given, the items, the sum. A fact the order
     does not have gets no line. A shipped order has no hour: its day line says
@@ -908,7 +906,13 @@ def order_facts(
         value = HOURS_COORDINATED if _coordinating(order) else _hours_text(order)
         hours = HOURS_LINE.format(hours=value)
     day = _when_day(order) if _shipping(order) else _day(order.slot_start)
-    total = TOTAL_LINE.format(total=shekels_text(_to_pay(order))) if show_total else ""
+    # No sum once the business marked the order paid (MEH-3962 lets it from
+    # «אושרה» on): «לתשלום» would ask for money already taken.
+    total = (
+        TOTAL_LINE.format(total=shekels_text(_to_pay(order)))
+        if order.paid_at is None
+        else ""
+    )
     return (
         DAY_LINE.format(day=day)
         + hours
@@ -983,11 +987,7 @@ def _ready_email(
     name = wa_param(str(producer.name))
     body = READY_BODY[str(order.fulfilment)].format(
         business_name=name,
-        # No sum once the business marked the order paid (MEH-3962 lets it from
-        # «אושרה» on): «לתשלום» would ask for money already taken.
-        facts=order_facts(
-            order, pickup_place(db, order), show_total=order.paid_at is None
-        ),
+        facts=order_facts(order, pickup_place(db, order)),
         link=link,
     )
     subject = READY_SUBJECT.format(business_name=name)

@@ -86,8 +86,9 @@ def test_an_hour_still_open_says_so_once(db, monkeypatch):
     assert "\nשעה: בתיאום\n" in body
 
 
-def test_a_paid_order_has_no_sum_line(db, monkeypatch):
-    _, body = _send(db, monkeypatch, "ready_email", paid_at=utc_now())
+@pytest.mark.parametrize("kind", ["confirmed", "ready_email"])
+def test_a_paid_order_has_no_sum_line(db, monkeypatch, kind):
+    _, body = _send(db, monkeypatch, kind, paid_at=utc_now())
     assert "לתשלום" not in body
 
 
