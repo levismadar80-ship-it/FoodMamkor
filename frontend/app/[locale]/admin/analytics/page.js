@@ -17,13 +17,22 @@ import PageTitle from "@/components/ui/PageTitle";
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
   const [data, setData] = useState(null);
+  const [liquidity, setLiquidity] = useState(null);
   // MEH-996: a failed fetch used to leave `data` null forever → permanent
   // loading text with no error signal (MEH-977 class).
   const [loadError, setLoadError] = useState(false);
   useEffect(() => {
-    api
-      .get("/admin/analytics")
-      .then((r) => setData(r.data))
+    // One paint for both answers: the per-business table sits on top and its
+    // height depends on how many businesses had visitors, so landing after the
+    // rest it moved every card below it (CLS 0.122, 23/12). It may fail alone.
+    Promise.all([
+      api.get("/admin/analytics"),
+      api.get("/admin/analytics/liquidity").catch(() => null),
+    ])
+      .then(([main, perBusiness]) => {
+        setLiquidity(perBusiness?.data ?? null);
+        setData(main.data);
+      })
       .catch(() => setLoadError(true));
   }, []);
 
@@ -63,7 +72,7 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
-      <AdminLiquidity />
+      <AdminLiquidity data={liquidity} />
 
       {/* Refs MEH-2109 (20/12): «were there real orders through the site?» */}
       <AdminSiteOrders orders={data.site_orders} />

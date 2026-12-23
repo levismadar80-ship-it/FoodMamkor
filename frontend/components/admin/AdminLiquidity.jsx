@@ -6,7 +6,9 @@
  *           7 days before, and whether it has an owner account. Most
  *           contacts first; the businesses where nothing happened in both
  *           weeks are one closed line under the table (Sapir 23/12).
- * Does NOT: count. Numbers come from `GET /admin/analytics/liquidity`
+ * Does NOT: fetch (the page waits for this answer and its own together, so
+ *           the cards below never jump) or count. Numbers come from
+ *           `GET /admin/analytics/liquidity`
  *           (backend/app/services/admin_liquidity.py), which reuses the
  *           owner dashboard's counting rules and sorts fewest first; the
  *           order on screen is set here.
@@ -15,14 +17,11 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
 import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
-import { SkeletonTable } from "@/components/Skeleton";
 import { collator } from "@/lib/intl-cache";
-import { PAGE_ROWS } from "@/lib/use-paged";
 import Heading from "@/components/ui/Heading";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
@@ -125,12 +124,10 @@ function QuietBusinesses({ rows }) {
   );
 }
 
-/** @param {{ data: any, failed: boolean }} props */
-function LiquidityBody({ data, failed }) {
+/** @param {{ data: any }} props */
+function LiquidityBody({ data }) {
   const t = useTranslations("admin");
-  if (failed) return <p className="text-sm text-muted">{t("common.error_loading")}</p>;
-  // As tall as a full page of rows, so the cards below do not jump when it lands.
-  if (!data) return <SkeletonTable rows={PAGE_ROWS} cols={5} className="min-h-[80vh]" label={t("common.loading")} testId="liquidity-loading" />;
+  if (!data) return <p className="text-sm text-muted">{t("common.error_loading")}</p>;
   const rows = /** @type {Row[]} */ (data.rows || []);
   if (rows.length === 0) return <p className="text-sm text-muted">{t("analytics.liquidity_empty")}</p>;
   const tot = data.totals;
@@ -156,22 +153,14 @@ function LiquidityBody({ data, failed }) {
   );
 }
 
-export default function AdminLiquidity() {
+/** @param {{ data: any }} props `data` is the endpoint's answer, or null when it failed. */
+export default function AdminLiquidity({ data }) {
   const t = useTranslations("admin");
-  const [data, setData] = useState(/** @type {any} */ (null));
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    api
-      .get("/admin/analytics/liquidity")
-      .then((r) => setData(r.data))
-      .catch(() => setFailed(true));
-  }, []);
-
   return (
     <section className="bg-surface border border-border rounded-md p-5" data-testid="admin-liquidity">
       <Heading level={2} size={4} variant="sans">{t("analytics.liquidity_title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("analytics.liquidity_hint")}</p>
-      <LiquidityBody data={data} failed={failed} />
+      <LiquidityBody data={data} />
     </section>
   );
 }
