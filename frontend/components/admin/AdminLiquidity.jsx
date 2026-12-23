@@ -98,7 +98,7 @@ function QuietBusinesses({ rows }) {
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="group mt-3 border-t border-border"
+      className="group mt-6 rounded-md border border-border px-3"
       data-testid="liquidity-quiet"
       onToggle={(e) => setOpen(/** @type {HTMLDetailsElement} */ (e.currentTarget).open)}
     >

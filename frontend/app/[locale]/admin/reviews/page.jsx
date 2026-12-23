@@ -400,7 +400,7 @@ export default function AdminReviewsPage() {
                         key={(r.photos || []).map((p) => p.id).join(",")}
                         photos={r.photos}
                       />
-                      {!r.title && !r.body && (
+                      {!r.title && !r.body && !r.reply && !r.photos?.length && (
                         <span className="text-muted opacity-60">—</span>
                       )}
                       <AdminReviewReply
