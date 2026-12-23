@@ -375,6 +375,21 @@ def _phrase_at(tokens: list[str], i: int) -> tuple[int, str] | None:
     return None
 
 
+def _tag_or_phrase_at(tokens: list[str], i: int) -> tuple[int, Group] | None:
+    """A diet tag, or a delivery / pickup phrase: (length, how it is read)."""
+    tag = _tag_at(tokens, i)
+    if tag:
+        n, kind, code = tag
+        words = tuple(tokens[i : i + n])
+        alt = _TAG_HEBREW.get(" ".join(words).lower(), ())
+        return n, Group(kind, words, code=code, alt=alt)
+    phrase = _phrase_at(tokens, i)
+    if phrase:
+        n, kind = phrase
+        return n, Group(kind, tuple(tokens[i : i + n]))
+    return None
+
+
 def parse_query(query: str) -> ParsedQuery:
     """Split a query into city / delivery / pickup / text groups.
 
@@ -392,18 +407,10 @@ def parse_query(query: str) -> ParsedQuery:
     )
     i = 0
     while i < len(tokens):
-        tag = _tag_at(tokens, i)
-        if tag:
-            n, kind, code = tag
-            words = tuple(tokens[i : i + n])
-            alt = _TAG_HEBREW.get(" ".join(words).lower(), ())
-            groups.append(Group(kind, words, code=code, alt=alt))
-            i += n
-            continue
-        phrase = _phrase_at(tokens, i)
-        if phrase:
-            n, kind = phrase
-            groups.append(Group(kind, tuple(tokens[i : i + n])))
+        meaning = _tag_or_phrase_at(tokens, i)
+        if meaning:
+            n, group = meaning
+            groups.append(group)
             i += n
             continue
         city = None if seen_city else _city_at(tokens, i)
