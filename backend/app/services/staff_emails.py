@@ -13,7 +13,7 @@ History:  MEH-3526 (creation; copy under Sapir's approval of 20/11, «מאשרת
 from html import escape as html_escape
 
 from app.services.email import send_email
-from app.services.email_layout import button, frame, note_row
+from app.services.email_layout import button, frame, greeting_html, note_row
 
 
 def _subject(business: str) -> str:
@@ -42,8 +42,9 @@ def _html(business: str, link: str) -> str:
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
-        "שלום,",
-        f"<p {para}>{b} מזמינים אתכם לעזור בטיפול בהזמנות שמגיעות דרך מהמקור.</p>"
+        html_escape(_subject(business)),
+        greeting_html("שלום,")
+        + f"<p {para}>{b} מזמינים אתכם לעזור בטיפול בהזמנות שמגיעות דרך מהמקור.</p>"
         f"<p {para}>אחרי האישור אפשר להיכנס עם החשבון שלכם, לראות את ההזמנות של {b} ולעדכן אותן. אין גישה לשאר ההגדרות של בית העסק.</p>",
         button(link, "לאישור ההזמנה")
         + note_row(
@@ -53,6 +54,7 @@ def _html(business: str, link: str) -> str:
             '<p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0 0 16px;">'
             f'אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br><a href="{href}" style="color:#2e6853;">{href}</a></p>'
         ),
+        preheader=f"{business} מזמינים אתכם לעזור בטיפול בהזמנות שמגיעות דרך מהמקור.",
     )
 
 

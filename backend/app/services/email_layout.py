@@ -240,6 +240,16 @@ def note_row(html: str) -> str:
     )
 
 
+def greeting_html(greeting: str) -> str:
+    """«שלום דנה,» as the first line of the body, escaped here. A greeting is
+    never the heading: the heading says what the email is about (screen survey
+    23/12; tests/test_email_headings.py)."""
+    return (
+        f'<p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">'
+        f"{html_escape(greeting)}</p>\n"
+    )
+
+
 def heading_from_subject(subject: str) -> str:
     return _BRAND_PREFIX.sub("", " ".join((subject or "").split())) or "מהמקור"
 
