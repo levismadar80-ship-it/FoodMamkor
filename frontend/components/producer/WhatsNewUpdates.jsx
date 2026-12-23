@@ -9,18 +9,17 @@
  * Does NOT: hold copy (messages dashboard.producer.whats_new), pick which
  *           updates show (lib/whats-new.js) or mark anything as seen.
  * Related:  app/[locale]/producer/dashboard/whats-new/page.js (the archive),
- *           components/producer/WhatsNewCard.jsx (the dashboard-home card),
- *           components/producer/OwnerGuidesCard.jsx (the same closed row).
+ *           components/producer/WhatsNewCard.jsx (the dashboard-home card).
  * History:  survey 23/12/2026 topic 8 (creation): the archive was one long run
  *           of bullets, 6,900px on a phone, with no way to the tools.
  */
 
 import { useLocale, useTranslations } from "next-intl";
-import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import Heading from "@/components/ui/Heading";
 import { formatDate } from "@/lib/format-date";
-import { labelKey, UPDATE_LINKS, WHATS_NEW_AREAS } from "@/lib/whats-new";
+import { labelKey, UPDATE_LINKS } from "@/lib/whats-new";
 
 // Areas named in a closed month's summary line; two fit one line at 390px.
 const SUMMARY_AREAS = 2;
@@ -61,19 +60,17 @@ export function MonthUpdates({ group }) {
   const named = group.areas.slice(0, SUMMARY_AREAS).map((g) => t(labelKey("areas", g.area))).join(", ");
   const summaryKey = group.areas.length > SUMMARY_AREAS ? "month_more" : "month_all";
   return (
-    <details data-testid="whats-new-month" className="group border-t border-border first:border-t-0">
-      <summary className="flex items-center justify-between gap-3 py-3 min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden focus-ring">
-        <span className="min-w-0">
-          <span className="block font-semibold text-text">{formatDate(group.date, locale, "monthYear")}</span>
-          <span className="block text-sm text-fg-muted">{t(`whats_new.${summaryKey}`, { count: group.count, areas: named })}</span>
-        </span>
-        <CaretDown size={18} className="shrink-0 text-primary transition-transform group-open:rotate-180" aria-hidden="true" />
-      </summary>
-      {group.areas.map(({ area, updates }) => (
+    <DisclosureRow
+      testId="whats-new-month"
+      className="first:border-t-0"
+      label={formatDate(group.date, locale, "monthYear")}
+      sub={t(`whats_new.${summaryKey}`, { count: group.count, areas: named })}
+    >
+      {group.areas.map(({ area, updates, links }) => (
         <section key={area} data-testid={`whats-new-area-${area}`} className="pb-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <Heading level={3} size={4}>{t(labelKey("areas", area))}</Heading>
-            <UpdateLinks links={WHATS_NEW_AREAS[area]} />
+            <UpdateLinks links={links} />
           </div>
           <ul className="space-y-1.5 text-sm text-text list-disc ps-5">
             {updates.map((u) => (
@@ -82,6 +79,6 @@ export function MonthUpdates({ group }) {
           </ul>
         </section>
       ))}
-    </details>
+    </DisclosureRow>
   );
 }

@@ -69,6 +69,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Whole shell of a dashboard page: width by template (list · form · settings · day · overview) + PageHeader | `ui/DashboardPage.jsx` | ESLint `design-system/dashboard-page-template` |
 | "Back to X" link (dashboard); `variant="overlay"`: an arrow on a photo's start corner, bare below lg («חזרה למפה» on the business page, 22/12) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
+| a closed row that opens in place (`<details>` in a card or a list) | `ui/DisclosureRow.jsx` | — |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |

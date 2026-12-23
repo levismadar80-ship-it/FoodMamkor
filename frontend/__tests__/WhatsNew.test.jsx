@@ -239,6 +239,29 @@ describe("WhatsNewRow (placement ג׳)", () => {
   });
 });
 
+describe("links", () => {
+  const r = (over) => ({ ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["deals"], ...over });
+
+  it("the two that open a section carry its anchor", () => {
+    expect(UPDATE_LINKS.staff).toBe("/producer/dashboard/tools#staff");
+    expect(UPDATE_LINKS.payment).toBe("/producer/dashboard/edit#payment-info");
+  });
+
+  // The rescue page is a 404 while the flag is off (production today).
+  it.each([["true", ["rescue", "group_buys"]], ["", ["group_buys"]]])("rescue flag %j: deals link to %j", (flag, expected) => {
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", flag);
+    expect(updatesOf([r()])[0].links).toEqual(expected);
+    vi.unstubAllEnvs();
+  });
+
+  it("a month's area shows its own tools first, then what single lines add, each once", () => {
+    const [month] = groupByMonth(updatesOf([
+      r({ items: 3, areas: ["orders", "orders", "orders"], links: { 0: ["staff"], 2: ["staff"] } }),
+    ]));
+    expect(month.areas[0].links).toEqual(["orders", "staff"]);
+  });
+});
+
 describe("archive page", () => {
   const all = updatesOf(visibleReleases());
 
@@ -280,6 +303,19 @@ describe("archive page", () => {
     fireEvent.click(within(dec).getByText("דצמבר 2026"));
     expect(dec.open).toBe(true);
     expect(within(within(dec).getByTestId("whats-new-area-orders")).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/orders");
+  });
+
+  it("one line in a closed month: opened, it carries its own link, not only the area's", () => {
+    releasesMock.list = [
+      { ...newest, key: "v1_5_49", items: 3, date: "2026-12-22", areas: ["page", "orders", "page"] },
+      { ...newest, key: "v1_5_15", items: 1, date: "2026-11-25", areas: ["orders"], links: { 0: ["staff"] } },
+    ];
+    wrap(<WhatsNewPage />);
+    const month = screen.getByTestId("whats-new-month");
+    fireEvent.click(within(month).getByText("עדכון אחד: הזמנות"));
+    expect(month.open).toBe(true);
+    expect(within(month).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(month).getByRole("link", { name: "להוספת עובדים" })).toHaveAttribute("href", "/producer/dashboard/tools#staff");
   });
 
   it("1: one update and no «עוד עדכונים»", () => {

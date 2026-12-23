@@ -29,6 +29,7 @@
  */
 
 import { israelToday } from "@/lib/israel-date";
+import { rescueBagsEnabled } from "@/lib/rescue";
 
 /** Where an update link goes. Its label: labelKey("links", id). */
 export const UPDATE_LINKS = {
@@ -45,6 +46,8 @@ export const UPDATE_LINKS = {
   dashboard: "/producer/dashboard",
   payment: "/producer/dashboard/edit#payment-info",
   staff: "/producer/dashboard/tools#staff",
+  offer: "/producer/dashboard/offer",
+  share: "/producer/dashboard/share",
 };
 
 /**
@@ -114,7 +117,7 @@ export const WHATS_NEW_RELEASES = [
   // i9 product_details: Wolt import wording approved by Sapir on 21/12.
   // i10 delivery_areas, i11 products, i12 product_orders: the lines of
   // docs/release/whats-new-pending.md, moved here verbatim on 22/12.
-  { version: "1.5.49", key: "v1_5_49", date: "2026-12-22", items: 13, areas: ["page", "orders", "page", "orders", "products", "insights", "orders", "orders", "delivery", "products", "page", "products", "delivery"], links: { 0: ["payment"], 1: ["staff"] } },
+  { version: "1.5.49", key: "v1_5_49", date: "2026-12-22", items: 13, areas: ["page", "orders", "page", "orders", "products", "insights", "orders", "orders", "delivery", "products", "page", "products", "delivery"], links: { 0: ["payment"], 1: ["staff"], 8: ["orders"], 10: ["delivery"], 12: ["orders"] } },
   // 1.5.48 (21/12): everything merged to staging between 12/12 and 21/12
   // (the Mergify queue). The eight pending lines were not approved in time
   // for the 10:00 release, so they moved to docs/release/whats-new-held.md
@@ -128,7 +131,7 @@ export const WHATS_NEW_RELEASES = [
   // 18:24 approval of all wording for this release («מאשרת גם את כל
   // הניסוחים וכל מה שצריך כדי שהיא תעלה»). The English lines are the
   // release thread's translation.
-  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 6, areas: ["products", "orders", "products", "page", "products", "orders"] },
+  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 6, areas: ["products", "orders", "products", "page", "products", "orders"], links: { 3: ["offer"] } },
   // 1.5.46 (12/12): focused patch release with #6372, which avoids repeating
   // the «משלוח» category when a city is selected. No new business tool or
   // owner-facing workflow; the pending list is empty, so items: 0.
@@ -174,7 +177,7 @@ export const WHATS_NEW_RELEASES = [
   // questions customers ask per category (MEH-4463), the agent discovery
   // page (MEH-2109), staged migrations, flake fixes, and more. The group-buy
   // tiers line left in the pending list already shipped as 1.5.38 i0.
-  { version: "1.5.40", key: "v1_5_40", date: "2026-12-10", items: 1, areas: ["deals"] },
+  { version: "1.5.40", key: "v1_5_40", date: "2026-12-10", items: 1, areas: ["deals"], links: { 0: ["group_buys"] } },
   // 1.5.39 (09/12): hotfix — /join/pricing leads with the free page and says
   // orders through the site are optional (MEH-4505, copy of #6196). Nothing
   // new for businesses to learn, so no lines.
@@ -184,7 +187,7 @@ export const WHATS_NEW_RELEASES = [
   // custom requests reach the business on WhatsApp, the Sentry bundle diet,
   // and more. Lines reviewed by Fable with hebrew-content-writer + clarify and
   // an owner cold read, under Sapir's night rule 09/12 00:39.
-  { version: "1.5.38", key: "v1_5_38", date: "2026-12-09", items: 2, areas: ["deals", "products"] },
+  { version: "1.5.38", key: "v1_5_38", date: "2026-12-09", items: 2, areas: ["deals", "products"], links: { 0: ["group_buys"] } },
   // 1.5.37 (07/12): merge train 9: custom order requests (MEH-4389/4390, one
   // line, approved by Sapir word for word 07/12 21:28 UTC), «סגנון מטבח»
   // (MEH-4368), home category tiles and sticky bar (MEH-3080), agent discovery
@@ -224,7 +227,7 @@ export const WHATS_NEW_RELEASES = [
   // dashboard.producer.orders.prep.day_link / prep.title,
   // orders.windows.title and orders.manual_add. i3 owner_assistant photo
   // (#5777), i4 the business video (#5815), both folded in train 3.
-  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5, areas: ["orders", "delivery", "orders", "products", "page"] },
+  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5, areas: ["orders", "delivery", "orders", "products", "page"], links: { 1: ["orders"] } },
   // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
   // market stall as a pickup place, hours that reach the buyer's city, behind
   // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the
@@ -282,7 +285,7 @@ export const WHATS_NEW_RELEASES = [
   // #5522), rescue free-cancel at 3, 6 or 12 hours (#5513). Pending list empty.
   // Copy checked by the release thread and a fresh reviewer under Sapir's
   // standing approval for this release (29/11 19:10Z, «מאשרת כל מה שתחליט»).
-  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4, areas: ["products", "orders", "orders", "deals"] },
+  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4, areas: ["products", "orders", "orders", "deals"], links: { 3: ["rescue"] } },
   // 1.5.23 (28/11): the «אמיתי» copy pass after the /about release (#5491),
   // plus delivery-unset (#5468), product without a price (#5473) and «נמכר
   // דרך חנויות אחרות» (#5475). docs/release/whats-new-pending.md is empty, so
@@ -300,7 +303,7 @@ export const WHATS_NEW_RELEASES = [
   // (#5427, MEH-3933). The pending line for daily stock shipped in 1.5.18
   // already. Copy checked by the release thread under Sapir's standing
   // approval (26/11 23:15) and her go for this version (27/11 16:38Z).
-  { version: "1.5.21", key: "v1_5_21", date: "2026-11-27", items: 3, areas: ["orders", "products", "orders"] },
+  { version: "1.5.21", key: "v1_5_21", date: "2026-11-27", items: 3, areas: ["orders", "products", "orders"], links: { 1: ["orders"] } },
   // 1.5.20 (27/11): hotfix to main, #5436 cherry-picked (MEH-3942) — admin
   // route to set or clear a product's price on any business. Admin-only, so
   // nothing new for businesses: items: 0. Sapir chose the hotfix 27/11 14:16Z.
@@ -314,7 +317,7 @@ export const WHATS_NEW_RELEASES = [
   // and «מה להכין» (#5420, MEH-3930). The rest of 1.5.18 is layout fixes,
   // emails, admin and tests. Copy checked by the release thread under Sapir's
   // standing approval of new UI copy (20/11) and her go for 1.5.18 (27/11).
-  { version: "1.5.18", key: "v1_5_18", date: "2026-11-27", items: 1, areas: ["products"] },
+  { version: "1.5.18", key: "v1_5_18", date: "2026-11-27", items: 1, areas: ["products"], links: { 0: ["orders"] } },
   // 1.5.17 (27/11): four lines for businesses. Two moved here from
   // docs/release/whats-new-pending.md (experiences course #5383, owner
   // assistant #5387); «בתיאום מראש» as the owner's own answer (#5412,
@@ -331,14 +334,14 @@ export const WHATS_NEW_RELEASES = [
   // (#5317, MEH-3526), approved word for word by Sapir on the release
   // thread's decision card on 25/11. The rest is the map, the home page, the
   // email events, refactors and tests.
-  { version: "1.5.15", key: "v1_5_15", date: "2026-11-25", items: 1, areas: ["orders"] },
+  { version: "1.5.15", key: "v1_5_15", date: "2026-11-25", items: 1, areas: ["orders"], links: { 0: ["staff"] } },
   // 1.5.14 (24/11): seven lines approved word for word by Sapir in the
   // release thread («מאשרת», 24/11 21:29): order-form preview, AI drafts from
   // text, tomorrow's surprise bags, the closed-day warning, review requests,
   // «שיתוף», and the «בישול לפי הזמנה» category. i7, the weekly surprise-bag
   // schedule (MEH-3703), moved here from docs/release/whats-new-pending.md and
   // approved word for word by Sapir on 25/11.
-  { version: "1.5.14", key: "v1_5_14", date: "2026-11-24", items: 8, areas: ["orders", "dashboard", "deals", "orders", "reviews", "page", "page", "deals"] },
+  { version: "1.5.14", key: "v1_5_14", date: "2026-11-24", items: 8, areas: ["orders", "dashboard", "deals", "orders", "reviews", "page", "page", "deals"], links: { 2: ["rescue"], 5: ["share"], 7: ["rescue"] } },
   // 1.5.13 (23/11): the self-purchase block (#5164, MEH-3691) fixes an
   // existing tool rather than adding one; the rest is tests, CI and
   // dependency bumps. Nothing for businesses, so items: 0.
@@ -355,7 +358,7 @@ export const WHATS_NEW_RELEASES = [
   // home (MEH-3194). Copy under Sapir's standing approval (20/11 13:54Z).
   // i5: the Google profile tool (google_profile, from whats-new-pending.md),
   // approved by Sapir 22/11 «מאשרת הכל».
-  { version: "1.5.11", key: "v1_5_11", date: "2026-11-21", items: 6, areas: ["delivery", "delivery", "delivery", "page", "insights", "page"], tools: ["/producer/dashboard/google-profile"] },
+  { version: "1.5.11", key: "v1_5_11", date: "2026-11-21", items: 6, areas: ["delivery", "delivery", "delivery", "page", "dashboard", "page"], tools: ["/producer/dashboard/google-profile"] },
   // 1.5.10 (20/11): delivery zones (MEH-3484), next delivery date (MEH-3485),
   // business-page chat (MEH-3489), free-text page draft (MEH-3483), product
   // groups and description suggestion, AI review reply (MEH-3480), «מארז»
@@ -476,17 +479,20 @@ export function unseenRelease(seen, releases = WHATS_NEW_RELEASES) {
  * @returns {WhatsNewUpdate[]}
  */
 export function updatesOf(releases) {
+  // The rescue page is a 404 while the pilot is off here (lib/rescue.js).
+  const open = (/** @type {string} */ id) => id !== "rescue" || rescueBagsEnabled();
   return releases.flatMap((r) =>
     Array.from({ length: r.items }, (_, i) => {
       const area = r.areas?.[i] ?? "dashboard";
-      return { id: `${r.key}.i${i}`, date: r.date, area, links: r.links?.[i] ?? WHATS_NEW_AREAS[area] };
+      return { id: `${r.key}.i${i}`, date: r.date, area, links: (r.links?.[i] ?? WHATS_NEW_AREAS[area]).filter(open) };
     }),
   );
 }
 
 /**
  * Updates → one entry per calendar month (order kept), its lines grouped by
- * area in WHATS_NEW_AREAS order. Areas with no line are left out.
+ * area in WHATS_NEW_AREAS order, with the links of the lines in the group.
+ * Areas with no line are left out.
  * @param {WhatsNewUpdate[]} updates
  */
 export function groupByMonth(updates) {
@@ -503,6 +509,12 @@ export function groupByMonth(updates) {
     count: list.length,
     areas: areaIds
       .map((area) => ({ area, updates: list.filter((u) => u.area === area) }))
-      .filter((g) => g.updates.length > 0),
+      .filter((g) => g.updates.length > 0)
+      .map((g) => {
+        const used = new Set(g.updates.flatMap((u) => u.links));
+        // The area's own tools first, then what single lines add.
+        const own = WHATS_NEW_AREAS[g.area].filter((l) => used.has(l));
+        return { ...g, links: [...new Set([...own, ...used])] };
+      }),
   }));
 }

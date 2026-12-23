@@ -1222,7 +1222,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/ToolGroupCard.jsx` | One «כלים» card for a group of tools (MEH-3669): «אירועים» holds events + experiences, «הזדמנויות» group buys + surprise bags — the same split the bottom nav … |
 | `producer/VanityLinkCard.jsx` | «האתר של העסק» — the business's short public link with «העתקה» and «שתפו» (the phone's own share sheet). |
 | `producer/WeeklySummaryToggle.jsx` | The owner's on/off for the weekly summary email, at the bottom of «תובנות» (MEH-3212). … |
-| `producer/WhatsNewCard.jsx` | «חדש במהמקור» — the top-of-home card that shows the newest release lines until the owner closes it or opens the archive (MEH-3200, placement א׳ chosen by … |
+| `producer/WhatsNewCard.jsx` | «חדש במהמקור» — the top-of-home card with the three newest updates, shown from a new release until the owner closes it or opens the archive (MEH-3200, … |
 | `producer/WhatsNewRow.jsx` | The fixed «מה חדש במהמקור» row above «צריכים עזרה?» on the dashboard home — the permanent way into the release archive, with a dot while the newest release is … |
 | `producer/WhatsNewUpdates.jsx` | The parts «מה חדש» is built from: a titled update (UpdateBody), the links to its tool (UpdateLinks) and one closed row per month with its lines grouped by … |
 | `producer/feed-post-draw.js` | <reference path="../../types/browser-globals.d.ts" /> |
@@ -1271,6 +1271,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/DashboardPage.jsx` | One shell for every dashboard page, in four templates. Each template fixes the width; all share the padding, the PageHeader and the gap between sections. … |
 | `ui/DateTimeField.jsx` | A date and a 24-hour clock time in one field, with the value an <input type="datetime-local"> gives («YYYY-MM-DDTHH:MM»), so the time never reads AM/PM … |
 | `ui/Dialog.jsx` | — אין כותרת — |
+| `ui/DisclosureRow.jsx` | One closed row of a list that opens in place: a name, an optional quiet line under it and a caret, on a native <details>, so find-in-page still opens it and … |
 | `ui/EmptyState.jsx` | — אין כותרת — |
 | `ui/FactLine.jsx` | The only way a fact line on the business page gets an icon, so every such icon has the same size, colour and spacing. … |
 | `ui/GoogleButton.jsx` | Our own «להמשיך עם Google» button (MEH-3690). Drawn by us, so it is on screen with the page or the modal — Google's rendered button arrived about a second … |
