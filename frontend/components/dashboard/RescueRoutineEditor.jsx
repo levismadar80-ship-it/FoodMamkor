@@ -1,0 +1,234 @@
+// @ts-check
+"use client";
+/**
+ * Module:   RescueRoutineEditor
+ * Purpose:  One form for a weekly surprise-bag schedule: days, bags, price,
+ *           hours, and which pickup points hold it. It says before the save
+ *           whose schedule is replaced or removed, and after it which points
+ *           did not take it.
+ * Does NOT: read the points (RescueScheduleForm.jsx does) or work out what a
+ *           save changes (lib/rescue-routine.js). Pausing sends the saved
+ *           schedule, never fields still being typed.
+ * Related:  components/dashboard/RescueRoutineList.jsx ·
+ *           components/dashboard/RescueDayHoursRows.jsx ·
+ *           backend/app/routers/rescue.py (one PUT per point, 30 a minute)
+ * History:  MEH-3703 (a form per point, inside RescueScheduleForm.jsx) ·
+ *           MEH-4480 (one form for several points replaced «copy to the others»).
+ */
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
+import RescueDayHoursRows from "@/components/dashboard/RescueDayHoursRows";
+import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
+import RescueRoutinePoints from "@/components/dashboard/RescueRoutinePoints";
+import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
+import ActionRow from "@/components/ui/ActionRow";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import WeekdayChips from "@/components/ui/WeekdayChips";
+import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY } from "@/lib/rescue";
+import { draftBlocked, draftBody, draftOf, placeOf, pointId, routineBody, savePlan } from "@/lib/rescue-routine";
+
+/** @typedef {{ text: string, error?: boolean, saved?: string, retry?: boolean } | null} Note saved: the line before a partial failure; retry: «נסו שוב» saves again */
+
+const scheduleUrl = (/** @type {any} */ row) => `/producers/me/rescue/locations/${pointId(row)}/schedule`;
+
+/** One request per point, all sent even when one fails. @param {[any, () => Promise<any>][]} calls */
+async function settle(calls) {
+  const results = await Promise.allSettled(calls.map(([, call]) => call()));
+  const failed = calls.filter((_, i) => results[i].status === "rejected").map(([row]) => row);
+  const next = results.flatMap((r) => (r.status === "fulfilled" ? [r.value.data] : []));
+  const details = results.flatMap((r) => (r.status === "rejected" ? [detailToMessage(r.reason?.response?.data?.detail)] : []));
+  return { failed, next, detail: [...new Set(details.filter(Boolean))].join(" ") };
+}
+
+/**
+ * @param {{
+ *   rows: any[], points: string[], origin: string[], single: boolean, title?: string,
+ *   onRows: (rows: any[]) => void, onDone: (note: string) => void,
+ * }} props rows: every point bags can go out from; points: ticked at the start;
+ *   origin: those that hold the schedule being edited; single: the business has
+ *   one such point, so the form is the page and stays open after a save
+ */
+export default function RescueRoutineEditor({ rows, points, origin: firstOrigin, single, title, onRows, onDone }) {
+  const t = useTranslations("rescue.schedule");
+  const tDash = useTranslations("rescue.dashboard");
+  const [origin, setOrigin] = useState(firstOrigin);
+  const [ticked, setTicked] = useState(points);
+  const held = rows.filter((r) => r.schedule && origin.includes(pointId(r)));
+  const [draft, setDraft] = useState(() => draftOf(held[0]?.schedule));
+  const [more, setMore] = useState(draft.day_hours.length > 0);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(/** @type {Note} */ (null));
+  const titleId = useId();
+  const box = useRef(/** @type {HTMLElement | null} */ (null));
+  useEffect(() => {
+    if (!single) box.current?.focus();
+  }, [single]);
+
+  const paused = held.length > 0 && held.every((r) => r.schedule.paused);
+  const plan = savePlan({ rows, origin, ticked, draft, paused });
+  const set = (/** @type {Partial<import("@/lib/rescue-routine").Draft>} */ patch) => {
+    setNote(null);
+    setDraft((d) => ({ ...d, ...patch }));
+  };
+
+  /** @param {[any, () => Promise<any>][]} calls @param {(done: string[], n: number) => Note} report what to say; called with the points that took it */
+  async function send(calls, report) {
+    setBusy(true);
+    setNote(null);
+    setAsking(false);
+    const { failed, next, detail } = await settle(calls);
+    onRows(next);
+    const done = calls.map(([row]) => row).filter((row) => !failed.includes(row)).map(pointId);
+    setBusy(false);
+    const said = report(done, failed.length);
+    if (failed.length === 0) return setNote(said);
+    if (single) return setNote({ error: true, text: detail || t("save_failed") });
+    return setNote({ error: true, ...said, text: [t("partial_failed", { places: failed.map(placeOf).join(", ") }), detail].filter(Boolean).join(" ") });
+  }
+
+  const save = () =>
+    send(
+      [
+        .../** @type {[any, () => Promise<any>][]} */ (plan.put.map((r) => [r, () => api.put(scheduleUrl(r), draftBody(draft, paused))])),
+        .../** @type {[any, () => Promise<any>][]} */ (plan.drop.map((r) => [r, () => api.delete(scheduleUrl(r))])),
+      ],
+      (done, failures) => {
+        const dropped = plan.drop.map(pointId);
+        const saved = done.filter((id) => !dropped.includes(id));
+        setOrigin([...new Set([...origin, ...saved])].filter((id) => !(dropped.includes(id) && done.includes(id))));
+        const text = t(paused ? "saved_paused" : "saved");
+        if (failures === 0 && !single) onDone(text);
+        return { text, saved: failures && saved.length ? t("partial_saved", { n: saved.length }) : undefined, retry: true };
+      },
+    );
+  const pause = () => send(held.map((r) => [r, () => api.put(scheduleUrl(r), { ...routineBody(r.schedule), paused: !paused })]), () => ({ text: t(paused ? "resumed" : "paused_help") }));
+  const remove = () =>
+    send(held.map((r) => [r, () => api.delete(scheduleUrl(r))]), (done, failures) => {
+      setOrigin(origin.filter((id) => !done.includes(id)));
+      if (failures === 0) {
+        setDraft(draftOf(null));
+        if (!single) onDone(t("removed"));
+      }
+      return { text: t("removed") };
+    });
+
+  return (
+    <section ref={box} tabIndex={-1} aria-labelledby={titleId} className={`${RESCUE_CARD} space-y-4 scroll-mt-44 lg:scroll-mt-32 focus:outline-none`} data-testid="rescue-schedule-editor">
+      <Heading level={2} id={titleId} className="flex flex-wrap items-center gap-2">
+        <span>{title ?? <EditorTitle rows={rows.filter((r) => ticked.includes(pointId(r)))} />}</span>
+        {paused && <Badge>{t("paused_mark")}</Badge>}
+      </Heading>
+      <RoutineFields draft={draft} set={set} each={ticked.length > 1} />
+      {!single && <RescueRoutinePoints rows={rows} origin={origin} ticked={ticked} onTicked={(ids) => { setNote(null); setTicked(ids); }} plan={plan} />}
+      <div className="border-t border-border">
+        <RescueDisclosure title={tDash("more_title")} sub={t("more_sub")} open={more} onToggle={() => setMore((v) => !v)} testId="rescue-schedule-more" className="py-2">
+          <MoreFields draft={draft} set={set} />
+        </RescueDisclosure>
+      </div>
+      <Button disabled={busy || ticked.length === 0 || draftBlocked(draft)} onClick={save} data-testid="rescue-schedule-save" className="w-full">{t("save")}</Button>
+      {note && <EditorNote note={note} busy={busy} onRetry={save} />}
+      {held.length > 0 && !asking && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Button variant="text" disabled={busy} onClick={pause} data-testid="rescue-schedule-pause" className="underline">{t(paused ? "resume" : "paused")}</Button>
+          <Button variant="text" disabled={busy} onClick={() => setAsking(true)} data-testid="rescue-schedule-remove" className="underline">{t("remove")}</Button>
+        </div>
+      )}
+      {held.length > 0 && asking && (
+        <div className="space-y-2" data-testid="rescue-schedule-remove-ask">
+          <p className="text-sm text-text">{single ? t("remove_ask") : t("remove_ask_many", { places: held.map(placeOf).join(", ") })}</p>
+          <ActionRow>
+            <Button variant="danger" disabled={busy} onClick={remove} data-testid="rescue-schedule-remove-yes">{t("remove_yes")}</Button>
+            <Button variant="outlined" disabled={busy} onClick={() => setAsking(false)} data-testid="rescue-schedule-remove-no">{t("remove_no")}</Button>
+          </ActionRow>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** «הלוח של ארבע נקודות», by the points ticked. @param {{ rows: any[] }} props */
+function EditorTitle({ rows }) {
+  const t = useTranslations("rescue.schedule");
+  if (rows.length === 0) return t("title_plain");
+  if (rows.length === 1) return t("title_place", { place: placeOf(rows[0]) });
+  return t("title_points", { n: rows.length });
+}
+
+/** @param {{ note: NonNullable<Note>, busy: boolean, onRetry: () => void }} props */
+function EditorNote({ note, busy, onRetry }) {
+  const tShared = useTranslations("error");
+  if (!note.error) return <InlineMessage tone="success" data-testid="rescue-schedule-note">{note.text}</InlineMessage>;
+  return (
+    <InlineMessage as="div" variant="box" className="rounded-md px-3 py-3 space-y-2" data-testid="rescue-schedule-note">
+      {note.saved && <p className="text-text">{note.saved}</p>}
+      <p>{note.text}</p>
+      {note.retry && <Button variant="outlined" size="sm" disabled={busy} onClick={onRetry} data-testid="rescue-schedule-retry">{tShared("retry")}</Button>}
+    </InlineMessage>
+  );
+}
+
+/** @typedef {{ draft: import("@/lib/rescue-routine").Draft, set: (patch: Partial<import("@/lib/rescue-routine").Draft>) => void }} FieldProps */
+
+/** @param {FieldProps & { each: boolean }} props each: the schedule goes to several points */
+function RoutineFields({ draft, set, each }) {
+  const t = useTranslations("rescue.schedule");
+  const tf = useTranslations("rescue.dashboard.field");
+  const id = useId();
+  const setDays = (/** @type {number | null} */ mask) => {
+    const weekdays = mask ?? 0;
+    set({ weekdays, day_hours: draft.day_hours.filter((d) => (weekdays & d.weekday) !== 0) });
+  };
+  return (
+    <>
+      <div className="space-y-2">
+        <p id={`${id}-days`} className="text-sm text-text font-medium">{t("days_label")}</p>
+        <WeekdayChips labelledBy={`${id}-days`} value={draft.weekdays} onChange={setDays} testIdPrefix="rescue-schedule-day" />
+        {draft.weekdays === 0 && <p className="text-sm text-fg-muted" data-testid="rescue-schedule-none-picked">{t("none_picked")}</p>}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Input label={each ? t("qty_each") : tf("qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={draft.qty} onChange={(e) => set({ qty: e.target.value })} data-testid="rescue-schedule-qty" />
+        <Input label={tf("price")} type="number" inputMode="numeric" min={0} value={draft.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-schedule-price" />
+        {/* Hour and minute selects, not <input type="time">, which shows AM/PM
+            on a device set to English (MEH-3823). min-w-0: MEH-2730. */}
+        <div className="text-sm font-medium min-w-0" role="group" aria-labelledby={`${id}-from`}>
+          <span id={`${id}-from`}>{tf("from")}</span>
+          <TimeOfDaySelect value={draft.pickup_start} onChange={(v) => set({ pickup_start: v })} hourLabel={tf("from_hour")} minuteLabel={tf("from_minute")} testId="rescue-schedule-from" className="mt-1" />
+        </div>
+        <div className="text-sm font-medium min-w-0" role="group" aria-labelledby={`${id}-to`}>
+          <span id={`${id}-to`}>{tf("to")}</span>
+          <TimeOfDaySelect value={draft.pickup_end} onChange={(v) => set({ pickup_end: v })} hourLabel={tf("to_hour")} minuteLabel={tf("to_minute")} testId="rescue-schedule-to" className="mt-1" />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** @param {FieldProps} props */
+function MoreFields({ draft, set }) {
+  const tf = useTranslations("rescue.dashboard.field");
+  const worthId = useId();
+  return (
+    <div className="space-y-4 pb-2 pt-1">
+      <div>
+        <FieldHelpLabel htmlFor={worthId} helpId={`${worthId}-help`} label={tf("worth")} help={tf("worth_help")} testId="rescue-schedule-worth-help" />
+        <Input id={worthId} aria-describedby={`${worthId}-help`} inline type="number" min={0} inputMode="numeric" value={draft.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-schedule-worth" className="w-full" />
+      </div>
+      <Select label={tf("cancel")} size="md" value={draft.cancel_minutes} onChange={(/** @type {any} */ e) => set({ cancel_minutes: Number(e.target.value) })} data-testid="rescue-schedule-cancel">
+        {RESCUE_CANCEL_CUTOFFS.map(([minutes, key]) => (
+          <option key={minutes} value={minutes}>{tf(`cancel_${key}`)}</option>
+        ))}
+      </Select>
+      <RescueDayHoursRows draft={draft} set={set} />
+    </div>
+  );
+}

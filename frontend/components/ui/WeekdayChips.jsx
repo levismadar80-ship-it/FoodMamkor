@@ -7,7 +7,7 @@
  *           «כל הימים» chip stands for null.
  * Does NOT: label itself or say why a choice is refused — the host field does.
  * Related:  components/dashboard/ProductWeekdaysField.jsx (a product's days),
- *           components/dashboard/RescueScheduleForm.jsx (a bag routine's days)
+ *           components/dashboard/RescueRoutineEditor.jsx (a bag routine's days)
  * History:  MEH-3703 (moved out of ProductWeekdaysField, rule of two);
  *           follow-up: the seven chips alone share one row (they wrapped
  *           «ש׳» onto a second line at 375).
