@@ -12,7 +12,7 @@
  *           screens to five) · MEH-4406 (a pain question above each benefit).
  */
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
+import { ArrowRight, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -58,7 +58,7 @@ export default function JoinBenefits() {
           className="tap-area inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("tools_link")}
-          <ArrowLeft size={16} aria-hidden="true" />
+          <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
         </Link>
       </p>
     </section>

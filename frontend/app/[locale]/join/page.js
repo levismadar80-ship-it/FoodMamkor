@@ -1,7 +1,7 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
+import { ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
@@ -219,7 +219,7 @@ export default async function JoinPage({ params }) {
                 «ביקשו עמוד» (it used to go to the general contact page). */}
             <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
               {t("draft.cta_own")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -273,7 +273,7 @@ export default async function JoinPage({ params }) {
           <p className="mt-8 text-center">
             <Link href="/about/process" className={LINK_CLASS}>
               {t("how.process_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>
@@ -322,7 +322,7 @@ export default async function JoinPage({ params }) {
           <p className="mt-8 text-center">
             <Link href="/about/for-businesses" className={LINK_CLASS}>
               {t("faq.all_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>
