@@ -1,0 +1,20 @@
+// @ts-check
+/**
+ * MEH-4300: a tap on a phone number (or an email address) while the page is
+ * still arriving must not cost the visitor the page.
+ *
+ * To the browser such a link is a navigation, and starting one while the
+ * document is still being read makes Chromium drop the rest of it. Nothing
+ * replaces the page, since the phone app opens beside it: she comes back from
+ * the call to half a page whose buttons do nothing, because React needs the
+ * end of the document to start («Connection closed.», React #412).
+ *
+ * So the call waits for the end of the document, and at most WAIT_MS: past
+ * that she gets her call and the browser does what it did before. Inlined in
+ * the root layout's <head>, because this happens before any chunk has run.
+ * A link with a target of its own (WhatsApp opens in a new tab) never cuts the
+ * page and is left alone.
+ *
+ * CSP: script-src already allows 'unsafe-inline' (next.config.js).
+ */
+export const CALL_LINK_WHILE_LOADING_SCRIPT = `(function(){var d=document,WAIT_MS=1500,timer,go;d.addEventListener("click",function(e){if(d.readyState!=="loading"||e.defaultPrevented)return;var t=e.target,a=t&&t.closest&&t.closest("a[href]");if(!a||!/^(tel|mailto|sms):/i.test(a.getAttribute("href"))||(a.target&&a.target!=="_self"))return;e.preventDefault();if(go){clearTimeout(timer);d.removeEventListener("DOMContentLoaded",go)}go=function(){clearTimeout(timer);d.removeEventListener("DOMContentLoaded",go);go=null;location.href=a.href};d.addEventListener("DOMContentLoaded",go);timer=setTimeout(go,WAIT_MS)},true)})();`;
