@@ -85,6 +85,15 @@ describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
     expect(nav).toHaveClass("flex", "flex-col", "md:grid", "md:grid-cols-3");
   });
 
+  it("the order in the HTML is brand, link groups, newsletter, and no CSS changes it", () => {
+    const { container } = render(<Footer />);
+    const nav = screen.getByRole("navigation", { name: "nav.footer.nav_aria" });
+    const blocks = [...nav.parentElement.children];
+    expect(blocks.map((b) => b.id || b.tagName)).toEqual(["DIV", "NAV", "newsletter"]);
+    for (const b of [nav.parentElement, ...blocks, ...container.querySelectorAll("[class*='order-']")])
+      expect(b.className).not.toMatch(/(^|[\s:])order-/);
+  });
+
   it.each([
     ["0 gated hubs", ALL_OFF, 3],
     ["1 gated hub", { ...ALL_OFF, events: true }, 4],
