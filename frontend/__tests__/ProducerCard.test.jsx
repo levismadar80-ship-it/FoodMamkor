@@ -653,6 +653,20 @@ describe("ProducerCard — Phase B anatomy", () => {
     },
   );
 
+  it.each([null, "   "])("with no description (%j) and no leading product, the category takes its place", (short_description) => {
+    render(<ProducerCard producer={{ ...fullProducer, short_description, top_product_name: null }} />);
+    expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+    expect(screen.getByTestId("location-line")).toHaveTextContent("חלב וגבינות");
+    expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+  });
+
+  it("with neither a description nor a category, the place alone", () => {
+    render(<ProducerCard producer={{ ...fullProducer, short_description: null, top_product_name: null, categories: [], category: null }} />);
+    expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("location-line")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+  });
+
   it("with no city and no distance, the category-only line shows from sm", () => {
     render(<ProducerCard producer={{ ...fullProducer, city: null }} />);
     expect(screen.getByTestId("card-context")).toHaveClass("hidden", "sm:flex");

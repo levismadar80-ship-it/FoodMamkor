@@ -101,7 +101,7 @@ function SkeletonLine({ width = "100%", height = "14px", className = "" }) {
 /**
  * ProducerCard-shaped skeleton. Matches the flat white card (Sapir 15/12)
  * so we don't regress CLS: the card's tall photo, body of name +
- * location + description + pills + footer rows, no icon grid.
+ * two lines of description + location + pills + footer rows, no icon grid.
  */
 function SkeletonProducerCard() {
   return (
@@ -112,8 +112,9 @@ function SkeletonProducerCard() {
       <div className="bg-background w-full aspect-[25/27] sm:aspect-square" />
       <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
         <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
-        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
         <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />
+        <div className="skeleton-box rounded-lg h-[14px] w-[65%]" />
+        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
         <div className="flex gap-1.5 mt-1">
           <div className="skeleton-box rounded-full h-[20px] w-[54px]" />
           <div className="skeleton-box rounded-full h-[20px] w-[48px]" />
