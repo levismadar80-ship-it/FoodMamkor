@@ -5,15 +5,11 @@ import { Link } from "@/i18n/navigation";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { pageUpdated } from "@/lib/page-dates";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -66,7 +62,7 @@ function MailLink({ email }) {
   );
 }
 
-function renderBody(id, t) {
+function renderBody(id, t, pricingValues) {
   switch (id) {
     case "operator":
       return (
@@ -119,6 +115,10 @@ function renderBody(id, t) {
             {t("sections.verified.verified_badge_title")}
           </h3>
           <p className="mb-3">{t("sections.verified.verified_badge_body")}</p>
+          <h3 className="font-semibold text-text mt-4 mb-2">
+            {t("sections.verified.certificates_title")}
+          </h3>
+          <p className="mb-3">{t("sections.verified.certificates_body")}</p>
           <h3 className="font-semibold text-text mt-4 mb-2">
             {t("sections.verified.declared_title")}
           </h3>
@@ -192,7 +192,7 @@ function renderBody(id, t) {
     case "pricing": {
       // MEH-3197: the same promises the price list makes, with the numbers
       // read from lib/pricing.js (never typed into the copy).
-      const v = pricingCopyValues();
+      const v = pricingValues;
       return (
         <>
           <p className="mb-3">
@@ -243,6 +243,7 @@ export default async function TermsPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms" });
+  const pricingValues = await pricingCopyValuesToday();
   return (
     <LegalPage
       testId="terms-page"
@@ -252,7 +253,7 @@ export default async function TermsPage({ params }) {
         // DOM ids use dashes, like /privacy («third-parties»); the copy key keeps the underscore.
         id: x.replace(/_/g, "-"),
         title: t(`sections.${x}.title`),
-        body: renderBody(x, t),
+        body: renderBody(x, t, pricingValues),
       }))}
     />
   );

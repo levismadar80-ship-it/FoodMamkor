@@ -22,7 +22,7 @@ from app.config import settings
 from conftest import auth_header, make_producer, make_user
 
 TEST_IMAGE = "https://res.cloudinary.com/demo/image/upload/v1/test.jpg"
-FEEDBACK = "חסרה תמונה — יש להעלות לפחות תמונה אחת"
+FEEDBACK = "חסרה תמונה. יש להעלות לפחות תמונה אחת"
 
 
 def _admin(db):
