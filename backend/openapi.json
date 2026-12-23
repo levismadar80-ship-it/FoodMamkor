@@ -2673,6 +2673,10 @@
           "prices": {
             "$ref": "#/components/schemas/BillingPricesOut"
           },
+          "reduced_rate": {
+            "title": "Reduced Rate",
+            "type": "boolean"
+          },
           "state": {
             "enum": [
               "launch",
@@ -2719,6 +2723,7 @@
           "choose_until",
           "offered",
           "must_choose",
+          "reduced_rate",
           "track",
           "track_starts_on",
           "prices"
@@ -2824,6 +2829,15 @@
             "title": "Month",
             "type": "string"
           },
+          "notice_days": {
+            "title": "Notice Days",
+            "type": "integer"
+          },
+          "notices_open": {
+            "default": false,
+            "title": "Notices Open",
+            "type": "boolean"
+          },
           "phase": {
             "enum": [
               "launch",
@@ -2868,6 +2882,7 @@
           "start_billing_months",
           "would_pay_total_agorot",
           "phase",
+          "notice_days",
           "year",
           "history",
           "rows"
@@ -2877,6 +2892,18 @@
       },
       "BillingOverviewRowOut": {
         "properties": {
+          "billing_state": {
+            "default": "launch",
+            "enum": [
+              "launch",
+              "notice",
+              "active",
+              "page_only",
+              "unpaid"
+            ],
+            "title": "Billing State",
+            "type": "string"
+          },
           "bookings": {
             "title": "Bookings",
             "type": "integer"
@@ -2888,6 +2915,18 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "notice_ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Ends On"
           },
           "over_threshold": {
             "title": "Over Threshold",

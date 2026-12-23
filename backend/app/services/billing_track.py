@@ -40,9 +40,6 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # The notices that end in a track.
 TRACK_NOTICES = ("start", "joiner_end")
-# §11 «early»: no subscription is offered to a launch joiner in its first
-# months. It already pays the subscriber's rates and no subscription fee.
-JOINER_TRACKS = ("commission", "page_only")
 
 
 class NoOpenNotice(Exception):
@@ -73,7 +70,10 @@ def must_choose(kind: str, producer: Producer) -> bool:
 
 
 def offered_tracks(kind: str, producer: Producer) -> tuple[str, ...]:
-    return TRACKS if must_choose(kind, producer) else JOINER_TRACKS
+    """§11 «early»: a launch joiner is offered nothing in its first months. It
+    already pays the subscriber's rates with no fee, and «page only» would cost
+    it the same commission and close its group buys (cold read, 23/12)."""
+    return TRACKS if must_choose(kind, producer) else ()
 
 
 def first_day(notice: BillingNotice) -> date:
@@ -107,6 +107,32 @@ def running_track(db: Session, producer_id: Any) -> BillingTrack | None:
         )
         .first()
     )
+
+
+def at_reduced_rate(
+    db: Session, producer: Producer, notice: BillingNotice | None
+) -> bool:
+    """Is what the owner sees priced at the launch joiner's reduced rate?
+    During a notice: the tracks on offer. Otherwise: the track that runs,
+    until the notice that ends the joiner's months has itself ended."""
+    if notice is not None:
+        return not must_choose(str(notice.kind), producer)
+    if not is_launch_joiner(producer):
+        return False
+    ended = db.query(BillingNotice.id).filter(
+        BillingNotice.producer_id == producer.id,
+        BillingNotice.kind == "joiner_end",
+        BillingNotice.ends_on < israel_today(),
+    )
+    return ended.first() is None
+
+
+def chosen_for(db: Session, notice: BillingNotice) -> str | None:
+    """The track chosen for the day after this notice, or None so far."""
+    row = running_track(db, notice.producer_id)
+    if row is None or row.starts_on != first_day(notice):
+        return None
+    return str(row.track)
 
 
 def move_state(

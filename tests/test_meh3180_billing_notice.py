@@ -5,11 +5,12 @@ to tell a business the wrong thing about money.
 """
 
 from datetime import date, datetime, timedelta, timezone
+from uuid import uuid4
 
 import pytest
 
 from app import pricing
-from app.models.billing import BusinessBilling
+from app.models.billing import BillableEvent, BusinessBilling
 from app.models.billing_accounts import (
     BillingNotice,
     BillingStateChange,
@@ -270,10 +271,13 @@ def test_page_only_does_not_promise_orders_free_of_commission():
     """Product orders stay open on the page-only track and keep their
     commission (docs/PRICING.md), at the rate the statement would charge."""
     pl = pricing.PRICE_LISTS[1]
-    later = billing_notice.track_words("page_only", pl, joiner=False)
-    joiner = billing_notice.track_words("page_only", pl, joiner=True)
-    assert "על הזמנות מוצרים מהעמוד" in later and later.endswith("יש עמלה של 5%")
-    assert joiner.endswith("יש עמלה של 2%")
+    words = billing_notice.track_words("page_only", pl, joiner=False)
+    assert "להמשיך לקבל הזמנות מוצרים" in words and words.endswith("יש עמלה של 5%")
+    _, reminder = billing_notice.build_reminder_email(
+        "א", LAST_DAY, None, pl, joiner=False
+    )
+    assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in reminder
+    assert "לא הגיעו ל-1,000 ₪, אין עמלה" in reminder
 
 
 # ---------- a launch joiner: nothing to choose ----------
@@ -285,11 +289,12 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
     assert "2% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
-    assert "אין צורך לעשות דבר" in body
+    assert "אין צורך לבחור או לעשות דבר" in body
+    assert "רק העמוד" not in body and "לבחירה" not in body
     assert "5%" not in body
     view = account(client, owner)
     assert view["must_choose"] is False
-    assert view["offered"] == ["commission", "page_only"]
+    assert view["offered"] == []
 
     clock(FIRST_DAY)
     assert billing_notice.end_due_notices(db) == 1
@@ -297,11 +302,12 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
     assert tracks(db) == [("commission", FIRST_DAY, None, "notice_ended")]
 
 
-def test_a_launch_joiner_is_not_sold_a_subscription(
-    client, db, admin, owner, notices_open
+@pytest.mark.parametrize("track", ["monthly", "page_only"])
+def test_a_launch_joiner_is_not_offered_a_worse_deal(
+    client, db, admin, owner, notices_open, track
 ):
     send(client, admin, owner)
-    answer = choose(client, owner, "monthly")
+    answer = choose(client, owner, track)
     assert answer.json()["detail"]["code"] == "billing_track_not_offered"
     assert tracks(db) == []
 
@@ -314,7 +320,7 @@ def test_no_answer_by_the_last_day_leaves_the_page_only(
 ):
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
-    assert "בלי בחירה עד אז, תישארו רק עם העמוד" in body
+    assert "תעברו למסלול «רק העמוד», עם עמלה של 5%" in body
     assert "אין צורך לעשות דבר" not in body
 
     clock(LAST_DAY)  # the last day is still inside the notice
@@ -326,7 +332,7 @@ def test_no_answer_by_the_last_day_leaves_the_page_only(
     assert state(db, owner) == "page_only"
     assert tracks(db) == [("page_only", FIRST_DAY, None, "notice_ended")]
     [told] = queued(db, billing_notice.KIND_TRACK)
-    assert "לא נבחרה דרך אחרת" in told
+    assert "לא בחרתם, ולכן" in told
     assert "אפשר לשנות עד" not in told
 
 
@@ -450,7 +456,7 @@ def test_the_reminder_says_what_happens_without_an_answer_or_what_was_chosen(
     )
     assert "490 ₪ לשנה" in chosen[1]
     joiner = billing_notice.build_reminder_email("א", LAST_DAY, None, pl, joiner=True)
-    assert "בלי שינוי מצידכם" in joiner[1]
+    assert "אין צורך לבחור" in joiner[1] and "לבחירה" not in joiner[1]
 
 
 def test_two_runs_on_one_day_remind_once(
@@ -481,3 +487,93 @@ def test_the_account_of_a_business_with_no_notice_is_empty(client, owner):
     assert view["state"] == "launch"
     assert view["offered"] == []
     assert view["choose_until"] is None and view["track"] is None
+
+
+# ---------- what the owner and the admin see ----------
+
+
+def attention(client, owner):
+    answer = client.get("/producers/me/dashboard", headers=auth_header(owner))
+    assert answer.status_code == 200, answer.text
+    return answer.json()["attention"]["billing_notice"]
+
+
+def test_the_dashboard_says_a_choice_waits_until_it_is_made(
+    client, admin, owner, notices_open, later_joiner, clock
+):
+    assert attention(client, owner) is None
+    send(client, admin, owner)
+    assert attention(client, owner) == {"choose_until": "2027-05-01", "waiting": True}
+    choose(client, owner, "monthly")
+    assert attention(client, owner)["waiting"] is False
+    clock(FIRST_DAY)
+    assert attention(client, owner) is None
+
+
+def test_the_dashboard_asks_nothing_of_a_launch_joiner(
+    client, admin, owner, notices_open
+):
+    send(client, admin, owner)
+    assert attention(client, owner)["waiting"] is False
+
+
+def test_the_reduced_rate_is_shown_for_as_long_as_it_applies(
+    client, db, admin, owner, notices_open, clock
+):
+    send(client, admin, owner)
+    assert account(client, owner)["reduced_rate"] is True
+    clock(FIRST_DAY)
+    billing_notice.end_due_notices(db)
+    view = account(client, owner)
+    assert (view["track"], view["reduced_rate"]) == ("commission", True)
+
+    ends = date(2028, 5, 1)
+    db.add(
+        BillingNotice(
+            producer_id=owner.producer_id,
+            producer_ref=owner.producer_id,
+            kind="joiner_end",
+            about="",
+            price_list_version=1,
+            sent_at=datetime(2028, 3, 2, 10, tzinfo=timezone.utc),
+            ends_on=ends,
+        )
+    )
+    db.commit()
+    clock(ends)  # the notice still runs: the regular prices are on offer
+    assert account(client, owner)["reduced_rate"] is False
+    clock(ends + timedelta(days=1))
+    assert account(client, owner)["reduced_rate"] is False
+
+
+def test_a_later_joiner_is_not_shown_the_reduced_rate(
+    client, admin, owner, notices_open, later_joiner
+):
+    assert account(client, owner)["reduced_rate"] is False
+    send(client, admin, owner)
+    assert account(client, owner)["reduced_rate"] is False
+
+
+def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open):
+    now = datetime.now(timezone.utc)
+    for producer in (owner.producer, make_producer(db, name="מאפייה")):
+        db.add(
+            BillableEvent(
+                producer_id=producer.id,
+                producer_ref=producer.id,
+                kind="group_buy_order",
+                source_id=uuid4(),
+                occurred_at=now,
+                quantity=1,
+                base_amount_agorot=1000,
+                fee_agorot=50,
+                price_list_version=1,
+                status="counted",
+            )
+        )
+    db.commit()
+    send(client, admin, owner)
+    seen = client.get("/admin/billing/overview", headers=auth_header(admin)).json()
+    assert seen["notices_open"] is True
+    rows = {r["name"]: (r["billing_state"], r["notice_ends_on"]) for r in seen["rows"]}
+    assert rows == {"משק הדגן": ("notice", "2027-05-01"), "מאפייה": ("launch", None)}

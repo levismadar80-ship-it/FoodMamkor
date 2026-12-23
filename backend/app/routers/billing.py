@@ -103,11 +103,11 @@ def admin_billing_overview(
 def _account(db: Session, producer: Any) -> dict[str, Any]:
     notice: Any = billing_track.open_notice(db, producer.id)
     row: Any = billing_track.running_track(db, producer.id)
-    prices = (
-        pricing.PRICE_LISTS[notice.price_list_version]
-        if notice
-        else pricing.price_list_on(israel_today())
-    )
+    prices = pricing.price_list_on(israel_today())
+    if notice:
+        prices = pricing.PRICE_LISTS[notice.price_list_version]
+    elif row and row.track == "yearly":  # keeps its price until it renews
+        prices = pricing.PRICE_LISTS[row.price_list_version]
     return {
         "state": billing_state(db, producer.id),
         "choose_until": notice.ends_on if notice else None,
@@ -116,6 +116,7 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
         ),
         "must_choose": bool(notice)
         and billing_track.must_choose(notice.kind, producer),
+        "reduced_rate": billing_track.at_reduced_rate(db, producer, notice),
         "track": row.track if row else None,
         "track_starts_on": row.starts_on if row else None,
         "prices": vars(prices),
