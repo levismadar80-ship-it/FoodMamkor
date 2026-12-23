@@ -327,17 +327,20 @@ export default function FilterSheet({
   // So a sheet that is open when its page is hidden closes itself. Keyed on
   // [open] only: a caller that recreates onClose every render must not close
   // the sheet by re-running this effect.
-  // Armed one frame after opening, so React's dev StrictMode re-run of the
-  // effect (cleanup + setup in the same commit) cannot close a sheet that
-  // just opened.
+  // Armed in a microtask, so React's dev StrictMode re-run of the effect
+  // cannot close a sheet that just opened: for a sheet opened by a click, as
+  // every caller does, cleanup + setup run in the same task.
+  // Not in an animation frame (MEH-4711): a Back that lands before the next
+  // frame, on a busy phone or a loaded CI machine, found the sheet unarmed,
+  // and Forward brought it back open. A microtask always runs before the next
+  // event does.
   const closeRef = useRef(onClose);
   useLayoutEffect(() => { closeRef.current = onClose; }, [onClose]);
   useLayoutEffect(() => {
     if (!open) return undefined;
     let armed = false;
-    const frame = requestAnimationFrame(() => { armed = true; });
+    queueMicrotask(() => { armed = true; });
     return () => {
-      cancelAnimationFrame(frame);
       if (armed) closeRef.current?.();
     };
   }, [open]);

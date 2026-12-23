@@ -169,6 +169,28 @@ function trimEdges(text, chars, { start: fromStart = true } = {}) {
   return text.slice(start, end);
 }
 
+// A comma or dash left hanging at the end is not a sentence end.
+const HANGING = new Set([" ", "\n", "\t", "\u00A0", ",", ";", "\u2013", "\u2014", "-"]);
+// A mark inside a closing quote («טרי.») is a sentence end.
+const CLOSERS = new Set(['"', "'", "»", "”", ")", "\u200F"]);
+
+/**
+ * Two texts an owner wrote separately, read as two sentences: a full stop
+ * between them unless the first already ends in one.
+ * @param {(string | null | undefined)[]} parts
+ */
+export function joinSentences(parts) {
+  return parts
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .reduce((out, s) => {
+      if (!out) return s;
+      const head = trimEdges(out, HANGING, { start: false });
+      const ended = /[.!?…:]$/.test(trimEdges(head, CLOSERS, { start: false }));
+      return `${head}${ended ? "" : "."} ${s}`;
+    }, "");
+}
+
 /**
  * MEH-4459: owner text as one meta-description line. Whitespace and line
  * breaks collapse, a bullet list becomes a comma list, emoji go, and a text
@@ -209,7 +231,7 @@ export function buildDescription(producer, locale = "he") {
   // MEH-2474: the card tagline is the owner's own one-line summary — it leads
   // when present, joined to the description (audit MEH-2470 finding 11).
   const tagline = producer.short_description?.trim() || "";
-  const text = [tagline, producer.description?.trim() || ""].filter(Boolean).join(" — ");
+  const text = joinSentences([tagline, producer.description]);
   const own = clampDescription(text);
   if (own) return own;
   const category = localCategory(producer, locale);

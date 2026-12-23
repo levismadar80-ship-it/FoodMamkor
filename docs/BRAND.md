@@ -32,13 +32,13 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 | Sentence | Job | Where |
 |---|---|---|
 | **במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
-| **אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | About page hero (`about.consumer.hero.subheading`), the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
+| **אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | About page hero (`about.consumer.hero.subheading`), the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
 | **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Presenting the site to a business. No site surface since 12/12/2026 (MEH-3200) |
 
 - The descriptor leads with **finding** («מוצאים»), because the problem the site solves is not knowing where to find local food. It then says where the order and the payment happen, the question a cold reader got wrong. Approved word for word by Sapir, 22/12/2026 ([ADR-047](./decisions/ADR-047-site-today-marketplace-goal.md)); it replaced the sentence of 18/11/2026.
 - **Do not** replace it with a category noun. «מדריך» was read as "a guide for businesses" (MEH-3424 research).
 - A new surface picks its row by who reads it: a machine → the descriptor; a consumer → the brand sentence; a business → the tagline.
-- English follows the same roles: descriptor «Mehamakor is where you find food from local businesses. You order from the business and pay it directly.» on `seo.site.description` / `seo.home.description`; the share card carries the English hero subheading. The email footer is «מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.»
+- English follows the same roles: descriptor «Mehamakor is where you find food from local businesses. You order from the business and pay it directly.» on `seo.site.description` / `seo.home.description`; the share card carries the English hero subheading. The email footer is «מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.»
 - What we say about approval and the badge (22/12/2026): every business is approved by us before it goes up; «מאומת» only where we checked a licensing document or an exemption. Not «נבדק», which readers took for a licence or hygiene check. Approval time is «בדרך כלל תוך 3 ימי עסקים». «בחינם» is said of the page itself; of the tools, «בתקופת ההשקה».
 
 ## 2 · Tagline (locked — see ADR-011)

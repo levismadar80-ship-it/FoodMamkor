@@ -100,6 +100,19 @@ export const DIET_CHIP_MIN = 5;
 // was the choice; this is the rule /map already applied.
 export const GATED_DIET_KEYS = gatedAxisKeys("count");
 
+// MEH-4074: «משלוח חינם» on a list row, the terms ?free_delivery=true reads with
+// no city asked (backend listing_extra_filters.free_delivery_condition): a fee
+// of 0, or free from a stated order total, on a city's row or, for a business
+// that delivers nationwide, on the business.
+const deliversFree = ({ offers_delivery, delivery_nationwide, delivery_fee, free_delivery_above, delivery_areas }) => {
+  const fromTotal = free_delivery_above != null;
+  const nationwide = delivery_nationwide && (fromTotal || delivery_fee === 0);
+  const toACity = (delivery_areas ?? []).some(
+    (area) => fromTotal || area.free_delivery_above != null || (area.delivery_fee ?? delivery_fee) === 0,
+  );
+  return !!offers_delivery && (!!nationwide || toACity);
+};
+
 // Per gated axis: does this loaded producer count toward the gate? Read off
 // the same fields the badge layer reads, so chip visibility and badge display
 // cannot disagree. Exported because /map (lib/map-chips.js) gates the same two
@@ -129,6 +142,7 @@ export const GATED_AXIS_PREDICATES = {
   no_added_sugar: (p) => !!p.has_no_added_sugar_products,
   site_orders: (p) => !!p.takes_site_orders, // MEH-4000
   open_saturday: (p) => !!p.open_saturday, // MEH-4475
+  free_delivery: deliversFree, // MEH-4074
   // MEH-3824: the map's offer switches — the same fields the server sets
   // from each kind's public list (services/offer_supply.py).
   rescue_today: (p) => !!p.rescue_today,
