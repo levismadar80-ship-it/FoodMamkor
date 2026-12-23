@@ -19,7 +19,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 
 /** One row in the section: a line above it, no box of its own. */
-export const ENDED_ROW = "border-t border-border py-4 scroll-mt-40 focus:outline-none";
+export const ENDED_ROW = "border-t border-border py-4 scroll-mt-40 focus-ring";
 
 /**
  * @param {{ count: number, hasPast: boolean, hasCancelled: boolean, children: import("react").ReactNode }} props

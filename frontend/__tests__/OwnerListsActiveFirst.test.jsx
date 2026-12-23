@@ -9,6 +9,8 @@ import { splitOwnerEvents, splitOwnerExperiences, splitOwnerGroupBuys } from "@/
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: USER, loading: false }) }));
+// The page's day is fixed, so the dates below never go stale.
+vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-23" }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 const ROUTER = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
@@ -80,6 +82,15 @@ describe("splitOwnerExperiences / splitOwnerEvents", () => {
     expect(titles(split.active)).toEqual(["קורס באמצע", "קבועה", "קבועה בלי תאריכים"]);
     expect(titles(split.ended)).toEqual(["קורס שנגמר"]);
   });
+  it("an old workshop still in review does not head the list; an old rejected one is over", () => {
+    const split = splitOwnerExperiences([
+      ex("a", "ישנה בבדיקה", "2026-09-01", { status: "pending" }), ex("b", "שבוע הבא", "2026-12-30"),
+      ex("c", "ישנה לתיקון", "2026-08-01", { status: "changes_requested" }), ex("d", "ישנה שנדחתה", "2026-09-02", { status: "rejected" }),
+      ex("e", "נדחתה, עוד לא עברה", "2026-12-28", { status: "rejected" }),
+    ], "2026-12-23");
+    expect(titles(split.active)).toEqual(["נדחתה, עוד לא עברה", "שבוע הבא", "ישנה לתיקון", "ישנה בבדיקה"]);
+    expect(titles(split.ended)).toEqual(["ישנה שנדחתה"]);
+  });
   it("two events on one day go by the hour", () => {
     const split = splitOwnerEvents([ex("a", "ערב", "2026-12-24", { event_time: "19:00:00" }), ex("b", "בוקר", "2026-12-24", { event_time: "09:00:00" })], "2026-12-23");
     expect(titles(split.active)).toEqual(["בוקר", "ערב"]);
@@ -143,6 +154,16 @@ describe.each([
   });
 });
 
+describe("experiences page, a course under way", () => {
+  it("is on top but offers no cancel: the server would not tell its people", async () => {
+    api.get.mockResolvedValue({ data: [ex("a", "קורס באמצע", "2026-12-01", { course_meetings: [{ date: "2026-12-01", time: "18:00" }, { date: "2026-12-30", time: "18:00" }] })] });
+    renderIntl(<ExperiencesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /אפשרויות/ }));
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([P.manage_experiences.action_delete]);
+    expect(screen.queryByTestId("ended-section")).not.toBeInTheDocument();
+  });
+});
+
 describe("group buys page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -164,7 +185,9 @@ describe("group buys page", () => {
     const section = screen.getByTestId("ended-section");
     expect(section.open).toBe(false);
     expect(within(section).getByText(label("both", 2))).toBeInTheDocument();
-    expect(within(section).queryByText(/מתוך 2/)).not.toBeInTheDocument();
+    // Without the price, but still how many joined.
+    expect(within(section).queryByText(/95/)).not.toBeInTheDocument();
+    expect(within(section).getAllByText(/מתוך 2/)).toHaveLength(2);
     expect(within(section).getAllByText(he.group_buys.dashboard.view_public)).toHaveLength(2);
     // The codes of a handed-over group stay reachable.
     expect(within(section).getAllByTestId("group-buy-pickups-toggle")).toHaveLength(1);

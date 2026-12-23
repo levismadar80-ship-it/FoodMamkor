@@ -76,6 +76,17 @@ export function experiencePast(ex, today) {
   return ex.status === "approved" && day !== "" && day < today;
 }
 
+/**
+ * A course whose first meeting passed cannot be cancelled from the list: the
+ * server cancels sign-ups only for a workshop still ahead or a recurring one
+ * (backend/app/services/booking_cancellations.py cancel_item_signups), so its
+ * people would not be told.
+ * @param {any} ex @param {string} today
+ */
+export function courseStarted(ex, today) {
+  return !ex.is_recurring && !ex.by_arrangement && ex.event_date < today;
+}
+
 /** @param {any} ev @param {string} today */
 export function eventPast(ev, today) {
   return ev.event_date < today;
@@ -85,15 +96,18 @@ export function eventPast(ev, today) {
  * @param {any[]} items
  * @param {(row: any) => boolean} isPast
  * @param {(row: any) => string} dayOf "" sorts after the dated rows
+ * @param {string} today a running row whose day passed (a workshop still in
+ *   review) sorts after the dated ones too, not above next week's
  * @returns {OwnerSplit}
  */
-function splitDated(items, isPast, dayOf) {
+function splitDated(items, isPast, dayOf, today) {
   const at = (/** @type {any} */ row) => `${dayOf(row)} ${row.event_time ?? ""}`;
   const undated = (/** @type {any} */ row) => (dayOf(row) ? 0 : 1);
+  const notAhead = (/** @type {any} */ row) => (dayOf(row) >= today ? 0 : 1);
   const isEnded = (/** @type {any} */ row) => isPast(row) || !row.is_active;
   const ended = items.filter(isEnded).sort((a, b) => undated(a) - undated(b) || compare(at(b), at(a)));
   return {
-    active: items.filter((row) => !isEnded(row)).sort((a, b) => undated(a) - undated(b) || compare(at(a), at(b))),
+    active: items.filter((row) => !isEnded(row)).sort((a, b) => notAhead(a) - notAhead(b) || compare(at(a), at(b))),
     ended,
     hasPast: ended.some((row) => isPast(row)),
     hasCancelled: ended.some((row) => !isPast(row)),
@@ -102,10 +116,12 @@ function splitDated(items, isPast, dayOf) {
 
 /** @param {any[]} items @param {string} today @returns {OwnerSplit} */
 export function splitOwnerExperiences(items, today) {
-  return splitDated(items, (ex) => experiencePast(ex, today), (ex) => experienceDay(ex, today));
+  // A rejected workshop whose date passed is over as well; its badge stays «נדחתה».
+  const isOver = (/** @type {any} */ ex) => experiencePast({ ...ex, status: ex.status === "rejected" ? "approved" : ex.status }, today);
+  return splitDated(items, isOver, (ex) => experienceDay(ex, today), today);
 }
 
 /** @param {any[]} items @param {string} today @returns {OwnerSplit} */
 export function splitOwnerEvents(items, today) {
-  return splitDated(items, (ev) => eventPast(ev, today), (ev) => ev.event_date ?? "");
+  return splitDated(items, (ev) => eventPast(ev, today), (ev) => ev.event_date ?? "", today);
 }

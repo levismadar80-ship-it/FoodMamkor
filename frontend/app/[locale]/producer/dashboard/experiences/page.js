@@ -35,7 +35,7 @@ import RegistrationsList from "@/components/RegistrationsList";
 import Input from "@/components/ui/Input";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
-import { experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
+import { courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 
 const STATUS_STYLE = {
@@ -214,7 +214,7 @@ export default function ManageExperiencesPage() {
       key={ex.id}
       data-owner-row={ex.id}
       tabIndex={-1}
-      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus:outline-none scroll-mt-40 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
+      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
@@ -251,7 +251,7 @@ export default function ManageExperiencesPage() {
           editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
           duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
           duplicateTestId={`duplicate-${ex.id}`}
-          toggle={ex.status === "approved" && !past ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
+          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
           onDelete={() => remove(ex)}
           busy={busyId === ex.id}
         />

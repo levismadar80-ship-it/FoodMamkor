@@ -655,7 +655,7 @@ export default function ProducerGroupBuysPage() {
   const now = new Date();
   const split = splitOwnerGroupBuys(items ?? [], now);
 
-  /** @param {any} gb @param {boolean} ended a short row inside the closed section: no price, no progress bar */
+  /** @param {any} gb @param {boolean} ended a short row inside the closed section: no price, no bar */
   const renderCard = (gb, ended) => {
     // MEH-2430: an open group buy past its deadline stayed «פתוחה» —
     // nothing moves the status server-side on its own. Display only;
@@ -715,6 +715,11 @@ export default function ProducerGroupBuysPage() {
               </div>
             </div>
           </>
+        )}
+        {ended && (
+          <p className="text-xs text-fg-muted mb-1">
+            {t("progress_label", { commits: gb.commits_count, min: gb.min_participants })}
+          </p>
         )}
         {/* MEH-3254 (grill retro D7): how many units to prepare — a sum,
             never who asked (MEH-1651). «מבוקשת עד כה» while open; hidden

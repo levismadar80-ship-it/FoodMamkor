@@ -110,7 +110,7 @@ export default function ManageEventsPage() {
       data-owner-row={ev.id}
       tabIndex={-1}
       data-testid="manage-event-row"
-      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus:outline-none scroll-mt-40 ${ev.is_active || past ? "border-border" : "border-warning-300 bg-warning-50/40"}`}
+      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${ev.is_active || past ? "border-border" : "border-warning-300 bg-warning-50/40"}`}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
