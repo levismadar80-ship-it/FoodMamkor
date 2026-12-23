@@ -359,7 +359,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-4467: the ref object itself, so the React Compiler can keep the
   // callbacks below memoized (a `sync.mapApiRef` dependency is a property
   // read it cannot prove stable). Also read by the sheet-pan effect below.
-  const { mapApiRef } = sync;
+  const { mapApiRef, withMap } = sync;
 
   // ============================================================
   // Cross-hook handlers / effects (lifted from useFirstVisitHints
@@ -550,14 +550,14 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-932 default view so the map shows ALL producers instead of a blank
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
-    mapApiRef.current?.goToMyLocation(
+    withMap((api) => api.goToMyLocation(
       () => setLocationModalOpen(true),
       // MEH-4540: only record the fix here. This callback holds the list as it
       // was at the tap, which is empty when the tap came before the first load
       // answered; the check below reads the current one, once it is loaded.
       ({ lat, lng }) => setPendingNearMe({ lat, lng })
-    );
-  }, [mapApiRef]);
+    ));
+  }, [withMap]);
 
   // MEH-4540: the empty-near-me check, run once the list is loaded. While a
   // load is in flight (the first one, or a chip reload) it waits. A failed

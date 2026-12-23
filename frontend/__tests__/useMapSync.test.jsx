@@ -312,3 +312,40 @@ describe("useMapSync — map_pin_opened (MEH-4094)", () => {
     expect(props).toEqual({ device: window.innerWidth >= 1024 ? "desktop" : "phone" });
   });
 });
+
+describe("useMapSync — a tap that came before the map had loaded (MEH-4467)", () => {
+  const map = () => ({ getMap: () => ({}) });
+  afterEach(() => vi.useRealTimers());
+
+  it("runs once, after the pass in which the map registers (Leaflet is created right after)", async () => {
+    const { result } = setup();
+    const run = vi.fn();
+    result.current.withMap(run);
+    const api = map();
+    result.current.registerMapApi(api);
+    result.current.registerMapApi(map());
+    expect(run).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(run).toHaveBeenCalledExactlyOnceWith(api);
+  });
+
+  it("runs at once when the map is there", () => {
+    const { result } = setup();
+    const api = map();
+    result.current.registerMapApi(api);
+    const run = vi.fn();
+    result.current.withMap(run);
+    expect(run).toHaveBeenCalledExactlyOnceWith(api);
+  });
+
+  it("is forgotten when the map takes more than five seconds", async () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+    const run = vi.fn();
+    result.current.withMap(run);
+    vi.advanceTimersByTime(5_001);
+    result.current.registerMapApi(map());
+    await Promise.resolve();
+    expect(run).not.toHaveBeenCalled();
+  });
+});

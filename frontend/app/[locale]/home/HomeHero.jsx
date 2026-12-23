@@ -177,6 +177,9 @@ export const HERO_END_ID = "home-hero-end";
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const toolbar = useDiscoveryToolbarState("/");
+  const pickPlace = () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"));
+  const offer = discoveryEntry?.savedCity;
+  const askedPlace = useRef(false);
   // One bar at both widths: what it shows and does is written once.
   const bar = {
     showLocation: Boolean(discoveryEntry),
@@ -185,11 +188,19 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       ? discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : null)
       : toolbar?.locationLabel,
     locationAriaName: t("home.location.fulfillment_and_area"),
-    onLocation: () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/")),
+    // MEH-4467: until the page knows whether it offers a city, the button may
+    // already read «חיפה?» (globals.css), so the tap waits and does what it said.
+    onLocation: () => { if (offer && !offer.ready) askedPlace.current = true; else pickPlace(); },
     onSearch: (/** @type {HTMLElement} */ target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target })),
-    savedCity: discoveryEntry?.savedCity,
+    savedCity: offer,
     toolbar, reserveFilter: true, className: "shadow-sm",
   };
+  useEffect(() => {
+    if (!askedPlace.current || !offer?.ready) return;
+    askedPlace.current = false;
+    if (offer.city && !bar.locationLabel) offer.onPick(offer.city);
+    else pickPlace();
+  });
   const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
 
   // Where the search bar docks: the scroll offset at which its slot (28px

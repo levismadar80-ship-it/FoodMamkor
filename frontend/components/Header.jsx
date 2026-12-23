@@ -600,7 +600,6 @@ export default function Header() {
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
-                searchDisabled={!searchReady}
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope}
