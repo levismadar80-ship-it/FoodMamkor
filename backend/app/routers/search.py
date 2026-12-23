@@ -16,6 +16,7 @@ tokenisation + variant rules live in the helper imported below, and all four
 sub-queries here share those semantics with /producers?q=.
 """
 
+from collections.abc import Sequence
 from functools import partial
 from typing import Any
 
@@ -28,7 +29,7 @@ from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
 from app.services.spelling import correct_query  # MEH-1665
-from app.models import Category, DeliveryArea, Producer
+from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import (
     CategoryHit,
@@ -163,6 +164,57 @@ def _is_empty(result: SearchOut) -> bool:
     )
 
 
+def _producer_hits(rows: Sequence[Producer]) -> list[ProducerHit]:
+    return [
+        ProducerHit(
+            id=p.id,
+            name=p.name,
+            slug=p.slug,
+            city=p.city,
+            avg_rating=float(p.avg_rating or 0),
+            reviews_count=int(p.reviews_count or 0),
+            image=first_image(p.images),  # MEH-3894
+        )
+        for p in rows
+    ]
+
+
+def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
+    return [
+        ProductHit(
+            id=prod.id,
+            name=prod.name,
+            description=prod.description,
+            producer_id=prod.producer_id,
+            producer_name=prod.producer.name if prod.producer else "",
+            producer_slug=prod.producer.slug if prod.producer else None,
+        )
+        for prod in rows
+    ]
+
+
+def _matching_cities(db: Session, tokens: list[str], limit: int) -> set[str]:
+    """Towns of live businesses, and every delivery town in the table."""
+    city_rows = (
+        db.query(Producer.city)
+        .filter(is_business())  # MEH-2459
+        .filter(*_token_conditions(tokens, [Producer.city]))
+        .distinct()
+        .limit(limit)
+        .all()
+    )
+    delivery_city_rows = (
+        db.query(DeliveryArea.city)
+        .filter(*_token_conditions(tokens, [DeliveryArea.city]))
+        .distinct()
+        .limit(limit)
+        .all()
+    )
+    return {row[0] for row in city_rows if row[0]} | {
+        row[0] for row in delivery_city_rows if row[0]
+    }
+
+
 def _search_once(
     db: Session, q_clean: str, limit: int, with_offers: bool = False
 ) -> SearchOut:
@@ -183,54 +235,16 @@ def _search_once(
     # here and 2 businesses on the results page.
     # MEH-4366: the query lives in search_service, the one search seam.
     producer_rows = dropdown_producers(db, q_clean, limit)
-    producers = [
-        ProducerHit(
-            id=p.id,
-            name=p.name,
-            slug=p.slug,
-            city=p.city,
-            avg_rating=float(p.avg_rating or 0),
-            reviews_count=int(p.reviews_count or 0),
-            image=first_image(p.images),  # MEH-3894
-        )
-        for p in producer_rows
-    ]
+    producers = _producer_hits(producer_rows)
 
     # -------- Products (producer catalog) --------
     # MEH-4095 / MEH-4342: the query lives in services/product_search.py,
     # shared with GET /search/products (the results page's product cards).
     product_rows = matching_products(db, parsed, q_clean, limit)
-    products = [
-        ProductHit(
-            id=prod.id,
-            name=prod.name,
-            description=prod.description,
-            producer_id=prod.producer_id,
-            producer_name=prod.producer.name if prod.producer else "",
-            producer_slug=prod.producer.slug if prod.producer else None,
-        )
-        for prod in product_rows
-    ]
+    products = _product_hits(product_rows)
 
     # -------- Cities (distinct over approved producers + delivery areas) --------
-    city_rows = (
-        db.query(Producer.city)
-        .filter(is_business())  # MEH-2459
-        .filter(*_token_conditions(tokens, [Producer.city]))
-        .distinct()
-        .limit(limit)
-        .all()
-    )
-    delivery_city_rows = (
-        db.query(DeliveryArea.city)
-        .filter(*_token_conditions(tokens, [DeliveryArea.city]))
-        .distinct()
-        .limit(limit)
-        .all()
-    )
-    cities_set = {row[0] for row in city_rows if row[0]} | {
-        row[0] for row in delivery_city_rows if row[0]
-    }
+    cities_set = _matching_cities(db, tokens, limit)
     # MEH-4095: a city named inside a longer query («שמן זית אשדוד»), offered
     # only next to real hits. DO NOT add it unconditionally: _is_empty counts
     # cities, so a lone city hit would stop the word-dropping fallback for

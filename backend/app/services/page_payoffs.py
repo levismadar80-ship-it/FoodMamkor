@@ -29,11 +29,12 @@ WHEN A NUMBER IS SHOWN
 from __future__ import annotations
 
 import time
-from datetime import timedelta
+from collections.abc import Sequence
+from datetime import date, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
-from sqlalchemy import Integer, cast, func
+from sqlalchemy import Integer, Row, cast, func
 from sqlalchemy.orm import Session
 
 from app.models import Producer, ProducerAnalyticsDaily, Product
@@ -99,23 +100,13 @@ def _rate(clicks: int, views: int) -> float:
     return round(clicks * 100.0 / views, 1) if views else 0.0
 
 
-def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
-    """Per key: (taps per 100 views with it, without it), or None when the
-    sample is too small or the difference is not clear. Cached per process."""
-    today = israel_today()
-    now = time.monotonic()
-    if (
-        _cache["rates"] is not None
-        and _cache["day"] == today
-        and now - _cache["at"] < CACHE_SECONDS
-    ):
-        return _cache["rates"]  # type: ignore[no-any-return]
-
+def _window_rows(db: Session, today: date) -> Sequence[Row[Any]]:
+    """Views and WhatsApp taps of every business seen enough in the window."""
     end = today - timedelta(days=1)  # the roll-up never holds today
     start = end - timedelta(days=WINDOW_DAYS - 1)
     views = func.sum(ProducerAnalyticsDaily.views_unique)
     clicks = func.sum(ProducerAnalyticsDaily.whatsapp_clicks)
-    rows = (
+    return (
         db.query(
             Producer.id,
             Producer.images,
@@ -133,8 +124,11 @@ def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
         .having(views >= MIN_VIEWS)
         .all()
     )
-    counts = _product_counts(db, [r[0] for r in rows]) if rows else {}
 
+
+def _sums_by_side(
+    rows: Sequence[Row[Any]], counts: dict[Any, tuple[int, int]]
+) -> dict[str, dict[bool, list[int]]]:
     # key -> side (True = has it) -> [businesses, views, clicks]
     sums: dict[str, dict[bool, list[int]]] = {
         k: {True: [0, 0, 0], False: [0, 0, 0]} for k in PAYOFF_KEYS
@@ -148,16 +142,37 @@ def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
             side[0] += 1
             side[1] += int(v or 0)
             side[2] += int(c or 0)
+    return sums
 
-    rates: dict[str, tuple[float, float] | None] = {}
-    for key in PAYOFF_KEYS:
-        yes, no = sums[key][True], sums[key][False]
-        if yes[0] < MIN_BUSINESSES or no[0] < MIN_BUSINESSES:
-            rates[key] = None
-            continue
-        with_r, without_r = _rate(yes[2], yes[1]), _rate(no[2], no[1])
-        clear = with_r >= without_r * CLEAR_LIFT and with_r - without_r >= CLEAR_GAP
-        rates[key] = (with_r, without_r) if clear and without_r > 0 else None
+
+def _clear_difference(yes: list[int], no: list[int]) -> tuple[float, float] | None:
+    """(rate with it, rate without it), or None when the sample or gap is small."""
+    if yes[0] < MIN_BUSINESSES or no[0] < MIN_BUSINESSES:
+        return None
+    with_r, without_r = _rate(yes[2], yes[1]), _rate(no[2], no[1])
+    clear = with_r >= without_r * CLEAR_LIFT and with_r - without_r >= CLEAR_GAP
+    return (with_r, without_r) if clear and without_r > 0 else None
+
+
+def site_rates(db: Session) -> dict[str, tuple[float, float] | None]:
+    """Per key: (taps per 100 views with it, without it), or None when the
+    sample is too small or the difference is not clear. Cached per process."""
+    today = israel_today()
+    now = time.monotonic()
+    if (
+        _cache["rates"] is not None
+        and _cache["day"] == today
+        and now - _cache["at"] < CACHE_SECONDS
+    ):
+        return _cache["rates"]  # type: ignore[no-any-return]
+
+    rows = _window_rows(db, today)
+    counts = _product_counts(db, [r[0] for r in rows]) if rows else {}
+
+    sums = _sums_by_side(rows, counts)
+    rates = {
+        key: _clear_difference(sums[key][True], sums[key][False]) for key in PAYOFF_KEYS
+    }
 
     _cache.update(at=now, day=today, rates=rates)
     return rates
