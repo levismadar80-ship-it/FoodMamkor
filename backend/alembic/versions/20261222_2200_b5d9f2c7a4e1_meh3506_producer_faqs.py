@@ -39,10 +39,10 @@ def upgrade() -> None:
         sa.Column("question", sa.Text(), nullable=False),
         sa.Column("answer", sa.Text(), nullable=False),
         sa.Column(
-            "created_at", sa.DateTime(), nullable=False, server_default=sa.text("now()")
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
         ),
         sa.Column(
-            "updated_at", sa.DateTime(), nullable=False, server_default=sa.text("now()")
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
         ),
         # Names from Base.metadata's naming convention (MEH-4443).
         sa.PrimaryKeyConstraint("id", name="pk_producer_faqs"),

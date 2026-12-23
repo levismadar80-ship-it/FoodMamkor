@@ -36,10 +36,10 @@ def upgrade() -> None:
         sa.Column("topic", sa.String(length=30), nullable=False),
         sa.Column("asked", sa.Integer(), nullable=False, server_default="0"),
         sa.Column(
-            "created_at", sa.DateTime(), nullable=False, server_default=sa.text("now()")
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
         ),
         sa.Column(
-            "updated_at", sa.DateTime(), nullable=False, server_default=sa.text("now()")
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
         ),
         sa.PrimaryKeyConstraint("producer_id", "month", "topic", name=f"pk_{TABLE}"),
         sa.ForeignKeyConstraint(
