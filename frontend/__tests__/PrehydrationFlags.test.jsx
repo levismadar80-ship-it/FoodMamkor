@@ -95,6 +95,7 @@ describe("the inline flags script", () => {
   });
 
   it("does not offer the city while home will restore «קרוב אליי»", () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 23, 8));
     localStorage.setItem("user_city", "חיפה");
     localStorage.setItem("user_location", '{"lat":32,"lng":35}');
     localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
@@ -103,6 +104,7 @@ describe("the inline flags script", () => {
     localStorage.setItem(NEAR_ME_KEY, String(Date.now() - NEAR_ME_MAX_AGE_MS - 1000));
     runScript();
     expect(html.hasAttribute("data-saved-city")).toBe(true);
+    vi.restoreAllMocks();
   });
 
   it("flags an answered banner (either answer) and a stored token", () => {
