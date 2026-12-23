@@ -218,8 +218,15 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
   it("many: each with its name and its own count, in the server's order", () => {
     withTopics(many(1), [{ topic: "how_made", asked: 7 }, PARKING, VISITS]);
     const rows = within(screen.getByTestId("unanswered-topics")).getAllByRole("listitem");
-    expect(rows.map((li) => li.querySelectorAll("p")[0].textContent)).toEqual([T.topics.how_made, T.topics.parking, T.topics.visits]);
-    expect(rows.map((li) => li.querySelectorAll("p")[1].textContent)).toEqual(["שאלו על זה 7 פעמים", "שאלו על זה פעמיים", "שאלו על זה פעם אחת"]);
+    expect(rows).toHaveLength(3);
+    [
+      [T.topics.how_made, "שאלו על זה 7 פעמים"],
+      [T.topics.parking, "שאלו על זה פעמיים"],
+      [T.topics.visits, "שאלו על זה פעם אחת"],
+    ].forEach(([topic, count], i) => {
+      expect(within(rows[i]).getByText(topic)).toBeInTheDocument();
+      expect(within(rows[i]).getByText(count)).toBeInTheDocument();
+    });
   });
 
   it("the answer opens with the question written and the cursor on the answer; saving clears the topic", async () => {
