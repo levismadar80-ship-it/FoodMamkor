@@ -27,6 +27,7 @@ import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-45
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
 import { pickedOf } from "@/lib/product-variants";
+import { tabStops } from "@/lib/tab-stops";
 import {
   formatPriceRange,
   getWhatsAppHref,
@@ -90,8 +91,6 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  * the chat panel. Values: the token ledger in .claude/rules/rtl.md.
  */
 
-const FOCUSABLE =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 import useBackCloses from "@/lib/use-back-closes";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -235,7 +234,7 @@ export default function ProductSheet({
         return;
       }
       if (e.key !== "Tab") return;
-      const els = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE) ?? []);
+      const els = tabStops(dialogRef.current);
       if (!els.length) return;
       const first = els[0];
       const last = els[els.length - 1];
