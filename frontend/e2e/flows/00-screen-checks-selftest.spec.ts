@@ -173,6 +173,15 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect((await screenChecks(page, "pill-under-sheet")).problems.join("\n")).not.toContain("Search shown twice");
   });
 
+  test("the header's search next to a filter over the page's own list is not flagged; two such filters are", async ({ page }) => {
+    const pill = `<header><button type="button" data-testid="header-search" style="width:200px;height:44px">חיפוש</button></header>`;
+    const filter = `<input type="search" data-testid="product-search" aria-label="חיפוש במוצרים" style="width:200px;height:44px">`;
+    await load(page, doc(`${pill}${CLEAN}${filter}`));
+    expect((await screenChecks(page, "pill-and-filter")).problems.join("\n")).not.toContain("Search shown twice");
+    await load(page, doc(`${pill}${CLEAN}${filter}${filter}`));
+    expect((await screenChecks(page, "two-filters")).problems.join("\n")).toContain("Search shown twice");
+  });
+
   test("a search field and a city picker are not two searches", async ({ page }) => {
     await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" placeholder="חפשו עיר…" style="width:200px;height:44px">`));
     const r = await screenChecks(page, "search-and-city");

@@ -456,7 +456,12 @@ export async function discoveryChecks(page) {
     // open: the sheet covers the button that opened it.
     const dialogOpen = [...document.querySelectorAll('[aria-modal="true"]')].some(isVisible);
     const pills = dialogOpen ? [] : [...document.querySelectorAll('header button[data-testid^="header-search"]')].filter(isVisible);
-    const uniqueSearches = [...new Set([...pills, ...searches])];
+    // A filter over a list already on the page (a long menu, the orders, the
+    // category picker) does not compete with the site search: Wolt keeps both.
+    // Two of the page's own fields still count.
+    const LIST_FILTERS = '[data-testid="product-search"],[data-testid="orders-search"],[data-testid="order-products-search"],[data-testid="category-search"]';
+    const besidePill = searches.filter((el) => !el.matches(LIST_FILTERS));
+    const uniqueSearches = [...new Set(besidePill.length ? [...pills, ...searches] : searches)];
     if (uniqueSearches.length > 1) {
       out.push({
         severity: "HIGH",

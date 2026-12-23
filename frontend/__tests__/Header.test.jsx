@@ -253,8 +253,8 @@ describe("Header", () => {
       }
     });
 
-    it("on /help, which has its own search, the header shows none and «/» goes to the page's field", () => {
-      pathnameRef.current = "/help";
+    it.each(["/help", "/producer/dashboard", "/admin/help", "/admin/copy"])("on %s, which has its own search, the header shows none and «/» goes to the page's field", (path) => {
+      pathnameRef.current = path;
       render(<><Header /><main><input type="search" aria-label="חיפוש בשאלות" /></main></>);
       expect(screen.queryByTestId("header-search-mobile")).toBeNull();
       const desktop = screen.getByTestId("header-search");
@@ -395,9 +395,10 @@ describe("Header", () => {
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
         expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
-        // Home draws its own bar (HomeHero); every other page has one, 44px high.
+        // Home draws its own bar (HomeHero); the owner's home has its
+        // own field (lib/page-search.js); every other page has one, 44px high.
         const phoneSearches = screen.queryAllByTestId("header-search-mobile");
-        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(path === "/" ? [] : [true]);
+        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/producer/dashboard"].includes(path) ? [] : [true]);
       },
     );
 
