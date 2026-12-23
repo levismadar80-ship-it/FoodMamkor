@@ -7073,7 +7073,9 @@
       "community_row": {
         "title": "Updates group for businesses",
         "body": "Markets and events before everyone else, and what's new on the site. Once or twice a month.",
-        "cta": "Join"
+        "cta": "Join",
+        "joined": "I've already joined",
+        "hidden": "We hid the updates group row."
       },
       "whats_new": {
         "card_title": "New on Mehamakor",

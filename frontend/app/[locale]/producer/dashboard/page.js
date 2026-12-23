@@ -949,11 +949,11 @@ export default function ProducerDashboardPage() {
       {/* MEH-4467: the three quiet ways out are one list, not three cards.
           Sapir 27/11 (placement א׳): the community invite above «מה חדש»;
           help last (MEH-3767), right above the layout's «התנתקות». */}
-      <div data-testid="dashboard-more-list" className="bg-surface border border-border rounded-lg px-4 divide-y divide-border">
-        {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} />}
+      <div data-testid="dashboard-more-list" className="group/more bg-surface border border-border rounded-lg px-4 divide-y divide-border">
+        {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} producer={profile} />}
         {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
-        <div data-testid="dashboard-help-row" className="py-3 flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-text min-w-0">{t("help_row.title")}</p>
+        <div data-testid="dashboard-help-row" className="py-3 flex items-center gap-3">
+          <p className="flex-1 text-sm font-semibold text-text min-w-0">{t("help_row.title")}</p>
           <Pressable
             type="button"
             data-testid="dashboard-help-cta"
@@ -962,6 +962,7 @@ export default function ProducerDashboardPage() {
           >
             {t("help_row.cta")}
           </Pressable>
+          <span className="hidden w-11 shrink-0 group-has-[[data-row-menu]]/more:block" aria-hidden="true" />
         </div>
       </div>
 
@@ -1072,27 +1073,27 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
         <div className="flex">
           <div className="flex-[3] min-w-0 p-3">
             <p data-testid="overview-kpi-window" className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.window_7d")}</p>
-            {/* The middle label is the long one: with a wider column it takes
-                two lines at 390, like its neighbour, not three. */}
+            {/* Number first, its label under it: all the numbers share a line
+                and all the labels start on one, however long each label is. */}
             <div className="grid grid-cols-[3fr_4fr_3fr] gap-2">
               {kpis.map((kpi) => (
-                <div key={kpi.key} className="text-center flex flex-col justify-end">
-                  <p className="text-xs md:text-sm text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
+                <div key={kpi.key} className="text-center">
                   <p className="font-headline-lg text-2xl font-bold text-primary">{kpi.value}</p>
+                  <p className="text-xs md:text-sm text-fg-muted mt-1">{t(`kpi.${kpi.key}`)}</p>
                 </div>
               ))}
             </div>
           </div>
           <div
             data-testid="overview-kpi-rating"
-            className="flex-1 min-w-0 border-s border-border p-3 text-center flex flex-col justify-end"
+            className="flex-1 min-w-0 border-s border-border p-3 text-center"
           >
-            {/* The count sits above the number, so all four numbers share a line. */}
-            <p className="text-xs md:text-sm text-fg-muted">{t("kpi.rating")}</p>
-            <p className="text-xs md:text-sm text-fg-muted mb-1">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
+            {/* Same three rows as the counters: heading, number, label. */}
+            <p className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.rating")}</p>
             <p className="font-headline-lg text-2xl font-bold text-primary">
               {average_rating ? average_rating.toFixed(1) : "—"}
             </p>
+            <p className="text-xs md:text-sm text-fg-muted mt-1">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
           </div>
         </div>
 
