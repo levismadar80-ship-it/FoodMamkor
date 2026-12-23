@@ -1039,7 +1039,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   **OwnerCard "מאחורי העסק":** data-gated — compact (single-letter `ui/Avatar` at
   inline-start + name + city) is the live variant; bio/photo variants dormant
   until MEH-1335; hidden entirely without contact_name.
-- **Producer trust strip (`ProducerHeader` + `ReviewExcerpt`, MEH-1048):** social
+- **Producer trust strip (`ProducerHeader` + `ReviewExcerpt`, MEH-1048; since
+  23/12/2026 the excerpt is off the business page and stays only on a rescue
+  bag's page, Sapir, MEH-4467):** social
   proof beside the h1. A `green-50`/`accent` pill **`★ 4.8 · N ביקורות`** (Phosphor
   `Star`) links to the reviews section (`<a href="#reviews">` → `id="reviews"
   scroll-mt-24`); the rating decimal is `dir="ltr"` + `.numeric` (RTL flip guard).
@@ -1048,14 +1050,19 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   also linking to `#reviews`. **Zero reviews → the whole strip is absent** (no
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
+- **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
+  contact card → section nav (sticky) → products + questions → «משלוח, שעות
+  והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
+  facts are one card of rows (`BusinessInfo.jsx`, `ui/DisclosureRow.jsx`): on a
+  phone a row says its short answer and opens on a tap, from `lg` it is open.
 - **Producer section anchor-nav (`SectionAnchorNav`, MEH-1207 — replaces the
   MEH-1168 P2 tab bar):** the section nav on
   `/producer/[id]`, at every width since MEH-4547 (Sapir 10/12; it was
   mobile-only until then, and the desktop sidebar now sticks below it) — a sticky, horizontally scrolling row of pills styled like the
   discovery chips were until 22/12/2026 (`rounded-md` · `px-4 py-2.5` · `text-sm` · border; active
-  = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for about ·
-  products · delivery · reviews · location
-  (`Info`/`Package`/`Truck`/`ChatCircleText`/`MapPin`). A pill renders only when its
+  = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for products · delivery and hours ·
+  about · reviews
+  (`Package`/`Truck`/`Info`/`ChatCircleText`). A pill renders only when its
   section renders (gates: `producer/[id]/lib/section-nav.js`). It sticks at
   `top: var(--chrome-top)` — the header height Header.jsx measures live — so it
   stays visible below the header page-long. Pills are `<a href="#section-…">`;

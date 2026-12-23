@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { openInfoRow } from "../_info-rows";
 // MEH-1727: the font gate's decision lives in one place, shared with its
 // self-test, so the tested logic and the live logic cannot drift apart.
 import { judgeFonts } from "./font-gate";
@@ -1335,6 +1336,7 @@ test.describe("Visual parity — MEH-991", () => {
       // The fixture reaches the page through the CLIENT re-fetch, so wait for
       // the section to show the fixture's layout, not merely to exist.
       await expect(hours.locator(ready)).toHaveCount(1, { timeout: 20_000 });
+      await openInfoRow(page, "hours");
       await hours.scrollIntoViewIfNeeded();
       await settle(page);
       // Same reason as "home upcoming events": hide fixed/sticky chrome (header,

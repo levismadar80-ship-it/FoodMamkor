@@ -36,9 +36,9 @@ import Avatar, { avatarInitial } from "@/components/ui/Avatar";
  *   green-50 avatar. The standalone card stays for the organizer page and for
  *   a business with no description (no «אודות» section to sit in).
  *
- * @param {{ producer: object, heading?: string, nested?: boolean }} props
+ * @param {{ producer: any, heading?: string, nested?: boolean, bioHidden?: boolean }} props
  */
-export default function OwnerCard({ producer, heading, nested = false }) {
+export default function OwnerCard({ producer, heading, nested = false, bioHidden = false }) {
   const t = useTranslations("producer.detail.owner_card");
 
   const name = producer.contact_name?.trim() || null;
@@ -90,7 +90,7 @@ export default function OwnerCard({ producer, heading, nested = false }) {
             </div>
           </div>
         )}
-        {bio && <p className="mt-3 text-text/85 leading-relaxed whitespace-pre-line">{bio}</p>}
+        {bio && <p className={`mt-3 text-text/85 leading-relaxed whitespace-pre-line ${bioHidden ? "hidden" : ""}`}>{bio}</p>}
       </div>
     );
   }

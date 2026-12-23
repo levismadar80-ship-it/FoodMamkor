@@ -91,16 +91,19 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           «Ask about this place» and Amazon's Rufus chips — a tap opens the
           panel with that question already sent. No generic lead line. */}
       {prompts.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2" data-testid="business-chat-questions">
+        <ul // Sapir 23/12: one sideways row on a phone (it took four lines there),
+          // running to the box's edge so the next question peeks in.
+          className="mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          data-testid="business-chat-questions">
           {prompts.map((p) => {
             const label = t(`prompts.${p.id}`, p.values);
             return (
-              <li key={p.id}>
+              <li key={p.id} className="shrink-0 lg:shrink">
                 <Pressable
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => open(label)}
-                  className="inline-flex min-h-touch items-center rounded-full border border-border bg-green-50 px-3.5 text-start text-sm text-primary transition focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-touch items-center whitespace-nowrap rounded-full border border-border bg-green-50 px-3.5 text-start text-sm lg:whitespace-normal text-primary transition focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {label}
                 </Pressable>

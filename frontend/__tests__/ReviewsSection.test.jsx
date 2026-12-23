@@ -693,7 +693,7 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
     const many = Array.from({ length: 4 }, (_, i) => ({ ...noReply, id: `r${i}` }));
     apiMock.get.mockResolvedValue({ data: { reviews: many, total: 4, page: 1, pages: 1 } });
     render(<ReviewsSection producerId="p-1" />);
-    const more = await screen.findByRole("button", { name: /show_more/ });
+    const more = await screen.findByRole("button", { name: /show_all/ });
     expect(more.className).toContain("w-full");
   });
 });
@@ -712,11 +712,11 @@ describe("ReviewsSection — loading state (MEH-2606)", () => {
 
   // MEH-3819: the section mounts with the page, so its loading rows stand in
   // for the list in place — as many rows as the list will open with.
-  it("loading rows match the list it opens with: 3 for many reviews, none for zero", async () => {
+  it("loading rows match the list it opens with: 2 for many reviews, none for zero", async () => {
     apiMock.get.mockReturnValue(new Promise(() => {})); // never resolves
     const { unmount } = render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={7} />);
     const status = await screen.findByRole("status");
-    expect(status.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    expect(status.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
     unmount();
     render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={0} />);
     // Zero reviews: no loading rows that would shrink to the one quiet line.
@@ -725,13 +725,13 @@ describe("ReviewsSection — loading state (MEH-2606)", () => {
 
   // MEH-3871: the «הצג עוד» row is held while the list loads only when more
   // reviews are coming than the list opens with — so its arrival moves nothing.
-  it("show-more slot while loading: held for 4+ reviews, absent for 3 or fewer", async () => {
+  it("show-more slot while loading: held for 3+ reviews, absent for 2 or fewer", async () => {
     apiMock.get.mockReturnValue(new Promise(() => {})); // never resolves
-    const { unmount } = render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={4} />);
+    const { unmount } = render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={3} />);
     await screen.findByRole("status");
     expect(screen.getByTestId("reviews-show-more-slot")).toHaveAttribute("aria-hidden", "true");
     unmount();
-    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={3} />);
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={2} />);
     await screen.findByRole("status");
     expect(screen.queryByTestId("reviews-show-more-slot")).toBeNull();
   });
@@ -1166,6 +1166,7 @@ describe("ReviewsSection — report menu mount (MEH-3260)", () => {
     render(<ReviewsSection producerId="p-1" isOwner={false} />);
     if (reviews.length) await screen.findByText(reviews[0].body);
     else await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
+    screen.queryAllByRole("button", { name: /show_all/ }).forEach((more) => fireEvent.click(more));
     expect(screen.queryAllByLabelText("menu_aria")).toHaveLength(expected);
   });
 });
@@ -1330,5 +1331,50 @@ describe("ReviewsSection — the server says she may write (MEH-4242)", () => {
     render(<ReviewsSection producerId="p-1" reviewCount={1} isOwner />);
     await screen.findByText("טעים");
     expect(screen.queryByTestId("reviews-write-row")).toBeNull();
+  });
+});
+
+// Sapir 23/12: two reviews, then «הצגת כל N הביקורות» shows every one of them,
+// also when they come from the server in several pages.
+describe("ReviewsSection — show all reads every page (MEH-4467)", () => {
+  const TOTAL = 23;
+  const row = (i) => ({ ...noReply, id: `rev-p${i}`, body: `ביקורת מספר ${i} כאן` });
+  const all = Array.from({ length: TOTAL }, (_, i) => row(i + 1));
+  const answer = (p) => ({ data: { reviews: all.slice((p - 1) * 10, p * 10), total: TOTAL, page: p, pages: 3 } });
+  const shown = () => screen.queryAllByText(/^ביקורת מספר/).length;
+  const button = () => screen.queryByRole("button", { name: /show_all/ });
+
+  it("closed: 2; one tap: all 23, and the button is gone", async () => {
+    apiMock.get.mockImplementation((_url, config) => Promise.resolve(answer(config?.params?.page ?? 1)));
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={TOTAL} />);
+    await screen.findByText(row(1).body);
+    expect(shown()).toBe(2);
+    fireEvent.click(button());
+    await waitFor(() => expect(shown()).toBe(TOTAL));
+    await waitFor(() => expect(button()).toBeNull());
+  });
+
+  it("a page that fails keeps the button, and a second tap brings the rest", async () => {
+    let failing = true;
+    apiMock.get.mockImplementation((_url, config) => {
+      const p = config?.params?.page ?? 1;
+      return p === 2 && failing ? Promise.reject(new Error("network")) : Promise.resolve(answer(p));
+    });
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={TOTAL} />);
+    await screen.findByText(row(1).body);
+    fireEvent.click(button());
+    await waitFor(() => expect(shown()).toBe(10));
+    await waitFor(() => expect(button()).toBeEnabled());
+    failing = false;
+    fireEvent.click(button());
+    await waitFor(() => expect(shown()).toBe(TOTAL));
+  });
+
+  it.each([1, 2])("%i reviews: no button", async (n) => {
+    mockReviews(all.slice(0, n));
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={n} />);
+    await screen.findByText(row(1).body);
+    expect(shown()).toBe(n);
+    expect(button()).toBeNull();
   });
 });

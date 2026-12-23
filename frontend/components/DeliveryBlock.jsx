@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { Truck, Phone, Clock } from "@phosphor-icons/react";
-import { PickupIcon } from "@/lib/fulfillment-icons";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
@@ -24,7 +23,6 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
 import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
-import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -433,14 +431,6 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
   return (
     <div className="mb-4">
-      {/* MEH-2592 C: «חינם» once, as a tag beside the heading, instead of on
-          every row (MEH-1646 (b) still holds: every pickup shape says it). */}
-      <FactLine icon={PickupIcon} className="text-base font-bold text-text mb-2" data-testid="pickup-heading">
-        {t("pickup")}
-        <span className="ms-1.5 rounded-full bg-green-50 px-2 py-0.5 text-xs font-bold text-primary">
-          {t("free")}
-        </span>
-      </FactLine>
       <ul className={LIST_CARD}>
         {visible.map((loc, i) => (
           <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
@@ -540,7 +530,7 @@ export default function DeliveryBlock({
   nationwide,
   excluded = [],
   areas = [],
-  pickup = false,
+  part,
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
@@ -711,15 +701,13 @@ export default function DeliveryBlock({
   ) : null;
   // MEH-1255: nationwide delivery with an exclusion list.
   const hasExclusions = nationwide && excluded.length > 0;
+  // Sapir 23/12: pickup is its own row. A business that names no point has
+  // no details to open: the row's one line says it.
+  if (part === "pickup") {
+    return hasPickupRows ? <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} /> : null;
+  }
   return (
-    <section className="mt-12">
-      {/* MEH-3028: a section heading is text only, site-wide (Sapir, option א,
-          13/11) — supersedes the 30/10 ask to put the truck back here. The
-          truck leads the fee line below instead, via FactLine. */}
-      <SectionHeading size="content" className="mb-4">
-        {t("heading")}
-      </SectionHeading>
-
+    <div data-testid="delivery-details">
       {/* MEH-1536: "מגיעים אלייך?" checker — ADDITIVE, at the top of the block.
           Self-gates (offers_delivery, and hides when the answer is trivially
           yes or uniformly no — see DeliveryChecker.jsx:70-83). Everything
@@ -900,26 +888,6 @@ export default function DeliveryBlock({
         // none. `=== false`, not falsy: callers without a producer keep it.
         <p className="text-sm text-fg-muted mb-4">{t("arranged")}</p>
       )}
-
-      {/* Self-pickup (MEH-1512): render real pickup / market_stand rows from
-          producer.locations[] when present — city · label · hours · Waze nav.
-          Fallback preserved (invention-fix 6): pickup_points true but no
-          location rows → today's generic single line, so no producer loses
-          information. MEH-1461 language lock: "איסוף עצמי" only. */}
-      {hasPickupRows ? (
-        <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} />
-      ) : (
-        pickup && (
-          <FactLine icon={PickupIcon} className="text-base font-bold text-text mb-4" data-testid="pickup-heading">
-            {t("pickup")}
-            {/* MEH-1646 (b): the generic fallback line carries the same tag
-                as the location rows — no producer shape misses it. */}
-            <span className="ms-1.5 rounded-full bg-green-50 px-2 py-0.5 text-xs font-bold text-primary">
-              {t("free")}
-            </span>
-          </FactLine>
-        )
-      )}
-    </section>
+    </div>
   );
 }

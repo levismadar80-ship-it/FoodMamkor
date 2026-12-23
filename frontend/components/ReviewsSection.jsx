@@ -152,7 +152,7 @@ export function StarRow({ value, size = 16, ariaLabel }) {
 }
 
 // Reviews the list opens with ("הצג עוד" adds 3 more); also the loading rows (MEH-3819).
-const INITIAL_VISIBLE = 3;
+const INITIAL_VISIBLE = 2;
 
 // MEH-1337: Google-style distribution — one row per star, 5★ first. Shown
 // only from DISTRIBUTION_MIN visible reviews (fewer has nothing to distribute).
@@ -382,8 +382,8 @@ export default function ReviewsSection({
     seeded?.rating_counts && typeof seeded.rating_counts === "object" ? seeded.rating_counts : null,
   );
   const [page, setPage] = useState(1);
-  // Reviews render 3-at-a-time; "הצג עוד" reveals +3 and appends the next
-  // server page when the local buffer runs out (replaces the old carousel).
+  // Two reviews, then «הצגת כל N הביקורות» (Sapir 23/12): one tap shows them
+  // all, read page by page from the server.
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
@@ -525,7 +525,7 @@ export default function ReviewsSection({
   }, [draftOpenedFor, draftFor, producerId]); // eslint-disable-line react-hooks/exhaustive-deps -- rePingOnce reads the current user and gate; it runs once per opened draft
 
   const fetchPage = (p) => {
-    if (inFlightRef.current) return; // HOT-018: drop overlapping requests
+    if (inFlightRef.current) return Promise.resolve(false); // HOT-018: drop overlapping requests
     inFlightRef.current = true;
     setLoading(true);
     // MEH-3836: page 1 joins the header quote's read (lib/reviews-page.js).
@@ -533,7 +533,7 @@ export default function ReviewsSection({
       p === 1
         ? readFirstReviewsPage(producerId)
         : api.get(`/producers/${producerId}/reviews`, { params: { page: p } }).then((r) => r.data);
-    read
+    return read
       .then((data) => {
         const r = { data };
         const fresh = Array.isArray(r.data?.reviews) ? r.data.reviews : [];
@@ -557,8 +557,9 @@ export default function ReviewsSection({
         if (rc && typeof rc === "object") setRatingCounts(rc);
         setPage(p);
         if (p === 1) setCanWriteFirst(r.data?.can_write_first === true);
+        return true;
       })
-      .catch(() => {})
+      .catch(() => false)
       .finally(() => {
         inFlightRef.current = false;
         setLoading(false);
@@ -657,14 +658,13 @@ export default function ReviewsSection({
     setReviews((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
   };
 
-  // Reveal +3; when the local buffer is exhausted and more server pages remain,
-  // append the next page. The button is disabled while loading (below) so this
-  // can't race the HOT-018 in-flight lock.
-  const handleShowMore = () => {
-    const next = visibleCount + 3;
-    setVisibleCount(next);
-    if (next > reviews.length && page < pages) {
-      fetchPage(page + 1);
+  // The rows already here at once, then the remaining pages in order. A page
+  // that fails leaves the button in place, so a second tap goes on from there.
+  const hasMore = reviews.length > visibleCount || page < pages;
+  const handleShowAll = async () => {
+    setVisibleCount(Infinity);
+    for (let p = page + 1; p <= pages; p += 1) {
+      if (!(await fetchPage(p))) return;
     }
   };
 
@@ -733,7 +733,7 @@ export default function ReviewsSection({
       {/* Reviews list */}
       {/* MEH-3819: the section now mounts with the page, so its loading rows
           stand in for the list in place: one row per review that will show
-          (up to the 3 the list opens with), and none for a business with no
+          (up to the two the list opens with), and none for a business with no
           reviews — its empty state is drawn at once, and the read confirms it. */}
       {loading && reviews.length === 0 && total > 0 ? (
         <>
@@ -843,14 +843,14 @@ export default function ReviewsSection({
             ))}
           </div>
 
-          {visibleCount < total && (
+          {hasMore && (
             // Centered CTA — justify-center is the direction-neutral horizontal-
             // center idiom (no physical props). Replaces the MEH-877 carousel.
-            // "הצג עוד" only — no "show less" (MEH-1387 anti-pattern).
+            // One way only — no "show less" (MEH-1387 anti-pattern).
             // MEH-2592: a full-width button, like Airbnb's «הצגת כל הביקורות».
             // MEH-3052: the shared ShowMore (block) — one look site-wide.
             <div className="mt-4">
-              <ShowMore onClick={handleShowMore} disabled={loading} label={t("show_more")} />
+              <ShowMore onClick={handleShowAll} disabled={loading} label={t("show_all", { count: total })} />
             </div>
           )}
         </>

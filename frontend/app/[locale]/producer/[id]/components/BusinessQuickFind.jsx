@@ -9,6 +9,7 @@ import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { revealSection } from "../lib/reveal-section";
 import { matchBusinessFind, sectionFindTerms } from "@/lib/business-find-keywords";
 export { matchBusinessFind } from "@/lib/business-find-keywords";
 
@@ -37,7 +38,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   const openTopic = (topic) => {
     setEngaged(false);
     if (onSection) onSection(topic.id);
-    else document.getElementById(topic.id)?.scrollIntoView({ block: "start" });
+    else revealSection(topic.id);
   };
   const ask = (question) => {
     setEngaged(false);

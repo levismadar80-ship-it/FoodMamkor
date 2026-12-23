@@ -1386,7 +1386,8 @@
           "heading": "קבוצות רכישה פתוחות",
           "show_all": "הצגת כל קבוצות הרכישה",
           "show_all_count": "{count, plural, one {הצגת קבוצת הרכישה} two {הצגת שתי קבוצות הרכישה} other {הצגת כל {count} קבוצות הרכישה}}"
-        }
+        },
+        "about_more": "קראו עוד"
       },
       "header": {
         "review_count": "{count, plural, =0 {אין ביקורות} one {ביקורת אחת} two {שתי ביקורות} other {# ביקורות}}",
@@ -1654,6 +1655,18 @@
       "posts": {
         "heading": "עדכונים מבית העסק",
         "more": "{count, plural, one {עוד עדכון אחד} two {עוד שני עדכונים} other {עוד # עדכונים}}"
+      },
+      "info": {
+        "directions": "הגעה",
+        "nationwide": "לכל הארץ",
+        "nationwide_except": "{count, plural, one {לכל הארץ, למעט יישוב אחד} two {לכל הארץ, למעט שני יישובים} other {לכל הארץ, למעט # יישובים}}",
+        "towns": "{count, plural, one {ליישוב אחד} two {לשני יישובים} other {ל־# יישובים}}",
+        "points": "{count, plural, one {נקודת איסוף אחת} two {שתי נקודות איסוף} other {# נקודות איסוף}}",
+        "points_in": "{count, plural, one {נקודת איסוף אחת ב{city}} two {שתי נקודות איסוף ב{city}} other {# נקודות איסוף ב{city}}}",
+        "visit_today": "היום פתוח למבקרים {hours}",
+        "visit_closed_today": "היום סגור למבקרים",
+        "orders_today": "היום מקבלים הזמנות {hours}",
+        "no_orders_today": "היום לא מקבלים הזמנות"
       }
     },
     "card": {
@@ -5273,7 +5286,6 @@
     "ordered_here": "הזמנה דרך מהמקור",
     "summary_based_on": "{total, plural, one {מבוסס על ביקורת אחת} two {מבוסס על {total} ביקורות} other {מבוסס על {total} ביקורות}}",
     "summary_count": "{count, plural, one {ביקורת אחת} two {{count} ביקורות} other {{count} ביקורות}}",
-    "show_more": "הצגת עוד ביקורות",
     "write_cta": "כתבו ביקורת",
     "form_heading": "כתבו ביקורת",
     "rating_label": "דירוג",
@@ -5319,7 +5331,8 @@
     },
     "photo_add": "תמונה",
     "photo_hint": "עד 3 תמונות, לא חובה",
-    "photo_alt": "תמונה מהביקורת של {name}"
+    "photo_alt": "תמונה מהביקורת של {name}",
+    "show_all": "{count, plural, one {הצגת הביקורת} two {הצגת שתי הביקורות} other {הצגת כל # הביקורות}}"
   },
   "newsletter_unsubscribe": {
     "meta_title": "ביטול הרשמה לניוזלטר",

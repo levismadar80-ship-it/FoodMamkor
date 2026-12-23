@@ -1,26 +1,22 @@
 // @ts-check
-import { primaryPoint } from "@/lib/producer-points";
 import { isPriceLabel } from "@/lib/utils";
-import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers";
-import { parseHasLocation } from "../components/ProducerSections";
+import { INFO_SECTION_ID, infoGroupLabel, infoRowsOf } from "./info-rows";
 
 /**
- * The producer page's section anchor-nav items, in page order (the order
- * ProducerSections renders them — products → about → reviews → delivery →
- * location; MEH-2592 moved reviews ahead of delivery). Each `show` mirrors
- * its section's render gate in ProducerSections.jsx; a pill whose section never renders would be a dead
- * jump. `SectionAnchorNav.test.jsx` asserts every gate here against the REAL
- * ProducerSections render (pill shown ⇔ `#id` in the DOM), so a gate changed
- * on one side only goes red instead of drifting silently.
+ * The business page's section tabs, in page order: products, the practical
+ * facts (delivery, pickup, hours, getting there: one tab, named after what
+ * this business has), about, reviews (Sapir 23/12; four tabs fit a 360px
+ * phone, the old five or six scrolled sideways). Each `show` mirrors its
+ * section's render gate; `SectionAnchorNav.test.jsx` asserts every gate
+ * against the REAL ProducerSections render (pill shown ⇔ `#id` in the DOM),
+ * and the facts share one gate with their section (lib/info-rows.js).
  *
- * Labels reuse existing, already-shipped strings — no new copy (rule 22):
- * the four `producer.detail.tabs.*` labels of the tab bar this nav replaced,
- * and the location section's own heading.
- *
- * @param {object} producer
- * @param {(key: string) => string} t  root-scoped next-intl translator
+ * @param {any} producer
+ * @param {(key: string, values?: Record<string, any>) => string} t  root-scoped next-intl translator
+ * @param {{ now: Date, locale: string }} context
  */
-export function getSectionNavItems(producer, t) {
+export function getSectionNavItems(producer, t, { now, locale }) {
+  const infoKeys = infoRowsOf(producer, now).map((row) => row.key);
   return [
     {
       id: "section-products",
@@ -35,12 +31,17 @@ export function getSectionNavItems(producer, t) {
       ),
     },
     {
+      id: INFO_SECTION_ID,
+      label: infoKeys.length > 0 ? infoGroupLabel(infoKeys, t, { locale, short: true }) : "",
+      show: infoKeys.length > 0,
+    },
+    {
       id: "section-bio",
       label: t("producer.detail.tabs.about"),
       show: !!producer.description,
     },
     {
-      // MEH-2634: gated on reviews_count, like the other four pills. The
+      // MEH-2634: gated on reviews_count, like the other pills. The
       // `#reviews` WRAPPER still always renders (ReviewsSection mounts with
       // the page since MEH-3819 and starts its own read when it is near) — so
       // this is the one item where the pill is deliberately NARROWER than its
@@ -52,23 +53,6 @@ export function getSectionNavItems(producer, t) {
       id: "reviews",
       label: t("producer.detail.tabs.reviews_label"),
       show: (producer.reviews_count ?? 0) > 0,
-    },
-    {
-      id: "section-delivery",
-      // MEH-3977: a business sold only through other stores has no delivery
-      // section — the anchor holds its «איפה קונים» section instead.
-      label: hasDeliverySection(producer)
-        ? t("producer.detail.tabs.delivery")
-        : t("partner_stores.page_heading"),
-      // The same gate the contact card's delivery question jumps on.
-      show: hasDeliverySection(producer) || hasPartnerStores(producer),
-    },
-    {
-      id: "section-location",
-      label: t("producer.detail.sections.location"),
-      // MEH-2803: mirrors ProducerSections' location gate, now hasLocation only
-      // — store hours live in the «שעות» section, which has no pill.
-      show: !!parseHasLocation(producer, primaryPoint(producer)),
     },
   ];
 }

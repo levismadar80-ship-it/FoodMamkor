@@ -20,8 +20,7 @@ import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { useUserLocation } from "@/lib/user-location";
 import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
-import ReviewExcerpt from "./ReviewExcerpt";
-import { parseHasLocation } from "./ProducerSections";
+import { parseHasLocation } from "../lib/info-rows";
 import { getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { israelToday } from "@/lib/israel-date";
@@ -115,7 +114,6 @@ export default function ProducerHeader({
   panelKey = 0,
   onUpdatesChanged,
   updatesSignal,
-  initialReviewExcerpt = undefined,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -325,7 +323,7 @@ export default function ProducerHeader({
   // (MEH-1307). REUSES: components/ProducerCard.jsx:354-363.
   // A delivery-only business (has_physical_location false) has no place to
   // be «כ-1 ק״מ» from — the page hides its location section for the same
-  // reason (ProducerSections parseHasLocation), so no distance either.
+  // reason (lib/info-rows.js parseHasLocation), so no distance either.
   const points = userLoc && producer.has_physical_location !== false ? producerPoints(producer) : [];
   const distanceKm =
     points.length > 0
@@ -674,10 +672,6 @@ export default function ProducerHeader({
           A banner returns here only when an owner-authored free-text vacation
           message field exists (MEH-1335 family); until then the status line is
           vacation's single surface. */}
-
-      {/* Pull-quote (MEH-1048) — moved below the header groups per the mockup;
-          self-guards on reviews_count (zero → hidden entirely, per 1e). */}
-      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} initialExcerpt={initialReviewExcerpt} />
     </div>
   );
 }

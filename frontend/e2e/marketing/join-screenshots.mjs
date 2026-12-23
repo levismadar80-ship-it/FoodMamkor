@@ -419,13 +419,10 @@ const SHOTS = [
   {
     file: "reviews.webp",
     route: `/${SLUG}`,
-    // RE-MEASURED 2026-11-08, against the seeded business, as the earlier note
-    // said to do: `#reviews` is still an empty placeholder — 358x0px, zero
-    // children at 390 width — so `waitFor({state:"visible"})` can never fire
-    // on it. The rendered review is `review-excerpt`: 358x92, 3 children,
-    // «עוגיות השקדים ללא הגלוטן מצוינות…». That is the node a reader sees, so
-    // that is the node the shot frames.
-    selector: '[data-testid="review-excerpt"]',
+    // MEH-4467: the quote under the title (`review-excerpt`) left the business
+    // page on 23/12; the reviews section itself is mounted with the page since
+    // MEH-3819, so the shot frames it.
+    selector: "#reviews",
     feature_ids: ["reviews_contacted", "review_request"],
   },
   {
@@ -663,15 +660,12 @@ const CLIPS = [
     route: `/${SLUG}`,
     steps: async (page) => {
       await dwell(page, 800);
-      // `reviews-section` is absent — measured 2026-11-08, same finding as
-      // reviews.webp above. `review-excerpt` is the rendered review.
-      const reviews = page.locator('[data-testid="review-excerpt"]').first();
+      const reviews = page.locator("#reviews").first();
       if (await reviews.count()) await reviews.scrollIntoViewIfNeeded();
       await dwell(page, 800);
-      const more = page.getByRole("button", { name: /עוד ביקורות/ });
+      const more = page.getByRole("button", { name: /כל .*הביקורות/ });
       if (await more.count()) {
-        // The button adds review rows (each carries review-date); the excerpt
-        // above them is a single pull-quote and never changes.
+        // The button adds review rows (each carries review-date).
         const rows = page.locator('[data-testid="review-date"]');
         const shown = await rows.count();
         await more.first().click();
