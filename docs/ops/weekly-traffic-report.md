@@ -21,8 +21,10 @@ MEH-4733. התזכורת נפתחת כל יום שני כ-issue (job `traffic_re
 | צפיות בעמודי בתי עסק | POST שנגמר ב-`/view` |
 | לחיצות ליצירת קשר | POST שנגמר ב-`/contact-click` או ב-`/whatsapp-click` |
 | בדיקות מחיר | POST ל-`/api/product-orders/quote` |
-| הזמנות שנשלחו באתר | POST ל-`/api/product-orders`, מכל מדינה |
+| הזמנות שנשלחו באתר | POST ל-`/api/product-orders` ול-`/api/product-orders/custom` (הזמנה אישית), מכל מדינה |
 | טופסי הצטרפות | POST ל-`/api/auth/register/producer`, מכל מדינה |
+
+בהזמנות, בטפסים ובלחיצות מוסיפים `http_status` ל-`groupBy` וסופרים רק תשובות 2xx: בקשה שנדחתה (409, 422, 429) היא לא הזמנה.
 
 ## מה בודקים לפני ששולחים
 
