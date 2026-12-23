@@ -472,10 +472,11 @@ module.exports = {
   - הסקריפטים החיצוניים לא נטענים ב-build מקומי, ולכן נבדקו בנפרד, עם grep שבדיקת הביקורת שלו תפסה `eval`. אין `eval` או `new Function` ב-GSI של Google (`accounts.google.com/gsi/client`) ובקבצי `posthog-js/dist`.
   - הסקריפט של Apple (`appleid.cdn-apple.com`) לא היה נגיש מה-sandbox, ולא נבדק. `CspNoUnsafeEval.test.js` שומר שאין `'unsafe-eval'` ב-build ייצור.
 - **שלב 3 (nonce + `'strict-dynamic'` במקום `'unsafe-inline'`): לא נעשה, בהחלטת ספיר מ-04/12 (MEH-4280).** ב-Next 16 nonce מחייב רינדור לכל בקשה בכל דף, וזה מבטל את הדפים הסטטיים ואת ה-PPR (`node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`). המחיר: טעינה ראשונה איטית יותר ועלות Vercel גבוהה יותר, וזה סותר את תיקון ה-LCP (MEH-4277). ‏`experimental.sri` לא עוזר, כי הוא מכסה רק קבצי JS חיצוניים ולא את 33 הסקריפטים ה-inline בכל דף. בגלל זה ציון Mozilla Observatory נשאר B. ההגנה מ-XSS נשענת על escaping בקוד: `serializeJsonLd`, ‏`escapeHtmlAttr` בסמני המפה, ו-semgrep נקי מ-04/12.
-- אם שלב 3 נפתח מחדש, הוא צריך לכסות גם את שלושת הסקריפטים ה-inline שלנו:
+- אם שלב 3 נפתח מחדש, הוא צריך לכסות גם את הסקריפטים ה-inline שלנו, ובהם:
   - `frontend/lib/prehydration-flags-inline.js` ב-`<head>` (MEH-2233).
   - `frontend/lib/guest-to-login-inline.js` ב-`/favorites` (MEH-2233).
   - `frontend/lib/cookie-banner-height-inline.js` (MEH-3820).
+  - `frontend/lib/prehydration-tap-inline.js` ב-`<head>` (MEH-4467).
 
 **הטמעה ב-iframe וזיהוי השרת (MEH-4775, 22/12/2026, מסריקת ZAP):** ה-CSP כולל `frame-ancestors 'none'`, לצד `X-Frame-Options: DENY` שכבר היה. `poweredByHeader: false` מסיר את `X-Powered-By: Next.js`. `CspNoUnsafeEval.test.js` שומר על שניהם.
 

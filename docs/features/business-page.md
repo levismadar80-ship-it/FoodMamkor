@@ -65,6 +65,7 @@
 **טסטים**
 * `frontend/e2e/flows/03-view-producer-detail.spec.ts` · `frontend/e2e/flows/manual/producer-detail.spec.ts`
 * `frontend/e2e/flows/73-back-to-business-page-place.spec.ts` — «חזרה» מאירוע לדף העסק שממנו נפתח מחזירה לאותו מקום בדף, בטווח של 80 פיקסלים, וגם שנייה אחרי זה (MEH-2863). רץ בטלפון ובמחשב, ובריצת WebKit של הלילה.
+* `frontend/__tests__/PrehydrationTap.test.js` · `frontend/e2e/flows/85-tap-before-ready.spec.ts` — לחיצה על תמונה לפני שהדף סיים להיטען נשמרת (`frontend/lib/prehydration-tap-inline.js`) והתמונה נפתחת כשהכפתור עובד, פעם אחת, אלא אם עברו 5 שניות או שהמבקר גלל הלאה (MEH-4467).
 * `frontend/e2e/flows/04-whatsapp-click.spec.ts` — לחיצת WhatsApp, זרימה קריטית (כלל 5).
 * `frontend/e2e/visual/parity.spec.ts` — צילומי VRT של דף העסק. `producer-detail-disclosure-open` מצלם את הסעיף `#section-faq` עצמו, שאלה פתוחה, ולא את המסך כולו: מיקום הגלילה למסך משתנה מריצה לריצה (MEH-3460). ב-fixture יש תשובה אחת, ולכן היא פתוחה בלי לחיצה (MEH-3666). `producer-detail-hours-different` מצלם את טבלת השעות (`hours-table`): שתי עמודות, ימים זהים בשורה אחת, «כל השבוע» סגור.
 * `frontend/e2e/flows/47-products-show-all.spec.ts` — רשימת מוצרים ארוכה וקיפול. רץ על בית העסק של ה-seed (`ruach-hasadeh`), לא על הראשון בפיד (MEH-3435).
