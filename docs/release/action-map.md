@@ -107,7 +107,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 32 | GET | `/producers/me` | `producer_me.get_my_producer` | business/organizer | `tests/_test_api__p05.py:466` | `tests/_test_api__p05.py:475` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:209` | 3 |
 | 33 | PUT | `/producers/me` | `producer_me.update_my_producer` | business/organizer | `tests/_test_api__p04.py:376` | `tests/test_secondary_phone.py:123` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:209` | 5 |
 | 34 | PUT | `/producers/me/dismissed-hints` | `producer_me.set_dismissed_hint` | business/organizer | `tests/test_meh3506_unanswered_topics.py:290` | `tests/test_meh4463_customer_questions.py:419` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
-| 35 | POST | `/producers/me/availability-state` | `producer_me.set_availability_state` | business/organizer | `tests/_test_api__p04.py:730` | `tests/test_expansion_availability.py:201` | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:233` | 5 |
+| 35 | POST | `/producers/me/availability-state` | `producer_me.set_availability_state` | business/organizer | `tests/_test_api__p04.py:730` | `tests/test_expansion_availability.py:201` | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:234` | 5 |
 | 36 | POST | `/producers/me/availability-confirm` | `producer_me.confirm_availability` | business/organizer | `tests/test_meh2697_availability_confirmed.py:53` | `tests/test_meh2697_availability_confirmed.py:101` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 5 |
 | 37 | GET | `/producers/me/dashboard` | `producer_me.dashboard` | business/organizer | `tests/_test_api__p04.py:71` | `tests/test_expansion_auth_jwt.py:56` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:181` | 3 |
 | 38 | POST | `/producers/me/bio/generate` | `producer_me.generate_bio_endpoint` | business/organizer | `tests/_test_api__p03.py:349` | `tests/_test_api__p03.py:359` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:137` | 5 |
@@ -569,7 +569,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 504 | DELETE | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.delete_slot_alert` | registered user | `tests/test_slot_alerts.py:176` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
 | 505 | POST | `/product-orders/phone-code` | `product_order_buyer.send_order_phone_code` | anonymous (optional auth) | `tests/_test_meh3263_order_route__common.py:140` | n/a | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:77` | 6 |
 | 506 | POST | `/product-orders/phone-known` | `product_order_buyer.phone_known` | anonymous (optional auth) | `tests/test_meh3684_guest_device.py:72` | n/a | â€” | 4 |
-| 507 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:360` | n/a | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:268` | 4 |
+| 507 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:360` | n/a | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:269` | 4 |
 | 508 | POST | `/product-orders/custom` | `product_order_buyer.send_custom_request` | anonymous (optional auth) | `tests/test_meh3684_guest_device.py:143` | n/a | â€” | 4 |
 | 509 | POST | `/product-orders/quote` | `product_order_buyer.quote_order_route` | anonymous (optional auth) | `tests/test_meh2109_mcp_orders.py:142` | n/a | â€” | 4 |
 | 510 | POST | `/product-orders/status` | `product_order_buyer.read_order_status` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:745` | n/a | â€” | 4 |
@@ -768,7 +768,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:562` | `frontend/__tests__/NoindexPageMetadata.test.js:42` | covered |
 | `/freshness/confirm` | GAP | GAP | GAP |
 | `/group-buys/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:70` | covered |
-| `/group-buys` | `frontend/e2e/flows/46-hub-tab-switch.spec.ts:189` | `frontend/__tests__/HubMetadataNoindex.test.js:32` | covered |
+| `/group-buys` | `frontend/e2e/flows/46-hub-tab-switch.spec.ts:191` | `frontend/__tests__/HubMetadataNoindex.test.js:32` | covered |
 | `/help` | GAP | `frontend/__tests__/HelpPage.test.jsx:25` | covered |
 | `/holiday-hours/confirm` | GAP | GAP | GAP |
 | `/join/check` | `frontend/e2e/flows/67-presence-check.spec.ts:48` | `frontend/__tests__/title-pattern.test.js:178` | covered |
@@ -781,7 +781,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/rescue` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:44` | covered |
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/NoindexPageMetadata.test.js:43` | covered |
-| `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:51` | covered |
+| `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:58` | covered |
 | `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:37` | GAP | covered |
 | `/messages` | GAP | `frontend/__tests__/MessagesRedirect.test.jsx:13` | covered |
 | `/my-group-buys` | GAP | GAP | GAP |
@@ -798,7 +798,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/p/[slug]` | GAP | `frontend/__tests__/VanityRedirectKeepsQuery.test.js:16` | covered |
 | `/` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:366` | `frontend/__tests__/HomeFeedBudget.test.jsx:21` | covered |
 | `/privacy` | GAP | `frontend/__tests__/TermsOrdersReviewsAi.test.jsx:24` | covered |
-| `/producer/[id]` | `frontend/e2e/flows/12-axe-a11y.spec.ts:116` | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:71` | covered |
+| `/producer/[id]` | `frontend/e2e/flows/12-axe-a11y.spec.ts:117` | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:71` | covered |
 | `/producers/[category]/[region]` | GAP | `frontend/__tests__/RegionLandingPage.test.jsx:67` | covered |
 | `/producers/[category]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:46` | covered |
 | `/producers/diet/[dietSlug]` | GAP | `frontend/__tests__/DietLandingPage.test.jsx:98` | covered |
