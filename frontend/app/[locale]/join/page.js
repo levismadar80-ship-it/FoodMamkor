@@ -7,6 +7,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
@@ -14,7 +15,8 @@ import MoreDetails from "@/components/join/MoreDetails";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
@@ -160,8 +162,10 @@ export default async function JoinPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
+  // The existing «כבר רשומים? התחברו» of the add-an-event dialog, one key for both.
+  const tGate = await getTranslations({ locale, namespace: "events.list.host_gate" });
   const faqQ = (key) => t(`faq.q_${key}`);
-  const pricingValues = pricingCopyValues();
+  const pricingValues = await pricingCopyValuesToday();
   const sample = t("features.sample_label");
 
   const steps = ["1", "2", "3", "4"].map((n) => ({
@@ -208,6 +212,7 @@ export default async function JoinPage({ params }) {
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
+          <OwnerLoginLink>{tGate("login")}</OwnerLoginLink>
         </header>
 
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the

@@ -43,6 +43,18 @@ _EMOJI = re.compile(
     "\u20e3\u203c\u2049\u2139\u21a9\u21aa\u25aa\u25ab\u25b6\u25c0"
     "\u25fb-\u25fe\u3030\u303d\u3297\u3299\U000e0020-\U000e007f]"
 )
+# A spaced dash between two clauses. A range (10:00–14:00) has no spaces and a
+# dash that opens a line is a list marker; both stay.
+_LONG_DASH = re.compile(r"(?<=\S)(?:[ \t]*—[ \t]*|[ \t]+–[ \t]+)(?=\S)")
+# A dash between two numbers or two weekdays is a range, spaced or not
+# («10:00 – 14:00», «ראשון — חמישי»): it becomes the short dash, not a comma,
+# which would turn one span into two values.
+_DAY = r"(?:יום\s+)?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]['׳])"
+_UNIT = r"[^\w\s.,!?:;)\"]?"  # one sign beside a number: a currency, a percent
+_RANGE = re.compile(
+    rf"(?:(?<=\d)({_UNIT})[ \t]*[—–][ \t]*(?={_UNIT}\d)"
+    rf"|(?<![א-ת])({_DAY})[ \t]*[—–][ \t]*(?={_DAY}(?![א-ת])))"
+)
 _GAP = re.compile(r"[ \t]{2,}")
 _SPACE_BEFORE_MARK = re.compile(r"[ \t]+([.,!?:;])")
 
@@ -62,6 +74,21 @@ def strip_emoji(text: str) -> str:
     out = _EMOJI.sub("", text)
     out = _SPACE_BEFORE_MARK.sub(r"\1", _GAP.sub(" ", out))
     return "\n".join(line.strip() for line in out.split("\n")).strip()
+
+
+def strip_long_dash(text: str) -> str:
+    """Model text with a comma where the model joined two clauses with «—».
+
+    Models lean on it, and Sapir (22/12) wants no text on the site to read as
+    written by AI. After a mark that already pauses, the dash just goes."""
+    out = _RANGE.sub(lambda m: f"{m.group(1) or m.group(2) or ''}–", text)
+    out = _LONG_DASH.sub(", ", out)
+    return re.sub(r"([.,!?:;…]), ", r"\1 ", out)
+
+
+def clean_for_reader(text: str) -> str:
+    """What every model text passes before a person reads it."""
+    return strip_long_dash(strip_emoji(text))
 
 
 def wrap(tag: str, value: str) -> str:
@@ -101,7 +128,7 @@ def ask(
     text = next(
         (b.text for b in response.content if getattr(b, "type", "") == "text"), None
     )
-    return strip_emoji(text) if text else text
+    return clean_for_reader(text) if text else text
 
 
 def split_sentences(text: str) -> list[str]:
