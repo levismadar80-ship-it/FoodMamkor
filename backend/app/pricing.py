@@ -108,8 +108,8 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "launch-copy-still-promises-launch",
     # The operator named in the terms and on /privacy, the licensed dealer
     # behind the receipts and the payment provider's account must be the same
-    # person. Sapir decides when the name changes (23/12/2026); remove this
-    # line only once all four match.
+    # person, and an accountant has to confirm that arrangement first
+    # (23/12/2026). Remove this line only once both hold.
     "operator-name-matches-dealer-and-provider",
     # A past paid event / experience can be given a future date and then
     # deleted; billing_ledger.void_item_registrations sees an upcoming item and
