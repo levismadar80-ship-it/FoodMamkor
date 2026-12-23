@@ -64,7 +64,7 @@ class TestCopy:
         _earlier_steps_sent(db, producer)
         onboarding_followup.send_due_followups(db)
         _to, subject, body = _step5(sent_log)
-        assert subject == "חודש איתנו — סיכום קצר"
+        assert subject == "חודש איתנו: סיכום קצר"
         assert "מה הלאה" not in subject + body
         assert "חומרים מעמיקים" not in body
         assert "קיבלתם הודעות ראשונות" not in body

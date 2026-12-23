@@ -77,13 +77,13 @@ async function run(browser, viewport, tag) {
   const block = page.getByText("פרופיל Google").first();
   await block.waitFor({ timeout: 10_000 });
   await block.scrollIntoViewIfNeeded();
-  check(`${tag} not-linked line`, await page.getByText("לא מקושר — בלי קישור, הדירוג מגוגל לא יופיע בדף העסק.").isVisible());
+  check(`${tag} not-linked line`, await page.getByText("לא מקושר. בלי קישור, הדירוג מגוגל לא יופיע בדף העסק.").isVisible());
   await page.screenshot({ path: `${OUT}${tag}-1-not-linked.png`, fullPage: false });
 
   await page.getByRole("button", { name: "חפשי בגוגל" }).click();
   await page.getByText("בוקר טוב קפה").waitFor({ timeout: 10_000 });
   check(`${tag} 3 candidates`, (await page.getByText(/^\d+ ביקורות$/).count()) === 3);
-  check(`${tag} one low-reviews flag`, (await page.getByText("פחות מ-10 ביקורות — השורה לא תוצג").count()) === 1);
+  check(`${tag} one low-reviews flag`, (await page.getByText("פחות מ-10 ביקורות, אז השורה לא תוצג").count()) === 1);
   await page.getByText("בוקר טוב קפה").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${OUT}${tag}-2-candidates.png`, fullPage: false });
 

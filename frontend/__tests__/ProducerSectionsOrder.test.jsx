@@ -426,7 +426,7 @@ describe("ProducerSections — no-hours line in the location section", () => {
     const he = (await import("@/messages/he.json")).default;
     const en = (await import("@/messages/en.json")).default;
 
-    expect(he.producer.detail.sections.location_no_hours).toBe("אין שעות קבועות — כדאי לתאם לפני שמגיעים");
+    expect(he.producer.detail.sections.location_no_hours).toBe("אין שעות קבועות, כדאי לתאם לפני שמגיעים");
     expect(en.producer.detail.sections.location_no_hours.trim()).not.toBe("");
   });
 });
