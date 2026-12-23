@@ -124,6 +124,11 @@ function subscriptionBreakEvenFees(list) {
  * Pass the whole object to `t()` — a message uses the ones it names.
  */
 export function pricingCopyValues(list = currentPriceList()) {
+  // The two months of the «when do I pay» example: one just under the
+  // threshold, one over it. Computed, so they stay true when a price changes.
+  const monthAbove = list.thresholdPaidBookingsPerMonth * 1.2;
+  // A busy month, where the subscription is the cheaper track.
+  const bigMonth = list.thresholdPaidBookingsPerMonth * 3;
   const [year, month, day] = list.effectiveFrom.split("-");
   return {
     // «14.11.2026» — the day this list took effect, shown on the price list.
@@ -138,7 +143,7 @@ export function pricingCopyValues(list = currentPriceList()) {
     subBagFee: String(list.subscriberCommission.rescueBagFee),
     // Monthly paid bookings (₪) above which the subscription costs less than
     // the plain commission, rounded up to the next 50. Computed, never typed.
-    breakEven: String(subscriptionBreakEven(list)),
+    breakEven: numberFormat("en-US").format(subscriptionBreakEven(list)),
     // «כשהעמלות מגיעות ל-100 ₪ בחודש»: true for percent bookings and for bags alike.
     breakEvenFees: String(subscriptionBreakEvenFees(list)),
     // What a business keeps of the example booking: price − fee.
@@ -147,6 +152,14 @@ export function pricingCopyValues(list = currentPriceList()) {
     ),
     // «1,000»: one fixed grouping, so it reads the same in every locale.
     threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
+    monthBelow: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth * 0.9),
+    monthAbove: numberFormat("en-US").format(monthAbove),
+    monthAboveFee: numberFormat("en-US").format((monthAbove * list.commission.paidBookingPercent) / 100),
+    bigMonth: numberFormat("en-US").format(bigMonth),
+    bigMonthPlain: numberFormat("en-US").format((bigMonth * list.commission.paidBookingPercent) / 100),
+    bigMonthSub: numberFormat("en-US").format(
+      list.subscription.monthly + (bigMonth * list.subscriberCommission.paidBookingPercent) / 100
+    ),
     trialDays: String(list.trialDays),
     noticeDays: String(list.noticeDays),
     earlyMonths: String(list.launchJoinerMonths),
