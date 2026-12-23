@@ -513,11 +513,11 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-2");
   });
 
-  // 0 / 1 / 2 options above it: the row of a lone one has no empty half.
+  // None above it, one above it, and one after it: a lone one above has no empty half.
   it.each([
     [["kosher"], ["kosher"]],
     [["verified", "kosher"], ["verified", "kosher"]],
-    [["verified", "grass_fed", "kosher"], ["kosher"]],
+    [["verified", "kosher", "grass_fed"], ["verified", "kosher"]],
   ])("with %j on the panel, the full rows are %j", (keys, wide) => {
     const refinements = TOGGLE_CHIPS.filter((c) => FILTER_AXES[c.key]?.parent === "kosher");
     renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
