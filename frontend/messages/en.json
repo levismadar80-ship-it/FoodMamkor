@@ -5579,8 +5579,8 @@
     },
     "guest": {
       "see_list": "See favorites",
-      "sign_in_hint": "You already have a few favorites. Sign in to see them on your other devices too.",
-      "kept_here": "Your favorites are saved only in this browser. When you sign in they move to your account, and you can see them on any device.",
+      "sign_in_hint": "Saved to favorites. Sign in to see them on your other devices too.",
+      "kept_here": "Your favorites are saved only on this device. Sign in to see them on your other devices too.",
       "have_account": "Already saved businesses in your account? Sign in to see them."
     }
   },
