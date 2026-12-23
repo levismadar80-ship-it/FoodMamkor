@@ -173,6 +173,20 @@ const PANEL_MIN_HEIGHT = 240;
 
 const GRID = "grid grid-cols-2 items-start gap-2";
 
+/**
+ * Does option `at` fill both columns? One with refinements does, and so does
+ * one left without a neighbour above it: half a row stayed empty beside it.
+ * @template T
+ * @param {T[]} options @param {number} at @param {(option: T) => boolean} isWide
+ */
+function takesRow(options, at, isWide) {
+  if (isWide(options[at])) return true;
+  if (at + 1 >= options.length || !isWide(options[at + 1])) return false;
+  let before = 0;
+  while (at - before > 0 && !isWide(options[at - before - 1])) before += 1;
+  return before % 2 === 0;
+}
+
 /** The apply button's sentence per list. */
 const APPLY_KEY = {
   businesses: "filters.sheet.apply",
@@ -395,6 +409,7 @@ export default function FilterSheet({
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
   const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
+  const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
     <div>
@@ -493,16 +508,17 @@ export default function FilterSheet({
               </div>
             )}
             {rest.length > 0 && <div className={GRID} data-testid={`filter-group-${group}`}>
-              {rest.map((chip) => {
+              {rest.map((chip, at) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
-                const refinements = chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
+                const refinements = refinementsOf(chip);
                 const children = chipState[chip.key] ? refinements.map(withChipCopy) : [];
-                // An option with refinements takes the row: its own open under
-                // it, and no half-empty row is left beside it.
+                // An option with refinements takes the row, so its own open
+                // under it; one left alone above such a row takes its row too.
+                const fullRow = takesRow(rest, at, (c) => refinementsOf(c).length > 0);
                 return (
                   <Fragment key={chip.key}>
-                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${refinements.length > 0 ? "col-span-2" : ""}`}>
+                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-2" : ""}`}>
                       {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
                     </div>
                     {children.length > 0 && (

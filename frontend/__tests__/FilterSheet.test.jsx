@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { Activity, StrictMode } from "react";
 import FilterSheet from "@/components/FilterSheet";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 
 // MEH-1075 / MEH-1423 / MEH-1478 / MEH-1507 / MEH-2169: FilterSheet — the grouped
 // filter surface mounted by /map and /producers.
@@ -510,6 +511,17 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     renderSheet();
     expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-2");
     expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-2");
+  });
+
+  // 0 / 1 / 2 options above it: the row of a lone one has no empty half.
+  it.each([
+    [["kosher"], ["kosher"]],
+    [["verified", "kosher"], ["verified", "kosher"]],
+    [["verified", "grass_fed", "kosher"], ["kosher"]],
+  ])("with %j on the panel, the full rows are %j", (keys, wide) => {
+    const refinements = TOGGLE_CHIPS.filter((c) => FILTER_AXES[c.key]?.parent === "kosher");
+    renderSheet({ chips: [...TOGGLE_CHIPS.filter((c) => keys.includes(c.key)), ...refinements] });
+    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-2"))).toEqual(wide);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
