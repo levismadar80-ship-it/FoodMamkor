@@ -143,7 +143,7 @@ class TestTrigger:
         assert call["producer_id"] == producer.id
         # rows A and B of the approved table, prices as the site writes them
         assert call["content"].title == "קבוצת רכישה חדשה: שק קמח כוסמין"
-        assert call["content"].body == "מאפיית הכפר — 980.5₪ במקום 1,250₪"
+        assert call["content"].body == "מאפיית הכפר: 980.5₪ במקום 1,250₪"
         assert call["content"].url == f"/group-buys/{gb_id}"
 
     def test_a_refused_create_fires_nothing(self, client, db, monkeypatch):

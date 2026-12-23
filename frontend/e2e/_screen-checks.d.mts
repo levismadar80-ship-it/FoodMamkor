@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 /** See _screen-checks.mjs (MEH-3816). */
+export function waitForLoadedState(page: Page, timeout?: number): Promise<boolean>;
 export type LayoutFinding = { check: number; checkName: string; severity: string; detail: string };
 export function runLayoutChecks(
   page: Page,

@@ -6,16 +6,23 @@ generated from it (03/12/2026; test_shared_constants.py fails on a stale copy),
 so no site copy is compared here any more. `docs/PRICING.md` is what people
 read: `PricingCopyGuard.test.js` holds it equal to the site, and this holds it
 equal to the server.
+
+The document describes the NEWEST price list, not today's (MEH-3180): the PR
+that adds a version rewrites the document with it, and nothing turns red on
+the day the version takes effect.
 """
 
 import re
 from pathlib import Path
 
-from app.pricing import AGOROT_PER_SHEKEL, booking_fee_agorot, current_price_list
+from app.pricing import AGOROT_PER_SHEKEL, PRICE_LISTS, booking_fee_agorot
 
 ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / "frontend" / "lib" / "pricing.js").read_text(encoding="utf-8")
 DOC = (ROOT / "docs" / "PRICING.md").read_text(encoding="utf-8")
+
+
+NEWEST = PRICE_LISTS[max(PRICE_LISTS)]
 
 
 def _js_number(key: str, text: str = JS) -> int:
@@ -30,7 +37,7 @@ def test_the_reader_finds_the_number_it_is_asked_for():
 
 
 def test_backend_price_list_equals_the_document():
-    pl = current_price_list()
+    pl = NEWEST
     monthly = pl.subscription_monthly_agorot // AGOROT_PER_SHEKEL
     yearly = pl.subscription_yearly_agorot // AGOROT_PER_SHEKEL
     bag = pl.rescue_bag_fee_agorot // AGOROT_PER_SHEKEL
@@ -57,13 +64,14 @@ def test_the_worked_example_on_the_price_list_is_what_the_ledger_computes():
     """The page shows exampleFee = price x percent / 100 (pricing.js); the
     ledger must reach the same figure from the same two numbers."""
     example = _js_number("exampleBookingPrice")
-    percent = current_price_list().paid_booking_percent
+    percent = NEWEST.paid_booking_percent
     shown_fee_agorot = example * percent  # (price * percent / 100) shekels, in agorot
     assert shown_fee_agorot > 0
-    assert booking_fee_agorot(example * AGOROT_PER_SHEKEL) == shown_fee_agorot
+    assert booking_fee_agorot(example * AGOROT_PER_SHEKEL, NEWEST) == shown_fee_agorot
 
 
 def test_rounding_is_half_up_to_a_whole_agora():
-    assert booking_fee_agorot(1990) == 100  # 99.5 → 100
-    assert booking_fee_agorot(1980) == 99
-    assert booking_fee_agorot(0) == 0
+    v1 = PRICE_LISTS[1]
+    assert booking_fee_agorot(1990, v1) == 100  # 99.5 → 100
+    assert booking_fee_agorot(1980, v1) == 99
+    assert booking_fee_agorot(0, v1) == 0

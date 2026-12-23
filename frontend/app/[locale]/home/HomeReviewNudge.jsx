@@ -29,8 +29,6 @@ import Button, { buttonLook } from "@/components/ui/Button";
 
 export default function HomeReviewNudge() {
   const tReviews = useTranslations("reviews");
-  // Reuses the approved «לא עכשיו» (modals.location.skip) — no new copy (rule 22).
-  const tLater = useTranslations("modals.location");
   /** @type {[{id: string, name: string, href: string} | null, Function]} */
   const [target, setTarget] = useState(null);
 
@@ -78,7 +76,7 @@ export default function HomeReviewNudge() {
             {tReviews("write_cta")}
           </Link>
           <Button variant="text" size="md" onClick={close} data-testid="home-review-nudge-later">
-            {tLater("skip")}
+            {tReviews("invite_later")}
           </Button>
         </div>
       </div>

@@ -69,9 +69,9 @@ describe("MEH-2131 — the axis reaches all three surfaces", () => {
     }
   });
 
-  // MEH-4222: «איך מזמינים» — an ordering axis, beside «הזמנה במהמקור».
-  it("is an ordering-group axis with a Phosphor leading icon", () => {
-    expect(FILTER_AXES.open_for_orders_now.group).toBe("ordering");
+  // MEH-3080 (22/12): «now» sits under «מתי?».
+  it("is a when-group axis with a Phosphor leading icon", () => {
+    expect(FILTER_AXES.open_for_orders_now.group).toBe("when");
     expect(chipIcon("open_for_orders_now")).not.toBeNull();
   });
 

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
 
@@ -32,9 +34,10 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
+  ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
@@ -46,7 +49,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap
@@ -155,7 +158,16 @@ vi.mock("@/lib/use-user-city", () => ({
   useUserCityInRender: () => savedCity,
 }));
 // MEH-4074: «למתי?» reads the Israel day; fixed so «היום» / «מחר» are known.
-vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-01" }));
+// `serverDay` is the day the HTML was drawn on, read while hydrating as the real hook does.
+let serverDay = "2026-12-01";
+vi.mock("@/lib/use-israel-today", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    default: function useIsraelToday() {
+      return useSyncExternalStore(() => () => {}, () => "2026-12-01", () => serverDay);
+    },
+  };
+});
 vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-12-01" }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -209,35 +221,38 @@ describe("ProducersClient 'בעיר שלי' chip (MEH-1503)", () => {
   });
 });
 
-// MEH-4074: «למתי?» — a date rides ?order_date= to the URL and the API, and the
-// weekday chip gives way to it. Cells: no date / «היום» / «מחר» / «תאריך אחר»
+// MEH-4074: «מתי?» leads the «סינון» panel; its date rides ?available_on= to the
+// URL and the API, and shows as one tag. Cells: no date / «היום» / «מחר» / «תאריך אחר»
 // (field) / a date from a shared link / cleared / a link with a past date.
-describe("ProducersClient «למתי?» (MEH-4074)", () => {
+describe("ProducersClient «מתי?» (MEH-4074)", () => {
   const pick = (name) =>
     fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
-  const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.order_date);
+  const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.available_on);
+  const openPanel = () => fireEvent.click(screen.getByTestId("producers-filters-button"));
+  const show = () => { render(<ProducersClient {...PROPS} />); openPanel(); };
+  const TAG = "producers-active-when";
   beforeEach(() => api.get.mockClear());
 
-  it("no date: three choices, the weekday chip, nothing sent", () => {
-    render(<ProducersClient {...PROPS} />);
+  it("no date: three choices in the panel, no tag, nothing sent", () => {
+    show();
     expect(within(screen.getByTestId("order-date")).getAllByRole("radio")).toHaveLength(3);
-    expect(screen.getByTestId("delivery-day-row")).toBeInTheDocument();
+    expect(screen.queryByTestId(TAG)).toBeNull();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });
 
-  it("«היום» and «מחר» send that date, put it in the URL and hide the weekday chip", () => {
-    render(<ProducersClient {...PROPS} />);
+  it("«היום» and «מחר» send that date, put it in the URL and show one tag", () => {
+    show();
     pick("today");
     expect(sentDates()).toContain("2026-12-01");
     pick("tomorrow");
     expect(sentDates()).toContain("2026-12-02");
-    expect(new URLSearchParams(window.location.search).get("order_date")).toBe("2026-12-02");
-    expect(screen.queryByTestId("delivery-day-row")).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("available_on")).toBe("2026-12-02");
+    expect(screen.getAllByTestId(TAG)).toHaveLength(1);
   });
 
   it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", () => {
-    render(<ProducersClient {...PROPS} />);
+    show();
     pick("other");
     const field = screen.getByTestId("order-date-field");
     // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
@@ -245,7 +260,7 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     pickDate(field, "2026-12-24");
     // The calendar keeps her inside today … today + 59.
     fireEvent.click(field);
-    const dialog = screen.getByRole("dialog");
+    const dialog = screen.getAllByRole("dialog").at(-1); // the calendar, over the panel
     expect(within(dialog).getByRole("button", { name: /, 1 בדצמבר 2026$/ })).not.toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "עבור לחודש הקודם" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(within(dialog).getByRole("button", { name: "עבור לחודש הבא" }));
@@ -255,18 +270,49 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     expect(sentDates()).toContain("2026-12-24");
   });
 
-  it("a shared link's date is read, fetched on load, and the clear brings the weekday chip back", () => {
+  it("a shared link's date is read, fetched on load, and its tag clears it, field included", () => {
     params = { order_date: "2026-12-24" };
-    render(<ProducersClient {...PROPS} />);
+    show();
     expect(dateValue(screen.getByTestId("order-date-field"))).toBe("2026-12-24");
     expect(sentDates()).toContain("2026-12-24");
-    fireEvent.click(screen.getByTestId("order-date-clear"));
-    expect(window.location.search).not.toContain("order_date");
-    expect(screen.getByTestId("delivery-day-row")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(TAG));
+    expect(window.location.search).not.toMatch(/order_date|available_on/);
+    expect(screen.queryByTestId("order-date-field")).toBeNull();
+    expect(screen.queryByTestId(TAG)).toBeNull();
+  });
+
+  // MEH-4100: /producers is served from a cache, so its HTML can be drawn on one
+  // day and hydrated on the next. The link's date is judged by the visitor's day.
+  const hydrateCachedYesterday = async (orderDate) => {
+    params = { order_date: orderDate };
+    serverDay = "2026-11-30";
+    window.history.replaceState(null, "", `/producers?order_date=${orderDate}`);
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(<ProducersClient {...PROPS} />);
+    document.body.appendChild(host);
+    const mismatches = [];
+    let root;
+    await act(async () => { root = hydrateRoot(host, <ProducersClient {...PROPS} />, { onRecoverableError: (e) => mismatches.push(e) }); });
+    expect(mismatches).toEqual([]);
+    return () => { act(() => root.unmount()); host.remove(); serverDay = "2026-12-01"; };
+  };
+
+  it("a page cached yesterday: a link to a day that has passed since does not filter", async () => {
+    const cleanup = await hydrateCachedYesterday("2026-11-30");
+    expect(new URLSearchParams(window.location.search).get("order_date")).toBeNull();
+    expect(screen.queryByTestId("producers-empty-filter-date")).toBeNull();
+    cleanup();
+  });
+
+  it("a page cached yesterday: the last day open today is read from the link, not dropped", async () => {
+    const cleanup = await hydrateCachedYesterday("2027-01-29");
+    expect(sentDates()).toContain("2027-01-29");
+    expect(screen.getByTestId("producers-empty-filter-date")).toBeInTheDocument(); // the empty list names the date
+    cleanup();
   });
 
   it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
-    render(<ProducersClient {...PROPS} />);
+    show();
     pick("today");
     pick("other");
     const field = screen.getByTestId("order-date-field");
@@ -278,7 +324,7 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
 
   it("Back to a link without a date closes an open, empty «תאריך אחר»", () => {
     window.history.pushState({}, "", "/producers");
-    render(<ProducersClient {...PROPS} />);
+    show();
     pick("other");
     expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
@@ -289,13 +335,13 @@ describe("ProducersClient «למתי?» (MEH-4074)", () => {
     params = { city: "חיפה", delivery_days: "ראשון", order_date: "2026-12-24" };
     render(<ProducersClient {...PROPS} />);
     const calls = api.get.mock.calls.map(([, c]) => c?.params || {});
-    expect(calls.some((p) => p.order_date === "2026-12-24")).toBe(true);
+    expect(calls.some((p) => p.available_on === "2026-12-24")).toBe(true);
     expect(calls.some((p) => p.delivery_days)).toBe(false);
   });
 
   it("a link with a past date shows no date and sends none", () => {
     params = { order_date: "2026-11-01" };
-    render(<ProducersClient {...PROPS} />);
+    show();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });

@@ -9,13 +9,17 @@ import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import { DeliveryDayRow } from "@/components/DeliveryDayRow";
+import OrderDateRow from "@/components/OrderDateRow";
+import { WhenPill } from "@/components/WhenFilter";
+import { byDateMatch } from "@/lib/date-match";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { chipsFromQuery, discoveryFulfillmentMode, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
@@ -43,7 +47,7 @@ import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
 import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
-import SortSelect from "@/components/ui/SortSelect";
+import DiscoverySort from "@/components/DiscoverySort";
 import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 
@@ -435,6 +439,8 @@ export default function MapPage({ initialChipGate = null }) {
     filters.handleCityFilter(city);
     if (city) applyCityOrigin(city);
   }, [filters, applyCityOrigin]);
+  const pickCity = (city) => { setUserCity(city); handleCitySearchSubmit(city); };
+  const savedCityOffered = useSavedCityOffer(userCity, pickCity);
   const handleGpsClick = useCallback(async () => {
     if (gpsLoading) return;
     if (!canLocate()) {
@@ -472,7 +478,7 @@ export default function MapPage({ initialChipGate = null }) {
   // It is a trigger now. The request is in-context, never on page load
   // (Lighthouse geolocation-on-start), and every failure names the manual way.
   const handleSortChange = useCallback(
-    async (value) => {
+    async (value, closeSheet) => {
       if (value !== "nearest" || userLoc) {
         setSortBy(value);
         return;
@@ -497,7 +503,11 @@ export default function MapPage({ initialChipGate = null }) {
         else showToast.info(msgs[fix.error] ?? t("map.client.sort.geo_unknown"));
         // Denial is the one failure with an alternative available right now,
         // so offer it — the same fallback handleGpsClick uses.
-        if (fix.error === "denied") setLocationModalOpen(true);
+        // The sheet closes first: two open dialogs would fight over focus.
+        if (fix.error === "denied") {
+          closeSheet?.();
+          setLocationModalOpen(true);
+        }
         // sortBy is deliberately NOT set: `value={effectiveSort}` is
         // unchanged, so this re-render snaps the native <select> back to
         // whatever it displayed before the attempt.
@@ -508,34 +518,13 @@ export default function MapPage({ initialChipGate = null }) {
     [userLoc, t]
   );
 
-  // MEH-4547: one sort control for both shells (frontend.md «One control, one
-  // element»): the desktop list header and, since Sapir 10/12, the phone's
-  // bottom-sheet count row. The two mounts differ only in their test id.
-  // The sheet's peek row is 20px of text: its select takes -my-3 so the 44px
-  // tap target adds no height there (a taller row slid the first card under
-  // the bottom nav, map-back-restore on #6295).
-  const renderSortSelect = (testId, marginClass = "-my-2.5") => (
-      <SortSelect
-        label={t("map.client.sort.label")} className={marginClass} textClassName="text-sm"
-          value={effectiveSort}
-          data-testid={testId}
-          onChange={(e) => handleSortChange(e.target.value)}
-          disabled={geoSortPending}
-          aria-label={t("map.client.sort.aria_label")}
-          aria-busy={geoSortPending || undefined}
-        >
-          {/* MEH-2014: never `disabled`. Choosing it without a known
-              location ASKS for one (handleSortChange) instead of
-              sitting grey with no explanation. */}
-          <option value="nearest">{t("map.client.sort.nearest")}</option>
-          {/* MEH-1864: rating axis only once enough businesses carry a
-              review — otherwise it orders the list on data almost
-              nobody has. nearest + newest remain, so the control stays. */}
-          {ratingSortEnabled && (
-            <option value="rating">{t("map.client.sort.top_rated")}</option>
-          )}
-          <option value="newest">{t("producers.sort.newest")}</option>
-      </SortSelect>
+  // The /producers sort (DiscoverySort): beside the count on desktop, at the
+  // top of «סינון» on the phone shell, as on /producers (MEH-3080).
+  const renderSort = (testId, inSheet = false, closeSheet = undefined) => (
+    <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort}
+      onChange={(value) => handleSortChange(value, closeSheet)} distanceValue="nearest"
+      ratingEnabled={ratingSortEnabled} pending={geoSortPending}
+      className="-my-2.5" textClassName="text-sm" />
   );
 
   // MEH-2014: the counterpart to persisting the fix across tab close. Without
@@ -707,6 +696,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
   const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
   const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
+  useNoteChosenWay(discoveryFulfillmentMode(filters.chipState));
   const canSearchMapArea = !scopedDelivery && discoveryFulfillmentMode(filters.chipState) !== "delivery";
   const categoryIds = discovery.categoryIds.length
     ? discovery.categoryIds
@@ -730,23 +720,12 @@ export default function MapPage({ initialChipGate = null }) {
     intent: scopedDelivery ? "delivery" : filters.urlCity ? "nearby" : "",
     categoryIds: matchingCategoryIds,
   }, listChips) : null;
-  const scopeDetails = (singleRow) => (
+  const scopeDetails = (
     <>
-      {!singleRow && filters.chipState.has_delivery && !filters.urlCity && (
-        <p className="text-sm text-muted" data-testid="map-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>
-      )}
-      {!singleRow && scopedDelivery && !discovery.orderDate && <DeliveryDayRow cityActive={filters.urlCity}
-        daysActive={discovery.days} onSelectDay={filters.selectDeliveryDay}
-        onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
       {discovery.text && (
         <AppliedFilterPill label={`${t("home.hero.search_area_label")}: ${discovery.text}`}
           onRemove={() => filters.updateDiscovery({ text: "" })} testId="map-clear-search-text" />
       )}
-      {discovery.orderDate && (
-        <AppliedFilterPill label={discovery.orderDate}
-          onRemove={() => filters.updateDiscovery({ orderDate: "" })} testId="map-clear-order-date" />
-      )}
-
     </>
   );
   const matchingListLink = listHref && <DiscoveryMapLink
@@ -761,7 +740,7 @@ export default function MapPage({ initialChipGate = null }) {
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
     {discovery.text && <AppliedFilterPill label={discovery.text}
       testId="map-active-text" onRemove={() => filters.updateDiscovery({ text: "" })} />}
-    {discovery.orderDate && <AppliedFilterPill label={discovery.orderDate}
+    {discovery.orderDate && <WhenPill date={discovery.orderDate}
       testId="map-active-order-date" onRemove={() => filters.updateDiscovery({ orderDate: "" })} />}
   </>;
   const renderFilterChipsBar = (originTag = null, singleRow = false) => (
@@ -774,6 +753,8 @@ export default function MapPage({ initialChipGate = null }) {
       onSheetToggleChip={filters.onSheetToggleChip}
       clearSheetFilters={filters.clearSheetFilters}
       resultCount={filters.visibleProducers.length}
+      // MEH-4239: the server cannot count «this area» or the legend's switches, so a list cut by them has no numbers.
+      listParams={filters.committedBounds || filters.activeCategoryNames !== null ? null : filters.buildParams()}
       activeFilterTags={filters.activeFilterTags}
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}
@@ -782,24 +763,27 @@ export default function MapPage({ initialChipGate = null }) {
       singleRow={singleRow}
       locationLabel={singleRow ? filters.urlCity || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
+      savedCity={singleRow ? savedCityOffered : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
       scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
-      scopeDetails={scopeDetails(singleRow)}
+      scopeDetails={scopeDetails}
+      whenOn={Boolean(discovery.orderDate)}
+      whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
+        onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
+      sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
       // MEH-3080: md..lg keeps the phone layout but not the header's city
       // button, so the city line of the desktop shell sits above the row.
       tabletCity={singleRow ? (
         <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" savedCity={savedCityOffered} chip />
       ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
-        <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
-          city={filters.urlCity} days={discovery.days} savedCity={userCity}
+        <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
           onSelectCity={handleCitySearchSubmit}
           onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
-          onSelectDay={filters.selectDeliveryDay} onClearDays={() => filters.updateDiscovery({ days: [] })}
           onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
       ) : null}
     />
@@ -1007,7 +991,7 @@ export default function MapPage({ initialChipGate = null }) {
   const listSource = cityZero ? feed.catalogSnapshot : filters.visibleProducers;
 
   const sortedProducers = useMemo(
-    () => sortProducers(listSource, effectiveSort, userLoc),
+    () => byDateMatch(sortProducers(listSource, effectiveSort, userLoc)),
     [listSource, effectiveSort, userLoc],
   );
 
@@ -1065,7 +1049,7 @@ export default function MapPage({ initialChipGate = null }) {
               {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
                   left the desktop row for this dialog. */}
               <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" chip />
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" savedCity={savedCityOffered} chip />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
@@ -1108,7 +1092,7 @@ export default function MapPage({ initialChipGate = null }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              {renderSortSelect("map-sort-select")}
+              {renderSort("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1139,7 +1123,7 @@ export default function MapPage({ initialChipGate = null }) {
             This cream bar is opaque and adds no extra Header offset. */}
         <div data-testid="map-mobile-bar" className="relative shrink-0 px-3 py-2 bg-background border-b border-border">
           {/* MEH-2014: the mobile half of the clear affordance. The sort
-              <select> sits in the sheet's count row (MEH-4547), and the NearMePill writes a location here,
+              <select> sits at the top of «סינון» (MEH-3080), and the NearMePill writes a location here,
               and a persisted fix with no way out is the failure this ticket's
               "explicit clear" requirement exists to prevent. MEH-2506: a compact
               tag on the active-filter row under the chips (FilterChipsBar),
@@ -1225,7 +1209,6 @@ export default function MapPage({ initialChipGate = null }) {
           nearMeEmpty={nearMeEmpty}
           hasOrigin={!!userLoc || filters.cityFilter.trim() !== ""}
           rideExtraPx={showPickCard ? pickCardHeight : 0}
-          sortControl={renderSortSelect("map-sort-select-sheet", "-my-3")}
           loadError={feed.loadError}
           onRetry={feed.retry}
         >
@@ -1251,16 +1234,12 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={city => { setUserCity(city); handleCitySearchSubmit(city); }}
+        onSelectCity={pickCity}
         savedCity={userCity}
         currentCity={filters.urlCity}
         onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}
         fulfillmentFrom={1024}
-        afterCityControls={scopedDelivery && !discovery.orderDate ? (
-          <DiscoveryLocationFilters city={filters.urlCity} days={discovery.days} onSelectDay={filters.selectDeliveryDay}
-            onClearDays={() => filters.updateDiscovery({ days: [] })} />
-        ) : undefined}
       />
     </>
   );

@@ -135,6 +135,7 @@ export const SITE_CLAIMS = {
 
   // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
 
+  "home.producers.clear_category_cta": { sha: "6e5d117c662f", noClaim: "a button; HomeProducersGrid tests run what it clears" },
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [
@@ -216,7 +217,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.how.step4_text": {
-    sha: "93048302870f",
+    sha: "e2301874c945",
     claims: [
       { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
       { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
@@ -348,6 +349,14 @@ export const SITE_CLAIMS = {
     claims: [
       { says: "the page reads as an article: products, about, owner, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+    ],
+  },
+  "business_features.items.certificate_badges.label": {
+    sha: "3c1e3461301e",
+    claims: [
+      { says: "a business can ask for the badge", check: "pytest:tests/test_meh4159_cert_badges.py::test_owner_may_request_a_certificate_but_not_an_unknown_code" },
+      { says: "it shows after the certificate was approved", check: "pytest:tests/test_meh4159_cert_badges.py::test_approved_certificate_shows_with_its_own_expiry" },
+      { says: "and not before", check: "pytest:tests/test_meh4159_cert_badges.py::test_pending_certificate_does_not_show" },
     ],
   },
   "business_features.items.draft_claim.tile_line": {
@@ -682,10 +691,126 @@ export const SITE_CLAIMS = {
 
   // the presence check
   // «בלי הרשמה ובלי מייל» states an absence; nothing to run (reported).
-  "presence_check.lead": {
-    sha: "7688825339e7",
+  // MEH-4407 prefill (Sapir 23/12): the link field on the opening screen.
+  "presence_check.link.label": { sha: "f959778df7c6", noClaim: "a field label; the hint carries the claim" },
+  "presence_check.link.hint": {
+    sha: "da5dd74c77be",
     claims: [
-      { says: "twelve short questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "answers are marked from what the site says", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: the found answers are pre-selected and she can pick another" },
+      { says: "she confirms or changes them", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: the found answers are pre-selected and she can pick another" },
+    ],
+  },
+  "presence_check.link.owner": {
+    sha: "275af7d44b07",
+    claims: [{ says: "the site is read only after this tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: nothing is read until she ticks that it is hers" }],
+  },
+  "presence_check.link.scanning": { sha: "a17cee13bb2f", noClaim: "a progress label while the scan runs" },
+  "presence_check.link.suggested": {
+    sha: "79de692cd973",
+    claims: [{ says: "another answer can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: the found answers are pre-selected and she can pick another" }],
+  },
+  "presence_check.link.failed": {
+    sha: "ac24bc3a6c88",
+    claims: [{ says: "a failed read marks nothing", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a scan that fails marks nothing from the site and says so" }],
+  },
+  "presence_check.where.title": { sha: "d3e4ec8b2c24", noClaim: "a question about her own business; it says nothing about the site" },
+  "presence_check.where.hint": {
+    sha: "a2feab027c72",
+    claims: [
+      { says: "several can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::no website, no Google: the website is marked, and the photos on Google are not asked" },
+    ],
+  },
+  "presence_check.where.suggested": {
+    sha: "15f947963e4a",
+    claims: [
+      { says: "answers are marked from the opening question, and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::no website, no Google: the website is marked, and the photos on Google are not asked" },
+    ],
+  },
+  "presence_check.where.a.site": { sha: "9754d96a3d9a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.where.a.social": { sha: "7a6b4e2b987c", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.where.a.whatsapp": { sha: "8a44dbc50453", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.where.a.maps": { sha: "3847c8eb594c", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.where.a.ordering": { sha: "d395e474884f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.where.a.none": { sha: "4cf0bbcf7bab", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.shot.label": { sha: "be70df12abbc", noClaim: "a question about her own business; the hint carries the claim" },
+  "presence_check.shot.hint": {
+    sha: "52545846edd7",
+    claims: [
+      { says: "the image marks whether prices are shown", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
+    ],
+  },
+  "presence_check.shot.cta": { sha: "ef6b89747798", noClaim: "a button or progress label" },
+  "presence_check.shot.replace": { sha: "7eb41845481d", noClaim: "a button or progress label" },
+  "presence_check.shot.picked": { sha: "9db27500fb5c", noClaim: "a button or progress label" },
+  "presence_check.shot.reading": { sha: "9e6b948436aa", noClaim: "a button or progress label" },
+  "presence_check.shot.owner": {
+    sha: "0e20b0e85007",
+    claims: [
+      { says: "the image is read only after this tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
+    ],
+  },
+  "presence_check.shot.suggested": {
+    sha: "45b463aa127b",
+    claims: [
+      { says: "the mark comes from the image and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
+    ],
+  },
+  "presence_check.shot.failed": {
+    sha: "a53060865558",
+    claims: [
+      { says: "a failed read marks nothing", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot that cannot be read says so and leaves the products open" },
+    ],
+  },
+  "presence_check.maps_search.label": { sha: "27dae7508018", noClaim: "a field label" },
+  "presence_check.maps_search.cta": {
+    sha: "826d086eda5e",
+    claims: [
+      { says: "opens a search on Google Maps", check: "vitest:__tests__/PresenceCheckLink.test.jsx::the Google Maps question opens a search for the name she typed, and sends nothing" },
+    ],
+  },
+  "presence_check.resume.title": {
+    sha: "85e4a1e77146",
+    claims: [
+      { says: "an unfinished check is offered again", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a check left in the middle continues at the same question with its answers and picks" },
+    ],
+  },
+  "presence_check.resume.go": {
+    sha: "c3eb9db4549e",
+    claims: [
+      { says: "it continues at the same question", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a check left in the middle continues at the same question with its answers and picks" },
+    ],
+  },
+  "presence_check.resume.forget": {
+    sha: "71fb7f7f7068",
+    claims: [
+      { says: "starting over forgets the unfinished check", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::«start over» forgets the unfinished check" },
+    ],
+  },
+  "presence_check.result.note": {
+    sha: "686f0f05f46c",
+    claims: [
+      { says: "only the score is kept, on this device, to compare", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+      { says: "no score is counted that is not from her answers", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+    ],
+  },
+  "presence_check.result.previous": {
+    sha: "144a7150cab4",
+    claims: [
+      { says: "the earlier score and the new one", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+    ],
+  },
+  "presence_check.result.previous_same": { sha: "76296fa6ce62", noClaim: "the same line when the two scores are equal" },
+  "presence_check.next": { sha: "02eaaefe510e", noClaim: "a button label" },
+  "presence_check.owner_required": {
+    sha: "1ea5f1ccf31e",
+    claims: [
+      { says: "nothing goes on until the tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::her website: nothing is read until she ticks that it is hers" },
+    ],
+  },
+  "presence_check.lead": {
+    sha: "ca99209f892f",
+    claims: [
+      { says: "up to twelve short questions", check: () => PRESENCE_QUESTIONS.length === 12 },
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -707,6 +832,13 @@ export const SITE_CLAIMS = {
   // the free tools on /join/tools (PR 7180). «בלי הרשמה» states an absence, as
   // in presence_check.lead: neither page asks for an account.
   "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.video.real_pages_link": {
+    sha: "41f36cb0920b",
+    claims: [
+      { says: "it opens the list of businesses", check: "vitest:__tests__/JoinStepNumerals.test.jsx::under the video, one link opens the list of real business pages" },
+      { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
+    ],
+  },
   "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
@@ -800,7 +932,7 @@ export const SITE_CLAIMS = {
   // ── the site's new definition of itself (one founder) ──
 
   "about.consumer.hero.subheading": {
-    sha: "385a325e1e25",
+    sha: "69cd5667b9c2",
     claims: [
       { says: "the businesses on the site are ones we approved", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
     ],
@@ -837,7 +969,7 @@ export const SITE_CLAIMS = {
   "about.signature.role": { sha: "03ea53d81853", noClaim: "the founder's title" },
   // «קוראת כל מייל אישית» and «בלי שאלות» are how we answer; no code holds them (reported).
   "about_business.faq.difference.a": {
-    sha: "f8039fb12073",
+    sha: "1637df92b785",
     claims: [
       { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
       { says: "no algorithm picks who is seen: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
@@ -852,7 +984,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about_why_local.start_body": {
-    sha: "0b115b8228b3",
+    sha: "d0b02d882ead",
     claims: [
       { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
@@ -1020,10 +1152,10 @@ export const SITE_CLAIMS = {
       { says: "and cannot take it over without signing", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
     ],
   },
-  "process.closing.attrib": { sha: "26c013ba38ef", noClaim: "the founder's signature" },
+  "process.closing.attrib": { sha: "2c122b204170", noClaim: "the founder's signature" },
   "process.closing.quote": { sha: "f5ddb2fc268e", noClaim: "the founder's own words about why she built it" },
   "process.hero.h1": {
-    sha: "c67a45866ee8",
+    sha: "446b73e5b01f",
     claims: [
       { says: "until an admin approves it, a business is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },

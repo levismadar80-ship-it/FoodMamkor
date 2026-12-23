@@ -87,11 +87,13 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
+import { useNow } from "@/lib/use-israel-today";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -103,13 +105,15 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // only: memory, never storage, because it is personal data. The code, the
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
+// MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
 /** Tests only: start every case from an empty sheet. */
 export function forgetOrderDrafts() {
   drafts.clear();
+  forgetChosenWay();
 }
 
 /** @param {Record<string, any>} form */
@@ -143,7 +147,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const byId = useMemo(() => new Map(menu.products.map((p) => [p.id, p])), [menu]);
   const hasAlcohol = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.contains_alcohol);
   const offered = withShippable(fulfilmentsOffered(menu, hasAlcohol), { picks, byId, split: splitKey }); // MEH-4293
-  const ways = cartWays(offered, { slotsOf: (w) => slotsFor(menu, w, hasAlcohol), picks, byId }); // MEH-3618
+  const now = useNow();
+  const ways = cartWays(offered, { slotsOf: (w) => slotsFor(menu, w, hasAlcohol), picks, byId, now }); // MEH-3618
   // MEH-3680: a signed-in buyer starts with her name, and her phone when it is
   // verified; to that phone she orders without a code (the route agrees).
   // MEH-4200: an order the owner adds is someone else's — never her details.
@@ -167,7 +172,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
     const blank = {
-      fulfilment: ways[0] ?? "pickup",
+      // MEH-3080: the way she already chose in this visit, when it is offered here.
+      fulfilment: (manual ? ways[0] : openingWay(ways)) ?? "pickup",
+      wayPicked: false,
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
       // MEH-4231: the city she saved on the site (or in her profile) starts
@@ -185,9 +192,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       repeat: false,
     };
     const kept = drafts.get(producer.id);
-    // A kept fulfilment the menu no longer offers falls back to the first.
-    if (kept && !(/** @type {string[]} */ (ways)).includes(kept.fulfilment)) return { ...blank, ...kept, fulfilment: blank.fulfilment };
-    return { ...blank, ...kept };
+    // A kept way that she did not pick, or that the menu no longer offers, gives way to the opening one.
+    const keepsWay = kept?.wayPicked && (/** @type {string[]} */ (ways)).includes(kept.fulfilment);
+    return { ...blank, ...kept, fulfilment: keepsWay ? kept.fulfilment : blank.fulfilment };
   });
   useEffect(() => {
     drafts.set(producer.id, keptPart(form));
@@ -230,7 +237,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
 
   // MEH-3618: only days on which every picked product is made.
   const fulfilment = (rejectedSlots.size > 0 || ways.includes(form.fulfilment)) ? form.fulfilment : (ways[0] ?? form.fulfilment); // MEH-3618: a way the cart lost
-  const { slots: madeSlots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId);
+  const { slots: madeSlots, limiting } = cartSlots(slotsFor(menu, fulfilment, hasAlcohol), picks, byId, now);
   // Daily stock: only days with room for every line; else the line to name.
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
   // MEH-4191: two pickup points or more: she picks the point first, then sees
@@ -253,14 +260,14 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // MEH-3216 follow-up: the times her cap per slot has filled, through the
   // same cuts (way, alcohol, the cart's days, city, place), shown as «מלא».
   // Daily stock cuts them too, so a sold-out day never reads «מלא».
-  const fullMade = manual ? [] : stockSlots(cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId).slots, menu, picks).slots;
+  const fullMade = manual ? [] : stockSlots(cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId, now).slots, menu, picks).slots;
   const fullReach = byCity ? deliverySlotsForCity(fullMade, producer.delivery_areas, form.city) : fullMade;
   // One open point (no chooser): only that point's full times, never another's.
   const onePoint = fulfilment === "pickup" && !places.length && openSlots.length ? openSlots[0].location_id ?? null : undefined;
   const fullSlots = places.length ? fullReach.filter((s) => s.location_id === place)
     : onePoint !== undefined ? fullReach.filter((s) => (s.location_id ?? null) === onePoint) : fullReach;
   const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
-    cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId).slots, menu, picks,
+    cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId, now).slots, menu, picks,
   ).slots.length > 0;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
@@ -334,7 +341,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   };
 
   // MEH-4231: no delivery to her city: one tap back to pickup, when offered.
-  const toPickup = () => set({ fulfilment: "pickup", slot: "" });
+  const pickWay = (/** @type {string} */ way) => {
+    if (!manual) noteChosenWay(way);
+    set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), wayPicked: true, slot: "" });
+  };
+  const toPickup = () => pickWay("pickup");
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
   // order still needs a slot (letting it go without one is MEH-4012).
@@ -358,7 +369,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
-        <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
+        <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (
           <>

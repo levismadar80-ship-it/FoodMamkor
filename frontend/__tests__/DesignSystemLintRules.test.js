@@ -74,6 +74,35 @@ tester.run("no-html-anchor", rule("no-html-anchor"), {
   invalid: [bad("<a href='https://x.example'>x</a>")],
 });
 
+// MEH-4474: a colour in the style prop. The holiday card's real shape
+// (app/[locale]/producer/dashboard/page.js) is the anchored case.
+tester.run("no-raw-color-style", rule("no-raw-color-style"), {
+  valid: [
+    "<div style={{ width: 10 }} />",
+    "<div style={{ color: 'var(--color-primary)' }} />",
+    "<div style={{ backgroundColor: `var(--tint)`, borderColor: 'transparent' }} />",
+    "<div style={{ color: 'currentColor', fill: 'none' }} />",
+    "<div style={{ backgroundColor: 'rgb(var(--color-border))', color: 'rgb(var(--color-text) / 0.5)' }} />",
+    "<div style={{ color: on ? 'var(--a)' : 'inherit' }} />",
+    "<div style={{ color: on ? 'var(--a)' : undefined, fill: on && 'var(--a)' }} />",
+    "<div style={{ color: COLOR.primary, borderColor: COLOR['surface-warm'], stroke: 'url(#grad)' }} />",
+    "<div style={on ? { color: 'var(--a)' } : undefined} />",
+    "<path style={{ fill: `var(--seed, ${fallback})` }} />",
+    "<div style={{ [key]: x }} />",
+    "<div style={styles} />",
+  ],
+  invalid: [
+    { code: "<div style={{ backgroundColor: h.color + '15' }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={{ color: '#2e6853' }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={{ color: on ? 'var(--a)' : '#fff' }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={on ? { color: '#fff' } : undefined} />", errors: [{ messageId: "raw" }] },
+    { code: "<path style={{ fill: `${tint}` }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={on && { color: tint }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={{ color: tint ?? 'var(--a)' }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={{ color: c, borderColor: '#fff', 'background': 'red' }} />", errors: [{ messageId: "raw" }, { messageId: "raw" }, { messageId: "raw" }] },
+  ],
+});
+
 tester.run("no-placeholder-as-label", rule("no-placeholder-as-label"), {
   valid: [
     "<Input label='שם' placeholder='למשל: דנה' />",
@@ -100,6 +129,28 @@ tester.run("no-readonly-or-disabled-inputs", rule("no-readonly-or-disabled-input
     bad("<Input disabled />", "off"),
     bad("<textarea disabled={true} />", "off"),
   ],
+});
+
+// MEH-4480: the rule reads the file name, so it is run with one.
+describe("dashboard-page-template", () => {
+  const run = (code, filename) =>
+    linter
+      .verify(code, [{ files: ["**/*.{js,jsx}"], languageOptions: LANG, plugins: { ds: { rules: { r: rule("dashboard-page-template") } } }, rules: { "ds/r": "error" } }], filename)
+      .map((m) => m.messageId || `fatal: ${m.message}`);
+  const IMPORT_HEADER = 'import PageHeader from "@/components/ui/PageHeader";';
+  it("reports PageHeader imported by a dashboard page", () => {
+    expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/events/page.js")).toEqual(["template"]);
+    expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/page.js")).toEqual(["template"]);
+  });
+  it("reports it in a page's Client file and through a relative path", () => {
+    expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/orders/new/ManualOrderClient.jsx")).toEqual(["template"]);
+    expect(run('import PageHeader from "../../../../../../components/ui/PageHeader";', "app/[locale]/producer/dashboard/orders/page.js")).toEqual(["template"]);
+  });
+  it("leaves alone DashboardPage, and PageHeader outside dashboard pages", () => {
+    expect(run('import DashboardPage from "@/components/ui/DashboardPage";', "app/[locale]/producer/dashboard/events/page.js")).toEqual([]);
+    expect(run(IMPORT_HEADER, "components/ui/DashboardPage.jsx")).toEqual([]);
+    expect(run(IMPORT_HEADER, "app/[locale]/admin/page.js")).toEqual([]);
+  });
 });
 
 describe("wired through the repo's eslint.config.mjs", () => {

@@ -129,7 +129,7 @@ export default function BackToTop() {
     // guide pages render their own <footer> earlier in DOM order.
     const footer = document.querySelector("footer[data-site-footer]");
     if (!footer) return;
-    const io = new window.IntersectionObserver(([entry]) => setFooterInView(entry.isIntersecting));
+    const io = new window.IntersectionObserver((entries) => setFooterInView(Boolean(entries.at(-1)?.isIntersecting)));
     io.observe(footer);
     return () => {
       io.disconnect();
