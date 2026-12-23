@@ -11,6 +11,9 @@ import { expect, type Page } from "@playwright/test";
  * History:  MEH-3080 (creation, 22/12): the header's search box and the filter
  *           bar changed shape on these pages and no frame held them.
  *
+ * The card photos are a flat block: Next's own server fetches the real ones,
+ * out of reach of image-cache.ts, so a slow or failed fetch would move the frame.
+ *
  * Both lists open with a city: a filtered list is read by the browser, so its
  * rows and its count come from the stub and not from the live catalog.
  */
@@ -41,8 +44,11 @@ const MENU = {
 
 const json = (body: string, headers = {}) => ({ status: 200, contentType: "application/json", headers, body });
 
+const PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#8a9a7b"/></svg>';
+
 /** Six businesses for a filtered /producers. */
 export async function stubProducersList(page: Page, businesses: string): Promise<void> {
+  await page.route(/\/_next\/image\?/, (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: PHOTO }));
   const total = String((JSON.parse(businesses) as unknown[]).length);
   await page.route(ROWS_RE, (route) => route.fulfill(json(businesses, { "x-total-count": total })));
 }
@@ -52,9 +58,17 @@ export async function stubEventsList(page: Page): Promise<void> {
   await page.route(EVENTS_RE, (route) => route.fulfill(json(JSON.stringify(EVENTS))));
 }
 
+/** The business as GET /producers/{id} answers it: the cart refuses any other
+ * shape and draws «בית עסק» with no link and no button (review of MEH-3080). */
+function cartBusiness(fixture: string): string {
+  const row = JSON.parse(fixture) as { categories: object[] };
+  const categories = row.categories.map((c) => ({ ...c, requires_license: false }));
+  return JSON.stringify({ ...row, categories, verified_at: "2026-01-15", images: [] });
+}
+
 /** One business's cart with two products, saved in this browser. */
 export async function stubCart(page: Page, business: string, savedAt: Date): Promise<void> {
-  await page.route(new RegExp(`/api/producers/${CART_BUSINESS}(?:\\?[^#]*)?$`), (route) => route.fulfill(json(business)));
+  await page.route(new RegExp(`/api/producers/${CART_BUSINESS}(?:\\?[^#]*)?$`), (route) => route.fulfill(json(cartBusiness(business))));
   await page.route(new RegExp(`/api/producers/${CART_BUSINESS}/order-menu(?:\\?[^#]*)?$`), (route) => route.fulfill(json(JSON.stringify(MENU))));
   await page.addInitScript(
     ([key, value]) => localStorage.setItem(key, value),

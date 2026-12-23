@@ -981,13 +981,17 @@ test.describe("Visual parity — MEH-991", () => {
     await preparePage(page);
     await stubProducersList(page, MAP_PRODUCERS_FIXTURE);
     await page.goto(`/producers?city=${encodeURIComponent(LIST_CITY)}`);
-    const rows = JSON.parse(MAP_PRODUCERS_FIXTURE) as { name: string }[];
+    const rows = JSON.parse(MAP_PRODUCERS_FIXTURE) as { name: string; images: string[] }[];
     await expect(page.getByTestId("producers-grid").getByTestId("producer-card")).toHaveCount(rows.length, { timeout: 20_000 });
     await expectStubbed(page, [rows[0].name]);
+    const photos = page.getByTestId("producers-grid").locator('img[src*="/_next/image"]');
+    await expect(photos).toHaveCount(rows.filter((r) => r.images.length > 0).length);
+    await expect.poll(() => photos.evaluateAll((imgs) => imgs.every((i) => i instanceof HTMLImageElement && i.naturalWidth > 0))).toBe(true);
     await settle(page);
     await expect(page).toHaveScreenshot("producers-list.png", {
       ...SHOT,
-      // The categories come from the server's own read of the live catalog.
+      // The categories come from the live catalog. From 100 businesses on it
+      // also adds the «התאמה אישית» chip (lib/personal-match.js): regenerate then.
       mask: [page.getByTestId("producers-category-row")],
     });
   });
@@ -1007,7 +1011,10 @@ test.describe("Visual parity — MEH-991", () => {
     await page.goto("/cart");
     await expect(page.getByTestId("cart-business")).toHaveCount(1);
     await expect(page.getByTestId("cart-total")).toContainText("82");
-    await expectStubbed(page, ["לחם מחמצת", "לחמניות שיפון"]);
+    await expectStubbed(page, ["מאפיית שדה הזהב", "לחם מחמצת", "לחמניות שיפון"]);
+    // Both need the business read, which can answer after the products.
+    await expect(page.getByTestId("cart-business-link")).toBeVisible();
+    await expect(page.getByTestId("cart-continue")).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot("cart.png", SHOT);
   });
