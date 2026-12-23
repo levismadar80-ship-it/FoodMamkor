@@ -1001,6 +1001,15 @@ export const SITE_CLAIMS = {
       { says: "the page is open to Google: it is in the sitemap", check: "vitest:__tests__/sitemap.test.js::asks for pages with limit+offset, and stops on a short page" },
     ],
   },
+  "about_business.faq.revenue_model.a": {
+    sha: "3aadc2dca0e8",
+    claims: [
+      {
+        says: "nobody pays for a place: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
+    ],
+  },
   "about_business.faq.revenue_model.q": { sha: "59af146e0c3c", noClaim: "a question; its answer carries the claims" },
   "about_why_local.fairness_body": {
     sha: "df2a760af7e1",
@@ -1158,6 +1167,15 @@ export const SITE_CLAIMS = {
       { says: "a free sign-up is never counted toward a fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
       { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
       { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "pricing.page.never_body": {
+    sha: "382a45513cd1",
+    claims: [
+      {
+        says: "nobody pays for a place: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
     ],
   },
   "pricing.page.cta": { sha: "7b92e7cc34c0", noClaim: "a button label" },
