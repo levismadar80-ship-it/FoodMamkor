@@ -45,7 +45,7 @@ export default function WhatsNewCard() {
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
-      <ul className="mt-1 space-y-3" role="list">
+      <ul className="mt-1 space-y-3">
         {updatesOf(visibleReleases()).slice(0, TOP_UPDATES).map((u) => (
           <li key={u.id}><UpdateBody id={u.id} level={3} /></li>
         ))}

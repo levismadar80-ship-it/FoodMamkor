@@ -258,12 +258,12 @@ describe("archive page", () => {
   });
 
   it("many: every line is on the page exactly once, word for word", () => {
-    const { container } = wrap(<WhatsNewPage />);
-    const shown = [
-      ...[...container.querySelectorAll('[data-testid="whats-new-update"] p:last-of-type')],
-      ...[...container.querySelectorAll('[data-testid="whats-new-month"] li')],
-    ].map((e) => e.textContent);
-    expect(shown.sort()).toEqual(Object.values(news.releases).flatMap((r) => Object.values(r)).sort());
+    wrap(<WhatsNewPage />);
+    const all = Object.values(news.releases).flatMap((r) => Object.values(r));
+    expect(all.length).toBeGreaterThan(TOP_UPDATES);
+    for (const line of all) expect(screen.getAllByText(line), line).toHaveLength(1);
+    const listed = screen.getAllByTestId("whats-new-month").flatMap((m) => within(m).getAllByRole("listitem", { hidden: true }));
+    expect(listed).toHaveLength(all.length - TOP_UPDATES);
   });
 
   it("many: months start closed with a count, and open on a click", () => {
@@ -274,15 +274,15 @@ describe("archive page", () => {
     wrap(<WhatsNewPage />);
     const [dec, nov] = screen.getAllByTestId("whats-new-month");
     expect(dec.open).toBe(false);
-    expect(dec.querySelector("summary")).toHaveTextContent("דצמבר 2026");
-    expect(dec.querySelector("summary")).toHaveTextContent("3 עדכונים: הזמנות, מוצרים ותפריט ועוד");
-    expect(nov.querySelector("summary")).toHaveTextContent("עדכון אחד: מוצרים ותפריט");
-    fireEvent.click(dec.querySelector("summary"));
+    expect(within(dec).getByText("דצמבר 2026")).toBeInTheDocument();
+    expect(within(dec).getByText("3 עדכונים: הזמנות, מוצרים ותפריט ועוד")).toBeInTheDocument();
+    expect(within(nov).getByText("עדכון אחד: מוצרים ותפריט")).toBeInTheDocument();
+    fireEvent.click(within(dec).getByText("דצמבר 2026"));
     expect(dec.open).toBe(true);
     expect(within(within(dec).getByTestId("whats-new-area-orders")).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/orders");
   });
 
-  it("1: one update and no «עדכונים קודמים»", () => {
+  it("1: one update and no «עוד עדכונים»", () => {
     releasesMock.list = [{ ...newest, items: 1 }];
     wrap(<WhatsNewPage />);
     expect(screen.getAllByTestId("whats-new-update")).toHaveLength(1);

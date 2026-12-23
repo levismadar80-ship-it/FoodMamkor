@@ -7072,7 +7072,7 @@
         "page_subtitle": "מה השתנה לבתי העסק, מהחדש לישן",
         "latest_label": "חדש",
         "empty": "עוד אין עדכונים. כשמשהו ישתנה, הוא יופיע כאן.",
-        "earlier_heading": "עדכונים קודמים",
+        "earlier_heading": "עוד עדכונים, לפי חודש",
         "month_all": "{count, plural, one {עדכון אחד} two {שני עדכונים} other {# עדכונים}}: {areas}",
         "month_more": "{count, plural, one {עדכון אחד} two {שני עדכונים} other {# עדכונים}}: {areas} ועוד",
         "areas": {
@@ -7087,14 +7087,14 @@
           "products": "למוצרים",
           "delivery": "למשלוחים",
           "events": "לאירועים שלי",
-          "experiences": "לחוויות שלי",
+          "experiences": "לסדנאות ולחוויות שלי",
           "rescue": "לסלי הפתעה",
           "group_buys": "לקבוצות רכישה",
           "reviews": "לביקורות",
           "insights": "לתובנות",
-          "dashboard": "לסקירה",
-          "payment": "לפרטי התשלום",
-          "staff": "לצוות ההזמנות"
+          "dashboard": "ללוח הבקרה",
+          "payment": "להגדרת התשלום מלקוחות",
+          "staff": "להוספת עובדים"
         },
         "titles": {
           "v1_5_50": {

@@ -210,7 +210,6 @@ duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
-duplicate	2	ללוח הבקרה
 duplicate	2	למדיניות הפרטיות
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
@@ -430,6 +429,7 @@ duplicate	3	לא חובה
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
+duplicate	3	ללוח הבקרה
 duplicate	3	למה מקומי?
 duplicate	3	לנסות שוב
 duplicate	3	לפרטים

@@ -7079,7 +7079,7 @@
         "page_subtitle": "What changed for businesses, newest first",
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
-        "earlier_heading": "Earlier updates",
+        "earlier_heading": "More updates, by month",
         "month_all": "{count, plural, one {# update} other {# updates}}: {areas}",
         "month_more": "{count, plural, one {# update} other {# updates}}: {areas} and more",
         "areas": {
@@ -7094,14 +7094,14 @@
           "products": "Go to products",
           "delivery": "Go to delivery",
           "events": "Go to my events",
-          "experiences": "Go to my experiences",
+          "experiences": "Go to my workshops and experiences",
           "rescue": "Go to surprise bags",
           "group_buys": "Go to group buys",
           "reviews": "Go to reviews",
           "insights": "Go to insights",
-          "dashboard": "Go to the overview",
-          "payment": "Go to payment details",
-          "staff": "Go to the orders team"
+          "dashboard": "Go to the dashboard",
+          "payment": "Set up customer payment",
+          "staff": "Add staff"
         },
         "titles": {
           "v1_5_50": {
