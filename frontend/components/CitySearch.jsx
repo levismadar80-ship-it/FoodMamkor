@@ -10,6 +10,7 @@ import { collator } from "@/lib/intl-cache";
 // eslint-disable-next-line structural/saved-city-render -- offered in the list of a focused empty field, never painted before the tap
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useCityLabel } from "@/lib/place-names-context";
+import { typedDir } from "@/lib/typed-dir";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -320,6 +321,7 @@ export default function CitySearch({
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
           value={value || ""}
+          dir={typedDir(value)}
           onChange={(e) => {
             emit(e.target.value);
             setIsOpen(true);
@@ -422,7 +424,7 @@ function TownOption({ city }) {
   if (shown === city) return city;
   return (
     <>
-      {shown} <bdi className="text-fg-muted">{city}</bdi>
+      {shown} <bdi lang="he" className="text-fg-muted">{city}</bdi>
     </>
   );
 }

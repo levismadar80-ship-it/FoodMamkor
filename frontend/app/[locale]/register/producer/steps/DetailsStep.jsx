@@ -17,6 +17,7 @@ import PlaceWhenField from "@/components/PlaceWhenField";
 import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 import MarketStandsField from "./MarketStandsField"; // MEH-4423
 import Pressable from "@/components/ui/Pressable";
+import { typedDir } from "@/lib/typed-dir";
 
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
@@ -34,6 +35,7 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
               placeholder={t("auth.register.producer.fields.producer_name")}
               value={form.producer_name}
               onChange={set("producer_name")}
+              dir={typedDir(form.producer_name)}
               // MEH-1807: the primitive owns aria-invalid + aria-describedby +
               // the error text (MEH-602/MEH-1128) — this is the wiring the
               // pre-1807 code had available and never used.

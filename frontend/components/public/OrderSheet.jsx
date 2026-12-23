@@ -93,6 +93,7 @@ import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 import { useNow } from "@/lib/use-israel-today";
+import { useCityLabel } from "@/lib/place-names-context";
 
 const QUOTE_DELAY_MS = 400;
 // The server's own words for a slot taken since the menu was read
@@ -135,6 +136,7 @@ const keepOpen = () => {};
  */
 export default function OrderSheet({ producer, menu: initialMenu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   const [updatedMenu, setUpdatedMenu] = useState(/** @type {{base: typeof initialMenu, menu: typeof initialMenu} | null} */ (null));
   const menu = updatedMenu?.base === initialMenu ? updatedMenu.menu : initialMenu;
@@ -237,10 +239,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const { slots: openSlots, short } = stockSlots(madeSlots, menu, picks);
   // MEH-4191: two pickup points or more: she picks the point first, then sees
   // only its days and times. A kept point no longer offered is dropped.
-  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points) : [];
+  const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points, cityLabel) : [];
   const place = places.some((point) => point.id === form.place) ? form.place : "";
   // MEH-4231: one place or none to choose: the sheet still says where.
-  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations }) : null;
+  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations, cityLabel }) : null;
   // MEH-4207: a delivery is offered only at hours that reach her city, so a
   // business with zones or delivery days asks the city before the time.
   // The business adding an order she agreed by phone may pick any hour.

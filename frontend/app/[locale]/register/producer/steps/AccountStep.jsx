@@ -13,6 +13,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { STEP } from "../registerProducerShared";
+import { typedDir } from "@/lib/typed-dir";
 
 /** @param {Record<string, any>} props */
 export default function AccountStep({ form, numberedTitle, refreshUser, requestFocus, routePath, router, set, setStep, setStepError, stepError, t }) {
@@ -53,6 +54,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         data-testid="register-account-name"
         placeholder={t("auth.register.producer.fields.name")}
         value={form.name}
+        dir={typedDir(form.name)}
         onChange={set("name")}
         required
         // MEH-2481: without these, Chrome's autofill put the saved

@@ -37,6 +37,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 import Pressable from "@/components/ui/Pressable";
+import { typedDir } from "@/lib/typed-dir";
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -322,6 +323,7 @@ export function ProfileTab() {
           autoComplete="name"
           label={t("field_name_label")}
           value={name}
+          dir={typedDir(name)}
           onChange={(e) => setName(e.target.value)}
           required
         />

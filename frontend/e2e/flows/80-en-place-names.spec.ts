@@ -10,21 +10,27 @@ import serverConstants from "../../lib/server-constants.json";
  *
  * A town is printed in about sixty places, so a new row can bring the Hebrew
  * back without any of today's component tests noticing. This reads what a
- * visitor sees on the main English pages and looks for a piece of text that is
- * exactly a known Hebrew town, region or tag («חיפה · שוק» is two pieces).
+ * visitor sees on the main English pages (and the tab title, the description
+ * and the aria-labels) and looks for a run of Hebrew that is exactly a known
+ * town, region or tag: «חיפה · שוק», «Delivery to חיפה», «Haifa, עכו».
  *
  * A street address stays in Hebrew on purpose: it is what a driver types into
- * a map. «הרצל 5, חיפה» is not equal to a town, so it is not reported.
+ * a map. So a town after a house number («הרצל 5, חיפה») is not reported, and
+ * neither is a business's own name that has a town in it («משק חיפה»).
  */
 const names: Record<string, string> = placeNames.places;
 const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
 
-/** The pieces of `texts` that are a Hebrew town, region or tag. */
+const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
+
+/** The runs of Hebrew in `texts` that are a town, a region or a tag. */
 function hebrewLeft(texts: string[]): string[] {
-  return texts
-    .flatMap((t) => t.split("·"))
-    .map((t) => t.trim())
-    .filter((t) => TAGS.has(t) || Object.hasOwn(names, foldPlace(t)));
+  return texts.flatMap((text) =>
+    [...text.matchAll(HEBREW_RUN)]
+      .filter((run) => !/\d\s*,\s*$/.test(text.slice(0, run.index)))
+      .map((run) => run[0].trim())
+      .filter((run) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run))),
+  );
 }
 
 const ENGLISH = new Set(Object.values(names));
@@ -37,6 +43,8 @@ async function shownTexts(page: Page): Promise<string[]> {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!n.parentElement?.closest("script,style,noscript")) out.push(n.textContent ?? "");
     }
+    out.push(document.title, document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "");
+    for (const el of document.querySelectorAll("[aria-label]")) out.push(el.getAttribute("aria-label") ?? "");
     return out;
   });
 }
@@ -50,12 +58,10 @@ async function rows(request: APIRequestContext, feed: string): Promise<Row[]> {
   return stableCatalog<Row>(Array.isArray(body) ? body : (body?.items ?? []));
 }
 
-test("the finder reports a Hebrew town and tag, and not an address or an English name", () => {
-  expect(hebrewLeft(["חיפה · שוק", " פרדס חנה-כרכור ", "הרצל 5, חיפה", "Haifa · Market"])).toEqual([
-    "חיפה",
-    "שוק",
-    "פרדס חנה-כרכור",
-  ]);
+test("the finder reports a Hebrew town and tag, and not an address, a business name or English", () => {
+  expect(
+    hebrewLeft(["חיפה · שוק", " פרדס חנה-כרכור ", "Delivery to חיפה", "Haifa, עכו", "הרצל 5, חיפה", "משק חיפה", "Haifa · Market"]),
+  ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
 });
 
 /** The map's cards name the business only, so its control is a drawn card. */
@@ -85,6 +91,7 @@ test("a business page and an event page show their town in English", async ({ pa
   for (const [path, row] of [[`/en/${business!.slug}`, business!], [`/en/events/${event!.id}`, event!]] as const) {
     await page.goto(path);
     await expect(page.getByText(names[foldPlace(row.city!)]).first(), path).toBeAttached();
+    expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
     await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
   }
 });

@@ -902,8 +902,8 @@
       "day_empty_clear_cta": "Show all days",
       "clear_location_filter": "Remove location filter",
       "geo_empty": "No businesses found nearby, so showing all of them",
-      "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
-      "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
+      "region_fallback_header": "No deliveries to {city} yet — businesses that reach {region}:",
+      "region_fallback_header_days": "Meanwhile — businesses reaching {region}:",
       "fallback_day_caption": "Delivers to {city}: {days}",
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },

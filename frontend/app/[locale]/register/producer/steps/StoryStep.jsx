@@ -12,6 +12,7 @@ import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { typedDir } from "@/lib/typed-dir";
 
 /** @param {Record<string, any>} props */
 export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, socialConsentBox, setStep, setStepError, t }) {
@@ -34,6 +35,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           label={t("auth.register.producer.fields.tagline_label")}
           data-testid="register-story-tagline"
           value={form.short_description}
+          dir={typedDir(form.short_description)}
           onChange={set("short_description")}
           maxLength={TAGLINE_MAX}
           placeholder={t("auth.register.producer.fields.tagline_placeholder")}
@@ -73,6 +75,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           value={form.description}
           onChange={set("description")}
           disabled={descriptionDisabled}
+          dir={typedDir(form.description)}
           placeholder={descriptionPlaceholder}
           // MEH-4229: the dashboard box holds DESC_MAX, so registration does too.
           maxLength={DESC_MAX}

@@ -145,11 +145,13 @@ export function quoteBody({ producerId, picks, fulfilment, city, free }) {
 /**
  * «{label}, {city}» for a pickup point, the city left off when the label is it.
  * @param {{ label?: string | null, address?: string | null, city?: string | null }} point
+ * @param {(city: string) => string} [cityLabel] MEH-4467: the town as the page shows it
  */
-function pointText(point) {
-  const name = (point.label || point.address || point.city || "").trim();
+function pointText(point, cityLabel = String) {
   const city = (point.city ?? "").trim();
-  return city && city !== name ? `${name}, ${city}` : name;
+  const name = (point.label || point.address || "").trim();
+  if (!city || city === name) return cityLabel(name);
+  return name ? `${name}, ${cityLabel(city)}` : cityLabel(city);
 }
 
 /**
@@ -158,25 +160,25 @@ function pointText(point) {
  * primary location (its city only for a home that hides the street, as the
  * public page shows it). Two points or more: null (she picks, pickupPlaces).
  * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
- * @param {{ points: OrderMenu["pickup_points"] | undefined, locations: PlaceLocation[] | null | undefined }} where
+ * @param {{ points: OrderMenu["pickup_points"] | undefined, locations: PlaceLocation[] | null | undefined, cityLabel?: (city: string) => string }} where
  *   points: the menu's pickup points · locations: producer.locations
  * @returns {string | null}
  */
-export function onlyPickupPlace(slots, { points, locations }) {
+export function onlyPickupPlace(slots, { points, locations, cityLabel }) {
   const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
   if (used.size > 1) return null;
-  if (used.size === 0) return homePlace(locations);
+  if (used.size === 0) return homePlace(locations, cityLabel);
   const point = (points ?? []).find((one) => used.has(one.id));
-  return point ? pointText(point) || null : null;
+  return point ? pointText(point, cityLabel) || null : null;
 }
 
 /** @typedef {{ label?: string | null, city?: string | null, is_primary?: boolean | null }} PlaceLocation */
 
-/** The business's primary location (else its first) as one line, or null. @param {PlaceLocation[] | null | undefined} locations */
-function homePlace(locations) {
+/** The business's primary location (else its first) as one line, or null. @param {PlaceLocation[] | null | undefined} locations @param {(city: string) => string} [cityLabel] */
+function homePlace(locations, cityLabel) {
   const all = locations ?? [];
   const home = all.find((loc) => loc?.is_primary) ?? all[0];
-  return home ? pointText({ label: home.label, city: home.city }) || null : null;
+  return home ? pointText({ label: home.label, city: home.city }, cityLabel) || null : null;
 }
 
 /** MEH-4231: how many served cities the «no delivery here» note names before «ועוד». */
@@ -204,14 +206,15 @@ export function servedCities(areas) {
  * placeless window to every point (order_places.expand_to_points, MEH-4187).
  * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
  * @param {OrderMenu["pickup_points"] | undefined} points
+ * @param {(city: string) => string} [cityLabel] MEH-4467: the town as the page shows it
  * @returns {{ id: string, text: string }[]}
  */
-export function pickupPlaces(slots, points) {
+export function pickupPlaces(slots, points, cityLabel) {
   const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
   if (used.size < 2) return [];
   return (points ?? [])
     .filter((point) => used.has(point.id))
-    .map((point) => ({ id: point.id, address: (point.address ?? "").trim(), text: pointText(point) }))
+    .map((point) => ({ id: point.id, address: (point.address ?? "").trim(), text: pointText(point, cityLabel) }))
     // Two points that read the same are told apart by the street.
     .map((point, _at, all) => ({
       id: point.id,

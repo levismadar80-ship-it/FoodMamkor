@@ -675,7 +675,9 @@ export default function HeroSearch({
                         of a highlighted name («בית» «לחם» «הגלילית») on its own line. */}
                     <span>
                       {cityLabel(city) === city ? null : `${cityLabel(city)} · `}
-                      {highlightMatch(city, trimmed, { inverted: true })}
+                      {cityLabel(city) === city
+                        ? highlightMatch(city, trimmed, { inverted: true })
+                        : <bdi lang="he">{highlightMatch(city, trimmed, { inverted: true })}</bdi>}
                     </span>
                   </Row>
                 );

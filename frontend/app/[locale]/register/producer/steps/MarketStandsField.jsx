@@ -20,6 +20,7 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 import { EMPTY_MARKET_STAND } from "../registerProducerShared";
+import { typedDir } from "@/lib/typed-dir";
 
 const MAX_STANDS = SHARED.max_market_stands;
 
@@ -53,6 +54,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
             label={t("market_stands.label")}
             placeholder={t("market_stands.label_placeholder")}
             value={stand.label}
+            dir={typedDir(stand.label)}
             onChange={(event) => onEdit({ label: event.target.value })}
             {...serverTextLimit(SHARED.field_max.MarketStandIn.label)}
             required
@@ -94,6 +96,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
         label={t("market_stands.hours")}
         placeholder={t("market_stands.hours_placeholder")}
         value={stand.opening_hours}
+        dir={typedDir(stand.opening_hours)}
         onChange={(event) => onEdit({ opening_hours: event.target.value })}
         {...serverTextLimit(SHARED.field_max.MarketStandIn.opening_hours)}
       />

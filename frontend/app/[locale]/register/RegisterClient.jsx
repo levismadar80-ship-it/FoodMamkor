@@ -29,6 +29,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
 import { detailToMessage } from "@/lib/errors";
+import { typedDir } from "@/lib/typed-dir";
 
 /**
  * Module:   RegisterClient
@@ -400,6 +401,7 @@ function RegisterPageBody() {
             autoComplete="name"
             label={t("auth.register.consumer.fields.name")}
             value={form.name}
+            dir={typedDir(form.name)}
             onChange={set("name")}
             onBlur={() => setNameTouched(true)}
             required

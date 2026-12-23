@@ -17,6 +17,8 @@ import { OfferLine } from "@/components/SearchOffers";
 import PopularCityChips from "@/components/PopularCityChips";
 import CitySearch from "@/components/CitySearch";
 import AreaTermsRow from "@/components/AreaTermsRow";
+import { onlyPickupPlace, pickupPlaces } from "@/lib/order-sheet";
+import { typedDir } from "@/lib/typed-dir";
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => null }));
 
@@ -104,7 +106,7 @@ describe("on the screen", () => {
 
   it("a delivery row lists its towns in English", () => {
     show(<ul><AreaTermsRow rows={[{ city: "חיפה" }, { city: "עכו" }]} /></ul>, "en");
-    expect(screen.getByTestId("area-plain-cities-names")).toHaveTextContent(/^Haifa, \S+$/);
+    expect(screen.getByTestId("area-plain-cities-names")).toHaveTextContent(/^Haifa, (Acre|Akko)$/);
   });
 
   it("a town chip shows English and still picks the stored town", () => {
@@ -129,5 +131,54 @@ describe("on the screen", () => {
       screen.getByRole("combobox").focus();
       expect((await screen.findAllByRole("option"))[0].textContent).toBe("זכרון יעקב");
     });
+  });
+});
+
+describe("the order sheet's pickup place", () => {
+  const label = (city) => cityLabel(NAMES.places, city);
+  const slot = (id) => ({ start: "2026-11-20T08:00:00Z", location_id: id });
+  const points = [
+    { id: "a", label: "החנות", city: "חיפה", address: "הרצל 1" },
+    { id: "b", label: null, city: "חיפה", address: null },
+    { id: "c", label: "חיפה", city: "חיפה", address: null },
+  ];
+
+  it("shows the town in English after the business's own name for the place", () => {
+    expect(onlyPickupPlace([slot("a")], { points, locations: [], cityLabel: label })).toBe("החנות, Haifa");
+    expect(onlyPickupPlace([slot("b")], { points, locations: [], cityLabel: label })).toBe("Haifa");
+    expect(onlyPickupPlace([{ start: "x" }], { points: [], locations: [{ label: null, city: "חיפה", is_primary: true }], cityLabel: label })).toBe("Haifa");
+  });
+
+  it("does not repeat the town when the place is named after it", () => {
+    expect(onlyPickupPlace([slot("c")], { points, locations: [], cityLabel: label })).toBe("Haifa");
+  });
+
+  it("the choice between points keeps the point's id, and Hebrew without a list", () => {
+    expect(pickupPlaces([slot("a"), slot("b")], points, label)).toEqual([{ id: "a", text: "החנות, Haifa" }, { id: "b", text: "Haifa" }]);
+    expect(pickupPlaces([slot("a"), slot("b")], points)).toEqual([{ id: "a", text: "החנות, חיפה" }, { id: "b", text: "חיפה" }]);
+  });
+});
+
+describe("a sentence around a region", () => {
+  const REGION_NAMES = REGIONS.map((r) => cityLabel(NAMES.places, r.name));
+
+  it("does not say «the the» or «area area»", () => {
+    const templates = JSON.stringify(en).match(/"[^"]*\{region\}[^"]*"/g);
+    expect(templates.length).toBeGreaterThan(2);
+    const bad = templates.flatMap((t) => REGION_NAMES.map((r) => t.replaceAll("{region}", r))).filter((t) => /\bthe the\b|\barea area\b/i.test(t));
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("the direction of a field someone types into", () => {
+  it.each([
+    ["", undefined],
+    [null, undefined],
+    ["12", undefined],
+    ["Dana", undefined],
+    ["דנה", "rtl"],
+    ["100% טבעי (בלי סוכר).", "rtl"],
+  ])("%s → %s", (typed, dir) => {
+    expect(typedDir(typed)).toBe(dir);
   });
 });
