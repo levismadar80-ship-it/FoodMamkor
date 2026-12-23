@@ -32,7 +32,7 @@ const REVIEWS_ENOUGH = 3;
 const ROWS = [
   { key: "orders", from: ["ordering"], href: "/producer/dashboard/orders", done: (p) => Boolean(p.takes_site_orders) },
   { key: "faq", from: ["faq"], href: "/producer/dashboard/edit#faq", done: (p) => (p.faqs ?? []).length > 0 },
-  { key: "google", from: ["maps", "details"], href: "/producer/dashboard/google-profile", done: () => false },
+  { key: "google", from: ["maps", "details"], href: "/producer/dashboard/google-profile", done: (p) => Boolean(p.google_place_id) },
   { key: "reviews", from: ["reviews"], href: "/producer/dashboard/reviews", done: (p) => (p.reviews_count ?? 0) >= REVIEWS_ENOUGH },
 ];
 
