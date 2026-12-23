@@ -71,7 +71,7 @@ export default function RescueTodayCard({ card, place, actions, cancel, notice }
         )}
         <RescueNotice notice={notice} at="orders" id={card.id} />
         {card.cancellable && (
-          <RescueOfferCancel offer={offer} open={orders.filter((/** @type {any} */ o) => o.status === "reserved").length} cancel={cancel} />
+          <RescueOfferCancel offer={offer} place={place} open={orders.filter((/** @type {any} */ o) => o.status === "reserved").length} cancel={cancel} />
         )}
         <RescueNotice notice={notice} at="cancel" id={card.id} />
       </div>

@@ -24,10 +24,11 @@ export const pickupWindow = (o) => `\u2066${israelTime(o.pickup_start) || ""}–
 
 /** @typedef {{ asking: string | null, busy: string | null, ask: (id: string | null) => void, confirm: (id: string) => void }} CancelState */
 
-/** @param {{ offer: any, open: number, tomorrow?: boolean, cancel: CancelState }} props open: reservations still active */
-export default function RescueOfferCancel({ offer, open, tomorrow = false, cancel }) {
+/** @param {{ offer: any, open: number, place?: string, tomorrow?: boolean, cancel: CancelState }} props open: reservations still active; place: named when there are several points */
+export default function RescueOfferCancel({ offer, open, place = "", tomorrow = false, cancel }) {
   const t = useTranslations("rescue.dashboard");
-  const window = pickupWindow(offer);
+  // Two bags with the same hours are told apart by their point.
+  const window = [place, pickupWindow(offer)].filter(Boolean).join(", ");
   if (cancel.asking !== offer.id) {
     return (
       <Button

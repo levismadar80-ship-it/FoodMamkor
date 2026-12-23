@@ -135,6 +135,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   // waits for it, so a pending business never sees a form it cannot submit
   // (the server 403s it, rescue.py:351).
   const [producerStatus, setProducerStatus] = useState(/** @type {string | null} */ (null));
+  // Every first read has answered. Until then nothing is drawn under the
+  // orders, or it would be pushed down when the blocks above it arrive.
+  const [settled, setSettled] = useState(false);
   const [donating, setDonating] = useState(false);
   // MEH-2738: the bag whose «לבטל את הסל» question is open, and the one
   // being cancelled right now.
@@ -160,31 +163,31 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   }, []);
 
   useEffect(() => {
-    load();
-    api
+    const reads = [load()];
+    reads.push(api
       .get("/producers/me/locations")
       .then((r) => {
         setLocations(Array.isArray(r.data) ? r.data : []);
         setLocationsLoaded(true);
       })
-      .catch(() => setLocations([]));
-    api
+      .catch(() => setLocations([])));
+    reads.push(api
       .get("/producers/me/rescue/pilot-locations")
       .then((r) => {
         const parsed = PilotLocationsOut.safeParse(r.data);
         if (parsed.success) setPilotIds(parsed.data.location_ids.map(String));
       })
       .catch(() => {})
-      .finally(() => setPilotChecked(true));
-    api
+      .finally(() => setPilotChecked(true)));
+    reads.push(api
       .get("/producers/me")
       .then((r) => {
         setBusinessName(typeof r.data?.name === "string" ? r.data.name : "");
         setProducerStatus(typeof r.data?.status === "string" ? r.data.status : "unknown");
       })
       // A failed read hides the share button (no name). An unknown status falls back to the form; the server still guards.
-      .catch(() => setProducerStatus("unknown"));
-    api
+      .catch(() => setProducerStatus("unknown")));
+    reads.push(api
       .get("/producers/me/rescue/typical-items")
       .then((r) => {
         const text = (r.data?.items || []).join(", ");
@@ -193,7 +196,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         setAllergens(codes);
         setSavedContents(contentsKey(text, codes));
       })
-      .catch(() => setSavedContents(null));
+      .catch(() => setSavedContents(null)));
+    Promise.allSettled(reads).then(() => setSettled(true));
   }, [load]);
 
   // MEH-2784 (Sapir 6/11, option א׳): an unapproved business is told up
@@ -395,7 +399,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     if (published) publishedRef.current?.focus();
   }, [published]);
 
-  const publishBlock = producerStatus === null || !lists.loaded ? null : gated ? (
+  const publishBlock = !settled ? null : gated ? (
     producerStatus === "pending" && (
       <section className={`${RESCUE_CARD} space-y-2`}>
         <Heading level={2} size={3}>{t("publish_title")}</Heading>
@@ -448,7 +452,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     </div>
   );
 
-  const tomorrowBlock = (
+  const tomorrowBlock = settled && (
     <RescueScheduleStrip tomorrow={day.tomorrow} today={today} pointName={pointName} onChanged={load} actions={actions} cancel={cancel} notice={notice} />
   );
   // Nothing of today's to show: what is next takes the wide column.
@@ -470,7 +474,8 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         ))}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
         <div className="space-y-5 min-w-0" data-testid="rescue-today">
-          {!lists.loaded && <p className="text-sm text-fg-muted">{t("loading")}</p>}
+          {/* data-route-loader: the site footer waits while this shows (MEH-3878). */}
+          {!settled && !lists.loaded && <p className="text-sm text-fg-muted" data-route-loader="">{t("loading")}</p>}
           {lists.failed && (
             <div className="space-y-2">
               <InlineMessage data-testid="rescue-load-failed">{t("load_failed")}</InlineMessage>
@@ -545,14 +550,16 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         <div className="space-y-6 min-w-0">
           {!nothingToday && tomorrowBlock}
           {!nothingToday && !day.quiet && publishBlock}
-          <RescueSettings
-            contents={contentsInForm ? null : contents}
-            onSave={saveItems}
-            schedules={lists.schedules}
-            scheduleLabel={scheduleLabel}
-            guideLabel={guideLabel}
-            notice={notice}
-          />
+          {settled && (
+            <RescueSettings
+              contents={contentsInForm ? null : contents}
+              onSave={saveItems}
+              schedules={lists.schedules}
+              scheduleLabel={scheduleLabel}
+              guideLabel={guideLabel}
+              notice={notice}
+            />
+          )}
         </div>
       </div>
     </div>

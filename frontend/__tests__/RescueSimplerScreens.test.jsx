@@ -143,6 +143,31 @@ describe("the publish card's place", () => {
     expect(screen.getByTestId("rescue-publish-today")).toBeTruthy();
   });
 
+  it("draws nothing under the orders until every read has answered, so nothing is pushed down", async () => {
+    mockDay();
+    const base = get.getMockImplementation();
+    let answer;
+    const slow = new Promise((resolve) => { answer = () => resolve({ data: LOCS }); });
+    get.mockImplementation((url) => (url === "/producers/me/locations" ? slow : base(url)));
+    wrap(<RescueTab />);
+    await act(async () => {});
+    expect(screen.queryByTestId("rescue-settings")).toBeNull();
+    await act(async () => answer());
+    expect(screen.getByTestId("rescue-settings")).toBeTruthy();
+  });
+
+  it("two bags with the same hours: each cancel button names its point", async () => {
+    const two = [{ id: "l1", label: "חדרה" }, { id: "l2", label: "קיסריה" }].map((l) => ({ ...l, location_precision: "exact" }));
+    mockDay({ offers: two.map((l) => ({ ...liveBag(), id: `bag-${l.id}`, producer_location_id: l.id })) });
+    const base = get.getMockImplementation();
+    get.mockImplementation((url) => (url === "/producers/me/locations" ? Promise.resolve({ data: two }) : base(url)));
+    wrap(<RescueTab />);
+    await loaded();
+    const names = screen.getAllByTestId("rescue-offer-cancel").map((b) => b.getAttribute("aria-label"));
+    expect(names[0]).toContain("חדרה");
+    expect(names[1]).toContain("קיסריה");
+  });
+
   it("«נסו שוב» after a failed read reads the lists again and the message goes", async () => {
     mockDay();
     const base = get.getMockImplementation();

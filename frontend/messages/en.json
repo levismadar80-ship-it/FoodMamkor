@@ -11643,7 +11643,7 @@
     "handover_title": "At pickup",
     "handover_code": "The customer says the code. Type it in and tap «Confirm handover».",
     "handover_no_show": "The customer didn't come by the end of pickup hours? Mark «Didn't come».",
-    "handover_leftover": "After pickup hours you see what wasn't collected, and can share it on WhatsApp or give it away free.",
+    "handover_leftover": "After pickup hours you see what wasn't collected, and can share it or give it away free.",
     "faq_buyer_cancel_q": "A customer cancelled a reservation",
     "faq_buyer_cancel_a": "The bag goes back on the list and someone else can reserve it. Cancelling is allowed only until the time you chose.",
     "faq_cancel_q": "I need to cancel a bag I already posted",

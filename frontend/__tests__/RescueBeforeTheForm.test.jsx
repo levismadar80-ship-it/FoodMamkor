@@ -165,7 +165,8 @@ describe("RescueTab — review findings (MEH-2921)", () => {
     );
     renderTab();
     await screen.findByTestId("rescue-lead");
-    await screen.findByTestId("rescue-items-toggle");
+    // Nor the settings: the form would push them down when it comes.
+    expect(screen.queryByTestId("rescue-settings")).toBeNull();
     expect(screen.queryByTestId("rescue-publish-today")).toBeNull();
     expect(screen.queryByTestId("rescue-not-in-pilot")).toBeNull();
   });
