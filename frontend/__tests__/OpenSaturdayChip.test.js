@@ -28,9 +28,9 @@ describe("MEH-4475 — open_saturday chip", () => {
     expect(visibleGatedDietKeys([], { open_saturday: true })).toContain("open_saturday");
   });
 
-  it("is offered on all three surfaces, in the service group", () => {
+  it("is offered on all three surfaces, under «מתי?»", () => {
     expect(FILTER_AXES.open_saturday.surfaces).toEqual(["home", "producers", "map"]);
-    expect(FILTER_AXES.open_saturday.group).toBe("service");
+    expect(FILTER_AXES.open_saturday.group).toBe("when");
     expect(axisKeysFor("home", LISTING_CHIP_ORDER)).toContain("open_saturday");
     expect(axisKeysFor("map", MAP_CHIP_ORDER)).toContain("open_saturday");
   });

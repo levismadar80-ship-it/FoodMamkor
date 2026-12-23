@@ -874,7 +874,6 @@
       "pickup_city_more": "Pickup in {city} and more pickup points"
     },
     "producers": {
-      "day_choose_city": "Choose a city to check delivery days",
       "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
@@ -896,10 +895,6 @@
       "city_chip_nearby": "Businesses in {city}",
       "delivery_any_destination": "Businesses that offer delivery",
       "delivery_filter_clear": "Clear delivery filter",
-      "day_chip_idle": "Delivery day",
-      "day_panel_hint": "Delivery to {city} · pick as many days as you like",
-      "day_chip_clear_aria": "Clear delivery-day filter",
-      "day_option_aria": "Filter deliveries on {day}",
       "days_chip_more": "{day} +{count}",
       "day_in": "on {day}",
       "day_or": "or",
@@ -910,8 +905,7 @@
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
-      "fallback_day_caption_flexible": "Delivers to {city} by arrangement",
-      "counter": "Showing {shown} of {total}"
+      "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
       "choose_locality": "Choose a town",
@@ -2327,11 +2321,6 @@
       "business_count": "{count, plural, =0 {No local businesses in your area} one {1 local business in your area} other {# local businesses in your area}}",
       "subhead": "{region}",
       "sort": {
-        "aria_label": "Sort businesses",
-        "label": "Sort:",
-        "nearest": "Distance",
-        "top_rated": "Top rated",
-        "newest": "Recently joined",
         "locating": "Finding your location…",
         "geo_denied": "Location access was declined. You can pick a city to sort by distance.",
         "geo_unavailable": "Location is unavailable right now. You can pick a city to sort by distance.",
@@ -4458,7 +4447,7 @@
       "when_today": "Today",
       "when_tomorrow": "Tomorrow",
       "when_weekend": "This weekend",
-      "sheet_when": "When",
+      "sheet_when": "When?",
       "submit_experience": "Add experience",
       "view_mode_label": "View mode",
       "view_list": "List",
@@ -4918,8 +4907,8 @@
     "location": {
       "clear_location": "Continue without a location filter",
       "use_saved_city": "Delivery to {city}",
-      "title": "Where are you?",
-      "subtitle": "Pick a city or share your location — we'll show local businesses near you",
+      "title": "Choose a city",
+      "subtitle": "Pick a city or share your location to see what's near you",
       "search_label": "Search city",
       "search_placeholder": "Type a city name…",
       "aria_label": "Choose a city",
@@ -4928,7 +4917,7 @@
       "geo_loading": "Finding…",
       "geo_denied": "We don't have location access — pick a city instead",
       "geo_failure": "We couldn't detect your location — pick a city instead",
-      "skip": "Not now",
+      "skip": "Cancel",
       "popular_cities": {
         "tel_aviv": "Tel Aviv",
         "jerusalem": "Jerusalem",
@@ -5196,7 +5185,7 @@
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
       "clear_all_show_all": "Clear all and show everything",
-      "no_open_on_date": "No businesses take orders for this date. Try another date"
+      "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
     "catalog_empty": {
       "title": "The list is on the way",
@@ -5223,7 +5212,8 @@
       "tomorrow": "Tomorrow",
       "other": "Another date",
       "pick": "Pick a date",
-      "clear": "Clear the date"
+      "clear": "Clear the date",
+      "by_arrangement": "By arrangement"
     },
     "personal_match": {
       "entry": "Personal match",
@@ -5305,6 +5295,7 @@
     "error_body_too_short": "Reviews need at least 10 characters",
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
+    "invite_later": "Not now",
     "invite_title_on_page": "How was it?",
     "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
@@ -5472,12 +5463,18 @@
     }
   },
   "search": {
+    "offers": {
+      "heading": "Events, experiences and offers",
+      "pickup_on": "Pickup on {date}"
+    },
     "offer_scope": {
+      "events_label": "Search events",
+      "events_placeholder": "Event, business or town",
+      "experiences_label": "Search experiences",
+      "experiences_placeholder": "Experience, business or town",
       "groups_label": "Search group buys",
-      "groups_short": "Search groups",
       "groups_placeholder": "Product, business or town",
       "bags_label": "Search surprise bags",
-      "bags_short": "Search bags",
       "bags_placeholder": "Bag, item, business or town",
       "scope_hint": "Searches this list with your current filters.",
       "submit": "Show results",
@@ -5493,6 +5490,7 @@
       "no_results_for": "No results for",
       "no_results_hint": "Try different words, or browse all businesses and filter there.",
       "no_results_cta": "Browse all businesses →",
+      "no_results_businesses": "Businesses on Mehamakor",
       "section_producers": "Businesses",
       "section_categories": "Categories",
       "section_cities": "Cities",
@@ -6213,7 +6211,7 @@
           "cloudflare": "<b>Cloudflare</b> — an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it); (4) a menu a business uploads during signup: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it); (4) a menu or price list a business uploads during signup, or in the online-presence check: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b> — to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b> — an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
@@ -6267,7 +6265,7 @@
         "storage_intro": "What is saved in your browser so the site works, regardless of your choice in the banner:",
         "storage_1": "Your sign-in to the account.",
         "storage_2": "Your choice in the cookie banner.",
-        "storage_3": "Drafts not yet sent: a business registration, and an order basket.",
+        "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score is kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
@@ -7082,6 +7080,9 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_50": {
+            "i0": "In the sign-up list of a workshop or event you can click «Export CSV» and download it as a file that opens in Excel. The file also includes cancellations and the waitlist."
+          },
           "v1_5_49": {
             "i0": "You can ask customers to pay in advance or leave a deposit, and the money goes straight to you.",
             "i1": "You can add staff to your account, so they manage orders with you.",
@@ -9933,10 +9934,14 @@
       "group_cuisine": "Cuisine style",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
-      "group_service": "How you get it",
-      "group_ordering": "How to order",
+      "group_when": "When?",
+      "group_service": "Ordering and pickup",
       "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
+      "option_count": "{count, plural, one {# business} other {# businesses}}",
       "apply_no_count": "Show results",
+      "apply_events": "{count, plural, one {Show # event} other {Show # events}}",
+      "apply_experiences": "{count, plural, one {Show # experience} other {Show # experiences}}",
+      "apply_group_buys": "{count, plural, one {Show # group buy} other {Show # group buys}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
     }
@@ -10020,7 +10025,6 @@
     "error_generic": "Something went wrong — try again in a moment",
     "launcher_close_label": "Close the chat",
     "launcher_open_label": "Ask us",
-    "launcher_pill": "A question? Ask me",
     "panel_label": "Mehamakor assistant",
     "panel_title": "Ask us",
     "panel_close_label": "Close the assistant window",
@@ -10303,9 +10307,7 @@
       "count": "{count, plural, one {one bag} other {# bags}}",
       "sort_label": "Sort",
       "sort_time": "By pickup time",
-      "sort_near": "Closest",
       "sort_cheap": "Cheapest",
-      "sort_rating": "Highest rated",
       "filters": {
         "all": "All",
         "kosher": "Kosher",
@@ -10895,7 +10897,17 @@
       "no_show": "Didn't come",
       "attendance_error": "Couldn't save. Try again.",
       "session_group": "{date}, {time} · {count, plural, one {# signed up} other {# signed up}}",
-      "interested": "Waiting for a date ({count})"
+      "interested": "Waiting for a date ({count})",
+      "csv": {
+        "button": "Export CSV",
+        "time": "Time",
+        "status": "Sign-up status",
+        "statuses": {
+          "registered": "Active",
+          "waitlisted": "On the waitlist",
+          "interested": "Interested, no date yet"
+        }
+      }
     },
     "cta": {
       "signup_experience": "Sign up for the workshop",
@@ -10965,6 +10977,10 @@
     "pickup_points": {
       "label": "Self-pickup",
       "subtext": "A pickup point, a market stall or a walk-in shop"
+    },
+    "free_delivery": {
+      "label": "Free delivery",
+      "subtext": "Always free, or from an order total stated on the business page"
     },
     "site_orders": {
       "label": "Order on Mehamakor",
@@ -12323,10 +12339,53 @@
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
     "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
-    "lead": "12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "lead": "Up to 12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
+    "link": {
+      "label": "You can paste the link to your website here",
+      "hint": "We'll mark some answers from what the site says, and you confirm or change them.",
+      "owner": "This is my business's website",
+      "scanning": "Checking the site…",
+      "suggested": "Marked from your website. You can pick another answer.",
+      "failed": "We couldn't read the site, so nothing was marked from it."
+    },
+    "where": {
+      "title": "Where do customers find you today?",
+      "hint": "You can pick more than one.",
+      "suggested": "Marked from what you picked at the start. You can pick another answer.",
+      "a": {
+        "site": "Our website",
+        "social": "Instagram or Facebook",
+        "whatsapp": "WhatsApp",
+        "maps": "Google Maps",
+        "ordering": "Wolt or another ordering site",
+        "none": "Not online yet"
+      }
+    },
+    "shot": {
+      "label": "Have you posted a menu or price list online?",
+      "hint": "You can upload a screenshot of the menu or price list, and we'll mark whether it shows prices. The image is sent to an AI service to be read and we do not keep it. Check that it has no customer names or phone numbers.",
+      "cta": "Upload a screenshot",
+      "replace": "Change the image",
+      "picked": "Image selected",
+      "owner": "This is my business's menu or price list",
+      "reading": "Reading the image…",
+      "suggested": "Marked from the image you uploaded. You can pick another answer.",
+      "failed": "We couldn't read the image, so nothing was marked from it."
+    },
+    "maps_search": {
+      "label": "Business name and city",
+      "cta": "Search on Google Maps"
+    },
+    "resume": {
+      "title": "You started the check and didn't finish",
+      "go": "Continue where you stopped",
+      "forget": "Start over"
+    },
     "progress": "Question {current} of {total}",
     "back": "Previous question",
+    "next": "Continue",
+    "owner_required": "To continue, tick that this belongs to your business.",
     "restart": "Check again",
     "q": {
       "type": {
@@ -12524,7 +12583,9 @@
       "og": {
         "title": "My presence check score: {score} out of 100"
       },
-      "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
+      "note": "The score comes only from your answers. We keep the score on this device only, to compare with your next check.",
+      "previous": "Last time you got {previous}, and now {score}.",
+      "previous_same": "You got {score} last time too."
     }
   },
   "social_consent": {

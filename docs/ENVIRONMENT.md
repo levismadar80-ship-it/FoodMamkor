@@ -290,7 +290,7 @@
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
 | `secrets.VRT_BOT_APP_ID` | `vrt-update.yml` |
 | `secrets.VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +18 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +19 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

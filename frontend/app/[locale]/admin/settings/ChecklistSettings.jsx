@@ -35,9 +35,15 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
 
 const ICON = 16;
+
+// MEH-4724: the rows the card shows while its list is still out: the seven
+// items the list started with (the d4a9c31e6f82 migration). It was one line, so
+// a list that came after the page's SECTIONS_WAIT_MS pushed every card below it.
+const LOADING_ROWS = 7;
 
 // MEH-2177: mirrors the server rule EXACTLY — it is not a second opinion about
 // what a good label looks like. `AdminChecklistItemIn._strip_label`
@@ -198,8 +204,19 @@ export default function ChecklistSettings({ preload } = {}) {
 
   if (!items) {
     return (
-      <div className="bg-surface border border-border rounded-lg p-4 text-sm text-muted">
-        {t("loading")}
+      <div className="bg-surface border border-border rounded-lg p-4" aria-busy="true">
+        <h2 className="font-semibold">{t("title")}</h2>
+        <p className="text-xs text-muted mt-1 mb-4">{t("intro")}</p>
+        <p className="sr-only">{t("loading")}</p>
+        {/* The key keeps React from turning this box into the button row below
+            the list, which the browser reports as a layout shift. Row heights
+            are the real rows' (226 px on a phone, 214 px from md). */}
+        <div key="loading" className="space-y-3" data-testid="checklist-settings-loading">
+          {Array.from({ length: LOADING_ROWS }, (_, i) => (
+            <SkeletonBlock key={i} className="block h-[226px] md:h-[214px] rounded-lg" />
+          ))}
+          <SkeletonBlock className="!mt-4 block h-11 rounded-md" />
+        </div>
       </div>
     );
   }
