@@ -736,7 +736,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               the dots are hidden; md+ keeps the one dotted row. */}
           {/* MEH-4472: stacked on a phone, each link is its own 44px row (no gap,
               so no two hit areas overlap); md+ keeps the dotted row. */}
-          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 md:gap-y-2 font-body-md text-sm text-background/90">
+          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 md:gap-y-2 font-body-md text-sm text-background">
             <Link
               href="/about/for-businesses"
               className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"

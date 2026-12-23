@@ -124,7 +124,7 @@ export default function AdminReportsPage() {
                       <Pressable
                         onClick={() => suspendProducer(r)}
                         disabled={isBusy(`suspend:${r.producer_id}`)}
-                        className="bg-warning-500 text-text px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="bg-warning-200 text-warning-900 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t("reports.actions.suspend")}
                       </Pressable>
