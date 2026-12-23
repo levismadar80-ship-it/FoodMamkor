@@ -32,12 +32,7 @@ const SCREENS_SHOWN = 6;
 function ScreensLine({ screens, all }) {
   const t = useTranslations("admin.copy");
   if (screens.length === 0) return <span>{t("no_screen")}</span>;
-  if (screens.length === all)
-    return (
-      <span>
-        {t("shown_on")} {t("every_screen")}
-      </span>
-    );
+  if (screens.length === all) return <span>{t("every_screen")}</span>;
   const head = screens.slice(0, SCREENS_SHOWN).join(" · ");
   const more = screens.length - SCREENS_SHOWN;
   return (
@@ -166,7 +161,7 @@ export default function CopyScreenClient({ messages, index }) {
       <p className="text-sm text-muted" aria-live="polite">
         {many && !filtering && (
           <>
-            {t("groups")} <PagedRange paging={paging} /> · {count}
+            <PagedRange paging={paging} of={tCommon("range_total", { total: t("groups", { count: paging.total }) })} /> · {count}
           </>
         )}
         {many && filtering && (

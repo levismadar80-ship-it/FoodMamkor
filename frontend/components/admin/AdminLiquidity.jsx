@@ -59,7 +59,7 @@ function LiquidityTable({ rows }) {
   ];
   return (
     <div className="overflow-x-auto">
-      <table className="table-stack--compact w-full text-sm">
+      <table className="table-stack--compact w-full text-sm max-md:[&_tbody_tr]:px-0">
         <thead>
           <tr className="text-fg-muted text-xs">
             {cols.map((col) => <th key={col} className="px-3 py-2 text-start font-medium">{t(col)}</th>)}
@@ -67,9 +67,9 @@ function LiquidityTable({ rows }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-t border-border max-md:px-0" data-testid="liquidity-row">
+            <tr key={r.id} className="border-t border-border" data-testid="liquidity-row">
               <td className="px-3 py-2 max-md:font-semibold" data-cell="primary"><bdi>{r.name}</bdi></td>
-              <td className="px-3 py-2 text-fg-muted" data-label={t(cols[1])} data-empty={r.city ? undefined : ""}>{r.city || "—"}</td>
+              <td className="px-3 py-2 text-fg-muted" data-label={t(cols[1])} data-line="first" data-empty={r.city ? undefined : ""}>{r.city || "—"}</td>
               <td className="px-3 py-2 font-semibold" data-label={t(cols[2])} data-line="half">
                 <Pair now={r.contacts} prev={r.contacts_prev} words={t("admin.analytics.liquidity_contacts", { count: r.contacts })} />
               </td>
@@ -77,7 +77,7 @@ function LiquidityTable({ rows }) {
                 <Pair now={r.views} prev={r.views_prev} words={t("admin.analytics.liquidity_views", { count: r.views })} />
               </td>
               {/* A phone says it only when there is no owner account. */}
-              <td className="px-3 py-2" data-label={t(cols[4])} data-empty={r.has_owner ? "" : undefined}>
+              <td className="px-3 py-2" data-label={t(cols[4])} data-line="first" data-empty={r.has_owner ? "" : undefined}>
                 <span className="max-md:hidden">{t(r.has_owner ? "admin.analytics.liquidity_owner_yes" : "admin.analytics.liquidity_owner_no")}</span>
                 {!r.has_owner && <span className="md:hidden">{t("admin.analytics.liquidity_no_owner")}</span>}
               </td>

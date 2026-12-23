@@ -24,7 +24,8 @@ export function clampPage(page, totalPages) {
  *   - Always show first + last.
  *   - Show `siblings` pages on either side of current.
  *   - Insert '…' whenever there's a gap > 1 between adjacent shown pages.
- *   - For small totals (≤ 1 + 2 + 2*siblings + 2) return every page.
+ *   - For small totals (≤ 1 + 2 + 2*siblings + 2) return every page;
+ *     with no siblings (a phone) up to 4, the most that fit one line.
  *
  * Output entries are either numbers or the string '…' so consumers can
  * render `typeof entry === 'number' ? <button> : <span>`.
@@ -34,7 +35,7 @@ export function buildPageRange(current, total, siblings = 1) {
   const c = clampPage(current, t);
 
   // Show everything when the compressed list would be as long as the full one.
-  const showThreshold = 1 + 2 + siblings * 2 + 2; // first + last + neighbors + 2 ellipses
+  const showThreshold = siblings === 0 ? 4 : 1 + 2 + siblings * 2 + 2; // first + last + neighbors + 2 ellipses
   if (t <= showThreshold) {
     return Array.from({ length: t }, (_, i) => i + 1);
   }

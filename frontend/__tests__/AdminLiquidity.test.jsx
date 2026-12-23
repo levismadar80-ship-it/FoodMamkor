@@ -80,7 +80,7 @@ describe("AdminLiquidity", () => {
     ]);
     // MEH-3531: stacking is the admin shell default; the table must not opt out.
     expect(screen.getByRole("table")).not.toHaveClass("table-keep");
-    expect(screen.getByText("בית עסק אחד בלי צפיות ובלי פניות, השבוע ובשבוע שלפני")).toBeInTheDocument();
+    expect(screen.getByText("בית עסק אחד בלי צפיות ובלי פניות, השבוע ובשבוע הקודם")).toBeInTheDocument();
     expect(screen.queryByText("שקט")).toBeNull();
     openQuiet();
     expect(screen.getByTestId("liquidity-quiet-row")).toHaveTextContent("שקטנהריה");
@@ -91,7 +91,7 @@ describe("AdminLiquidity", () => {
     mount();
     expect(await screen.findByText(copy.liquidity_none_active)).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByText("33 בתי עסק בלי צפיות ובלי פניות, השבוע ובשבוע שלפני")).toBeInTheDocument();
+    expect(screen.getByText("33 בתי עסק בלי צפיות ובלי פניות, השבוע ובשבוע הקודם")).toBeInTheDocument();
     openQuiet();
     expect(screen.getAllByTestId("liquidity-quiet-row")).toHaveLength(20);
     fireEvent.click(screen.getByRole("button", { name: "עמוד 2" }));

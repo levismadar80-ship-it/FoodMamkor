@@ -59,4 +59,11 @@ describe("buildPageRange", () => {
   it("returns [1] for total=1", () => {
     expect(buildPageRange(1, 1)).toEqual([1]);
   });
+
+  it("with no siblings (a phone) keeps one line: all 4, then first, current and last", () => {
+    expect(buildPageRange(2, 4, 0)).toEqual([1, 2, 3, 4]);
+    expect(buildPageRange(1, 5, 0)).toEqual([1, "…", 5]);
+    expect(buildPageRange(3, 5, 0)).toEqual([1, "…", 3, "…", 5]);
+    expect(buildPageRange(5, 5, 0)).toEqual([1, "…", 5]);
+  });
 });

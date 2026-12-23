@@ -76,12 +76,12 @@ export default function Pagination({
         </label>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-center gap-1" role="group">
+      <div className="flex flex-wrap items-center justify-center gap-0.5 md:gap-1" role="group">
         <Pressable
           type="button"
           onClick={() => go(safePage - 1)}
           disabled={safePage <= 1}
-          className="min-h-touch md:min-h-8 px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-touch md:min-h-8 px-1.5 md:px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t("prev")}
         </Pressable>
@@ -92,7 +92,7 @@ export default function Pagination({
               <span
                 key={`ellipsis-${i}`}
                 aria-hidden="true"
-                className="px-2 text-fg-muted text-sm"
+                className="px-0.5 md:px-2 text-fg-muted text-sm"
               >
                 …
               </span>
@@ -106,7 +106,7 @@ export default function Pagination({
               onClick={() => go(entry)}
               aria-current={active ? "page" : undefined}
               aria-label={t("page_aria", { page: entry })}
-              className={`min-h-touch md:min-h-8 min-w-[36px] px-2 py-1.5 rounded-sm text-sm tabular-nums border transition-colors ${
+              className={`min-h-touch md:min-h-8 min-w-touch md:min-w-[36px] px-2 py-1.5 rounded-sm text-sm tabular-nums border transition-colors ${
                 active
                   ? "bg-primary text-white border-primary"
                   : "bg-surface text-text border-border hover:bg-green-50"
@@ -121,7 +121,7 @@ export default function Pagination({
           type="button"
           onClick={() => go(safePage + 1)}
           disabled={safePage >= totalPages}
-          className="min-h-touch md:min-h-8 px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-touch md:min-h-8 px-1.5 md:px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t("next")}
         </Pressable>

@@ -113,7 +113,7 @@ describe("AdminCopyScreen", () => {
       Object.fromEntries(Array.from({ length: 45 }, (_, i) => [`g${i}`, { x: `ערך ${i}` }])),
     );
     expect(groups()).toHaveLength(20);
-    expect(status()).toBe("קבוצות 1–20 מתוך 45 · 45 טקסטים");
+    expect(status()).toBe("1–20 מתוך 45 קבוצות · 45 טקסטים");
     fireEvent.click(screen.getByRole("button", { name: "עמוד 3" }));
     expect(groups()).toHaveLength(5);
     search("ערך");
