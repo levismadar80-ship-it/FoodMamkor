@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
@@ -32,5 +32,44 @@ describe("DiscoveryEntryRow", () => {
     expect(screen.queryByTestId("home-entry-fulfillment-summary")).toBeNull();
     rerender(ui({ showFulfillment: false, city: "חיפה" }));
     expect(screen.getByRole("button")).toHaveAccessibleName(`${L.choose_locality} · חיפה`);
+  });
+
+  // MEH-3080 (Sapir 23/12): the desktop row offers the city of an earlier visit, as the phone's bar does.
+  describe("a saved city", () => {
+    const onPick = vi.fn();
+    const onOffer = vi.fn();
+    const saved = (city, ready = true) => ({ onPick, savedCity: { city, ready, onPick: onOffer } });
+    beforeEach(() => { onPick.mockClear(); onOffer.mockClear(); });
+
+    it("is offered, and the tap applies it without the dialog", () => {
+      render(ui(saved("חיפה")));
+      const row = screen.getByRole("button", { name: "ממשיכים עם חיפה" });
+      expect(row).toHaveTextContent(/^חיפה\?$/);
+      expect(row).not.toHaveAttribute("aria-haspopup");
+      fireEvent.click(row);
+      expect(onOffer).toHaveBeenCalledExactlyOnceWith("חיפה");
+      expect(onPick).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["a chosen city wins", { ...saved("חיפה"), city: "עכו" }, "עכו"],
+      ["«near me» wins", { ...saved("חיפה"), near: true }, L.near_me],
+      ["no saved city", saved(null), L.choose_locality],
+    ])("%s: the tap opens the dialog", (_, props, text) => {
+      render(ui(props));
+      const row = screen.getByRole("button");
+      expect(row).toHaveTextContent(text);
+      expect(row).not.toHaveTextContent("?");
+      expect(row).toHaveAttribute("aria-haspopup", "dialog");
+      fireEvent.click(row);
+      expect(onPick).toHaveBeenCalledOnce();
+      expect(onOffer).not.toHaveBeenCalled();
+    });
+
+    it("before the page is ready it holds both texts, for globals.css to choose from", () => {
+      render(ui(saved("חיפה", false)));
+      expect(screen.getByRole("button").innerHTML).toContain('data-saved-city-on="name"');
+      expect(screen.getByText(L.choose_locality)).toHaveAttribute("data-saved-city-off");
+    });
   });
 });

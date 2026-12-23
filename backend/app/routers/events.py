@@ -510,7 +510,8 @@ def create_event_for(
         "new_event",
         AlertContent(
             title=f"אירוע חדש: {data.title}",
-            body=f"{producer_name} — {data.city or ''}\n{data.event_date}",
+            body=", ".join(p for p in (producer_name, data.city) if p)
+            + f"\n{data.event_date}",
             url=f"/events/{event.id}",
         ),
     )

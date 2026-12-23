@@ -35,6 +35,8 @@ import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonList } from "@/components/Skeleton";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
@@ -46,6 +48,7 @@ import SHARED from "@/lib/server-constants.json";
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null }} Group */
 
+const PANEL = "mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card";
 const ICON_BTN =
   "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
 
@@ -94,9 +97,15 @@ const regroup = (list, groups) => sectionsOf(list, groups).flatMap((s) => s.item
  */
 export default function ProductOrganizer({ products, onProductsChange, basePath = "/producers/me", onGroupsChange }) {
   const t = useTranslations("settings.products.organize");
+  const tList = useTranslations("registration.list");
+  const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
   /** @type {[Group[], (g: Group[]) => void]} */
   const [groups, setGroups] = useState(/** @type {Group[]} */ ([]));
+  // Unknown groups are never shown as none: each save sends the whole list and
+  // the server deletes the groups missing from it.
+  const [groupsRead, setGroupsRead] = useState(/** @type {"loading" | "ok" | "failed"} */ ("loading"));
+  const [groupsAttempt, setGroupsAttempt] = useState(0);
   /** @type {[Product[], (p: Product[]) => void]} */
   const [order, setOrder] = useState(/** @type {Product[]} */ ([]));
   const orderRef = useRef(/** @type {Product[]} */ ([]));
@@ -133,11 +142,21 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   // open, and saving the old list would delete them.
   useEffect(() => {
     if (!open) return;
+    let cancelled = false; // a late answer never replaces a newer one
     api
       .get(`${basePath}/product-groups`)
-      .then((r) => setGroups(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setGroups([]));
-  }, [open, basePath, idKey]);
+      .then((r) => {
+        if (cancelled) return;
+        setGroups(Array.isArray(r.data) ? r.data : []);
+        setGroupsRead("ok");
+      })
+      .catch(() => {
+        if (!cancelled) setGroupsRead("failed");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, basePath, idKey, groupsAttempt]);
 
   // MEH-3477: a new group list (loaded, added, renamed, deleted) re-lays the
   // list out by group. Display only — positions are saved on the next move.
@@ -398,10 +417,49 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     );
   }
 
+  const doneButton = (
+    // MEH-4606: the same action as «סגירת התוספות» in the add-ons panel,
+    // in the same shape (a pill, full width on a phone).
+    <ActionRow>
+      <Button
+        type="button"
+        variant="outlined"
+        size="sm"
+        data-testid="product-organizer-done"
+        aria-expanded="true"
+        aria-controls="product-organizer-panel"
+        onClick={() => setOpen(false)}
+      >
+        {t("done_cta")}
+      </Button>
+    </ActionRow>
+  );
+
+  if (groupsRead !== "ok") {
+    return (
+      <div id="product-organizer-panel" className={PANEL} data-testid="product-organizer">
+        {groupsRead === "failed" ? (
+          <ListLoadError
+            message={tList("load_error")}
+            onRetry={() => {
+              setGroupsRead("loading");
+              setGroupsAttempt((n) => n + 1);
+            }}
+            testId="product-groups-error"
+            className="py-4"
+          />
+        ) : (
+          <SkeletonList count={3} label={tA11y("loading")} />
+        )}
+        {doneButton}
+      </div>
+    );
+  }
+
   return (
     <div
       id="product-organizer-panel"
-      className="mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card"
+      className={PANEL}
       data-testid="product-organizer"
     >
       <GroupsEditor groups={groups} onSave={(change, hoursFor) => { setUndo(null); return saveGroups(change, hoursFor); }} onDelete={deleteGroup} t={t} />
@@ -473,21 +531,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
         </div>
       </section>
 
-      {/* MEH-4606: the same action as «סגירת התוספות» in the add-ons panel,
-          in the same shape (a pill, full width on a phone). */}
-      <ActionRow>
-        <Button
-          type="button"
-          variant="outlined"
-          size="sm"
-          data-testid="product-organizer-done"
-          aria-expanded="true"
-          aria-controls="product-organizer-panel"
-          onClick={() => setOpen(false)}
-        >
-          {t("done_cta")}
-        </Button>
-      </ActionRow>
+      {doneButton}
     </div>
   );
 }

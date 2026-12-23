@@ -246,7 +246,7 @@ test.describe("licence card", () => {
 test.describe("kashrut card", () => {
   const select = (page: Page) => page.getByTestId("kashrut-badge-select");
   const submit = (page: Page) => body(page, "kashrut").getByRole("button", { name: "שליחת בקשה לאישור" });
-  const SUCCESS = "הבקשה נשלחה — נעדכן אחרי הבדיקה";
+  const SUCCESS = "הבקשה נשלחה. נעדכן אחרי הבדיקה";
   async function firstCode(page: Page): Promise<string> {
     const codes = await select(page).locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
     expect(codes.length, "control: the select must carry at least one badge code").toBeGreaterThan(0);

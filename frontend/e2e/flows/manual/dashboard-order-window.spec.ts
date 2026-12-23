@@ -135,7 +135,7 @@ async function stubEdit(page: Page, opts: EditOpts = {}): Promise<void> {
 // card; the deep link opens that card and scrolls to the section.
 const card = (page: Page) => page.getByTestId("accordion-hours");
 const body = (page: Page) => page.locator("#order-window");
-const dayToggle = (page: Page, day: string) => body(page).getByRole("checkbox", { name: `${day} — מקבלים הזמנות ביום זה` });
+const dayToggle = (page: Page, day: string) => body(page).getByRole("checkbox", { name: `${day}: מקבלים הזמנות ביום זה` });
 const from = (page: Page, day: string, n: number) => timeField(body(page), `${day} פתיחה ${n}`);
 const to = (page: Page, day: string, n: number) => timeField(body(page), `${day} סגירה ${n}`);
 const addRange = (page: Page, i: number) => page.getByTestId(`order-window-add-range-${i}`);
