@@ -54,6 +54,9 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);
     await expect(page.getByTestId("presence-gap").first()).toHaveAttribute("data-fill", "orders");
+    // «not sure» about the map is «not checked», after everything that is missing.
+    await expect(page.getByTestId("presence-gap").last()).toHaveAttribute("data-fill", "maps");
+    await expect(page.getByTestId("presence-gap").last()).toHaveText(/^לא נבדק: עוד לא בדקתם/);
     for (const part of PARTS) {
       await expect(page.getByTestId(`presence-verdict-${part}`)).not.toBeEmpty();
     }

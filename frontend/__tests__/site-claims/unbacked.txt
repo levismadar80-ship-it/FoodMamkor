@@ -1106,7 +1106,6 @@ presence_check.q.ai.example.bakery b01b2ff606bc
 presence_check.q.ai.example.cooking 1fc3f6396195
 presence_check.q.ai.example.dairy 5f1b2338ba60
 presence_check.q.ai.example.other ec8766e89532
-presence_check.q.ai.title 7a6c291a3f72
 presence_check.q.hours.a.no 795bc8ac7b3a
 presence_check.q.hours.a.yes 895f26d5aef7
 presence_check.q.maps.a.no 795bc8ac7b3a
@@ -1120,7 +1119,6 @@ presence_check.q.mentions.a.several 6c84893c9c92
 presence_check.q.mentions.title 629d3191b936
 presence_check.q.ordering.a.online e9656b84a464
 presence_check.q.ordering.a.phone b4b42f6da755
-presence_check.q.ordering.a.whatsapp 963bd7289961
 presence_check.q.photos.a.many 9ccbc7f711f5
 presence_check.q.photos.a.no_profile 5ebb6eb7eda9
 presence_check.q.photos.a.none a959e5128c18
@@ -1154,14 +1152,6 @@ presence_check.result.fill.page 4507bf56e2c5
 presence_check.result.fill.photos c6ccf6d663aa
 presence_check.result.fill.products 2375b00a1ab2
 presence_check.result.fill.reviews 0a5e30402583
-presence_check.result.gap.ai e79c189875f2
-presence_check.result.gap.maps 83e9cf40f66c
-presence_check.result.gap.mentions 4df275e8404d
-presence_check.result.gap.ordering 91fa855da69c
-presence_check.result.gap.photos f1371c7c8da4
-presence_check.result.gap.products d6070ded2675
-presence_check.result.gap.reviews d3aa3739f5d3
-presence_check.result.gap.website bb3c71a45409
 presence_check.result.gaps_count 97ffce61ca51
 presence_check.result.label 898f7d2510b0
 presence_check.result.missing_label dc239267d69d

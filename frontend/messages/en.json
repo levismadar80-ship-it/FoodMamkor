@@ -12475,8 +12475,8 @@
           "yes_reviews": "Yes, with reviews",
           "yes_no_reviews": "Yes, but no reviews",
           "unsure": "Not sure",
-          "no": "No",
-          "no_place": "We have no fixed place customers come to"
+          "no_place": "We have no fixed place customers come to",
+          "no": "No"
         }
       },
       "website": {
@@ -12497,7 +12497,7 @@
         }
       },
       "ai": {
-        "title": "If someone asks ChatGPT “{example}”, does your business show up?",
+        "title": "If someone asks ChatGPT where to buy what you sell, for example “{example}”, does your business show up in the answer?",
         "a": {
           "yes": "Yes",
           "unknown": "I don't know, never checked",
@@ -12525,7 +12525,7 @@
         "title": "How do people usually order or sign up with you?",
         "a": {
           "online": "A form or a website",
-          "whatsapp": "WhatsApp messages",
+          "whatsapp": "By message, on WhatsApp or Instagram",
           "phone": "A phone call",
           "none": "No advance orders or sign-up"
         }
@@ -12616,20 +12616,59 @@
       },
       "gaps_heading": "What is missing, and what Mehamakor fills in",
       "missing_label": "Missing",
+      "unchecked_label": "Not checked yet",
       "fill_label": "On Mehamakor",
       "gap": {
-        "maps": "Customers can't find you on maps, or see no reviews",
-        "website": "No single page with everything customers need to know",
-        "details": "When your details differ from place to place, customers don't know which is right",
-        "ai": "AI assistants can't tell people about you",
-        "products": "Customers can't see what you sell and for how much",
-        "ordering": "No clear way to order from you in advance",
-        "hours": "Customers don't know when and how to buy from you",
-        "faq": "Customers have to ask you and wait for an answer, even about things everyone asks",
-        "photos": "Without photos it's hard to tell what you sell, so customers move on to another business",
-        "reviews": "Not enough reviews to help new customers decide",
-        "replies": "Reviews with no reply look like nobody is listening",
-        "mentions": "Without enough mentions of you outside the site, AI is less sure about recommending you"
+        "maps": {
+          "yes_no_reviews": "You are on Google Maps, but with no reviews there to help customers decide",
+          "unsure": "You have not checked yet whether you show up on Google Maps",
+          "no": "Customers do not find you on Google Maps"
+        },
+        "website": {
+          "social_only": "You have a social page, but no one place that holds all the details",
+          "no": "No single page with everything customers need to know"
+        },
+        "details": {
+          "unsure": "You have not checked yet whether your details match everywhere",
+          "no": "When your details differ from place to place, customers don't know which is right"
+        },
+        "ai": {
+          "unknown": "You have not checked yet whether ChatGPT mentions you",
+          "no": "AI assistants can't tell people about you"
+        },
+        "products": {
+          "no_prices": "Customers see what you sell, but not for how much",
+          "no": "Customers can't see what you sell and for how much"
+        },
+        "ordering": {
+          "whatsapp": "Every order waits until you answer the message",
+          "phone": "To order, a customer has to call and catch you free",
+          "none": "No clear way to order from you in advance"
+        },
+        "hours": {
+          "partly": "Only part of when and how to buy from you is written online",
+          "no": "Customers don't know when and how to buy from you"
+        },
+        "faq": {
+          "partly": "Some repeat questions still have no written answer, so customers have to ask you",
+          "no": "Customers have to ask you and wait for an answer, even about things everyone asks"
+        },
+        "photos": {
+          "few": "More photos would help customers see what you sell",
+          "none": "Without photos it's hard to tell what you sell, so customers move on to another business"
+        },
+        "reviews": {
+          "few": "You have a few reviews, and some more would help new customers decide",
+          "almost_none": "Not enough reviews to help new customers decide"
+        },
+        "replies": {
+          "sometimes": "Some reviews are left without an answer",
+          "never": "Reviews with no reply look like nobody is listening"
+        },
+        "mentions": {
+          "once_twice": "You were written about once or twice. More mentions help AI recommend you",
+          "none": "Without enough mentions of you outside the site, AI is less sure about recommending you"
+        }
       },
       "fill": {
         "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",

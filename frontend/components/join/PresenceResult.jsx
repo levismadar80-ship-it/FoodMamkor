@@ -98,15 +98,17 @@ function CategoryBars({ categories }) {
   );
 }
 
-/** @param {{ gap: { question: string, fill: string } }} props */
+/** The line is chosen by the answer: «partly» never reads as «nothing». @param {{ gap: { question: string, answer: string, fill: string, unchecked: boolean } }} props */
 function GapCard({ gap }) {
   const t = useTranslations("presence_check.result");
   const Icon = FILL_ICON[gap.fill];
   return (
-    <li className="overflow-hidden rounded-lg border border-border bg-surface-card" data-testid="presence-gap" data-fill={gap.fill}>
+    <li className="overflow-hidden rounded-lg border border-border bg-surface-card" data-testid="presence-gap" data-fill={gap.fill} data-unchecked={gap.unchecked}>
       <div className="flex items-start gap-3 px-4 py-3">
-        <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
-        <p><span className="sr-only">{t("missing_label")}: </span>{t(`gap.${gap.question}`)}</p>
+        {gap.unchecked
+          ? <QuestionIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-warning-700" aria-hidden="true" />
+          : <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />}
+        <p><span className="sr-only">{t(gap.unchecked ? "unchecked_label" : "missing_label")}: </span>{t(`gap.${gap.question}.${gap.answer}`)}</p>
       </div>
       <div className="flex items-start gap-3 bg-primary/5 px-4 py-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white" aria-hidden="true">

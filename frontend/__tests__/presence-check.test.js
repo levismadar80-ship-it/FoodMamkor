@@ -52,7 +52,7 @@ describe("presence check score", () => {
   it("one gap: only ordering by WhatsApp loses 9 points to the orders tool", () => {
     const r = scorePresence({ ...answersAt("first"), ordering: "whatsapp" });
     expect(r.score).toBe(91);
-    expect(r.gaps).toEqual([{ question: "ordering", answer: "whatsapp", fill: "orders", lost: 9 }]);
+    expect(r.gaps).toEqual([{ question: "ordering", answer: "whatsapp", fill: "orders", lost: 9, unchecked: false }]);
     expect(r.categories.order).toEqual({ score: 31, max: 40 });
   });
 
@@ -73,7 +73,7 @@ describe("presence check score", () => {
   it("a few photos lose 3 of the 5 photo points to the photos fill", () => {
     const r = scorePresence({ ...answersAt("first"), photos: "few" });
     expect(r.score).toBe(97);
-    expect(r.gaps).toEqual([{ question: "photos", answer: "few", fill: "photos", lost: 3 }]);
+    expect(r.gaps).toEqual([{ question: "photos", answer: "few", fill: "photos", lost: 3, unchecked: false }]);
     expect(r.categories.trust).toEqual({ score: 17, max: 20 });
   });
 
@@ -93,10 +93,28 @@ describe("presence check score", () => {
     expect(r.score).toBe(40);
   });
 
+  // 23/12: eight owners walked through the check; «we have not checked» came back
+  // to all of them as «AI does not know you», first on the list.
+  it("what she has not checked is marked so, and comes after what is missing", () => {
+    const r = scorePresence({ ...answersAt("first"), maps: "unsure", details: "unsure", ai: "unknown", replies: "sometimes" });
+    expect(r.gaps.map((g) => [g.question, g.unchecked])).toEqual([["replies", false], ["maps", true], ["ai", true], ["details", true]]);
+    expect(r.score).toBe(75);
+  });
+
+  it.each([["he", he], ["en", en]])("every answer that is a gap has a line of its own in %s, and no line is left over", (_locale, messages) => {
+    const wanted = QUESTIONS.filter((q) => q.category).flatMap((q) => {
+      const full = Math.max(...q.answers.map((x) => x.points));
+      return q.answers.filter((x) => !x.neutral && x.points < full).map((x) => `${q.id}.${x.id}`);
+    });
+    const lines = Object.entries(messages.presence_check.result.gap).flatMap(([q, by]) => Object.entries(by).map(([x, text]) => [`${q}.${x}`, text]));
+    expect(lines.map(([key]) => key).sort()).toEqual([...wanted].sort());
+    expect(new Set(lines.map(([, text]) => text)).size).toBe(lines.length);
+  });
+
   it("answers to repeat questions only in part: loses 2 of 4 to the questions tool, «order» stays 40", () => {
     const r = scorePresence({ ...answersAt("first"), faq: "partly" });
     expect(r.score).toBe(98);
-    expect(r.gaps).toEqual([{ question: "faq", answer: "partly", fill: "faq", lost: 2 }]);
+    expect(r.gaps).toEqual([{ question: "faq", answer: "partly", fill: "faq", lost: 2, unchecked: false }]);
     expect(r.categories.order).toEqual({ score: 38, max: 40 });
   });
 
@@ -108,7 +126,7 @@ describe("presence check score", () => {
   it("no outside mentions: loses 4 points to a Mehamakor page that mentions you", () => {
     const r = scorePresence({ ...answersAt("first"), mentions: "none" });
     expect(r.score).toBe(96);
-    expect(r.gaps).toEqual([{ question: "mentions", answer: "none", fill: "mentions", lost: 4 }]);
+    expect(r.gaps).toEqual([{ question: "mentions", answer: "none", fill: "mentions", lost: 4, unchecked: false }]);
   });
 
   it("the business type is never scored", () => {
