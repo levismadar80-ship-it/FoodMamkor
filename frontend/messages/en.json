@@ -2661,7 +2661,7 @@
           "owner_waiting": "Waiting for the owner",
           "owner_claimed": "Claimed, being completed",
           "copy_message": "Copy message with link",
-          "message": "I prepared your page. Here is the link: {url}\nSign in with Google (fastest) or with email, review and confirm, and the page goes live after a short check. The link is valid for 14 days.",
+          "message": "I prepared your site. Here is the link: {url}\nSign in with Google (fastest) or with email, review and confirm, and the site goes live after a short check. The link is valid for 14 days.",
           "copied": "Message copied",
           "link_sent": "Link sent on {date}",
           "link_valid_until": "Valid until {date}",
@@ -5850,7 +5850,7 @@
       "title": "Good to have ready",
       "item_story": "A short story about your business",
       "item_photos": "2–3 photos of your business or products",
-      "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later"
+      "item_license": "Producer license, if you have one. Without it the site goes live without the \"verified\" badge, and you can add it later"
     },
     "faq": {
       "eyebrow": "Common questions",
@@ -5914,7 +5914,7 @@
       "direct_pain": "Customers do not know how to reach you?",
       "one_place_pain": "Orders arrive as messages and get lost?",
       "found_title": "Easy to find",
-      "found_text": "Your page appears on the site's map and in its search.",
+      "found_text": "Your site appears on Mehamakor's map and in its search.",
       "direct_title": "Customers contact you directly",
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
@@ -5949,7 +5949,7 @@
         "hours": {
           "topic": "When you're open and where",
           "social": "Customers ask you in a message",
-          "page": "Hours, location and delivery areas are on the page"
+          "page": "Hours, location and delivery areas are on the site"
         },
         "orders": {
           "topic": "How customers order",
@@ -5959,12 +5959,12 @@
         "reviews": {
           "topic": "What customers say",
           "social": "Comments scattered between posts",
-          "page": "Customer reviews, together on your page"
+          "page": "Customer reviews, together on your site"
         },
         "open": {
           "topic": "Who can see it",
           "social": "A WhatsApp group shows its posts only after you join",
-          "page": "Anyone can open the page, no app and no sign-up"
+          "page": "Anyone can open the site, no app and no sign-up"
         }
       },
       "note": "You don't have to choose: put the site link in your Instagram bio."
@@ -10217,7 +10217,7 @@
       "title": "What is Mehamakor?",
       "body": "A new site that helps people find food from small local businesses, by area and by type of food. Every business has a site with its story, photos, products and prices, and can take orders on it. Your site is free, and customers contact you directly.",
       "built": "We built the site from what you have already published. You can correct it, or ask us to delete it, at any point.",
-      "approve": "To put it on the site, reply to the message you received and tell us you approve.",
+      "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the site yourself? You can connect it to your account.",
       "claim_cta": "Connect the site to my account",
       "who": "Who we are"
@@ -10229,10 +10229,10 @@
     }
   },
   "claim": {
-    "loading": "Loading the page…",
+    "loading": "Loading the site…",
     "kicker": "We prepared a site for you on Mehamakor",
-    "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
-    "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
+    "explainer": "The site is not live yet. Once it is yours, complete it and send it for review.",
+    "explainer_live": "The site is already live. Once it is yours, you can update it from the dashboard.",
     "invalid": {
       "title": "This link is no longer active",
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
@@ -10241,13 +10241,13 @@
       "new_link_sent": "Got it. We will send you a new link."
     },
     "claimed": {
-      "title": "This page is already linked to an account",
-      "body": "If it is your account, sign in and you will find the page in your dashboard. If not, write to us.",
+      "title": "This site is already linked to an account",
+      "body": "If it is your account, sign in and you will find the site in your dashboard. If not, write to us.",
       "login": "Sign in",
       "contact": "Contact us"
     },
     "logged_out": {
-      "body": "To take this page you need your own account. We never create a password for you.",
+      "body": "To take this site you need your own account. We never create a password for you.",
       "email_signup": "Sign up with email",
       "have_account": "Already have an account?",
       "login": "Sign in",
@@ -10257,7 +10257,7 @@
       "signed_in_as": "Signed in as <addr>{email}</addr>.",
       "not_you": "Not you?",
       "switch_account": "Switch account",
-      "submit": "Take this page",
+      "submit": "Take this site",
       "submitting": "Taking it…"
     },
     "admin": {
@@ -10265,16 +10265,16 @@
       "switch_account": "Switch account"
     },
     "has_business": {
-      "body": "This account already has a business on Mehamakor, and each account runs one business. If this is your business's page, write to us and we'll move it to your account. If it belongs to another business, sign in with another account.",
+      "body": "This account already has a business on Mehamakor, and each account runs one business. If this is your business's site, write to us and we'll move it to your account. If it belongs to another business, sign in with another account.",
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
     "phone": {
-      "intro": "To make sure the page is yours, we'll send a WhatsApp code to the business number ending in <num>{hint}</num>.",
+      "intro": "To make sure the site is yours, we'll send a WhatsApp code to the business number ending in <num>{hint}</num>.",
       "not_mine": "Not your number? Write to us and we'll update it."
     },
-    "submit_error": "We could not link the page. Try again in a moment.",
-    "verify_gate": "Please verify your email address first to take over this page."
+    "submit_error": "We could not link the site. Try again in a moment.",
+    "verify_gate": "Please verify your email address first to take over this site."
   },
   "organizers": {
     "page": {
@@ -12581,17 +12581,17 @@
         "mentions": "Without enough mentions of you outside the site, AI is less sure about recommending you"
       },
       "fill": {
-        "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
+        "maps": "A spot on Mehamakor's map, and a dashboard tool that links your site to your Google profile and checks it",
         "page": "A site of your own with photos, story, products and hours, and a short link to share",
         "details": "You connect your Google profile in the dashboard; the tool checks whether the name, phone and website there match your Mehamakor page, and shows the opening hours from both side by side",
-        "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
+        "ai": "The site is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
         "products": "A product list with prices and photos. Upload a photo of your menu, or screenshots of your WhatsApp catalog, and get a ready list to check and publish",
         "orders": "Customers order on your page, you choose manual or automatic approval, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
         "updates": "A short update on your page, which also reaches people who saved your business as a notification on the site",
-        "photos": "Photos of your business at the top of your Mehamakor page, and a photo for each product",
+        "photos": "Photos of your business at the top of your Mehamakor site, and a photo for each product",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
-        "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
+        "replies": "You reply to every review on your Mehamakor site, with a ready reply you can edit",
         "mentions": "A Mehamakor site is one more place that mentions you, with a short link to share in groups"
       },
       "extra": {

@@ -245,7 +245,7 @@ export const SITE_CLAIMS = {
   "presence_check.result.fill.page": {
     sha: "cbad60adf7ae",
     claims: [
-      { says: "products, story and hours sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "products, story and reviews sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
       { says: "each business has its own address", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
       { says: "there is a short link to share", check: () => hasFeature("vanity_link") },
     ],
@@ -253,7 +253,50 @@ export const SITE_CLAIMS = {
   "presence_check.result.no_gaps": {
     sha: "fafc616a133e",
     claims: [
-      { says: "a business has its own page people can open", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+      { says: "a business has its own page people can open", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.benefits.found_text": {
+    sha: "058bbc55facb",
+    claims: [
+      { says: "an approved business is public, so the map and the search can list it", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.compare.rows.hours.page": {
+    sha: "5eb305cda9e4",
+    claims: [
+      { says: "location and delivery areas sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+    ],
+  },
+  "join.compare.rows.open.page": {
+    sha: "2d15977c5386",
+    claims: [
+      { says: "anyone opens an approved business with no account", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.compare.rows.reviews.page": {
+    sha: "e78813b8ed88",
+    claims: [
+      { says: "reviews sit together on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+    ],
+  },
+  "presence_check.result.fill.ai": {
+    sha: "d3a7baed846b",
+    claims: [
+      { says: "the site is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+    ],
+  },
+  "presence_check.result.fill.maps": {
+    sha: "39757820060b",
+    claims: [
+      { says: "the Google profile tool is in the dashboard", check: () => hasFeature("google_profile") },
+      { says: "it compares the profile with the page", check: "pytest:tests/test_meh3641_owner_google_profile.py::test_check_gives_a_verdict_per_row_and_hours_side_by_side" },
+    ],
+  },
+  "presence_check.result.fill.photos": {
+    sha: "3452a0a9e03c",
+    claims: [
+      { says: "the page has photos of the business and of its products", check: () => hasFeature("gallery_story", "product_details") },
     ],
   },
   "join.draft.title": {
@@ -306,7 +349,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.prepare.item_license": {
-    sha: "9361c3e0e0c3",
+    sha: "69be874f1a8f",
     claims: [
       { says: "without a licence the page goes up, without «מאומת»", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "with one it is checked and the badge is granted", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" },
@@ -1009,7 +1052,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.fill.replies": {
-    sha: "00bda23f3877",
+    sha: "e672dec03788",
     claims: [
       { says: "she replies to a review on her page", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
       { says: "with a suggested reply built from the review", check: "pytest:tests/test_meh3480_review_reply_suggest.py::test_owner_gets_a_draft_built_from_the_review" },
