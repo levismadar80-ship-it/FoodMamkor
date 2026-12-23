@@ -59,6 +59,11 @@ async function shownTexts(page: Page): Promise<string[]> {
   });
 }
 
+/** The page drew its rows: the given element, or a town in English. */
+async function isDrawn(page: Page, card: string | null) {
+  return card ? (await page.getByTestId(card).count()) > 0 : hasEnglishTown(await shownTexts(page));
+}
+
 type Row = { id: string; slug?: string | null; city?: string | null; category?: string | null };
 
 async function rows(request: APIRequestContext, feed: string): Promise<Row[]> {
@@ -91,8 +96,7 @@ for (const { path, card } of PAGES) {
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
-    const drawn = async () => (card ? (await page.getByTestId(card).count()) > 0 : hasEnglishTown(await shownTexts(page)));
-    await expect.poll(drawn, { message: "control: the drawn element, or a town in English" }).toBe(true);
+    await expect.poll(() => isDrawn(page, card), { message: "control: the drawn element, or a town in English" }).toBe(true);
     await expect.poll(async () => hebrewLeft(await shownTexts(page))).toEqual([]);
   });
 }

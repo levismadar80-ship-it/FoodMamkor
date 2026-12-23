@@ -21,6 +21,17 @@ const MCP_URL = "https://mehamakor.co.il/api/mcp";
 // #main-content, so every locator is scoped to the live tree.
 const scope = (page: Page) => page.locator("#main-content");
 
+// The footer's link to a goal. On a phone it sits in a closed group, opened
+// first; the click at the end runs at every width.
+async function fromFooter(page: Page, hash: string) {
+  const link = page.locator(`footer[data-site-footer] a[href$="/mcp${hash}"]`).first();
+  if (!(await link.isVisible())) {
+    const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
+    await page.locator(`button[aria-controls="${groupId}"]`).click();
+  }
+  await link.click();
+}
+
 for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const) {
   test(`/${locale}/mcp shows the URL and every documented tool`, async ({ page }) => {
     await page.goto(`/${locale}/mcp`);
@@ -54,12 +65,7 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
     await expect(main.getByTestId("mcp-customer-url")).toBeVisible();
     await expect(main.getByTestId("mcp-owner-url")).toBeHidden();
     // A real click, on a phone after opening the footer's closed group.
-    const link = page.locator('footer[data-site-footer] a[href$="/mcp#business"]').first();
-    if (!(await link.isVisible())) {
-      const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
-      await page.locator(`button[aria-controls="${groupId}"]`).click();
-    }
-    await link.click();
+    await fromFooter(page, "#business");
     await expect(main.getByTestId("mcp-business")).toBeVisible();
     await expect(main.getByTestId("mcp-owner-url")).toBeVisible();
     await expect(main.getByTestId("mcp-owner-url")).toHaveText(`${MCP_URL}/owner`);
@@ -79,21 +85,13 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
 // Next still keeps the earlier visit's /mcp (cacheComponents).
 test("/he/mcp opened from the footer of another page shows its goal, and a later visit starts over", async ({ page }) => {
   const main = scope(page);
-  const fromFooter = async (hash: string) => {
-    const link = page.locator(`footer[data-site-footer] a[href$="/mcp${hash}"]`).first();
-    if (!(await link.isVisible())) {
-      const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
-      await page.locator(`button[aria-controls="${groupId}"]`).click();
-    }
-    await link.click();
-  };
   await page.goto("/he/contact");
-  await fromFooter("#customers");
+  await fromFooter(page, "#customers");
   await expect(main.getByTestId("mcp-customers")).toBeVisible({ timeout: 15_000 });
   await expect(main.getByTestId("mcp-url")).toBeHidden();
   await page.goBack();
   await expect(page).toHaveURL(/\/contact$/);
-  await fromFooter("#business");
+  await fromFooter(page, "#business");
   await expect(main.getByTestId("mcp-business")).toBeVisible({ timeout: 15_000 });
   await expect(main.getByTestId("mcp-customers")).toBeHidden();
 });
@@ -160,6 +158,7 @@ test("/he/mcp: picking an assistant swaps the steps, and «other» is for search
 // every address and every step shows without JavaScript too.
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
   test("/he/mcp shows every goal, address and assistant", async ({ page }) => {
     await page.goto("/he/mcp");
     const main = page.getByTestId("mcp-docs-page");

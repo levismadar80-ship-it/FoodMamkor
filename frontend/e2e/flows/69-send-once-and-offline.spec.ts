@@ -143,6 +143,7 @@ async function openBreakForm(page: Page) {
   await signInAs(page, "producer");
   await page.goto("/producer/dashboard");
   const card = page.getByTestId("availability-card");
+  await card.locator("summary").click(); // the card is folded until it is tapped
   const pause = card.getByRole("button", { name: "יציאה להפסקה" });
   await expect(pause, "the demo business is not open for orders").toBeVisible({ timeout: 20_000 });
   await hydrated(pause, "the break button");
