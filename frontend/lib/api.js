@@ -208,7 +208,7 @@ api.interceptors.response.use(
         // 5xx says nothing about the credentials — discarding the
         // token on it logged the admin out during a Railway redeploy with
         // no 401 anywhere in the logs. Reject with the refresh error (the
-        // caller sees "could not reach the server", which is the truth) and
+        // caller sees what stopped the refresh, not "your session ended") and
         // leave token, cookie and user untouched: the next 401 refreshes again.
         if (!isSessionVerdict(refreshErr)) {
           return Promise.reject(refreshErr);
