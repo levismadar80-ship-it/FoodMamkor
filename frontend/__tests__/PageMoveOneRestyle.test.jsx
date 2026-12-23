@@ -118,8 +118,11 @@ describe("moving from a list to a business page restyles once", () => {
     expect(seen[0]).toBe("");
     beforePaint();
     expect(read("--home-dock")).toBe("");
+    // Coming back, it is written after the paint (an effect, not the observer's
+    // report before it), so the visitor sees home without waiting for it.
+    seen.length = 0;
     rerender(tree(true));
-    beforePaint();
+    expect(seen[0]).toBe("");
     expect(read("--home-dock")).toBe("0px");
   });
 
