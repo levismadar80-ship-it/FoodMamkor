@@ -18,7 +18,7 @@ async function halfPage(script: string) {
   const server = http.createServer((_req, res) => {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.write(`<!doctype html><head><script>${script}</script></head><body>
-      <a id="tel" href="tel:0500000000">טלפון</a>${" ".repeat(2048)}`);
+      <a id="tel" href="tel:0500000000">טלפון</a> <a id="other" href="tel:0500000001">טלפון נוסף</a>${" ".repeat(2048)}`);
     finish = () => res.end('<p id="end">סוף</p></body>');
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -42,36 +42,57 @@ async function askedFor(page: Page): Promise<string[]> {
 }
 
 test.describe("MEH-4300 a call from a page that is still arriving", () => {
-  test("control: without the script the browser drops the rest of the page", async ({ page }) => {
-    const half = await halfPage("");
+  test.skip(({ browserName }) => browserName !== "chromium", "the drop is Chromium's, and the calls are read over CDP");
+
+  let half: Awaited<ReturnType<typeof halfPage>>;
+  test.afterEach(() => half?.close());
+
+  const open = async (page: Page, script: string) => {
+    half = await halfPage(script);
     await page.goto(half.url, { waitUntil: "commit" });
+  };
+  const readyState = (page: Page) => page.evaluate(() => document.readyState);
+  /** The longest wait never comes, so only the end of the page can let a call go. */
+  const noTimers = (page: Page) => page.addInitScript(() => { window.setTimeout = (() => 0) as never; });
+
+  test("control: without the script the browser drops the rest of the page", async ({ page }) => {
+    await open(page, "");
     await page.locator("#tel").click({ noWaitAfter: true });
-    await expect.poll(() => page.evaluate(() => document.readyState)).not.toBe("loading");
-    half.finish();
-    await expect(page.locator("#end")).toHaveCount(0);
-    half.close();
+    // Over, though the server has not sent the end.
+    await expect.poll(() => readyState(page)).not.toBe("loading");
   });
 
   test("with it the page arrives whole, and then the call goes out", async ({ page }) => {
     const calls = await askedFor(page);
-    const half = await halfPage(CALL_LINK_WHILE_LOADING_SCRIPT);
-    await page.goto(half.url, { waitUntil: "commit" });
+    await noTimers(page);
+    await open(page, CALL_LINK_WHILE_LOADING_SCRIPT);
     await page.locator("#tel").click({ noWaitAfter: true });
-    expect(await page.evaluate(() => document.readyState), "the tap did not stop the page").toBe("loading");
+    expect(await readyState(page), "the tap did not stop the page").toBe("loading");
     expect(calls, "the call waits for the page").toEqual([]);
     half.finish();
     await expect(page.locator("#end")).toBeVisible();
     await expect.poll(() => calls).toEqual(["tel:0500000000"]);
-    half.close();
   });
 
   test("a page that never ends does not hold the call", async ({ page }) => {
     const calls = await askedFor(page);
-    const half = await halfPage(CALL_LINK_WHILE_LOADING_SCRIPT);
-    await page.goto(half.url, { waitUntil: "commit" });
+    await open(page, CALL_LINK_WHILE_LOADING_SCRIPT);
     await page.locator("#tel").click({ noWaitAfter: true });
     await expect.poll(() => calls).toEqual(["tel:0500000000"]);
-    half.close();
+  });
+
+  test("a handler that cancels the click still cancels the call", async ({ page }) => {
+    const calls = await askedFor(page);
+    await noTimers(page);
+    await open(page, CALL_LINK_WHILE_LOADING_SCRIPT);
+    // Like ContactCard on a desktop: the first click only shows the number.
+    await page.locator("#tel").evaluate((a) => a.addEventListener("click", (e) => e.preventDefault(), { once: true }));
+    await page.locator("#tel").click({ noWaitAfter: true });
+    half.finish();
+    await expect(page.locator("#end")).toBeVisible();
+    // An ordinary call afterwards is the only one: the cancelled one never went out.
+    await page.locator("#other").click({ noWaitAfter: true });
+    await expect.poll(() => calls).toEqual(["tel:0500000001"]);
   });
 
   test("the site carries the script", async ({ request }) => {
