@@ -123,7 +123,7 @@ describe("visibility", () => {
 
   it("the band observer looks 90px ahead, so the bar is gone before the band is in view", () => {
     renderPage();
-    expect(observerOf("[data-join-closing]").options.rootMargin).toBe("0px 0px 90px 0px");
+    expect(observerOf("[data-join-closing]").options.rootMargin).toBe("100000px 0px 90px 0px");
     expect(observerOf("[data-join-hero-cta]").options.threshold).toBe(0);
   });
 });
