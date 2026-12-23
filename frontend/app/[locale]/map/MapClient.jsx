@@ -1011,6 +1011,7 @@ export default function MapPage({ initialChipGate = null }) {
       visibleProducers={sortedProducers}
       hoveredProducerId={filters.hoveredProducerId}
       activeProducerId={filters.activeProducerId}
+      selectedLocation={selectedLocation}
       cardRefs={sync.cardRefs}
       onCardMouseEnter={sync.handleCardMouseEnter}
       onCardMouseLeave={sync.handleCardMouseLeave}

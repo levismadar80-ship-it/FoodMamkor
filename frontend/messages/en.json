@@ -2489,6 +2489,23 @@
     "near_me_pill": {
       "aria": "Show businesses near my location",
       "empty": "No businesses near you yet. Here are the closest ones"
+    },
+    "route": {
+      "tile_added": "In route",
+      "add": "Add to route",
+      "added": "In route, tap to remove",
+      "full": "A route can have up to 4 stops. Remove one to add another.",
+      "pill": "My route · {count, plural, one {# stop} other {# stops}}",
+      "title": "My route",
+      "intro_one": "Add more businesses from the map, up to 4 in total, and open the whole route in Google Maps.",
+      "intro_many": "This is the order you will drive in. The arrow moves a stop earlier.",
+      "move_up": "Move {name} earlier",
+      "moved": "{name}: stop {position}",
+      "remove": "Remove {name}",
+      "check_hours": "These are the hours on each business’s page. Before you set out, check with the business that you can visit.",
+      "no_hours": "The site has no opening hours for this place",
+      "gone": "We took {name} off your route, because the site no longer has an exact address to drive to.",
+      "clear": "Clear route"
     }
   },
   "admin": {
@@ -5001,6 +5018,7 @@
         "items": {
           "alerts": "Save a business to your favourites, turn on alerts, and hear when it has something new",
           "share_list": "Send a link to the businesses you saved, and stop sharing at any time.",
+          "route": "Planning a day of visits? Pick up to 4 businesses on the map and open one driving route in Google Maps.",
           "orders": "Order from businesses that take orders on the site, follow your order, and set one to repeat every week",
           "restock": "Sold out? Tap \"Notify me when it's back\" and get an email",
           "waitlist": "No delivery to your city yet? Leave your email and hear when there is",
@@ -6494,7 +6512,8 @@
         "storage_8": "An invitation link to manage a business, until you finish joining.",
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
         "storage_10": "If you ordered without signing in and confirmed your phone with a WhatsApp code: a mark that the phone was confirmed on this device. It is valid for 30 days, so you do not need a code for every order.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location, the invitation link to manage a business and the mark that your phone was confirmed are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
+        "storage_11": "The visit route you built on the map: the businesses you chose, their order, and where they are on the map.",
+        "storage_outro": "This information is saved on your device. Your sign-in, your location, the invitation link to manage a business, the mark that your phone was confirmed and the businesses on your visit route are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",

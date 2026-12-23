@@ -809,6 +809,12 @@ export const SITE_CLAIMS = {
       { says: "sharing can be stopped, and the link stops working", check: "pytest:tests/test_meh4783_favorites_share.py::test_a_stopped_link_is_dead_for_good" },
     ],
   },
+  "about.consumer.can_do.items.route": {
+    sha: "3e591ae37d68",
+    claims: [
+      { says: "a route takes up to 4 businesses", check: () => /MAX_ROUTE_STOPS = 4;/.test(readFileSync(path.join(FRONTEND, "lib/visit-route.js"), "utf8")) },
+    ],
+  },
   "about.consumer.can_do.items.orders": {
     sha: "ff1ae44b06f8",
     claims: [
