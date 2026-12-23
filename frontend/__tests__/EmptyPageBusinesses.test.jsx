@@ -5,7 +5,7 @@
  * failed read; who qualifies; the cart's link when there are more than it
  * shows; «צפית לאחרונה» at 2 and at 3 views. Real he.json.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -41,8 +41,14 @@ const show = (ui) =>
 const names = () => within(screen.getByTestId("empty-page-strip")).getAllByTestId("empty-page-strip-card").map((c) => c.textContent);
 
 beforeEach(() => {
+  // Only Date is frozen (MEH-4440); findBy* still waits on real timers.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${TODAY}T12:00:00+02:00`) });
   localStorage.clear();
   get.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("who qualifies", () => {
