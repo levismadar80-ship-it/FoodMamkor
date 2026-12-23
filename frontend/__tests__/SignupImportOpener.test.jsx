@@ -336,11 +336,14 @@ describe("ImportOpener — the robot check (MEH-4467)", () => {
     api.post.mockReset();
     api.post.mockResolvedValue({ data: { ok: false, rows: [] } });
     humanCheck.mockResolvedValueOnce([TOKEN]);
-    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
   });
+  const openWay = (way) => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    fireEvent.click(screen.getByTestId(`import-way-${way}`));
+  };
 
   it("reading the business's own site sends the token", async () => {
-    fireEvent.click(screen.getByTestId("import-way-link"));
+    openWay("link");
     tickOwner();
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
     fireEvent.click(screen.getByTestId("import-scan"));
@@ -349,7 +352,7 @@ describe("ImportOpener — the robot check (MEH-4467)", () => {
   });
 
   it("reading a menu photo sends the token", async () => {
-    fireEvent.click(screen.getByTestId("import-way-menu"));
+    openWay("menu");
     tickOwner();
     fireEvent.change(screen.getByTestId("import-file"), { target: { files: [new File(["x"], "m.png", { type: "image/png" })] } });
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/register/producer/import/read", expect.any(FormData), TOKEN));

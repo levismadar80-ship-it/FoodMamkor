@@ -153,7 +153,7 @@ describe("OwnBusinessRequestClient", () => {
     expect(screen.getByText("recommend.own.field_photos_hint")).toBeInTheDocument();
     const file = new File(["x"], "p.jpg", { type: "image/jpeg" });
     fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file] } });
-    expect(api.post).toHaveBeenCalledWith("/upload/request-photo", expect.any(FormData));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/upload/request-photo", expect.any(FormData)));
     expect(screen.getByTestId("own-request-submit")).toBeDisabled();
     finish();
     await waitFor(() => expect(screen.getByTestId("own-request-submit")).toBeEnabled());

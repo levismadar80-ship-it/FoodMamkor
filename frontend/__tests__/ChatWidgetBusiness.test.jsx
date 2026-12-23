@@ -404,9 +404,7 @@ it("MEH-4467: a question carries the robot check's token beside its own timeout"
   mockMatchMedia(true);
   renderPage({});
   fireEvent.click(screen.getByTestId("chat-launcher"));
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.what_is }));
-  });
+  fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.what_is }));
   await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   expect(post.mock.calls[0][2]).toEqual({ timeout: 60000, ...TOKEN });
   expect(humanCheck).toHaveBeenCalledWith("chat", screen.getByRole("log"));
