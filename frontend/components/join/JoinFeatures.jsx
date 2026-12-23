@@ -334,7 +334,7 @@ function Panel({ group, features, t, tw }) {
       </ul>
       {/* MEH-4024 23/12: the four tiles lead; the rest of the group is one tap away. */}
       {rest.length > 0 && (
-        <MoreDetails label={t("more_tools", { count: rest.length })} testId="join-more-tools" className="mt-3" center>
+        <MoreDetails key={rest[0].id} label={t("more_tools", { count: rest.length })} testId="join-more-tools" className="mt-3" center>
           <ul className="mt-2 space-y-2.5">
             {rest.map((feature, i) => {
               return (

@@ -334,7 +334,6 @@ business_features.items.wa_prefill.tile_line 3bc25f30e03b
 business_features.items.wa_prefill.tile_title eef96bbc1524
 business_features.items.waitlist.label 46e5131440b1
 business_features.note_line 1c53c30398a4
-business_features.total_line 76d0bcc0710a
 group_buys.faq.items.cancel.a eef7f5a6dfde
 group_buys.faq.items.mine.a d35b0f9e0755
 group_buys.faq.items.miss.a 018f87c86c23
