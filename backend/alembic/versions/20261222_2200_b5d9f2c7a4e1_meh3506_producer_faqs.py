@@ -8,7 +8,7 @@ MEH-3506 (Sapir 22/12): up to 10 questions and answers a business writes, shown
 on its page and given to the site chat.
 
 Additive only (ADR-007 expand): one new table, `producer_faqs`: question (1-120
-characters, CHECK), answer (1-500, CHECK), created_at / updated_at (naive UTC).
+characters, CHECK), answer (1-500, CHECK), created_at / updated_at (timestamptz).
 FK to producers with ON DELETE CASCADE: an answer never outlives its business.
 One index on producer_id, for the page, the chat and the cap. No existing table,
 column or row changes. Downgrade drops the table.
