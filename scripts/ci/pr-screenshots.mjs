@@ -93,10 +93,20 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // recorded with its error, and the visual reviewer reports the state as not
 // captured. #6413's broken row lived in such a state; the CI shot of `/`
 // could never have shown it.
+// `hold <api path>` keeps the page's own request to that path unanswered until
+// the shot is taken, so a loading state can be photographed, e.g.
+// `Screenshot state: /admin/reviews hold /admin/reviews` (MEH-3068, 23/12: three
+// PRs of loading screens had no shot of any). A path no request asked for is
+// an error, never a shot of the loaded page passed off as the loading one.
 const MAX_STATES = 3;
+const HOLD = /(?:^|\s)hold\s+(\S+)/i;
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
-  .map((m) => ({ route: m[1], steps: [...m[2].matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()) }))
-  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && st.steps.length > 0)
+  .map((m) => ({
+    route: m[1],
+    hold: HOLD.exec(m[2])?.[1] ?? null,
+    steps: [...m[2].replace(HOLD, "").matchAll(/click\s+(.+?)(?=\s+click\s+|$)/g)].map((x) => x[1].trim()),
+  }))
+  .filter((st) => SAFE_PATH.test(st.route) && !st.route.includes("//") && (st.hold ? SAFE_PATH.test(st.hold) : st.steps.length > 0))
   .slice(0, MAX_STATES);
 if (process.env.PR_SCREENSHOTS_DRY_RUN) {
   console.log(pages.join("\n"));
@@ -275,18 +285,45 @@ async function loadBelowTheFold(page) {
   await page.waitForTimeout(400);
 }
 
+// Leaves the page's own fetches to `path` waiting. A prefetch (`_rsc`) of a page
+// with the same path is not one of them.
+async function holdRequests(page, path) {
+  const waiting = [];
+  let seen;
+  const asked = new Promise((resolve) => (seen = resolve));
+  const isHeld = (url) => url.pathname.includes(path) && !url.searchParams.has("_rsc");
+  const handler = (route) => {
+    if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+    waiting.push(route);
+    seen(true);
+  };
+  await page.route(isHeld, handler);
+  return {
+    asked: () => Promise.race([asked, new Promise((r) => setTimeout(() => r(false), 10000))]),
+    async release() {
+      await page.unroute(isHeld, handler);
+      await Promise.all(waiting.map((route) => route.fallback().catch(() => {})));
+    },
+  };
+}
+
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
+  let held = null;
   try {
+    if (st.hold) held = await holdRequests(page, st.hold);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
-    await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    if (held && !(await held.asked())) throw new Error(`no request to ${st.hold} was made`);
+    // A held page never goes quiet: give its placeholder time to show instead.
+    if (held) await page.waitForTimeout(1000);
+    else await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
     for (const sel of st.steps) {
       await page.locator(sel).first().click({ timeout: 10000 });
-      await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+      if (!held) await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     }
-    await waitForLoadedState?.(page);
+    if (!held) await waitForLoadedState?.(page);
   } catch (e) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
@@ -296,14 +333,17 @@ async function shootState(page, name, used, st, i) {
   let problems = null;
   if (!error && screenChecks) {
     try {
-      problems = (await screenChecks(page, `${name} state ${i + 1}`)).problems;
+      problems = (await screenChecks(page, `${name} state ${i + 1}`)).problems
+        // Loading is what a held state shows; the check exists to catch it by accident.
+        .filter((line) => !held || !line.includes("Still loading"));
     } catch (e) {
       problems = [`screenChecks failed: ${e.message.split("\n")[0]}`];
     }
   }
+  await held?.release();
   manifest.push({
     route: st.route,
-    state: st.steps.map((x) => `click ${x}`).join(" "),
+    state: [st.hold && `hold ${st.hold}`, ...st.steps.map((x) => `click ${x}`)].filter(Boolean).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
