@@ -1149,11 +1149,11 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-3656: the organizer door that sat on the removed pre-flight
             screen (MEH-2917). A link — the ROUTE decides the kind (MEH-2773). */}
         {step === STEP.ACCOUNT && !routeIsOrganizer && !submitted && (
-          <p className="mt-6 text-center text-sm" data-testid="register-organizer-door">
+          <p className="mt-2 text-center text-sm" data-testid="register-organizer-door">
             <Link
               href="/register/organizer"
               data-testid="register-preflight-organizer-link"
-              className="text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {t("auth.register.producer.preflight.organizer_link")}
             </Link>
