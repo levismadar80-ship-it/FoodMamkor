@@ -232,8 +232,11 @@ def _empty_fields(producer: Producer) -> list[str]:
             or bool(producer.by_arrangement and producer.has_physical_location),
         ),
         (
-            "אינסטגרם / פייסבוק / אתר",
-            producer.instagram or producer.facebook or producer.website,
+            "אינסטגרם / פייסבוק / טיקטוק / אתר",
+            producer.instagram
+            or producer.facebook
+            or producer.tiktok
+            or producer.website,
         ),
         (
             "«מאחורי העסק» (סיפור ותמונה של בעלת העסק)",

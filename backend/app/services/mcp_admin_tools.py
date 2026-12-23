@@ -191,6 +191,7 @@ BUSINESS_FIELDS = (
     "instagram",
     "website",
     "facebook",
+    "tiktok",
     "producer_license_number",
     "license_expires_at",
     "verified_at",

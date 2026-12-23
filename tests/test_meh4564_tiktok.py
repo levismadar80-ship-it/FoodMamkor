@@ -57,6 +57,8 @@ def test_owner_saves_a_tiktok_page(client, db, typed, stored):
         "https://evil.example/?u=tiktok.com/@hasade",
         "https://www.tiktok.com/",
         "hasade.co.il",
+        # Longer than any code TikTok gives, and than the column once completed.
+        "vm.tiktok.com/" + "a" * 186,
         "המשק שלי",
     ],
 )

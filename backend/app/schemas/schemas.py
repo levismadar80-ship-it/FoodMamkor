@@ -617,7 +617,7 @@ _TIKTOK_PAGE_RE = re.compile(
     re.IGNORECASE | re.ASCII,
 )
 _TIKTOK_SHORT_RE = re.compile(
-    r"^(?:https?://)?((?:vm|vt)\.tiktok\.com/\w+|(?:www\.)?tiktok\.com/t/\w+)/?(?:[?#].*)?$",
+    r"^(?:https?://)?((?:vm|vt)\.tiktok\.com/\w{1,40}|(?:www\.)?tiktok\.com/t/\w{1,40})/?(?:[?#].*)?$",
     re.IGNORECASE | re.ASCII,
 )
 # Without «@» a dot reads as a site address (hasade.co.il), not a handle.

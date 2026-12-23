@@ -212,7 +212,7 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
             "The texts and contact details on her page that "
             "update_business_profile can change: the description, the short "
             "line under the name, about the owner, the phone numbers, the "
-            "main contact button, email, Instagram, website and Facebook."
+            "main contact button, email, Instagram, website, Facebook and TikTok."
         ),
         "inputSchema": {
             "type": "object",

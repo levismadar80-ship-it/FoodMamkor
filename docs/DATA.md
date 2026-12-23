@@ -316,7 +316,7 @@ producers (
   id uuid PK,
   name, description, short_description,
   city, lat float, lng float,   -- lat/lng: LEGACY mirror of the primary producer_locations row (MEH-1938 5a: no reader, drop in 5b)
-  phone, instagram, website, whatsapp_group, facebook, external_order_form,
+  phone, instagram, website, whatsapp_group, facebook, tiktok, external_order_form,
   status: draft|pending|approved|rejected|inactive,   -- MEH-2100: draft is where every new producer starts; MEH-2124 removed pending_whatsapp
   images text[],
   plan: free|premium,
@@ -2575,7 +2575,7 @@ POST   /delivery-waitlist/unsubscribe             public    — MEH-2618 { token
 POST   /producers/{id}/contact-click              public    — 10/min, body {method} ∈ phone | instagram | website |
                                                               email | whatsapp_group (MEH-2626: the WhatsApp updates
                                                               link — contact-card bell + delivery-checker pill) |
-                                                              facebook | external_order (MEH-2999); else
+                                                              facebook | tiktok | external_order (MEH-2999); else
                                                               422. 204 + a producer_contact_clicks row (owner/admin
                                                               clicks not logged). A row with user_id satisfies the
                                                               first-review gate (reviews.py, MEH-2204).

@@ -143,6 +143,13 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     expect(row).toHaveAttribute("target", "_blank");
   });
 
+  it("a sole TikTok link shows its @name and opens the page (MEH-4564)", () => {
+    renderCard({ tiktok: "https://www.tiktok.com/@hasade.shel" });
+    const row = screen.getByTestId("contact-single-row");
+    expect(row).toHaveTextContent(/^@hasade\.shel$/);
+    expect(row).toHaveAttribute("href", "https://www.tiktok.com/@hasade.shel");
+  });
+
   it("keeps the circle row unchanged at 2+ channels", () => {
     renderCard({ phone: "0501234567", instagram: "@shikma" });
     expect(screen.queryByTestId("contact-single-row")).not.toBeInTheDocument();

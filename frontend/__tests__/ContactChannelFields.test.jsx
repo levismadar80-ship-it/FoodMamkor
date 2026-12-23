@@ -9,6 +9,7 @@ vi.mock("next-intl", () => ({
 }));
 
 import ContactChannelFields from "@/components/ContactChannelFields";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 
 const blank = {};
 
@@ -19,6 +20,17 @@ describe("ContactChannelFields", () => {
     expect(boxes).toHaveLength(8);
     // eslint-disable-next-line testing-library/no-node-access -- the logo is decorative, so no role finds it
     expect(boxes.map((b) => b.parentElement.querySelectorAll("svg").length)).toEqual(boxes.map(() => 1));
+  });
+
+  it("the logo is the one of that channel", () => {
+    render(<ContactChannelFields values={blank} onChange={() => {}} />);
+    const drawn = (node) => node.querySelector("svg").innerHTML;
+    for (const [name, channel] of [[/טיקטוק/, "tiktok"], [/אינסטגרם/, "instagram"], [/פייסבוק/, "facebook"]]) {
+      const Icon = CHANNEL_ICONS[channel];
+      const { container } = render(<Icon />);
+      // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container -- a decorative logo has no role
+      expect(drawn(screen.getByRole("textbox", { name }).parentElement)).toBe(drawn(container));
+    }
   });
 
   it("takes a TikTok handle as typed, with no browser link check on it", () => {
