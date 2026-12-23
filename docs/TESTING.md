@@ -251,6 +251,16 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 
 צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
 
+## חסימה בשרת שאף טסט לא הגיע אליה (MEH-4467)
+
+אחוז הכיסוי לא מראה בדיקת הרשאה אחת שאין לה טסט. אחרי הרצה מלאה של pytest עם `--cov=backend/app`:
+
+```bash
+backend/.venv/bin/python scripts/ci/untested_refusals.py   # קורא את .coverage
+```
+
+הסקריפט מדפיס קובץ ושורה לכל מקום שעונה 401, 403, 429 או 503, או שעוצר את עליית השרת, ושאף טסט לא הריץ. מוסיפים טסט שנחסם שם (דוגמאות: `tests/test_refusals_out_of_reach.py`), או כותבים על השורה `guard-ok: <סיבה>` כשאי אפשר להגיע אליה. מה הוא לא רואה כתוב בראש הסקריפט. עוד לא רץ ב-CI.
+
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
 ### 1. עיצוב ו-UI
