@@ -41,7 +41,7 @@ CHECKLIST = """\
    If the changed screen or state is not in any shot, that is a finding of kind
    "not-captured": the PR must add a `Screenshot pages:` line with a URL that
    shows it, or a `Screenshot state: <route> click <selector>` line that opens
-   it.
+   it (a step can also be `type "<text>" into <selector>`).
 2. Layout: anything cut off, overlapping, squeezed, on two lines where it
    should be one, a row that looks out of place next to its neighbours, a
    control far from what it acts on, empty space held for nothing, a sticky bar
