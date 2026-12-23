@@ -32,6 +32,7 @@ FAKE_GH = f"""#!/usr/bin/env bash
 case "$*" in
   *"-X POST"*) printf '%s\\n' "$*" >> "$GH_LOG" ;;
   *"--jq .head.sha"*) echo {SHA} ;;
+  *"/commits/"*"/status"*) printf '%s' "${{HAD:-}}" ;;
   *files*page=1*) echo frontend/app/page.js ;;
   *"/pulls/7"*"--jq [.state"*) printf 'open\\tstaging\\to/r\\t{SHA}\\tfalse\\n' ;;
   *) : ;;
@@ -117,3 +118,21 @@ def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, shots, review, out
     )
     assert f"state={state} " in posts
     assert posts.count("state=") == 1
+
+
+@pytest.mark.parametrize("had", ["success", "failure"])
+def test_a_verdict_already_on_the_head_is_not_replaced_by_pending(tmp_path, had):
+    _, posts = _run_step(
+        tmp_path,
+        "Post the visual review status and comment",
+        {
+            "PR_NUMBER": "7",
+            "HEAD_SHA": SHA,
+            "UI": "true",
+            "SHOTS_OUTCOME": "success",
+            "REVIEW": "false",
+            "REVIEW_OUTCOME": "skipped",
+            "HAD": had,
+        },
+    )
+    assert "state=" not in posts

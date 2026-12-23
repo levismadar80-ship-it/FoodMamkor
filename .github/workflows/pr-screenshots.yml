@@ -37,8 +37,8 @@
 # Triggers:
 # - a ready PR to staging, on every new head (opened, synchronize, reopened,
 #   ready_for_review), in both CI modes; never on a Mergify batch;
-# - the `merge-queue` label, as a backfill: it runs only when the head has no
-#   green `PR screenshots` status yet;
+# - the `merge-queue` label: captures and reads the head, unless `PR screenshots`
+#   and `Visual review` are both green on it already;
 # - a manual run with `pr`: a backfill for one open PR. It checks that the PR
 #   is open, ready, targets staging and comes from this repo, captures its
 #   current head, and posts the status only if that is still the head;
@@ -74,8 +74,10 @@ on:
 permissions:
   contents: read
 
+# Another label's run skips its job, so it gets its own group: in the PR's group
+# it would cancel the one paid review a queued PR gets.
 concurrency:
-  group: pr-screenshots-${{ (inputs.reviewer_probe && github.run_id) || github.event.pull_request.number || inputs.pr || github.run_id }}
+  group: pr-screenshots-${{ (inputs.reviewer_probe && github.run_id) || (github.event.action == 'labeled' && github.event.label.name != 'merge-queue' && github.run_id) || github.event.pull_request.number || inputs.pr || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -406,6 +408,12 @@ jobs:
           if [ "$now" != "$HEAD_SHA" ]; then
             echo "::notice::PR #$PR_NUMBER moved to ${now:0:7}; no Visual review status for ${HEAD_SHA:0:7}"
             exit 0
+          fi
+          if [ "$state" = "pending" ]; then
+            # A reopened head that was already read keeps its verdict.
+            had=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/status" \
+              --jq '[.statuses[] | select(.context == "Visual review") | .state][0] // empty')
+            if [ -n "$had" ]; then echo "Visual review is already $had on this head; left as it is"; exit 0; fi
           fi
           gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
             -f state="$state" -f context="Visual review" -f description="${desc:0:140}" -f target_url="$RUN_URL" >/dev/null
