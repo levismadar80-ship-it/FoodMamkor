@@ -20,6 +20,7 @@ vi.mock("next/dynamic", async () => {
   return { default: () => sheet.default };
 });
 
+import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import CustomRequestRow from "@/components/public/CustomRequestRow";
 import { customDayBounds, customRequestBody } from "@/lib/custom-request";
@@ -109,6 +110,7 @@ describe("the custom request form", () => {
     fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
     fireEvent.submit(screen.getByTestId("custom-request-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+    expect(takeOrderSent(ORDER)).toBe(true); // the order page opens its flower once
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders/custom")?.[1];
     expect(sent).toMatchObject({ producer_id: PRODUCER, day, guests: 40, code: "123456", fulfilment: "pickup", customer_name: "דנה לוי", image_url: null });
   });

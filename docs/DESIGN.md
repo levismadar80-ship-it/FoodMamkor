@@ -1761,6 +1761,14 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   `frontend/components/ui/RollingAmount.jsx`; both off under reduced motion,
   and the text a screen reader reads never changes. Guards:
   `__tests__/CartFly.test.jsx`, `__tests__/RollingAmount.test.jsx`.
+- **An order that was sent opens the flower once** (Sapir 23/12/2026). The logo's
+  flower (`playSaveBloom`, variant `flower`) opens over «נשלחה» when the order
+  page opens right after sending, never on a later visit
+  (`frontend/lib/order-sent-mark.js`). While the order is open the page reads
+  its status every 30 s and on return to the tab
+  (`frontend/lib/use-order-live.js`): the line fills to the new step (500 ms),
+  and a screen reader hears the new headline. Nothing moves under reduced
+  motion. Guard: `__tests__/OrderPageLive.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under
