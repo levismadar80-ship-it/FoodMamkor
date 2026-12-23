@@ -101,6 +101,7 @@ describe("a sign-out", () => {
     localStorage.setItem("meh_cart_p2", "x");
     localStorage.setItem("mehamakor:owner-assistant:u1", "x");
     localStorage.setItem("personal_match_v1", "x");
+    localStorage.setItem("wa_clicked_p1", "1");
     sessionStorage.setItem("meh_order_again", "x");
     localStorage.setItem("theme", "dark");
     sessionStorage.setItem("mehamakor.claimToken", "x");

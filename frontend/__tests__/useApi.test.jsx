@@ -167,6 +167,7 @@ describe("useUserApi (MEH-3536)", () => {
     const both = (
       <>
         <Reader path="/mine" user testId="mine" />
+        <Reader path="/users/me/setting" testId="setting" />
         <Reader path="/public" testId="public" />
       </>
     );
@@ -177,6 +178,7 @@ describe("useUserApi (MEH-3536)", () => {
     getMock.mockReturnValue(new Promise(() => {}));
     render(both);
     expect(screen.getByTestId("mine").textContent).toBe("…");
+    expect(screen.getByTestId("setting").textContent).toBe("…");
     expect(screen.getByTestId("public").textContent).toBe('"/public"');
   });
 

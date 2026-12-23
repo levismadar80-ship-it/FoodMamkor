@@ -32,6 +32,8 @@ export const GOES_ON_SIGN_OUT = [
   "group_buy_draft_qty_*",
   "review_draft_stars_*",
   "contact_history",
+  "wa_clicked_*",
+  "contacted_*",
   "review_nudge_done",
   "recently_viewed",
   "mehamakor_recent_searches",
@@ -45,7 +47,6 @@ export const GOES_ON_SIGN_OUT = [
   "description_pending",
   "mehamakor:owner-assistant:*",
   "mehamakor:google-check:*",
-  "mehamakor.first_moments.*", // the page's view and review counts
 ];
 
 export const STAYS_ON_THE_DEVICE = [
@@ -83,10 +84,6 @@ export const STAYS_ON_THE_DEVICE = [
   "post_auth_return",
   "post_login_action",
   "pending_action",
-  // Opens the review form of a business this browser contacted, for a guest
-  // too, and the server decides again. Shows nobody a name.
-  "wa_clicked_*",
-  "contacted_*",
   // Read from her public site before she had an account; shown only to the
   // account that signed up with it (lib/signup-import.js), 14 days
   "mehamakor.signup_import",
@@ -98,6 +95,9 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.orders_intro_closed",
   "mehamakor.owner_welcome.dismissed",
   "mehamakor.whats_new.seen",
+  // The counts the «רגע ראשון» cards start from. Without them a moment reached
+  // while she was signed out would never show; they are about no person.
+  "mehamakor.first_moments.*",
 ];
 
 /** @param {string} key @param {readonly string[]} names */

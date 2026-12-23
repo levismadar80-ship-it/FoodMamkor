@@ -65,11 +65,17 @@ export function apiKey(path, { params, view, userId } = {}) {
   return [path, params ?? null, view ?? null, userId ?? null];
 }
 
-const USER_ID_PART = 3; // apiKey's last part
 // MEH-4467: the answers read for the person who signed out leave this tab's
-// memory with her. Public answers stay.
+// memory with her: a key with a user id (apiKey above), or a «/users/me» path
+// read without one. Public answers stay.
+/** @param {unknown} key */
+const isHers = (key) => {
+  if (!Array.isArray(key)) return false;
+  const [path, , , userId] = key;
+  return userId != null || String(path).startsWith("/users/me");
+};
 onSignOut(() => {
-  globalMutate((key) => Array.isArray(key) && key[USER_ID_PART] != null, undefined, { revalidate: false });
+  globalMutate(isHers, undefined, { revalidate: false });
 });
 
 /** @param {any} key @param {ApiOptions["transform"]} transform */
