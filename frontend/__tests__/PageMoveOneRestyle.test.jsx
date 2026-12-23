@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { useLayoutEffect } from "react";
+import { Activity, useLayoutEffect } from "react";
 import { render, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
@@ -31,6 +31,11 @@ vi.mock("@/components/DiscoverySearchBar", () => ({ default: () => null }));
 const root = document.documentElement;
 const read = (name) => root.style.getPropertyValue(name);
 
+/** What the browser does before a paint: every live observer reports. */
+const beforePaint = () => act(() => {
+  for (const observer of observers) if (observer.live) observer.callback([], observer);
+});
+
 /** @param {{ name: string, onCommit: (value: string) => void }} props */
 function AtCommit({ name, onCommit }) {
   useLayoutEffect(() => { onCommit(read(name)); });
@@ -44,9 +49,9 @@ beforeEach(() => {
   observers = [];
   vi.stubGlobal("ResizeObserver", class {
     constructor(callback) { this.callback = callback; observers.push(this); }
-    observe() {}
+    observe() { this.live = true; }
     unobserve() {}
-    disconnect() {}
+    disconnect() { this.live = false; }
   });
   vi.stubGlobal("IntersectionObserver", class {
     observe() {}
@@ -58,7 +63,6 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   root.removeAttribute("style");
@@ -98,36 +102,41 @@ describe("moving from a list to a business page restyles once", () => {
     expect(read("--bottom-nav-clearance")).toBe("56px");
   });
 
-  it("the home photo's dock point goes in the same commit as the photo, and does not come back", () => {
+  // Next keeps the page she left, hidden (<Activity>), so the photo is still in
+  // the document: only the observer's own state says it must not report again.
+  it("the home photo's dock point goes in the same commit as the photo, stays gone, and is back with the page", () => {
     const seen = [];
     const tree = (home) => (
       <>
-        {home ? <HomeHero /> : null}
+        <Activity mode={home ? "visible" : "hidden"}><HomeHero /></Activity>
         <AtCommit name="--home-dock" onCommit={(value) => seen.push(value)} />
       </>
     );
     const { rerender } = render(tree(true));
+    beforePaint();
     expect(read("--home-dock")).toBe("0px");
     seen.length = 0;
     rerender(tree(false));
     expect(seen[0]).toBe("");
-    // The browser reports a removed element once more, with size 0.
-    act(() => { for (const observer of observers) observer.callback([], observer); });
+    beforePaint();
     expect(read("--home-dock")).toBe("");
+    rerender(tree(true));
+    beforePaint();
+    expect(read("--home-dock")).toBe("0px");
   });
 
-  it("the section tabs publish their height after the page is painted, and clean up", () => {
-    vi.useFakeTimers();
-    const nav = <SectionAnchorNav items={[{ id: "a", label: "a" }, { id: "b", label: "b" }]} ariaLabel="nav" />;
-    const { unmount } = render(nav);
-    expect(read("--section-nav-h")).toBe("");
-    act(() => { vi.advanceTimersByTime(50); });
-    expect(read("--section-nav-h")).toBe("56px");
+  it("the section tabs leave <html> alone at their usual height, and publish any other", () => {
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    const height = (value) => rect.mockReturnValue(/** @type {DOMRect} */ ({ height: value, width: 390, top: 0, bottom: value, left: 0, right: 390, x: 0, y: 0 }));
+    const written = vi.spyOn(root.style, "setProperty");
+    height(49);
+    const { unmount } = render(<SectionAnchorNav items={[{ id: "a", label: "a" }, { id: "b", label: "b" }]} ariaLabel="nav" />);
+    beforePaint();
+    expect(written).not.toHaveBeenCalled();
+    height(97);
+    beforePaint();
+    expect(read("--section-nav-h")).toBe("97px");
     unmount();
-    expect(read("--section-nav-h")).toBe("");
-    // Left before the first paint: nothing is published for a page that is gone.
-    render(nav).unmount();
-    act(() => { vi.advanceTimersByTime(50); });
     expect(read("--section-nav-h")).toBe("");
   });
 });

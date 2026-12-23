@@ -296,12 +296,13 @@ export default function BottomNav() {
   // On the way to a page without the pill the var goes together with the pill,
   // not after it: a change on <html> restyles every element, and doing it later
   // made the tap that opened a business page wait for that twice. While the
-  // pill stays, the effect above replaces the value and nothing is removed early.
+  // pill stays, or between two pages that never had it, the effect above replaces
+  // the value and nothing is removed early.
   useLayoutEffect(
     () => () => {
-      if (!shellRef.current) document.documentElement.style.removeProperty("--bottom-nav-clearance");
+      if (!shellRef.current && !noBottomChrome) document.documentElement.style.removeProperty("--bottom-nav-clearance");
     },
-    [pathname],
+    [pathname, noBottomChrome],
   );
 
   const tabCls = (active) =>

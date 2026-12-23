@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -195,23 +195,21 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   // Where the search bar docks: the scroll offset at which its slot (28px
   // above the photo's lower edge) reaches the top. Only the band behind the
   // docked bar reads it, so a first paint without it moves nothing.
-  useEffect(() => {
+  // A layout effect, so on the way to another page the value goes together
+  // with the photo: a change on <html> restyles every element, and removing it
+  // later made the tap that opened a business page wait for that once more.
+  // The observer answers by itself before the first paint, after the browser
+  // has measured the page, so nothing here forces an extra measurement.
+  useLayoutEffect(() => {
     const hero = heroRef.current;
     if (!hero || typeof ResizeObserver === "undefined") return undefined;
     const root = document.documentElement;
-    const set = () => {
-      // The observer reports once more when the photo leaves the page.
-      if (!hero.isConnected) return;
+    const observer = new ResizeObserver(() => {
       root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
-    };
-    const observer = new ResizeObserver(set);
+    });
     observer.observe(hero);
-    set();
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
   }, []);
-  // Removed with the page itself, not after it: a change on <html> restyles
-  // every element, and here it is part of the one the new page needs anyway.
-  useLayoutEffect(() => () => { document.documentElement.style.removeProperty("--home-dock"); }, []);
 
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately

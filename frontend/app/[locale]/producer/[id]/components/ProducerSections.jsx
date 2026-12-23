@@ -868,8 +868,7 @@ export default function ProducerSections({
         // MEH-1202: offset = live header height (`--chrome-top`) + the
         // tab-bar band, replacing the hardcoded 150px.
         // MEH-1207: the band is now the anchor-nav's LIVE height
-        // (`--section-nav-h`, published by SectionAnchorNav); 68px is only the
-        // first-paint fallback.
+        // (`--section-nav-h`, from globals.css, corrected by SectionAnchorNav).
         className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
       >
         {/* MEH-4050: the Google Maps rating card opens the reviews area,
