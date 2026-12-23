@@ -55,7 +55,11 @@ for (const file of files) {
   for (let m; (m = shellRe.exec(src)) && m.index < ph; ) shell = m;
   const phEnd = ph >= 0 ? endOfSelfClosing(src, ph) : -1;
   const close = shell ? matchingClose(src, shell.index) : -1;
-  if (ph < 0 || !shell || phEnd < 0 || close < phEnd) {
+  // A second PageHeader would be left without its import, and markup between
+  // the shell and the header would move below it: both are for a person.
+  const oneHeader = (src.match(/<PageHeader\b/g) ?? []).length === 1;
+  const headerFirst = shell && src.slice(shell.index + shell[0].length, ph).trim() === "";
+  if (!oneHeader || !headerFirst || phEnd < 0 || close < phEnd) {
     console.error(`skip ${file}: shape not recognised`);
     failed++;
     continue;

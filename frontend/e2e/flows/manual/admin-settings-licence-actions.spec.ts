@@ -53,7 +53,7 @@ import { pickDate, expectDate } from "../_pick-date";
  * ─── Doc-vs-code drift found, REPORTED and not fixed ───────────────────────
  *
  * D1 · MT:MEH-1399:6 quotes «לכל סעיף חייב להיות טקסט.». The editor's message
- *      is «תווית קצרה מדי — לפחות 3 אותיות» (ChecklistSettings.jsx,
+ *      is «תווית קצרה מדי. צריך לפחות 3 אותיות» (ChecklistSettings.jsx,
  *      LABEL_TOO_SHORT), and the rule is ≥ 3 letters, not non-empty. Asserted
  *      as measured; STALE on the copy and on the threshold.
  * D2 · MT:MEH-228:1 names four buttons on /admin/reports — «השעה» / «אשר» /
@@ -390,13 +390,13 @@ test.describe("checklist editor — /admin/settings", () => {
     await expect(saveBtn(page), "control: the save must start enabled").toBeEnabled();
     await labelInputs(page).nth(2).fill("");
     await expect(saveBtn(page)).toBeDisabled();
-    await expect(block(page).getByText("תווית קצרה מדי — לפחות 3 אותיות")).toBeVisible();
+    await expect(block(page).getByText("תווית קצרה מדי. צריך לפחות 3 אותיות")).toBeVisible();
     // Two letters is still short; three lights it back up.
     await labelInputs(page).nth(2).fill("אב");
     await expect(saveBtn(page)).toBeDisabled();
     await labelInputs(page).nth(2).fill("אבג");
     await expect(saveBtn(page)).toBeEnabled();
-    await expect(block(page).getByText("תווית קצרה מדי — לפחות 3 אותיות")).toHaveCount(0);
+    await expect(block(page).getByText("תווית קצרה מדי. צריך לפחות 3 אותיות")).toHaveCount(0);
     expect(puts(writes, "/admin/checklist-items"), "nothing may have been PUT while the list was invalid").toHaveLength(0);
   });
 

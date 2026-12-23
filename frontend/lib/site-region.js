@@ -99,6 +99,14 @@ export const MARKET = REGIONS[SITE_REGION];
 export const MARKET_TIME_ZONE = MARKET.timeZone;
 
 /**
+ * A host under the market's domain: siteHost("admin").
+ * Not an `admin.` template at the caller: messages-hygiene-guard reads that
+ * as a message key family and stops finding unused `admin.*` texts.
+ * @param {string} name
+ */
+export const siteHost = (name) => `${name}.${MARKET.siteDomain}`;
+
+/**
  * The IANA time zone of a region, or null for an unknown code.
  * @param {string} [code]
  * @returns {string | null}
