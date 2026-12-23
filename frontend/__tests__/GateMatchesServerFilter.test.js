@@ -36,6 +36,21 @@ describe("the gate counts what the server filter returns", () => {
     ).toBe(false);
   });
 
+  // MEH-2572: ?verified and ?kosher drop a business whose licence or
+  // certificate lapsed; counting it kept a switch that returned nothing.
+  it("does not count a lapsed kashrut certificate", () => {
+    const row = (kashrut_expires_at) => ({ kashrut_verified_at: "2026-01-01T10:00:00Z", kashrut_expires_at });
+    expect(ready(["kosher"], [row("2026-01-31T21:59:59Z")])).toEqual([]);
+    expect(ready(["kosher"], [row("2999-01-31T21:59:59Z")])).toEqual(["kosher"]);
+    expect(ready(["kosher"], [row(null)])).toEqual(["kosher"]);
+  });
+
+  it("does not count a business whose licence lapsed (the server clears its tier)", () => {
+    const row = (verification_tier) => ({ verified_at: "2026-01-01T10:00:00Z", verification_tier });
+    expect(ready(["verified"], [row(null), row("declared")])).toEqual([]);
+    expect(ready(["verified"], [row("verified")])).toEqual(["verified"]);
+  });
+
   it("shows «מתאים לטבעונים» for the prod shape: 1 tagged + 4 declared", () => {
     const catalog = [
       { has_vegan_products: true, vegan_scope: "unknown" },
@@ -47,10 +62,10 @@ describe("the gate counts what the server filter returns", () => {
 
 describe("«מאומת» and «כשרות מאומתת» show only when one business matches", () => {
   it("hides both when no business is verified", () => {
-    expect(ready(["verified", "kosher"], [{ verified_at: null, kashrut_verified_at: null }])).toEqual([]);
+    expect(ready(["verified", "kosher"], [{ verification_tier: null, kashrut_verified_at: null }])).toEqual([]);
   });
   it("shows each once one business matches", () => {
-    const catalog = [{ verified_at: "2026-11-01T00:00:00Z" }, { kashrut_verified_at: "2026-11-01T00:00:00Z" }];
+    const catalog = [{ verification_tier: "verified" }, { kashrut_verified_at: "2026-11-01T00:00:00Z" }];
     expect(ready(["verified", "kosher"], catalog)).toEqual(["verified", "kosher"]);
   });
   it("keeps an active one even at 0, so an old link is not stranded", () => {
