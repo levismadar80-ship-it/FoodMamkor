@@ -128,7 +128,7 @@ describe("«ביטול» after a product left the cart", () => {
     expect(lines()).toEqual([[CAKE, 3]]);
     expect(await screen.findByText(he.cart.line_removed)).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId("order-minus")).toHaveFocus());
-    fireEvent.click(screen.getByRole("button", { name: he.cart.line_undo }));
+    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
     expect(lines()).toEqual([[BREAD, 1], [CAKE, 3]]);
     await waitFor(() => expect(screen.getAllByTestId("order-sheet-line")).toHaveLength(2));
     expect(screen.queryByText(he.cart.line_removed)).toBeNull();

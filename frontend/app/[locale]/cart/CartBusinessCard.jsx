@@ -98,6 +98,7 @@ function focusAfterRemoval(producerId, at) {
 /** @param {{ producerId: string, picks: Record<string, number> }} props */
 export default function CartBusinessCard({ producerId, picks }) {
   const t = useTranslations("cart");
+  const tUndo = useTranslations("rescue.dashboard"); // one «ביטול» that undoes, as in DismissHintNotice
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
   const [storageFailed, setStorageFailed] = useState(false);
@@ -129,7 +130,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       id: "cart-line-removed",
       duration: UNDO_MS,
       action: {
-        label: t("line_undo"),
+        label: tUndo("leftover_undo"),
         // This card may be gone by then (its last line was the one taken
         // out), so the undo reads the saved cart, not this render.
         onClick: () => {
