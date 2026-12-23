@@ -191,14 +191,14 @@ export const SITE_CLAIMS = {
   },
   "join.closing.question": { sha: "e13fde6fc887", noClaim: "a heading that invites a question" },
   "join.draft.title": {
-    sha: "1c28e51cd5c7",
+    sha: "89568135e12e",
     claims: [
       { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "each business has its own address on Mehamakor", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
     ],
   },
   "join.draft.body": {
-    sha: "e7e5ccd337de",
+    sha: "098668514d27",
     claims: [
       { says: "we build a draft of the page with the products", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "the business gets a personal link to the draft", check: "pytest:tests/test_meh3896_share_links.py::test_admin_claim_link_is_short_and_on_the_c_path" },

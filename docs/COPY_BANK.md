@@ -850,8 +850,8 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | Proposed key | he |
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
-| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם אתר עם כתובת משלכם במהמקור` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. לפי הקישור נבנה את האתר שלכם במהמקור, עם המוצרים, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
+| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם עמוד עם כתובת משלכם במהמקור` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. לפי הקישור נבנה את העמוד שלכם במהמקור, עם המוצרים, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
 | `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |
