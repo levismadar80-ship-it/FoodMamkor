@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
 
+import { NextIntlClientProvider } from "next-intl";
+
+import OrderBar from "@/components/public/OrderBar";
 import RollingAmount from "@/components/ui/RollingAmount";
 import { rollingColumns } from "@/lib/rolling-digits";
+import he from "@/messages/he.json";
 
 /** The digits of a sum roll to the new ones (Sapir 23/12/2026). */
 
@@ -26,12 +30,17 @@ describe("RollingAmount", () => {
   let reduced;
   let calls;
   let finish;
+  let ends;
   beforeEach(() => {
     reduced = false;
     calls = 0;
     window.matchMedia = vi.fn().mockImplementation((query) => ({ matches: query.includes("reduced-motion") && reduced }));
-    const finished = new Promise((resolve) => { finish = resolve; });
-    Element.prototype.animate = () => { calls += 1; return { finished }; };
+    ends = [];
+    Element.prototype.animate = () => {
+      calls += 1;
+      return { finished: new Promise((resolve) => { ends.push(resolve); }) };
+    };
+    finish = (count = ends.length) => ends.slice(0, count).forEach((end) => end());
     Range.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 8, height: 20 });
   });
   afterEach(() => {
@@ -59,6 +68,29 @@ describe("RollingAmount", () => {
     await act(async () => finish());
     expect(container.textContent).toBe("להזמנה · 4 פריטים · 134 ₪");
     expect(container.querySelector('[style*="opacity"]')).toBeNull();
+  });
+
+  it("quick taps: the end of the first roll does not cut the second", async () => {
+    const { container, rerender } = render(bar(1, 25));
+    rerender(bar(2, 50));
+    const first = calls;
+    rerender(bar(3, 75));
+    const stage = container.querySelector('[aria-hidden="true"]');
+    await act(async () => finish(first));
+    expect(stage.childElementCount).toBe(2);
+    await act(async () => finish());
+    expect(stage.childElementCount).toBe(0);
+  });
+
+  it("the order bar rolls its sum", () => {
+    const draw = (sum) => (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderBar producer={{ id: "p", name: "מאפייה" }} count={2} totalAgorot={sum} onOpen={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(draw(2500));
+    rerender(draw(5000));
+    expect(calls).toBe(2);
   });
 
   it("the sum rolls, not a count with the same digits", () => {

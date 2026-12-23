@@ -77,6 +77,8 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     expect(await screen.findByRole("heading", { name: T.heading })).toBeTruthy();
     expect(screen.getAllByTestId("search-product-card")).toHaveLength(1);
+    // The photo flies to the bag from this card (lib/fly-to-cart.js).
+    expect(screen.getByTestId("order-add").closest("[data-cart-fly]")?.querySelector('[data-testid="product-thumb"]')).toBeTruthy();
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
   });

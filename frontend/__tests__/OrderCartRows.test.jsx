@@ -86,6 +86,7 @@ vi.mock("@/components/FadeInSection", () => ({
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
 import OrderBar from "@/components/public/OrderBar";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import { setQty } from "@/lib/order-cart";
 
 const A = "0a000000-0000-4000-8000-00000000000a";
@@ -153,6 +154,18 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.getAllByTestId("product-row")).toHaveLength(4);
     expect(screen.queryByTestId("order-add")).toBeNull();
     expect(screen.queryByTestId("order-open-line")).toBeNull();
+  });
+
+  // 23/12: the photo flies to the bag from here (lib/fly-to-cart.js), except in
+  // the owner's preview, where nothing is kept in a cart.
+  it.each([
+    ["the live page", (page) => page, true],
+    ["the owner's preview", (page) => <PreviewModeProvider>{page}</PreviewModeProvider>, false],
+  ])("the row asks for the flying photo on %s: %s", (_name, wrap, asks) => {
+    render(wrap(<Page />));
+    const row = screen.getAllByTestId("order-add")[0].closest("[data-cart-fly]");
+    expect(Boolean(row)).toBe(asks);
+    if (asks) expect(row.querySelector('[data-testid="product-thumb"]')).toBeTruthy();
   });
 
   // Sapir 22/12: «אפשר להזמין באתר» repeated what «להזמנה», «הוספה» and the

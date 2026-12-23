@@ -34,6 +34,8 @@ const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-rin
 // does not compete with the page's one green button (Sapir 22/12).
 const FILLED = "bg-action-primary text-white";
 const OUTLINED = "border border-action-primary text-action-primary bg-surface";
+// How long a press waits for its quantity to come back (it is there on the next draw).
+const PRESS_MS = 1000;
 
 /**
  * @param {{
@@ -48,8 +50,9 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
   const moved = useRef(/** @type {number | null} */ (null));
-  // The qty an adding press asked for, until qty changes.
-  const added = useRef(/** @type {number | null} */ (null));
+  // The qty an adding press asked for, and until when it counts: a refused add
+  // leaves it behind, and a later change from another tab is not this press.
+  const added = useRef(/** @type {{ want: number, until: number } | null} */ (null));
   // Daily stock: the most she can pick on any offered day; null = no limit.
   const left = typeof product.left === "number" ? product.left : null;
   /** @param {number} n */
@@ -77,15 +80,15 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
   // On a product row the photo travels to the bag once the add went through:
   // a refused one (cart full) leaves qty as it was, and this does not run.
   useEffect(() => {
-    const want = added.current;
+    const press = added.current;
     added.current = null;
-    if (want !== null && want === qty) flyToCart(root.current);
+    if (press && press.want === qty && performance.now() < press.until) flyToCart(root.current);
   }, [qty]);
   /** @param {number} next */
   const set = (next) => {
     const hides = (qty === 0) !== (next === 0) || (!plusOff(qty) && plusOff(next));
     moved.current = hides ? next : null;
-    added.current = next > qty ? next : null;
+    added.current = next > qty ? { want: next, until: performance.now() + PRESS_MS } : null;
     onChange(product.id, next);
   };
   // Sold out with nothing picked: the words alone. With some already in the

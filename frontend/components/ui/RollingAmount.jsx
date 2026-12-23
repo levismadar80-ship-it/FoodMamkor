@@ -59,7 +59,12 @@ function roll(sum, stage, prev) {
   const columns = new Map(rollingColumns(prev, next).map((c) => [c.index, c.steps]));
   if (!node || columns.size === 0) return undefined;
   const base = stage.getBoundingClientRect();
+  // Quick taps: a new roll takes the stage over, and this one's end, still on
+  // its way, must not clear it.
+  let live = true;
   const stop = () => {
+    if (!live) return;
+    live = false;
     stage.replaceChildren();
     sum.style.opacity = "";
   };

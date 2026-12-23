@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import OrderStepper from "@/components/public/OrderStepper";
 import he from "@/messages/he.json";
@@ -55,8 +55,9 @@ function box(el, width) {
   el.getBoundingClientRect = () => ({ left: 10, top: 10, width, height: width });
 }
 
-function Row({ optIn = true, start = 0, refuse = false, photo = true }) {
+function Row({ optIn = true, start = 0, refuse = false, photo = true, reach = () => {} }) {
   const [qty, setQty] = useState(start);
+  useEffect(() => reach(setQty), [reach]);
   return (
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
       <a href="/cart" data-testid="header-cart-link" id="hidden-bag"><b data-testid="header-cart-count">1</b></a>
@@ -74,7 +75,9 @@ function Row({ optIn = true, start = 0, refuse = false, photo = true }) {
 }
 
 function draw(props) {
-  const view = render(<Row {...props} />);
+  let outside;
+  const reach = (set) => { outside = set; };
+  const view = render(<Row {...props} reach={reach} />);
   box(view.container.querySelector("#hidden-bag"), 0);
   const bag = view.container.querySelector("#bag");
   box(bag, 44);
@@ -84,7 +87,7 @@ function draw(props) {
     Object.defineProperty(img, "complete", { value: true });
     Object.defineProperty(img, "naturalWidth", { value: 160 });
   }
-  return { ...view, bag };
+  return { ...view, bag, outside };
 }
 
 describe("the photo flies to the bag", () => {
@@ -125,6 +128,18 @@ describe("the photo flies to the bag", () => {
     draw(props);
     fireEvent.click(screen.getByTestId(press));
     expect(animations).toHaveLength(0);
+  });
+
+  it("not when the same quantity comes later from elsewhere (another tab)", () => {
+    const now = vi.spyOn(performance, "now");
+    const { outside } = draw({ refuse: true });
+    now.mockReturnValue(1000);
+    fireEvent.click(screen.getByTestId("order-add"));
+    now.mockReturnValue(9000);
+    act(() => outside(1));
+    expect(screen.getByTestId("order-qty").textContent).toBe("1");
+    expect(animations).toHaveLength(0);
+    now.mockRestore();
   });
 
   it("not when an open sheet covers the bag", () => {
