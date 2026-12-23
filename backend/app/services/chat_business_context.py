@@ -317,18 +317,9 @@ _TAGS = (
 )
 
 
-def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
-    """Through ProductOut, the page's own schema, so a field the page does not
-    send can never reach the chat."""
-    p = ProductOut.model_validate(row)
-    item: dict[str, Any] = {"name": p.name}
-    if p.price_min is not None:
-        item["price"] = _price(p)
-        # MEH-3510: the page's word («למארז»), not the stored code («pack»).
-        item["per"] = extras.PRICE_UNIT_HE.get(p.price_unit or "", p.price_unit)
-    if groups and p.group_id in groups:
-        item["group"] = groups[p.group_id]  # MEH-3510: the page's heading
-    optional = {
+def _product_details(p: ProductOut) -> dict[str, Any]:
+    """What the page shows only when the owner filled it; empty values drop."""
+    return {
         "description": (p.description or "")[:200],
         "ingredients": (p.ingredients or "")[:300],
         "storage": (p.storage_info or "")[:200],
@@ -351,7 +342,20 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
             "tree_nuts", p.allergens, p.may_contain, p.nuts_detail
         ),
     }
-    item.update({k: v for k, v in optional.items() if v})
+
+
+def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
+    """Through ProductOut, the page's own schema, so a field the page does not
+    send can never reach the chat."""
+    p = ProductOut.model_validate(row)
+    item: dict[str, Any] = {"name": p.name}
+    if p.price_min is not None:
+        item["price"] = _price(p)
+        # MEH-3510: the page's word («למארז»), not the stored code («pack»).
+        item["per"] = extras.PRICE_UNIT_HE.get(p.price_unit or "", p.price_unit)
+    if groups and p.group_id in groups:
+        item["group"] = groups[p.group_id]  # MEH-3510: the page's heading
+    item.update({k: v for k, v in _product_details(p).items() if v})
     if p.no_allergens and not (p.allergens or p.may_contain):
         item["page_says_no_allergens"] = True
     return item
@@ -490,6 +494,11 @@ def _rating(producer: Any) -> dict[str, Any] | None:
     }
 
 
+def _about(producer: Any) -> str | None:
+    text = producer.short_description or producer.description or ""
+    return text[:400] or None
+
+
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
     producer: Any,
     question: str,
@@ -525,8 +534,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "on_its_page": on_its_page,
         "city": producer.city,
         "categories": [c.name for c in producer.categories],
-        "about": (producer.short_description or producer.description or "")[:400]
-        or None,
+        "about": _about(producer),
         "now_in_israel": now.strftime("%A %H:%M"),
         "opening_hours": hours,
         # MEH-2447: the owner said «בתיאום מראש» — visits are arranged first,
