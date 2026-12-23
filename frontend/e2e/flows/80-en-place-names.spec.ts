@@ -64,21 +64,25 @@ test("the finder reports a Hebrew town and tag, and not an address, a business n
   ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
 });
 
-/** The map's cards name the business only, so its control is a drawn card. */
+/** The map's cards name the business only, so its control is a drawn element. */
 const PAGES = [
   { path: "/en", card: null },
   { path: "/en/producers", card: null },
   { path: "/en/events", card: null },
   { path: "/en/experiences", card: null },
   { path: "/en/map", card: "map-card" },
+  // After a town is chosen: the applied-filter tags and the map's sub-heading.
+  { path: `/en/map?city=${encodeURIComponent("חיפה")}`, card: "map-list-subhead" },
+  { path: `/en/producers?city=${encodeURIComponent("חיפה")}`, card: null },
+  { path: `/en/events?city=${encodeURIComponent("חיפה")}`, card: null },
 ];
 for (const { path, card } of PAGES) {
-  test(`${path} shows no town, region or tag in Hebrew`, async ({ page }) => {
+  test(`${decodeURI(path)} shows no town, region or tag in Hebrew`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
     const drawn = async () => (card ? (await page.getByTestId(card).count()) > 0 : hasEnglishTown(await shownTexts(page)));
-    await expect.poll(drawn, { message: "control: a card, or a town in English" }).toBe(true);
+    await expect.poll(drawn, { message: "control: the drawn element, or a town in English" }).toBe(true);
     await expect.poll(async () => hebrewLeft(await shownTexts(page))).toEqual([]);
   });
 }
