@@ -277,6 +277,7 @@ function FeaturedHandover({ handover }) {
  *   href?: string,        // producer-page target; meet-CTA hidden without it
  *   writeHref?: string,   // WhatsApp target; write-CTA hidden without it
  *   id?: string,          // business id — its products row reads it (22/12/2026)
+ *   products?: any[],     // the server's products row; absent = the browser reads it
  *   logo?: string | null, // logo URL — the round badge over the photo
  *   handover?: { delivery: "nationwide"|"some"|null, pickupCity: string|null, morePickup: boolean },
  * }} props.featured

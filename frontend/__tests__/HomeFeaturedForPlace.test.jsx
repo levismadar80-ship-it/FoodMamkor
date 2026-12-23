@@ -11,7 +11,9 @@ vi.mock("@/lib/api", () => ({ default: { get } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <span data-href={href} {...p}>{children}</span> }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
-vi.mock("@/app/[locale]/home/HomeFeaturedProducts", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/home/HomeFeaturedProducts", () => ({
+  default: ({ initial }) => <i data-testid="products" data-from={initial ? `server:${initial.length}` : "browser"} />,
+}));
 
 import he from "@/messages/he.json";
 import HomeFeaturedForPlace from "@/app/[locale]/home/HomeFeaturedForPlace";
@@ -61,6 +63,20 @@ describe("HomeFeaturedForPlace", () => {
     await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
     expect(get).toHaveBeenCalledWith("/producers", { params: { delivery_city: "חיפה", pickup_points: true } });
     expect(screen.getByTestId("home-featured-handover")).toHaveTextContent("משלוחים לכל הארץ");
+  });
+
+  it("the server's products stay with her business only: another one is read in the browser", async () => {
+    const mine = { ...SEED, id: row(1).id, products: [] };
+    get.mockResolvedValue({ data: [row(1, { delivers: true })] });
+    const { unmount } = show({ city: "חיפה", featured: mine });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 1"));
+    expect(screen.getByTestId("products")).toHaveAttribute("data-from", "server:0");
+    unmount();
+    cache.current = new Map();
+    get.mockResolvedValue({ data: [row(2, { delivers: true })] });
+    show({ city: "חיפה", featured: mine });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 2"));
+    expect(screen.getByTestId("products")).toHaveAttribute("data-from", "browser");
   });
 
   it("keeps the excluded cities through the feed schema: not «לכל הארץ»", async () => {
