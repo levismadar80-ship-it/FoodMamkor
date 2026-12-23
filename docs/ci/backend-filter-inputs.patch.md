@@ -1,4 +1,6 @@
 > **⏳ Status: PENDING — re-based 23/12/2026.** Neither this patch nor #6813's `backend-filter-readers` was ever applied (Chrome was disconnected), and staging's `pr-checks.yml` moved on (npm audit leg, Postgres mirror, more), so the two older diffs no longer apply cleanly. **Apply `docs/ci/backend-filter-combined.diff` instead: one diff that does both, clean on staging blob `e1dbe8dd8cd4` (file sha256 `cc0f594bb2c73e36…`).** Result must have sha256 `e5b4825a020a282df4643b3de36b6eb512906f0b33c11f1a9041ec8ef1060c00` (= `/mnt/project-files/ci/pr-checks-combined-2026-12-23.yml`). The same commit moves both register rows (`backend-filter-readers`, `backend-filter-inputs`) to `applied`. If staging's blob is no longer `e1dbe8dd8cd4`, re-check with `git apply --check` and re-base by hand. The steps and shas below are the 18/12 version, kept as the record.
+> The Chrome keeper route is replaced (security.md, MEH-4766, 21/12): a thread applies the combined diff in an ordinary PR after Sapir approves once on a card.
+
 
 # `backend` paths filter — the files pytest reads outside `backend/` and `tests/` (MEH-3694)
 
