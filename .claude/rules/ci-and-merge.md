@@ -341,7 +341,8 @@ on a `run-e2e` PR, the nightly and a manual run: a PR without the label gets no
 E2E job and no `E2E gate` at all — that is the mode, not a broken trigger.
 A Mergify batch PR (`mergify/merge-queue/*`, MEH-4440) is treated as a ready
 `run-e2e` PR in both modes (`docs/ci/merge-queue-batches.patch.md`), so every
-batch runs the full E2E, WebKit core included.
+batch runs the full E2E, WebKit core included. A body edit on a batch (Mergify
+rewrites it as the queue moves) starts no `PR Checks` job.
 Shard counts and schedules: `.github/workflows/e2e.yml`.
 **WebKit core blocks (MEH-3153).** `e2e-webkit-core` runs the specs in
 `frontend/e2e/webkit-core.txt` in WebKit (iPhone 13) on every push to staging

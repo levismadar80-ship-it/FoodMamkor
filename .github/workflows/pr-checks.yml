@@ -73,7 +73,7 @@ concurrency:
   # pending code run of the same head, it finds nothing to reuse and runs
   # every leg itself, so no verdict is lost. A push still cancels the running
   # and pending runs of its PR: they test a head nobody will merge.
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}', github.sha) || 'code' }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}{1}', github.sha, github.event.action == 'edited' && '-body-edit' || '') || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With
@@ -92,7 +92,8 @@ concurrency:
 # root job carries the same `if`, and all others need one of them. A skipped job
 # still posts a check under its name, and Mergify does not count a skipped check
 # as a success, so the two names it waits for (.mergify.yml) change on such a
-# run. A label on a batch still runs everything (`fixes-staging-red`).
+# run. A label on a batch still runs everything (`fixes-staging-red`), and the
+# edit has a concurrency lane of its own, so it never replaces a waiting label run.
 # Test: tests/test_meh4440_batch_body_edit.py.
 
 jobs:

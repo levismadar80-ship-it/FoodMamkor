@@ -318,6 +318,8 @@ ruleset belong to the aggregators, the practical consequences invert:
   run. The lookup needs `actions: read`. A renamed heavy job must also be
   renamed in that step's `leg(...)` list, or reuse never fires (fail-safe:
   every leg runs). Patch: `docs/ci/meh-4173-meta-event-ci.patch.md`.
+  A Mergify batch is the exception (MEH-4440, 23/12): `edited` there starts no
+  job, because the queue would wait for its new checks instead of the green ones.
 
 #### A third ruleset: only the merge queue writes to `staging`
 

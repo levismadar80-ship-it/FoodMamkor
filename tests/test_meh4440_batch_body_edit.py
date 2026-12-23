@@ -14,7 +14,8 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-JOBS = yaml.safe_load((ROOT / ".github/workflows/pr-checks.yml").read_text(encoding="utf-8"))["jobs"]
+WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/pr-checks.yml").read_text(encoding="utf-8"))
+JOBS = WORKFLOW["jobs"]
 BATCH = "mergify/merge-queue/dewy-croquette-4a9e78"
 FEATURE = "feature/meh-4440-x"
 
@@ -25,6 +26,9 @@ def _eval(expr: str, action: str, login: str, head: str):
         "github.event.action": action,
         "github.event.pull_request.user.login": login,
         "github.head_ref": head,
+        "github.workflow": "PR Checks",
+        "github.sha": "abc",
+        "github.ref": "refs/pull/1/merge",
         "github.base_ref": "staging",
         "github.event.pull_request.draft": head.startswith("mergify/"),
     }
@@ -34,7 +38,7 @@ def _eval(expr: str, action: str, login: str, head: str):
     py = py.replace("&&", " and ").replace("||", " or ").replace("!=", "≠")
     py = py.replace("!", " not ").replace("≠", "!=")
     py = re.sub(r"\bfalse\b", "False", re.sub(r"\btrue\b", "True", py))
-    return eval(py, {"startsWith": str.startswith, "always": lambda: True})  # noqa: S307 - our own workflow file
+    return eval(py, {"startsWith": str.startswith, "always": lambda: True, "format": str.format})  # noqa: S307 - our own workflow file
 
 
 def _run(text: str, *event):
@@ -88,3 +92,12 @@ def test_the_queue_does_not_read_the_skipped_run():
     assert not waited & {_run(n, *edit) for n in names.values()}
     # GitHub may post a skipped job under its unevaluated name; that must miss too.
     assert not waited & {n for n in names.values()}
+
+
+def test_a_body_edit_never_replaces_a_waiting_label_run():
+    """One lane keeps one pending run: an edit that does nothing must not take
+    the place of the label run that reads a do-not-merge mark."""
+    lane = lambda *event: _run(WORKFLOW["concurrency"]["group"], *event)  # noqa: E731
+    assert lane("labeled", "mergify[bot]", BATCH) == lane("opened", "mergify[bot]", BATCH)
+    assert lane("edited", "mergify[bot]", BATCH) != lane("labeled", "mergify[bot]", BATCH)
+    assert lane("edited", "someone", FEATURE) == lane("labeled", "someone", FEATURE)
