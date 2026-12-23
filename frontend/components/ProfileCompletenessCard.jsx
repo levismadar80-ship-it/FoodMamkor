@@ -324,8 +324,9 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
  * a plain label link. One open row at a time is the Shopify setup-guide shape; the
  * WhatsApp code row is the exception and stays open while undone (MEH-3886).
  */
-/** Checklist row → the presence-check question that found it missing (MEH-4407). */
-const CHECK_QUESTION = { image: "photos", products: "products", product: "products", hours: "hours" };
+/** Checklist row → the presence-check question that found it missing (MEH-4407).
+ * Not the photos: the check asks about photos on Google Maps, not on this page. */
+const CHECK_QUESTION = { products: "products", product: "products", hours: "hours" };
 
 /** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
 function DismissRow({ row, onDismiss, text }) {

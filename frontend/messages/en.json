@@ -6275,7 +6275,7 @@
         "storage_intro": "What is saved in your browser so the site works, regardless of your choice in the banner:",
         "storage_1": "Your sign-in to the account.",
         "storage_2": "Your choice in the cookie banner.",
-        "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score is kept.",
+        "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score and what was missing are kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
@@ -7765,7 +7765,8 @@
           "google": "Connect your Google profile and check that its details match your page",
           "reviews": "Ask customers for reviews"
         },
-        "hide": "Hide this list"
+        "hide": "Hide this list",
+        "hidden": "The list is hidden"
       },
       "completeness": {
         "red_headline": "A few key details left before you're live",
@@ -12532,7 +12533,7 @@
         }
       },
       "faq": {
-        "title": "Have you written online the answers to questions customers ask again and again?",
+        "title": "Are answers to questions that repeat, like allergens or orders for an event, written where everyone can see them?",
         "a": {
           "yes": "Yes",
           "partly": "Only to some of them",
