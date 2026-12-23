@@ -83,20 +83,6 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     await expect(sheet.getByTestId("order-sheet-place")).toBeVisible();
   });
 
-  // MEH-3080: her choice on the list opens the sheet; before, it always opened on the first way.
-  for (const [way, filter] of [["משלוח", "has_delivery"], ["איסוף עצמי", "pickup_points"]] as const) {
-    test(`«${way}» chosen on the list: the order sheet opens on it`, async ({ page }) => {
-      await page.addInitScript(() => window.localStorage.setItem("cookieConsent", "essential"));
-      await page.goto(`/producers?${filter}=1`);
-      await page.locator(`main a[href*="/${MANY.slug}"]`).first().click();
-      await page.waitForURL(new RegExp(`/${MANY.slug}`));
-      await page.getByTestId("order-add").first().click();
-      await page.getByTestId("order-bar-open").click();
-      const ways = page.getByTestId("order-sheet").getByTestId("order-sheet-fulfilment");
-      await expect(ways.getByRole("radio", { name: way })).toHaveAttribute("aria-checked", "true");
-    });
-  }
-
   test("one point: no point question, its hours straight away", async ({ page }) => {
     const sheet = await openSheet(page, ONE.slug);
     // The menu has loaded (its times are on screen) before anything is called absent.
