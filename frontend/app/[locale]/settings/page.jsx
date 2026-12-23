@@ -29,7 +29,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
-import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import AccountDeleteCard, { PROVIDER_LABEL } from "@/components/AccountDeleteCard"; // MEH-3248
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -38,15 +38,6 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 import Pressable from "@/components/ui/Pressable";
-
-/**
- * The outside account this visitor signs in with, by its own name.
- * @param {{ google_id?: string | null, apple_id?: string | null }} user
- */
-function accountProvider(user) {
-  if (user.google_id) return "Google";
-  return user.apple_id ? "Apple" : null;
-}
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -225,7 +216,7 @@ export function ProfileTab() {
   const canSave = dirty && !!trimmedName && phoneValid;
 
   const isOAuth = !!user.is_oauth;
-  const oAuthProvider = accountProvider(user);
+  const oAuthProvider = PROVIDER_LABEL[user.oauth_provider];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -432,7 +423,7 @@ function SecurityTab() {
 
   return (
     <div className="space-y-4">
-      <PasswordChangeCard isOAuth={isOAuth} provider={accountProvider(user)} />
+      <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
       <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />

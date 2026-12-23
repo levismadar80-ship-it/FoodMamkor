@@ -35,7 +35,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-const PROVIDER_LABEL = { google: "Google", apple: "Apple" };
+/** `user.oauth_provider` of /auth/me, by the name people know. */
+export const PROVIDER_LABEL = { google: "Google", apple: "Apple" };
 const APPLE_JS =
   "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
 // The availability switch lives on the dashboard home (dashboard/page.js).

@@ -9805,7 +9805,7 @@
       },
       "logout_all": {
         "heading": "Log out of all other devices",
-        "body": "You will be signed out on every other device. On this one you stay signed in.",
+        "body": "You will be signed out on every other device, and AI assistants you connected will be disconnected. On this one you stay signed in.",
         "confirm_prompt": "Log out of all other devices?",
         "confirm_submit": "Yes, log out",
         "confirm_submitting": "Logging out…"

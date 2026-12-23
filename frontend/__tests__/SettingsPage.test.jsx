@@ -154,7 +154,8 @@ vi.mock("@/lib/validators", () => ({
 // the ambiguity — a failure that reads like a missing element and is not one.
 // The namespaced form is also the repo's own convention (AccountSheet.test.jsx:7-9).
 vi.mock("next-intl", () => ({
-  useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
+  // The provider's name is shown too: which one the page passes is the point.
+  useTranslations: (ns) => (key, vars) => `${ns ? `${ns}.` : ""}${key}${vars?.provider ? `(${vars.provider})` : ""}`,
 }));
 
 // MEH-628: lib now requires a translator `t` as second arg; mock accepts
@@ -173,7 +174,7 @@ const consumer = {
   is_oauth: false,
 };
 
-const oauthUser = { ...consumer, is_oauth: true, google_id: "g1" };
+const oauthUser = { ...consumer, is_oauth: true, oauth_provider: "google" }; // the fields /auth/me sends (UserOut)
 
 // MEH-1700 Phase 2 — the strings the namespaced mock above produces, named
 // once. Each is `<namespace>.<key>` for a translator the page actually calls,
@@ -349,6 +350,18 @@ describe("SettingsPage", () => {
     expect(screen.getByText(`${NS_PASSWORD}.oauth_heading`)).toBeInTheDocument();
   });
 
+  it.each([["google", "Google"], ["apple", "Apple"], [null, `${NS_PROFILE}.email_oauth_provider_fallback`]])(
+    "an outside account (%s) is called by its name, on both tabs", (oauth_provider, name) => {
+      userRef.current = { ...oauthUser, oauth_provider };
+      const { unmount } = render(<SettingsPage />);
+      expect(screen.getByText(`${NS_PROFILE}.email_oauth_hint(${name})`)).toBeInTheDocument();
+      unmount();
+      paramsRef.current = new URLSearchParams("tab=security");
+      render(<SettingsPage />);
+      expect(screen.getByText(`${NS_PASSWORD}.oauth_body(${name})`)).toBeInTheDocument();
+    },
+  );
+
   it("security: password card is a closed row for password users, the form opens on a tap", () => {
     paramsRef.current = new URLSearchParams("tab=security");
     render(<SettingsPage />);
@@ -431,6 +444,7 @@ describe("SettingsPage", () => {
     // Saved: the row closes, says so, and the next opening starts empty.
     expect(await screen.findByText(`${NS_PASSWORD}.save_toast`)).toBeInTheDocument();
     expect(currentField()).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${NS_PASSWORD}.heading` })).toHaveFocus();
     openPasswordForm();
     expect(currentField()).toHaveValue("");
     expect(newField()).toHaveValue("");
