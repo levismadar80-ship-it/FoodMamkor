@@ -44,6 +44,7 @@ import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
@@ -161,7 +162,7 @@ export default function RecommendClient() {
     setStatus("submitting");
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
-      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate });
+      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
       setStatus("success");
       setForm(EMPTY);

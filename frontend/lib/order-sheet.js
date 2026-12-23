@@ -25,6 +25,7 @@ import { splitKey } from "@/lib/product-variants";
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
+import { humanCheck } from "@/lib/human-check"; // MEH-4467
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -268,9 +269,13 @@ export function sameIlPhone(a, b) {
   return x !== null && x === nationalFor(b, "mobile");
 }
 
-/** @param {string} producerId @param {string} phone */
-export async function askPhoneCode(producerId, phone) {
-  await api.post("/product-orders/phone-code", { producer_id: producerId, phone: phone.trim() });
+/**
+ * @param {{ producerId: string, phone: string }} to
+ * @param {Element | null} [host] where the robot check may show its tick box (MEH-4467)
+ */
+export async function askPhoneCode({ producerId, phone }, host = null) {
+  const check = await humanCheck("order_phone_code", host);
+  await api.post("/product-orders/phone-code", { producer_id: producerId, phone: phone.trim() }, ...check);
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */

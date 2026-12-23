@@ -46,6 +46,7 @@ from app.schemas.product_order_custom import CustomRequestIn
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services import whatsapp
+from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
 from app.services.product_order_create import create_order
 from app.services.product_order_custom import create_custom_request  # MEH-4390
@@ -117,6 +118,9 @@ def send_order_phone_code(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=phone_codes.CODES_UNAVAILABLE_DETAIL,
         )
+    # MEH-4467: before a code is written or sent. A test number sends nothing.
+    if test_code is None:
+        require_human(request, "order_phone_code")
     code = phone_codes.issue_code(db, phone, fixed_code=test_code)
     if test_code is None:
         _send_whatsapp_otp(

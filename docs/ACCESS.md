@@ -98,6 +98,7 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Linear, Sentry, PostHog | Sapir | Tasks, errors (`frontend/sentry.server.config.js` and its siblings), analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` | 2026-10-26 |
 | ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it | 2026-10-26 |
 | Cloudflare Workers | Sapir's Cloudflare account | `uptime-probe` (uptime checks that open GitHub issues), `image-cache` (serves R2 image copies on `img.mehamakor.co.il`); code and deploy steps in `infra/cloudflare/` | A Worker's secrets live only in the Cloudflare dashboard; the `uptime-probe` token is in §9 | unchecked |
+| Cloudflare Turnstile (MEH-4467, 23/12/2026) | Sapir's Cloudflare account | the hidden robot check on public forms (`backend/app/services/human_check.py`, `frontend/lib/human-check.js`) | `TURNSTILE_SECRET_KEY` (Railway) and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Vercel, public). No expiry. Turning it off: remove the Railway one first | unchecked |
 | Google Apps Script | Sapir's Google account | `linear-backup.gs` (Linear cards to Drive), `outreach-queue.gs` (daily outreach queue, in the leads sheet's script project), and the leads-sheet sync that calls `/internal/leads-sync` (`LEADS_SYNC_TOKEN`, `docs/SECRETS.md`) | Values sit in each project's Script properties, never in the repo (`infra/apps-script/README.md`) | unchecked |
 | Google Postmaster Tools | levismadar80 Google account | Gmail spam-complaint and delivery data for `mehamakor.co.il` (verified 22/12/2026, MEH-3842) | Verified by a `google-site-verification` TXT at the domain root in Cloudflare; keep the record. Low volume can leave the graphs empty | 2026-12-22 |
 | Dependabot | GitHub built-in (`.github/dependabot.yml`) | Dependency update PRs | Commands are posted by a person, never by Claude (workflow rule 35) | unchecked |
@@ -221,6 +222,7 @@ is a secret; these are names and where they are read.
 | Google Search Console | verification file | `frontend/public/google1657d3e5988f50c0.html` |
 | OpenStreetMap tiles | `frontend/components/MapComponent.jsx`, `MiniMap.jsx` | no key. ODbL attribution applies, and the tile server may block the domain without notice (MEH-3077) |
 | Edge → backend proxy | `backend/app/rate_limit.py`, `frontend/middleware.js` | `EDGE_PROXY_SECRET` |
+| Cloudflare Turnstile | `backend/app/services/human_check.py`, `frontend/lib/human-check.js` | `TURNSTILE_SECRET_KEY` · `NEXT_PUBLIC_TURNSTILE_SITE_KEY` |
 | Backend → site page refresh (MEH-4637) | `backend/app/services/page_revalidate.py`, `frontend/app/revalidate.json/route.js` | `REVALIDATE_SECRET`: the same value on Railway and Vercel, one per environment (production set 22/12/2026). To rotate: a new value in both, then a deploy of both |
 
 **‏`R2_*` and the other script variables are in the env registry (MEH-4234).**

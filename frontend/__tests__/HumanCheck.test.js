@@ -1,0 +1,135 @@
+/**
+ * MEH-4467 — the hidden robot check of the public forms, run against a
+ * stand-in for Cloudflare's script (window.turnstile).
+ */
+import { execFileSync } from "node:child_process";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import SHARED from "@/lib/server-constants.json";
+
+const env = vi.hoisted(() => ({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined }));
+vi.mock("@/lib/env.client", () => ({ env }));
+
+const scripts = () => [...document.querySelectorAll('script[src*="challenges.cloudflare.com"]')];
+
+/** Cloudflare's script, as far as the form sees it. */
+function fakeTurnstile(onRender) {
+  return {
+    render: vi.fn((box, options) => {
+      setTimeout(() => onRender(options, box), 0);
+      return "widget-1";
+    }),
+    remove: vi.fn(),
+  };
+}
+
+/** Answer the script tag the module adds, the way the browser would. */
+async function scriptArrives(turnstile) {
+  await vi.waitFor(() => expect(scripts()).toHaveLength(1));
+  if (turnstile) {
+    window.turnstile = turnstile;
+    scripts()[0].onload();
+  } else {
+    scripts()[0].onerror();
+  }
+}
+
+let humanCheck;
+let form;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ humanCheck } = await import("@/lib/human-check"));
+  form = document.body.appendChild(document.createElement("form"));
+  env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site-key";
+});
+afterEach(() => {
+  vi.useRealTimers();
+  delete window.turnstile;
+  scripts().forEach((s) => s.remove());
+  form.remove();
+});
+
+describe("humanCheck", () => {
+  it("does nothing without a site key: no script, no extra argument", async () => {
+    env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = undefined;
+    expect(await humanCheck("contact", form)).toEqual([]);
+    expect(scripts()).toHaveLength(0);
+  });
+
+  it("loads nothing from Cloudflare until a person sends", () => {
+    expect(scripts()).toHaveLength(0);
+  });
+
+  it("returns the token in the header the server reads, made for this form", async () => {
+    const turnstile = fakeTurnstile((o) => o.callback("token-1"));
+    const answer = humanCheck("newsletter", form);
+    await scriptArrives(turnstile);
+    expect(await answer).toEqual([{ headers: { "X-Human-Check": "token-1" } }]);
+    const [box, options] = turnstile.render.mock.calls[0];
+    expect(options).toMatchObject({ sitekey: "site-key", action: "newsletter", appearance: "interaction-only" });
+    expect(box).toBeInstanceOf(HTMLElement);
+    expect(turnstile.remove).toHaveBeenCalledWith("widget-1");
+    expect(form.children).toHaveLength(0);
+  });
+
+  it("puts a tick box inside the form it belongs to", async () => {
+    let parent = null;
+    window.turnstile = fakeTurnstile((o, box) => {
+      parent = box.parentElement;
+      o.callback("t");
+    });
+    await humanCheck("contact", form);
+    expect(parent).toBe(form);
+  });
+
+  it("asks for a new token on every send", async () => {
+    let n = 0;
+    window.turnstile = fakeTurnstile((o) => o.callback(`token-${++n}`));
+    await humanCheck("contact", form);
+    expect(await humanCheck("contact", form)).toEqual([{ headers: { "X-Human-Check": "token-2" } }]);
+  });
+
+  it("sends without a token when the script is blocked, and tries again next time", async () => {
+    const first = humanCheck("contact", form);
+    await scriptArrives(null);
+    expect(await first).toEqual([]);
+    const second = humanCheck("contact", form);
+    await scriptArrives(fakeTurnstile((o) => o.callback("later")));
+    expect(await second).toEqual([{ headers: { "X-Human-Check": "later" } }]);
+  });
+
+  it("does not hang when the script never loads and never fails", async () => {
+    vi.useFakeTimers();
+    let answer;
+    humanCheck("contact", form).then((a) => (answer = a));
+    await vi.advanceTimersByTimeAsync(13000);
+    expect(answer).toEqual([]);
+  });
+
+  it("does not hang when Cloudflare says nothing, and waits longer for a person", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile((o) => o["before-interactive-callback"]());
+    let answer;
+    humanCheck("contact", form).then((a) => (answer = a));
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(70000);
+    expect(answer).toEqual([]);
+
+    window.turnstile = fakeTurnstile(() => {});
+    let quiet;
+    humanCheck("contact", form).then((a) => (quiet = a));
+    await vi.advanceTimersByTimeAsync(13000);
+    expect(quiet).toEqual([]);
+  });
+});
+
+// Read as source: a name only one side knows is a refusal for every visitor,
+// and only once the keys are on, so no rendered form would show it here.
+it("every form asks for its token under a name the server knows, and each name is used", () => {
+  const out = execFileSync("git", ["grep", "-hoE", 'humanCheck\\("[a-z_]+"', "--", "app", "components", "lib"], {
+    encoding: "utf-8",
+  });
+  const used = new Set([...out.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+  // The usage example in human-check.js's own comment names "contact" too.
+  expect([...used].sort()).toEqual([...SHARED.human_check_forms].sort());
+});

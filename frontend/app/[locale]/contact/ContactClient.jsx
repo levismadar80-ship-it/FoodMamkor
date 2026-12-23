@@ -9,6 +9,7 @@ import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { env } from "@/lib/env";
@@ -99,7 +100,7 @@ export default function ContactClient() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      await api.post("/contact", form);
+      await api.post("/contact", form, ...(await humanCheck("contact", e.currentTarget)));
       setStatus("success");
       setForm(EMPTY_FORM);
       // «שלחו הודעה נוספת» opens the form again with her details in place.
