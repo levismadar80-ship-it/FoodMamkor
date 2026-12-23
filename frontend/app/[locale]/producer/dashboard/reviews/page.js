@@ -76,8 +76,8 @@ function OwnerReviewRow({ review, onSaved }) {
           <p className="font-semibold text-text leading-snug">
             {name}
             {date && (
-              <span className="ms-2 text-sm font-normal text-fg-muted" dir="ltr">
-                {date}
+              <span className="ms-2 text-sm font-normal text-fg-muted">
+                <bdi dir="ltr">{date}</bdi>
               </span>
             )}
           </p>

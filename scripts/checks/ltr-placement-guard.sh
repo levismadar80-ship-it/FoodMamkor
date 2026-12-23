@@ -7,7 +7,7 @@
 #           CSS resolves start/end on an element by that element's OWN
 #           direction, so dir="ltr" turns `start-3` into `left` and `ms-2` into
 #           `margin-left`. On a Hebrew page that is the wrong side.
-# Touches:  nothing: reads frontend/{app,components} *.jsx/*.tsx, writes stdout.
+# Touches:  nothing: reads frontend/{app,components} *.js/*.jsx/*.tsx, writes stdout.
 # Does NOT: flag padding or text-align on a dir="ltr" element (ps-/pe-,
 #           text-start/end): those lay out the element's own contents, which
 #           is usually why it is LTR (a phone or price input). Does not see a
@@ -19,6 +19,8 @@
 # History:  MEH-4605 (12/12): the group-buy discount pill (dir="ltr" +
 #           start-3) sat in the same corner as «המחיר נפתח!» on every card,
 #           and a review's date (dir="ltr" + ms-2) touched the reviewer's name.
+#           23/12: the same date bug lived on in the owner's reviews page,
+#           because pages named page.js were not scanned.
 #
 #   bash scripts/checks/ltr-placement-guard.sh --self-test
 set -euo pipefail
@@ -90,6 +92,6 @@ self_test >/dev/null || { echo "ltr-placement-guard: self-test failed, run is vo
 paths="$(mktemp)"
 trap 'rm -f "$paths"' EXIT
 find "$ROOT/frontend/app" "$ROOT/frontend/components" \
-  \( -name node_modules -o -name __tests__ \) -prune -o \( -name '*.jsx' -o -name '*.tsx' \) -print0 > "$paths"
+  \( -name node_modules -o -name __tests__ \) -prune -o \( -name '*.js' -o -name '*.jsx' -o -name '*.tsx' \) -print0 > "$paths"
 mapfile -d '' -t FILES < "$paths"
 scan "${FILES[@]}"

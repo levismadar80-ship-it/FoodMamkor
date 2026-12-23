@@ -105,6 +105,21 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-code")).toBeNull();
   });
 
+  // 23/12: the two buttons touched each other. They share one row with a gap;
+  // with neither button there is no empty row.
+  it("change and cancel sit in one spaced row, and no row is left when neither shows", () => {
+    const { unmount } = show(
+      order({ items: [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }] }),
+    );
+    const row = screen.getByTestId("order-actions");
+    expect(row.contains(screen.getByTestId("order-cancel"))).toBe(true);
+    expect(row.contains(screen.getByTestId("order-change"))).toBe(true);
+    expect(row.className).toMatch(/\bgap-\d/);
+    unmount();
+    show(order({ status: "handed", can_cancel: false }));
+    expect(screen.queryByTestId("order-actions")).toBeNull();
+  });
+
   // MEH-3960: while she waits, the time she asked for is on the page — no
   // address and no «הוספה ליומן», since the business has not agreed to it yet.
   it("pending pickup: the time she asked for, with no address and no calendar button", () => {
