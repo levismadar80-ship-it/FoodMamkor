@@ -225,6 +225,8 @@ export const NAV_ITEMS = Object.freeze([
       "Desktop only in the nav sense, like search: the Header owns the cart " +
       "link at BOTH widths (one mount: last in the phone row, first in the " +
       "desktop action cluster), and no mobile shell renders one of its own. " +
+      "On the phone home page, where the header row is hidden, HomeHero mounts " +
+      "the same HeaderCartLink after its docked search bar (Sapir 22/12). " +
       "Not on the pill, which is at its five-tab cap.",
   },
   {

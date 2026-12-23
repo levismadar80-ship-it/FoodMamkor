@@ -79,7 +79,6 @@
  "offers_delivery": true,
  "by_arrangement": false,
  "delivery_nationwide": false,
- "delivery_cities": [],
  "delivery_excluded_cities": [],
  "partner_stores": [],
  "sells_at_markets": false,

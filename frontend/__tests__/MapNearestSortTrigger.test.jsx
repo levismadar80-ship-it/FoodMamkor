@@ -312,7 +312,7 @@ describe("MEH-2014 — the clear affordance", () => {
     // MEH-2415: the clear control is the ✕ of ONE chip that also carries the
     // origin label; its accessible name is the clear copy, not the label.
     for (const btn of clears) {
-      expect(btn).toHaveAccessibleName("נקו את המיקום השמור");
+      expect(btn).toHaveAccessibleName("ניקוי המיקום השמור");
       // 15/12: the whole applied-filter pill is the clear button, its label inside.
       expect(btn.querySelector('[data-testid="sort-origin-label"]')).not.toBeNull();
     }

@@ -18,6 +18,7 @@ import { MiniMapNavRow } from "@/components/NavAppGlyphs";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
 import Pressable from "@/components/ui/Pressable";
+import useBackCloses from "@/lib/use-back-closes";
 
 // Fix Leaflet's broken default icon paths in Next.js/webpack builds.
 // MEH-1834: served from /public/leaflet instead of a third-party CDN — three
@@ -453,6 +454,7 @@ export default function MiniMap({
   // a fresh arrow each render would re-bind the Leaflet listener every time.
   const expand = useCallback(() => setExpanded(true), []);
   const collapse = useCallback(() => setExpanded(false), []);
+  useBackCloses(expanded, collapse); // the phone's Back leaves full screen (Sapir 22/12)
   // MEH-3509: the visible window, so the overlay (and its X) is always on screen.
   const viewportBox = useVisualViewportBox(expanded);
 

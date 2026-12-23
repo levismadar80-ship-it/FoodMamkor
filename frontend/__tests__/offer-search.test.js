@@ -21,3 +21,23 @@ it("ships the page-specific labels in both locales' root chrome messages", async
     expect(scope.bags_label.length).toBeGreaterThan(0);
   }
 });
+
+it("a word is found in its other forms, by the server's own list", async () => {
+  // The same fixture checks the Python side (tests/test_hebrew_variants_parity.py).
+  const { default: cases } = await import("./fixtures/hebrew-variants.json");
+  const { wordForms } = await import("@/lib/hebrew-search");
+  expect(Object.keys(cases).length).toBeGreaterThan(3);
+  for (const [word, forms] of Object.entries(cases)) expect([...wordForms(word)].sort(), word).toEqual([...forms].sort());
+});
+
+it("the page's own name is true of every row; the other words still have to match", async () => {
+  const { KIND_WORDS, SEARCH_SCOPES } = await import("@/lib/offer-search");
+  // The same fixture checks the server's list (tests/test_hebrew_variants_parity.py).
+  expect(KIND_WORDS).toEqual((await import("./fixtures/offer-kind-words.json")).default);
+  const rows = [{ title: "לחם", item_name: "לחם" }, { title: "דבש", item_name: "דבש" }];
+  for (const [route, words] of [["/events", "אירועים"], ["/experiences", "סדנה"], ["/group-buys", "קבוצת רכישה"], ["/rescue", "סל הפתעה"]]) {
+    const { fields, kindWords } = SEARCH_SCOPES[route];
+    expect(offersMatching(rows, words, fields, kindWords), route).toBe(rows);
+    expect(offersMatching(rows, `${words} דבש`, fields, kindWords), route).toEqual([rows[1]]);
+  }
+});

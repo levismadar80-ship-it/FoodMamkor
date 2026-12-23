@@ -54,9 +54,10 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
             ? t("empty.no_match_search", { q: searchQ })
             : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
         </SectionHeading>
-        <p className="text-fg-muted text-sm mb-6">
+        {/* The date's heading already says what to try. */}
+        {(searchQ || !orderDate) && <p className="text-fg-muted text-sm mb-6">
           {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
-        </p>
+        </p>}
       </div>
       {/* Sapir 22/12: «remove one of the filters» names each one and removes
           it here. The chosen category could be scrolled out of its row, so an

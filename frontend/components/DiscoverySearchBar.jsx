@@ -29,10 +29,19 @@ import Pressable from "@/components/ui/Pressable";
  * doubled to 72px and pushed the filter 4px off a 375px screen. The city
  * part leaves 104px for the other two: the filter (44) and an icon-only
  * search (60).
+ *
+ * MEH-4778: words that have no room are left out whole, never cut to «ח…».
+ * The search part measures itself (a container query): under 4.8rem («חיפוש»
+ * plus the magnifier, with room to spare) it shows the magnifier alone and
+ * the words stay in its aria-label. That is a 320px screen, large text, or a
+ * long city name. The rem follows the text size. A long city name itself takes
+ * a second line.
  */
 const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-[8px] min-h-11 rounded-full " +
-  "ps-[16px] pe-[12px] focus-ring text-text";
+  "min-w-0 items-center justify-between gap-[6px] min-h-11 rounded-full " +
+  "ps-[12px] pe-[10px] focus-ring text-text [container:search-pill/inline-size]";
+const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4.8rem)]:hidden";
+const ICON_ALONE = "[@container_search-pill_(max-width:4.8rem)]:mx-auto";
 
 const WIDE_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
@@ -77,7 +86,7 @@ export default function DiscoverySearchBar({
           className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
-          <SavedCityPlace place={place} offered={offered} pending={pending} maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
+          <SavedCityPlace place={place} offered={offered} pending={pending} twoLines maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
         </Pressable>
       )}
       <Pressable
@@ -101,11 +110,11 @@ export default function DiscoverySearchBar({
 /** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
 export function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
   if (quiet) return <>
-    <span className="min-w-0 text-start leading-tight">
+    <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
       <span className="block truncate text-base font-medium">{label}</span>
       {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
     </span>
-    <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
+    <MagnifyingGlass size={20} className={`shrink-0 text-primary ${ICON_ALONE}`} aria-hidden="true" />
   </>;
   const icon = (
     <span

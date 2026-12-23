@@ -43,14 +43,15 @@ export function savedCityOffer(savedCity, chosen) {
  * outside the truncated name: a long city keeps the mark that says «offered,
  * not chosen».
  * `maxWidth` caps the offered name where a long one would push out what stands
- * beside it.
- * @param {{ place: string, offered: string | null, pending: boolean, maxWidth?: string }} props
+ * beside it. `twoLines` lets a chosen long city wrap to a second line, as the
+ * search bar does, instead of being cut.
+ * @param {{ place: string, offered: string | null, pending: boolean, maxWidth?: string, twoLines?: boolean }} props
  */
-export default function SavedCityPlace({ place, offered, pending, maxWidth = "max-w-full" }) {
+export default function SavedCityPlace({ place, offered, pending, maxWidth = "max-w-full", twoLines = false }) {
   const nameClass = `inline-block truncate align-bottom ${maxWidth}`;
   return (
     <span className="flex min-w-0 items-center">
-      <span className="min-w-0 truncate">
+      <span className={twoLines ? "min-w-0 text-start leading-tight line-clamp-2" : "min-w-0 truncate"}>
         {pending && <><span data-saved-city-off="">{place}</span><span data-saved-city-on="name" className={nameClass} /></>}
         {!pending && (offered ? <span className={nameClass}>{offered}</span> : place)}
       </span>

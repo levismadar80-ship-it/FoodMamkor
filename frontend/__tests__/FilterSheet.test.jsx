@@ -82,8 +82,8 @@ describe("FilterSheet (MEH-1075)", () => {
     // first, the map-only offers last — and events share the offers heading.
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      "filters.sheet.group_service",
-      "filters.sheet.group_ordering",
+      "filters.sheet.group_when", // MEH-3080 (22/12): «מתי?» opens the panel
+      "filters.sheet.group_service", // …and ordering shares its heading
       "filters.sheet.group_diet",
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
@@ -121,6 +121,7 @@ describe("FilterSheet (MEH-1075)", () => {
       "מאומת",
       "משלוח",
       "איסוף עצמי",
+      "משלוח חינם", // MEH-4074
       "הזמנה במהמקור", // MEH-4000
       "פתוח בשבת", // MEH-4475
       "פתוחים להזמנות עכשיו",

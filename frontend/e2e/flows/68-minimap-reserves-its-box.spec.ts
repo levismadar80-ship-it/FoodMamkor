@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickProducer, assertDetailRendered, detailPath, watchPageErrors } from "./_producer-fixture";
+import { routeChunks } from "./_chunk-route";
 
 /**
  * Spec:     68-minimap-reserves-its-box
@@ -51,16 +52,13 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   let held = 0;
   let releaseMap!: () => void;
   const mapGate = new Promise<void>((resolve) => { releaseMap = resolve; });
-  await page.route("**/_next/static/chunks/**", async (route) => {
-    const res = await route.fetch();
-    const body = await res.text();
+  const { settle } = await routeChunks(page, "**/_next/static/chunks/**", async (route, body) => {
     // "leaflet-container" is the class Leaflet itself adds. Scripts only: the
     // global stylesheet carries the same text, and holding it holds the paint.
     if (route.request().resourceType() === "script" && body.includes("leaflet-container")) {
       held += 1;
       await mapGate;
     }
-    await route.fulfill({ response: res, body });
   });
 
   // The live Google rating (a business with a mapped place) fills the slot the
@@ -138,4 +136,5 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
   expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);
   expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px`).toBe(before.footer);
+  await settle();
 });

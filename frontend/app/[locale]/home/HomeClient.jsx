@@ -83,10 +83,10 @@ export default function HomeClient({
     visibleCount, producersLoading, geoLoading,
     recentlyViewed, recentlyViewedSettled, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
-    visibleProducers, hasMore, producersTotal,
+    visibleProducers, hasMore, producersTotal, listParams,
     communityProducersCount,
     featuredProducer, geoFilter, geoActive, cityActive, daysActive, geoEmptyNotice,
-    handleNearMe, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
+    handleNearMe, handleWhen, handleClearDays, handleCitySelected, handleClearLocation,
     // MEH-1684: `scrollToProducers` is no longer destructured here — the hero's
     // filled "גלו בתי עסק" button was its only consumer on this page and the
     // search pill replaced it. The helper itself still lives in use-home-page
@@ -161,6 +161,7 @@ export default function HomeClient({
         visibleProducers={visibleProducers}
         hasMore={hasMore}
         producersTotal={producersTotal}
+        listParams={listParams}
         visibleCount={visibleCount}
         filters={filters}
         data-chip-gate="none: HomeProducersGrid applies visibleAxisChips before rendering" chips={chips}
@@ -184,7 +185,7 @@ export default function HomeClient({
         geoActive={geoActive}
         cityActive={cityActive}
         daysActive={daysActive}
-        onSelectDay={handleDaySelected}
+        onWhen={handleWhen}
         onClearDays={handleClearDays}
         geoEmptyNotice={geoEmptyNotice}
         regionFallback={regionFallback}
