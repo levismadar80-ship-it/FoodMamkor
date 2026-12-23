@@ -596,7 +596,7 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     ):
         raise HTTPException(
             status_code=403,
-            detail="אי אפשר להשאיר ביקורת לבית עסק מאותה קטגוריה — כך אנחנו שומרות על הוגנות.",
+            detail="אי אפשר להשאיר ביקורת לבית עסק מאותה קטגוריה. כך אנחנו שומרות על הוגנות.",
         )
 
 
