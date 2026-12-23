@@ -730,7 +730,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/about/for-businesses/guides/seasonal-calendar` | GAP | `frontend/__tests__/title-pattern.test.js:197` | covered |
 | `/about/for-businesses/guides/self-check` | GAP | `frontend/__tests__/OwnerGuidesRound2Pages.test.jsx:79` | covered |
 | `/about/for-businesses/guides/whatsapp-replies` | GAP | `frontend/__tests__/title-pattern.test.js:199` | covered |
-| `/about/for-businesses` | `frontend/e2e/flows/manual/join.spec.ts:244` | `frontend/__tests__/BusinessFaqClosedOnLoad.test.jsx:36` | covered |
+| `/about/for-businesses` | `frontend/e2e/flows/manual/join.spec.ts:245` | `frontend/__tests__/BusinessFaqClosedOnLoad.test.jsx:36` | covered |
 | `/about` | `frontend/e2e/flows/00-seen-selftest.spec.ts:160` | `frontend/__tests__/title-pattern.test.js:135` | covered |
 | `/about/process` | `frontend/e2e/flows/manual/hebrew-typography.spec.ts:69` | `frontend/__tests__/title-pattern.test.js:136` | covered |
 | `/about/why-local` | `frontend/e2e/flows/67-reading-progress.spec.ts:30` | `frontend/__tests__/EditorialPagePhotos.test.jsx:47` | covered |
@@ -762,7 +762,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/for/[type]` | GAP | `frontend/__tests__/JoinTypePages.test.jsx:37` | covered |
 | `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
 | `/join/orders` | GAP | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
-| `/join` | `frontend/e2e/flows/77-join-length.spec.ts:29` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:45` | covered |
+| `/join` | `frontend/e2e/flows/79-register-import-back.spec.ts:48` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:45` | covered |
 | `/join/pricing` | GAP | `frontend/__tests__/PricingPageDetails.test.jsx:25` | covered |
 | `/join/rescue` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:44` | covered |
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
