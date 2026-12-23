@@ -55,7 +55,9 @@ export default function HomeFeaturedForPlace({ featured, city = null, geo = null
   // Not called with no rows: the weekly pick reads the clock, and a clock read
   // while the page is prerendered fails the build (Cache Components).
   const matched = reachable.length > 0 ? selectFeaturedProducer(reachable, undefined, geo ? null : city) : null;
-  const shown = matched ?? featured;
+  // The same business as the server's pick keeps the products it came with.
+  const products = matched?.id === featured?.id ? featured?.products : undefined;
+  const shown = matched ? { ...matched, products } : featured;
   // A key per business: a failed photo or logo never carries over to the next.
   return <HomeFeaturedProducer key={shown?.id} featured={shown} />;
 }

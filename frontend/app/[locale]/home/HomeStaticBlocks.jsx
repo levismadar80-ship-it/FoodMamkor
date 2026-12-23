@@ -380,7 +380,7 @@ export function HomeFeaturedProducer({ featured }) {
             {featured.attribution && (
               <p className="text-sm text-background/90">{featured.attribution}</p>
             )}
-            <HomeFeaturedProducts id={featured.id} href={featured.href} />
+            <HomeFeaturedProducts id={featured.id} href={featured.href} initial={featured.products} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {featured.href && (
                 // 22/12/2026: a filled pill, the band's one clear action (was a
