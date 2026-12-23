@@ -13,12 +13,14 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import { errorMessage } from "@/lib/errors";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Switch from "@/components/ui/Switch";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import Input from "@/components/ui/Input";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 
 const DEFAULT_PREFS = {
@@ -38,10 +40,15 @@ const DEFAULT_PREFS = {
 
 export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
   const t = useTranslations("sweep_tail.alert_prefs");
+  const tError = useTranslations("error");
   const headingId = useId();
   const { user, updateProfile, refreshUser } = useAuth();
   const [prefs, setPrefs] = useState(null);
   const [loading, setLoading] = useState(true);
+  // A failed read is not «no choices yet»: Save sends every choice, so saving
+  // the defaults would erase the stored ones. No form until the read succeeds.
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [pushStatus, setPushStatus] = useState("unknown"); // unknown | granted | denied | unsupported
   // MEH-1191: just-in-time phone collection when opting into WhatsApp alerts.
@@ -71,9 +78,11 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           setPrefs({ ...DEFAULT_PREFS });
         }
       })
-      .catch(() => setPrefs({ ...DEFAULT_PREFS }))
+      .catch((err) => setLoadError(errorMessage(err, tError)))
       .finally(() => setLoading(false));
+  }, [producerId, attempt, tError]);
 
+  useEffect(() => {
     // MEH-1326: gate the push button on a server-provided VAPID key. With no
     // key configured, Web Push can never deliver, so we keep pushStatus at
     // "unsupported" (button not rendered) rather than showing a dead promise.
@@ -91,7 +100,13 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
     return () => {
       alive = false;
     };
-  }, [producerId]);
+  }, []);
+
+  const retry = () => {
+    setLoadError("");
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   const toggle = (key) => {
     // MEH-1191: turning WhatsApp ON without a phone → collect it just-in-time
@@ -238,6 +253,9 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         )}
       </div>
 
+      {loadError && <ListLoadError message={loadError} onRetry={retry} testId="alert-prefs-error" className="py-2" />}
+
+      {prefs && !loadError && (<>
       {/* MEH-1407: group A — WHAT to notify about (the alert-type toggles). */}
       <div>
         <p className="text-xs font-semibold text-fg-muted mb-1">{t("group_what")}</p>
@@ -360,6 +378,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       >
         {saving ? t("saving") : t("save_cta")}
       </Button>
+      </>)}
     </div>
   );
 }
