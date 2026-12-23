@@ -38,7 +38,6 @@ import {
 } from "@phosphor-icons/react";
 import Heading from "@/components/ui/Heading";
 import ShowMore from "@/components/ui/ShowMore";
-import { trackEvent } from "@/lib/analytics";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
 import PageTitle from "@/components/ui/PageTitle";
 import PresenceActions, { PresenceSignup } from "@/components/join/PresenceActions";
