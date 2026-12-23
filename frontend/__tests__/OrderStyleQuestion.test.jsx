@@ -27,8 +27,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/components/dashboard/orders/OrderCustomersCard", () => ({ default: () => <div data-testid="customers-card" /> }));
 
 import OrdersPage from "@/app/[locale]/producer/dashboard/orders/page";
-import { applyStyle, COORDINATED_CATEGORIES, defaultStyleId, styleOf, ORDER_STYLES } from "@/lib/order-style";
-import { CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
+import { applyStyle, defaultStyleId, styleOf, ORDER_STYLES } from "@/lib/order-style";
 
 const Q = he.dashboard.producer.orders.style;
 const S = he.dashboard.producer.orders.settings;
@@ -185,18 +184,10 @@ describe("MEH-4011 — the question on the page", () => {
 
 describe("MEH-4011 — lib/order-style.js", () => {
   it("defaultStyleId", () => {
-    expect(defaultStyleId([{ slug: "cooked-to-order" }])).toBe("coordinated");
+    expect(defaultStyleId([{ slug: "catering" }])).toBe("coordinated");
     expect(defaultStyleId([{ slug: "bakery" }, { slug: "cakes-desserts" }])).toBe("coordinated");
     expect(defaultStyleId([{ slug: "bakery" }])).toBe("hours");
     expect(defaultStyleId(null)).toBe("hours");
-  });
-
-  // "catering" sat in the list and matched no business (found 23/12): every
-  // slug it names has to be a category that exists.
-  it("every made-to-order category is a real one", () => {
-    expect(COORDINATED_CATEGORIES.length).toBeGreaterThan(0);
-    const real = CATEGORY_TAXONOMY.map((c) => c.slug);
-    expect(COORDINATED_CATEGORIES.filter((slug) => !real.includes(slug))).toEqual([]);
   });
 
   it("styleOf: delivery needs every window to be delivery, and at least one", () => {

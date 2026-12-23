@@ -249,7 +249,7 @@ mechanical checks, then one rule for the threads:
   `test-honesty-baseline.txt` only shrinks.
 - **Mutation testing on the money-and-permissions set** (`[tool.mutmut]
   only_mutate` in `backend/pyproject.toml`). A PR that changes one of those
-  files runs `bash scripts/mutation/run.sh` (≈2 h) and pastes its table under
+  files runs `bash scripts/mutation/run.sh` (≈1 h) and pastes its table under
   `## Mutation`; `mutation-guard.sh` fails without it, and since MEH-4448 also
   fails a section with no `TOTAL |` line or with a VOID / INCOMPLETE verdict: a
   run that did not run is fixed, never written up as «not measured». Every `NEW SURVIVOR` is

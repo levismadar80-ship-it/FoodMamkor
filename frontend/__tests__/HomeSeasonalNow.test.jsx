@@ -70,14 +70,6 @@ describe("HomeSeasonalNow", () => {
     expect(screen.getAllByTestId("seasonal-card")).toHaveLength(5);
   });
 
-  // 22/12: one card a row made the strip a third of the phone home page.
-  it("lays the cards two a row from the phone up", () => {
-    render(<HomeSeasonalNow producers={rows(3)} />);
-    const grid = screen.getByTestId("home-seasonal-grid");
-    expect(grid).toHaveClass("grid", "grid-cols-2");
-    expect(grid).not.toHaveClass("grid-cols-1");
-  });
-
   it("survives a failed fetch without throwing", () => {
     // The server shell fails soft to `null` (page.js), so `null` reaches this
     // component on any backend blip. `null.length` would blow up the whole

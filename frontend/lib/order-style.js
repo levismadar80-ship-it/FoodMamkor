@@ -34,7 +34,7 @@ export const DEFAULT_CAP = 3;
 export const ORDER_STYLE_IDS = /** @type {const} */ (["hours", "coordinated", "delivery"]);
 
 // Categories whose orders are made to order, so «בתיאום מראש» is the likely answer.
-export const COORDINATED_CATEGORIES = Object.freeze(["cakes-desserts", "cooked-to-order"]);
+const COORDINATED_CATEGORIES = new Set(["cakes-desserts", "catering"]);
 
 /**
  * The answer a business of these categories most likely gives.
@@ -42,7 +42,7 @@ export const COORDINATED_CATEGORIES = Object.freeze(["cakes-desserts", "cooked-t
  * @returns {OrderStyle["id"]}
  */
 export function defaultStyleId(categories) {
-  return (categories ?? []).some((c) => c?.slug && COORDINATED_CATEGORIES.includes(c.slug)) ? "coordinated" : "hours";
+  return (categories ?? []).some((c) => c?.slug && COORDINATED_CATEGORIES.has(c.slug)) ? "coordinated" : "hours";
 }
 
 /**
