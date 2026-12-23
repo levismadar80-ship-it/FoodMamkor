@@ -44,7 +44,7 @@ _KOSHER = (
     r"|\bkosher\b"
 )
 _SUPERVISED = (
-    r"(?<![א-ת])ו?(?:[הבלמ]?בד[\"״”“']?ץ|גלאט|(?:ב|ה)?השגחה(?!\s+וטרינר)|"
+    r"(?<![א-ת])ו?(?:[הבלמ]?בד[\"״”“']?ץ|גלאט|(?:ב|ה)?השגחה(?!\s+(?:וטרינר|הורי|רפואי))|"
     r"(?:ב|ה)?השגחת\s+ה?רב|(?<!רחוב )(?<!רח' )[הבלמ]?רבנות)(?![א-ת])"
 )
 _CLAIM_RE = re.compile(f"{_KOSHER}|{_SUPERVISED}", re.IGNORECASE)
@@ -63,12 +63,15 @@ _SENTENCE_RE = re.compile(r"[.!?]\s+|\n+")
 
 
 def claimed_kashrut(texts: Iterable[str | None]) -> str | None:
-    """The first sentence that says the business is kosher, or None. A
-    sentence that denies it is passed over. A doubt is a claim: the cost is
-    one line the admin reads once."""
+    """The first sentence that says the business is kosher, or None. A denial
+    covers what follows it («הבשר לא כשר: השחיטה כשרה»), not what came before
+    («העוגות כשרות, הלחם לא כשר» is a claim). A doubt is a claim: the
+    cost is one line the admin reads once."""
     for text in texts:
         for sentence in _SENTENCE_RE.split(text or ""):
-            if _CLAIM_RE.search(sentence) and not _DENIAL_RE.search(sentence):
+            denial = _DENIAL_RE.search(sentence)
+            said = sentence[: denial.start()] if denial else sentence
+            if _CLAIM_RE.search(said):
                 return sentence.strip().rstrip(".")
     return None
 
@@ -86,16 +89,17 @@ def claim_lines(db: Session, *, now: datetime | None = None) -> list[str]:
             Producer.name,
             Producer.short_description,
             Producer.description,
+            Producer.owner_bio,
             Producer.kashrut_verified_at,
             Producer.kashrut_expires_at,
         )
         .filter(is_business())
         .order_by(Producer.name)
     )
-    for pid, name, short, description, verified_at, expires_at in rows:
+    for pid, name, short, description, bio, verified_at, expires_at in rows:
         if verified_at and (expires_at is None or as_utc(expires_at) > at):
             continue
-        quote = claimed_kashrut((description, short))
+        quote = claimed_kashrut((description, short, bio))
         if quote:
             words = hashlib.sha256(quote.encode()).hexdigest()[:12]
             lapsed = as_utc(expires_at).date().isoformat() if verified_at else "never"

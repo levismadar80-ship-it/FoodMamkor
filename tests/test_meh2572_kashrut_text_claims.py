@@ -71,7 +71,10 @@ def _send(db, days=0) -> int:
         ("לא כשר לפסח, כשר כל השנה", "לא כשר לפסח, כשר כל השנה"),
         ("לא רק כשר, גם טעים", "לא רק כשר, גם טעים"),
         ("הבשר לא כשר. הגבינה כשרה", "הגבינה כשרה"),
+        ("העוגות כשרות, הלחמניות לא כשרות", "העוגות כשרות, הלחמניות לא כשרות"),
         ("אין לנו תעודת כשרות", None),
+        ("אין לנו כשרות מהדרין של הרבנות", None),
+        ("הילדים אופים בהשגחה הורית", None),
         ("העסק אינו מחזיק תעודת כשרות", None),
         ("ללא השגחת הרבנות", None),
         ("כשרות: אין", None),
@@ -123,6 +126,11 @@ def test_the_text_is_named_when_the_certificate_lapses(db, mail):
 def test_a_hidden_business_is_silent(db, mail):
     _says_kosher(db, status="pending")
     assert _send(db) == 0
+
+
+def test_the_owners_own_story_is_read_too(db, mail):
+    _says_kosher(db, "לחם מחמצת.", owner_bio="המאפייה שלנו כשרה.")
+    assert _send(db) == 1
 
 
 def test_new_words_are_named_again(db, mail):
