@@ -450,7 +450,7 @@ class TestAccept:
         _, token = invite(client, db, p)
         r = accept_invite(client, token)
         names = {c.split("=")[0] for c in r.headers.get_list("set-cookie")}
-        assert "refresh_token" in names
+        assert "__Secure-Refresh" in names
         assert "__Secure-Fgp" in names
 
     def test_422_on_a_password_that_fails_the_policy(self, client, db):

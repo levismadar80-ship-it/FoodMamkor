@@ -21,12 +21,20 @@ from uuid import UUID
 
 from fastapi import Request, Response
 
-from app.auth import create_access_token, generate_fingerprint, hash_fingerprint
+from app.auth import (
+    create_access_token,
+    generate_fingerprint,
+    hash_fingerprint,
+    read_refresh_cookie,
+)
 from app.config import settings
 from app.models import User
 
 VERIFIED_DETAIL = "המייל אומת בהצלחה"
-SIGNUP_MARKER = "signup_marker"
+SIGNUP_MARKER = "__Secure-SignupMarker"
+# LEGACY(2027-02-28, MEH-4467): the name before the `__Secure-` prefix. The
+# marker lives 24 hours, so only a sign-up from the day of the release has it.
+LEGACY_SIGNUP_MARKER = "signup_marker"
 _MARKER_MAX_AGE = 24 * 3600  # the verify token's own lifetime
 
 
@@ -60,7 +68,11 @@ def set_signup_marker(response: Response, verify_token: str | None) -> None:
 
 
 def _same_browser(request: Request, verify_token: str) -> bool:
-    marker = request.cookies.get(SIGNUP_MARKER) or ""
+    marker = (
+        request.cookies.get(SIGNUP_MARKER)
+        or request.cookies.get(LEGACY_SIGNUP_MARKER)
+        or ""
+    )
     # Bytes, not str: compare_digest raises on a non-ASCII str, and by now
     # the token is consumed — a junk cookie must read as "no match", not 500.
     return hmac.compare_digest(
@@ -93,7 +105,7 @@ def verify_email_session(
     response.headers["Cache-Control"] = "no-store"
     if (
         getattr(user, "is_blocked", False)
-        or request.cookies.get("refresh_token")
+        or read_refresh_cookie(request)
         or not _same_browser(request, verify_token)
     ):
         return {"detail": VERIFIED_DETAIL}
