@@ -430,7 +430,7 @@ function AdminShell({ children }) {
           header height (`--chrome-top`, published by Header.jsx) — `top-16`
           (64px) parked it under the 82px header, hiding the top 18px of the
           tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div ref={stripBoxRef} className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
+      <div ref={stripBoxRef} data-top-bar="always" className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         {/* MEH-3870: the nav itself is the scroller, so its own box never moves
             when the tabs replace the placeholder and the strip scrolls to the
             current one; only new tab nodes appear inside it. */}

@@ -450,6 +450,7 @@ export function HomeProducersGrid({
           page without the header's discovery chrome. */}
       {panelAnchor ? createPortal(filterSheet, panelAnchor) : unifiedMobile && filterSheet}
       {!unifiedMobile && <div ref={setFilterBand}
+        data-top-bar="below-lg"
         className="max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background"
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
@@ -536,6 +537,7 @@ export function HomeProducersGrid({
       ) : tiles.length > 0 && (
         <div
           data-testid="home-category-sticky"
+          data-top-bar="below-lg"
           className={`${unifiedMobile
             ? "max-lg:top-[var(--chrome-top,64px)]"
             : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
