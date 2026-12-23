@@ -406,7 +406,7 @@ export default function AdminUsersPage() {
             <Pressable
               onClick={() => setPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
+              className="min-h-touch md:min-h-0 px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.prev")}
             </Pressable>
@@ -416,7 +416,7 @@ export default function AdminUsersPage() {
             <Pressable
               onClick={() => setPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
+              className="min-h-touch md:min-h-0 px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.next")}
             </Pressable>
@@ -480,7 +480,7 @@ export default function AdminUsersPage() {
                   ambiguous dismissal (Escape), not on the deliberate one. */}
               <Pressable data-autofocus
                 onClick={() => setConfirm(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
+                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
               >
                 {t("common.cancel")}
               </Pressable>

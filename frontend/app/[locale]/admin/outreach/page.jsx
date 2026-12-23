@@ -183,7 +183,7 @@ export default function AdminOutreachPage() {
         <Pressable
           type="button"
           onClick={() => setScriptOpen(true)}
-          className="text-sm text-primary hover:underline inline-flex items-center gap-1.5"
+          className="tap-area text-sm text-primary hover:underline inline-flex items-center gap-1.5"
         >
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}

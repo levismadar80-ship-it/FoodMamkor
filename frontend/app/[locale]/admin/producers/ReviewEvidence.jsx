@@ -80,7 +80,7 @@ function EvidenceLink({ href, children }) {
     <ExternalLink
       href={href}
       newTab
-      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+      className="inline-flex min-h-touch md:min-h-0 items-center gap-1 text-xs text-primary hover:underline"
     >
       <ArrowSquareOut size={ICON} weight="bold" aria-hidden="true" />
       {children}
@@ -165,7 +165,7 @@ export default function ReviewEvidence({ producer }) {
         <Pressable
           type="button"
           onClick={copyName}
-          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          className="inline-flex min-h-touch md:min-h-0 items-center gap-1 text-xs text-primary hover:underline"
         >
           <CopyLabel copied={copied} label={t("copy_name")} copiedLabel={t("copied")} size={ICON} />
         </Pressable>

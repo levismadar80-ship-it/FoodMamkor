@@ -275,7 +275,7 @@ export default function ProducerHeader({
         key="category"
         // MEH-4605: ProducerDetail passes the breadcrumb's own target.
         href={primaryCategoryHref ?? categoryHref(primaryCategory, null)}
-        className="group inline-flex min-h-[24px] items-center gap-1 font-medium text-text hover:text-primary focus-visible:text-primary transition"
+        className="group tap-area inline-flex min-h-[24px] items-center gap-1 font-medium text-text hover:text-primary focus-visible:text-primary transition"
         data-testid="producer-header-category-link"
       >
         <CategoryGlyph category={primaryCategory} />
@@ -306,7 +306,7 @@ export default function ProducerHeader({
           href="#section-location"
           data-testid="producer-header-city-link"
           aria-label={`${producer.city} · ${t("producer.detail.sections.location")}`}
-          className="group inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
+          className="group tap-area inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
         >
           <MapPin size={14} aria-hidden="true" className="shrink-0" />
           <span className="underline decoration-text/35 decoration-[1.5px] underline-offset-[5px] group-hover:decoration-primary group-focus-visible:decoration-primary">

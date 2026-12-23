@@ -1445,6 +1445,11 @@ bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business
 mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
+An input drawn inside a taller frame fills the frame on a phone
+(`-my-2.5 py-2.5 md:my-0 md:py-0` on a 24px line), so a tap on the frame lands in the
+field and the frame keeps its height; a `<summary>` question does the same. Held by
+`e2e/flows/80-small-targets-phone.spec.ts`: public, dashboard and admin pages have
+no control under the floor outside the exceptions below (MEH-4482).
 A button that is only an icon is `ui/IconButton.jsx` (MEH-3832): `label` is
 required and becomes its name, and it carries `.tap-area`, so a 24px «×» keeps
 its look and still takes a 44px tap. Its look stays the caller's `className`.
@@ -1479,6 +1484,9 @@ recorded reason — do not "fix" them:
   `e2e/flows/65-tap-steal-sweep.spec.ts`: no control's invisible margin may take
   a tap meant for another control, except the card heart's 6px ring (MEH-3195)
   and the newsletter's inline submit arrow, both kept on purpose.
+- **Business name on a card, map pins (MEH-4482).** The name link is one line tall,
+  and the card's photo opens the same page. Pins keep the map's own size; the same
+  businesses are listed beside the map.
 - **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.

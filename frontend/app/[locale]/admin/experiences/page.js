@@ -110,7 +110,7 @@ export default function AdminExperiencesPage() {
         <Link
           href="/experiences"
           target="_blank"
-          className="text-primary text-sm hover:underline"
+          className="tap-area text-primary text-sm hover:underline"
         >
           {t("experiences.public_link")}
         </Link>
@@ -122,7 +122,7 @@ export default function AdminExperiencesPage() {
           <Pressable
             key={value}
             onClick={() => setTab(value)}
-            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
+            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
               tab === value
                 ? "bg-primary text-white"
                 : "bg-surface border border-border text-text hover:bg-green-50"
@@ -237,7 +237,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="font-medium text-text hover:text-primary text-start"
+            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
           </Pressable>

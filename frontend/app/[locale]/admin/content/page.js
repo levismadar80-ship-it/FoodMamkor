@@ -36,7 +36,7 @@ export default function AdminContentPage() {
           <Pressable type="submit"
             key={s.id}
             onClick={() => setSection(s.id)}
-            className={`px-3 py-1.5 rounded-md text-sm transition ${
+            className={`min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-sm transition ${
               section === s.id ? "bg-primary text-white" : "bg-surface border border-border hover:bg-accent"
             }`}
           >
@@ -242,7 +242,7 @@ function CategoriesEditor() {
               <Pressable type="submit" data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
               </Pressable>

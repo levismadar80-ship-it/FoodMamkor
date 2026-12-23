@@ -532,7 +532,7 @@ export default function RescueTab() {
             work, so they sit behind a closed disclosure. Buyers always see a
             fixed «ask at pickup» line whatever is marked here. */}
         <details className="mt-3" data-testid="rescue-allergens-disclosure">
-          <summary className="cursor-pointer font-body-sm text-sm text-text font-medium" data-testid="rescue-allergens-summary">
+          <summary className="-my-3 md:my-0 py-3 md:py-0 cursor-pointer font-body-sm text-sm text-text font-medium" data-testid="rescue-allergens-summary">
             <span id="rescue-allergens-heading">{t("allergens_toggle")}</span>
             {allergens.length > 0 && (
               <span className="text-fg-muted font-normal" data-testid="rescue-allergens-count">

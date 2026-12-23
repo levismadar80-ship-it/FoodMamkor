@@ -161,7 +161,7 @@ export default function AdminKashrutPage() {
         <ExternalLink
           href={KASHRUT_BUSINESS_PORTAL_URL}
           newTab
-          className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
+          className="tap-area inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
         >
           <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
           {t("kashrut.portal_link")}

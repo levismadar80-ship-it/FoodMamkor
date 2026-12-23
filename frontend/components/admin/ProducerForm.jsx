@@ -100,7 +100,7 @@ function ProducerLicenseField({ form, categories, update }) {
         <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
-          className="text-xs text-primary underline hover:text-primary-dark"
+          className="tap-area text-xs text-primary underline hover:text-primary-dark"
         >
           {t("producers.form.fields.license_optional_toggle")}
         </Pressable>
@@ -160,7 +160,7 @@ function ProducerLicenseField({ form, categories, update }) {
       <ExternalLink
         href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}
         newTab
-        className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
+        className="tap-area inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
       >
         <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
         {t("producers.form.fields.license_registry_link")}
@@ -716,7 +716,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   type="button"
                   onClick={handleGooglePlaceSearch}
                   disabled={placeSearching}
-                  className="rounded-lg border border-border px-3 py-1.5 text-sm text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-sm text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {placeSearching
                     ? t("producers.form.fields.google_place_searching")
@@ -799,7 +799,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               </p>
             )}
             <details className="mt-3">
-              <summary className="text-xs text-primary underline cursor-pointer w-fit">
+              <summary className="-my-3.5 md:my-0 py-3.5 md:py-0 min-w-touch text-xs text-primary underline cursor-pointer w-fit">
                 {t("common.edit")}
               </summary>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -1242,7 +1242,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           aria-label={t("producers.form.sections.images")}
           onChange={handleImageUpload}
           disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
-          className="text-sm w-full max-w-full"
+          className="min-h-touch md:min-h-0 text-sm w-full max-w-full"
         />
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
         {gallery.failure && (
@@ -1289,7 +1289,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               key={value}
               type="button"
               onClick={() => update("availability_state", value)}
-              className={`px-4 py-1.5 rounded-full text-sm border transition ${
+              className={`min-h-touch md:min-h-0 px-4 py-1.5 rounded-full text-sm border transition ${
                 form.availability_state === value
                   ? "bg-primary text-white border-primary"
                   : "border-border text-text hover:border-primary"

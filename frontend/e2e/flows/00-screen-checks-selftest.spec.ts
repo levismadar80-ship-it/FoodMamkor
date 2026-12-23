@@ -134,6 +134,26 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect((await screenChecks(page, "other-pill")).problems.join("\n")).toContain("Tap target < 44px");
   });
 
+  test("what a finger can hit is measured, not only the box (MEH-4482)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const link = `<a href="#x" style="display:block;width:100px;height:20px">שם</a>`;
+    const ok = [
+      `<label style="display:flex;width:200px;height:44px"><input type="checkbox" style="width:16px;height:16px"> סימון</label>`,
+      `<div class="sr-only" style="width:200px;height:200px">${link}</div>`,
+      `<div data-testid="card-identity">${link}</div>`,
+    ];
+    await load(page, doc(CLEAN + ok.join("")));
+    expect((await screenChecks(page, "hit-ok")).problems.join("\n")).not.toContain("Tap target <");
+    for (const bad of [
+      `<label style="display:flex;width:200px;height:20px"><input type="checkbox" style="width:16px;height:16px"> סימון</label>`,
+      `<div>${link}</div>`,
+      `<details><summary style="height:24px">שאלה</summary></details>`,
+    ]) {
+      await load(page, doc(CLEAN + bad));
+      expect((await screenChecks(page, "hit-bad")).problems.join("\n"), bad).toContain("Tap target < 44px");
+    }
+  });
+
   test("the capture waits for a loading message to go, and says when it stays (MEH-4778)", async ({ page }) => {
     await load(page, doc(`${CLEAN}<p id="l">טעינת מפה…</p>`));
     expect(await waitForLoadedState(page, 300)).toBe(false);

@@ -67,7 +67,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
         <input type="search" aria-label={searchSite ? scopedLabel : label} placeholder={searchSite ? tRoot("nav.search_label") : label} data-autofocus={searchSite ? "" : undefined}
           data-testid="business-find-input" value={query} maxLength={500} autoComplete="off" enterKeyHint="search"
           onChange={(event) => { setQuery(event.target.value); setEngaged(true); }}
-          className="min-w-0 flex-1 bg-transparent py-2 text-base text-text focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
+          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
         {typed && <IconButton type="button" onClick={() => { setQuery(""); setEngaged(true); }}
           label={tRoot("producer.detail.sections.products.search_clear")} className="grid size-10 shrink-0 place-items-center text-fg-muted">
           <X size={16} aria-hidden="true" />

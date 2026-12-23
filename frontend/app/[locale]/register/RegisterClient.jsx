@@ -490,7 +490,7 @@ function RegisterPageBody() {
 
         <p className="text-center text-sm text-fg-muted mt-6">
           {t("auth.register.consumer.have_account")}{" "}
-          <Link href="/login" data-testid="register-login-link" className="text-primary underline">
+          <Link href="/login" data-testid="register-login-link" className="tap-area text-primary underline">
             {t("auth.register.consumer.login_link")}
           </Link>
         </p>

@@ -780,7 +780,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               Mirrors the testimonials-CTA link treatment. */}
           <Link
             href="/messages"
-            className="inline-flex items-center gap-2 mt-4 text-primary font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+            className="tap-area inline-flex items-center gap-2 mt-4 text-primary font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
             {t("messages_link")}
             <ArrowLeft size={18} aria-hidden="true" />
