@@ -285,12 +285,12 @@
 | `secrets.SMOKESHOW_AUTH_KEY` | `pr-checks.yml` |
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
-| `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
+| `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
 | `secrets.VRT_BOT_APP_ID` | `vrt-update.yml` |
 | `secrets.VRT_BOT_PRIVATE_KEY` | `vrt-update.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +18 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +20 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

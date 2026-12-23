@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -13,9 +13,12 @@ import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
-import { SwitchTrack } from "@/components/ui/Switch";
+import FilterOption from "@/components/FilterOption";
+import { facetCountFor } from "@/lib/use-facet-counts";
+import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * Module:   FilterSheet
@@ -59,6 +62,9 @@ import Button from "@/components/ui/Button";
  *           MEH-4237 (Sapir 3/12): group order service → ordering → diet →
  *           quality → offers; events/workshops share the offers heading; each
  *           row's explanation is printed under its label instead of an ⓘ.
+ *           MEH-3080 (Sapir 22/12): one kind of option for the whole panel
+ *           (FilterOption) instead of pills beside switches, and a line and a
+ *           strong heading per topic (FilterSheetSection).
  */
 
 // Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
@@ -72,12 +78,16 @@ import Button from "@/components/ui/Button";
 // questions and leave promotions to the end.
 // MEH-4368: «סגנון מטבח» follows diet: both answer «what food», and a style
 // pill is the same compact form as a diet pill.
-const GROUP_ORDER = ["service", "ordering", "diet", "cuisine", "quality", "offers"];
+// MEH-3080 (Sapir 22/12, «האם זה בסדר שהסינון ארוך כל כך»): six headings over six
+// options read as a long form. «מתי?» opens the panel (the date, open on
+// Saturday, open for orders now), and how to order and how to receive are one
+// topic, «איך מזמינים ומקבלים».
+const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
 // section's existing words). The axes keep their own `group` in FILTER_AXES.
-const GROUP_MEMBERS = { offers: ["offers", "happenings"] };
+const GROUP_MEMBERS = { offers: ["offers", "happenings"], service: ["service", "ordering"] };
 
 // MEH-1507 — Label Scope Contract: each chip carries its own scope-explicit
 // `subtext` (lib/filter-taxonomy.js FILTER_AXES). grass_fed reads "לפי הצהרת בית
@@ -110,8 +120,8 @@ function chipSubtext(chip, withBadgeCopy) {
 // (משלוח then איסוף עצמי) instead of splitting the two apart.
 const GROUP_CHIP_ORDER = {
   // MEH-4222: on_site left (folded into pickup_points, Sapir 03/12).
-  service: ["has_delivery", "pickup_points"],
-  ordering: ["site_orders", "open_for_orders_now"],
+  when: ["open_for_orders_now", "open_saturday"],
+  service: ["has_delivery", "pickup_points", "free_delivery", "site_orders"],
   quality: ["verified", "kosher"],
 };
 // MEH-1862: the chip SET is now a parameter, so /producers can mount this sheet
@@ -159,6 +169,16 @@ const PANEL_MAX_HEIGHT = 600;
 const PANEL_BOTTOM_GAP = 16;
 const PANEL_MIN_HEIGHT = 240;
 
+const GRID = "grid grid-cols-2 gap-2";
+
+/** The apply button's sentence per list. */
+const APPLY_KEY = {
+  businesses: "filters.sheet.apply",
+  events: "filters.sheet.apply_events",
+  experiences: "filters.sheet.apply_experiences",
+  group_buys: "filters.sheet.apply_group_buys",
+};
+
 // Drag-down distance (px) on the mobile handle that dismisses the sheet.
 const DRAG_CLOSE_PX = 80;
 
@@ -173,6 +193,8 @@ export default function FilterSheet({
   chipState,
   onToggleChip,
   resultCount,
+  // What the count counts: the lists of offers name their own noun (MEH-3080).
+  resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
@@ -189,6 +211,9 @@ export default function FilterSheet({
   // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
   areaPickerOutside = false,
   onClearAllPhone = undefined,
+  // The page's date choice (OrderDateRow), the first thing under «מתי?».
+  whenExtra = null,
+  // The city of home's place panel, under its delivery option.
   serviceExtra = null,
   title = undefined,
   clearLabel = undefined,
@@ -200,6 +225,8 @@ export default function FilterSheet({
   // home's trigger LEADS its row, so it aligns to "start" or the panel would
   // run off the screen's right edge in RTL.
   align = "end",
+  // MEH-4239: what each choice leaves (lib/use-facet-counts.js), or null.
+  optionCounts = null,
 }) {
   const t = useTranslations();
   const withBadgeCopy = useBadgeCopy();
@@ -270,33 +297,34 @@ export default function FilterSheet({
 
   // History should restore the filters, not a temporary sheet that was open
   // on the page we left. Keep the dismiss behavior identical on every route.
-  useEffect(() => {
-    if (!open) return undefined;
-    // Commit the dismissal before the router caches this page. Otherwise
-    // Forward can bring back the still-open sheet from the hidden tree.
-    const onHistory = () => flushSync(() => onClose());
-    window.addEventListener("popstate", onHistory, true);
-    return () => window.removeEventListener("popstate", onHistory, true);
-  }, [open, onClose]);
+  // The phone's Back closes it through its own history entry (useBackCloses
+  // above, Sapir 22/12), and the dismissal is committed before the router
+  // caches this page: otherwise Forward can bring back the still-open sheet
+  // from the hidden tree.
+  const closeOnBack = useCallback(() => flushSync(() => onClose()), [onClose]);
+  useBackCloses(open, closeOnBack);
 
-  // The listener above can miss its popstate: the router may hide the page
+  // The Back listener can miss its popstate: the router may hide the page
   // (React Activity) before the event reaches it, and hiding runs this
   // component's effect cleanups, which removes the listener mid-dispatch.
   // The sheet then stayed open in the hidden tree and came back on Forward.
   // So a sheet that is open when its page is hidden closes itself. Keyed on
   // [open] only: a caller that recreates onClose every render must not close
   // the sheet by re-running this effect.
-  // Armed one frame after opening, so React's dev StrictMode re-run of the
-  // effect (cleanup + setup in the same commit) cannot close a sheet that
-  // just opened.
+  // Armed in a microtask, so React's dev StrictMode re-run of the effect
+  // cannot close a sheet that just opened: for a sheet opened by a click, as
+  // every caller does, cleanup + setup run in the same task.
+  // Not in an animation frame (MEH-4711): a Back that lands before the next
+  // frame, on a busy phone or a loaded CI machine, found the sheet unarmed,
+  // and Forward brought it back open. A microtask always runs before the next
+  // event does.
   const closeRef = useRef(onClose);
   useLayoutEffect(() => { closeRef.current = onClose; }, [onClose]);
   useLayoutEffect(() => {
     if (!open) return undefined;
     let armed = false;
-    const frame = requestAnimationFrame(() => { armed = true; });
+    queueMicrotask(() => { armed = true; });
     return () => {
-      cancelAnimationFrame(frame);
       if (armed) closeRef.current?.();
     };
   }, [open]);
@@ -351,83 +379,22 @@ export default function FilterSheet({
     if (dy > DRAG_CLOSE_PX) onClose();
   };
 
-  // One diet pill — shared by the any-product grid and the 100% grid
-  // (MEH-1508 chunk 3ב-2 split the group in two; the pill itself is the
-  // MEH-2169 form, unchanged). `extraClass` sizes the pill in the 100% cell;
-  // `describedBy` points it at the explanation line printed under it (MEH-4237).
-  const renderDietPill = (chip, extraClass = "", describedBy = undefined) => {
-    const active = !!chipState[chip.key];
-    const icon = chipIcon(chip.key);
-    return (
-      <Pressable
-        key={chip.key}
-        type="button"
-        role="switch"
-        aria-checked={active}
-        aria-describedby={describedBy}
-        data-testid={`chip-${chip.key}`}
-        onClick={() => onToggleChip(chip.key)}
-        // whitespace-nowrap: the card requires single-line pills at
-        // both densities. The longest diet label is "ללא סוכר מוסף";
-        // measured widths are in the PR body. nowrap makes a future
-        // longer label overflow VISIBLY (one pill wider than its
-        // column) instead of silently growing every pill's height,
-        // which is the failure this constraint exists to catch.
-        className={`flex items-center justify-center gap-1.5 min-h-touch lg:min-h-[36px] rounded-full border px-2.5 py-2 lg:py-1 text-sm lg:text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${extraClass} ${
-          active
-            ? "bg-primary text-white border-primary"
-            : "bg-surface text-text border-border hover:border-primary"
-        }`}
-      >
-        {icon && <span aria-hidden="true">{icon}</span>}
-        {chip.label}
-      </Pressable>
-    );
-  };
+  // Every choice in the panel is the same selection button (MEH-3080, 22/12):
+  // a pill, or a full row when it carries an explaining line.
+  const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
+    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
+      onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
+      note={note} noteId={`chip-subtext-${chip.key}`} describedBy={describedBy} />
+  );
 
-  // A lone diet option is a switch like delivery/pickup; multiple
-  // options keep the compact comparison grid. Both preserve aria-checked.
-  const renderSwitchRow = (chip, subtext = null, describedBy = undefined) => {
-    const active = !!chipState[chip.key];
-    const icon = chipIcon(chip.key);
-    return (
-      <Pressable
-        type="button"
-        role="switch"
-        aria-checked={active}
-        // MEH-4237: the name is the label alone; the explanation
-        // below is the description, not part of the name.
-        aria-label={chip.label}
-        aria-describedby={subtext ? `chip-subtext-${chip.key}` : describedBy}
-        // MEH-1862: same locator ChipScrollRow's consumers already
-        // query (docs/E2E-LOCATORS.md).
-        data-testid={`chip-${chip.key}`}
-        onClick={() => onToggleChip(chip.key)}
-        className="flex w-full items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
-      >
-        <span className="flex min-w-0 flex-col">
-          <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
-            {icon && <span aria-hidden="true">{icon}</span>}
-            {chip.label}
-          </span>
-          {/* MEH-4237: the explanation is printed under the label
-              instead of behind an ⓘ (Booking, Airbnb and Wolt
-              show it in place). Same string chipSubtext() always
-              resolved (MEH-1507); has_delivery still has none. */}
-          {subtext && (
-            <span
-              id={`chip-subtext-${chip.key}`}
-              data-testid={`chip-subtext-${chip.key}`}
-              className="text-xs font-normal text-fg-muted"
-            >
-              {subtext}
-            </span>
-          )}
-        </span>
-        <SwitchTrack on={active} focusRing={false} />
-      </Pressable>
-    );
+  // MEH-4239: how many businesses the choice leaves, when the server said.
+  const countProps = (key) => {
+    const count = facetCountFor(optionCounts, key);
+    return count === null ? null : { count, countLabel: t("filters.sheet.option_count", { count }) };
   };
+  // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
+  // A lit one stays, so it can be switched off; no number is not a 0.
+  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
 
   const overlay = (
     <div>
@@ -455,9 +422,9 @@ export default function FilterSheet({
         // 812 against a 844 viewport and a 844 panel edge; at pb-0 it lands at
         // 844, flush. The safe-area inset still has to be paid — it is paid by
         // the footer's own pb, where it sits UNDER the footer instead of under
-        // a scrolling body. lg: restores the container pad: the anchored
-        // desktop panel has no safe-area to clear and no notch to sit in.
-        className={`vv-pin fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0" : "lg:end-0"} lg:mt-2 lg:w-80 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))] lg:pb-4`}
+        // a scrolling body. Desktop
+        // too: its restored 16px showed the next option under the buttons.
+        className={`vv-pin fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0" : "lg:end-0"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
       >
         {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome). */}
         <div
@@ -495,6 +462,7 @@ export default function FilterSheet({
           const groupChips = chipsForGroup(group, chips)
             .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
             .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
+            .filter(leavesSome)
             .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
           // NOTHING — not a bare heading. This is reachable, not defensive
@@ -502,164 +470,49 @@ export default function FilterSheet({
           // runtime-gated (DIET_CHIP_MIN, MEH-1934), so a group can empty out
           // on real data. On /map every group is populated, so this branch
           // never fires there and that surface is unchanged.
-          if (!groupChips.length && !(group === "service" && serviceExtra)) return null;
+          const extra = group === "when" ? whenExtra : null;
+          if (!groupChips.length && !extra && !(group === "service" && serviceExtra)) return null;
           // MEH-1508 chunk 3ב-2: the diet group splits on the contract scope —
           // the any-product pills sit under the group scope line, the
           // business-scope 100% pills after it (see the diet block below).
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
-          const dietDeclared =
-            group === "diet" ? groupChips.filter((chip) => chip.scope !== "any-product") : [];
+          const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
           return (
-          <div key={group}>
-            {/* MEH-1481: desktop-only density — tighter top/bottom gaps on lg+
-                (mobile mt-4/mb-1 byte-identical). */}
-            <h3 className="text-sm font-medium text-fg-muted mt-2 mb-1 lg:mt-2 lg:mb-0.5">
-              {t(`filters.sheet.group_${group}`)}
-            </h3>
-            {/* MEH-2169 — the diet group's ONE scope line, replacing five per-row
-                paragraphs. MEH-1507 gave each diet axis a subtext of the form
-                "עסקים עם מוצרים <X> בקטלוג"; across טבעוני · צמחוני · ללא גלוטן ·
-                ללא לקטוז · ללא סוכר מוסף that is the same sentence five times with
-                one word swapped, i.e. ~5 wrapped lines of height carrying one fact.
-                Said once at group level it is the SAME disclosure: the any-product
-                scope MEH-293 introduced is still stated on the surface, before the
-                controls it governs, and is still impossible to miss — which is the
-                property MEH-1507 exists to protect, not the per-row placement.
-                Renders INSIDE the `groupChips.length` guard above, so a diet group
-                emptied by runtime gating (/producers, MEH-1934 DIET_CHIP_MIN, and
-                MEH-2170 next) cannot leave an orphan scope line explaining nothing —
-                the 5-state 0-items branch covers the line and the heading together. */}
-            {group === "diet" ? (
-              <>
-                {/* MEH-2677: no business-scope diet axis is offered any more
-                    (the 100% pair is badge-only), so today the block below holds
-                    every diet pill; the split stays for any future one.
-                    MEH-1508 chunk 3ב-2 (decision 03/11) — the scope line governs
-                    ONLY the any-product pills. «עסקים שיש להם מוצרים כאלה בקטלוג»
-                    is false for the 100% pair: the backend matches ?vegan_all on
-                    the declaration alone (producer_listing.py), so a business
-                    with zero marked products qualifies. The line and the pills it
-                    describes therefore share one block, and the 100% pills
-                    (scope `business`) render AFTER it, outside it — ordering
-                    only, no new heading, no new copy. The split keys on the
-                    contract's own `scope` field, so a future diet axis lands on
-                    the right side of the line by declaring its scope.
-                    5-state: the block (line included) renders only when at least
-                    one any-product pill survives runtime gating, so the line can
-                    never sit orphaned above the 100% pair alone. */}
-                {dietAnyProduct.length > 0 && (
-                  <div>
-                    <p id="filter-diet-scope" className="text-xs text-fg-muted m-0 mb-1 lg:mb-0.5">
-                      {t("filters.sheet.diet_scope")}
-                    </p>
-                    {/* MEH-2169 — the diet axes return to the MEH-1478 2-col pill GRID
-                       (grid-template-columns: repeat(2, minmax(0,1fr))). MEH-1507 had
-                       reverted that grid to full-width rows for one reason only: a row
-                       can carry a subtext line and a pill cannot. The group line above
-                       removes that reason, so the compact form comes back and takes ~5
-                       rows' worth of height out of the sheet.
-                       DELIBERATE DEVIATION from MEH-1478, which used `aria-pressed`:
-                       these stay role="switch" + aria-checked, like the sibling rows.
-                       Not cosmetic — __tests__/ProducersFilterSheet.test.jsx:203-204
-                       reads `chip-gluten_free`'s aria-checked on the /producers mount of
-                       THIS component, and that file is outside this card's scope. Keeping
-                       the ARIA identical also keeps "live-apply toggle" one vocabulary
-                       across the sheet; only the visual form differs between the two
-                       groups. Icon (aria-hidden) + label centred, label stays the
-                       accessible name; data-testid preserved per docs/E2E-LOCATORS.md. */}
-                    {dietAnyProduct.length === 1
-                      ? renderSwitchRow(dietAnyProduct[0], null, "filter-diet-scope")
-                      : <div className="grid grid-cols-2 gap-1.5 lg:gap-1" data-testid="filter-diet-any-grid">
-                          {dietAnyProduct.map((chip) => renderDietPill(chip))}
-                        </div>}
-                  </div>
-                )}
-                {dietDeclared.length > 0 && (
-                  /* MEH-1508 chunk 3ב-2 — each 100% pill carries its evidence
-                     (the contract `subtext`, «לפי הצהרת בית העסק») as a line
-                     under the pill; MEH-4237 replaced the ⓘ the rows dropped. */
-                  <div
-                    className={`grid grid-cols-2 gap-1.5 lg:gap-1 ${dietAnyProduct.length > 0 ? "mt-1.5 lg:mt-1" : ""}`}
-                  >
-                    {dietDeclared.map((chip) => {
-                      const subtext = chipSubtext(chip, withBadgeCopy);
-                      return (
-                        <div key={chip.key} className="flex min-w-0 flex-col">
-                          {renderDietPill(chip, "min-w-0", subtext ? `chip-subtext-${chip.key}` : undefined)}
-                          {subtext && (
-                            <span
-                              id={`chip-subtext-${chip.key}`}
-                              data-testid={`chip-subtext-${chip.key}`}
-                              className="text-xs text-fg-muted text-center"
-                            >
-                              {subtext}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            ) : group === "cuisine" ? (
-              /* MEH-4368: the style pills, in the diet group's 2-col grid. No
-                 scope line: a style is the business's own declaration, and
-                 the heading already says what the pills are. Each style
-                 renders only once a business in the catalog declared it
-                 (gateMin 1), so the group heading never stands alone. */
-              <div className="grid grid-cols-2 gap-1.5 lg:gap-1" data-testid="filter-group-cuisine">
-                {groupChips.map((chip) => renderDietPill(chip))}
+          <FilterSheetSection key={group} title={t(`filters.sheet.group_${group}`)}>
+            {extra}
+            {/* MEH-2169 / MEH-1508: the scope line is said once for the
+                any-product pills and stands above them only. A business-scope
+                diet pill (none ships today, MEH-2677) carries its own line. */}
+            {dietAnyProduct.length > 0 && (
+              <div className="space-y-2">
+                <p id="filter-diet-scope" className="m-0 text-xs text-fg-muted">{t("filters.sheet.diet_scope")}</p>
+                <div className={GRID} data-testid="filter-diet-any-grid">
+                  {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
+                </div>
               </div>
-            ) : (
-            /* MEH-1507: the quality + service groups stay full-width ROWS —
-                leading icon + label at the inline-start, a Switch at the
-                inline-end, hairline divider between rows (divide-y). Each row is
-                ONE role="switch" button (min-h 44px tap target); multi-select is
-                unchanged. MEH-1478 service reorder (verified → משלוח) still
-                applies via chipsForGroup. MEH-1481 desktop density preserved.
-                REUSES: frontend/components/AlertPrefsPanel.jsx:165-186 — label+icon
-                at start, role="switch" pill at end, knob start-1(off)→end-1(on)
-                via logical insets (RTL-safe).
-                MEH-4237: each row's explanation is printed under its label
-                again (MEH-2169 had moved it behind an ⓘ). */
-            <div className="divide-y divide-border">
-              {groupChips.map((chip) => {
-                const active = !!chipState[chip.key];
-                const subtext = chipSubtext(chip, withBadgeCopy);
+            )}
+            {rest.length > 0 && <div className={GRID} data-testid={`filter-group-${group}`}>
+              {rest.map((chip) => {
+                // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
+                // under «כשרות מאומתת»), only while it is on.
+                const children = chipState[chip.key]
+                  ? chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c)).map(withChipCopy) : [];
                 return (
-                  <div key={chip.key}>
-                    {renderSwitchRow(chip, subtext)}
-                    {/* MEH-4379: the refinements of this row («מהדרין ומעלה»,
-                        «חלבי · בשרי · פרווה» under «כשרות מאומתת»), shown only
-                        while the row is on. Closed: nothing renders, so the
-                        sheet is unchanged for anyone who does not pick kosher.
-                        Pills, like the diet group; the dairy three are one
-                        exclusive set (applyAxisToggle), since a business has
-                        one kitchen. */}
-                    {active && (() => {
-                      const children = chips
-                        .filter((c) => FILTER_AXES[c.key]?.parent === chip.key)
-                        .map(withChipCopy);
-                      if (!children.length) return null;
-                      return (
-                        <div
-                          role="group"
-                          aria-label={chip.label}
-                          data-testid={`chip-children-${chip.key}`}
-                          className="flex flex-wrap gap-2 ps-6 pb-2"
-                        >
-                          {children.map((c) => renderDietPill(c))}
-                        </div>
-                      );
-                    })()}
-                  </div>
+                  <Fragment key={chip.key}>
+                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    {children.length > 0 && (
+                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
+                        className={`col-span-2 ps-4 ${GRID}`}>
+                        {children.map((c) => renderOption(c))}
+                      </div>
+                    )}
+                  </Fragment>
                 );
               })}
-              {group === "service" && serviceExtra}
-            </div>
-            )}
-          </div>
+            </div>}
+            {group === "service" && serviceExtra}
+          </FilterSheetSection>
           );
         })}
 
@@ -688,7 +541,7 @@ export default function FilterSheet({
           // identity instead, per docs/E2E-LOCATORS.md. Raised by the CI
           // adversarial reviewer on PR #2695.
           data-testid="filter-sheet-apply-footer"
-          className="sticky bottom-0 -mx-4 mt-2 flex items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:mt-2 lg:pt-3 lg:pb-1"
+          className="sticky bottom-0 -mx-4 mt-2 flex items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:mt-2 lg:py-3"
         >
           <Button size="sm" onClick={onClose} className="flex-1 lg:min-h-[36px]">
             {/* MEH-2169: the count is the sheet's only feedback that a toggle did
@@ -699,7 +552,7 @@ export default function FilterSheet({
                 region does not disturb the button's accessible name, which the
                 existing name-based queries and the footer guards rely on. */}
             <span aria-live="polite">
-              {resultCount == null ? t("filters.sheet.apply_no_count") : t("filters.sheet.apply", { count: resultCount })}
+              {resultCount == null ? t("filters.sheet.apply_no_count") : t(APPLY_KEY[resultKind], { count: resultCount })}
             </span>
           </Button>
           <Pressable

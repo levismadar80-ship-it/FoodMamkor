@@ -1,20 +1,23 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
+import { ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import OwnerLoginLink from "@/components/join/OwnerLoginLink";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -47,7 +50,8 @@ export const instant = false;
  *           MEH-4619 22/12 (Sapir «לקצר ולאחד»: 9.4 phone screens → 6.8;
  *           the live card left, the compare block shows 3 rows, «what to
  *           prepare» sits in step 1, the FAQ keeps 5 questions; the length
- *           budget is e2e/flows/77-join-length.spec.ts).
+ *           budget is e2e/flows/77-join-length.spec.ts) ·
+ *           MEH-4619 23/12 (a link to the real pages under the sample video).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -133,8 +137,10 @@ export default async function JoinPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
+  // The existing «כבר רשומים? התחברו» of the add-an-event dialog, one key for both.
+  const tGate = await getTranslations({ locale, namespace: "events.list.host_gate" });
   const faqQ = (key) => t(`faq.q_${key}`);
-  const pricingValues = pricingCopyValues();
+  const pricingValues = await pricingCopyValuesToday();
   const sample = t("features.sample_label");
 
   const steps = ["1", "2", "3", "4"].map((n) => ({
@@ -161,10 +167,8 @@ export default async function JoinPage({ params }) {
               trackPlacement="join-hero"
               data-testid="join-cta"
               // Design pass 09/12 (Sapir: «את הכפתור אפשר לשפר»): the house
-              // pill (ui/Button's primary look: buttonLook() lives in a client
-              // module, so this server page spells the same classes), taller
-              // and wider than the old rounded-lg box, with a forward arrow.
-              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring"
+              // pill, taller and wider than the old box, with a forward arrow.
+              className={JOIN_CTA}
             >
               {t("cta")}
               {/* MEH-938: ArrowRight + rtl:rotate-180 = reading-forward in both locales */}
@@ -183,6 +187,7 @@ export default async function JoinPage({ params }) {
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
+          <OwnerLoginLink>{tGate("login")}</OwnerLoginLink>
         </header>
 
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the
@@ -219,7 +224,7 @@ export default async function JoinPage({ params }) {
                 «ביקשו עמוד» (it used to go to the general contact page). */}
             <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
               {t("draft.cta_own")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -231,6 +236,14 @@ export default async function JoinPage({ params }) {
             {t("video.heading")}
           </SectionHeading>
           <JoinVideo name="video-page" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
+          {/* MEH-4619: the video is a sample business; the list holds the real
+              ones. The list and not one business: a fixed link goes stale. */}
+          <p className="mt-6">
+            <Link href="/producers" className={LINK_CLASS} data-testid="join-real-pages-link">
+              {t("video.real_pages_link")}
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
+            </Link>
+          </p>
         </section>
         {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
@@ -265,7 +278,7 @@ export default async function JoinPage({ params }) {
           <p className="mt-8 text-center">
             <Link href="/about/process" className={LINK_CLASS}>
               {t("how.process_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>
@@ -314,7 +327,7 @@ export default async function JoinPage({ params }) {
           <p className="mt-8 text-center">
             <Link href="/about/for-businesses" className={LINK_CLASS}>
               {t("faq.all_link")}
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           </p>
         </section>

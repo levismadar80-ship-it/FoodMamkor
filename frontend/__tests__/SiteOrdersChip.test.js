@@ -45,7 +45,7 @@ describe("MEH-4000 — site_orders chip", () => {
   it("carries the copy Sapir approved word for word (29/11)", () => {
     expect(he.filter_axes.site_orders).toEqual({
       label: "הזמנה במהמקור",
-      subtext: "בתי עסק שאפשר לשלוח להם הזמנה ישירות מהדף",
+      subtext: "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד העסק",
     });
   });
 });

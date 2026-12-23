@@ -240,6 +240,19 @@ describe("shared mobile Rescue toolbar", () => {
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
     expect(trigger.textContent).toBe(he.home.location.choose_locality);
   });
+  // MEH-3080 (Sapir 23/12): the header's city button offers the saved city, as on the other lists.
+  it("hands the header the saved city, and one tap filters by it", async () => {
+    localStorage.setItem("user_city", "חיפה");
+    fetchOffers.mockResolvedValue(MANY);
+    function Offer() {
+      const saved = useHeaderDiscoveryToolbar("/rescue")?.savedCity;
+      return saved?.ready && <Pressable onClick={() => saved.onPick(saved.city)}>{`${saved.city}?`}</Pressable>;
+    }
+    render(<><Offer /><RescueList /></>);
+    fireEvent.click(await screen.findByRole("button", { name: "חיפה?" }));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
+    localStorage.removeItem("user_city");
+  });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
     render(<><RescueHeaderProbe /><RescueList /></>);
@@ -268,13 +281,14 @@ describe("shared mobile Rescue toolbar", () => {
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-bakery")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-kosher")).toBeTruthy();
-    fireEvent.change(scope.getByTestId("rescue-mobile-sort"), { target: { value: "cheap" } });
+    const order = () => within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { checked: true }).dataset.value;
+    fireEvent.click(within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { name: he.rescue.list.sort_cheap }));
     expect(screen.getByTestId("rescue-list-sort").value).toBe("cheap");
     fireEvent.click(scope.getByTestId("rescue-filters-kosher"));
     expect(screen.queryByText("עסק 2")).toBeNull();
     fireEvent.click(scope.getByTestId("rescue-filters-clear"));
     await screen.findByText("עסק 2");
-    expect(scope.getByTestId("rescue-mobile-sort").value).toBe("time");
+    expect(order()).toBe("time");
     expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה");
   });
 

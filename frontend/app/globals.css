@@ -806,6 +806,15 @@ html:not([data-friday-mode]) [data-friday-only],
 html[data-friday-mode] [data-friday-off] {
   display: none;
 }
+/* MEH-3080: the city button offers the city of an earlier visit from the
+   first frame. React takes over with the same text (SavedCityOffer.jsx). */
+html:not([data-saved-city]) [data-saved-city-on],
+html[data-saved-city] [data-saved-city-off] {
+  display: none;
+}
+html[data-saved-city] [data-saved-city-on="name"]::after {
+  content: var(--saved-city);
+}
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
 [data-greeting-word] {
@@ -1819,7 +1828,7 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
 
 /* A photo control under the sticky header must be present whole or absent,
    not left behind as the bottom few pixels of a focusable button. */
-[data-gallery-actions][data-chrome-clipped] {
+[data-chrome-clipped] {
   visibility: hidden;
   pointer-events: none;
 }

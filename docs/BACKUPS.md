@@ -145,7 +145,7 @@ bash scripts/ci/backup-restore-verify.sh --source "$DATABASE_URL" --target "$DRI
 
 **`staging-drill` (MEH-1517).**
 - **החיבור:** קורא את ה-DB **האמיתי** של staging דרך ה-secret `STAGING_DATABASE_URL_READONLY`.
-  - ה-role הוא `ci_backup_ro`, ‏SELECT בלבד. ספיר יצרה אותו ב-10/11/2026.
+  - ה-role הוא `ci_backup_ro`, ‏SELECT בלבד. ספיר יצרה אותו ב-10/11/2026. גם `migration-timing.yml` (מיגרציות של PR על עותק של staging) משתמש בו ובסוד שלו, אז החלפה או מחיקה של ה-role נוגעת בשניהם.
   - שתי בדיקות ה-read-only עברו.
   - ה-job מוודא שה-secret מצביע על ה-proxy של staging, ונכשל אם לא. ‏production לא נקרא אף פעם.
 - **סדר הצעדים:**
@@ -194,8 +194,9 @@ drill שלא תועד = drill שלא קרה. רשמי תאריך + תוצאה כ
 
 כל ריצה של `scripts/backup_production_db.py` מדווחת ל-Sentry:
 
-* **Crons check-in** למוניטור `production-db-backup` (‏`0 23 * * *` UTC, מרווח 60 דקות): ריצה שנכשלה, נתקעה או לא קרתה בכלל פותחת issue. המוניטור צריך מקום פנוי ב-Crons של Sentry; בלי מקום פנוי הוא מוצג כ«disabled» ומתעלם מה-check-ins.
+* **Crons check-in** למוניטור `production-db-backup` (‏`0 23 * * *` UTC, מרווח 60 דקות): ריצה שנכשלה, נתקעה או לא קרתה בכלל פותחת issue. המוניטור צריך מקום פנוי ב-Crons של Sentry; בלי מקום פנוי הוא מוצג כ«disabled» ומתעלם מה-check-ins. זה המצב גם ב-22/12/2026.
 * **אירוע שגיאה** בכל ריצה שנכשלה (exit 1/2/3), שמגיע להתראות ה-issues הקיימות של הפרויקט, בכל תוכנית.
+* **גיבוי שלא רץ בכלל:** אחרי העלאה מוצלחת ל-R2 הסקריפט רושם את השעה ב-`admin_settings` (מפתח `job_ok:production-db-backup`). ה-backend ב-production בודק את השורה כל 30 דקות, וכשעברו יותר מ-26 שעות הוא שולח `ops_alert` ל-Sentry (או מייל לאדמין כש-Sentry כבוי), פעם ביום עד שיש גיבוי חדש. הקוד: `backend/app/services/job_staleness.py`, ‏`OUTSIDE_JOBS`. deploy לא מאפס את השעון הזה. אם הרישום עצמו נכשל הגיבוי עדיין תקין, וההתראה תגיע למחרת: בודקים קודם את הלוג של `backup-cron` («Could not record the backup time»).
 
 תנאי: משתנה הסביבה `SENTRY_DSN` מוגדר בשירות `backup-cron` ב-Railway כהפניה `${{FoodMamkor.BACKEND_SENTRY_DSN}}`. בשירות ה-backend אין משתנה בשם `SENTRY_DSN`, השם שם הוא `BACKEND_SENTRY_DSN`. ההפניה מוגדרת ב-production מ-21/11/2026. בלעדיו הגיבוי רץ כרגיל ושום דבר לא נשלח.
 

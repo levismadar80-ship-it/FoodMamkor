@@ -33,18 +33,36 @@ import { hydrated } from "./_hydrated";
  * the phone also offers on its rail. Home's desktop category tiles count as
  * the category choices (they link to each category page).
  *
- * NOT COVERED: a signed-in visitor, sort (a select, read by 69).
+ *  4. Same on both business lists: /producers and /map put «מיון» in the same
+ *     place, with the same options in the same order, and their chip rows show
+ *     the kinds of filter in the same order. 1–3 compare one page with itself
+ *     across widths, so until 22/12 the map could keep a «מיון» pill on the
+ *     page while /producers had it in the sheet, and every test was green.
+ *
+ *  5. Short: the open panel on a phone stays inside a budget of groups and
+ *     height, and its button says how many results wait behind it.
+ *
+ * NOT COVERED: a signed-in visitor; the /rescue sort (its own options).
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
+/** Pages whose «סינון» asks the server what each choice leaves
+ *  (lib/use-facet-counts.js) and hides a choice that leaves nothing. */
+const COUNTED: readonly string[] = ["/", "/producers", "/map"];
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
 const SLACK_PX = 32;
 const LAYOUT_WIDTHS = [390, 768, 1024, 1280] as const;
 const AXIS_PX = 4;
-// The phone's testid is the middle part of one pill (city · search · filter),
-// so its own centre is off the axis by design; the pill's box is what centres.
-const HOME_SEARCH = { phone: "[data-home-search-entry] > div", desktop: '[data-testid="home-search-entry-desktop"]' } as const;
+// The filter panel on a phone (390×844): six groups, about one and a quarter screens.
+const PANEL_MAX_GROUPS = 6;
+const PANEL_MAX_PX = 1055;
+// The search is the middle part of one pill (city · search · filter) at every
+// width, so its own centre is off the axis by design; the pill's box centres.
+// On home the phone row is the pill plus the cart after it (Sapir 22/12), as the
+// header row is on every other page, so the row is what centres there and the
+// pill sits half the cart's width (26px) towards the start.
+const HOME_SEARCH = { phone: "[data-home-search-entry] > div", desktop: "[data-home-search-entry-desktop] [data-mobile-discovery-cluster]" } as const;
 
 /** How far the centre of `sel` is from the page's vertical axis, in px. */
 async function centreOffset(page: Page, sel: string): Promise<number> {
@@ -57,6 +75,8 @@ async function centreOffset(page: Page, sel: string): Promise<number> {
  *  (scripts/checks/discovery-bar-guard.sh ALLOWED); /map shows its phone
  *  layout below lg, where the map would leave no room for a side list. */
 const NO_BAR: Record<string, (width: number) => boolean> = {
+  // Home's city and «סינון» are inside the hero's search bar (22/12).
+  "/": () => true,
   "/producers": () => true,
   "/map": (width) => width < 1024,
 };
@@ -127,6 +147,8 @@ async function choicesIn(page: Page, root: string): Promise<string[]> {
         "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key]";
       for (const el of root.querySelectorAll<HTMLElement>(sel)) {
         if (el.closest("[aria-hidden='true'], .leaflet-container")) continue;
+        // «מיון» is not a filter; where it sits and its options have their own test below.
+        if (el.closest('[role=radiogroup][data-testid*="sort"]')) continue;
         if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
           // A native radio/checkbox is often visually hidden behind its label.
           if (!(el instanceof HTMLInputElement) || !el.labels?.[0]?.checkVisibility()) continue;
@@ -186,15 +208,22 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
         ? page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first()
         : page
             .locator(
-              '[data-discovery-slot="filter"] button:visible, [data-testid="producers-filters-button"]:visible, [data-discovery-fallback="map"] button:visible',
+              '[data-discovery-slot="filter"] button:visible, [data-testid="home-filters-button"]:visible, [data-testid="producers-filters-button"]:visible, [data-discovery-fallback="map"] button:visible',
             )
             .first();
     let sheet: string[] = [];
     if ((await trigger.count()) > 0) {
       await hydrated(trigger, `${route} «סינון» (${side})`);
       await expect(trigger, `${route}: «סינון» is on screen (${side})`).toBeInViewport();
+      // Until the counts answer, the panel shows every choice, then drops the
+      // ones that leave nothing. Three equal reads can all land before a slow
+      // answer (staging, 23/12: 546 ms), so wait for the answer itself.
+      const counts = COUNTED.includes(route)
+        ? page.waitForResponse((r) => r.url().includes("facets=true") && r.ok())
+        : null;
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
+      await counts;
       sheet = await stableChoices(page, SHEET);
       await page.keyboard.press("Escape");
       await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
@@ -364,7 +393,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // /map keeps the phone layout below lg (no bar).
           // eslint-disable-next-line playwright/no-conditional-in-test -- the branch is on this test's own route, width or project, never on what the page shows
           const barFrom = route === "/map" ? 1024 : 768;
-          expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(width >= barFrom ? 1 : 0);
+          expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(route !== "/" && width >= barFrom ? 1 : 0);
           for (const bar of looks) {
             expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : 2);
             const first = bar.controls[0];
@@ -378,6 +407,167 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       }
     });
   }
+
+  // Page against page, not width against width (Sapir 22/12, «למה הכפתור של
+  // הסינון שונה ב2 מקומות»).
+  type ListControls = { sortPlace: string; options: string[]; chipKinds: string[] };
+  async function listControls(browser: Browser, route: "/producers" | "/map", side: Side, width: number): Promise<ListControls> {
+    const ctx = await openContext(browser, side, width);
+    try {
+      const page = await ctx.newPage();
+      await page.goto(route);
+      await stableChoices(page, "main");
+      // The rating option waits for enough reviews in the loaded list, which
+      // the two pages load differently; its place is checked when it is there.
+      const read = (root: string) =>
+        page.evaluate((sel) => {
+          // In «סינון» the options are buttons, one of them pressed.
+          const group = [...document.querySelectorAll<HTMLElement>(`${sel} [data-testid*="sort"][role=radiogroup], ${sel} [data-testid*="sort"] [role=radiogroup]`)]
+            .find((el) => el.checkVisibility());
+          if (group) return [...group.querySelectorAll<HTMLElement>("[role=radio]")].map((el) => el.innerText.trim());
+          const box = [...document.querySelectorAll<HTMLElement>(`${sel} [data-testid*="sort"]:is(select)`)]
+            .find((el) => el.closest("div")?.checkVisibility() && el.getBoundingClientRect().width > 0);
+          return box instanceof HTMLSelectElement ? [...box.options].map((o) => o.text) : null;
+        }, root);
+      const onPage = await read("main");
+      const chipKinds = await page.evaluate(() => {
+        const kinds: string[] = [];
+        const row = document.querySelector('[data-testid="producers-filter-row"], [data-testid="map-service-row"]');
+        for (const el of row?.querySelectorAll<HTMLElement>("button") ?? []) {
+          if (!el.checkVisibility()) continue;
+          const id = el.dataset.testid ?? "";
+          const kind = /(promoted|service)-chip-/.test(id) ? "service" : el.closest("[role=toolbar]") && el.hasAttribute("data-roving-chip") ? "category" : "";
+          if (kind && kinds.at(-1) !== kind) kinds.push(kind);
+        }
+        return kinds;
+      });
+      let options = onPage;
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this helper's parameter
+      if (width < 1024) {
+        const trigger = page
+          .locator('[data-testid="header-discovery-filters"]:visible, [data-testid="producers-filters-button"]:visible, [data-testid="map-filters-button"]:visible')
+          .first();
+        await hydrated(trigger, `${route} «סינון»`);
+        await expect(trigger).toBeInViewport();
+        await trigger.click();
+        await expect(page.locator(SHEET)).toBeVisible();
+        options = (await read(SHEET)) ?? onPage;
+      }
+      expect(options, `${route} (${width}): a «מיון» control is on the page or in «סינון»`).not.toBeNull();
+      return { sortPlace: onPage ? "page" : "sheet", options: options!, chipKinds };
+    } finally {
+      await ctx.close();
+    }
+  }
+
+  // 820: a tablet, where «סינון» is still a sheet on both pages.
+  for (const [side, width] of [["phone", 390], ["desktop", 820], ["desktop", 1280]] as const) {
+    test(`/producers and /map: same «מיון» and same chip order (${width})`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const list = await listControls(browser, "/producers", side, width);
+      const map = await listControls(browser, "/map", side, width);
+      expect(map.sortPlace, "where «מיון» is").toBe(list.sortPlace);
+      const shared = (own: string[], other: string[]) => own.filter((o) => other.includes(o));
+      expect(shared(list.options, map.options).length, "«הצטרפו לאחרונה» and «מרחק» are on both").toBeGreaterThanOrEqual(2);
+      expect(shared(map.options, list.options), "the options, in order").toEqual(shared(list.options, map.options));
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the side is this test's parameter
+      const kinds = side === "phone" ? ["category", "service"] : [];
+      // eslint-disable-next-line playwright/no-conditional-in-test, playwright/no-conditional-expect -- the desktop rows hold categories only
+      if (kinds.length) expect({ list: list.chipKinds, map: map.chipKinds }, "the chip row's kinds, in order").toEqual({ list: kinds, map: kinds });
+    });
+  }
+
+  // Sapir 22/12, «למה בחרו עיר וסינון מופיע ככה בדף הבית»: on desktop the two
+  // stood in a row of their own under the photos, away from the search.
+  test("/: one bar holds city, search and «סינון», in that order, at every width", async ({ browser }) => {
+    test.setTimeout(90_000);
+    for (const width of LAYOUT_WIDTHS) {
+      const side: Side = width < 768 ? "phone" : "desktop";
+      const ctx = await openContext(browser, side, width);
+      try {
+        const page = await ctx.newPage();
+        await page.goto("/");
+        const bar = page.locator(HOME_SEARCH[side]);
+        await expect(bar).toBeVisible();
+        const ids = side === "phone"
+          ? ["home-entry-location", "home-search-entry", "home-hero-filter-button"]
+          : ["home-bar-location", "home-search-entry-desktop", "home-filters-button"];
+        const boxes = [];
+        for (const id of ids) {
+          const part = bar.getByTestId(id);
+          await expect(part, `@${width}: ${id} is in the bar`).toBeVisible();
+          boxes.push((await part.boundingBox())!);
+        }
+        const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
+        for (const b of boxes) expect(Math.abs(mid(b) - mid(boxes[0])), `@${width}: one row`).toBeLessThanOrEqual(ROW_PX);
+        // Hebrew: the first control is the rightmost.
+        expect(boxes[0].x, `@${width}: the city comes before the search`).toBeGreaterThan(boxes[1].x);
+        expect(boxes[1].x, `@${width}: «סינון» comes after the search`).toBeGreaterThan(boxes[2].x);
+        await expect(page.getByTestId("home-filter-row"), `@${width}: no second row of the same controls`).toHaveCount(0);
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
+
+  // Sapir 22/12: «האם זה בסדר שהסינון ארוך כל כך». The panel grew one group at
+  // a time and nothing measured it. Measured after the regrouping with
+  // the live businesses: 740 to 880px (/map is the longest). A new filter joins a group that
+  // is there; a panel that needs more than the budget needs a new layout.
+  // /events and /experiences offer «סינון» only when there is something to
+  // choose between, so a quiet week has no panel to measure.
+  for (const route of ["/", "/producers", "/map", "/group-buys"] as const) {
+    test(`${route}: on a phone the open «סינון» stays short, and its button says how many results`, async ({ browser }) => {
+      test.setTimeout(60_000);
+      const ctx = await openContext(browser, "phone");
+      try {
+        const page = await ctx.newPage();
+        await page.goto(route);
+        const trigger = page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first();
+        await hydrated(trigger, `${route} «סינון»`);
+        await trigger.click();
+        const panel = page.locator(SHEET);
+        await expect(panel).toBeVisible();
+        await stableChoices(page, SHEET);
+        const size = await panel.evaluate((el) => ({
+          height: el.scrollHeight,
+          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
+        }));
+        expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
+        expect(size.groups, `${route}: groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
+        expect(size.height, `${route}: height of the panel's content`).toBeLessThanOrEqual(PANEL_MAX_PX);
+        await expect(panel.getByTestId("filter-sheet-apply-footer"), `${route}: the button counts`).toContainText(/\d|אחד|אחת|שני|שתי/);
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
+
+  // 22/12: smooth scrolling took the wheel, so a mouse over the open panel
+  // moved the page and the panel's last filters could not be reached.
+  test("the mouse wheel over an open «סינון» scrolls the panel, not the page", async ({ browser }) => {
+    // 500 high: with the demo data's few choices the panel is only a little
+    // taller than its frame at 600, and has less than the 50px below to scroll.
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto("/producers");
+      const trigger = page.locator('[data-testid="producers-filters-button"]:visible');
+      await hydrated(trigger, "«סינון»");
+      await expect(trigger).toBeInViewport();
+      await trigger.click();
+      const panel = page.locator(SHEET);
+      await expect(panel).toBeVisible();
+      const box = (await panel.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the wheel over a desktop panel is the subject
+      await page.mouse.wheel(0, 200);
+      await expect.poll(() => panel.evaluate((el) => el.scrollTop), { message: "the panel scrolled" }).toBeGreaterThan(50);
+      expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(0);
+    } finally {
+      await ctx.close();
+    }
+  });
 
   test("/: the search opens under the title and docks at the top, at every width", async ({ browser }) => {
     test.setTimeout(90_000);
@@ -393,6 +583,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         const header = await page.locator("header").first().boundingBox();
         const before = await bar.boundingBox();
         expect(before!.y, `@${width}: at the top of the page the search sits below the header, under the title`).toBeGreaterThan(header!.y + header!.height);
+        // eslint-disable-next-line e2e-sticky/no-bare-wheel -- the describe runs in the desktop Chromium project only
         await page.mouse.wheel(0, 1200);
         await expect.poll(async () => Math.round((await bar.boundingBox())!.y), { message: `@${width}: scrolled, the search docks at the top` }).toBeLessThanOrEqual(16);
         const off = await centreOffset(page, HOME_SEARCH[side]);
@@ -413,4 +604,30 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       }
     }
   });
+});
+
+// Sapir 22/12: Tel Aviv with a category nobody there has showed «clear all»
+// with no filter beside it, the chosen category scrolled out of its row, and
+// every category of the site as chips running under the chat button.
+test.describe("an empty list says what emptied it", () => {
+  for (const width of [390, 1280]) {
+    test(`/producers: each filter is named, comes off in one tap, and the way out fits the screen (${width})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.route(/\/producers\?/, (route) => (route.request().resourceType() === "document" ? route.fallback()
+        : route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } })));
+      const city = "תל אביב-יפו";
+      await page.goto(`/producers?city=${encodeURIComponent(city)}&vegetarian=1`);
+      const empty = page.getByTestId("producers-filter-empty");
+      await expect(empty).toBeVisible();
+      const filters = empty.getByTestId("producers-empty-filters");
+      await expect(filters.getByRole("button")).toHaveCount(2);
+      await expect(filters.getByTestId("producers-empty-filter-city")).toContainText(city);
+      // Everything it offers is in the first screen, clear of the chat button.
+      const bottom = await empty.getByTestId("producers-empty-clear").evaluate((button) => button.getBoundingClientRect().bottom);
+      expect(bottom).toBeLessThan(844);
+      await filters.getByTestId("producers-empty-filter-city").click();
+      await expect.poll(() => new URL(page.url()).searchParams.has("city")).toBe(false);
+      await expect(filters.getByRole("button")).toHaveCount(1);
+    });
+  }
 });

@@ -40,7 +40,7 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
 import ReviewPhotoRow from "@/components/ReviewPhotoRow";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 import Pressable from "@/components/ui/Pressable";
 import TestimonialsCard from "@/components/producer/TestimonialsCard";
 
@@ -156,11 +156,11 @@ export default function ProducerDashboardReviewsPage() {
   const unanswered = (reviews || []).filter((r) => !r.reply).length;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      <PageHeader
-        back={{ href: "/producer/dashboard/tools", label: tRecipes("back") }}
-        title={t("quick_links.reviews.title")}
-      />
+    <DashboardPage
+      template="list"
+      back={{ href: "/producer/dashboard/tools", label: tRecipes("back") }}
+      title={t("quick_links.reviews.title")}
+    >
 
       {/* MEH-3786: the owner who came to read reviews can ask for one here,
           not only from «כלים». Approved only: the link endpoint 403s for any
@@ -208,6 +208,6 @@ export default function ProducerDashboardReviewsPage() {
           </ul>
         </>
       )}
-    </div>
+    </DashboardPage>
   );
 }

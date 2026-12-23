@@ -17,11 +17,16 @@
  *           zero, that guard's ALLOWED list empties and it can be retired.
  * Blind spots (known, accepted): a non-literal `type` (`type={t}`) is not a
  *           checkbox or radio to these rules; a member-expression tag
- *           (`<motion.button>`) is not a raw element.
+ *           (`<motion.button>`) is not a raw element. `no-raw-color-style`
+ *           reads only an object written inside `style={…}`: not a variable
+ *           (`style={styles}`), a spread, an SVG `fill="…"` attribute, or a
+ *           colour inside a longer value (`border`, `boxShadow`, `outline`).
  * Related:  frontend/components/CLAUDE.md «Shared components» (the owner table
  *           each message points at); eslint.config.mjs (wiring + ui/ exemption).
  * History:  MEH-3829 (creation, parent MEH-3826). MEH-3955: `no-html-time`.
  *           Date pickers unified (15/12): `no-html-date`.
+ *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
+ *           MEH-4480: `dashboard-page-template`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -170,6 +175,92 @@ const CLOCK_TYPES = new Set(["time", "datetime-local"]);
 const isDateField = (node) => ["input", "Input"].includes(tagName(node) || "") && (literal(attr(node, "type")) || "").toLowerCase() === "date";
 const isClockField = (node) => ["input", "Input"].includes(tagName(node) || "") && CLOCK_TYPES.has((literal(attr(node, "type")) || "").toLowerCase());
 
+// MEH-4474: a colour passed through `style` skips every class-based guard
+// (raw-color-tokens.sh reads literals, not expressions). The 08/12 sweep found
+// the dashboard holiday card tinted from data this way (`h.color + "15"`), in
+// a blue no token has. A colour in `style` must be a CSS variable
+// (`var(--…)`, `rgb(var(--…))`), `transparent`, `currentColor` or `inherit`; anything else
+// is reported, literal or expression. `COLOR.*` is the one JS exception: it is
+// the token file itself (lib/color-tokens.js names inline `style` as its use).
+const COLOR_PROPS = new Set([
+  "color", "background", "backgroundColor", "borderColor", "borderTopColor",
+  "borderBottomColor", "borderInlineStartColor", "borderInlineEndColor",
+  "outlineColor", "fill", "stroke", "caretColor", "accentColor", "textDecorationColor",
+]);
+// `rgb(var(--color-x) / 0.5)` is how the theme variables are read (theme-colors.js
+// keeps RGB triplets), so it counts as a token too.
+const SAFE_COLOR = /^(var\(--[\w-]+\)|rgb\(var\(--[\w-]+\)( ?\/ ?[\d.]+%?)?\)|transparent|currentColor|inherit|initial|unset|none|url\(#[\w-]+\))$/i;
+
+/** The values an expression can end up as: both sides of `? :`, `||`, `??`, the right side of `&&`. */
+function branches(v) {
+  if (v.type === "ConditionalExpression") return [...branches(v.consequent), ...branches(v.alternate)];
+  if (v.type === "LogicalExpression") return [...(v.operator === "&&" ? [] : branches(v.left)), ...branches(v.right)];
+  return [v];
+}
+
+const isSafeColor = (v) => {
+  if (v.type === "Identifier") return v.name === "undefined";
+  if (v.type === "MemberExpression") return v.object.type === "Identifier" && v.object.name === "COLOR";
+  if (v.type === "Literal") return v.value === null || (typeof v.value === "string" && SAFE_COLOR.test(v.value.trim()));
+  if (v.type !== "TemplateLiteral") return false;
+  const start = v.quasis[0].value.cooked.trim();
+  // `var(--token, ${fallback})` reads the token; the fallback is for a page without it.
+  return v.expressions.length === 0 ? SAFE_COLOR.test(start) : /^var\(--[\w-]+, ?$/.test(start);
+};
+
+const noRawColorStyle = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A colour set through the style prop" },
+    schema: [],
+    messages: {
+      raw: "`{{prop}}` in `style` is not a design token, so no colour guard and no dark mode can see it. Use a token class (bg-primary, text-text, bg-warning-100 …), or a CSS variable (`var(--…)`) when the value is truly dynamic.",
+    },
+  },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (!node.name || node.name.name !== "style" || !node.value || node.value.type !== "JSXExpressionContainer") return;
+        const objects = branches(node.value.expression).filter((v) => v.type === "ObjectExpression");
+        for (const p of objects.flatMap((o) => o.properties)) {
+          if (p.type !== "Property" || p.computed) continue;
+          const key = p.key.type === "Identifier" ? p.key.name : p.key.type === "Literal" ? String(p.key.value) : null;
+          if (!key || !COLOR_PROPS.has(key)) continue;
+          if (branches(p.value).every(isSafeColor)) continue;
+          context.report({ node: p, messageId: "raw", data: { prop: key } });
+        }
+      },
+    };
+  },
+};
+
+// MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
+// five templates), not from PageHeader plus a hand-picked width. Codemod:
+// scripts/codemods/dashboard-page.mjs. Checked: page files and the page-sized
+// `*Client.jsx` files under app/[locale]/producer/dashboard/; a component in
+// components/ may still use PageHeader (DashboardPage itself does).
+const DASHBOARD_PAGE = /app\/\[locale\]\/producer\/dashboard\/(?:.*\/)?(?:page|\w*Client)\.jsx?$/;
+const PAGE_HEADER = /(?:^|\/)components\/ui\/PageHeader(?:\.jsx)?$/;
+const dashboardPageTemplate = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      template:
+        "A dashboard page builds its shell from ui/DashboardPage (template list | form | settings | day | overview), not from PageHeader and its own width. Run scripts/codemods/dashboard-page.mjs <template> <file>.",
+    },
+  },
+  create(context) {
+    const file = (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+    if (!DASHBOARD_PAGE.test(file)) return {};
+    return {
+      ImportDeclaration(node) {
+        if (PAGE_HEADER.test(node.source.value)) context.report({ node, messageId: "template" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -178,12 +269,14 @@ const plugin = {
     "no-html-textarea": elementRule("A hand-written <textarea>", "ui/Textarea", (n) => tagName(n) === "textarea"),
     "no-html-checkbox": elementRule("A hand-written checkbox <input>", "ui/Checkbox (ui/Switch for an on/off setting)", inputOfType(new Set(["checkbox"]))),
     "no-html-radio": elementRule("A hand-written radio <input>", "a shared radio group (none yet, MEH-3826) — keep the count from growing", inputOfType(new Set(["radio"]))),
-    "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/Heading or ui/SectionHeading", (n) => HEADINGS.has(tagName(n))),
+    "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/PageTitle for the page's h1 (ui/PageHeader on a dashboard page), ui/SectionHeading for a section", (n) => HEADINGS.has(tagName(n))),
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link for a page of ours, ui/ExternalLink for another site, mailto: or tel: (codemod: scripts/codemods/external-link.mjs)", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
     "no-html-date": elementRule("A native date field (type=\"date\"), which shows the phone's own date format and picker", "ui/DateField (ui/DateTimeField for a date and a time)", isDateField),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
+    "no-raw-color-style": noRawColorStyle,
+    "dashboard-page-template": dashboardPageTemplate,
   },
 };
 

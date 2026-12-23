@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import ExperienceForm from "@/components/ExperienceForm";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 // MEH-2249: experience creation moved here from the public /experiences/new.
 // Creation now sits beside the list and the edit page it belongs with, and the
@@ -57,13 +57,13 @@ export default function NewExperiencePage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <DashboardPage
+      template="form"
+      back={{ href: LIST_HREF, label: tCrumb("crumb_dashboard") }}
+      title={t("title")}
+      description={t("subtitle")}
+    >
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 30/36px h1). */}
-      <PageHeader
-        back={{ href: LIST_HREF, label: tCrumb("crumb_dashboard") }}
-        title={t("title")}
-        description={t("subtitle")}
-      />
 
       {dup.source && (
         <p className="text-sm text-text bg-green-50 rounded-md px-4 py-3 mb-6" role="status" data-testid="duplicate-note">
@@ -75,6 +75,6 @@ export default function NewExperiencePage() {
       ) : (
         <ExperienceForm mode="create" initial={dup.source} onSuccess={handleSuccess} cancelHref={LIST_HREF} emailUnverified={user?.email_verified === false} />
       )}
-    </div>
+    </DashboardPage>
   );
 }

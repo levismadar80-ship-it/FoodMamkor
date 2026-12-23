@@ -32,7 +32,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import deferred, relationship, validates
+from sqlalchemy.orm import Mapped, deferred, relationship, validates
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
@@ -208,9 +208,7 @@ class Producer(ProducerNotificationColumns, Base):
     # default false (revision b8cb5480552f). Writers: the seed script and an
     # admin toggle only (chunk 4) — never a self-service form, never a public
     # response (tests/test_meh2952_is_test_guards.py).
-    is_test = Column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
+    is_test = _false_flag()
     # MEH-2100: the instant the owner pressed "שליחה לבדיקה" and this row
     # moved draft -> pending. That instant, NOT created_at, is when the
     # 3-business-day review SLA starts once the submit gate ships.
@@ -374,9 +372,7 @@ class Producer(ProducerNotificationColumns, Base):
     # in the IDF reserves. Self-declared (no document is collected or stored),
     # drives a badge only, never ranking (ADR-027/030). NOT NULL + server
     # default false: nobody is marked without opting in.
-    reservist_owned = Column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
+    reservist_owned = _false_flag()
     organic_certified = _false_flag()
     # MEH-1508 chunk 1 (schema only): business-level dietary scope — distinguishes
     # "one tagged product" (product-level flags, on Product in models/catalog.py) from "the whole catalog".
@@ -495,11 +491,13 @@ class Producer(ProducerNotificationColumns, Base):
     # the admin "out of range" grey state rather than 500ing the GET.
     risk_score = Column(Integer, nullable=True)
     risk_reasoning = Column(Text, nullable=True)
-    is_available_today = _false_flag()  # producer self-marks daily
+    # MEH-2273: deferred — no query loads the two old columns, so a server still
+    # running during the deploy that drops them keeps answering.
+    is_available_today = deferred(_false_flag())  # producer self-marks daily
     # MEH-12: durable availability status (vs. the per-day is_available_today above).
     # Values: "available" (default) | "full" | "vacation". Rendered as a
     # colored-dot badge on ProducerCard + ProducerDetail.
-    availability_status = Column(String(20), default="available")
+    availability_status = deferred(Column(String(20), default="available"))
     # MEH-291 enum that replaced is_available_today + availability_status.
     # Values: accepting_orders | on_vacation (MEH-2782 removed available_today /
     # full_this_week). The two legacy columns above are dropped by MEH-2273.
@@ -599,7 +597,10 @@ class Producer(ProducerNotificationColumns, Base):
     )
     # Delivery scope — mutually exclusive: nationwide flag XOR city list.
     delivery_nationwide = Column(Boolean, nullable=False, default=False)
-    delivery_cities: Column[list[str]] = Column(ARRAY(Text), nullable=False, default=[])
+    # MEH-903: the old list (store: delivery_areas); deferred as above, until its drop.
+    delivery_cities: Mapped[list[str]] = deferred(
+        Column(ARRAY(Text), nullable=False, default=[])
+    )
     # MEH-1255: nationwide exclusion list — "משלוחים לכל הארץ חוץ מ:".
     # Only meaningful when delivery_nationwide=true; CHECK constraint
     # delivery_excluded_requires_nationwide keeps it empty otherwise

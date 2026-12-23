@@ -1,16 +1,14 @@
 # Scripts for recurring steps — run the script, not the steps
 
-A step a thread does again and again (open a PR, read CI, run the tests a
-change touches, sync with staging, edit many files the same way) has a script
-here. A thread runs it instead of doing the step by hand. Sapir, 16/12/2026:
-«למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
+A step a thread does again and again (open a PR, read CI, run the tests a change touches, sync
+with staging, edit many files the same way) has a script here. A thread runs it instead of doing
+the step by hand. Sapir, 16/12/2026: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
 
-Why: every hand step is a tool call whose output the model reads in full. A
-script does the same work in one call and prints only what matters (a
-failure, a count, a link). Anthropic's Claude Code guidance is the same: give
-the agent the commands it should run, and keep repeated workflows as files in
-the repo (code.claude.com/docs/en/best-practices). Industry calls the shared
-set a «golden path» (Spotify engineering blog, 2020).
+Why: every hand step is a tool call whose output the model reads in full. A script does the same
+work in one call and prints only what matters (a failure, a count, a link). Anthropic's Claude
+Code guidance is the same: give the agent the commands it should run, and keep repeated
+workflows as files in the repo (code.claude.com/docs/en/best-practices). Industry calls the
+shared set a «golden path» (Spotify engineering blog, 2020).
 
 ## The index
 
@@ -18,11 +16,14 @@ set a «golden path» (Spotify engineering blog, 2020).
 |---|---|---|
 | Read a PR's CI | `bash scripts/ci/pr-ci-summary.sh <pr>` | one line of counts, each failed check with up to 25 error lines from its log, NOTE lines for older failed runs; exit 0 green, 1 failed, 2 running or cancelled, 3 could not read all checks |
 | Before closing a PR without merging it | `python scripts/pr/landed-check.py <pr> [<pr> …]` | per PR: REMAINING MATCH or REMAINING CARRIED #N (current merge-base-relative postimages only), or REVIEW NEEDED; exit 2 for matches requiring review, 1 if any result is inconclusive or errored. No verdict authorizes closure |
+| Prove a bug fix: does its test fail without it (rule 50) | `python scripts/pr/fix-proof.py [--commit <sha>]` | the `Fix proof:` line for the PR body: PROVEN, NOT PROVEN or UNMEASURED, with the first failing test; your checkout is not touched |
 | Check the PR body before opening the PR or editing its body | `bash scripts/pr/check-body.sh <body-file> [--title t] [--labels a,b]` | PASS / FAIL per guard that reads the body (Skills, Big sites, Reviewer, Closes…), with the guard's own message; ~5 s |
 | Everything CI would fail on, before a push | `bash scripts/prepush.sh [--body <file>]` | PASS / FAIL for guards, related tests, API contract and (with `--body`) the body guards, in parallel; only a failing step's last lines |
 | Release staging to main (Sapir merges) | `python scripts/release/release.py prepare` then, after her merge, `… finish` | the next version, release notes grouped from the merged PRs, the rollback target (production's Vercel and Railway deployments); opens the draft release PR; `finish` tags, publishes the GitHub Release and opens the back-merge PR (MEH-4762) |
 | Set up a new page's paperwork | `python scripts/scaffold/new-page.py <route> "<what>" --section "<FEATURES heading>" [--feature <slug>]` | the route row in `docs/FEATURES.md`, the route in the feature doc, and the PR body lines a new page needs |
 | Run the tests a change can affect | `python scripts/test_related.py` | the vitest / pytest run for the changed files only (testing.md, MEH-4453) |
+| Open a PR (draft, full body and labels, then ready once; workflow rule 46) | `bash scripts/pr/open-pr.sh --title <t> --body-file <f> [--base staging] [--label <l>]… [--keep-draft]` | the PR number and URL; on a re-run «already open as #N», only the labels still missing, «already ready»; refuses if the branch on origin is not HEAD. Subscribes to nothing |
+| Run a long pytest set in chunks that survive a container reset | `bash scripts/test-chunks.sh (--related \| --list <file>) [--size N] [--out <dir>]` | one summary line per chunk, «already done» for chunks with a `.done` file; exit 1 if a test failed, 3 if the DB is not answering or a chunk printed no pytest summary |
 | Sync the branch with staging before a push | `bash scripts/merge-staging.sh` | the merge, with message JSON and `openapi.json` conflicts settled (workflow rule 25) |
 | Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or a warning naming the missing skills; warn only, the CI Visual review runs their checks (MEH-3816) |
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | each guard's verdict, the same as CI's «Repo guards» |
@@ -36,18 +37,16 @@ set a «golden path» (Spotify engineering blog, 2020).
 
 - **Look here first.** Before a recurring step, find its row. A row exists →
   run the script. Do not re-derive its commands from memory.
-- **Open the PR with a body that already passes.** Write the body to a file,
-  run `scripts/pr/check-body.sh` (or `scripts/prepush.sh --body`) until it
-  passes, then open the PR as a draft with that body (rule 46). Each body edit
-  on a ready PR re-runs CI.
+- **Open the PR with a body that already passes.** Write the body to a file, run
+  `scripts/pr/check-body.sh` (or `scripts/prepush.sh --body`) until it passes, then open
+  the PR as a draft with that body (rule 46). Each body edit on a ready PR re-runs CI.
 - **Read CI once per round, with the script.** At the time CI is expected to
   finish, run `scripts/ci/pr-ci-summary.sh` once. Do not read raw job logs
   unless the script printed no error lines for a failed check. Threads do not
   subscribe to PR activity (bot comments cost tokens); they schedule one check.
-- **The third time, write the script.** A step a thread did by hand for the
-  third time (in this thread or one it knows of) becomes a script in the same
-  PR or the next, with a row in this table. One-off work stays in the
-  scratchpad (rule 42).
+- **The third time, write the script.** A step a thread did by hand for the third time
+  (in this thread or one it knows of) becomes a script in the same PR or the next, with
+  a row in this table. One-off work stays in the scratchpad (rule 42).
 - **A script is safe to run twice.** It checks the state before it acts and
   says «already done» instead of failing or acting again. It prints a short
   summary, not raw output, and its header says what it does and why.

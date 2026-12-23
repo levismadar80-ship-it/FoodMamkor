@@ -1,12 +1,14 @@
 // @ts-check
+import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Leaf } from "@phosphor-icons/react";
 
 import MapProducerCard from "@/components/MapProducerCard";
+import { ArrangementHeading } from "@/components/WhenFilter";
+import { startsArrangement } from "@/lib/date-match";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonStyles } from "@/components/Skeleton";
-import Button from "@/components/ui/Button";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -77,21 +79,15 @@ export default function MapCardList({
   }
   if (loadError && visibleProducers.length === 0) {
     return (
-      <div data-testid="map-card-list-error" className="text-center py-12">
-        <InlineMessage size="inherit" className="mb-3">{t("map.errors.load_failed")}</InlineMessage>
-        {onRetry && (
-          <Button variant="outlined" onClick={onRetry} data-testid="map-card-list-retry">
-            {t("error.retry")}
-          </Button>
-        )}
-      </div>
+      <ListLoadError message={t("map.errors.load_failed")} onRetry={onRetry} testId="map-card-list-error" retryTestId="map-card-list-retry" />
     );
   }
   return (
     <div className="space-y-3">
-      {visibleProducers.map((p) => (
+      {visibleProducers.map((p, i) => (
+        <Fragment key={p.id}>
+        {startsArrangement(visibleProducers, i) && <ArrangementHeading />}
         <div
-          key={p.id}
           id={`card-${p.id}`}
           ref={(el) => {
             if (!el) return; // unmount: pruned lazily (see docblock)
@@ -117,6 +113,7 @@ export default function MapCardList({
           {/* MEH-3824: the picked business's bag today, under its card only. */}
           {activeProducerId === p.id && <MapRescueRow producer={p} />}
         </div>
+        </Fragment>
       ))}
       {visibleProducers.length === 0 && (
         <div className="text-center py-12">

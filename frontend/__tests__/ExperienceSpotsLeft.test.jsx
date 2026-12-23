@@ -87,7 +87,7 @@ describe("experience page — spots", () => {
     await page({ spots_left: 0, participants_count: 8 });
     const cta = screen.getByTestId("registration-waitlist");
     expect(cta.textContent).toBe("לרשימת ההמתנה בוואטסאפ"); // MEH-2837 PR 2
-    expect(decodeURIComponent(cta.getAttribute("href"))).toContain('היי! אשמח להיכנס לרשימת ההמתנה של "סדנת מחמצת"');
+    expect(decodeURIComponent(cta.getAttribute("href"))).toContain('היי, אשמח להיכנס לרשימת ההמתנה של "סדנת מחמצת"');
   });
 
   it("host-cancelled → no sign-up or waitlist CTA", async () => {
