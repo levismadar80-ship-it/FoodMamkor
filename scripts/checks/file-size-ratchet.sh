@@ -6,6 +6,11 @@
 #           LIMIT lines (fail). A file already in the baseline may not grow
 #           past its frozen count (warning only, pre-launch) — and when it
 #           shrinks, lower its number in the baseline.
+#           And a PR may not add more than GROWTH_MAX lines, net, to a source
+#           file already over GROWTH_OVER lines: until 23/12/2026 a file could
+#           climb from 1,000 to 1,499 with nothing said, and five backend files
+#           had reached the limit that way (Sapir: «כל מה שחסר אצלנו תתקן»).
+#           Warns until GROWTH_BLOCK_FROM, then fails.
 # Touches:  nothing — reads tracked files, prints file:line, exits 0/1.
 # Does NOT: count alembic revisions (outside backend/app) or generated
 #           files (frontend/lib/generated/). Tests and scripts are counted
@@ -24,9 +29,16 @@ cd "$REPO_ROOT" || exit 1
 
 LIMIT=1500
 BASELINE="scripts/checks/file-size-baseline.txt"
+# 20 lines leaves room for a field or a prop. Measured 23/12/2026 on the 77 open
+# PRs: 28 grow a file over 1,000 lines, 4 of them by more than 20.
+GROWTH_OVER=1000
+GROWTH_MAX=20
+GROWTH_BLOCK_FROM="2026-12-30"
+# shellcheck source=lib/merge-queue-batch.sh
+. scripts/checks/lib/merge-queue-batch.sh
 
 list_sources() {
-  git ls-files 'backend/app/*.py' 'frontend/app/*' 'frontend/components/*' 'frontend/lib/*' \
+  git ls-files 'backend/app/*.py' 'frontend/app/*' 'frontend/components/*' 'frontend/lib/*' 'frontend/hooks/*' \
     | grep -E '\.(py|js|jsx|ts|tsx|mjs)$' \
     | grep -vE '(^|/)(__tests__|tests?|e2e)/|\.test\.|\.spec\.|^frontend/lib/generated/' || true
 }
@@ -59,6 +71,36 @@ check() {
   return $fail
 }
 
+# growth <base> — the source files over GROWTH_OVER that HEAD makes longer by
+# more than GROWTH_MAX. A file with no copy in the base (new or renamed) is
+# judged by LIMIT alone.
+growth() {
+  local base="$1" add del f n
+  while IFS=$'\t' read -r add del f; do
+    [ -n "$f" ] && [ "$add" != "-" ] || continue
+    [ $((add - del)) -gt "$GROWTH_MAX" ] || continue
+    n=$(git show "HEAD:$f" 2>/dev/null | wc -l | tr -d ' ')
+    [ "$n" -gt "$GROWTH_OVER" ] || continue
+    git cat-file -e "$base:$f" 2>/dev/null || continue
+    echo "$f:1: this change adds $((add - del)) lines to a file that now has $n. Put the new part in a file of its own and import it."
+  done
+}
+
+# Whose growth to judge: one PR's. A Mergify batch and a hand-made merge train
+# hold many PRs, each judged on its own; a release holds all of them.
+growth_base() {
+  local parents
+  parents="$(git cat-file -p HEAD | grep -c '^parent ' || true)"
+  if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
+    case "${GITHUB_HEAD_REF:-}" in *-train-*) return 1 ;; esac
+    [ "${GITHUB_BASE_REF:-}" = "staging" ] && ! is_merge_queue_batch || return 1
+    [ "$parents" = "2" ] && git rev-parse --verify --quiet 'HEAD^1^{commit}' && return 0
+    echo "unresolved"; return 0
+  fi
+  [ -z "${GITHUB_EVENT_NAME:-}" ] || return 1
+  git merge-base HEAD origin/staging 2>/dev/null || return 1
+}
+
 if [ "${1:-}" = "--self-test" ]; then
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   seq 1 $((LIMIT + 1)) >"$tmp/big.py"; seq 1 10 >"$tmp/small.py"
@@ -68,7 +110,19 @@ if [ "${1:-}" = "--self-test" ]; then
   BASELINE="$tmp/baseline.txt"; echo "1500 $tmp/big.py" >"$BASELINE"
   out="$(echo "$tmp/big.py" | check)" || { echo "self-test FAIL: baselined growth failed instead of warning"; exit 1; }
   grep -q '^WARNING: ' <<<"$out" || { echo "self-test FAIL: baselined growth printed no WARNING"; exit 1; }
-  echo "self-test: 3/3 cases behaved"; exit 0
+  # growth: a real little repo, so the git calls are the ones CI makes
+  (
+    cd "$tmp"; git init -q r; cd r; mkdir -p x
+    commit() { git add -A; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm "$1"; }
+    seq 1 1200 >x/big.py; seq 1 1200 >x/small-add.py; seq 1 990 >x/crosses.py; seq 1 300 >x/short.py; commit base
+    base="$(git rev-parse HEAD)"
+    seq 1 1221 >x/big.py; seq 1 1220 >x/small-add.py; seq 1 1011 >x/crosses.py; seq 1 900 >x/short.py; seq 1 1300 >x/new.py; commit change
+    git diff --numstat --no-renames "$base" HEAD | growth "$base" | cut -d: -f1 | tr '\n' ' '
+  ) >"$tmp/grew"
+  [ "$(cat "$tmp/grew")" = "x/big.py x/crosses.py " ] || { echo "self-test FAIL: growth named '$(cat "$tmp/grew")', expected big.py and crosses.py only"; exit 1; }
+  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=feature/meh-1-train-9 growth_base >/dev/null; then echo "self-test FAIL: a merge train was judged as one PR"; exit 1; fi
+  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main GITHUB_HEAD_REF=staging growth_base >/dev/null; then echo "self-test FAIL: a release was judged as one PR"; exit 1; fi
+  echo "self-test: 6/6 cases behaved"; exit 0
 fi
 
 [ -f "$BASELINE" ] || { echo "$BASELINE:1: baseline missing"; exit 1; }
@@ -81,8 +135,25 @@ tcount=$(printf '%s\n' "$tfiles" | grep -c . || true)
 for root in tests/ frontend/__tests__/ frontend/e2e/ scripts/ backend/scripts/; do
   grep -q "^$root" <<<"$tfiles" || { echo "file-size-ratchet: no file listed under $root — the listing is broken, every pass is void"; exit 1; }
 done
-if printf '%s\n%s\n' "$files" "$tfiles" | check; then
-  echo "file-size-ratchet: $count source + $tcount test/script files, none new over $LIMIT lines"
-else
-  exit 1
+bad=0
+printf '%s\n%s\n' "$files" "$tfiles" | check || bad=1
+
+self="$REPO_ROOT/scripts/checks/file-size-ratchet.sh"
+"$self" --self-test >/dev/null || { "$self" --self-test; echo "file-size-ratchet: its own self-test failed, so a clean result would mean nothing"; exit 1; }
+if base="$(growth_base)"; then
+  if [ "$base" = "unresolved" ]; then
+    echo "file-size-ratchet: this PR's base commit is not in the checkout, so growth cannot be judged"; exit 1
+  fi
+  grown="$(git -c core.quotePath=false diff --numstat --no-renames "$base" HEAD -- | awk -F'\t' 'NR==FNR { src[$0] = 1; next } $3 in src' <(printf '%s\n' "$files") - | growth "$base")"
+  if [ -n "$grown" ]; then
+    if [[ "${FILE_GROWTH_TODAY:-$(date -u +%F)}" < "$GROWTH_BLOCK_FROM" ]]; then
+      echo "WARNING (blocks from $GROWTH_BLOCK_FROM): more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"
+    else
+      echo "more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"; bad=1
+    fi
+    printf '%s\n' "$grown"
+  fi
 fi
+
+[ "$bad" = 0 ] || exit 1
+echo "file-size-ratchet: $count source + $tcount test/script files, none new over $LIMIT lines"

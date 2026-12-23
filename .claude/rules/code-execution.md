@@ -193,6 +193,9 @@ An agent reads a big file in slices and misses what is outside the slice.
   fails above that (scans `backend/app`, `frontend/{app,components,lib}`, and
   since 20/11 also `tests/`, `frontend/__tests__/`, `frontend/e2e/`, `scripts/`,
   `backend/scripts/`; only `lib/generated/` excluded).
+- **A source file over 1,000 lines grows by at most 20 lines in one PR** (the
+  same guard; warns until 30/12/2026, then fails; Sapir 23/12). A bigger
+  addition goes in a file of its own that the big one imports.
 - **A file in `scripts/checks/file-size-baseline.txt` does not grow.** When a
   task touches one, put the new or changed part in its own module and import it
   (a router helper → `backend/app/services/`, a dashboard card → its own file).
@@ -202,6 +205,7 @@ An agent reads a big file in slices and misses what is outside the slice.
   before launch. **Exception (Sapir 20/11):** the 11 test/script files that were
   over the cap when tests joined the scan are split on purpose, mechanically
   (move whole groups, prove the same test IDs collect before and after).
+  **And (Sapir 23/12)** the five backend files that sat at the limit.
 - **How a test file was split (MEH-3540).** pytest: `tests/<stem>.py` imports
   its tests from `tests/_<stem>__pNN.py` (node ids unchanged; a test missing
   from that import list never runs, and `tests/test_meh3540_split_parts_collected.py`
