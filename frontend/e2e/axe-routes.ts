@@ -42,6 +42,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
   guest: [
     ...[
       "/contact",
+      "/help",
       "/events",
       "/experiences",
       "/group-buys",
@@ -150,6 +151,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/admin",
       "/admin/ai-visibility",
       "/admin/analytics",
+      "/admin/emails",
       "/admin/audit-log",
       "/admin/billing",
       "/admin/category-requests",
@@ -201,6 +203,7 @@ export const NOT_SCANNED: Record<string, string> = {
   "/v/[token]": TOKEN,
   "/claim/[token]": TOKEN,
   "/draft-preview/[token]": TOKEN,
+  "/favorites/shared/[token]": TOKEN,
   "/owner-invite/[token]": TOKEN,
   "/registration/[token]": TOKEN,
   "/staff-invite/[token]": TOKEN,
