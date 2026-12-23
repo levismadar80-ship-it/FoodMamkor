@@ -727,7 +727,7 @@ export default function ProducerGroupBuysPage() {
           </span>
           <Link
             href={`/group-buys/${gb.id}?preview=1`}
-            className="text-primary hover:underline"
+            className="inline-flex items-center min-h-touch text-primary hover:underline"
           >
             {t("view_public")}
           </Link>
