@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { discoveryApiScope, discoveryListHref, producersToMapQuery, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
@@ -16,10 +16,13 @@ const mapScope = (qs) => readDiscoveryScope(new URLSearchParams(qs), { nearby: t
 function renderMap(loadProducers) {
   return renderHook(() => useMapFilters({
     allProducers: [], categories: [], loadProducers, userCity: "חיפה",
-    setUserCity: vi.fn(), setShowCityPicker: vi.fn(),
+    setUserCity: vi.fn(), onNeedCity: vi.fn(),
   }));
 }
 
+// The dates below are inside the 60 days a link may ask for (MEH-4074).
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T10:00:00Z") }); });
+afterAll(() => { vi.useRealTimers(); });
 beforeEach(() => {
   window.history.replaceState(null, "", "/map");
   get.mockReset();
@@ -40,7 +43,12 @@ describe("one committed search in list and map", () => {
     q.set("city_intent", "delivery");
     expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
     q.set("order_date", "2026-12-25");
-    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", order_date: "2026-12-25" });
+    // An old ?order_date= link still opens; the date is sent under its one name.
+    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-25" });
+    q.set("available_on", "2026-12-01"); // past: no date, so an old day in the link filters again
+    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", delivery_days: ["שישי"] });
+    q.set("available_on", "2026-12-26");
+    expect(discoveryApiScope(mapScope(q))).toEqual({ delivery_city: "חיפה", available_on: "2026-12-26" });
   });
 
   it("carries existing categories and attribute chips when starting a keyword search at home", () => {
@@ -57,9 +65,12 @@ describe("one committed search in list and map", () => {
     const load = vi.fn();
     const { result } = renderMap(load);
     expect(result.current.buildParams(undefined, { min_lat: 32 })).toEqual({ ...apiScope, site_orders: true, min_lat: 32 });
-    act(() => result.current.selectDeliveryDay("שישי"));
-    expect(load.mock.lastCall[0]).toEqual({ ...apiScope, site_orders: true, delivery_days: ["חמישי"] });
-    expect(mapScope(window.location.search).days).toEqual(["חמישי"]);
+    act(() => result.current.updateDiscovery({ orderDate: "2026-12-25", days: [] }));
+    const dated = { ...apiScope };
+    delete dated.delivery_days;
+    expect(load.mock.lastCall[0]).toEqual({ ...dated, site_orders: true, available_on: "2026-12-25" });
+    expect(mapScope(window.location.search)).toMatchObject({ days: [], orderDate: "2026-12-25" });
+    act(() => result.current.updateDiscovery({ orderDate: "" }));
     act(() => result.current.handleCityFilter(""));
     expect(load.mock.lastCall[0]).toEqual({ q: "לחם מחמצת", category: ["7"], site_orders: true });
   });

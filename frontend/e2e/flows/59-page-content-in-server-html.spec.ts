@@ -73,10 +73,9 @@ async function openGroupBuyProducerPath(request: APIRequestContext, id: string):
 
 const LIVE = [
   { feed: "/api/producers?limit=5", path: (r: { slug?: string; id: string }) => (r.slug ? `/${r.slug}` : `/producer/${r.id}`) },
-  // No `/group-buys/<id>` row: that page hands its client component only the
-  // id and the heading is drawn after a fetch in the browser, on staging too
-  // (run 46550891400 showed it). It never had a heading in the server HTML,
-  // so it is a gap of that page, not something this spec can hold.
+  // MEH-4100: the group's own page. Until then it drew its heading after a
+  // fetch in the browser (run 46550891400).
+  { feed: OPEN_GROUP_BUYS_FEED, path: (r: { id: string | number }) => `/group-buys/${r.id}` },
   { feed: "/api/events/upcoming?limit=1", path: (r: { id: string | number }) => `/events/${r.id}` },
   // A business that has an open group buy: its page draws the group-buy row
   // from server data, and that row once read the clock (round-2 review).
@@ -107,7 +106,7 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
   }
 
   for (const live of LIVE) {
-    test(`first row of ${live.feed}: its page has a heading in the raw HTML`, async ({ request }, testInfo) => {
+    test(`first row of ${live.feed}${live.path ? "" : ", its business"}: its page has a heading in the raw HTML`, async ({ request }, testInfo) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
       test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
       const feed = await request.get(live.feed);

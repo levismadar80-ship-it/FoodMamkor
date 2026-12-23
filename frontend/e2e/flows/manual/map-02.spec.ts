@@ -495,13 +495,13 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
     }
   }
   for (const width of [374, 375]) {
-    test(`${width}px: the shared service chips keep 16px inline padding`, async ({ page }, info) => {
+    test(`${width}px: the shared service chips keep 14px inline padding`, async ({ page }, info) => {
       mobileOnly(info, "the service row's phone geometry");
       await page.setViewportSize({ width, height: 700 });
       const { shell } = await gotoWithCatalog(page, info);
       for (const btn of [serviceChip(shell, "has_delivery"), serviceChip(shell, "pickup_points")]) {
         const padding = await btn.evaluate((el) => [getComputedStyle(el).paddingInlineStart, getComputedStyle(el).paddingInlineEnd]);
-        expect(padding).toEqual(["16px", "16px"]);
+        expect(padding).toEqual(["14px", "14px"]);
       }
     });
   }
@@ -725,13 +725,14 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   await page.goto("/producers");
   // A tap before hydration has no handler yet (MEH-4176, _hydrated.ts).
   await hydrated(page.getByTestId("header-discovery-location"), "the top bar's area button");
+  // MEH-3080 (Sapir 22/12): on a phone the row asks «משלוח», the city dialog does not.
   await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
   await page.getByTestId("header-discovery-location").click();
-  const picker = page.getByTestId("home-dialog-fulfillment");
-  await picker.getByText("משלוח בלבד", { exact: true }).click();
-  await expect(picker.getByRole("radio", { name: "משלוח בלבד" })).toBeChecked();
+  await expect(locationModal(page)).toBeVisible();
+  await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(picker).toHaveCount(0);
+  await expect(locationModal(page)).toHaveCount(0);
+  await page.getByTestId("producers-promoted-chip-has_delivery").click();
   const delivery = page.getByTestId("producers-active-filter-has_delivery");
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);

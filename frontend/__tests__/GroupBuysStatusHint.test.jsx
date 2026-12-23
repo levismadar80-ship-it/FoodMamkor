@@ -22,6 +22,8 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
+// The list ends with «פתחו קבוצת רכישה» (HostAddCta), which reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/components/CitySearch", () => ({ default: () => <div /> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 

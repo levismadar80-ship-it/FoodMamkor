@@ -16,7 +16,7 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Sparkle, Check } from "@phosphor-icons/react";
+import { Check, Plus, Ticket } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -27,7 +27,7 @@ import { detailToMessage } from "@/lib/errors";
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
@@ -188,33 +188,33 @@ export default function ManageExperiencesPage() {
   const statusLabel = (s) => (KNOWN_STATUSES.includes(s) ? t(`status_${s}`) : s);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <DashboardPage
+      template="list"
+      back={{ href: "/producer/dashboard/tools", label: t("back_to_tools") }}
+      title={t("heading")}
+      action={
+        /* MEH-999 / MEH-1655: the create button hides while the list is
+           empty (the EmptyState carries it) or loading; PageHeader keeps the
+           row's height so the h1 does not move. */
+        Array.isArray(items) && items.length > 0 ? (
+          <Link
+            href="/producer/dashboard/experiences/new"
+            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+          >
+            <Plus size={18} weight="bold" aria-hidden="true" />
+            {t("create_cta")}
+          </Link>
+        ) : null
+      }
+    >
       {/* MEH-999: the list pages had NO back link at all — entered from the
           Tools tab (tools/page.js:81), so back goes to Tools. */}
-      <PageHeader
-        back={{ href: "/producer/dashboard/tools", label: t("back_to_tools") }}
-        title={t("heading")}
-        action={
-          /* MEH-999 / MEH-1655: the create button hides while the list is
-             empty (the EmptyState carries it) or loading; PageHeader keeps the
-             row's height so the h1 does not move. */
-          Array.isArray(items) && items.length > 0 ? (
-            <Link
-              href="/producer/dashboard/experiences/new"
-              className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
-            >
-              <Sparkle size={18} weight="bold" aria-hidden="true" />
-              {t("create_cta")}
-            </Link>
-          ) : null
-        }
-      />
 
       {items === null ? (
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
         <EmptyState
-          icon={Sparkle}
+          icon={Ticket}
           title={t("empty_title")}
           description={t("empty_description")}
           ctaLabel={t("empty_cta")}
@@ -307,6 +307,6 @@ export default function ManageExperiencesPage() {
         </ul>
         </>
       )}
-    </div>
+    </DashboardPage>
   );
 }

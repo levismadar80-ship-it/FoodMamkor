@@ -22,7 +22,6 @@ import {
 } from "@/lib/filter-taxonomy";
 import { activeOfferMarks } from "@/lib/map-offer-marks";
 import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, readDiscoveryScope, writeDiscoveryScope, discoveryApiScope, discoveryFulfillmentChips } from "@/lib/filter-url";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { haversineKm } from "@/lib/distance";
 import { weightedRating } from "@/lib/rating-gate";
 import { producerInBounds, producerPoints } from "@/lib/producer-points";
@@ -107,7 +106,7 @@ const inCatalogOf = (categories) => (k) =>
  *
  * Cross-hook dependencies are passed in:
  *   - `loadProducers` from useProducersFeed
- *   - `userCity` / `setUserCity` / `setShowCityPicker` from useFirstVisitHints
+ *   - `userCity` from MapClient; `onNeedCity` opens its location dialog
  *
  * The selection state (selectedProducer / activeProducerId / hoveredProducerId)
  * lives here because chip changes need to clear them in onCategoryChipClick
@@ -119,8 +118,7 @@ export function useMapFilters({
   categories,
   loadProducers,
   userCity,
-  setUserCity,
-  setShowCityPicker,
+  onNeedCity,
   // MEH-2170: the one-time mount catalog from useProducersFeed. null = not
   // loaded yet, and then no toggle is hidden.
   catalogSnapshot = null,
@@ -351,7 +349,7 @@ export function useMapFilters({
   // the parameter was discarded by the service ladder anyway.
   // Now the toggle always applies first and the modal is offered AFTER, as an
   // optional refinement. Dismissing it (MapClient.jsx `onClose` only clears
-  // `showCityPicker`) therefore leaves the chip ON and unscoped — "delivers
+  // the location dialog) therefore leaves the chip ON and unscoped — "delivers
   // anywhere" — which is a real, useful answer rather than a dead end.
   const applyToggle = (key, { fetch }) => {
     const next = applyAxisToggle(chipState, key); // MEH-4379
@@ -365,8 +363,8 @@ export function useMapFilters({
     setMapMoved(false);
     setSelectedProducer(null);
     setActiveProducerId(null);
-    if (key === "has_delivery" && next.has_delivery && !userCity) {
-      setShowCityPicker(true);
+    if (key === "has_delivery" && next.has_delivery && !userCity && !urlCity) {
+      onNeedCity();
     }
   };
 
@@ -425,18 +423,6 @@ export function useMapFilters({
     setMapMoved(false);
     setSelectedProducer(null);
     setActiveProducerId(null);
-  };
-
-  const handleCityPickerSelect = (city) => {
-    cancelPendingSheetFetch();
-    setUserCity(city);
-    setShowCityPicker(false);
-    setCityFilter(city);
-    const next = { ...chipState, has_delivery: true };
-    setChipState(next);
-    loadProducers(buildParams(next, {}, city));
-    setCommittedBounds(null);
-    setMapMoved(false);
   };
 
   const resetAllFilters = () => {
@@ -508,12 +494,6 @@ export function useMapFilters({
     setMapMoved(false);
     setSelectedProducer(null);
     setActiveProducerId(null);
-  };
-
-  const selectDeliveryDay = (day) => {
-    if (!urlCity || !DELIVERY_DAYS.includes(day)) return;
-    const days = discovery.days.includes(day) ? discovery.days.filter((d) => d !== day) : [...discovery.days, day];
-    updateDiscovery({ days, orderDate: "", intent: "delivery" });
   };
 
   // docs/archive/MAP_IMPROVEMENTS.md #8 — toggle one legend row.
@@ -679,7 +659,6 @@ export function useMapFilters({
     chipState,
     discovery,
     updateDiscovery,
-    selectDeliveryDay,
     showAllPickupPoints,
     offerMarks, // MEH-3824
     setChipState,
@@ -707,7 +686,6 @@ export function useMapFilters({
     clearSheetFilters,
     handleFulfillmentChange,
     cancelPendingSheetFetch,
-    handleCityPickerSelect,
     resetAllFilters,
     hasActiveFilters,
     handleCityFilter,

@@ -16,6 +16,7 @@ import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * Module:   AccountSheet
@@ -59,6 +60,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
   const panelRef = useRef(null);
   const isIn = !!user;
+  useBackCloses(open, onClose); // the phone's Back closes the sheet (Sapir 22/12)
 
   // MEH-1703 chunk 3: which rows this sheet offers, and their hrefs/i18n keys,
   // come from the registry — the shell no longer restates them. `row(id)`

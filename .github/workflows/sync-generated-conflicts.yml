@@ -82,6 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.find.outputs.any == '1'
         with:
+          persist-credentials: true  # merge-staging.sh fetches staging and the PR branches
           ref: staging
           fetch-depth: 0
           # Read-only GITHUB_TOKEN (contents: read) so merge-staging.sh can fetch;
@@ -143,8 +144,10 @@ jobs:
             -d "{\"repositories\":[\"${REPO#*/}\"],\"permissions\":{\"contents\":\"write\"}}" \
             "https://api.github.com/app/installations/$inst/access_tokens" | jq -r .token)
           echo "::add-mask::$token"
-          git config --local --unset-all http.https://github.com/.extraheader || true
+          # The empty extraheader drops the GITHUB_TOKEN header the checkout left:
+          # checkout v7 keeps it in an included file, which unsetting it in the
+          # local config does not reach (as in vrt-update.yml).
           while read -r n ref; do
-            git -c core.hooksPath=/dev/null push "https://x-access-token:${token}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
+            git -c http.https://github.com/.extraheader= -c core.hooksPath=/dev/null push "https://x-access-token:${token}@github.com/$REPO.git" "sync-$n:refs/heads/$ref" \
               && echo "pushed #$n" || echo "::warning::push to #$n failed (the branch moved meanwhile?)"
           done < "$RUNNER_TEMP/ready.txt"

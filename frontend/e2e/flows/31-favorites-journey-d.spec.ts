@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "./_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { pickProducer, detailPath, type FeedProducer } from "./_producer-fixture";
+import { hydrated } from "./_hydrated";
 
 /**
  * Spec:     31-favorites-journey-d
@@ -142,6 +143,23 @@ const FAV_ARIA = /הוסיפו למועדפים|הסירו מהמועדפים/;
 
 function favHeart(page: Page) {
   return page.getByRole("button", { name: FAV_ARIA }).filter({ visible: true }).first();
+}
+
+/**
+ * MEH-4711: the detail heart, once a tap on it can save. The heart is server
+ * HTML, so a tap before React owns it does nothing, and a tap before the page
+ * knows who is signed in opens the sign-in modal; both sent no POST (WebKit,
+ * run 51142917784, 22/12). The account button carrying her name is drawn from
+ * the same `user` the heart reads (on a phone it is in the page and hidden by
+ * CSS, so this waits for it to exist, not to show). The favourites request is not that signal:
+ * auth-context sends it before `user` is set.
+ */
+async function heartCanSave(page: Page, heart: Locator) {
+  await hydrated(heart, "the business page's heart");
+  await expect(
+    page.locator('button[aria-label="תפריט — יעל"]').first(),
+    "the page never learned who is signed in",
+  ).toBeAttached();
 }
 
 type FavCall = { method: string; id: string | null };
@@ -300,6 +318,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
+    await heartCanSave(page, heart);
 
     // Wait for the ROUND-TRIP, not the paint. FavoriteButton.jsx:113-117 flips
     // local state and the shared cache BEFORE the request and reverts on
@@ -355,6 +374,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
+    await heartCanSave(page, heart);
 
     await Promise.all([
       page.waitForResponse(
@@ -388,6 +408,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const card = page.getByTestId("producer-card").first();
     await expect(card).toBeVisible();
+    await hydrated(card.getByTestId("card-heart"), "the saved card's heart");
 
     const [deleteResponse] = await Promise.all([
       page.waitForResponse(
@@ -441,6 +462,9 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = page.getByTestId("card-heart").first();
     await expect(heart).toBeVisible();
+    // Server HTML until React owns it: a tap before that opens nothing
+    // (WebKit, runs 51006836868 and 51114406243).
+    await hydrated(heart, "the first card's heart");
     const pathBefore = new URL(page.url()).pathname;
     await heart.click();
 
@@ -484,6 +508,7 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = favHeart(page);
     await expect(heart).toBeVisible();
+    await hydrated(heart, "the business page's heart");
 
     // Captured BEFORE the click. Comparing page.url() to itself afterwards
     // would be true no matter what the app did — the defect class this repo

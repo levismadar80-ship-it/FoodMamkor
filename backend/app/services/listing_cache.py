@@ -48,6 +48,8 @@ class Page:
     count: int
     total: int
     as_of: datetime
+    # MEH-4239: the number next to each filter option, when they were asked for.
+    facets: dict[str, int] | None = None
 
 
 _lock = threading.Lock()
@@ -84,11 +86,14 @@ def clear() -> None:
         _in_flight.clear()
 
 
-def shared_page(filters: SearchFilters, compute: Callable[[], Page]) -> Page:
-    """The page for these filters: kept, being computed by someone, or ours."""
+def shared_page(
+    filters: SearchFilters, compute: Callable[[], Page], *, facets: bool = False
+) -> Page:
+    """The page for these filters: kept, being computed by someone, or ours.
+    A page with the filter counts is another entry than the same page without."""
     if not _enabled:
         return compute()
-    key = repr(filters)
+    key = f"{facets}:{filters!r}"
     with _lock:
         hit = _pages.get(key)
         if hit and hit[0] > time.monotonic():
