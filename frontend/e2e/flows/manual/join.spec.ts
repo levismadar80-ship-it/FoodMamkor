@@ -358,7 +358,8 @@ test.describe("manual › /join (MEH-995)", () => {
         // Gate on settled state, not a timer: the count must come down to <= 1.
         await expect.poll(() => visibleJoinCtas(page), { timeout: 2_000 }).toBeLessThanOrEqual(1);
         // The chat launcher floats in the bottom-END corner over this bar
-        // (rtl.md, MEH-1135). Whenever the bar is SHOWN, the hit at its CTA's
+        // (rtl.md, MEH-1135) from md up; on a phone it steps aside (MEH-3080).
+        // Whenever the bar is SHOWN, the hit at its CTA's
         // centre must be the CTA (measured covered at both widths before the
         // fix). One polled condition, not "read visible, then check": near the
         // closing band the bar can flip off between the two reads.
