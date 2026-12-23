@@ -65,6 +65,7 @@ test.beforeEach(async ({ page }) => {
   // none (GoogleRatingLine.jsx). Left open here: that jump is not this spec's.
   await page.route("**/producers/*/google-rating", () => {});
   await page.goto("about:blank");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move
   test.skip(!(await page.evaluate(() => "startViewTransition" in document)), "a browser without the API opens the page at once");
 });
 
