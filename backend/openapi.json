@@ -19737,6 +19737,14 @@
             ],
             "title": "Facebook"
           },
+          "faqs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProducerFaqOut"
+            },
+            "title": "Faqs",
+            "type": "array"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
@@ -22240,6 +22248,14 @@
             ],
             "title": "Facebook"
           },
+          "faqs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProducerFaqOut"
+            },
+            "title": "Faqs",
+            "type": "array"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
@@ -22959,6 +22975,97 @@
           "name"
         ],
         "title": "ProducerDetailOut",
+        "type": "object"
+      },
+      "ProducerFaqIn": {
+        "properties": {
+          "answer": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 480,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "ProducerFaqIn",
+        "type": "object"
+      },
+      "ProducerFaqNewIn": {
+        "properties": {
+          "answer": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 480,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "parking",
+                  "event_orders",
+                  "custom_orders",
+                  "gift_wrap",
+                  "visits",
+                  "raw_materials",
+                  "how_made",
+                  "freezing_serving",
+                  "order_changes",
+                  "business_sales"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "ProducerFaqNewIn",
+        "type": "object"
+      },
+      "ProducerFaqOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "answer"
+        ],
+        "title": "ProducerFaqOut",
         "type": "object"
       },
       "ProducerHit": {
@@ -25631,6 +25738,14 @@
             ],
             "title": "Facebook"
           },
+          "faqs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProducerFaqOut"
+            },
+            "title": "Faqs",
+            "type": "array"
+          },
           "farmer_declared_at": {
             "anyOf": [
               {
@@ -26317,6 +26432,14 @@
             "default": 1,
             "title": "Trust Tier",
             "type": "integer"
+          },
+          "unanswered_topics": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UnansweredTopicOut"
+            },
+            "title": "Unanswered Topics",
+            "type": "array"
           },
           "upcoming_events_count": {
             "default": 0,
@@ -35920,6 +36043,25 @@
         "title": "Token",
         "type": "object"
       },
+      "UnansweredTopicOut": {
+        "description": "A topic the chat could not answer, and how many times it was asked.",
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "asked"
+        ],
+        "title": "UnansweredTopicOut",
+        "type": "object"
+      },
       "UpcomingHandover": {
         "description": "MEH-4166: one coming pickup or delivery date of a row and the UTC\ninstant it stops taking orders (services/next_handover.py). Filled on the\nbusiness page payload only; the browser shows the first one still open.",
         "properties": {
@@ -40113,6 +40255,114 @@
         "summary": "Admin Create Business Experience",
         "tags": [
           "admin-business-content"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/faqs": {
+      "get": {
+        "operationId": "admin_list_faqs_admin_producers__producer_id__faqs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProducerFaqOut"
+                  },
+                  "title": "Response Admin List Faqs Admin Producers  Producer Id  Faqs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin List Faqs",
+        "tags": [
+          "producer-faqs"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/faqs/{faq_id}": {
+      "delete": {
+        "operationId": "admin_delete_faq_admin_producers__producer_id__faqs__faq_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "faq_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Faq Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Delete Faq",
+        "tags": [
+          "producer-faqs"
         ]
       }
     },
@@ -52214,6 +52464,154 @@
         "summary": "Set Dismissed Hint",
         "tags": [
           "producer-management"
+        ]
+      }
+    },
+    "/producers/me/faqs": {
+      "post": {
+        "operationId": "create_my_faq_producers_me_faqs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerFaqNewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProducerFaqOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create My Faq",
+        "tags": [
+          "producer-faqs"
+        ]
+      }
+    },
+    "/producers/me/faqs/{faq_id}": {
+      "delete": {
+        "operationId": "delete_my_faq_producers_me_faqs__faq_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "faq_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Faq Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete My Faq",
+        "tags": [
+          "producer-faqs"
+        ]
+      },
+      "put": {
+        "operationId": "update_my_faq_producers_me_faqs__faq_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "faq_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Faq Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerFaqIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProducerFaqOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update My Faq",
+        "tags": [
+          "producer-faqs"
         ]
       }
     },
