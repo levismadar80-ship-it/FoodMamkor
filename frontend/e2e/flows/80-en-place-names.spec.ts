@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
+import { openSearch } from "./_open-search";
 import { foldPlace } from "../../lib/city-label.js";
 import placeNames from "../../data/place-names-en.json";
 import serverConstants from "../../lib/server-constants.json";

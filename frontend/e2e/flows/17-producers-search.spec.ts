@@ -1,18 +1,9 @@
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { openSearch } from "./_open-search";
 
 // The listing uses the same header search as the homepage. This suite
 // checks the public route with no fixtures; no particular business is needed.
-async function openSearch(page: import("@playwright/test").Page) {
-  // A tap before hydration is dropped and the sheet never opens (WebKit core
-  // 15/12, #6576: «header-search-sheet» not found for 15 s, green on retry).
-  await page.waitForFunction(() => (window as unknown as { __revealReady?: boolean }).__revealReady === true);
-  await expect(page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible')).toBeInViewport();
-  await page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible').click();
-  await expect(page.getByTestId("producers-search-form")).toHaveCount(0);
-  return page.getByTestId("header-search-sheet");
-}
-
 test.describe("Producers search", () => {
   const TERM = "לחם";
 
