@@ -24,7 +24,8 @@ part (noted in the row) — read the guard's header. Full rules: `docs/DESIGN.md
 A raw `<button>`, `<select>`, `<textarea>`, checkbox, radio, `<h1>`–`<h3>` or `<a>`
 outside `ui/` is an ESLint warning (`design-system/no-html-*`, local plugin
 `eslint-rules/design-system.mjs`, MEH-3829), and so is a field named only by its
-placeholder or read-only / always-disabled. With the jsx-a11y recommended set,
+placeholder or read-only / always-disabled, and a colour in `style` that is not a CSS
+variable or `COLOR.*` (`no-raw-color-style`, MEH-4474). With the jsx-a11y recommended set,
 their totals are gated by `npm run lint:ratchet`: they may only go down.
 `ref=` on a component of this repo whose module never calls `forwardRef` is
 `react-runtime/ref-needs-forward-ref` (`eslint-rules/react-runtime.mjs`, MEH-4133),
@@ -65,7 +66,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
 | Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
 | The site's one search: a full-screen sheet on a phone, a panel from md, opened from the header on every page (not /producers, which has its own field) | `HeaderSearchSheet.jsx` (holds `HeroSearch.jsx`) | `HomeHeroSearchZone` |
-| "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |
+| Whole shell of a dashboard page: width by template (list · form · settings · day · overview) + PageHeader | `ui/DashboardPage.jsx` | ESLint `design-system/dashboard-page-template` |
+| "Back to X" link (dashboard); `variant="overlay"`: an arrow on a photo's start corner, bare below lg («חזרה למפה» on the business page, 22/12) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
 | Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
@@ -106,8 +108,10 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
 | The «סינון» button and the map link of a discovery toolbar (home, lists, map) | `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | — |
-| City, «איך מקבלים?» and delivery days inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
+| City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
+| «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
+| One on/off choice inside a filter sheet (never a switch) | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
 | The favourite heart on a card | `CardHeart.jsx` | — |
 | The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |

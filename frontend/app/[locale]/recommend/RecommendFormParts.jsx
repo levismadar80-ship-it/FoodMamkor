@@ -27,7 +27,7 @@ import PageTitle from "@/components/ui/PageTitle";
  */
 export function RecommendTitle({ children }) {
   return (
-    <PageTitle kind="page" tone="primary" className="mb-3 text-start">
+    <PageTitle kind="page" className="mb-3 text-start">
       {children}
     </PageTitle>
   );

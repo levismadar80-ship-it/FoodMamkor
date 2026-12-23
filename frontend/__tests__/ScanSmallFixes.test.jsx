@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render } from "@testing-library/react";
+import { waitFor, render } from "@testing-library/react";
 
 /**
  * MEH-2837 PR 1 — small fixes from the 08/11 Chrome scan. The filter-sheet
@@ -35,15 +35,17 @@ describe("FilterSheet — scrolling the sheet does not move the page", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 
-  it("browser history dismisses the open filter sheet without handling future events once closed", () => {
+  it("browser history dismisses the open filter sheet without handling future events once closed", async () => {
     mobile(false);
     const onClose = vi.fn();
     const { rerender } = render(sheet(true, onClose));
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    expect(onClose).toHaveBeenCalledOnce();
+    // A real Back: the sheet has its own history entry (lib/use-back-closes.js).
+    window.history.back();
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     rerender(sheet(false, onClose));
+    onClose.mockClear();
     window.dispatchEvent(new PopStateEvent("popstate"));
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("desktop (lg+): the anchored panel leaves the page alone", () => {

@@ -29,12 +29,9 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 import api from "@/lib/api";
 import ChatWidget from "@/components/ChatWidget";
 
-// MEH-2308: the launcher's accessible name is the visible pill text on a first
-// desktop visit and the aria-label once it is icon-only (WCAG 2.5.3). Tests that
-// only need "the launcher" match either; the MEH-2308 block below pins each state.
 const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const launcherName = (m) =>
-  new RegExp(`^(${reEsc(m.chat.launcher_open_label)}|${reEsc(m.chat.launcher_pill)})$`);
+  new RegExp(`^${reEsc(m.chat.launcher_open_label)}$`);
 
 function mockMatchMedia(matches) {
   window.matchMedia = vi.fn().mockImplementation((query) => ({
@@ -87,15 +84,11 @@ describe("ChatWidget on mobile (MEH-2499, was desktop-only MEH-1410)", () => {
   });
 
   it("renders the icon-only launcher on mobile (< 768px), even on a first visit", () => {
-    // First visit: on desktop this state shows the pill text, so its absence
-    // here is evidence of the mobile branch, not of chatWasOpened.
-    localStorage.removeItem("chatWasOpened");
     mockMatchMedia(false);
     renderWidget();
     const btn = screen.getByRole("button", { name: he.chat.launcher_open_label });
     expect(btn).toBeInTheDocument();
-    // Mobile is always icon-only — no pill text.
-    expect(screen.queryByText(he.chat.launcher_pill)).not.toBeInTheDocument();
+    expect(btn).toHaveTextContent(/^$/);
   });
 
   // MEH-2512: form pages pass hideOnMobile — nothing on a phone, desktop keeps it.
@@ -171,7 +164,6 @@ describe("ChatWidget copy lock (MEH-1617)", () => {
   // product decision and should red this test, not slip through an i18n edit.
   it("keeps the pre-move Hebrew copy byte-for-byte", () => {
     expect(he.chat.launcher_open_label).toBe("שאלו אותנו");
-    expect(he.chat.launcher_pill).toBe("שאלה? שאלו אותי");
     expect(he.chat.input_placeholder).toBe("הקלידו שאלה…");
     expect(he.chat.prompts.register).toBe("איך נרשמים כבית עסק?");
     // MEH-2100: the answer is ONE line now (the register flow gained a step,
@@ -226,31 +218,15 @@ describe("ChatWidget i18n (MEH-1617)", () => {
   );
 });
 
-// MEH-2308 — WCAG 2.5.3 Label in Name (axe 4.14 label-content-name-mismatch).
-// DISCRIMINATION: before the fix the pill state carried aria-label «שאלו אותנו»
-// over visible text «שאלה? שאלו אותי», so the first case fails on both of its
-// assertions. The second case passes before and after — it is the control that
-// stops "drop the aria-label everywhere" from satisfying the block.
-describe("ChatWidget launcher — the accessible name contains the visible text (MEH-2308)", () => {
-  it("with the pill text showing, the pill text IS the name — no aria-label over it", () => {
+// MEH-3080 (Sapir 22/12): the desktop pill with words lay over the text of the
+// last business card in the row. A circle is all the launcher ever is.
+describe("ChatWidget launcher: a 48px circle on desktop too, never words over a card (MEH-3080)", () => {
+  it("a first desktop visit shows the circle, named by its aria-label", () => {
     localStorage.removeItem("chatWasOpened");
     mockMatchMedia(true);
     renderWidget();
-    const btn = screen.getByRole("button", { name: he.chat.launcher_pill });
-    expect(btn).not.toHaveAttribute("aria-label");
-  });
-
-  it("icon-only (after first use) keeps its aria-label — there is no visible text to contradict", () => {
-    localStorage.setItem("chatWasOpened", "true");
-    try {
-      mockMatchMedia(true);
-      renderWidget();
-      expect(screen.getByRole("button", { name: he.chat.launcher_open_label })).toHaveAttribute(
-        "aria-label",
-        he.chat.launcher_open_label,
-      );
-    } finally {
-      localStorage.removeItem("chatWasOpened");
-    }
+    const btn = screen.getByRole("button", { name: he.chat.launcher_open_label });
+    expect(btn).toHaveTextContent(/^$/);
+    expect(btn).toHaveClass("w-12", "h-12");
   });
 });

@@ -462,7 +462,7 @@ def test_a_slot_the_business_does_not_offer_is_refused(client, db, flag_on, sent
     # A pickup slot is not a delivery slot. The business does deliver to the
     # city, so only the slot can be what refuses; then drop the delivery windows.
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = ["חיפה"]
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה"))
     shop.producer.delivery_fee = 30
     db.query(ProducerOrderWindow).filter_by(fulfilment="delivery").delete()
     db.commit()
@@ -550,7 +550,7 @@ def test_alcohol_needs_a_licensed_business_a_declaration_and_a_day_slot(
         (_facts(has_area=True, area_fee=15), "נשר", 5000, 1500),  # the city's own
         (_facts(has_area=True, area_fee=0), "נשר", 5000, 0),  # 0 is "free", not "unset"
         (_facts(has_area=True), "נשר", 5000, 3000),  # area without a fee inherits
-        (_facts(nationwide=True, cities=frozenset()), "אילת", 5000, 3000),
+        (_facts(nationwide=True, has_area=False), "אילת", 5000, 3000),
         (_facts(fee=0), "עכו", 100, 0),
     ],
 )
@@ -562,9 +562,11 @@ def test_the_delivery_fee(facts, city, subtotal, expected):
     ("facts", "city", "subtotal", "detail"),
     [
         (_facts(offers_delivery=False), "חיפה", 5000, delivery.NO_DELIVERY_DETAIL),
-        (FACTS, "אילת", 5000, delivery.CITY_NOT_SERVED_DETAIL),
+        (_facts(has_area=False), "אילת", 5000, delivery.CITY_NOT_SERVED_DETAIL),
         (
-            _facts(nationwide=True, excluded_cities=frozenset({"אילת"})),
+            _facts(
+                nationwide=True, has_area=False, excluded_cities=frozenset({"אילת"})
+            ),
             "אילת",
             5000,
             delivery.CITY_NOT_SERVED_DETAIL,
@@ -593,7 +595,7 @@ def test_a_delivery_order_stores_the_city_the_fee_and_the_address(
 ):
     shop = Shop(db)
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = ["חיפה"]
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה"))
     shop.producer.delivery_fee = 30
     db.add(DeliveryArea(producer_id=shop.producer.id, city="עכו", delivery_fee=12))
     db.commit()

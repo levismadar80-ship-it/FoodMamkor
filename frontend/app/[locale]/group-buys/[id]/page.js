@@ -117,7 +117,8 @@ export default async function GroupBuyDetailPage(props) {
   return (
     <>
       {groupBuy && <GroupBuyJsonLd groupBuy={groupBuy} locale={params.locale} />}
-      <GroupBuyDetailClient id={params.id} />
+      {/* key: a client-side move to another group starts from its own data. */}
+      <GroupBuyDetailClient key={params.id} id={params.id} initialGroupBuy={groupBuy} />
     </>
   );
 }

@@ -9,9 +9,9 @@
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
-duplicate	10	וואטסאפ
 duplicate	10	מוצרים
 duplicate	10	פייסבוק
+duplicate	11	וואטסאפ
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	משלוח
 duplicate	13	אינסטגרם
@@ -27,14 +27,12 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
-duplicate	2	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	2	אגוזים
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך יוצרים קשר עם בית עסק?
-duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
@@ -60,7 +58,6 @@ duplicate	2	בדף עכשיו
 duplicate	2	בדקו את תיבת המייל שלכם
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
-duplicate	2	בחירת עיר
 duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	ביטול שינויים
@@ -104,7 +101,6 @@ duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	היי! אני רוצה להירשם ל-"{title}"
-duplicate	2	הכי מדורגים
 duplicate	2	הכנו לכם עמוד במהמקור
 duplicate	2	הכתובת אינה תקינה — התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
@@ -131,7 +127,6 @@ duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
 duplicate	2	הצגה במפה
 duplicate	2	הצגת תוצאות
-duplicate	2	הצטרפו לאחרונה
 duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
@@ -258,8 +253,6 @@ duplicate	2	מחקו
 duplicate	2	מחקי
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
-duplicate	2	מיון בתי עסק
-duplicate	2	מיון:
 duplicate	2	מייל (לא חובה)
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
@@ -273,7 +266,6 @@ duplicate	2	מפעילת האתר:
 duplicate	2	מפת בתי עסק מקומיים
 duplicate	2	מפתח גישה
 duplicate	2	מקום איסוף
-duplicate	2	מרחק
 duplicate	2	משלוח חינם מעל (₪)
 duplicate	2	משלוח ל{city}
 duplicate	2	משלוח לכל הארץ: החבילה יוצאת ב{day}
@@ -283,7 +275,6 @@ duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	2	מתכון
-duplicate	2	ניקוי הכל
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסר
 duplicate	2	נמסרה
@@ -337,6 +328,7 @@ duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קוד שגוי או שפג תוקפו. נסו שוב.
+duplicate	2	קוראים את התמונה…
 duplicate	2	קוראים את התפריט…
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
@@ -391,11 +383,13 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	25	ביטול
+duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
+duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
+duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
@@ -461,8 +455,8 @@ duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
 duplicate	3	מתכונים
 duplicate	3	נדחו
+duplicate	3	ניקוי הכל
 duplicate	3	ניתוק
-duplicate	3	נקו את הסינון
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
 duplicate	3	סינון
@@ -516,9 +510,10 @@ duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף
 duplicate	4	משהו נתקע. נסו שוב.
-duplicate	4	משלוח חינם
 duplicate	4	משלוחים
+duplicate	4	מתי?
 duplicate	4	נדחתה
+duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
@@ -535,6 +530,7 @@ duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	חיפוש
 duplicate	5	כותרת
+duplicate	5	משלוח חינם
 duplicate	5	נדחה
 duplicate	5	נסו שוב
 duplicate	5	סגרו
@@ -556,13 +552,13 @@ duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	אישור
-duplicate	7	בתיאום מראש
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
+duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
 duplicate	8	סגירה

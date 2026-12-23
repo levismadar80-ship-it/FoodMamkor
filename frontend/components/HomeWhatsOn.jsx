@@ -466,13 +466,18 @@ function CardPicture({ entry, children, show }) {
         // gets the seed alone (DESIGN.md: «image-only slots get the seed
         // alone») rather than its own title a second time.
         <div data-testid="whats-on-plate" className="absolute inset-0 flex flex-col justify-end p-3">
-          <Seed
-            color={seedColorFor(entry.seedId).fill}
-            size={70}
-            rotate={-36}
-            highlight
-            className="absolute -top-[46px] -end-[30px] pointer-events-none ltr:-scale-x-100"
-          />
+          {/* MEH-4778: the seed hangs 30px past the corner on purpose. Its own
+              clip box keeps that out of the card's scrollWidth, which read as
+              a card cut off at its edge. */}
+          <span className="absolute inset-0 overflow-hidden pointer-events-none">
+            <Seed
+              color={seedColorFor(entry.seedId).fill}
+              size={70}
+              rotate={-36}
+              highlight
+              className="absolute -top-[46px] -end-[30px] ltr:-scale-x-100"
+            />
+          </span>
           <span className="relative font-headline-lg font-bold text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
             {entry.plate}
           </span>

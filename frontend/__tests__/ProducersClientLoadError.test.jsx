@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { clearUserLocation } from "@/lib/user-location";
 
@@ -23,7 +23,6 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
-vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -234,8 +233,8 @@ describe("ProducersClient: a failed list request", () => {
     expect(listCalls()).toBe(1);
 
     answer = () => page(rows(24, 24), 48);
-    await act(async () => fireEvent.click(screen.getByTestId("producers-more-error-retry")));
-    expect(cards()).toBe(48);
+    fireEvent.click(screen.getByTestId("producers-more-error-retry"));
+    await waitFor(() => expect(cards()).toBe(48));
     expect(screen.queryByTestId("producers-more-error")).toBeNull();
     expect(apiGet.mock.calls.filter(([url, cfg]) => url === "/producers" && cfg?.params).at(-1)[1].params.offset).toBe(24);
   });
@@ -292,7 +291,7 @@ describe("ProducersClient: a failed list request", () => {
     const answerLate = late;
     answer = () => page(rows(24), 48);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
-    await act(async () => {});
+    await act(async () => { await Promise.resolve(); });
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
     await act(async () => answerLate(await page(rows(24, 72), 96)));
     expect(cards()).toBe(24);
