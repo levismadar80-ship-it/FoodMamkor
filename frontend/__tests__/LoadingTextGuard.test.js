@@ -94,7 +94,7 @@ function isLoadingCall(call, ns) {
   const name = call.expression.getText();
   const bound = ns.get(name);
   // A translator passed in as a prop has no namespace here: any path ending in the key counts.
-  if (!bound && !/^t([A-Z]\w*)?$/.test(name)) return false;
+  if (!bound && !/^t$|^t[A-Z]\w*$/.test(name)) return false;
   const paths = bound
     ? bound.map((n) => (n ? `${n}.${arg.text}` : arg.text)).filter((p) => loadingPaths.includes(p))
     : loadingPaths.filter((p) => p === arg.text || (!allPaths.has(arg.text) && p.endsWith(`.${arg.text}`)));
@@ -127,8 +127,8 @@ export function findLoadingText(src, name = "x.jsx") {
   const hits = [];
   const add = (n) => hits.push(`${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1} ${n.getText().trim().slice(0, 60)}`);
   const visit = (n) => {
-    if (ts.isCallExpression(n) && isLoadingCall(n, ns) && isVisible(n)) add(n);
-    else if (ts.isJsxText(n) && LOADING_WORDS.test(n.text) && isVisible(n)) add(n);
+    const loading = ts.isCallExpression(n) ? isLoadingCall(n, ns) : ts.isJsxText(n) && LOADING_WORDS.test(n.text);
+    if (loading && isVisible(n)) add(n);
     ts.forEachChild(n, visit);
   };
   visit(sf);
