@@ -31,7 +31,7 @@ from app.utils.clock import israel_today
 # One badge per subject. A business holding both olive-oil documents shows the
 # lab test, the stronger statement about this season's oil.
 _SUBJECT_ORDER = ("organic-certified", "olive-oil-lab", "olive-oil-board")
-_SAME_SUBJECT = {"olive-oil-board": "olive-oil-lab"}
+SAME_SUBJECT = {"olive-oil-board": "olive-oil-lab"}
 
 # MEH-4159: the season of a category, by its stable slug (categories.slug), in
 # Israel months. Olive oil: the new harvest's oil, November to January. Honey:
@@ -46,7 +46,7 @@ def _shown_codes(codes: Iterable[str]) -> list[str]:
     held = set(codes)
     shown = []
     for code in _SUBJECT_ORDER:
-        if code in held and _SAME_SUBJECT.get(code) not in held:
+        if code in held and SAME_SUBJECT.get(code) not in held:
             shown.append(code)
     return shown
 
