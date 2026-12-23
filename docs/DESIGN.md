@@ -1674,6 +1674,18 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   `frontend/components/ui/RollingAmount.jsx`; both off under reduced motion,
   and the text a screen reader reads never changes. Guards:
   `__tests__/CartFly.test.jsx`, `__tests__/RollingAmount.test.jsx`.
+- **How close the cart is to the minimum order** (Sapir 23/12/2026). A business
+  with a minimum gets a thin bar over the order bar and in its card on `/cart`,
+  with the missing sum in words; the bar fills with every product. On the
+  business page it says the minimum was reached and leaves after 2.5 s; in the
+  cart it stays, so nothing moves. No minimum, or a cart already at it: no bar.
+  `frontend/components/public/MinOrderProgress.jsx`. Guard:
+  `__tests__/CartMinimumUndo.test.jsx`.
+- **A product that left the cart can come back** (Sapir 23/12/2026). Taking a
+  line out of `/cart` acts at once, folds the list up (240 ms, `useListFold`,
+  none under reduced motion) and shows a toast with an undo for 8 s, instead
+  of asking first. The undo reads the saved cart again, so a change made in
+  another tab stays. Emptying a whole cart still asks first. Guard: the same test.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under

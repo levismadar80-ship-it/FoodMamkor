@@ -11,6 +11,7 @@
  *   showToast.success("נשמר")
  *   showToast.error("שגיאה")
  *   showToast.info("מידע", { action: { label, href } })
+ *   showToast.info("הוסר", { action: { label, onClick } })  // runs, then the toast leaves
  *
  * Each method sets a default icon per type, resolved at render time in
  * Toaster.jsx (success → CheckCircle, error → WarningCircle, info → Info).
@@ -43,13 +44,28 @@ export function getToasts() {
   return toasts;
 }
 
+/** A link action, a button action, or null when the pair is incomplete. */
+function actionOf(action) {
+  if (!action?.label) return null;
+  if (action.href) return { label: action.label, href: action.href };
+  return typeof action.onClick === "function" ? { label: action.label, onClick: action.onClick } : null;
+}
+
+/** Take one toast off now (its action was used). @param {string} key */
+export function dismissToast(key) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.delete(key);
+  toasts = toasts.filter((t) => t.key !== key);
+  listeners.forEach((l) => l());
+}
+
 /**
  * enqueue — shared core for the semantic methods. Safe on the server (no-op).
  *
  * @param {string} message — Hebrew/English text
  * @param {"success"|"error"|"info"} type
  * @param {number} duration — ms before auto-dismiss
- * @param {{ id?: string, icon?: React.ReactNode, action?: { label: string, href: string } }} options
+ * @param {{ id?: string, icon?: React.ReactNode, action?: { label: string, href?: string, onClick?: () => void } }} options
  */
 function enqueue(message, type, duration, options) {
   if (typeof window === "undefined") return;
@@ -64,10 +80,7 @@ function enqueue(message, type, duration, options) {
     options && options.id != null ? `id:${options.id}` : `msg:${type}:${message}`;
   const id = `${key}#${nextId++}`;
   const existing = toasts.find((t) => t.key === key);
-  const action =
-    options && options.action && options.action.label && options.action.href
-      ? { label: options.action.label, href: options.action.href }
-      : null;
+  const action = actionOf(options?.action);
   // `icon` is opaque to the store. null → Toaster falls back to the
   // default icon for `type`. A truthy node overrides that default.
   const icon = options && options.icon != null ? options.icon : null;
@@ -79,11 +92,7 @@ function enqueue(message, type, duration, options) {
     : [...toasts, entry];
   listeners.forEach((l) => l());
   clearTimeout(keyedTimers.get(key));
-  const timer = setTimeout(() => {
-    keyedTimers.delete(key);
-    toasts = toasts.filter((t) => t.key !== key);
-    listeners.forEach((l) => l());
-  }, duration);
+  const timer = setTimeout(() => dismissToast(key), duration);
   keyedTimers.set(key, timer);
 }
 

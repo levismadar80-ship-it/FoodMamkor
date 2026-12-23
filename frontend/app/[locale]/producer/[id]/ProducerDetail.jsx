@@ -400,6 +400,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           producer={producer}
           count={orderCart.count}
           totalAgorot={orderCart.totalAgorot}
+          minimumAgorot={orderCart.menu?.min_order_agorot}
           onOpen={() => setOrderSheetOpen(true)}
         />
       ) : (

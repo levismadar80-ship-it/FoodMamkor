@@ -43,7 +43,9 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
-import { clearSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
+import { showToast } from "@/lib/toast";
+import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
 import { shekelsText } from "@/lib/product-orders";
 import { producerPath } from "@/lib/producer-path";
@@ -73,7 +75,24 @@ function cartLines(picks, menu) {
   const estimate = lines.some(({ line }) => (line.variant ? line.variant.price_is_estimate : line.product.price_is_estimate));
   const shown = Object.fromEntries(lines.map(({ key, qty }) => [key, qty]));
   const short = menu.min_order_agorot != null && total < menu.min_order_agorot ? menu.min_order_agorot - total : 0;
-  return { lines, shown, byId, total, estimate, short, gone: Object.keys(picks).length - lines.length };
+  return { lines, shown, byId, total, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
+}
+
+// Long enough to read the line and reach the button (Gmail offers 5 to 30 s).
+const UNDO_MS = 8000;
+
+/**
+ * The bin that was pressed left with its line. A keyboard or screen reader
+ * user goes to the line that took its place, else to the page title.
+ * @param {string} producerId @param {number} at
+ */
+function focusAfterRemoval(producerId, at) {
+  if (!document.activeElement?.closest(`[data-producer-id="${producerId}"]`)) return;
+  setTimeout(() => {
+    const lines = document.querySelectorAll(`[data-producer-id="${producerId}"] [data-testid="order-sheet-line"]`);
+    const next = lines[Math.min(at, lines.length - 1)]?.querySelector("button") ?? document.getElementById("cart-title");
+    /** @type {HTMLElement | null} */ (next)?.focus({ preventScroll: true });
+  }, 0);
 }
 
 /** @param {{ producerId: string, picks: Record<string, number> }} props */
@@ -98,6 +117,27 @@ export default function CartBusinessCard({ producerId, picks }) {
     // The card, and the bin the dialog hands focus back to, leave with the
     // cart: move focus to the page title after they are gone, not to <body>.
     if (cleared) setTimeout(() => document.getElementById("cart-title")?.focus(), 0);
+  };
+
+  /** A line taken out can be put back for a few seconds. */
+  const change = (/** @type {string} */ key, /** @type {number} */ qty) => {
+    const saved = saveCart(producerId, setQty(picks, { id: key, qty }));
+    setStorageFailed(!saved);
+    if (!saved || qty > 0) return;
+    const line = { key, qty: picks[key], at: Object.keys(picks).indexOf(key) };
+    showToast.info(t("line_removed"), {
+      id: "cart-line-removed",
+      duration: UNDO_MS,
+      action: {
+        label: t("line_undo"),
+        // This card may be gone by then (its last line was the one taken
+        // out), so the undo reads the saved cart, not this render.
+        onClick: () => {
+          if (!restoreCartLine(producerId, line)) showToast.error(tError("generic"));
+        },
+      },
+    });
+    focusAfterRemoval(producerId, line.at);
   };
 
   return (
@@ -139,14 +179,10 @@ export default function CartBusinessCard({ producerId, picks }) {
         <>
           <div className="border-t border-border">
             {/* − to 0 takes the line out; the last line out removes the cart. */}
-            <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={(key, qty) => setStorageFailed(!saveCart(producerId, setQty(picks, { id: key, qty })))} />
+            <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={change} />
           </div>
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
-          {priced.short > 0 && (
-            <p className="mt-2 text-sm text-text" data-testid="cart-min-short">
-              {t("min_short", { sum: formatAgorot(priced.short) })}
-            </p>
-          )}
+          <MinOrderProgress className="mt-2" total={priced.total} minimum={priced.minimum} shortText={t("min_short", { sum: formatAgorot(priced.short) })} />
         </>
       ) : (
         <p className="border-t border-border pt-3 text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>

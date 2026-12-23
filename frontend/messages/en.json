@@ -1516,6 +1516,8 @@
         "after_send": "The request goes without a price. The business sends you a price, and the order is set only if you accept it."
       },
       "order_cart": {
+        "min_short": "{sum} more to reach the minimum order",
+        "min_reached": "You reached the minimum order",
         "open_line": "You can order on the site",
         "owner_line": "Ordering is off on your own business page. Add an order you took by phone or WhatsApp in your dashboard.",
         "owner_link": "Add an order here",
@@ -12733,6 +12735,8 @@
     "clear_confirm_title": "Empty the cart of «{name}»?",
     "clear_confirm_body": "This action cannot be undone.",
     "clear_confirm_yes": "Empty",
+    "line_removed": "Removed from the cart",
+    "line_undo": "Undo",
     "clear_confirm_no": "Cancel",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here."
