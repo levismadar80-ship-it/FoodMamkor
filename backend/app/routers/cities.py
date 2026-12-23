@@ -35,8 +35,12 @@ from app.database import get_db
 from app.models import DeliveryArea, Producer
 from app.models.models import City
 from app.rate_limit import limiter
-from app.schemas.cities_match import CitiesMatchIn, CitiesMatchOut
-from app.schemas.city_center import CityCenterOut, CityPoint
+from app.schemas.cities_match import (
+    CitiesMatchIn,
+    CitiesMatchOut,
+    CityCenterOut,
+    CityPoint,
+)
 from app.services.city_centroid import city_centroid
 from app.services.producer_listing import is_business  # MEH-2459
 

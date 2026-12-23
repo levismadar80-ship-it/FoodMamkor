@@ -245,6 +245,9 @@ test.describe("locations editor — dragging the pin", () => {
     await openLocations(page);
     await startAdding(page, "עכו");
     await form(page).getByTestId("location-address-field").getByRole("combobox").fill("דרך הכרמים");
+    // The «no suggestions» line opens above the map: wait for it, or the pin
+    // moves after it was measured.
+    await expect(form(page).getByTestId("address-search-no-results-hint")).toBeVisible();
     // The map waits until she leaves the address field.
     await page.getByTestId("location-details-toggle").focus();
 
@@ -285,6 +288,26 @@ test.describe("locations editor — dragging the pin", () => {
     expect(32.9278 - body.lat!).toBeGreaterThan(0.0005);
     expect(32.9278 - body.lat!).toBeLessThan(0.01);
     expect(body.location_precision).toBe("exact");
+  });
+
+  test("a slow press on a button right after typing the address is not lost to the opening map", async ({ page }) => {
+    await stubEdit(page);
+    await page.route("**/cities/center**", (r) =>
+      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ center: { lat: 32.9278, lng: 35.0817 } }) }));
+    await page.route("**/nominatim.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+    await openLocations(page);
+    await startAdding(page, "עכו");
+    const address = form(page).getByTestId("location-address-field").getByRole("combobox");
+    await address.fill("דרך הכרמים");
+    await expect(form(page).getByTestId("address-search-no-results-hint")).toBeVisible();
+    // The town's centre is known from here on, so nothing but the wait holds the map back.
+    await page.getByTestId("location-details-toggle").focus();
+    await expect(form(page).locator(".leaflet-container")).toBeVisible();
+    await address.focus();
+    await expect(form(page).locator(".leaflet-container")).toHaveCount(0);
+
+    await page.getByTestId("location-details-toggle").click({ delay: 150 });
+    await expect(labelInput(page)).toBeVisible();
   });
 });
 

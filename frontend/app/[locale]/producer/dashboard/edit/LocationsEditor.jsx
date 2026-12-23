@@ -114,6 +114,8 @@ function useTownCenter(town) {
 const SAME_CITY_CODE = "location_same_city_needs_label";
 // MEH-3593: same bound as PICKUP_NOTE_MAX in backend/app/schemas/catalog.py.
 const PICKUP_NOTE_MAX = SHARED.pickup_note_max;
+// MEH-2944: longer than a tap or a click is held down.
+const PRESS_MS = 300;
 
 const EMPTY_FORM = {
   kind: "branch",
@@ -889,9 +891,20 @@ function LocationForm({
   // the town. Only once she has left the city and address fields: opening it
   // while she types would push the form down and pull it back at every letter.
   const [typingPlace, setTypingPlace] = useState(false);
+  // Leaving the field by pressing a button blurs it on the way down. A map that
+  // opened right then would push the button from under the press and lose it,
+  // so the map waits for the press to end.
+  const leaveTimer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
   const typingPlaceProps = {
-    onFocus: () => setTypingPlace(true),
-    onBlur: () => setTypingPlace(false),
+    onFocus: () => {
+      clearTimeout(leaveTimer.current);
+      setTypingPlace(true);
+    },
+    onBlur: () => {
+      clearTimeout(leaveTimer.current);
+      leaveTimer.current = setTimeout(() => setTypingPlace(false), PRESS_MS);
+    },
   };
   const townCenter = useTownCenter(
     (addressUnresolved && !typingPlace && form.city.trim()) || null,

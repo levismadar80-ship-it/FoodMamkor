@@ -5129,7 +5129,7 @@
         "type": "object"
       },
       "CityPoint": {
-        "description": "A town's centre.",
+        "description": "A town's centre, not a business's location.",
         "properties": {
           "lat": {
             "title": "Lat",
