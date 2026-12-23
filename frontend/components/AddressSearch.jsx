@@ -50,6 +50,9 @@ import {
  *     caller already knows. OPT-IN: omit it and the query is composed exactly
  *     as before, so all five existing consumers are byte-identical. Same
  *     opt-in shape as MiniMap's zoom/showNavigation (MEH-1808).
+ *   - hideNoResultsHint (optional, MEH-2944) — for a caller that shows its own
+ *     line for an address without coordinates, so the two don't say the same
+ *     thing twice. The «provider is down» line still shows.
  *
  * @param {{
  *   id: string,
@@ -61,6 +64,7 @@ import {
  *   className?: string,
  *   inputTestId?: string,
  *   city?: string,
+ *   hideNoResultsHint?: boolean,
  * }} props
  */
 export default function AddressSearch({
@@ -73,6 +77,7 @@ export default function AddressSearch({
   className = "",
   inputTestId,
   city,
+  hideNoResultsHint = false,
 }) {
   const t = useTranslations("search.address_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
@@ -347,7 +352,7 @@ export default function AddressSearch({
           returned nothing — never while loading, never below 3 chars, never on
           abort (those all reset providerIssue to null). A hint, not an error:
           no aria-invalid, no submit gating, free text still wins. */}
-      {providerIssue && !loading && (
+      {providerIssue && !loading && !(hideNoResultsHint && providerIssue === "empty") && (
         <p
           data-testid={
             providerIssue === "error"

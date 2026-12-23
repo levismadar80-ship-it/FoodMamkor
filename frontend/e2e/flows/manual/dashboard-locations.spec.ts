@@ -244,10 +244,9 @@ test.describe("locations editor — dragging the pin", () => {
     await page.route("**/nominatim.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
     await openLocations(page);
     await startAdding(page, "עכו");
+    const lookup = page.waitForResponse("**/nominatim.openstreetmap.org/**");
     await form(page).getByTestId("location-address-field").getByRole("combobox").fill("דרך הכרמים");
-    // The «no suggestions» line opens above the map: wait for it, or the pin
-    // moves after it was measured.
-    await expect(form(page).getByTestId("address-search-no-results-hint")).toBeVisible();
+    await lookup;
     // The map waits until she leaves the address field.
     await page.getByTestId("location-details-toggle").focus();
 
@@ -255,6 +254,9 @@ test.describe("locations editor — dragging the pin", () => {
     const pin = map.locator(".leaflet-marker-icon");
     await expect(form(page).getByText("אפשר לגרור את הסיכה כדי לדייק את המיקום")).toBeVisible();
     await expect(pin).toBeVisible();
+    await expect(form(page).getByTestId("location-address-unresolved")).toContainText("או לסמן את הנקודה על המפה");
+    // One line says the address was not found, not the search field's as well.
+    await expect(form(page).getByTestId("address-search-no-results-hint")).toHaveCount(0);
     await map.scrollIntoViewIfNeeded();
     await layoutSettled(map);
 
@@ -305,8 +307,10 @@ test.describe("locations editor — dragging the pin", () => {
     await openLocations(page);
     await startAdding(page, "עכו");
     const address = form(page).getByTestId("location-address-field").getByRole("combobox");
+    const lookup = page.waitForResponse("**/nominatim.openstreetmap.org/**");
     await address.fill("דרך הכרמים");
-    await expect(form(page).getByTestId("address-search-no-results-hint")).toBeVisible();
+    await lookup;
+    await expect(form(page).getByTestId("location-address-unresolved")).toBeVisible();
     // The town's centre is known from here on, so nothing but the wait holds the map back.
     await page.getByTestId("location-details-toggle").focus();
     await expect(form(page).locator(".leaflet-container")).toBeVisible();

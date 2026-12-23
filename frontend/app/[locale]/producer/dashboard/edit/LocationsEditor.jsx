@@ -1032,6 +1032,8 @@ function LocationForm({
             onChange={handleAddressChange}
             onSelect={handleAddressSelect}
             placeholder={tForm("address_placeholder")}
+            // The line above the map (AddressState) already says it.
+            hideNoResultsHint
           />
           <span className="mt-1 block text-2xs text-fg-muted">{placeHint}</span>
         </div>
