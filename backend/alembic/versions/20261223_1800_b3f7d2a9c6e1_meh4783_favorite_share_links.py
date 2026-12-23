@@ -42,8 +42,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("token", sa.String(length=32), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         # MEH-4443: the names the models' naming convention gives.
         sa.PrimaryKeyConstraint("user_id", name="pk_favorite_share_links"),
         sa.UniqueConstraint("token", name="uq_favorite_share_links_token"),
