@@ -13,15 +13,14 @@ import IconButton from "@/components/ui/IconButton";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
-// API contract from the backend (snake-cased in messages: `organic-kosher`
-// → `organic_kosher`). MEH-4352 removed `artisan-dairy`; a stored
-// unknown code is skipped by the filters below, never rendered.
+// API contract from the backend. MEH-4352 removed `artisan-dairy` and MEH-4159
+// `organic-kosher`; a stored unknown code is skipped by the filters below,
+// never rendered.
 export const CODE_TO_KEY = {
   rabanut: "rabanut",
   badatz: "badatz",
   chalak: "chalak",
   mehadrin: "mehadrin",
-  "organic-kosher": "organic_kosher",
   shmitta: "shmitta",
   kilayim: "kilayim",
 };

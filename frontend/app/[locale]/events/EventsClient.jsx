@@ -22,6 +22,7 @@ import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
@@ -29,7 +30,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
-// eslint-disable-next-line structural/saved-city-render -- only passed to the city dialog, which is closed until she taps
+// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
@@ -429,12 +430,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const gatedCategoryChips = gatedChips.filter((c) => !c.key.startsWith(WHEN_CHIP_PREFIX));
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
+  const savedCityOffered = useSavedCityOffer(savedCity, setCity);
   const mobileFilters = useMobileDiscoveryPanel({
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     ...searchPanelFor(!settled || rows.length > 0),
     scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true),
+    locationLabel: city || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
     count: categories.length + Number(Boolean(when)),
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
     // sheet. An empty list still registers its city: the header shows the city
@@ -481,7 +483,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       city={<div data-discovery-fallback="whats-on">
         {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
         <DiscoveryEntryRow city={city || null} showFulfillment={false}
-          onPick={() => setLocationOpen(true)} testId="events-bar-location" chip />
+          onPick={() => setLocationOpen(true)} testId="events-bar-location" savedCity={savedCityOffered} chip />
       </div>}
       filter={showChipRow && hasWhenChips && <>
         <Pressable type="button" data-discovery-fallback="whats-on"

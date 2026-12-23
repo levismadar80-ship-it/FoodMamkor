@@ -172,7 +172,7 @@ describe("MEH-3610 — the pickup branch", () => {
     expect(map.getAttribute("data-name")).toBe("הסניף בכרמל");
     const row = screen.getByTestId("group-buy-pickup-place");
     expect(row.textContent).toContain("group_buys.detail.pickup_place_label");
-    expect(row.textContent).toContain("הסניף בכרמל — הרצל 5, חיפה");
+    expect(row.textContent).toContain("הסניף בכרמל, הרצל 5, חיפה");
     expect(row.compareDocumentPosition(screen.getByTestId("group-buy-pickup-note")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -182,7 +182,7 @@ describe("MEH-3610 — the pickup branch", () => {
     await renderPage();
     const map = await screen.findByTestId("mini-map");
     expect(map.getAttribute("data-lat")).toBe("32.43");
-    expect(screen.getByTestId("group-buy-pickup-place").textContent).toContain("הסניף בכרמל — חיפה");
+    expect(screen.getByTestId("group-buy-pickup-place").textContent).toContain("הסניף בכרמל, חיפה");
   });
 
   it("delivery only: no branch row and no map, even with one saved", async () => {

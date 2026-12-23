@@ -10,6 +10,7 @@ import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import BagRow from "@/components/rescue/BagRow";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
@@ -27,7 +28,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
-// eslint-disable-next-line structural/saved-city-render -- painted only inside the city window, which a tap opens
+// eslint-disable-next-line structural/saved-city-render -- painted inside the city window, which a tap opens, and in the header city button, which this page adds after the load
 import { useUserCityInRender } from "@/lib/use-user-city";
 
 /**
@@ -159,6 +160,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const selectedCount = filters.size + Number(order !== "time");
   // The shared panel hook: route-scoped open state, and a desktop resize
   // dismisses the phone sheet (as on /group-buys).
+  const savedCityOffered = useSavedCityOffer(savedCity, commitCity);
   const { connected: unified, open: mobileOpen, onClose: closeMobile } = useMobileDiscoveryPanel({
     route: "/rescue",
     ...searchPanelFor(offers === null || offers.length > 0),
@@ -168,6 +170,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     scopeLabel: committedCity,
     locationLabel: committedCity || null,
     onLocation: () => setLocationOpen(true),
+    savedCity: savedCityOffered,
     // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
     // /rescue, so a button that came and went with the list would jump.
     count: selectedCount,
