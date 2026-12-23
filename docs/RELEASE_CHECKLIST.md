@@ -29,6 +29,7 @@
 - [ ] ריצת `Playwright E2E` ירוקה על ה-push האחרון ל-`staging` (MEH-2779). בפלט של אותה ריצה מצטטים את פרויקט `mobile` (Pixel 5) ואת `WebKit core — blocking` כשהם נדרשים.
 - [ ] «Post-deploy checks» ירוק אחרי פריסת staging. מקשרים ל־Summary של הריצה ובודקים בו את הסביבה, הקומיט ואת מצב אימות הפריסה. תוצאה «Not confirmed» מצריכה אימות לפני שמייחסים את הבדיקות לגרסה.
 - [ ] Sentry: אין issues חדשים מפריסת staging מאז שעלתה. תוצאת production מתועדת בסעיף ו׳.
+- [ ] תקציב התקלות ([SLO.md](./SLO.md)): `python scripts/release/reliability.py budget --last28 …`, והשורה שהוא מדפיס ב-PR הגרסה. `SPENT` = יוצאים רק תיקוני יציבות, אבטחה וזרימה שבורה, אלא אם ספיר אמרה אחרת
 - [ ] תיאור ה-PR מפרט כל שינוי התנהגות שנכנס מאז הגרסה הקודמת
 - [ ] אם בגרסה השתנתה החלטה על מה האתר מבטיח או איך הוא מתואר: עברו על [decisions/README.md](./decisions/README.md) «When a decision changes», כולל המקומות שמחוץ לריפו
 - [ ] «מה חדש» לבתי עסק: רשומה לגרסה הזו ב-`frontend/lib/whats-new.js`, בנוסח שספיר אישרה, או `items: 0` כשאין שינוי שבית עסק מרגיש ([release/whats-new.md](./release/whats-new.md)). `whats-new-release-guard.sh` חוסם PR ל-main בלעדיה
@@ -61,6 +62,7 @@
 - [ ] **תצוגת קישור ב-WhatsApp:** כשהשינוי נוגע לתצוגת קישור, משתמשים בשורת `WhatsApp link preview` מתוך שלב `Production smoke` ב-`post-deploy-checks.yml` על ה-SHA שנפרס. השלב מסומן `continue-on-error`, ולכן בודקים את השורה עצמה. אם לא התקבלה תוצאה והבדיקה נדרשת, מריצים `python scripts/checks/smoke_production.py`. תוצאת SKIP מתועדת ככזו.
 - [ ] **קוד OTP ב-WhatsApp:** הממשק מכוסה ב-E2E עם מספר בדיקה. המסירה: ה-thread שולח קוד ב-staging למספר אמיתי שלא ב-`OTP_TEST_NUMBERS`, וקורא את סטטוס המסירה מ-Meta (`OutboundMessage.status` = `delivered`/`read`, ‏`admin_whatsapp.py`)
 - [ ] **התחברות Google:** Claude ב-Chrome במחשב של ספיר (קובץ prompt ב-`/mnt/project-files/sapir-tasks/`). כולל הכפתור בתוך החלונית «רוצה לשמור?» בדף בית עסק: אחרי ההתחברות נשארים בדף והעסק שמור (MEH-3661). זו לא בדיקה שלה: היא רק מאשרת את כרטיס החיבור, כמו בכל משימת Chrome. אם המחשב לא זמין, השורה נרשמת «לא נבדק» ולא נשלחת אליה
+- [ ] **הכתובות הנפרדות (MEH-4467):** רק אחרי שנוספו ב-Cloudflare וב-Vercel. ה-thread מריץ `curl -sI https://business.mehamakor.co.il/` ומצפה ל-307 אל `/join`, ו-`curl -sI https://admin.mehamakor.co.il/` ומצפה ל-307 אל `/admin`.
 - [ ] **יומן ההזמנות (MEH-3962):** אחרי ה-deploy ל-main, ה-thread יוצר קישור בעסק בדיקה, מוסיף אותו ל-Google Calendar ב-«מכתובת URL» בחשבון בדיקה, ומחכה שהזמנת בדיקה תופיע (Google מושך כל כמה שעות; staging לא נגיש ל-Google בגלל ה-Deployment Protection). אחר כך «הפסקת הקישור»
 - [ ] **תמונת HEIC בביקורת (MEH-3034):** ה-thread מעלה ב-staging תמונת HEIC מאייפון עם מיקום ב-`/upload/review-photo`, מוריד את ה-JPEG ש-Cloudinary מגיש ובודק ב-`exiftool` שאין בו GPS ו-EXIF. רק כשהאזור השתנה
 
@@ -87,4 +89,5 @@
 - [ ] Railway ו-Vercel של production רצים על ה-SHA של הגרסה, וה-alembic head שלהם הוא של הגרסה
 - [ ] smoke לקריאה בלבד: דפי ציבור מרכזיים ונקודות ה-API החדשות עונים (ללא התחברות: 200, או 401 במקום שדורש התחברות)
 - [ ] אם הגרסה שינתה את רשימת הכלים של שרת ה-MCP או תיאור של כלי: מעלים את הגרסה ב-`docs/mcp/server.json`, בכרטיס השרת ובתשובת `initialize` (טסט מחזיק אותן שוות) ומפרסמים אותה ברישום (Remote Control במחשב של ספיר, המפתח לא יוצא ממנו), אחרת המדריכים מציגים את הרשימה הישנה ([API_VERSIONING.md](./API_VERSIONING.md), MEH-4552)
-- [ ] 30 דקות אחרי ה-deploy: אין issue חדש ב-Sentry ואין שגיאות runtime חדשות ב-Vercel. אם יש תקלה, חוזרים לעוגן הקודם ([release/ROLLBACK.md](./release/ROLLBACK.md))
+- [ ] 30 דקות אחרי ה-deploy: אין issue חדש ב-Sentry ואין שגיאות runtime חדשות ב-Vercel. אם יש תקלה, מודיעים לספיר מיד ומכינים חזרה לעוגן הקודם ([release/ROLLBACK.md](./release/ROLLBACK.md))
+- [ ] 30 עד 60 דקות אחרי ה-deploy: שגיאות ומהירות מול הגרסה הקודמת, `python scripts/release/reliability.py after …` ([SLO.md](./SLO.md)). השורה שהוא מדפיס נכנסת ל-PR הגרסה. `ROLL BACK` = מודיעים לספיר מיד עם המספרים

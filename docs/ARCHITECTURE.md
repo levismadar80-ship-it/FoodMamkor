@@ -88,6 +88,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Sapir's standing working rules, for every Claude account → [`docs/STANDING_RULES.md`](./STANDING_RULES.md)
 - Apex project context (DNA, stack, working model) → [`docs/CONTEXT.md`](./CONTEXT.md) · brand → [`docs/BRAND.md`](./BRAND.md)
 - Tests + release checklist + E2E locators → [`docs/TESTING.md`](./TESTING.md) · [`docs/RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md) · [`docs/E2E-LOCATORS.md`](./E2E-LOCATORS.md)
+- Reliability target, error budget, slowness alerts → [`docs/SLO.md`](./SLO.md)
 - Whole-site page checks (sweep script + checklist) → [`docs/qa/discovery-page-checklist.md`](./qa/discovery-page-checklist.md)
 - Moderation + admin pages → [`docs/MODERATION.md`](./MODERATION.md) · [`docs/ADMIN.md`](./ADMIN.md)
 - Feature status + session log → [`docs/FEATURES.md`](./FEATURES.md) · [`docs/CHANGELOG.md`](./CHANGELOG.md)

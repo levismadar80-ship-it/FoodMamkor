@@ -69,7 +69,7 @@ def test_reject_joins_preset_label_with_free_text(client, db):
     assert resp.status_code == 200, resp.text
 
     db.refresh(producer)
-    expected = f"{PRODUCER_REJECTION_PRESETS['missing_docs']} — {FREE_TEXT}"
+    expected = f"{PRODUCER_REJECTION_PRESETS['missing_docs']}: {FREE_TEXT}"
     assert producer.rejection_reason == expected
 
 
@@ -205,7 +205,7 @@ def test_rejected_owner_sees_the_reason_on_auth_me(client, db):
     assert me.status_code == 200, me.text
     body = me.json()
     assert body["producer_status"] == "rejected"
-    expected = f"{PRODUCER_REJECTION_PRESETS['incomplete_info']} — {FREE_TEXT}"
+    expected = f"{PRODUCER_REJECTION_PRESETS['incomplete_info']}: {FREE_TEXT}"
     assert body["producer_rejection_reason"] == expected
 
 

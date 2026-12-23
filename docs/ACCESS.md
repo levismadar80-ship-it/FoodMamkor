@@ -70,7 +70,7 @@ Derived, not typed: `grep -rhoE "secrets\.[A-Z_0-9]+" .github/workflows | sort -
 | `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` | — |
 | `SMOKESHOW_AUTH_KEY` | Backend coverage upload (`pr-checks.yml`) | — |
 | `LINEAR_API_KEY` | Weekly PR ↔ Linear sweep (`pr-reconcile.yml`); a Linear card for each flaky E2E test on staging (`e2e.yml`, MEH-4374) | — |
-| `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow) | — |
+| `STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` — restore drill against staging, read-only (5 uses in that one workflow); `migration-timing.yml` — a PR's migrations on a copy of staging, read-only (3 uses) | — |
 | `MEH_SYNC_APP_ID`, `MEH_SYNC_APP_PRIVATE_KEY` | GitHub App `mehamakor-sync` (§2): `sync-generated-conflicts.yml`. Without both the workflow exits with a notice | both set 2026-12-20 |
 | `VERCEL_TOKEN` | `post-deploy-checks.yml`: rolls production back when the post-deploy render check fails twice (`scripts/checks/vercel_rollback.mjs`) | unchecked |
 | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml`: a real iPhone run at BrowserStack, by hand only (free minutes, MEH-4167) | unchecked |
@@ -104,6 +104,8 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | BrowserStack | unchecked | Real iPhone runs (§4) | Free plan: 100 minutes at sign-up | unchecked |
 | Grafana Cloud (k6) | unchecked | Load test results (§4) | — | unchecked |
 | Better Stack | unchecked | Seen as a Claude connector on 20/12; what it monitors is unchecked | — | unchecked |
+| Crunchbase | levismadar80 Google account | The public profile `crunchbase.com/organization/mehamakor` (free, made 23/12/2026, MEH-3008) | Sign-in is by Google, no password of its own. If the site definition changes, update the text there too | 2026-12-23 |
+| easy.co.il | Sapir, sign-in by a code to Sapir's phone | An unpublished listing, id `10170885` (free, started 23/12/2026, MEH-3008) | Not live until easy verifies the business WhatsApp line. The listing shows that line, never the sign-in number. If the site definition changes, update the text there too | 2026-12-23 |
 | Metricool | Sapir | Instagram / Facebook post scheduling (MEH-3324) | Nothing posts automatically; see §5b | unchecked |
 | Claude cloud environments | Sapir's Claude accounts | Setup script (`scripts/hooks/thread-setup.sh`), allowed hosts, environment secrets for threads | A secret set there is not in any repo file; list the names in the next review | unchecked |
 | claude.ai connectors | Sapir's Claude accounts | Linear, Google Drive / Gmail / Calendar, Vercel, Railway, Cloudinary, Canva, Figma, Sentry, Notion and others | Each account has its own set; an expired sign-in shows in the app, not here | unchecked |
