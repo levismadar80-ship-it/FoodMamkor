@@ -6,12 +6,20 @@ adds one after a suggested word) was refused at the next sign-in.
 """
 
 import secrets
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.services import password_policy
-from tests.conftest import make_user
+from app.auth import verify_password
+from app.models import User
+from app.services import one_time_secret, password_policy
+from app.utils.clock import utc_now
+from tests.conftest import (
+    make_user,
+    valid_producer_register_payload,
+    valid_user_register_payload,
+)
 
 PLAIN = secrets.token_urlsafe(12)
 SPACED = f" {secrets.token_urlsafe(12)} "
@@ -45,6 +53,32 @@ def test_a_password_with_spaces_around_it_opens_the_account(client, db):
     assert _change(client, user, SPACED).status_code == 204
     assert _login(client, user, SPACED).status_code == 200
     assert _login(client, user, SPACED.strip()).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        ("/auth/register", valid_user_register_payload),
+        ("/auth/register/producer", valid_producer_register_payload),
+    ],
+)
+def test_sign_up_keeps_the_spaces_too(client, db, path, payload):
+    body = payload() | {"password": SPACED, "phone": "0521234567"}
+    assert client.post(path, json=body).status_code < 300
+    user = db.query(User).filter(User.email == body["email"].lower()).one()
+    assert verify_password(SPACED, user.password_hash)
+    assert not verify_password(SPACED.strip(), user.password_hash)
+
+
+def test_a_reset_keeps_the_spaces_too(client, db):
+    user = make_user(db, password=PLAIN)
+    token = secrets.token_urlsafe(32)
+    user.reset_token = one_time_secret.token_hash(token)
+    user.reset_token_expires_at = utc_now() + timedelta(minutes=30)
+    db.commit()
+    body = {"token": token, "new_password": SPACED}
+    assert client.post("/auth/reset-password", json=body).status_code == 200
+    assert _login(client, user, SPACED).status_code == 200
 
 
 def test_spaces_do_not_make_a_short_password_long_enough(client, db):

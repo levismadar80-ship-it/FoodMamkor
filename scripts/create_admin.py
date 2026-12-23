@@ -41,8 +41,8 @@ def prompt(label: str) -> str:
 # py/clear-text-logging-sensitive-data, alerts #2/#3).
 def prompt_password(label: str) -> str:
     while True:
-        secret = getpass.getpass(label).strip()
-        if secret:
+        secret = getpass.getpass(label)
+        if secret.strip():
             return secret
         print("ערך ריק — נסי שוב.")
 
