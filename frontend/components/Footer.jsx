@@ -170,8 +170,10 @@ export default function Footer({ year }) {
     if (!email) return;
     setStatus("loading");
     setMessage("");
+    // The column, not the form: the form's arrow button is centred on its height.
+    const host = e.currentTarget.closest("#newsletter");
     try {
-      await api.post("/newsletter", { email }, ...(await humanCheck("newsletter", e.currentTarget)));
+      await api.post("/newsletter", { email }, ...(await humanCheck("newsletter", host)));
       setStatus("success");
       setMessage(t("nav.footer.newsletter_success"));
       setEmail("");

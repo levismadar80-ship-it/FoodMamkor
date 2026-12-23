@@ -2,7 +2,7 @@
 # <METHOD /path>\t<why it is open, and what protects it>
 # Third column (MEH-4467): what stops a robot. "bots checked" (the handler calls require_human) | "bots soon: <why>" (frozen list, only shrinks) | "bots no: <why>".
 POST /auth/apple	sign-in: runs before there is a session; provider token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
-POST /auth/check-password	strength check while typing a new password, before an account exists; stores nothing	bots no: stores nothing, sends nothing, costs nothing
+POST /auth/check-password	strength check while typing a new password, before an account exists; stores nothing	bots no: stores nothing, sends no message; one free lookup of a hash prefix at Have I Been Pwned
 POST /auth/forgot-password	the user cannot sign in; always answers the same, so it reveals no account	bots checked
 POST /auth/google	sign-in: runs before there is a session; Google ID token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/google/code	sign-in: runs before there is a session; OAuth code exchanged with Google	bots no: the caller must already hold a token, a cookie or a signature
@@ -56,8 +56,8 @@ POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a
 POST /producers/{producer_id}/item-click	anonymous count of a product or gallery photo opened on a business page (MEH-4623); only the business's own items, bots, the owner and admins count nothing, 20/minute per IP	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/view	anonymous page-view count, no personal data	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/whatsapp-click	anonymous click count	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
-POST /product-orders	guest checkout: orders without an account, phone confirmed by code	bots no: needs a code sent to the phone, and asking for the code is checked
-POST /product-orders/custom	guest checkout for a made-to-order request	bots no: needs a code sent to the phone, and asking for the code is checked
+POST /product-orders	guest checkout: orders without an account, phone confirmed by code	bots no: needs a code sent to the phone, and asking for the code is checked; a signed-in buyer's own verified phone needs none
+POST /product-orders/custom	guest checkout for a made-to-order request	bots no: needs a code sent to the phone, and asking for the code is checked; a signed-in buyer's own verified phone needs none
 POST /product-orders/handover-list	one day's list for a pickup host or a driver (MEH-4232); the link's own token, in the body, is the credential; the owner makes and stops it, it expires 24 h after the last handover; 60/min per IP	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/phone-code	sends a WhatsApp code to the typed phone; only for a business taking orders now; 5/hour per IP, per-phone hourly cap, site-wide daily cap	bots checked
 POST /product-orders/quote	price preview for the order form; stores nothing	bots no: stores nothing, sends nothing, costs nothing

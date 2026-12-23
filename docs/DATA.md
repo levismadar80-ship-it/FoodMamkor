@@ -3166,6 +3166,9 @@ POST /holiday-hours/confirm      public — { token, choice: as_usual|closed|sto
 GET  /producers/me/holiday-hours owner — the open season's unset festival days, or null (MEH-4568)
 POST /producers/me/holiday-hours owner — { choice: as_usual|closed } → same write as above; 20/hour
 POST /contact                    public — { name, email, message, topic? } → contact_messages row
+                                 MEH-4467: with TURNSTILE_SECRET_KEY set, every «bots checked» route of
+                                 docs/route-access-public.tsv needs a one-time token in the X-Human-Check
+                                 header, else 403 {code: human_check_failed} (services/human_check.py)
                                  + SMTP email to CONTACT_EMAIL (falls back to
                                  ADMIN_EMAIL). Fail-open: if SMTP is unconfigured
                                  or raises, the submission is still persisted.

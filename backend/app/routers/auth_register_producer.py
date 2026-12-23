@@ -209,6 +209,12 @@ async def register_producer(
             detail="יש לאשר את הצהרת הרישוי כדי להמשיך",
         )
 
+    # MEH-4467: before the first query, so no database connection waits for
+    # Cloudflare. Not on an upgrade: that is a signed-in person. In a thread,
+    # off the event loop.
+    if not upgrade_path:
+        await asyncio.to_thread(require_human, request, "business_signup")
+
     # MEH-4715: every DB step below runs in a thread, off the event loop.
     # The route is async only for HIBP and bcrypt on the new-account path.
     farmer_stamp = await run_db_worker_for_session(db, _registration_checks, db, data)
@@ -232,10 +238,6 @@ async def register_producer(
             status_code=422,
             detail="מייל, שם וסיסמה הם שדות חובה",
         )
-
-    # MEH-4467: only here. An upgrade is a signed-in person, whose account
-    # passed the check when it was opened. In a thread: it waits for Cloudflare.
-    await asyncio.to_thread(require_human, request, "business_signup")
 
     # MEH-328: timing-equalised. Both branches run validate_password
     # (HIBP) + hash_password (bcrypt) before the existence lookup so
