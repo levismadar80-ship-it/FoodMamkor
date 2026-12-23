@@ -2454,19 +2454,18 @@
       "empty": "No businesses near you yet. Here are the closest ones"
     },
     "route": {
-      "tile_add": "Route",
       "tile_added": "In route",
       "add": "Add to route",
       "added": "In route, tap to remove",
       "full": "A route can have up to 4 stops. Remove one to add another.",
       "pill": "My route · {count, plural, one {# stop} other {# stops}}",
       "title": "My route",
-      "intro_one": "Pick more businesses on the map, up to 4 stops, and open the whole route in Google Maps.",
+      "intro_one": "Add more businesses from the map, up to 4 in total, and open the whole route in Google Maps.",
       "intro_many": "This is the order you will drive in. The arrow moves a stop earlier.",
       "move_up": "Move {name} earlier",
       "moved": "{name}: stop {position}",
       "remove": "Remove {name}",
-      "check_hours": "Before you leave, check with each business that you can visit on that day.",
+      "check_hours": "Before you leave, check with each business that you can visit on the day you chose.",
       "clear": "Clear route"
     }
   },

@@ -97,7 +97,7 @@ export function VisitRouteTile({ producer, location = null }) {
       <span className={added ? `${ACTION_TILE_FACE} ring-2 ring-primary` : ACTION_TILE_FACE}>
         <Path size={OVERLAY_ICON_SIZE} weight={added ? "fill" : "regular"} aria-hidden="true" />
       </span>
-      <span className={ACTION_TILE_LABEL}>{t(added ? "tile_added" : "tile_add")}</span>
+      <span className={ACTION_TILE_LABEL}>{t(added ? "tile_added" : "add")}</span>
     </Pressable>
   );
 }
@@ -132,7 +132,7 @@ export function VisitRoutePill() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         data-testid="map-route-pill"
-        className="min-h-touch bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary"
+        className="min-h-touch bg-surface-floating border border-border rounded-full px-3 min-[360px]:px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary"
       >
         <Path size={18} weight="bold" className="text-primary" aria-hidden="true" />
         {t("pill", { count: stops.length })}
@@ -187,9 +187,11 @@ function RouteDialog({ stops, onClose }) {
         {stops.map((stop, i) => (
           <li key={stop.key} data-testid="map-route-stop" className="flex items-center gap-3 py-2">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-50 text-sm font-semibold text-primary">{i + 1}</span>
+            {/* The link closes the list: the map page is kept alive behind the
+                next page, and would come back with it still open. */}
             <div className="min-w-0 flex-1">
               {stop.path ? (
-                <Link href={stop.path} className="block truncate font-medium text-text hover:text-primary focus-ring rounded">{stop.name}</Link>
+                <Link href={stop.path} onClick={onClose} className="block truncate font-medium text-text hover:text-primary focus-ring rounded">{stop.name}</Link>
               ) : (
                 <span className="block truncate font-medium text-text">{stop.name}</span>
               )}

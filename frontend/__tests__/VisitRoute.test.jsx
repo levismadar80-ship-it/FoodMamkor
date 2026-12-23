@@ -144,10 +144,10 @@ describe("the pill and the list of stops", () => {
     fill(3);
     ui(pane());
     openDialog();
-    fireEvent.click(screen.getByRole("button", { name: "להקדים את עסק 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "להקדים את עסק 3 במסלול" }));
     expect(names()).toEqual(["עסק 1", "עסק 3", "עסק 2"]);
     expect(screen.getByTestId("map-route-google")).toHaveAttribute("href", expect.stringContaining("destination=32.2%2C34.9"));
-    fireEvent.click(screen.getByRole("button", { name: "להקדים את עסק 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "להקדים את עסק 1 במסלול" }));
     expect(names()[0]).toBe("עסק 1");
   });
 
@@ -155,12 +155,23 @@ describe("the pill and the list of stops", () => {
     fill(2);
     ui(pane());
     openDialog();
-    fireEvent.click(screen.getByRole("button", { name: "להסיר את עסק 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "להסיר את עסק 1 מהמסלול" }));
     expect(names()).toEqual(["עסק 2"]);
     expect(screen.getByRole("heading", { name: "המסלול שלי" })).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: "להסיר את עסק 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "להסיר את עסק 2 מהמסלול" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("map-route-pill")).toBeNull();
+  });
+
+  it("opening a business page closes the list and keeps the route", () => {
+    fill(2);
+    ui(pane());
+    openDialog();
+    const link = screen.getByRole("link", { name: "עסק 1" });
+    link.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(link);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(getRouteStops()).toHaveLength(2);
   });
 
   it("clear empties the route and closes", () => {
