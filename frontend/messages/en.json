@@ -9932,6 +9932,7 @@
       "close_aria": "Close filters",
       "group_diet": "Diet",
       "group_cuisine": "Cuisine style",
+      "info_aria": "About {label}",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
       "group_when": "When?",
@@ -10993,8 +10994,7 @@
       "label": "Open on Saturday"
     },
     "open_for_orders_now": {
-      "label": "Open for orders now",
-      "subtext": "Businesses whose ordering window is open right now"
+      "label": "Open for orders now"
     },
     "kosher": {
       "label": "Verified kosher"

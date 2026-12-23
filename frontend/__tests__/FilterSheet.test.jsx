@@ -170,27 +170,41 @@ describe("FilterSheet (MEH-1075)", () => {
       }
     });
 
-    // MEH-4237 (Sapir 3/12): the ⓘ is gone; the same strings are printed
-    // under each row's label, open by default, and described by the switch.
-    it("prints each non-diet explanation under its row, not behind an ⓘ", () => {
-      renderSheet();
-      // The pairs are [row key, the exact string MEH-1507 resolved for it].
+    // Sapir 23/12: each explanation is behind an ⓘ, closed by default. The
+    // switch is described by it either way, and the ⓘ never filters.
+    it("keeps each explanation behind an ⓘ that opens in place and never filters", () => {
+      const { props } = renderSheet();
       const DISCLOSURES = [
+        ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד העסק"],
+        ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד העסק"],
         ["grass_fed", "לפי הצהרת בית העסק"],
-        ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
         ["kosher", "המוצרים תחת השגחת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
-      expect(screen.queryByTestId("chip-subtext-pickup_points")).not.toBeInTheDocument();
       for (const [key, text] of DISCLOSURES) {
         const line = screen.getByTestId(`chip-subtext-${key}`);
-        expect(line.textContent, key).toBe(text);
-        // Inside its own row, and read as that switch's description.
+        const info = screen.getByTestId(`chip-${key}-info`);
         const row = screen.getByTestId(`chip-${key}`);
-        expect(row.contains(line), key).toBe(true);
+        expect(line.textContent, key).toBe(text);
+        expect(line, key).not.toBeVisible();
         expect(row, key).toHaveAccessibleDescription(text);
-        expect(screen.queryByTestId(`chip-info-${key}`), key).not.toBeInTheDocument();
+        expect(row.contains(info), key).toBe(false);
+        fireEvent.click(info);
+        expect(line, key).toBeVisible();
+        expect(info, key).toHaveAttribute("aria-expanded", "true");
+        fireEvent.click(info);
+        expect(line, key).not.toBeVisible();
+      }
+      expect(props.onToggleChip).not.toHaveBeenCalled();
+    });
+
+    it("gives no ⓘ to a choice whose label says it all", () => {
+      renderSheet();
+      for (const key of ["pickup_points", "has_delivery", "open_for_orders_now", "open_saturday", "vegan"]) {
+        expect(screen.getByTestId(`chip-${key}`), key).toBeInTheDocument();
+        expect(screen.queryByTestId(`chip-${key}-info`), key).not.toBeInTheDocument();
+        expect(screen.queryByTestId(`chip-subtext-${key}`), key).not.toBeInTheDocument();
       }
     });
 
@@ -209,9 +223,9 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.queryByRole("button", { name: "לפי הצהרת בית העסק" })).not.toBeInTheDocument();
     });
 
-    // MEH-4237: a business-scope diet pill (none ships today, MEH-2677) prints
-    // its evidence under the pill and is described by it.
-    it("describes a business-scope diet pill by the line printed under it", () => {
+    // MEH-4237: a business-scope diet pill (none ships today, MEH-2677) carries
+    // its evidence behind its ⓘ and is described by it.
+    it("describes a business-scope diet pill by the line behind its ⓘ", () => {
       renderSheet({
         chips: [{ key: "vegan_all", group: "diet", scope: "business", label: "טבעוני", subtext: "לפי הצהרת בית העסק" }],
       });

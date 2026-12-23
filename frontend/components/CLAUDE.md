@@ -110,7 +110,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
-| One on/off choice inside a filter sheet (never a switch) | `FilterOption.jsx` | `SwitchGuard` |
+| One on/off choice inside a filter sheet (never a switch), with an ⓘ that opens its explanation in place when it has one | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
 | The favourite heart on a card | `CardHeart.jsx` | — |
 | The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
