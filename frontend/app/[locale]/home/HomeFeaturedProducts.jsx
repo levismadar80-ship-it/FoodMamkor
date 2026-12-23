@@ -52,8 +52,8 @@ function ProductTile({ product, href }) {
 
 /**
  * 0 products (none with a photo, or their read failed): nothing, the button
- * follows the quote as before. The list comes with the business, so the row
- * never appears or closes after the band is painted.
+ * follows the quote as before. The list comes with the business, so no
+ * place is held for a row that may not come.
  * @param {{ href?: string, products?: Array<any> }} props
  */
 export default function HomeFeaturedProducts({ href, products = [] }) {

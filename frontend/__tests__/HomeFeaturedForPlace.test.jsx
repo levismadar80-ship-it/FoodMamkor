@@ -79,6 +79,14 @@ describe("HomeFeaturedForPlace", () => {
     expect(getOne).not.toHaveBeenCalled();
   });
 
+  it("the server's read of its own pick failed: no row is added under the painted band", async () => {
+    get.mockResolvedValue({ data: [row(1, { delivers: true })] });
+    getOne.mockResolvedValue({ data: { products: [{ name: "חלה" }] } });
+    show({ city: "חיפה", featured: { ...SEED, id: row(1).id } });
+    await waitFor(() => expect(heading()).toHaveTextContent("עסק 1"));
+    expect(screen.getByTestId("products")).toBeEmptyDOMElement();
+  });
+
   it("another business is shown only together with its products, never before them", async () => {
     let answer = (/** @type {any} */ _v) => {};
     get.mockResolvedValue({ data: [row(2, { delivers: true })] });

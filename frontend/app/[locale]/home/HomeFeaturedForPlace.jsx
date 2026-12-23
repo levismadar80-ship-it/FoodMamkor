@@ -43,7 +43,8 @@ async function businessForPlace(data, place, featured) {
   if (reachable.length === 0) return null;
   const matched = selectFeaturedProducer(reachable, undefined, place.geo ? null : place.city);
   if (!matched) return null;
-  if (matched.id === featured.id && featured.products) return { ...matched, products: featured.products };
+  // Already on screen: what the server sent stays, a failed read included.
+  if (matched.id === featured.id) return { ...matched, products: featured.products };
   // No answer for the products: the band shows without the row.
   const products = await api.get(`/producers/${matched.id}`).then((res) => pickFeaturedProducts(res.data), () => []);
   return { ...matched, products };
