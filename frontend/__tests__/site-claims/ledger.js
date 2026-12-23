@@ -797,16 +797,36 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.result.note": {
-    sha: "686f0f05f46c",
+    sha: "3a563c00f9b8",
     claims: [
-      { says: "only the score is kept, on this device, to compare", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
-      { says: "no score is counted that is not from her answers", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+      { says: "the score and what was missing are kept, on this device only", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
+      { says: "no score is counted that is not from her answers", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
+    ],
+  },
+  "presence_check.q.faq.title": { sha: "ca14a219845d", noClaim: "a question of the check, about her own business; it says nothing about the site" },
+  "presence_check.q.faq.a.yes": { sha: "895f26d5aef7", noClaim: "an answer to the question" },
+  "presence_check.q.faq.a.partly": { sha: "a20fb4da6266", noClaim: "an answer to the question" },
+  "presence_check.q.faq.a.no": { sha: "795bc8ac7b3a", noClaim: "an answer to the question" },
+  "presence_check.result.gap.faq": { sha: "8af13ec5659d", noClaim: "what a missing answer means for her own customers; it says nothing about the site" },
+  "presence_check.result.works.faq": { sha: "543e45c9669a", noClaim: "her own answer, said back" },
+  "presence_check.result.fill.faq": {
+    sha: "137b6d07c72f",
+    claims: [
+      { says: "the business writes its own questions and answers", check: () => serverConstants.max_faqs === 10 },
+      { says: "the chat assistant answers from them", check: "pytest:tests/test_meh3506_producer_faqs.py::test_chat_context_carries_question_and_answer" },
+    ],
+  },
+  "presence_check.result.kept": {
+    sha: "2a853c72a67f",
+    claims: [
+      { says: "the check keeps what was missing on this device", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps what was missing, and the result says where it will show" },
+      { says: "the dashboard marks it", check: "vitest:__tests__/PresenceGaps.test.jsx::the setup checklist says which missing rows the check found too" },
     ],
   },
   "presence_check.result.previous": {
     sha: "144a7150cab4",
     claims: [
-      { says: "the earlier score and the new one", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps only its score, and the next one is compared with it" },
+      { says: "the earlier score and the new one", check: "vitest:__tests__/PresenceCheckSaved.test.jsx::a finished check keeps its score and what was missing, never the answers, and the next one is compared with it" },
     ],
   },
   "presence_check.result.previous_same": { sha: "76296fa6ce62", noClaim: "the same line when the two scores are equal" },
@@ -818,9 +838,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.lead": {
-    sha: "ca99209f892f",
+    sha: "61242d34932c",
     claims: [
-      { says: "up to twelve short questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "up to thirteen short questions", check: () => PRESENCE_QUESTIONS.length === 13 },
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -845,9 +865,9 @@ export const SITE_CLAIMS = {
   "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
-    sha: "5a98454084c6",
+    sha: "691b98ed570e",
     claims: [
-      { says: "twelve questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "thirteen questions", check: () => PRESENCE_QUESTIONS.length === 13 },
       { says: "a score at the end", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },

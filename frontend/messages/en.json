@@ -7763,6 +7763,7 @@
           "orders": "Turn on orders on the site",
           "faq": "Write answers to the questions customers ask again and again",
           "google": "Connect your Google profile and check that the details match",
+          "google": "Connect your Google profile and check that its details match your page",
           "reviews": "Ask customers for reviews"
         },
         "hide": "Hide this list"
@@ -7801,7 +7802,7 @@
         "draft_headline": "{count, plural, one {One more step before review} other {# more steps before review}}",
         "draft_ready": "All set",
         "counter": "{done} of {total}",
-        "from_check": "Also missing in the check you did",
+        "from_check": "The check you did found this too",
         "improve_headline": "Improve your page",
         "open_cta": "Complete",
         "license_note": "Without a licence number the page goes live without the “Verified” badge",
@@ -12631,7 +12632,7 @@
         "products": "A product list with prices and photos. Upload a photo of your menu, or screenshots of your WhatsApp catalog, and get a ready list to check and publish",
         "orders": "Customers order on your page, you choose manual or automatic approval, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
-        "faq": "You write your own questions and answers on your page, and the chat assistant answers customers from them",
+        "faq": "You write your own questions and answers on your page, and the site's chat assistant uses them to answer customers",
         "photos": "Photos of your business at the top of your Mehamakor page, and a photo for each product",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
         "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
@@ -12662,7 +12663,7 @@
       "og": {
         "title": "My presence check score: {score} out of 100"
       },
-      "kept": "If you sign up on this device, we mark in your dashboard what the check found missing.",
+      "kept": "If you open a page from this device, your page's dashboard will mark what the check found missing.",
       "note": "The score is based only on your answers. The score and what is missing are kept only on this device.",
       "previous": "Last time you got {previous}, and now {score}.",
       "previous_same": "You got {score} last time too."

@@ -120,6 +120,6 @@ it("a finished check keeps what was missing, and the result says where it will s
   renderHe(<PresenceCheck />);
   tap("presence-start");
   finish({ ordering: "phone", hours: "no" });
-  expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["hours", "ordering"]);
+  expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["ordering", "hours"]);
   expect(screen.getByTestId("presence-kept")).toBeInTheDocument();
 });
