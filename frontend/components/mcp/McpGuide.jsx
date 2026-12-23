@@ -20,7 +20,7 @@
  * History:  Refs MEH-2827 (creation, 23/12/2026: one goal at a time instead
  *           of nine sections; 5,410px → about 1,500px on a phone).
  */
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import PillChoice from "@/components/ui/PillChoice";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -46,13 +46,17 @@ const NoScriptName = ({ children }) => (
 );
 
 /** Follows the address bar's hash, and links to this page that only change it
- * (Next's router fires no hashchange for those). @param {(goal: Goal) => void} open */
+ * (Next's router fires no hashchange for those). A layout effect, so a visit
+ * from another page never paints «search» first. Next keeps a left page and
+ * its state (cacheComponents) and runs this again on return, so each visit
+ * starts from its own address. @param {(goal: Goal | null) => void} open */
 function useGoalFromHash(open) {
-  useEffect(() => {
-    /** @param {string} hash */
+  useLayoutEffect(() => {
+    /** No hash is search; an anchor of another part leaves the pick alone.
+     * @param {string} hash */
     const follow = (hash) => {
-      const goal = GOAL_OF_HASH.get(hash);
-      if (goal) open(goal);
+      const goal = GOAL_OF_HASH.get(hash) ?? null;
+      if (goal || !hash) open(goal);
     };
     const onHash = () => follow(window.location.hash);
     /** @param {MouseEvent} event */
@@ -60,14 +64,14 @@ function useGoalFromHash(open) {
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (link instanceof HTMLAnchorElement && link.pathname === window.location.pathname) follow(link.hash);
     };
-    onHash();
+    open(GOAL_OF_HASH.get(window.location.hash) ?? null);
+    // The pick holds from here on; the inline script's mark has done its work.
+    document.documentElement.removeAttribute(MCP_GOAL_ATTR);
     window.addEventListener("hashchange", onHash);
     document.addEventListener("click", onClick);
     return () => {
       window.removeEventListener("hashchange", onHash);
       document.removeEventListener("click", onClick);
-      // A later visit without a hash must not open the first visit's goal.
-      document.documentElement.removeAttribute(MCP_GOAL_ATTR);
     };
   }, [open]);
 }
@@ -143,6 +147,7 @@ export default function McpGuide({ labels, panels, addresses, assistants, otherA
           <PillChoice label={labels.connectTitle} hideLabel options={apps} value={picked} onChange={setApp} testId="mcp-assistant" />
         </div>
         <ol
+          role="list" // list-none drops the list in Safari + VoiceOver
           data-testid="mcp-steps"
           data-plain={picked === OTHER ? "" : undefined}
           className="group/steps list-none space-y-4 leading-relaxed text-text/90 [counter-reset:step]"

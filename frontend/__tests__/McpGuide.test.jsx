@@ -8,6 +8,7 @@
  * hashchange and on a same-page link (which fires no hashchange in Next);
  * «אחר» is offered for search only (the backend allowlist).
  */
+import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -84,6 +85,39 @@ describe("McpGuide", () => {
     go("#connect");
     render(<McpGuide {...PROPS} />);
     expect(shownGoal()).toEqual(["search"]);
+  });
+
+  it("going back to the address without a hash goes back to search", () => {
+    go("#customers");
+    document.documentElement.setAttribute(MCP_GOAL_ATTR, "order");
+    render(<McpGuide {...PROPS} />);
+    expect(shownGoal()).toEqual(["order"]);
+    // Still set, the script's mark would show «order» over a «search» pick.
+    expect(document.documentElement.hasAttribute(MCP_GOAL_ATTR)).toBe(false);
+    go("");
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(shownGoal()).toEqual(["search"]);
+  });
+
+  it("a later visit starts from its own address (Next keeps the left page in an Activity)", () => {
+    const at = (mode) => (
+      <Activity mode={mode}>
+        <McpGuide {...PROPS} />
+      </Activity>
+    );
+    go("#customers");
+    const { rerender } = render(at("visible"));
+    expect(shownGoal()).toEqual(["order"]);
+    rerender(at("hidden"));
+    go("");
+    rerender(at("visible"));
+    expect(shownGoal()).toEqual(["search"]);
+    rerender(at("hidden"));
+    go("#business");
+    rerender(at("visible"));
+    expect(shownGoal()).toEqual(["manage"]);
   });
 
   it("follows a later hashchange, and a same-page link after another pick", () => {

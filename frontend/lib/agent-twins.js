@@ -19,7 +19,7 @@ import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { AI_ASSISTANTS, formatAiAssistants } from "./ai-assistants";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN, formatAiAssistants } from "./ai-assistants";
 import { businessSections, contactLines, twinStatusLine } from "./business-twin-facts";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
@@ -85,9 +85,10 @@ function connectLines(section, otherApp) {
   return [
     `${plain(section.copy)} ${SITE_URL}/api/mcp`,
     "",
-    ...steps.map(([name, keys]) => `- ${name}: ${keys.map((key) => plain(section[key])).join(" ")}`),
-    "",
-    plain(section.sign_in),
+    ...steps.map(([name, keys]) => {
+      const screen = CONNECTORS_SCREEN[name];
+      return `- ${name}${screen ? ` (${screen})` : ""}: ${keys.map((key) => plain(section[key])).join(" ")}`;
+    }),
   ];
 }
 
@@ -114,6 +115,8 @@ export function buildMcpMd(docs, locale) {
       else lines.push(`- ${plain(value)}`);
     }
     for (const url of SECTION_URLS[id]?.(locale) ?? []) lines.push("", `- ${url}`);
+    // Only these two sign in; the public search needs no account.
+    if (id === "customers" || id === "business") lines.push("", plain(docs.sections.connect.sign_in));
   }
   return join(lines);
 }

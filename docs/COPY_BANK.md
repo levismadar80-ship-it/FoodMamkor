@@ -218,7 +218,7 @@
 | **Previous** | (MEH-757, then plural voice) `p1` `תמיד היה לנו חשוב לדעת מאיפה האוכל שלנו מגיע. רצינו לקנות יותר טוב…` · `p4` `יש חקלאים שמוכרים ירקות טריים כמה דקות מהבית…` · `p5` `וכאן נולדה מהמקור. מקום אחד שמרכז אוכל אמיתי, מקומי ובריא — קרוב לבית. בלי לחפש שעות.` |
 | **Anchor phrase** | `בלי לחפש שעות` (canonical, MEH-719) — still closes `p5` |
 | **i18n keys** | `about.consumer.story.greeting` / `.p1`–`.p6` (he + en) |
-| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (chapter 01) |
+| **Location** | `frontend/app/[locale]/about/AboutClient.jsx` (the story) |
 | **Status** | ✅ (MEH-3988) |
 | **Why** | Sapir 28/11: open with love for food and the people behind it, short lines, end on an invitation; «לתת לסיפורים האלה מקום» is the stated goal. Voice inspiration: Soul to Table (ideas, not text). Plural voice kept (two founders since MEH-3323). Reader address follows BRAND.md §9 (neutral, generic plural when a pronoun is needed; the approved draft's singular-feminine «אותך/שלך/את בוחרת» normalised, MEH-3808 guard). No «אמיתי» in the new copy (Sapir); «יותר בריא, יותר מקומי» and the supermarket line kept from the old copy (Sapir 28/11; «לקנות» → «לאכול» in p1). |
 | **MEH** | MEH-3988 (previous: MEH-757) |

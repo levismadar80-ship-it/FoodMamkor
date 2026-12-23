@@ -38,7 +38,6 @@ about.consumer.hero.heading ac5cd0378ce1
 about.consumer.logo.body1 9a0cdfb7caf9
 about.consumer.logo.body2 d307d43619dc
 about.consumer.logo.closing d1390f49cd75
-about.consumer.logo.image_alt 4ccd645d6adb
 about.consumer.messages_link 15dbd0f4173e
 about.consumer.parallax.quote 1b9b50fb126d
 about.consumer.story.caption3 9cca9d43ccd1

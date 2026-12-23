@@ -75,6 +75,29 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
   });
 }
 
+// MEH-2827: a visit from another page starts from its own address, also when
+// Next still keeps the earlier visit's /mcp (cacheComponents).
+test("/he/mcp opened from the footer of another page shows its goal, and a later visit starts over", async ({ page }) => {
+  const main = scope(page);
+  const fromFooter = async (hash: string) => {
+    const link = page.locator(`footer[data-site-footer] a[href$="/mcp${hash}"]`).first();
+    if (!(await link.isVisible())) {
+      const groupId = await link.evaluate((el) => el.closest('[id^="footer-group"]')?.id);
+      await page.locator(`button[aria-controls="${groupId}"]`).click();
+    }
+    await link.click();
+  };
+  await page.goto("/he/contact");
+  await fromFooter("#customers");
+  await expect(main.getByTestId("mcp-customers")).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId("mcp-url")).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/contact$/);
+  await fromFooter("#business");
+  await expect(main.getByTestId("mcp-business")).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId("mcp-customers")).toBeHidden();
+});
+
 // Sapir 11/12: at 390 px the owner address wrapped as «…/owne» / «r». Every
 // line of a wrapped address must start at the beginning or at a "/".
 test("/he/mcp wraps the server addresses only before a /", async ({ page }) => {
