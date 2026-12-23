@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { SkeletonTable } from "@/components/Skeleton";
+import { collator } from "@/lib/intl-cache";
 import { PAGE_ROWS } from "@/lib/use-paged";
 import Heading from "@/components/ui/Heading";
 
@@ -31,7 +32,7 @@ const isActive = (r) => r.contacts + r.contacts_prev + r.views + r.views_prev > 
 
 /** @param {Row} a @param {Row} b */
 const mostContactsFirst = (a, b) =>
-  b.contacts - a.contacts || b.views - a.views || a.name.localeCompare(b.name, "he");
+  b.contacts - a.contacts || b.views - a.views || collator("he").compare(a.name, b.name);
 
 /** @param {{ now: number, prev: number, words: string }} props */
 function Pair({ now, prev, words }) {

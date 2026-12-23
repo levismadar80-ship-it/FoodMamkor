@@ -1,6 +1,6 @@
 // MEH-3506: the questions on the business's own website, offered in its list.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
@@ -32,7 +32,6 @@ beforeEach(() => {
     return { data: { id: `new-${body.question}`, ...body } };
   });
 });
-afterEach(cleanup);
 
 describe("questions from her own website", () => {
   it("is offered only with a website, and not when the list is full", () => {

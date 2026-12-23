@@ -50,7 +50,9 @@ describe("useProducerData — a hidden test business", () => {
   });
 
   it("reads nothing again for a customer, or for an admin on a public business", () => {
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- the hook's value, not a render result
     const guest = run(HIDDEN, false);
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- the hook's value, not a render result
     const publicPage = run({ ...HIDDEN, noindex: false }, true);
     expect(apiGet).not.toHaveBeenCalled();
     expect(guest.result.current.producer.takes_site_orders).toBe(false);
