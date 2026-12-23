@@ -18,15 +18,14 @@ POST /auth/register/producer	business signup creates the account	bots checked
 POST /auth/register/producer/oauth	business signup with Google; provider token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/reset-password	the e-mailed reset token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /business-suggestions	writes to or merges into the private outreach lead queue (never shown publicly); honeypot field; 5/hour per IP	bots checked
-POST /category-requests	a business asks for a category during signup, before it has an account; admin reviews	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /chat	the site assistant answers visitors; rate limited, AI fail-open	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /category-requests	a business asks for a category during signup, before it has an account; admin reviews	bots checked
+POST /chat	the site assistant answers visitors; rate limited, AI fail-open	bots checked
 POST /cities/match	autocomplete on public forms; reads only	bots no: reads only
 POST /contact	the public contact form; stores the message for the admin; 5/hour per IP	bots checked
 POST /delivery-waitlist/host-confirm	the e-mailed host token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /delivery-waitlist/unsubscribe	the e-mailed token is the credential	bots no: the caller must already hold a token, a cookie or a signature
-POST /events/{event_id}/registrations	guests sign up to an event without an account	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /experiences/validate	checks a workshop form while it is filled in; stores nothing; spends AI budget with only a per-IP cap (30/hour), no site-wide cap	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /experiences/{experience_id}/registrations	guests sign up to a workshop without an account	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /events/{event_id}/registrations	guests sign up to an event without an account	bots checked
+POST /experiences/{experience_id}/registrations	guests sign up to a workshop without an account	bots checked
 POST /mcp	public read-only AI connector (MEH-2109); no personal data	bots no: made for AI assistants, reads only
 POST /mcp/admin	AI connector for the admin account; OAuth bearer token (admin role + passkey) checked in the handler; off unless MCP_ADMIN_ENABLED	bots no: the caller must already hold a token, a cookie or a signature
 POST /mcp/customer	AI connector for a customer; OAuth bearer token checked in the handler; off unless MCP_CUSTOMER_ENABLED	bots no: the caller must already hold a token, a cookie or a signature
@@ -45,15 +44,15 @@ POST /order-destinations/unsubscribe/one-click	RFC 8058 one-click stop of order 
 POST /order-destinations/verify	the person on an address a business added confirms it (MEH-4432); the e-mailed one-time token is the credential; 20/hour per IP	bots no: the caller must already hold a token, a cookie or a signature
 POST /page-freshness/confirm	the signed token in the monthly e-mail is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /holiday-hours/confirm	the signed token in the pre-holiday e-mail is the credential (scope holiday_hours, 30 days, one business)	bots no: the caller must already hold a token, a cookie or a signature
-POST /pricing/ai-fill	public pricing calculator reads a price message; stores nothing; per-visitor and site-wide caps	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /pricing/ai-fill-image	public pricing calculator reads a photo; stores nothing; per-visitor and site-wide caps	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /producer-access-request	a visitor asks the owner of an existing page for access; mails the OWNER (not an admin), only when the typed phone matches that business; 3/hour + 10/day per IP, per-business daily cap	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /pricing/ai-fill	public pricing calculator reads a price message; stores nothing; per-visitor and site-wide caps	bots checked
+POST /pricing/ai-fill-image	public pricing calculator reads a photo; stores nothing; per-visitor and site-wide caps	bots checked
+POST /producer-access-request	a visitor asks the owner of an existing page for access; mails the OWNER (not an admin), only when the typed phone matches that business; 3/hour + 10/day per IP, per-business daily cap	bots checked
 POST /producer-claim/new-link-request	a lapsed claim token is the credential; only notifies the admin, never mints or returns a link; same answer for any token; 5/hour per IP + per-business cooldown	bots no: the caller must already hold a token, a cookie or a signature
 POST /producer-claim/preview	the claim token is the credential	bots no: the caller must already hold a token, a cookie or a signature
-POST /producer-identity-check	signup duplicate check before an account exists; ACCEPTED DISCLOSURE: answers any phone with whether a business exists and a masked owner e-mail; 10/minute + 60/hour per IP	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /producer-identity-check	signup duplicate check before an account exists; ACCEPTED DISCLOSURE: answers any phone with whether a business exists and a masked owner e-mail; 10/minute + 60/hour per IP	bots checked
 POST /producers/search-impressions	anonymous count of which approved businesses a /producers search showed, and the term (MEH-4613); bots and unsafe terms count nothing, 30/minute per IP	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/contact-click	click count (anonymous for visitors, attributed when signed in)	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
-POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a business delivers to them	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a business delivers to them	bots checked
 POST /producers/{producer_id}/item-click	anonymous count of a product or gallery photo opened on a business page (MEH-4623); only the business's own items, bots, the owner and admins count nothing, 20/minute per IP	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/view	anonymous page-view count, no personal data	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/whatsapp-click	anonymous click count	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
@@ -67,8 +66,8 @@ POST /product-orders/status/accept-change	the order's own token is the credentia
 POST /product-orders/status/cancel	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/repeat/stop	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /registrations/{token}/cancel	the registration token in the path is the credential	bots no: the caller must already hold a token, a cookie or a signature
-POST /reports/producer-info	e-mails the admin, stores nothing; 5/day per IP	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /reports/review	e-mails the admin, stores nothing; 5/day per IP	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /reports/producer-info	e-mails the admin, stores nothing; 5/day per IP	bots checked
+POST /reports/review	e-mails the admin, stores nothing; 5/day per IP	bots checked
 POST /staff-invites/preview	the invite token in the body is the credential; shows a masked address only	bots no: the caller must already hold a token, a cookie or a signature
 POST /webhook/resend	Resend webhook; Svix signature verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /webhook/whatsapp	Meta webhook; X-Hub-Signature verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
@@ -76,8 +75,8 @@ POST /weekly-summary/unsubscribe	the e-mailed token is the credential	bots no: t
 POST /weekly-summary/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /owner-emails/unsubscribe	the e-mailed token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /owner-emails/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential	bots no: the caller must already hold a token, a cookie or a signature
-POST /upload/request-photo	a business asking for a sample page has no account yet (MEH-4399); 10/hour per IP, 5 MB cap, magic bytes, EXIF/GPS stripped, fresh UUID in mehamakor/requests; never shown on the site, only the admin sees the URL	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /upload/request-photo	a business asking for a sample page has no account yet (MEH-4399); 10/hour per IP, 5 MB cap, magic bytes, EXIF/GPS stripped, fresh UUID in mehamakor/requests; never shown on the site, only the admin sees the URL	bots checked
 POST /cart-reminders/unsubscribe	the buyer stops the cart reminder email; the e-mailed token is the credential; 20/hour per IP (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
 POST /cart-reminders/unsubscribe/one-click	RFC 8058 one-click unsubscribe from the cart reminder email; the token is the credential (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
-POST /register/producer/import/read	read of the menu files a new owner uploads before signup, nothing saved (MEH-297); refused without the ownership tick, 4/hour and 8/day per IP, 40 reads a day site-wide	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /register/producer/import/scan	read of the web page a new owner names before signup, nothing saved (MEH-297); refused without the ownership tick, 6/hour and 20/day per IP, outside_fetch guard	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /register/producer/import/read	read of the menu files a new owner uploads before signup, nothing saved (MEH-297); refused without the ownership tick, 4/hour and 8/day per IP, 40 reads a day site-wide	bots checked
+POST /register/producer/import/scan	read of the web page a new owner names before signup, nothing saved (MEH-297); refused without the ownership tick, 6/hour and 20/day per IP, outside_fetch guard	bots checked

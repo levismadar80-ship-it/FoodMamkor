@@ -66,6 +66,7 @@ from app.services.registration_emails import (
 from app.services.email_outbox import enqueue_email  # MEH-3535
 from app.sentry import capture_background_exception  # MEH-3535
 from app.services import registration_waitlist as waitlist  # MEH-3314
+from app.services.human_check import require_human  # MEH-4467
 from app.services.registrations import registered_counts
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
@@ -329,6 +330,7 @@ def register_for_event(
     data: RegistrationCreate,
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
+    require_human(request, "registration")
     event = _event_for_signup(db, event_id)
     # Capacity before the duplicate check: the other order answers 201 for an
     # email already signed up and 409 for a new one on a full item, which
@@ -411,6 +413,7 @@ def register_for_experience(
     data: RegistrationCreate,
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
+    require_human(request, "registration")
     ex = _experience_for_signup(db, experience_id)
     # MEH-4019: «בתיאום מראש» with no date yet — an interest, not a place.
     if interest.takes_interest(ex):

@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
@@ -54,6 +55,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canSubmit || loading) return;
+    const host = e.currentTarget;
     setLoading(true);
     try {
       await api.post("/reports/review", {
@@ -62,11 +64,11 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         reason,
         details: details.trim() || null,
         reporter_email: email.trim() || null,
-      });
+      }, ...(await humanCheck("report", host)));
       showToast.success(t("success_toast"), { duration: 4000 });
       onClose();
-    } catch {
-      showToast.error(tInfo("toasts.error"));
+    } catch (err) {
+      showToast.error(robotRefusal(err) || tInfo("toasts.error"));
     } finally {
       setLoading(false);
     }

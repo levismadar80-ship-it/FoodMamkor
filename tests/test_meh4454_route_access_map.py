@@ -141,7 +141,7 @@ def read_reasons() -> dict[str, str]:
 
 
 # Open writes that still wait for the robot check. Only goes down.
-SOON_CEILING = 15
+SOON_CEILING = 0
 
 
 def read_bot_answers() -> dict[str, str]:

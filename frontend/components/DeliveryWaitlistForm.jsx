@@ -6,6 +6,7 @@ import { BellRinging, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
@@ -65,7 +66,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   // MEH-2674: the server's word on the confirmation mail (null = box unticked
   // or an older backend that does not answer host_confirm).
   const [hostConfirm, setHostConfirm] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   // MEH-3044: × closes the open form back to the chip; focus returns to it.
   const tCommon = useTranslations("common.aria");
   const ctaRef = useRef(null);
@@ -86,7 +87,8 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
 
   async function submit(e) {
     e.preventDefault();
-    setError(false);
+    const host = e.currentTarget;
+    setError("");
     setPhase("busy");
     try {
       const body = { email: email.trim(), city: value };
@@ -96,14 +98,15 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       const r = await api.post(
         `/producers/${producer.id}/delivery-waitlist`,
         body,
+        ...(await humanCheck("delivery_waitlist", host)),
       );
       // Rule 19: the extra line is picked from a validated payload; a shape
       // we do not recognise falls back to the calm line alone.
       const parsed = WaitlistOut.safeParse(r.data);
       setHostConfirm(parsed.success ? (parsed.data.host_confirm ?? null) : null);
       setPhase("done");
-    } catch {
-      setError(true);
+    } catch (err) {
+      setError(robotRefusal(err) || t("error"));
       setPhase("open");
     }
   }
@@ -191,7 +194,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
         <IconButton
           type="button"
           onClick={() => {
-            setError(false);
+            setError("");
             refocusRef.current = true;
             setPhase("idle");
           }}
@@ -255,7 +258,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       </Checkbox>
       {error && (
         <InlineMessage className="mt-1" data-testid="delivery-waitlist-error">
-          {t("error")}
+          {error}
         </InlineMessage>
       )}
     </form>

@@ -13,6 +13,7 @@
  */
 
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check";
 import {
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
   ScanForSignupRegisterProducerImportScanPostResponse as ScanOut,
@@ -27,11 +28,15 @@ const READ_TIMEOUT_MS = 45_000;
 
 /**
  * @param {string} url
+ * @param {Element | null} host where the robot check may show a tick box
  * @returns {Promise<{ suggested: Record<string, string>, name: string } | null>}
  */
-export async function readSite(url) {
+export async function readSite(url, host) {
   try {
-    const res = await api.post("/register/producer/import/scan", { url, owner_confirmed: true }, { timeout: READ_TIMEOUT_MS });
+    const res = await api.post("/register/producer/import/scan", { url, owner_confirmed: true }, {
+      timeout: READ_TIMEOUT_MS,
+      ...(await humanCheck("signup_import", host))[0],
+    });
     const parsed = ScanOut.safeParse(res.data);
     if (!parsed.success || !parsed.data.ok) return null;
     return { suggested: suggestFromScan(parsed.data), name: parsed.data.name ?? "" };
@@ -42,16 +47,20 @@ export async function readSite(url) {
 
 /**
  * @param {File} file
+ * @param {Element | null} host
  * @returns {Promise<Record<string, string> | null>}
  */
-export async function readShot(file) {
+export async function readShot(file, host) {
   try {
     const blob = await shrinkMenuImage(file);
     if (blob.size > MAX_UPLOAD_BYTES) return null;
     const form = new FormData();
     form.append("files", blob, file.name);
     form.append("owner_confirmed", "true");
-    const res = await api.post("/register/producer/import/read", form, { timeout: READ_TIMEOUT_MS });
+    const res = await api.post("/register/producer/import/read", form, {
+      timeout: READ_TIMEOUT_MS,
+      ...(await humanCheck("signup_import", host))[0],
+    });
     const parsed = ReadOut.safeParse(res.data);
     if (!parsed.success || parsed.data.rows.length === 0) return null;
     return suggestFromRows(parsed.data.rows);

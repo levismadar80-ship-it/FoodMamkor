@@ -117,16 +117,16 @@ export default function PresenceOpening({ last, quiet, onStart }) {
   };
 
   /** @returns {Promise<{ found: Record<string, string>, name: string } | null>} */
-  const read = async () => {
+  const read = async (/** @type {Element} */ host) => {
     if (reads === "site") {
-      const site = await readSite(link);
+      const site = await readSite(link, host);
       return site && { found: site.suggested, name: site.name };
     }
-    const found = image && await readShot(image);
+    const found = image && await readShot(image, host);
     return found && { found, name: "" };
   };
 
-  const start = async () => {
+  const start = async (/** @type {Element} */ host) => {
     // MEH-3457: nothing is read until she ticked that it is hers.
     if (reads && !owner) {
       setError(t("owner_required"));
@@ -141,7 +141,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
       return onStart({ ...base, ...merge(places, suggestFromLink(link), null, kind), failed: unread ? "site" : null });
     }
     setBusy(true);
-    const result = await read();
+    const result = await read(host);
     // Before the check: a page left with a link is hidden, not removed, and Back shows it again.
     setBusy(false);
     if (!alive.current) return undefined;
@@ -151,7 +151,7 @@ export default function PresenceOpening({ last, quiet, onStart }) {
   return (
     <form
       className="mx-auto max-w-md space-y-5 text-start" data-testid="presence-opening" noValidate
-      onSubmit={(e) => { e.preventDefault(); if (!busy) start(); }}
+      onSubmit={(e) => { e.preventDefault(); if (!busy) start(e.currentTarget); }}
     >
       <div>
         <p id="presence-where" className="font-semibold">{t("where.title")}</p>

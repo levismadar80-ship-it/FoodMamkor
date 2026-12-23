@@ -22,10 +22,11 @@
  *           POST /producer-access-request; the server finds the page again
  *           from the phone, so no business id leaves the browser).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { AccessRequestResponseSchema, IdentityCheckResponseSchema } from "@/lib/api-responses";
@@ -53,9 +54,10 @@ function phoneForCheck(phone) {
  * the phone it was asked for, so an old answer never sits beside a new phone.
  * @param {string} phone
  * @param {boolean} signedIn
+ * @param {import("react").RefObject<HTMLElement | null>} hostRef
  * @returns {IdentityMatch | null}
  */
-function useIdentityMatch(phone, signedIn) {
+function useIdentityMatch(phone, signedIn, hostRef) {
   const [answer, setAnswer] = useState(
     /** @type {{ key: string, match: IdentityMatch | null }} */ ({ key: "", match: null })
   );
@@ -68,7 +70,9 @@ function useIdentityMatch(phone, signedIn) {
     let cancelled = false;
     const timer = setTimeout(() => {
       Promise.resolve()
-        .then(() => api.post("/producer-identity-check", { phone: checked }))
+        .then(() => humanCheck("identity_check", hostRef.current))
+        // Typed on while the check ran: a newer request is on its way.
+        .then((human) => (cancelled ? null : api.post("/producer-identity-check", { phone: checked }, ...human)))
         .then((res) => {
           const parsed = IdentityCheckResponseSchema.safeParse(res?.data);
           if (!cancelled && parsed.success) setAnswer({ key, match: parsed.data.match ?? null });
@@ -79,7 +83,7 @@ function useIdentityMatch(phone, signedIn) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [key, checked, phoneOk, signedIn]);
+  }, [key, checked, phoneOk, signedIn, hostRef]);
 
   return answer.key === key ? answer.match : null;
 }
@@ -89,31 +93,33 @@ function useIdentityMatch(phone, signedIn) {
  * for, so a new phone (another page) starts from idle again.
  * @param {string} phone
  * @param {{ name?: string, email?: string }} requester
+ * @param {import("react").RefObject<HTMLElement | null>} hostRef
  */
-function useAccessRequest(phone, requester) {
-  const [state, setState] = useState({ phone: "", status: "idle" });
+function useAccessRequest(phone, requester, hostRef) {
+  const [state, setState] = useState({ phone: "", status: "idle", why: "" });
   const status = state.phone === phone ? state.status : "idle";
   // A late reply for an older phone never overwrites the current one's state.
-  const settle = (/** @type {string} */ next) =>
-    setState((prev) => (prev.phone === phone ? { phone, status: next } : prev));
+  const settle = (/** @type {string} */ next, why = "") =>
+    setState((prev) => (prev.phone === phone ? { phone, status: next, why } : prev));
   const send = () => {
     if (status === "sending") return;
-    setState({ phone, status: "sending" });
+    setState({ phone, status: "sending", why: "" });
     Promise.resolve()
-      .then(() =>
+      .then(() => humanCheck("access_request", hostRef.current))
+      .then((human) =>
         api.post("/producer-access-request", {
           phone: phoneForCheck(phone),
           name: (requester.name || "").trim(),
           email: (requester.email || "").trim(),
-        })
+        }, ...human)
       )
       .then((res) => {
         const parsed = AccessRequestResponseSchema.safeParse(res?.data);
         settle(parsed.success && parsed.data.sent ? "sent" : "failed");
       })
-      .catch(() => settle("failed"));
+      .catch((err) => settle("failed", robotRefusal(err) || ""));
   };
-  return { status, send };
+  return { status, why: state.why, send };
 }
 
 /** @param {HTMLElement | null} el */
@@ -123,13 +129,18 @@ const focusOnMount = (el) => el?.focus();
 export default function RegisterIdentityCheck({ phone, signedIn = false, requester = {} }) {
   // One namespace up: the two link labels reuse existing keys (messages-hygiene).
   const t = useTranslations("auth.register");
-  const match = useIdentityMatch(phone, signedIn);
-  const access = useAccessRequest(phone, requester);
-  if (!match) return null;
+  const hostRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const match = useIdentityMatch(phone, signedIn, hostRef);
+  const access = useAccessRequest(phone, requester, hostRef);
+  // `contents`: takes no room of its own; the rare tick box appears in it.
+  const robotBox = <div ref={hostRef} className="contents" />;
+  if (!match) return robotBox;
   // The owner is told who asked: no name or address, no button.
   const canRequest = !!match.owner_email && !!(requester.name || "").trim() && !!(requester.email || "").trim();
 
   return (
+    <>
+    {robotBox}
     <div
       role="status"
       data-testid="register-identity-check"
@@ -162,7 +173,7 @@ export default function RegisterIdentityCheck({ phone, signedIn = false, request
       )}
       {canRequest && access.status === "failed" && (
         <InlineMessage className="mt-2" data-testid="register-identity-check-request-failed">
-          {t("producer.identity_check.request_failed")}
+          {access.why || t("producer.identity_check.request_failed")}
         </InlineMessage>
       )}
       {canRequest && access.status !== "sent" && (
@@ -188,5 +199,6 @@ export default function RegisterIdentityCheck({ phone, signedIn = false, request
         </Link>
       </p>
     </div>
+    </>
   );
 }

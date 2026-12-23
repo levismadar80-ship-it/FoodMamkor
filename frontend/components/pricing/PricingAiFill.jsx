@@ -23,6 +23,7 @@
 import { useRef, useState } from "react";
 import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
@@ -48,11 +49,12 @@ const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf"
 /**
  * The read: the draft, or a message to show. Rule 19: parsed before use.
  * @param {{ text: string, now: Record<string, number | null> }} body @param {T} t
+ * @param {Element | null} host
  * @returns {Promise<{ draft?: Record<string, unknown>, error?: string }>}
  */
-async function readText(body, t) {
+async function readText(body, t, host) {
   try {
-    const res = await api.post("/pricing/ai-fill", body);
+    const res = await api.post("/pricing/ai-fill", body, ...(await humanCheck("pricing_fill", host)));
     const parsed = PricingFillOut.safeParse(res.data);
     if (!parsed.success) return { error: t("ai_fill.failed") };
     return { draft: /** @type {Record<string, unknown>} */ (parsed.data.draft) };
@@ -62,18 +64,20 @@ async function readText(body, t) {
 }
 
 /**
- * A photo of the message → its text, or "" when it could not be read.
- * @param {File} file @returns {Promise<string>}
+ * A photo of the message → its text, or "" when it could not be read, with
+ * the server's words when it took the sender for a robot.
+ * @param {File} file @param {Element | null} host
+ * @returns {Promise<{ text: string, refused?: string | null }>}
  */
-async function readMessagePhoto(file) {
+async function readMessagePhoto(file, host) {
   try {
     const fd = new FormData();
     const blob = await shrinkMenuImage(file);
     fd.append("file", blob, blob === file ? file.name : "post.jpg");
-    const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd)).data);
-    return parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "";
-  } catch {
-    return "";
+    const parsed = PhotoOut.safeParse((await api.post("/pricing/ai-fill-image", fd, ...(await humanCheck("pricing_fill", host)))).data);
+    return { text: parsed.success ? parsed.data.text.slice(0, TEXT_MAX) : "" };
+  } catch (err) {
+    return { text: "", refused: robotRefusal(err) };
   }
 }
 
@@ -123,12 +127,13 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
   const [followUp, setFollowUp] = useState(false);
   const mode = followUp ? "ask" : "fill";
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const host = () => fileRef.current?.parentElement ?? null;
 
   const read = async (source = text) => {
     setError("");
     setOutcome(null);
     setReading(true);
-    const { draft, error: failed } = await readText({ text: source, now }, t);
+    const { draft, error: failed } = await readText({ text: source, now }, t, host());
     setReading(false);
     if (!draft) return setError(failed ?? t("ai_fill.failed"));
     const answer = typeof draft.answer === "string" ? draft.answer : null;
@@ -151,10 +156,10 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
     if (!file) return;
     setError("");
     setPhotoReading(true);
-    const found = await readMessagePhoto(file);
+    const { text: found, refused } = await readMessagePhoto(file, host());
     setPhotoReading(false);
     if (found) setText(found);
-    if (found.trim().length < TEXT_MIN) return setError(t("ai_fill.photo_failed"));
+    if (found.trim().length < TEXT_MIN) return setError(refused || t("ai_fill.photo_failed"));
     await read(found);
   };
 

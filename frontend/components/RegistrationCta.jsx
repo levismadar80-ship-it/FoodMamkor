@@ -36,6 +36,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
@@ -122,6 +123,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   const submit = async (e, asWaitlist = waitlist) => {
     e.preventDefault();
+    // The waitlist button sends too, and it is not the form.
+    const host = e.currentTarget.closest("form");
     setBanner("");
     setCanWait(false);
     const errs = validate();
@@ -142,7 +145,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         ...(chosen ? { session_date: chosen.date, session_time: chosen.time } : {}),
         // MEH-3314: a full item takes the same fields onto its waitlist.
         ...(asWaitlist ? { waitlist: true } : {}),
-      });
+      }, ...(await humanCheck("registration", host)));
       // The server decides: a place may have freed since the page loaded.
       // MEH-4020: «interested» = a by-arrangement workshop with no date yet.
       onDone(res?.data?.status ?? "registered");

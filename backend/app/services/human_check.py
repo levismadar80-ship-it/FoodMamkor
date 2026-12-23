@@ -44,6 +44,16 @@ Form = Literal[
     "signup",
     "business_signup",
     "forgot_password",
+    "registration",
+    "category_request",
+    "delivery_waitlist",
+    "report",
+    "request_photo",
+    "signup_import",
+    "identity_check",
+    "access_request",
+    "pricing_fill",
+    "chat",
 ]
 
 # Answers that are about us or about Cloudflare, never about the visitor.

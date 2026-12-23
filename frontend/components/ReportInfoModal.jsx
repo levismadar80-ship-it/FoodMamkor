@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
@@ -42,20 +43,21 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canSubmit || !producerSlug) return;
+    const host = e.currentTarget;
     setLoading(true);
     try {
       await api.post("/reports/producer-info", {
         producer_slug: producerSlug,
         message: message.trim(),
         reporter_email: email.trim() || null,
-      });
+      }, ...(await humanCheck("report", host)));
       showToast.success(t("toasts.success"), { duration: 4000 });
       setMessage("");
       setEmail("");
       refillEmail();
       onClose();
-    } catch {
-      showToast.error(t("toasts.error"));
+    } catch (err) {
+      showToast.error(robotRefusal(err) || t("toasts.error"));
     } finally {
       setLoading(false);
     }

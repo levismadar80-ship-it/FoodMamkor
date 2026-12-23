@@ -76,8 +76,8 @@ describe("ImportOpener", () => {
     tickOwner();
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
     fireEvent.click(screen.getByTestId("import-scan"));
-    expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.com", owner_confirmed: true });
     expect((await screen.findByTestId("import-preview-name")).textContent).toContain("מאפיית הדוגמה");
+    expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.com", owner_confirmed: true });
     expect(screen.getByTestId("import-preview-products").textContent).toContain("חלה");
     fireEvent.click(screen.getByTestId("import-continue"));
     expect(onApply).toHaveBeenCalledTimes(1);
