@@ -245,11 +245,22 @@ def test_guards_say_who_runs_them(tmp_path: Path) -> None:
         "ratchet.mjs": "`pr.yml`",
         "by-hand.py": "ידני",  # named only in comments, so nothing runs it
     }
-    assert [p.split(":")[0] for p in cat.guard_problems(rows)] == ["scripts/checks/a-guard.sh"]
+    assert "scripts/checks/a-guard.sh: no `Purpose:` line" in "\n".join(cat.guard_problems(rows))
     assert cat.guard_problems([]) != []
 
 
-def test_every_guard_has_a_purpose_and_the_table_matches() -> None:
+def test_a_script_named_only_in_a_message_still_gets_a_row(tmp_path: Path) -> None:
+    (tmp_path / "manual.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "a-guard.sh").write_text('# Purpose:  Fail.\necho "run python3 manual.py"\n', encoding="utf-8")
+    rows = cat.guards(tmp_path, tmp_path, tmp_path / "none.json")
+    assert [g.file for g in rows] == ["a-guard.sh", "manual.py"]
+    said = "\n".join(cat.guard_problems(rows))
+    assert "a-guard.sh: not executable" in said and "manual.py: no `Purpose:`" in said
+    (tmp_path / "a-guard.sh").chmod(0o755)
+    assert "not executable" not in "\n".join(cat.guard_problems(cat.guards(tmp_path, tmp_path, tmp_path / "x")))
+
+
+def test_every_guard_has_a_purpose_and_a_row() -> None:
     rows = cat.guards()
     assert cat.guard_problems(rows) == []
     listed = {g.file for g in rows}

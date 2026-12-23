@@ -102,7 +102,8 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 **The full list is [`docs/CI_CATALOG.md`](../../docs/CI_CATALOG.md) «כל שומרי
 הקוד»**, generated from each script's own `Purpose:` header. The table below is
 longer notes on some of the guards, not a list of all of them. A new guard needs
-the header and `python scripts/ci/ci_catalog.py`, not a row here.
+the header and `python scripts/ci/ci_catalog.py` (`scripts/merge-staging.sh` runs it
+too), not a row here.
 
 | Guard | Guards against | Ticket |
 |---|---|---|

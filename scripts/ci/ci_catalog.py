@@ -1,7 +1,12 @@
 """docs/CI_CATALOG.md — one page that says every automated check: what it is
 for, when it runs, and who acts on a red.
 
-Two sources, joined per workflow file:
+Three generated tables: the workflows, the test layers in the code
+(docs/ci/test-layers.tsv), and every guard in scripts/checks/ with the
+`Purpose:` line of its own header. A guard with no such line is an error, and so
+is a table that was not regenerated (scripts/merge-staging.sh does it).
+
+The workflows table joins two sources per file:
   1. `.github/workflows/*.yml` (read only, never written): the name, the
      events that start it, its crons, its job count, and whether a newer run
      cancels an older one. These are facts the file states, so they are read,
@@ -28,6 +33,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import subprocess
 import sys
@@ -491,6 +497,7 @@ class Guard:
     file: str
     purpose: str  # "" when the header line is missing
     run_by: str
+    runs: bool = True  # False for an .sh without +x, which run-all.sh skips
 
 
 _COMMENT = re.compile(r"^\s*(?:#|//|\*) ?")
@@ -556,18 +563,19 @@ def guards(
         if path.name == "run-all.sh":
             continue
         if path.suffix == ".sh":
-            out.append(Guard(path.name, purpose_of(text), "Repo guards"))
+            out.append(Guard(path.name, purpose_of(text), "Repo guards", os.access(path, os.X_OK)))
             continue
         aliases = [path.name, *(f"npm run {n}" for n, cmd in npm.items() if path.name in cmd)]
         callers = [
             f for f, body in yml.items()
             if any(re.search(rf"{re.escape(a)}(?![\w:.-])", body) for a in aliases)
         ]
-        helper_of = [
-            p for p, body in code.items()
-            if p != path and (path.name in body or re.search(rf"\b(?:import|from) {re.escape(path.stem)}\b", body))
-        ]
-        if not callers and helper_of:
+        used = re.compile(
+            rf"^(?!\s*(?:echo|printf|print)\b).*(?:\b(?:python3?|node|bash|source)\b.*{re.escape(path.name)}"
+            rf"|\b(?:import|from) {re.escape(path.stem)}\b)",
+            re.M,
+        )
+        if not callers and any(p != path and used.search(body) for p, body in code.items()):
             continue
         out.append(Guard(path.name, purpose_of(text), ", ".join(f"`{c}`" for c in callers) or "ידני"))
     return out
@@ -577,6 +585,10 @@ def guard_problems(rows: list[Guard]) -> list[str]:
     if not rows:
         return ["scripts/checks/: no guard found, so the guards table would be empty"]
     return [
+        f"scripts/checks/{g.file}: not executable, so run-all.sh skips it (chmod +x)"
+        for g in rows
+        if not g.runs
+    ] + [
         f"scripts/checks/{g.file}: no `Purpose:` line in its first 40 lines (scripts/checks/README.md)"
         for g in rows
         if not g.purpose

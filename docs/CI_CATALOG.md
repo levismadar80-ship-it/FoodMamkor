@@ -21,7 +21,7 @@ python scripts/ci/ci_catalog.py
 * **workflow כבוי** בלשונית Actions נראה בריפו כמו פעיל. העמודה «מצב» נבדקת
   מול GitHub עם `python scripts/ci/ci_catalog.py --live`.
 * תזמונים של משימות בשרת (APScheduler): [JOBS.md](./JOBS.md).
-* **שכבות הבדיקה בקוד** (vitest, pytest, Playwright, שומרים): הטבלה בסוף הדף,
+* **שכבות הבדיקה בקוד** (vitest, pytest, Playwright, שומרים): הטבלה «שכבות הבדיקה בקוד»,
   מ-`docs/ci/test-layers.tsv`. איך כותבים ומריצים כל סוג: [TESTING.md](./TESTING.md).
 
 «ריצה חדשה מבטלת ישנה»: **כן** = push חדש (או אירוע מאותו סוג) עוצר את הריצה
@@ -164,7 +164,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`business-types-guard.sh`](../scripts/checks/business-types-guard.sh) | FAIL a pull request that changes business-facing code (what an owner fills or a customer sees on a business page, an email or a card) and whose body has no `Business types:` line saying the change was walked through the ten business types in… | Repo guards |
 | [`bypass-scope-guard.sh`](../scripts/checks/bypass-scope-guard.sh) | Fail when a Playwright browser context sends the Vercel protection-bypass secret in extraHTTPHeaders, which hands it to every host the page loads (MEH-3607). | Repo guards |
 | [`changelog-branch-guard.sh`](../scripts/checks/changelog-branch-guard.sh) | Fail a CODE pull request that also carries docs/CHANGELOG.md or HANDOFF.md, so the MEH-1372 rule ("append-only logs go in their own docs-only PR") is a gate instead of a suggestion. | Repo guards |
-| [`ci-catalog-guard.sh`](../scripts/checks/ci-catalog-guard.sh) | Fail when docs/CI_CATALOG.md no longer matches .github/workflows/ plus docs/ci/catalog.tsv: a workflow with no row, a row for a file that is gone, or a stale generated block (MEH-4226). | Repo guards |
+| [`ci-catalog-guard.sh`](../scripts/checks/ci-catalog-guard.sh) | Fail when docs/CI_CATALOG.md no longer matches .github/workflows/ plus docs/ci/catalog.tsv: a workflow with no row, a row for a file that is gone, or a stale generated table; and when a script in scripts/checks/ has no `Purpose:` line or is not executable… | Repo guards |
 | [`ci-gate-cancelled-selftest.sh`](../scripts/checks/ci-gate-cancelled-selftest.sh) | Prove that the CI gate still treats a cancelled job as the MEH-1907 fix says, against the text of the real workflow file. | Repo guards |
 | [`ci-gate-selftest.sh`](../scripts/checks/ci-gate-selftest.sh) | Prove that the CI gate still sorts failed, skipped and passed jobs as the MEH-1582 fix says, against the text of the real workflow file. | Repo guards |
 | [`claude-md-line-cap-guard.sh`](../scripts/checks/claude-md-line-cap-guard.sh) | Fail when CLAUDE.md exceeds its own documented 80-line cap, and print the count on every run so the remaining headroom is visible BEFORE it is gone rather than on the commit that breaks it. | Repo guards |
@@ -235,7 +235,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`page-weight-gate-selftest.sh`](../scripts/checks/page-weight-gate-selftest.sh) | Runs the self-test of scripts/checks/page-weight-gate.mjs in Repo guards, so a change that breaks the gate's comparison goes red on the PR that makes it (MEH-4088). | Repo guards |
 | [`page-weight-gate.mjs`](../scripts/checks/page-weight-gate.mjs) | Stop a pull request that makes the home page or /producers heavier than staging by more than a fixed allowance, before it merges. | `e2e.yml` |
 | [`patch-register-guard.sh`](../scripts/checks/patch-register-guard.sh) | Keep docs/ci/patch-register.tsv true. Every docs/ci/*.patch.md has a row; a row marked `applied` must have its marker in the target file; a row still `pending` / `decision` must NOT (that means someone applied it and nobody updated the register or the doc). | Repo guards |
-| [`permissions-patch-guard.sh`](../scripts/checks/permissions-patch-guard.sh) | Fail when one of the three MEH-1779 guardrails (lint-config edits ask first, workflow changes are gated at merge, five docs hosts are allowed) is no longer in place. | Repo guards |
+| [`permissions-patch-guard.sh`](../scripts/checks/permissions-patch-guard.sh) | Fail when one of the three MEH-1779 guardrails (lint-config edits are blocked, workflow changes are gated at merge, five docs hosts are allowed) is no longer in place. | Repo guards |
 | [`post-deploy-trim-guard.sh`](../scripts/checks/post-deploy-trim-guard.sh) | MEH-2864 («ייעול הבדיקות») — keep the two helpers the post-deploy workflow leans on honest: scripts/frontend-touched.sh   — decides "skip the live checks", must fail SAFE (unknown → touched) scripts/checks/vercel_count.py — what «requests to Vercel: N» counts… | Repo guards |
 | [`pr-evidence-guard.sh`](../scripts/checks/pr-evidence-guard.sh) | A PR must carry the evidence that four workflow rules ask for, decided by what its diff touches (Danger-style PR checks): rule 23 — UI change → a `Screenshots:` line (or `## Screenshots`) in the body with an https link to the 375 + 1440 captures (MEH-3534:… | Repo guards |
 | [`prose-rules-guard.sh`](../scripts/checks/prose-rules-guard.sh) | Hold rules that were written only in words (routers/CLAUDE.md, db.md, backend.md, testing.md) with a machine check. | Repo guards |

@@ -6,7 +6,7 @@
 #           removed by deleting the line — see the MEH-1997 note below.
 # Not the same as secret-scan-guard.sh, and neither replaces the other: this
 #           one catches a password or token typed as a plain string; that one
-#           knows the exact key formats of 16 providers.
+#           knows the exact formats of 16 kinds of key.
 # History:  MEH-1997 (creation) — a committed admin email + password was found
 #           in `frontend/e2e/screenshots.spec.ts` while sweeping for something
 #           else entirely. Nothing would have caught it; nothing was looking.
