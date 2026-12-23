@@ -13,16 +13,20 @@ import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import OrderDateRow from "@/components/OrderDateRow";
+import { ArrangementHeading, WhenPill } from "@/components/WhenFilter";
+import { startsArrangement } from "@/lib/date-match";
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
 import FilterSheet from "@/components/FilterSheet";
-import { discoveryFulfillmentMode, discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
@@ -46,6 +50,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
@@ -85,14 +90,7 @@ function deliveryDaysForCity(producer, city) {
         .filter(Boolean),
     ),
   ];
-  // The SORT KEY is shared, not copied: DELIVERY_DAYS is imported from
-  // lib/delivery-days.js, so a change to week order cannot make this and
-  // DeliveryDayRow disagree. What is duplicated is only the two-term
-  // comparator expression (DeliveryDayRow.jsx:20-21), which has nothing to
-  // drift into. Note that file's own comment at :18-19 — sortByWeek is not in
-  // a shared lib "because after that move exactly one component needs it".
-  // That premise now has a second consumer; hoisting it is a separate ticket,
-  // not a change to make from inside this one.
+  // The sort key is DELIVERY_DAYS from lib/delivery-days.js, the one week order.
   return days.sort((a, b) => DELIVERY_DAYS.indexOf(a) - DELIVERY_DAYS.indexOf(b));
 }
 
@@ -121,6 +119,7 @@ export function HomeProducersGrid({
   // held can be fewer (the server sends at most the page budget), so the
   // counter, the sheet's result count and the «show more» label read this.
   producersTotal = producers.length,
+  listParams = null,
   visibleCount,
   filters,
   chips,
@@ -156,11 +155,10 @@ export function HomeProducersGrid({
   cityActive,
   // MEH-1645: active day refinement + its handler (day row + empty-state CTA).
   // MEH-2036: default to [] so a caller that has not yet been threaded the
-  // prop renders an empty day axis instead of throwing on .length. Mirrors the
-  // same tolerance in DeliveryDayRow.
+  // prop renders an empty day axis instead of throwing on .length.
   daysActive = [],
   onClearDays,
-  onSelectDay,
+  onWhen,
   onSelectDayCity,
   onNearMe,
   geoEmptyNotice,
@@ -212,6 +210,7 @@ export function HomeProducersGrid({
     },
     { defer: Boolean(initialChipGate) && !filterSheetOpen },
   );
+  const optionCounts = useFacetCounts(Boolean(filterSheetOpen), listParams);
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({
@@ -306,11 +305,11 @@ export function HomeProducersGrid({
   // (MEH-2173): with a promoted chip lit beside it, «סינון · 1» read as one
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
-  const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length;
+  const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length + Number(Boolean(filters.available_on));
   const mobileScope = cityActive
     ? [cityActive, ...daysActive].join(" · ")
     : geoActive ? t("home.location.near_me") : undefined;
-  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, categoryIds: filters.category };
+  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, orderDate: filters.available_on, categoryIds: filters.category };
   const scopedListHref = discoveryListHref(transferableScope, chips);
   const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: [...categoryRow.activeKeys], scope: transferableScope,
@@ -321,12 +320,12 @@ export function HomeProducersGrid({
     locationLabel: cityActive || (geoActive ? t("home.location.near_me") : null),
     onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
-    count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
+    count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length + Number(Boolean(filters.available_on)),
     connectedOnServer: true, // as on /producers: the first frame already has «בחרו עיר», nothing swaps on hydration
   });
-  // Mobile chrome already owns the filters. Do not count its hidden backup row when
-  // deciding if the photo tiles have actually cleared the visible header.
-  const [tilesRef, tilesPassed] = useScrolledPast(filterHeight, { mobileToolbar: unifiedMobile });
+  // Home's own bar docks inside the header, so nothing else stands above the tiles.
+  const controlsHeight = unifiedMobile ? 0 : filterHeight;
+  const [tilesRef, tilesPassed] = useScrolledPast(controlsHeight, { mobileToolbar: unifiedMobile });
   const [compactRail, setCompactRail] = useState(/** @type {HTMLDivElement | null} */ (null));
   const [railHeight, setRailHeight] = useState(0);
   useEffect(() => {
@@ -337,7 +336,7 @@ export function HomeProducersGrid({
     observer.observe(compactRail);
     return () => observer.disconnect();
   }, [compactRail]);
-  const [resultsEndRef, resultsEndPassed] = useScrolledPast(filterHeight, {
+  const [resultsEndRef, resultsEndPassed] = useScrolledPast(controlsHeight, {
     mobileToolbar: unifiedMobile, clearance: railHeight,
   });
   // Only the results own the sticky rail. Observe a marker after the list,
@@ -351,21 +350,49 @@ export function HomeProducersGrid({
     return deliveryPanel ? deliveryChips : generalChips;
   }
   const panelChips = chipsForPanel();
-  const dayOptions = filterSheetOpen && deliveryPanel && !advanced && (
-    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
-      onSelectDay={onSelectDay} onClearDays={onClearDays} combined
+  const placeOptions = filterSheetOpen && deliveryPanel && !advanced && (
+    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} onSelectCity={onSelectDayCity}
       onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
       savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
   );
 
+  // The panel is drawn once. Home's bar is in the hero, so from lg up the panel
+  // mounts under it (HOME_FILTER_ANCHOR_ID); below lg FilterSheet is a bottom
+  // sheet on <body> wherever it is mounted.
+  const filterSheet = (
+    <FilterSheet
+      open={filterSheetOpen}
+      onClose={onCloseFilterSheet}
+      data-chip-gate="visibleAxisChips" chips={panelChips}
+      title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
+      // MEH-3080: the city dialog picks delivery/pickup at every width
+      // (DiscoveryEntryRow → LocationModal), so «סינון» does not repeat
+      // them; 76-discovery-bar-parity found «איסוף עצמי» in both. Only
+      // the generic sheet beside the shared entry row (the old place control has no pickup).
+      areaPickerOutside={unifiedMobile && !deliveryPanel}
+      clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
+      chipState={chips}
+      onToggleChip={onToggleChip}
+      // The live client-side count, matching what the counter above the
+      // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
+      resultCount={producersLoading ? null : producersTotal}
+      optionCounts={optionCounts}
+      onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
+      // «מתי?» leads the filter panel; the place panel holds only the place.
+      beforeGroups={allFilters && placeOptions}
+      serviceExtra={!allFilters && placeOptions}
+      whenExtra={deliveryPanel !== true && <OrderDateRow value={filters.available_on ?? ""} onChange={onWhen} showTitle={false} />}
+      // Home's own bar ends with «סינון», so the panel opens at its end edge.
+      align={unifiedMobile ? "end" : "start"}
+    />
+  );
+  const panelAnchor = unifiedMobile && filterSheetOpen ? document.getElementById(HOME_FILTER_ANCHOR_ID) : null;
+
   // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
   // its total is the number of businesses /producers lists.
   const unfiltered =
-    filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
+    filters.category.length === 0 && !filters.available_on && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
   const categoryMapAction = !showCategoryFallback && tiles.length > 0;
-  // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
-  // keeping the disclosure out of the toolbar layout. State, not a
-  // ref, so the chip re-renders with the node once it exists.
   // MEH-3821: the skeleton is for the first load only. A filter change (city,
   // day, category) keeps the current results on screen, dimmed, until the new
   // set arrives — as Nielsen Norman's faceted-search guidance does. Swapping
@@ -403,7 +430,7 @@ export function HomeProducersGrid({
     // the same pb-8 applies there (pb-8 + the map's md:mt-12 = 80px, the
     // spacing desktop had below this grid before).
     <section id="producers-grid" data-home-discovery=""
-      style={/** @type {import("react").CSSProperties} */ ({"--home-controls-height": filterHeight + "px"})}
+      style={/** @type {import("react").CSSProperties} */ ({"--home-controls-height": controlsHeight + "px"})}
       className="max-w-7xl mx-auto px-4 pb-8">
       {/* MEH-2394: the first-visit coach-mark tour (step 0 here, step 1 by the
           chips, steps 2–3 on the bottom nav) is gone. On a first visit it was
@@ -414,51 +441,26 @@ export function HomeProducersGrid({
       <SectionHeading className="sr-only">
         {t("home.producers.heading")}
       </SectionHeading>
-      {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by
-          TWO promoted chips plus one "סינון" button opening the grouped
-          FilterSheet. Baymard: a horizontal toolbar stops giving an overview
-          past ~6-8 filter types, but a SMALL one beats a sidebar (which is
-          scanned and skipped); the answer is to promote a couple and file the
-          rest behind a panel. Same IA /map has run since MEH-1368 and
-          /producers since MEH-1862 — now shared by all three discovery
-          surfaces rather than diverging on the entry one.
-
-          NO capability is removed: every axis the old row rendered is in the
-          sheet, gated by the same runtime gates (`gatedChips` feeds both).
-
-          This REVERSES MEH-1774 on home, deliberately and by the card's own
-          instruction. That ticket made an attribute chip a deep-link to
-          /producers so attribute filtering had one canonical home. The card
-          asks for a sheet that filters THIS grid in place, so home is an
-          attribute-filtering surface again whatever the chips do — and once it
-          is, a promoted chip that navigated away while its twin switch inside
-          the sheet filtered in place would be the same axis behaving two ways
-          on one row. One state (`chips`), one handler (`onToggleChip`), for
-          the surface chips and the sheet alike. */}
-      {/* These same two controls stay with the results. No copy of the
-          toolbar is mounted when the category tiles scroll away. */}
+      {/* MEH-2173: every attribute axis filters THIS grid in place, from one
+          grouped FilterSheet (Baymard: a chip toolbar stops giving an overview
+          past 6-8 filter types). Same panel as /map and /producers. */}
       <div id="home-discovery-start" className="scroll-mt-[var(--chrome-top,64px)]" />
-      <div ref={setFilterBand}
-        className={`max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background ${unifiedMobile ? "hidden md:block" : ""}`}
+      {/* City and «סינון» are in home's search bar at every width (HomeHero,
+          DiscoverySearchBar; ADR-046 row 3). This row is the fallback for a
+          page without the header's discovery chrome. */}
+      {panelAnchor ? createPortal(filterSheet, panelAnchor) : unifiedMobile && filterSheet}
+      {!unifiedMobile && <div ref={setFilterBand}
+        className="max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background"
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
-      {/* MEH-3080 (Sapir 15/12): the shared discovery bar, city then «סינון»
-          at the row's start as on every discovery page (the city had sat at
-          one edge and «סינון» in the middle). */}
       <DiscoveryBar testId="home-filter-row" slots={{ city: "flex-1" }}
         city={<>
-        {/* MEH-3080 (Sapir 15/12): the same row as the phone hero, opening the
-            same location dialog. The desktop bar used to say «עיר ומשלוח» and
-            open a panel of its own. A test that passes its own control keeps it. */}
-        {locationControl || (unifiedMobile ? (
-            <DiscoveryEntryRow city={cityActive} near={geoActive} loading={Boolean(locationControlProps?.geoLoading)}
-              fulfillment={discoveryFulfillmentMode(chips)} onPick={onPickLocation} testId="home-bar-location" chip />
-        ) : <HomeLocationControl {...locationControlProps}
+        {locationControl || <HomeLocationControl {...locationControlProps}
           onPickCity={() => openFilterPanel(true)} combined
           detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
           daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
           scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityActive : t("home.search.delivery_scope", { city: cityActive })) : undefined}
-          expanded={Boolean(filterSheetOpen && deliveryPanel)} />)}
+          expanded={Boolean(filterSheetOpen && deliveryPanel)} />}
         </>}
         filter={<>
           <Pressable
@@ -484,49 +486,20 @@ export function HomeProducersGrid({
               <span className="numeric">{` · ${sheetOnlyCount}`}</span>
             )}
           </Pressable>
-          <FilterSheet
-            open={filterSheetOpen}
-            onClose={onCloseFilterSheet}
-            data-chip-gate="visibleAxisChips" chips={panelChips}
-            title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
-            // MEH-3080: the city dialog picks delivery/pickup at every width
-            // (DiscoveryEntryRow → LocationModal), so «סינון» does not repeat
-            // them; 76-discovery-bar-parity found «איסוף עצמי» in both. Only
-            // the generic sheet beside the shared entry row (the old place control has no pickup).
-            areaPickerOutside={unifiedMobile && !deliveryPanel}
-            clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
-            chipState={chips}
-            onToggleChip={onToggleChip}
-            // The live client-side count, matching what the counter above the
-            // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
-            resultCount={producersLoading ? null : producersTotal}
-            onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
-            // Delivery days live with the place, in the delivery panel behind
-            // the place pill (when goes with where, as Airbnb's search bar);
-            // the generic «סינון» holds no delivery. The header's advanced
-            // sheet keeps them beside its city (HomeDiscoverySeam). With no
-            // town yet the day chip still shows and asks for one in place
-            // (MEH-1771: the day axis is reachable before a city); a near-me
-            // fix or pickup-only has no delivery days, so it shows none.
-            beforeGroups={advanced && !geoActive && !chips.pickup_points ? (
-              <DiscoveryLocationFilters city={cityActive} days={daysActive} onSelectDay={onSelectDay} onClearDays={onClearDays}
-                onSelectCity={onSelectDayCity} />
-            ) : allFilters && dayOptions}
-            serviceExtra={!allFilters && dayOptions}
-            align="start"
-          />
+          {filterSheet}
         </>} />
-      </div>
+      </div>}
       {/* Location and fulfilment are independent filters, shown together in
           one summary. Each pill only clears the choice it represents. Keep
           the existing pre-hydration reserve for city-scoped deep links. */}
       <div data-home-filter-hide data-home-filter-reserve>
-        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0) && (
+        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
           <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="home-active-filter-summary" aria-live="polite">
             <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} cityIntent={filters.cityIntent} onClear={onClearLocation} />
             {/* Sapir 15/12: the day pill is the same AppliedFilterPill as every
                 other applied filter, and «נקו הכל» ends the row as on /producers
                 and /map (Airbnb, Etsy: one «clear all» beside the applied chips). */}
+            {filters.available_on && <WhenPill date={filters.available_on} onRemove={() => onWhen("")} testId="home-active-filter-when" />}
             {daysActive.length > 0 && (
               <AppliedFilterPill label={daysActive.join(" · ")} onRemove={onClearDays}
                 accessibleLabel={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
@@ -534,7 +507,7 @@ export function HomeProducersGrid({
             )}
             <DiscoveryAppliedFilters data-chip-gate="none: remove-only applied filter labels" chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
-            {(tagChips.length > 0 || daysActive.length > 0) && (
+            {(tagChips.length > 0 || daysActive.length > 0 || filters.available_on) && (
               <Pressable type="button" onClick={() => onClearChips(true)} data-testid="home-clear-all"
                 className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition">
                 {t("producers.filters.clear_all")}
@@ -550,7 +523,7 @@ export function HomeProducersGrid({
         activeKeys={categoryRow.activeKeys}
         onClear={(key) => onCategorySelect(categoryRow.nextSelection(key))}
         hrefFor={(key) => discoveryListHref({
-          city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive,
+          city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, orderDate: filters.available_on,
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
         }, chips)}
       />
@@ -564,7 +537,7 @@ export function HomeProducersGrid({
         <div
           data-testid="home-category-sticky"
           className={`${unifiedMobile
-            ? "max-md:top-[var(--chrome-top,64px)] md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"
+            ? "max-lg:top-[var(--chrome-top,64px)]"
             : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
           <div
             data-testid="home-category-row"
@@ -596,7 +569,10 @@ export function HomeProducersGrid({
         <div>
           {holdResultCount && (
             <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-home-filter-hide data-testid="producers-counter" aria-live="polite">
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
+              {/* The same sentence as /producers: the count alone once all are shown. */}
+              {visibleCount >= producersTotal
+                ? t("producers.discovery.result_count", { count: producersTotal })
+                : t("producers.discovery.showing_count", { loaded: visibleCount, total: producersTotal })}
             </p>
           )}
         </div>
@@ -656,6 +632,7 @@ export function HomeProducersGrid({
           <div key={shownSetKey} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
+                {startsArrangement(visibleProducers, idx) && <ArrangementHeading className="col-span-full mt-2" />}
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
                 {/* MEH-3080 (11/12): the trust band follows the first four
                     businesses: one row from lg, two rows of two on a phone.
@@ -783,15 +760,16 @@ export function HomeProducersGrid({
                   zero-result names the category as the cause and clears it in
                   place; only the geographic case escapes to /map. */}
               <h3 className="font-headline-md text-xl font-bold text-text mb-2">
-                {t(filters.category.length ? "home.producers.empty_heading_category" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
+                {t(filters.category.length ? "home.producers.empty_heading_category" : filters.available_on ? "producers.empty.no_open_on_date" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
               </h3>
-              <p className="text-fg-muted mb-5 max-w-md mx-auto">
+              {/* The date's heading already says what to do. */}
+              {(filters.category.length > 0 || !filters.available_on) && <p className="text-fg-muted mb-5 max-w-md mx-auto">
                 {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
-              </p>
-              {filters.category.length ? (
+              </p>}
+              {filters.category.length || filters.available_on ? (
                 <Button
                   type="button"
-                  onClick={onClearCategory}
+                  onClick={filters.category.length ? onClearCategory : () => onWhen("")}
                   variant="primary" size="lg"
                 >
                   {t("home.producers.clear_category_cta")}

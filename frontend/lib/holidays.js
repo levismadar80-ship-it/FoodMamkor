@@ -55,7 +55,7 @@ const IL_META = {
   // MEH-4283: mishloach manot — sweets and chocolate first, then businesses
   // that write «משלוח מנות» word for word.
   purim: { icon: "Gift", searchParams: { q: "משלוח מנות" }, categorySlug: "chocolate" },
-  pesach: { icon: "Sparkle", searchParams: { q: "כשר לפסח" } },
+  pesach: { icon: "Wine", searchParams: { q: "כשר לפסח" } },
   shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, categorySlug: "dairy" },
 };
 
