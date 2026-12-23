@@ -16,6 +16,7 @@ re-pin an old key to a new hash.
 import hashlib
 import inspect
 import json
+import re
 from pathlib import Path
 
 from app.routers import marketing
@@ -28,6 +29,16 @@ PINNED = {
 }
 
 
+def _email_source(sender) -> str:
+    """The sender's source without `kind=`, the sent-emails log's name for the
+    mail (MEH-3404). No subscriber reads it, so it is not part of the wording."""
+    return re.sub(
+        r'send_email\(\s*([^\n]*?), kind="[a-z_]+"\s*\)',
+        r"send_email(\1)",
+        inspect.getsource(sender),
+    )
+
+
 def _wording() -> str:
     he = json.loads((ROOT / "frontend/messages/he.json").read_text(encoding="utf-8"))
     footer = {
@@ -36,8 +47,8 @@ def _wording() -> str:
     parts = [
         json.dumps(footer, ensure_ascii=False, sort_keys=True),
         json.dumps(he["newsletter_confirm"], ensure_ascii=False, sort_keys=True),
-        inspect.getsource(marketing._send_newsletter_confirm),
-        inspect.getsource(marketing._send_newsletter_welcome),
+        _email_source(marketing._send_newsletter_confirm),
+        _email_source(marketing._send_newsletter_welcome),
     ]
     return "\n".join(parts)
 
