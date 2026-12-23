@@ -275,8 +275,9 @@ describe("ChipScrollRow — category glyph tint (MEH-1465 Direction A)", () => {
     const meat = screen.getByRole("button", { name: "בשר" });
     const mark = meat.querySelector('span[aria-hidden="true"]');
     expect(mark.querySelector("svg")).not.toBeNull();
-    // ... and Direction A still holds: the mark carries the category colour.
-    expect(mark).toHaveStyle({ color: "#c04040" });
+    // The chip is solid green, so the mark inherits its white.
+    expect(mark.getAttribute("style")).toBeNull();
+    expect(meat).toHaveClass("bg-primary", "text-white");
     // A different, inactive chip in the same row keeps its own tinted glyph.
     expect(glyphWrapper("glyph-dairy")).toHaveStyle({ color: "#3b72ad" });
   });
@@ -290,7 +291,7 @@ describe("ChipScrollRow — category glyph tint (MEH-1465 Direction A)", () => {
         onChipClick={() => {}}
       />,
     );
-    // A solid state-selected fill (toggle-active) drops the tint so the glyph
+    // A solid fill (toggle-active) drops the tint so the glyph
     // inherits the button's white currentColor.
     expect(glyphWrapper("glyph-meat").getAttribute("style")).toBeNull();
     // The still-inactive chip keeps its tint.
@@ -497,67 +498,38 @@ describe("ChipScrollRow — category multi-select + Direction A (MEH-1465 / MEH-
     return screen.getByText(label).closest("button");
   }
 
-  it("legacy single-key activeKey selects one chip with the Direction A ring + wash", () => {
+  // One selected look for every chip (Sapir, 22/12/2026): solid brand green,
+  // never the category's own colour.
+  function expectSelected(label) {
+    expect(btn(label)).toHaveClass("bg-primary", "text-white", "border-primary");
+    expect(btn(label).getAttribute("style")).toBeNull();
+    expect(btn(label)).toHaveAttribute("aria-pressed", "true");
+  }
+  function expectIdle(label) {
+    expect(btn(label)).toHaveClass("bg-surface", "text-text");
+    expect(btn(label)).not.toHaveClass("bg-primary");
+    expect(btn(label)).toHaveAttribute("aria-pressed", "false");
+  }
+
+  it("legacy single-key activeKey selects one chip", () => {
     render(
       <ChipScrollRow variant="category" activeKey="meat" chips={CAT_CHIPS} onChipClick={() => {}} />,
     );
-    const style = btn("בשר ודגים").getAttribute("style");
-    // ring (1.5px, cat colour) + 12% wash + fw600, neutral label (no white fill).
-    // jsdom serialises the hex to rgb() in the style attribute (#c04040 →
-    // rgb(192, 64, 64)).
-    expect(style).toContain("border: 1.5px solid rgb(192, 64, 64)");
-    expect(style).toContain("color-mix(in srgb, rgb(192, 64, 64) 12%");
-    expect(style).toContain("font-weight: 600");
-    expect(btn("בשר ודגים").className).toContain("text-text");
-    expect(btn("בשר ודגים").className).not.toContain("bg-state-selected");
-    expect(btn("בשר ודגים")).toHaveAttribute("aria-pressed", "true");
+    expectSelected("בשר ודגים");
+    expectIdle("חלב וגבינות");
   });
 
-  it("activeKeys Set selects MULTIPLE chips (each gets its own ring colour)", () => {
+  it.each([
+    ["none", [], ["כל"]],
+    ["one", ["meat"], ["בשר ודגים"]],
+    ["many", ["meat", "dairy"], ["בשר ודגים", "חלב וגבינות"]],
+  ])("activeKeys with %s selected: those chips are green and the rest idle", (_n, keys, selected) => {
     render(
-      <ChipScrollRow
-        variant="category"
-        activeKeys={new Set(["meat", "dairy"])}
-        chips={CAT_CHIPS}
-        onChipClick={() => {}}
-      />,
+      <ChipScrollRow variant="category" activeKeys={new Set(keys)} chips={CAT_CHIPS} onChipClick={() => {}} />,
     );
-    expect(btn("בשר ודגים").getAttribute("style")).toContain("1.5px solid rgb(192, 64, 64)");
-    expect(btn("חלב וגבינות").getAttribute("style")).toContain("1.5px solid rgb(59, 114, 173)");
-    expect(btn("בשר ודגים")).toHaveAttribute("aria-pressed", "true");
-    expect(btn("חלב וגבינות")).toHaveAttribute("aria-pressed", "true");
-    // an unselected category chip stays the plain inactive style (no inline style)
-    expect(btn("לחמים ואפייה").getAttribute("style")).toBeNull();
-    expect(btn("לחמים ואפייה")).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it('"כל" is a solid primary fill at baseline (nothing selected) and pressed', () => {
-    render(
-      <ChipScrollRow
-        variant="category"
-        activeKeys={new Set()}
-        chips={CAT_CHIPS}
-        onChipClick={() => {}}
-      />,
-    );
-    expect(btn("כל").className).toContain("bg-state-selected");
-    expect(btn("כל").className).toContain("text-white");
-    expect(btn("כל")).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it('"כל" drops to a ghost (bg-surface + muted, not pressed) once ≥1 category is selected', () => {
-    render(
-      <ChipScrollRow
-        variant="category"
-        activeKeys={new Set(["meat"])}
-        chips={CAT_CHIPS}
-        onChipClick={() => {}}
-      />,
-    );
-    expect(btn("כל").className).toContain("bg-surface");
-    expect(btn("כל").className).toContain("text-muted");
-    expect(btn("כל").className).not.toContain("bg-state-selected");
-    expect(btn("כל")).toHaveAttribute("aria-pressed", "false");
+    const labels = CAT_CHIPS.map(({ label }) => label);
+    for (const label of labels.filter((x) => selected.includes(x))) expectSelected(label);
+    for (const label of labels.filter((x) => !selected.includes(x))) expectIdle(label);
   });
 
   it("fires onChipClick with the chip key (toggle semantics live in the caller this chunk)", () => {

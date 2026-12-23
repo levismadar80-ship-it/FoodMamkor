@@ -146,7 +146,7 @@ export function HomeActiveOrderBar({ orders }) {
     if (typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") return undefined;
     const footer = document.querySelector("footer[data-site-footer]");
     if (!footer) return undefined;
-    const io = new window.IntersectionObserver(([entry]) => setFooterInView(entry.isIntersecting));
+    const io = new window.IntersectionObserver((entries) => setFooterInView(Boolean(entries.at(-1)?.isIntersecting)));
     io.observe(footer);
     return () => io.disconnect();
   }, []);

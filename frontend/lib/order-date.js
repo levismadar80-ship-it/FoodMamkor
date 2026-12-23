@@ -3,9 +3,9 @@
  * Module:   order-date
  * Purpose:  The dates «למתי?» offers on the businesses list (MEH-4074): today,
  *           tomorrow, and the last day a buyer may pick, as `YYYY-MM-DD` on the
- *           Israel clock — the form `?order_date=` takes.
+ *           Israel clock — the form `?available_on=` takes.
  * Does NOT: decide who is open that day (the backend's
- *           services/order_date_filter.py does), or print a date
+ *           services/available_on.py does), or print a date
  *           (lib/format-date.js).
  * Related:  backend/app/services/product_order_slots.py SLOT_HORIZON_MAX_DAYS
  *           (the same 60 days), lib/israel-date.js (the clock).
@@ -28,7 +28,7 @@ export function addDays(isoDate, days) {
 }
 
 /**
- * A `?order_date=` value from the URL, or "" when it is not a date this page
+ * An `?available_on=` value from the URL, or "" when it is not a date this page
  * can ask for (past, too far, malformed) — the page then shows no date.
  * @param {string | null | undefined} raw @param {string} today
  */

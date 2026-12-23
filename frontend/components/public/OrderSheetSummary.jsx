@@ -19,6 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { orderByDeadline } from "@/lib/order-sheet";
 import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
+import { useNow } from "@/lib/use-israel-today";
 
 /**
  * For a delivery: «מוצרים / משלוח / סה״כ». For a pickup: «סה״כ» alone, since
@@ -62,7 +63,8 @@ export function OrderTotals({ quote, delivery }) {
 export function OrderByLine({ slot, leadHours }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
-  const by = slot ? orderByDeadline(slot, { leadHours }) : null;
+  const now = useNow().getTime();
+  const by = slot ? orderByDeadline(slot, { leadHours, now }) : null;
   if (!by) return null;
   // On the slot's own day the time is enough; else the deadline's day too.
   const sameDay = israelDay(by) === israelDay(slot);

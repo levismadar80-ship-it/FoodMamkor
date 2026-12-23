@@ -18,6 +18,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import postcss from "postcss";
 import tailwind from "tailwindcss";
+import HubFaqLink from "../components/HubFaqLink";
+import CitiesAutocomplete from "../components/CitiesAutocomplete";
+import { REGIONS } from "../data/regions";
 import config from "../tailwind.config.js";
 
 vi.mock("@/lib/use-badge-copy", async () => (await import("./helpers/he-badge-copy")).badgeCopyMock);
@@ -122,6 +125,34 @@ describe("shared small controls carry .tap-area", () => {
     for (const b of chips) {
       expect(b.classList.contains("tap-area"), b.getAttribute("aria-label")).toBe(false);
       expect(b.className).toContain("min-h-[24px]");
+    }
+  });
+});
+
+describe("MEH-4778 · standalone controls grow their own box to the tap floor", () => {
+  const FLOOR = ["min-h-touch", "md:min-h-8"];
+
+  it("the questions link above a hub list; the one inside an offer's line stays inline text", () => {
+    render(<><HubFaqLink hub="groupBuys" variant="list" /><HubFaqLink hub="groupBuys" variant="detail" /></>);
+    expect(screen.getByTestId("hub-faq-link-list")).toHaveClass(...FLOOR);
+    expect(screen.getByTestId("hub-faq-link-detail")).not.toHaveClass("min-h-touch");
+  });
+
+  it("the delivery regions, picked or not, and the × of each picked city", () => {
+    const { rerender } = render(<CitiesAutocomplete value={[]} onChange={() => {}} showRegionChips />);
+    const regions = () => screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"));
+    expect(regions()).toHaveLength(REGIONS.length);
+    expect(screen.getByRole("combobox")).toHaveClass(...FLOOR);
+    for (const b of regions()) expect(b).toHaveClass(...FLOOR);
+    rerender(<CitiesAutocomplete value={[...REGIONS[0].cities]} onChange={() => {}} showRegionChips />);
+    expect(regions()[0]).toHaveAttribute("aria-pressed", "true");
+    for (const b of regions()) expect(b).toHaveClass(...FLOOR);
+    const removes = screen.getAllByRole("button").filter((b) => !b.hasAttribute("aria-pressed"));
+    expect(removes).toHaveLength(REGIONS[0].cities.length);
+    // A real box: `.tap-area` would reach over the next chip and remove its city.
+    for (const b of removes) {
+      expect(b).toHaveClass(...FLOOR, "min-w-touch");
+      expect(b).not.toHaveClass("tap-area");
     }
   });
 });
