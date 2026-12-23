@@ -823,6 +823,13 @@ body.sheet-open .cookie-banner {
 html[data-cookie-answered] .cookie-banner[data-prehydration] {
   display: none;
 }
+/* A browser that cannot run our scripts (lib/old-browser-gate-inline.js):
+   the notice shows, and the cookie banner, whose buttons are dead there,
+   does not. */
+html:not([data-old-browser]) [data-old-browser-notice],
+html[data-old-browser] .cookie-banner {
+  display: none;
+}
 /* MEH-3820: /map's phone shell reserves the banner's strip from the first
    paint while the visitor has not answered (the banner is in the server HTML,
    and lib/cookie-banner-height-inline.js publishes --cookie-banner-h before

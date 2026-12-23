@@ -9555,7 +9555,9 @@
       "whatsapp_verify_description": "We'll send a 6-digit code to this number on WhatsApp. Once verified, updates from the businesses you saved will be sent there. You can stop any time by replying \"STOP\"."
     },
     "layout": {
-      "skip_to_main": "Skip to content"
+      "skip_to_main": "Skip to content",
+      "old_browser_title": "The site doesn't work on this device",
+      "old_browser_body": "Your device or browser version is too old, so ordering, the map and sign-up won't work here. Update your device and browser. If there is no update, open the site on another device."
     },
     "event_new": {
       "heading": "Publish a new event",
