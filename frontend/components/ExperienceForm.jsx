@@ -891,8 +891,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 }))
               }
               placeholder={t("field_address_placeholder")}
+              aria-describedby="experience-address-hint"
             />
-            <p className="mt-1 text-xs text-fg-muted">{t("field_address_hint")}</p>
+            <p id="experience-address-hint" className="mt-1 text-xs text-fg-muted">{t("field_address_hint")}</p>
           </div>
         </div>
       </FormSection>

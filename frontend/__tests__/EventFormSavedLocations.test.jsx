@@ -41,8 +41,16 @@ vi.mock("@/components/CitySearch", () => ({
   ),
 }));
 vi.mock("@/components/AddressSearch", () => ({
-  default: ({ id, value, onChange }) => (
-    <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+  default: ({ id, value, onChange, onSelect }) => (
+    <>
+      <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" onClick={() => onSelect({ street: "הגפן 3", lat: 32.1, lng: 34.8 })}>
+        suggestion
+      </button>
+      <button type="button" onClick={() => onSelect({ lat: 32.2, lng: 34.9 })}>
+        nameless suggestion
+      </button>
+    </>
   ),
 }));
 
@@ -261,6 +269,31 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(cityInput()).toBeTruthy());
   });
 
+  it("typing the town of a point that has none makes it an address of her own", async () => {
+    mockLocations([{ ...FARM, city: null }]);
+    renderForm();
+    await openPicker();
+    fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
+    fireEvent.change(cityInput(), { target: { value: "חיפה" } });
+    expect(screen.getByTestId("event-saved-location-other").checked).toBe(true);
+    expect(cityInput().value).toBe("חיפה");
+    expect(addressInput().value).toBe("הרצל 1");
+  });
+
+  it("an address suggestion sends its street and pin, and one with no name keeps what she typed", async () => {
+    mockLocations([]);
+    api.post.mockResolvedValue({ data: { id: 6 } });
+    renderForm();
+    fillRest("שוק גלם");
+    fireEvent.change(cityInput(), { target: { value: "חיפה" } });
+    fireEvent.click(screen.getByText("suggestion"));
+    expect(addressInput().value).toBe("הגפן 3");
+    fireEvent.click(screen.getByText("nameless suggestion"));
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ location: "הגפן 3", city: "חיפה", lat: 32.2, lng: 34.9 }));
+  });
+
   it("nothing is pre-selected — the seller chooses, the form does not choose for her", async () => {
     mockLocations([FARM, STALL]);
     renderForm();
@@ -311,6 +344,18 @@ describe("MEH-4467 · the folded list", () => {
     expect(api.post).not.toHaveBeenCalled();
     // Picking one answers it.
     fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
+    expect(screen.queryByText(he.sweep_tail.event_new.error_place_required)).toBeNull();
+  });
+
+  it("a point saved without a town answers it too: the town field opens clean", async () => {
+    mockLocations([{ ...FARM, city: null }]);
+    renderForm();
+    await waitFor(() => expect(picker()).toBeTruthy());
+    fillRest("שוק גלם");
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+    expect(await screen.findByText(he.sweep_tail.event_new.error_place_required)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
+    expect(cityInput()).toBeTruthy();
     expect(screen.queryByText(he.sweep_tail.event_new.error_place_required)).toBeNull();
   });
 });

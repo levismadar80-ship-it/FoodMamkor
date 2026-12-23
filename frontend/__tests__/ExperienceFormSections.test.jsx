@@ -19,8 +19,11 @@ vi.mock("@/components/UnverifiedEmailNotice", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }) => <span>{children}</span>,
 }));
-vi.mock("@/components/AddressSearch", () => ({
-  default: ({ id, value, onChange }) => <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />,
+// The real address field, with no provider behind it.
+vi.mock("@/lib/places", () => ({
+  autocompleteAddresses: vi.fn(() => Promise.resolve([])),
+  resolveSuggestion: vi.fn(),
+  newSessionToken: vi.fn(() => "sess-test"),
 }));
 
 const T = he.experiences.new;
@@ -62,6 +65,18 @@ describe("workshop form, three parts (MEH-4467)", () => {
     renderForm({ mode: "edit", initial: { ...EDITED, ...extra } });
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(bring()).toBeVisible();
+  });
+
+  it("a row that opened by itself still closes when she taps it", () => {
+    renderForm({ mode: "edit", initial: { ...EDITED, requirements: "סינר" } });
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    expect(bring()).not.toBeVisible();
+  });
+
+  it("the address field reads out the line under it", () => {
+    renderForm();
+    expect(screen.getByLabelText(T.field_address)).toHaveAccessibleDescription(T.field_address_hint);
   });
 
   it("does not fold away when she clears the value that opened it", () => {

@@ -61,6 +61,7 @@ import {
  *   className?: string,
  *   inputTestId?: string,
  *   city?: string,
+ *   "aria-describedby"?: string,
  * }} props
  */
 export default function AddressSearch({
@@ -73,6 +74,7 @@ export default function AddressSearch({
   className = "",
   inputTestId,
   city,
+  "aria-describedby": describedBy,
 }) {
   const t = useTranslations("search.address_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
@@ -246,7 +248,7 @@ export default function AddressSearch({
           {label}
         </label>
       )}
-      <div className="flex items-center gap-2 bg-surface border border-border rounded-sm px-3 py-2 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
+      <div className="flex items-center gap-2 bg-surface border border-border rounded-sm px-3 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
         <svg
           className="w-4 h-4 text-fg-muted shrink-0"
           fill="none"
@@ -280,12 +282,13 @@ export default function AddressSearch({
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
-          className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-fg-muted"
+          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted"
           autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && suggestions.length > 0}
           aria-autocomplete="list"
           aria-controls={listboxId}
+          aria-describedby={describedBy}
         />
         {loading && (
           <span

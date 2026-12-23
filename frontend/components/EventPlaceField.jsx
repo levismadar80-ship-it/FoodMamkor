@@ -137,7 +137,8 @@ function AddressFields({ state, value, onChange, error }) {
           onChange={(/** @type {string} */ location) => edit({ location })}
           onSelect={(/** @type {any} */ found) =>
             edit({
-              location: found.street || found.displayName || value.location,
+              // Nothing to call it: what she typed stays.
+              ...(found.street || found.displayName ? { location: found.street || found.displayName } : {}),
               lat: found.lat ?? null,
               lng: found.lng ?? null,
             })

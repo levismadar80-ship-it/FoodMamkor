@@ -492,8 +492,9 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             value={form}
             onChange={(patch) => {
               setForm((f) => ({ ...f, ...patch }));
-              // A street typed alone does not answer a missing city.
-              if (!("location" in patch) || patch.city) setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
+              // A street typed alone does not answer a missing city; picking a
+              // point does answer «no place», even one saved without a city.
+              if (!("location" in patch) || "city" in patch) setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
             }}
             error={fieldErrors.city}
           />
