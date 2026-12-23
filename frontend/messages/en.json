@@ -8216,7 +8216,7 @@
         "save_error": "The question wasn't saved. Try again.",
         "delete_error": "Couldn't delete it. Try again.",
         "unanswered_title": "Topics the assistant couldn't answer",
-        "unanswered_intro": "In the last three months customers asked the chat assistant about these topics, and the answer wasn't on your page. We count only the topic. We don't show what was written or who asked.",
+        "unanswered_intro": "In recent months customers asked the chat assistant about these topics, and the answer wasn't on your page. We count only the topic. We don't show what was written or who asked.",
         "asked_times": "{count, plural, one {Asked once} two {Asked twice} other {Asked # times}}",
         "answer_topic": "Add an answer",
         "answer_topic_aria": "Add an answer: {topic}",

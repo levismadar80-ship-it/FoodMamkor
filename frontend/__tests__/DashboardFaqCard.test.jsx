@@ -282,7 +282,10 @@ describe("topics the assistant could not answer (MEH-3506)", () => {
     const notice = await screen.findByTestId("unanswered-hidden");
     expect(api.put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "chat_topic:parking", dismissed: true });
     expect(screen.queryByTestId("unanswered-topic-parking")).toBeNull();
-    fireEvent.click(within(notice).getByRole("button"));
-    expect(await screen.findByTestId("unanswered-topic-parking")).toBeInTheDocument();
+    const undo = within(notice).getByRole("button");
+    await waitFor(() => expect(undo).toHaveFocus());
+    fireEvent.click(undo);
+    const row = await screen.findByTestId("unanswered-topic-parking");
+    await waitFor(() => expect(within(row).getByTestId("unanswered-answer")).toHaveFocus());
   });
 });

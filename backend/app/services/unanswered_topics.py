@@ -67,18 +67,26 @@ TOPICS: dict[str, str] = {
 assert set(TOPICS) == set(get_args(Topic))
 
 PROMPT = (
-    "רק אם אמרת שהתשובה לא כתובה בעמוד, והשאלה האחרונה היא על אחד הנושאים "
-    "האלה: "
+    "רק אם אמרת שהתשובה לא כתובה בעמוד, והשאלה האחרונה היא על בית העסק הזה "
+    "ועל אחד הנושאים האלה: "
     + "; ".join(f"{key} = {label}" for key, label in TOPICS.items())
     + ". הוסיפי אחרי התשובה, בשורה נפרדת, את המפתח של הנושא בצורה "
     "[[topic:parking]]. נושא אחד לכל היותר. השורה הזאת לא מוצגת למבקר, אז אל "
     "תזכירי אותה. בכל מקרה אחר אל תוסיפי אותה."
 )
 
-# The marker, also one cut by the token cap or missing a bracket, up to the
-# end of its line: whatever the model did to it, the visitor never sees it.
-_MARKER = re.compile(r"\[{1,2}\s*topic\b[^\]\n]*\]{0,2}", re.IGNORECASE)
-_KEY = re.compile(r"topic\s*[:=]\s*([a-z_]+)", re.IGNORECASE)
+# The marker as the model may really write it: bold, doubled, spaced, with a
+# direction mark, without its brackets, cut by the token cap. The visitor never
+# sees any of them; without brackets only a key of the list counts as one.
+_JUNK = r"[\s*`_\u200e\u200f\u202a-\u202e\u2066-\u2069]*"
+_WRAP = _JUNK.replace(r"\s", "", 1)
+_MARKER = re.compile(
+    rf"{_WRAP}\[(?:{_JUNK}\[)?{_JUNK}topics?(?![a-z])[^\]\n]*(?:{_JUNK}\])*{_WRAP}"
+    rf"|{_JUNK}\btopics?{_JUNK}[:=]{_JUNK}(?:{'|'.join(TOPICS)})\b{_JUNK}"
+    rf"|{_JUNK}\[(?:{_JUNK}\[)?{_JUNK}(?:t|to|top|topi)?\s*$",
+    re.IGNORECASE,
+)
+_KEY = re.compile(r"topics?[^a-z]*([a-z]+(?:_[a-z]+)*)", re.IGNORECASE)
 
 DAILY_PER_VISITOR = "1/day"
 # The owner sees this month and the two before it.

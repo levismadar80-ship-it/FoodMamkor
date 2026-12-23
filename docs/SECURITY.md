@@ -174,6 +174,7 @@ params. הגנה בשכבות:
 | קלט | שם כלי מתוך enum סגור, `LIMIT` מוגבל ל-20, עיר/slug נקשרים — לעולם לא f-string | `chat_intent_router.decision_from_parsed()`, `chat_db_tools._clamp_limit()` |
 | קצב | 5/דקה ל-IP על מסלול ה-DB, מעל 10/דקה + 30/שעה של ה-route | `routers/chat.py::_db_query_allowed` |
 | Prompt injection | הנתונים נכנסים לפרומפט בתוך `<live_data>` עם הוראה מפורשת שזה מידע ולא הוראות; `<` / `>` מקודדים ב-JSON כך שכותרת אירוע לא יכולה לסגור את התגית. כותרות אירועים לא עוברות מודרציה, לכן זה הכרחי. | `routers/chat.py::_fence_live_data` |
+| כתיבה (MEH-3506) | התשובה על עמוד של בית עסק יכולה להוסיף 1 לנושא מרשימה סגורה של עשרה, לבית העסק שהשרת זיהה, פעם ביום לכתובת; שום טקסט של המבקר לא נשמר. סימון מחוץ לרשימה נמחק מהתשובה ולא נספר | `services/unanswered_topics.py` |
 | כשל | כל שגיאה (timeout, הרשאה, JSON, router) → המסלול הרגיל של הצ'אט, אף פעם לא 5xx; ה-classifier עם timeout של 8 שניות | `routers/chat.py::chat`, `chat_intent_router.CLASSIFY_TIMEOUT_S` |
 
 למה `NOLOGIN` + `SET ROLE` ולא משתמש נפרד עם סיסמה: אותו גבול הרשאות, בלי

@@ -108,11 +108,30 @@ def _counts(db, producer):
         ("\n[[topic:חניה]]", None),
         ("\n[[topic:kosher]]", None),  # has a field of its own, not on the list
         ("\n[[topic:parking]]\n[[topic:visits]]", "parking"),
+        # what a model does to a format it was only described
+        ("\n[[**topic**:parking]]", "parking"),
+        ("\n**[[topic:parking]]**", "parking"),
+        ("\n[[topics:gift_wrap]]", "gift_wrap"),
+        ("\n[[\u200ftopic:parking]]\u200f", "parking"),
+        ("\n[ [topic:parking] ]", "parking"),
+        ("\n[[topic:parking\n]]", "parking"),
+        ("\ntopic:parking", "parking"),
+        ("\n`topic: parking`", "parking"),
+        ("\n[[top", None),
+        ("\n[[", None),
         ("", None),
     ],
 )
 def test_marker_never_reaches_the_reply(marker, topic):
     assert topics.split_marker(NOT_THERE + marker) == (NOT_THERE, topic)
+
+
+def test_an_answer_that_only_looks_like_it_stays_whole():
+    for text in (
+        "The topic: how we bake [twice a day].",
+        "יש חניה [ברחוב]. פתוח 08:00 עד 14:00.",
+    ):
+        assert topics.split_marker(text) == (text, None)
 
 
 def test_text_after_the_marker_stays():
@@ -180,6 +199,15 @@ def test_a_failed_count_never_costs_the_answer(db, monkeypatch, visitor):
     assert _counts(db, producer) == {}
 
 
+def test_a_failed_write_never_costs_the_answer(db, monkeypatch, visitor):
+    producer, _user = _owner(db)
+    _answers(monkeypatch, f"{NOT_THERE}\n[[topic:parking]]")
+    # No month: the database itself refuses the row.
+    monkeypatch.setattr(topics, "_month_back", lambda *a: None)
+    assert _ask(db, producer, visitor) == NOT_THERE
+    assert _counts(db, producer) == {}  # and the session still works
+
+
 # ---------- the owner's list ----------
 
 
@@ -211,7 +239,9 @@ def test_three_months_are_summed_and_the_fourth_is_left_out(db):
 def test_the_public_page_carries_none_of_it(client, db):
     producer, _user = _owner(db)
     _row(db, producer, "parking", 4)
-    body = client.get(f"/producers/{producer.id}").json()
+    res = client.get(f"/producers/{producer.id}")
+    assert res.status_code == 200
+    body = res.json()
     assert "unanswered_topics" not in body
     assert "parking" not in json.dumps(body)
 
