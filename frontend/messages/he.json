@@ -8225,7 +8225,7 @@
         "stale_yes": "כן, עדיין נכונה",
         "stale_yes_aria": "כן, עדיין נכונה: {question}",
         "conflict": "נראה שהתשובה הזאת לא מתאימה למה שכתוב על {about} בעמוד שלכם. כדאי לבדוק מה נכון ולתקן.",
-        "conflict_link": "לעריכת {about}",
+        "conflict_link": "לתיקון בעמוד: {about}",
         "conflict_about": {
           "delivery": "המשלוחים",
           "pickup": "מקומות האיסוף",
