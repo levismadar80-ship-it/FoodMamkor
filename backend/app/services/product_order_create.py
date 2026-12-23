@@ -437,7 +437,7 @@ def _may_auto_confirm(
 
 
 def _locked_business(
-    db: Session, producer_id: Any
+    db: Session, producer_id: Any, buyer: User | None = None
 ) -> tuple[Producer, ProducerOrderSettings]:
     """The business row, locked until commit: two orders to one business are
     written one after the other (the per-slot cap, the pickup codes), and a
@@ -455,7 +455,7 @@ def _locked_business(
         .filter(ProducerOrderSettings.producer_id == producer_id)
         .first()
     )
-    if not takes_orders(producer, row):
+    if not takes_orders(producer, row, buyer):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
@@ -653,7 +653,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # proved it; everyone else proves it with a code, as before.
     code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id)
 
-    producer, row = _locked_business(db, body.producer_id)
+    producer, row = _locked_business(db, body.producer_id, user)
     now = utc_now()
     # MEH-3296: an observant business takes no order on Shabbat or a festival,
     # not even for a slot after it.

@@ -106,6 +106,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     fetchPath,
     initialProducer,
     initialOtherBusinesses,
+    isAdmin: user?.role === "admin",
   });
   // MEH-3819: events, experiences and group buys, read together. The client
   // route (/producer/<id>, no server data) reads them alongside the producer

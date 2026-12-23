@@ -154,7 +154,9 @@ def _delivery_place(
     return city, body.delivery_address
 
 
-def custom_request_lead_days(db: Session, producer: Producer) -> int | None:
+def custom_request_lead_days(
+    db: Session, producer: Producer, viewer: User | None = None
+) -> int | None:
     """The business page's answer (MEH-4390): the days ahead a custom request
     needs, or None when the business takes none. The same gate as the route
     (takes_orders and the switch), so the row never opens a form that 404s."""
@@ -165,7 +167,9 @@ def custom_request_lead_days(db: Session, producer: Producer) -> int | None:
         .filter(ProducerOrderSettings.producer_id == producer.id)
         .first()
     )
-    if row is None or not row.custom_requests or not takes_orders(producer, row):
+    if row is None or not row.custom_requests:
+        return None
+    if not takes_orders(producer, row, viewer):
         return None
     return int(row.custom_lead_days)
 
@@ -192,7 +196,7 @@ def create_custom_request(
     image_ownership.assert_own_new_images(user, body.image_url)
     code_row = _check_buyer(db, body, user, phone, None)  # type: ignore[arg-type]
 
-    producer, row = _locked_business(db, body.producer_id)
+    producer, row = _locked_business(db, body.producer_id, user)
     _check_gate(row)
     now = utc_now()
     if row.shabbat_observant and rest_end_if_inside(now) is not None:

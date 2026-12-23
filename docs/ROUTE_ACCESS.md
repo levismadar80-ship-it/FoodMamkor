@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 24 · anyone: 123
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -483,7 +483,7 @@
 | GET | `/producers/{producer_id}/google-rating` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
-| GET | `/producers/{producer_id}/order-menu` | anyone | 60 per 1 minute |
+| GET | `/producers/{producer_id}/order-menu` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/producers/{producer_id}/report` | signed in | 5 per 1 hour |
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |
@@ -498,8 +498,8 @@
 | POST | `/product-orders` | anyone (sign-in optional) | 20 per 1 hour |
 | POST | `/product-orders/custom` | anyone (sign-in optional) | 20 per 1 hour |
 | POST | `/product-orders/handover-list` | anyone | 60 per 1 minute |
-| POST | `/product-orders/phone-code` | anyone | 5 per 1 hour |
-| POST | `/product-orders/quote` | anyone | 60 per 1 minute |
+| POST | `/product-orders/phone-code` | anyone (sign-in optional) | 5 per 1 hour |
+| POST | `/product-orders/quote` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |

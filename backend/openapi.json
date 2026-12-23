@@ -57939,7 +57939,7 @@
     },
     "/producers/{producer_id}/order-menu": {
       "get": {
-        "description": "What can be ordered from this business, and when.\n\nOne 404 for every \"no\": unknown business, a business not shown on the\nsite, a seeded test row, ordering never switched on, or switched off.",
+        "description": "What can be ordered from this business, and when.\n\nOne 404 for every \"no\": unknown business, a business not shown on the\nsite, a test business (except to an admin), ordering never switched on,\nor switched off.",
         "operationId": "get_order_menu_producers__producer_id__order_menu_get",
         "parameters": [
           {
@@ -57975,6 +57975,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Get Order Menu",
         "tags": [
           "product-orders"
@@ -58792,6 +58797,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Send Order Phone Code",
         "tags": [
           "product-orders"
@@ -58834,6 +58844,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Quote Order Route",
         "tags": [
           "product-orders"

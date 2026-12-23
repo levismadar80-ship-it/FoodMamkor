@@ -531,7 +531,7 @@ def get_producer(
     # (MEH-254 / MEH-2459 / MEH-2952) and the payload live in
     # services/producer_detail.py.
     producer = producer_by_id_for_viewer(db, producer_id, viewer)
-    result = detail_payload(db, producer)
+    result = detail_payload(db, producer, viewer)
 
     # MEH-2159: this GET no longer records a view. Counting inside a read
     # made the row depend on WHICH endpoint happened to be called rather

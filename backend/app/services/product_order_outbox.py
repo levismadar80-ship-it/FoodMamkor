@@ -63,7 +63,7 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
-from app.services.product_order_menu import seller_id_number
+from app.services.product_order_menu import is_test_run, seller_id_number
 from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -1190,8 +1190,10 @@ def order_people(
         if order.user_id
         else None
     )
+    # An admin's own order from a hidden test business goes out for real, so
+    # the messages are part of what is tested; a test account never gets one.
     test = bool(
-        producer.is_test
+        (producer.is_test and not is_test_run(producer, buyer))
         or (owner is not None and owner.is_test)
         or (buyer is not None and buyer.is_test)
     )
