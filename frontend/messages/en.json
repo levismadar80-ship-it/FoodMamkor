@@ -6211,7 +6211,7 @@
           "cloudflare": "<b>Cloudflare</b> — an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it); (4) a menu or price list a business uploads during signup, or in the online-presence check: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it); (4) a menu a business uploads during signup: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b> — to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b> — an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
@@ -12361,17 +12361,6 @@
         "ordering": "Wolt or another ordering site",
         "none": "Not online yet"
       }
-    },
-    "shot": {
-      "label": "Have you posted a menu or price list online?",
-      "hint": "From the screenshot we'll mark whether you list prices. An AI service reads the image and we do not keep it. Check that it has no customer names or phone numbers.",
-      "cta": "Upload a screenshot (optional)",
-      "replace": "Change the image",
-      "picked": "Image selected",
-      "owner": "This image is my business's, and an AI service may read it",
-      "reading": "Reading the image…",
-      "suggested": "Marked from the image you uploaded. You can pick another answer.",
-      "failed": "We couldn't read the image, so nothing was marked from it."
     },
     "maps_search": {
       "label": "Business name and city",

@@ -2,7 +2,6 @@
 // marks, and which questions it makes unnecessary.
 import { describe, it, expect } from "vitest";
 import { firstUnanswered, settledAnswers, stepFrom, stepPosition, suggestFromPlaces, togglePlace } from "@/lib/presence-flow";
-import { suggestFromRows } from "@/lib/presence-prefill";
 import { QUESTIONS } from "@/lib/presence-check";
 
 const index = (id) => QUESTIONS.findIndex((q) => q.id === id);
@@ -107,11 +106,4 @@ describe("skipped questions", () => {
     expect(stepFrom(QUESTIONS.length - 1, 1, {})).toBe(QUESTIONS.length);
     expect(firstUnanswered({ type: "dairy" })).toBe(1);
   });
-});
-
-it("a screenshot marks prices only when a price was read", () => {
-  expect(suggestFromRows([{ price_min: null }, { price_min: "20" }])).toEqual({ products: "with_prices" });
-  expect(suggestFromRows([{ price_min: null }])).toEqual({ products: "no_prices" });
-  expect(suggestFromRows([{ price_min: null, variants: [{ name: "קטן", price: "12" }] }])).toEqual({ products: "with_prices" });
-  expect(suggestFromRows([])).toEqual({});
 });

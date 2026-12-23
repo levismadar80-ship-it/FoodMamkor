@@ -724,35 +724,6 @@ export const SITE_CLAIMS = {
   "presence_check.where.a.maps": { sha: "3847c8eb594c", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.ordering": { sha: "d395e474884f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.where.a.none": { sha: "4cf0bbcf7bab", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
-  "presence_check.shot.label": { sha: "be70df12abbc", noClaim: "a question about her own business; the hint carries the claim" },
-  "presence_check.shot.hint": {
-    sha: "6d1ffed7797a",
-    claims: [
-      { says: "the image marks whether prices are shown", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
-    ],
-  },
-  "presence_check.shot.cta": { sha: "5d212e40899a", noClaim: "a button or progress label" },
-  "presence_check.shot.replace": { sha: "7eb41845481d", noClaim: "a button or progress label" },
-  "presence_check.shot.picked": { sha: "9db27500fb5c", noClaim: "a button or progress label" },
-  "presence_check.shot.reading": { sha: "9e6b948436aa", noClaim: "a button or progress label" },
-  "presence_check.shot.owner": {
-    sha: "f299e3f03098",
-    claims: [
-      { says: "the image is read only after this tick", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
-    ],
-  },
-  "presence_check.shot.suggested": {
-    sha: "45b463aa127b",
-    claims: [
-      { says: "the mark comes from the image and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot is read only after the tick, and marks whether prices are shown" },
-    ],
-  },
-  "presence_check.shot.failed": {
-    sha: "a53060865558",
-    claims: [
-      { says: "a failed read marks nothing", check: "vitest:__tests__/PresenceCheckLink.test.jsx::a screenshot that cannot be read says so and leaves the products open" },
-    ],
-  },
   "presence_check.maps_search.label": { sha: "27dae7508018", noClaim: "a field label" },
   "presence_check.maps_search.cta": {
     sha: "826d086eda5e",

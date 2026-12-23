@@ -1,5 +1,5 @@
-// MEH-4407 prefill (Sapir 23/12): the opening question, and the website link or
-// screenshot it leads to, mark some answers in advance; a read that fails, or
+// MEH-4407 prefill (Sapir 23/12): the opening question, and the website link
+// it leads to, mark some answers in advance; a read that fails, or
 // nothing picked, leaves the check as it was.
 import { Activity } from "react";
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -32,7 +32,6 @@ const giveSite = (url) => {
   place("site");
   fireEvent.change(screen.getByTestId("presence-url"), { target: { value: url } });
 };
-const giveShot = () => fireEvent.change(screen.getByTestId("presence-shot-file"), { target: { files: [new File(["x"], "menu.png", { type: "image/png" })] } });
 const answer = (id) => fireEvent.click(screen.getByTestId(`presence-answer-${id}`));
 
 it("no link: the check starts as before and nothing is fetched", () => {
@@ -147,21 +146,8 @@ it("the link is asked only of a business that has a website", () => {
   expect(screen.queryByTestId("presence-url")).toBeNull();
   place("social");
   expect(screen.queryByTestId("presence-url")).toBeNull();
-  expect(screen.getByTestId("presence-shot")).toBeInTheDocument();
   place("site");
   expect(screen.getByTestId("presence-url")).toBeInTheDocument();
-  expect(screen.queryByTestId("presence-shot")).toBeNull();
-});
-
-it("the screenshot question is one line, and its explanation opens from the info button", () => {
-  renderHe(<PresenceCheck />);
-  place("social");
-  expect(screen.queryByText(/כדאי לוודא שאין בה שמות/)).toBeNull();
-  const info = screen.getByRole("button", { name: "מה זה?" });
-  fireEvent.click(info);
-  expect(screen.getByText(/היא לא נשמרת אצלנו.*כדאי לוודא שאין בה שמות/)).toBeVisible();
-  fireEvent.click(info);
-  expect(screen.queryByText(/כדאי לוודא שאין בה שמות/)).toBeNull();
 });
 
 it("Instagram and WhatsApp, not on Google: only what is still open is asked", () => {
@@ -228,36 +214,6 @@ it("leaving during a read and coming back finds the opening screen usable", asyn
   view.rerender(page("visible"));
   expect(screen.getByTestId("presence-start")).toBeEnabled();
   expect(screen.queryByTestId("presence-question")).toBeNull();
-});
-
-it("a screenshot is read only after the tick, and marks whether prices are shown", async () => {
-  api.post.mockResolvedValue({ data: { rows: [{ name: "חלה", price_min: "22" }] } });
-  renderHe(<PresenceCheck />);
-  place("social");
-  giveShot();
-  start();
-  expect(api.post).not.toHaveBeenCalled();
-  expect(screen.getByTestId("presence-link-error")).toBeInTheDocument();
-  fireEvent.click(screen.getByTestId("presence-owner"));
-  start();
-  await screen.findByTestId("presence-question");
-  expect(api.post).toHaveBeenCalledWith("/register/producer/import/read", expect.any(FormData), expect.anything());
-  for (const id of ["cooking", "unsure", "yes", "unknown"]) answer(id);
-  expect(pressed()).toEqual(["presence-answer-with_prices"]);
-  expect(screen.getByTestId("presence-suggested")).toHaveTextContent("התמונה");
-});
-
-it("a screenshot that cannot be read says so and leaves the products open", async () => {
-  api.post.mockRejectedValue(new Error("503"));
-  renderHe(<PresenceCheck />);
-  place("social");
-  giveShot();
-  fireEvent.click(screen.getByTestId("presence-owner"));
-  start();
-  expect(await screen.findByTestId("presence-scan-failed")).toHaveTextContent("התמונה");
-  for (const id of ["cooking", "unsure", "yes", "unknown"]) answer(id);
-  expect(question().dataset.question).toBe("products");
-  expect(pressed()).toEqual([]);
 });
 
 it("the Google Maps question opens a search for the name she typed, and sends nothing", () => {

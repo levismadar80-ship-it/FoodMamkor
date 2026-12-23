@@ -8,14 +8,12 @@ import Pressable from "@/components/ui/Pressable";
 /**
  * Module:   FeatureTip
  * Purpose:  The "?" toggletip beside a /join checklist item that carries a
- *           `tip` in the business-features registry, and the "i" beside the
- *           screenshot question of the presence check. One tap opens a short
+ *           `tip` in the business-features registry. One tap opens a short
  *           explanation; it closes on a second tap, a tap outside, or Esc.
  * Does NOT: own the words (the caller passes the translated label + text), or
  *           move layout — the bubble is absolutely positioned against the item
  *           (the caller's `relative` <li>), so opening it never reflows the list.
- * Related:  components/join/JoinFeatures.jsx, components/join/PresenceOpening.jsx
- *           (the callers);
+ * Related:  components/join/JoinFeatures.jsx (the only caller);
  *           components/ui/InfoTooltip.jsx (the hover tooltip — a different
  *           pattern: a toggletip is a button that shows content on activation,
  *           which works on touch, where hover does not exist).
@@ -28,9 +26,9 @@ import Pressable from "@/components/ui/Pressable";
  * there is nothing for prefers-reduced-motion to switch off.
  */
 /**
- * @param {{ label: string, text: string, describedBy?: string, glyph?: string, source?: { href: string, label: string, newWindow?: string } }} props
+ * @param {{ label: string, text: string, describedBy?: string, source?: { href: string, label: string, newWindow?: string } }} props
  */
-export default function FeatureTip({ label, text, describedBy, glyph = "?", source }) {
+export default function FeatureTip({ label, text, describedBy, source }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const tipId = useId();
@@ -68,7 +66,7 @@ export default function FeatureTip({ label, text, describedBy, glyph = "?", sour
         data-testid="join-feature-tip-button"
         className="tap-area ms-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-primary/40 text-xs font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        {glyph}
+        ?
       </Pressable>
       {/* The live region is ALWAYS in the accessibility tree and only its text
           changes — a region that appears together with its content is often

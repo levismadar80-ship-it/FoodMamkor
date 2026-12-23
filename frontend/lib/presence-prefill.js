@@ -100,18 +100,3 @@ export function suggestFromScan(scan) {
   if (Array.isArray(scan.opening_hours) && scan.opening_hours.length > 0) out.hours = "partly";
   return out;
 }
-
-/** @param {unknown} price */
-const has = (price) => price != null && price !== "";
-
-/**
- * Suggestions from the products read off a screenshot of her price list or menu.
- * @param {{ price_min?: unknown, variants?: { price?: unknown }[] }[]} rows
- * @returns {Suggestions}
- */
-export function suggestFromRows(rows) {
-  if (rows.length === 0) return {};
-  // MEH-4554: a product sold in sizes carries its prices on the sizes.
-  const priced = rows.some((r) => has(r.price_min) || r.variants?.some((v) => has(v.price)));
-  return { products: priced ? "with_prices" : "no_prices" };
-}

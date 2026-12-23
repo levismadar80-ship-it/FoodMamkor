@@ -6,8 +6,8 @@
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
  *           up to twelve tap questions one per screen (lib/presence-flow.js
  *           skips those already answered), then the result (PresenceResult).
- *           The answers stay on this device; only a website link or a
- *           screenshot she chose to give is sent, to be read (PresenceOpening).
+ *           The answers stay on this device; only a website link
+ *           she chose to give is sent, to be read (PresenceOpening).
  * Touches:  PostHog only (`presence_check_started`, `presence_check_question`
  *           for each question shown, `presence_check_completed`; never an
  *           answer), through trackEvent, which sends nothing without cookie consent; localStorage through
@@ -253,8 +253,8 @@ export default function PresenceCheck() {
   return (
     <Question
       key={step} index={step} answers={answers} settled={settled} suggested={suggested} name={name} onName={setName}
-      note={from === "site" ? t("link.suggested") : from === "shot" ? t("shot.suggested") : t("where.suggested")}
-      notice={step === 0 && start?.failed ? t(start.failed === "shot" ? "shot.failed" : "link.failed") : ""}
+      note={from === "site" ? t("link.suggested") : t("where.suggested")}
+      notice={step === 0 && start?.failed ? t("link.failed") : ""}
       onAnswer={answer} onBack={() => stepTo(stepFrom(step, -1, settled))}
     />
   );

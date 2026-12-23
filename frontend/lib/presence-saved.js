@@ -8,8 +8,8 @@
  *           opening screen's picks and link, 14 days, gone once the check is
  *           finished or started over) and `mehamakor.presence_score` (one
  *           number, a year).
- * Does NOT: send anything to the server, or keep a screenshot, a name or a
- *           phone. Storage that is off or full only means nothing is kept.
+ * Does NOT: send anything to the server, or keep a name or a phone.
+ *           Storage that is off or full only means nothing is kept.
  * Related:  components/join/PresenceCheck.jsx · docs/SYSTEM_MAP.md.
  */
 
@@ -71,15 +71,15 @@ function knownAnswers(saved) {
 function knownStart(raw) {
   if (!raw || !Array.isArray(raw.places)) return null;
   return {
-    places: raw.places, url: String(raw.url ?? ""), owner: Boolean(raw.owner), name: "", shot: null,
-    failed: raw.failed === "site" || raw.failed === "shot" ? raw.failed : null,
+    places: raw.places, url: String(raw.url ?? ""), owner: Boolean(raw.owner), name: "",
+    failed: raw.failed === "site" ? "site" : null,
     suggested: knownAnswers(raw.suggested), origin: raw.origin && typeof raw.origin === "object" ? raw.origin : {},
   };
 }
 
 /** @param {Progress} progress @param {number} [now] */
 export function saveProgress({ step, answers, start }, now = Date.now()) {
-  // The screenshot and the business name the site gave stay in memory only.
+  // The business name the site gave stays in memory only.
   const kept = start && { places: start.places, url: start.url, owner: start.owner, suggested: start.suggested, origin: start.origin, failed: start.failed };
   write(PROGRESS_KEY, { at: now, step, answers, start: kept });
 }
