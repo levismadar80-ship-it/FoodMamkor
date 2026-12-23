@@ -175,16 +175,17 @@ const GRID = "grid grid-cols-2 items-start gap-2";
 
 /**
  * Does option `at` fill both columns? One with refinements does, and so does
- * one left without a neighbour above it: half a row stayed empty beside it.
+ * one with no neighbour in its row: half a row stayed empty beside it while
+ * its own label broke in two.
  * @template T
  * @param {T[]} options @param {number} at @param {(option: T) => boolean} isWide
  */
 function takesRow(options, at, isWide) {
   if (isWide(options[at])) return true;
-  if (at + 1 >= options.length || !isWide(options[at + 1])) return false;
   let before = 0;
   while (at - before > 0 && !isWide(options[at - before - 1])) before += 1;
-  return before % 2 === 0;
+  const next = options[at + 1];
+  return before % 2 === 0 && (next === undefined || isWide(next));
 }
 
 /** The apply button's sentence per list. */
