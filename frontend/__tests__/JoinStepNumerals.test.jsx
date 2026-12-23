@@ -13,7 +13,7 @@ vi.mock("next-intl/server", () => ({
 // MEH-2824: the closing band is now the shared ClosingCtaBand, which reads its
 // «שאלה לפני? כתבו לנו» pair with useTranslations (it renders from server and
 // client parents alike). Same key-echo stub as getTranslations above.
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
@@ -26,6 +26,8 @@ vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, href, cla
 // stays a test of the server page's structure.
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+// OwnerLoginLink is the real one: the hero's links are what this file checks.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 // MEH-4619: two async server islands that read the API; their own suite
 // (JoinRecentAndDemo.test.jsx) covers them.
 vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));
@@ -82,7 +84,11 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/register/producer",
       "/register/producer?import=1",
+      // MEH-4467: the way in for an owner who already has a page (OwnerLoginLink).
+      "/login?redirect=%2Fproducer%2Fdashboard",
     ]);
+    // The label comes from the page: the browser has no events messages on /join.
+    expect(hero.getByRole("link", { name: "login" })).toHaveAttribute("data-testid", "join-owner-login");
     const link = hero.getByTestId("join-hero-import-cta");
     expect(link.querySelector("span").classList.contains("underline")).toBe(true);
     expect(link.classList.contains("gap-1")).toBe(true);

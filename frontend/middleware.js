@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import createMiddleware from "next-intl/middleware";
 import { HOME_PATHS, AGENT_LINKS } from "./lib/agent-links.cjs";
 import { NextResponse } from "next/server";
+import { businessHostTarget } from "./lib/business-host";
 import { isOwnerPreview } from "./lib/owner-preview";
 import { routing } from "./i18n/routing";
 import { isSlugShaped, decodeSlugParam } from "./lib/slug";
@@ -345,6 +346,12 @@ export function markdownTwin(request) {
 export default async function middleware(request) {
   // MEH-2298: API calls never reach locale routing or the slug check.
   if (request.nextUrl.pathname.startsWith("/api/")) return apiPassThrough(request);
+  // MEH-4467: the short business address. 307, not 308: a browser remembers a
+  // permanent redirect, and this host may serve its own pages one day.
+  const businessTarget = businessHostTarget(
+    request.headers.get("host"), request.nextUrl.pathname, request.nextUrl.search,
+  );
+  if (businessTarget) return NextResponse.redirect(businessTarget, 307);
   if (isAgentMcpRequest(request)) return agentMcpRewrite(request);
   const twin = markdownTwin(request);
   if (twin) return twin;
