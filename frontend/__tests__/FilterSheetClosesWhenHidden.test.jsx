@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Activity, StrictMode, useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 /**
  * MEH-4711: the filter sheet closes with its page, however soon Back lands.
@@ -16,6 +16,7 @@ vi.mock("@/lib/use-badge-copy", async () => (await import("./helpers/he-badge-co
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 
 import FilterSheet from "@/components/FilterSheet";
+import Pressable from "@/components/ui/Pressable";
 
 const CHIPS = { categoryKeys: [], has_delivery: false, pickup_points: false };
 
@@ -23,7 +24,7 @@ function Page() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>open</button>
+      <Pressable type="button" onClick={() => setOpen(true)}>open</Pressable>
       {/* Mounted with the sheet already open, as /events does. */}
       {open && <FilterSheet open onClose={() => setOpen(false)} chipState={CHIPS} onToggleChip={() => {}} resultCount={3} onClearAll={() => {}} />}
     </>
@@ -44,12 +45,11 @@ describe("FilterSheet — a page hidden by Back takes its open sheet with it", (
     const { rerender } = render(app("visible"));
     fireEvent.click(screen.getByText("open"));
     // StrictMode ran the effect twice; the sheet that just opened is still here.
-    await act(async () => {});
+    await Promise.resolve();
     expect(panel()).not.toBeNull();
 
     rerender(app("hidden"));
     rerender(app("visible"));
-    await act(async () => {});
-    expect(panel()).toBeNull();
+    await waitFor(() => expect(panel()).toBeNull());
   });
 });
