@@ -33,8 +33,8 @@ def confirm_page_freshness(
     data: PageFreshnessConfirmIn,
     db: Session = Depends(get_db),
 ) -> PageFreshnessConfirmOut:
-    producer_id = decode_confirm_token(data.token)
-    row = confirm(db, producer_id) if producer_id is not None else None
+    ids = decode_confirm_token(data.token)
+    row = confirm(db, ids[0], faq_id=ids[1]) if ids is not None else None
     if row is None:
         # One body for every dead link: never reveals whether the business exists.
         raise HTTPException(status_code=404, detail=_DEAD_LINK)

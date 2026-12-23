@@ -972,3 +972,6 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # last three months, topic and count only (services/unanswered_topics.py).
     # Owner-only; filled with `faqs` by attach_faqs.
     unanswered_topics: list[UnansweredTopicOut] = []
+    # MEH-3506: her answers she has not gone over for half a year
+    # (services/producer_faqs.py FAQ_STALE_AFTER). Owner-only, same filling.
+    stale_faq_ids: list[UUID] = []

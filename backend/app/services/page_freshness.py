@@ -6,7 +6,8 @@ Purpose:  The monthly "is everything on your page still correct?" email to a
           own page (the Yext model); this asks them on a schedule instead of
           waiting for the page to go stale.
 Touches:  reads producers + users; writes producers.freshness_email_sent_at
-          (claim stamp) and producers.last_confirmed_at (confirm); sends via
+          (claim stamp), producers.last_confirmed_at and one producer_faqs
+          row's updated_at (confirm); sends via
           app.services.email.send_email (Resend, fail-open).
 Does NOT: hold the scheduler (app.startup's daily tick calls
           send_freshness_emails); expose any HTTP route
@@ -18,7 +19,7 @@ History:  Page freshness (creation, 18/11/2026); MEH-3194 (24/11: the one
           monthly owner email — every live business from the 1st, never on
           Friday/Saturday, led by last month's numbers); MEH-3840 (never
           within 7 days of the day-30 onboarding email); MEH-4404 (the month
-          before, for comparison).
+          before, for comparison); MEH-3506 (one old answer of hers).
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.customer_questions import email_question  # MEH-4463
 from app.services import freshness_month_numbers as monthly
+from app.services.producer_faqs import confirm_faq, stale_query
 from app.utils.clock import ISRAEL_TZ
 
 logger = logging.getLogger(__name__)
@@ -96,7 +98,7 @@ BODY = """\
 
 {numbers}פעם בחודש אנחנו מוודאים שעמוד העסק מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, האיסוף או המשלוח, המחירים ודרכי הקשר עדיין נכונים?
 
-כן, הכול נכון:
+{old_answer}כן, הכול נכון:
 {confirm_url}
 
 רוצים לעדכן:
@@ -118,6 +120,15 @@ class MonthLead:
 # MEH-4463: one customer question the page does not answer yet.
 QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: {question}\n\n"
 
+# MEH-3506: the one answer she wrote and has not gone over the longest. The
+# «כן, הכול נכון» link confirms it too (its id is in the signed token).
+OLD_ANSWER_LINE = """\
+והתשובה הזאת, שכתובה בעמוד כבר יותר מחצי שנה, עדיין נכונה?
+{question}
+{answer}
+
+"""
+
 
 def build_email(
     name: str,
@@ -125,6 +136,7 @@ def build_email(
     dashboard_url: str,
     lead: MonthLead = MonthLead(),
     question: str | None = None,
+    old_answer: tuple[str, str] | None = None,
 ) -> tuple[str, str]:
     """(subject, plain body). `str.replace`, not `.format`, on the business
     name: a name with braces must not raise inside the send loop. Each half of
@@ -133,11 +145,16 @@ def build_email(
     subject = lead.subject or SUBJECT.replace("{name}", name)
     head, tail = BODY.split("{numbers}")
     head = head.replace("{name}", name)
-    tail = tail.replace("{confirm_url}", confirm_url).replace(
+    ask, links = tail.split("{old_answer}")
+    links = links.replace("{confirm_url}", confirm_url).replace(
         "{dashboard_url}", dashboard_url
     )
+    old = ""
+    if old_answer:
+        q, a = OLD_ANSWER_LINE.split("{question}")
+        old = q + old_answer[0] + a.replace("{answer}", old_answer[1])
     line = QUESTION_LINE.replace("{question}", question) if question else ""
-    return subject, head + lead.block + line + tail
+    return subject, head + lead.block + line + ask + old + links
 
 
 # ---------------------------------------------------------------------------
@@ -145,21 +162,26 @@ def build_email(
 # ---------------------------------------------------------------------------
 
 
-def create_confirm_token(producer_id: UUID, now: datetime | None = None) -> str:
+def create_confirm_token(
+    producer_id: UUID, now: datetime | None = None, faq_id: UUID | None = None
+) -> str:
     now = now or datetime.now(timezone.utc)
-    payload = {
+    payload: dict[str, Any] = {
         "producer_id": str(producer_id),
         "iat": int(now.timestamp()),
         "exp": now + CONFIRM_TTL,
         "scope": CONFIRM_SCOPE,
     }
+    if faq_id is not None:
+        payload["faq_id"] = str(faq_id)
     token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
     return token
 
 
-def decode_confirm_token(token: str) -> UUID | None:
-    """The producer id, or None on ANY failure (signature, expiry, missing
-    `exp`, other scope, malformed id). Never raises."""
+def decode_confirm_token(token: str) -> tuple[UUID, UUID | None] | None:
+    """The producer id and the answer the email asked about (if any), or None
+    on ANY failure (signature, expiry, missing `exp`, other scope, malformed
+    id). Never raises."""
     try:
         token_obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
         JWTClaimsRegistry(exp={"essential": True}).validate(token_obj.claims)
@@ -169,13 +191,22 @@ def decode_confirm_token(token: str) -> UUID | None:
     if claims.get("scope") != CONFIRM_SCOPE:
         return None
     try:
-        return UUID(str(claims.get("producer_id")))
+        faq_id = claims.get("faq_id")
+        return UUID(str(claims.get("producer_id"))), (
+            UUID(str(faq_id)) if faq_id else None
+        )
     except (TypeError, ValueError):
         return None
 
 
-def confirm(db: Session, producer_id: UUID, now: datetime | None = None) -> Any:
-    """Stamp `last_confirmed_at` on a live business. Returns the row, or None
+def confirm(
+    db: Session,
+    producer_id: UUID,
+    now: datetime | None = None,
+    faq_id: UUID | None = None,
+) -> Any:
+    """Stamp `last_confirmed_at` on a live business, and the date of the answer
+    the email showed. Returns the row, or None
     when the business is gone or no longer live. Idempotent: a second press
     just moves the stamp."""
     now = now or datetime.now(timezone.utc)
@@ -189,6 +220,9 @@ def confirm(db: Session, producer_id: UUID, now: datetime | None = None) -> Any:
         return None
     row.last_confirmed_at = now
     db.commit()
+    if faq_id is not None:
+        # Deleted since the email: nothing to stamp, the page is confirmed.
+        confirm_faq(db, producer_id, faq_id, now)
     return row
 
 
@@ -267,6 +301,22 @@ def _question(db: Session, producer_id: Any) -> str | None:
         db.rollback()
         logger.warning(
             "[PAGE-FRESHNESS] producer_id=%s question failed",
+            producer_id,
+            exc_info=True,
+        )
+        return None
+
+
+def _old_answer(db: Session, producer_id: Any, now: datetime) -> Any:
+    """MEH-3506: (id, question, answer) of the answer she has not gone over the
+    longest, or None. A failure leaves the line out, never stops the email."""
+    try:
+        row = stale_query(db, producer_id, now).first()
+        return None if row is None else (row.id, row.question, row.answer)
+    except Exception:  # noqa: BLE001 — the line is optional
+        db.rollback()
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s old answer failed",
             producer_id,
             exc_info=True,
         )
@@ -409,7 +459,8 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 counters["already_claimed"] += 1
                 continue
             claimed = True
-            token = create_confirm_token(pid, now)
+            old = _old_answer(db, pid, now)
+            token = create_confirm_token(pid, now, faq_id=old[0] if old else None)
             # MEH-3194: value first — last month's bookings and views.
             subject, body = build_email(
                 cand.name,
@@ -417,6 +468,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 dashboard_url=f"{base}{DASHBOARD_PATH}",
                 lead=_lead(db, pid, cand.name, now),
                 question=_question(db, pid),
+                old_answer=old[1:] if old else None,
             )
             # send_email is fail-open and never raises: from here the stamp
             # means "handed to the sender", as in weekly_owner_summary.

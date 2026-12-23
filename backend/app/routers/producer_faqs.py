@@ -41,7 +41,12 @@ from app.services import (
     product_order_menu,
     unanswered_topics,
 )
-from app.services.producer_faqs import faqs_of, faqs_query
+from app.services.producer_faqs import (
+    confirm_faq,
+    faqs_of,
+    faqs_query,
+    stale_query,
+)
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
 
 router = APIRouter(tags=["producer-faqs"])
@@ -141,7 +146,12 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     producer = _faq_business(db, user)
     row = _own_faq(db, producer, faq_id)
     if row.question == data.question and row.answer == data.answer:
-        return row  # nothing changed: no AI call, no write
+        # Nothing changed: no AI call. Saving it as it is says it is still
+        # right, so an old one stops being asked about.
+        if stale_query(db, producer.id).filter(ProducerFaq.id == row.id).count():
+            confirm_faq(db, producer.id, faq_id)
+            db.refresh(row)
+        return row
     _check_texts(background_tasks, producer, user, data)
     # Read again: an admin may have deleted it while the AI check ran.
     row = _own_faq(db, producer, faq_id, lock=True)
@@ -150,6 +160,21 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     db.commit()
     db.refresh(row)
     return row
+
+
+@router.post("/producers/me/faqs/{faq_id}/confirm", response_model=None)
+@limiter.limit("60/hour")
+def confirm_my_faq(
+    request: Request,  # required by slowapi
+    faq_id: UUID,
+    user: User = Depends(require_verified_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """«כן, עדיין נכונה» on an old answer: the text stays, its date moves."""
+    producer = _faq_business(db, user)
+    if not confirm_faq(db, producer.id, faq_id):
+        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    return {"detail": "confirmed"}
 
 
 def _business_key(request: Request) -> str:
