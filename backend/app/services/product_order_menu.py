@@ -17,7 +17,8 @@ History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
           also needs one product the menu lists); MEH-4561/MEH-4261
           (handover_clause: and a way to hand an order over, so «להזמנה»
           never leads to a form with no time to pick; a pickup slot with no
-          point needs the main address, else it is not offered)
+          point needs the main address, else it is not offered); MEH-4786
+          (home_pickup_clause: site orders collected at the main address)
 """
 
 from datetime import date, datetime
@@ -260,6 +261,18 @@ def pickup_needs_place(
     return pickup_set and not has_home_place(db, producer.id)
 
 
+def _pickup_point_clause(producer_id: Any) -> ColumnElement[bool]:
+    """The business has a pickup point or a market stand (ORDER_POINT_KINDS)."""
+    return (
+        select(ProducerLocation.id)
+        .where(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.kind.in_(order_places.ORDER_POINT_KINDS),
+        )
+        .exists()
+    )
+
+
 def handover_clause() -> ColumnElement[bool]:
     """MEH-4561 / MEH-4261: the business has a way to hand an order over.
 
@@ -285,14 +298,6 @@ def handover_clause() -> ColumnElement[bool]:
             .exists()
         )
 
-    pickup_point = (
-        select(ProducerLocation.id)
-        .where(
-            ProducerLocation.producer_id == owner,
-            ProducerLocation.kind.in_(order_places.ORDER_POINT_KINDS),
-        )
-        .exists()
-    )
     return or_(
         ProducerOrderSettings.custom_requests.is_(True),
         # MEH-4293 stage 0: shipping needs no window, only the switch and a
@@ -307,9 +312,58 @@ def handover_clause() -> ColumnElement[bool]:
         and_(window("delivery"), delivery.can_price_some_city_clause(owner)),
         and_(
             or_(window("pickup"), ProducerOrderSettings.time_mode == TIME_MODE_DAY),
-            or_(pickup_point, home_place_clause(owner)),
+            or_(_pickup_point_clause(owner), home_place_clause(owner)),
         ),
     )
+
+
+def home_pickup_clause() -> ColumnElement[bool]:
+    """MEH-4786: orders here are collected at the business's main address.
+
+    Correlated on ProducerOrderSettings, the home half of handover_clause's
+    pickup arm, cut the way the slots are: pickup hours tied to no point, or
+    day mode with no pickup hours at all (product_order_slots.windows_for),
+    no pickup point, and a main address. With a point the slots move there
+    (order_places.expand_to_points) and the point's own row already says
+    «איסוף עצמי», so the main address does not count."""
+    owner = ProducerOrderSettings.producer_id
+    pickup_hours = select(ProducerOrderWindow.id).where(
+        ProducerOrderWindow.producer_id == owner,
+        ProducerOrderWindow.fulfilment == "pickup",
+    )
+    any_day = and_(
+        ProducerOrderSettings.time_mode == TIME_MODE_DAY, ~pickup_hours.exists()
+    )
+    return and_(
+        or_(
+            pickup_hours.where(ProducerOrderWindow.location_id.is_(None)).exists(),
+            any_day,
+        ),
+        ~_pickup_point_clause(owner),
+        home_place_clause(owner),
+    )
+
+
+def attach_home_pickup(db: Session, targets: list[Any]) -> None:
+    """MEH-4786: `offers_pickup` is also true for a business whose site orders
+    are collected at its main address. Runs after takes_site_orders is set on
+    `targets` (listing rows or a page payload); one query, none when nobody
+    takes orders. `pickup_points` keeps meaning "has a pickup point": the
+    business page builds its pickup block from it, and there is no point to
+    show here. SQL twin: store_condition.home_pickup_condition."""
+    takers = [t.id for t in targets if getattr(t, "takes_site_orders", False)]
+    if not takers:
+        return
+    found = set(
+        db.execute(
+            select(ProducerOrderSettings.producer_id).where(
+                ProducerOrderSettings.producer_id.in_(takers), home_pickup_clause()
+            )
+        ).scalars()
+    )
+    for target in targets:
+        if target.id in found:
+            target.offers_pickup = True
 
 
 def _handing_over(db: Session, producer_ids: list[Any]) -> set[Any]:
@@ -386,6 +440,7 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
     for p in producers:
         p.takes_site_orders = p.id in ready
+    attach_home_pickup(db, producers)  # MEH-4786
     return producers
 
 

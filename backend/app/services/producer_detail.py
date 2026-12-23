@@ -35,7 +35,7 @@ from app.services.producer_listing import is_business, is_business_row
 from app.services import order_places  # MEH-4198
 from app.services.next_handover import attach_upcoming  # MEH-4166
 from app.utils.clock import israel_now
-from app.services.product_order_menu import attach_takes_site_orders
+from app.services.product_order_menu import attach_home_pickup, attach_takes_site_orders
 from app.services.product_order_custom import custom_request_lead_days  # MEH-4390
 from app.services.popular_products import popular_product_ids  # MEH-4572
 from app.services.producer_queries import (
@@ -160,6 +160,7 @@ def detail_payload(
     result = ProducerDetailOut.model_validate(producer)
     result.report_count = report_count
     attach_takes_site_orders(db, result, producer, viewer)  # MEH-3216 stage 5b
+    attach_home_pickup(db, [result])  # MEH-4786
     result.custom_request_lead_days = custom_request_lead_days(  # MEH-4390
         db, producer, viewer
     )

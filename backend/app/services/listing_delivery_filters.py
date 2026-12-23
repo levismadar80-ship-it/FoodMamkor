@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from app.data.cities import canonical_city, city_variants
 from app.models import DeliveryArea, Producer, ProducerLocation
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.store_condition import home_pickup_condition
 
 # MEH-1487: region-fallback OR-list cap — the largest region in
 # frontend/data/regions.js is ~22 cities (sharon, MEH-4158); 40 is generous headroom while
@@ -134,8 +135,8 @@ def _has_delivery_condition() -> ColumnElement[bool]:
 
 
 def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
-    """MEH-2046 — "offers self-pickup": at least one pickup / market_stand
-    location row. Covers market stands deliberately, per the ticket.
+    """MEH-2046 — "offers self-pickup": a pickup / market_stand location row, or
+    site orders collected at the main address (MEH-4786, home_pickup_condition).
 
     The `pickup_points` COLUMN is deliberately NOT consulted. MEH-1856 closed
     the owner write path because the column duplicates
@@ -168,7 +169,8 @@ def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
         # `.lower()` on both sides mirrors _delivery_city_condition:274 so the
         # two city axes match case-identically.
         conds.append(or_(*[_city_matches(ProducerLocation.city, c) for c in cities]))  # type: ignore[arg-type]
-    return Producer.locations.any(and_(*conds))
+    rows = Producer.locations.any(and_(*conds))
+    return or_(rows, home_pickup_condition(cities))
 
 
 # MEH-2036: the OR-list cap for ?delivery_days=. Unlike _MAX_DELIVERY_CITIES

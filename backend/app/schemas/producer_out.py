@@ -166,6 +166,8 @@ class ProducerListOut(BaseModel):
     # and each mirrors the listing predicate of the same name exactly:
     #   delivers      ↔ listing_delivery_filters._has_delivery_condition()
     #   offers_pickup ↔ listing_delivery_filters._pickup_condition()  (unscoped form)
+    #   (MEH-4786: with site orders collected at the main address, set where
+    #   takes_site_orders is: the listing, favorites, the business page, /me)
     # They exist because the card and the filter had already drifted: the badge
     # read the legacy `has_delivery` column OR delivery_count, so a nationwide
     # business (offers_delivery + delivery_nationwide, zero delivery_areas rows)
