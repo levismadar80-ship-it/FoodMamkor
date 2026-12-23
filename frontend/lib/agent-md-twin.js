@@ -16,6 +16,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import { buildAboutMd, buildMapMd } from "@/lib/page-md";
 import { buildPricingMd } from "@/lib/pricing-md";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { API_URL, SITE_URL } from "@/lib/env";
 import { PRODUCER_CACHE } from "@/lib/producer-cache";
@@ -67,7 +68,7 @@ export async function twin(locale, path) {
   }
   if (path === "join/pricing") {
     const t = await getTranslations({ locale, namespace: "pricing.page" });
-    const md = buildPricingMd(t, rescueBagsEnabled());
+    const md = buildPricingMd(t, rescueBagsEnabled(), await pricingCopyValuesToday());
     // buildPricingMd links the Hebrew page; the English twin links its own.
     return locale === "he" ? md : md.replaceAll(`${SITE_URL}/join/pricing`, `${SITE_URL}/${locale}/join/pricing`);
   }

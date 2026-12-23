@@ -248,7 +248,7 @@ def _owner_answer(
     """The model's text and tool calls → one answer. A fill or a product read
     replaces the text with its fixed line; a card keeps the model's line."""
     text = " ".join(b.text for b in response.content if b.type == "text").strip()
-    text = ai_text.strip_emoji(site_chat._strip_markdown(text))
+    text = ai_text.clean_for_reader(site_chat._strip_markdown(text))
     calls = {b.name: b.input for b in response.content if b.type == "tool_use"}
     out: OwnerChatResponse | None = None
     owner_words = owner_assistant.owner_text(api_messages)
@@ -366,7 +366,7 @@ def owner_chat(
     log_cache_usage("chat_owner", response)
     if change is not None:
         text = " ".join(b.text for b in response.content if b.type == "text").strip()
-        text = ai_text.strip_emoji(site_chat._strip_markdown(text))
+        text = ai_text.clean_for_reader(site_chat._strip_markdown(text))
         if not text:
             # A button with no words above it says nothing she can check.
             return OwnerChatResponse(reply=lines["failed"])

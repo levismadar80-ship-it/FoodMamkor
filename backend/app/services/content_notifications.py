@@ -39,7 +39,7 @@ def _link(path: str) -> str:
 def notify_recipe_approved(
     to_email: str, title: str, path: str, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור — המתכון "{_one_line(title)}" אושר ופורסם'
+    subject = f'מהמקור: המתכון "{_one_line(title)}" אושר ופורסם'
     body = (
         f"שלום,\n\n"
         f'המתכון "{title}" אושר ומופיע עכשיו בדף בית העסק במהמקור.\n\n'
@@ -52,7 +52,7 @@ def notify_recipe_approved(
 def notify_recipe_changes_requested(
     to_email: str, title: str, feedback: str, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור — נדרשים שינויים במתכון "{_one_line(title)}"'
+    subject = f'מהמקור: נדרשים שינויים במתכון "{_one_line(title)}"'
     body = (
         f"שלום,\n\n"
         f'עברנו על המתכון "{title}" ונשמח לכמה התאמות לפני שנפרסם אותו.\n\n'
@@ -67,7 +67,7 @@ def notify_recipe_changes_requested(
 def notify_recipe_rejected(
     to_email: str, title: str, reason: str | None, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור — עדכון לגבי המתכון "{_one_line(title)}"'
+    subject = f'מהמקור: עדכון לגבי המתכון "{_one_line(title)}"'
     reason_line = f"\nסיבה: {_one_line(reason)}\n" if _one_line(reason) else ""
     body = (
         f"שלום,\n\n"
@@ -89,7 +89,7 @@ def notify_kashrut_approved(
     path: str,
     test_cause: bool = False,
 ) -> None:
-    subject = "מהמקור — תעודת הכשרות אושרה"
+    subject = "מהמקור: תעודת הכשרות אושרה"
     body = (
         f"שלום,\n\n"
         f'תעודת הכשרות של "{producer_name}" אושרה, ותג הכשרות מופיע עכשיו '
@@ -105,7 +105,7 @@ def notify_kashrut_approved(
 def notify_kashrut_rejected(
     to_email: str, producer_name: str, notes: str | None, test_cause: bool = False
 ) -> None:
-    subject = "מהמקור — עדכון לגבי תעודת הכשרות"
+    subject = "מהמקור: עדכון לגבי תעודת הכשרות"
     reason_line = f"\nהערות מהצוות: {_one_line(notes)}\n" if _one_line(notes) else ""
     body = (
         f"שלום,\n\n"
@@ -126,7 +126,7 @@ def notify_kashrut_rejected(
 def notify_video_approved(
     to_email: str, producer_name: str, path: str, test_cause: bool = False
 ) -> None:
-    subject = "מהמקור — הסרטון אושר"
+    subject = "מהמקור: הסרטון אושר"
     body = (
         f"שלום,\n\n"
         f'הסרטון של "{_one_line(producer_name)}" אושר, והוא מופיע עכשיו בדף '
@@ -140,7 +140,7 @@ def notify_video_approved(
 def notify_video_rejected(
     to_email: str, producer_name: str, notes: str | None, test_cause: bool = False
 ) -> None:
-    subject = "מהמקור — עדכון לגבי הסרטון"
+    subject = "מהמקור: עדכון לגבי הסרטון"
     reason_line = f"\nהערות מהצוות: {_one_line(notes)}\n" if _one_line(notes) else ""
     body = (
         f"שלום,\n\n"
@@ -164,7 +164,7 @@ def notify_owner_new_review(  # noqa: PLR0913 — +producer_id for the stop link
     test_cause: bool = False,
     producer_id: Any = None,
 ) -> None:
-    subject = f"מהמקור — ביקורת חדשה על {_one_line(producer_name)}"
+    subject = f"מהמקור: ביקורת חדשה על {_one_line(producer_name)}"
     body = (
         f"שלום,\n\n"
         f'לקוח השאיר ביקורת חדשה על "{producer_name}" ({stars} מתוך 5).\n'
@@ -192,7 +192,7 @@ def notify_owner_new_review(  # noqa: PLR0913 — +producer_id for the stop link
 def notify_reviewer_reply(
     to_email: str, producer_name: str, path: str, test_cause: bool = False
 ) -> None:
-    subject = f"מהמקור — {_one_line(producer_name)} הגיבו לביקורת"
+    subject = f"מהמקור: {_one_line(producer_name)} הגיבו לביקורת"
     body = (
         f"שלום,\n\n"
         f'"{producer_name}" הגיבו לביקורת שכתבתם במהמקור.\n\n'
@@ -218,7 +218,7 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
     invite to accept when there is one, and the page link. on_facebook=False
     when only Instagram took it (MEH-3327, 16/12)."""
     name = _one_line(producer_name)
-    subject = f"מהמקור — הפוסט על {name} עלה"
+    subject = f"מהמקור: הפוסט על {name} עלה"
     parts = [
         "שלום,",
         f"היום פרסמנו פוסט על {name} באינסטגרם"
@@ -253,10 +253,10 @@ def notify_admin_brand_post_failed(
         return
     name = _one_line(producer_name)
     if live_on_instagram:
-        subject = f"מהמקור — הפוסט על {name} עלה רק באינסטגרם"
+        subject = f"מהמקור: הפוסט על {name} עלה רק באינסטגרם"
         first = f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק."
     else:
-        subject = f"מהמקור — הפוסט על {name} לא עלה"
+        subject = f"מהמקור: הפוסט על {name} לא עלה"
         first = f"הפוסט על {name} לא עלה."
     body = "\n\n".join(
         [

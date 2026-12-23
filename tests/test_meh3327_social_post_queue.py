@@ -688,7 +688,7 @@ def test_owner_hears_the_post_is_live(client, db, sent):
     assert r.status_code == 200, r.text
     [(to, subject, body, kw)] = sent
     assert to == "owner1@example.com"
-    assert subject == "מהמקור — הפוסט על משק 1 עלה"
+    assert subject == "מהמקור: הפוסט על משק 1 עלה"
     assert "לפוסט: https://www.instagram.com/p/AbC/" in body
     assert "@farm.one" in body
     assert "סטורי" not in body  # Sapir 10/12: no share request
