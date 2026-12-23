@@ -51,6 +51,7 @@ describe("MEH-1934 — diet chip data gate", () => {
       [
         "event", // MEH-3824: the four map-only offer switches, gated at 1
         "experience",
+        "free_delivery", // MEH-4074: gated at 1, on the delivery terms
         "gluten_free",
         "grass_fed",
         "group_buy",
