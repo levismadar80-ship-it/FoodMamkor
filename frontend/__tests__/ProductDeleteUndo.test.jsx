@@ -138,9 +138,9 @@ describe("undo a product delete", () => {
     await open();
     remove("חלה");
     await tick();
-    expect(document.activeElement).toBe(screen.getByTestId("toast-action"));
+    expect(screen.getByTestId("toast-action")).toHaveFocus();
     await tick(UNDO_MS);
-    expect(document.activeElement).not.toBe(document.body);
+    expect(document.body).not.toHaveFocus();
   });
 
   it("deleted elsewhere already (404): the row stays gone and nothing complains", async () => {

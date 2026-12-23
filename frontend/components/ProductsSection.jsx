@@ -926,7 +926,7 @@ export default function ProductsSection({
                       : "card.top_product_mark_aria_template",
                     { name: product.name },
                   )}
-                  className={`p-1.5 rounded-full transition disabled:opacity-50 ${
+                  className={`tap-area p-1.5 rounded-full transition disabled:opacity-50 ${
                     isTopProduct(product)
                       ? "text-primary hover:bg-primary/10"
                       : "text-fg-muted hover:text-primary hover:bg-primary/5"
@@ -942,14 +942,14 @@ export default function ProductsSection({
               <Pressable type="submit"
                 onClick={() => startEdit(product)}
                 aria-label={t("card.edit_aria_template", { name: product.name })}
-                className="p-1.5 rounded-full text-fg-muted hover:text-primary hover:bg-primary/5 transition"
+                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-primary hover:bg-primary/5 transition"
               >
                 <Pencil size={16} aria-hidden="true" />
               </Pressable>
               <Pressable type="submit"
                 onClick={() => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); }}
                 aria-label={t("card.delete_aria_template", { name: product.name })}
-                className="p-1.5 rounded-full text-fg-muted hover:text-error hover:bg-danger-50 transition disabled:opacity-50"
+                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-error hover:bg-danger-50 transition disabled:opacity-50"
               >
                 <Trash size={16} aria-hidden="true" />
               </Pressable>
