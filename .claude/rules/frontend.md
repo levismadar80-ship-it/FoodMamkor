@@ -65,6 +65,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | WhatsApp link | `utils.js` | `getWhatsAppHref`, `getWhatsAppChatHref` (no prefilled text) |
 | A business's contact button (href, label) | `contact-method.js` | `getPrimaryContactHref`, `getPrimaryContactLabel` |
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
+| The icon of a contact channel (business page, map card, the owner's fields) | `channel-icons.js` | `CHANNEL_ICONS` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
 | The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |

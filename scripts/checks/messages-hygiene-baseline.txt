@@ -160,6 +160,8 @@ duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	טוענים…
 duplicate	2	טופז שנפ.
+duplicate	2	טיקטוק
+duplicate	2	טיקטוק (שם משתמש או קישור)
 duplicate	2	טלפון נוסף (לא חובה)
 duplicate	2	טעינת ביקורות…
 duplicate	2	טעינת הרשימה נכשלה.
