@@ -13,7 +13,7 @@
  * Related:  app/[locale]/join/pricing/page.js · lib/pricing.js · ADR-042.
  * History:  MEH-2109 (creation).
  */
-import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/env";
 
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
@@ -25,10 +25,10 @@ const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "tria
 /**
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
  * @param {boolean} bagsOn whether rescue bags are on (the page hides their prices when off)
+ * @param {Record<string, string>} v the list's copy values (lib/pricing-today.js)
  * @returns {string}
  */
-export function buildPricingMd(t, bagsOn) {
-  const v = pricingCopyValues();
+export function buildPricingMd(t, bagsOn, v) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
   const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
   const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));

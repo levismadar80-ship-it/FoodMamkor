@@ -43,7 +43,7 @@ vi.mock("next-intl", () => {
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",
     "account.menu.logout": "התנתקות",
-    "account.menu.aria": "תפריט — {name}",
+    "account.menu.aria": "תפריט של {name}",
     "account.sheet.connected": "החשבון מחובר",
     "my_orders.title": "ההזמנות שלי",
     "my_orders.title_business": "הקניות שלי",
@@ -93,7 +93,7 @@ const iconOf = (el) => el.querySelector("svg[data-phosphor]")?.getAttribute("dat
 
 function openDesktopMenu() {
   render(<Header />);
-  fireEvent.click(screen.getByRole("button", { name: /^תפריט — / }));
+  fireEvent.click(screen.getByRole("button", { name: /^תפריט של / }));
   return within(screen.getByRole("menu")).getAllByRole("menuitem");
 }
 
