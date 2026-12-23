@@ -84,6 +84,7 @@ export const CORE_NAMESPACES = [
   "modals",
   "my_orders",
   "nav",
+  "opening_hours", // MEH-4300: only its heading (CORE_SUBTREES)
   "pricing",
   "privacy",
   "producer",
@@ -439,6 +440,9 @@ export const CORE_SUBTREES = {
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
+  // MEH-4300: the header's search on a business page (BusinessQuickFind) is
+  // drawn above that page's own messages; it names the opening hours.
+  opening_hours: ["heading"],
   privacy: ["collection_notice"],
   // MEH-4519 (22/12): what a business card reads (ProducerCard and its lines),
   // on almost every page. The business page's own ~6 KB (gzipped) of tabs,
@@ -456,6 +460,7 @@ export const CORE_SUBTREES = {
     "detail.order_cart",
     "detail.order_sheet.close",
     "detail.sections.group_buys",
+    "detail.sections.products.search_clear", // MEH-4300: BusinessQuickFind in the header
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
   sweep_tail: ["layout", "event_new.crumb_dashboard"],
