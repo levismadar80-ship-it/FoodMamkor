@@ -27,11 +27,8 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 from app.auth import (
-    create_access_token,
     end_presented_session,
-    generate_fingerprint,
     get_current_user_optional,
-    hash_fingerprint,
     hash_password,
 )
 from app.config import settings
@@ -86,8 +83,7 @@ from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_for_session
 from app.routers.auth import (
     _REGISTER_ACK_DETAIL,
-    _set_fingerprint_cookie,
-    _set_refresh_cookie,
+    issue_session,
 )
 from app.services.staff_membership import end_staff_membership
 
@@ -462,16 +458,8 @@ def _upgrade_rows(
     whatsapp_expected = bool(
         p_phone and settings.whatsapp_phone_number_id and settings.whatsapp_access_token
     )
-    fp = generate_fingerprint()
-    sid = _set_refresh_cookie(response, user)
-    _set_fingerprint_cookie(response, fp)
     return ProducerRegistrationResponse(
-        access_token=create_access_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-            session_id=sid,
-        ),
+        access_token=issue_session(response, user),
         whatsapp_sent=whatsapp_expected,
     )
 
@@ -783,15 +771,7 @@ def register_producer_oauth(
     # which is exactly why a stale `True` could have sat there indefinitely.
     email_expected = False
     end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
-    fp = generate_fingerprint()
-    sid = _set_refresh_cookie(response, user)
-    _set_fingerprint_cookie(response, fp)
     return ProducerOAuthSignupResponse(
-        access_token=create_access_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-            session_id=sid,
-        ),
+        access_token=issue_session(response, user),
         email_sent=email_expected,
     )

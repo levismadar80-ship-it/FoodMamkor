@@ -211,7 +211,8 @@ def test_every_token_the_app_mints_names_its_session():
         and getattr(node.func, "attr", getattr(node.func, "id", None))
         in ("create_access_token", "create_refresh_token")
     ]
-    assert len(calls) >= 10
+    # Control: the scan reached the one place the sign-in routes share.
+    assert any(where.startswith("routers/auth.py") for where, _ in calls)
     unnamed = [
         where
         for where, node in calls
@@ -236,9 +237,13 @@ KEEPS_THE_SESSION_BEFORE = {
 }
 
 
+# What a route calls to hand out a session (both in routers/auth.py).
+SESSION_MAKERS = {"_set_refresh_cookie", "issue_session"}
+
+
 def test_every_sign_in_ends_the_session_before_it():
     # Reads source for the same reason: a new sign-in route must decide.
-    undecided = []
+    undecided, seen = [], set()
     for path in sorted((APP / "routers").rglob("*.py")):
         functions = {
             node.name: {
@@ -248,11 +253,14 @@ def test_every_sign_in_ends_the_session_before_it():
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
         }
         for name, used in functions.items():
-            if "_set_refresh_cookie" not in used or name == "_set_refresh_cookie":
+            if name in SESSION_MAKERS or not used & SESSION_MAKERS:
                 continue
+            seen.add(name)
             # The cookie may be set in a helper that the route runs.
             routes = {name} | {f for f, names in functions.items() if name in names}
             ends = any("end_presented_session" in functions[f] for f in routes)
             if not ends and name not in KEEPS_THE_SESSION_BEFORE:
                 undecided.append(f"{path.name}:{name}")
     assert undecided == []
+    # Control: a renamed maker would leave the scan with nothing to judge.
+    assert {"login", "google_auth", "apple_auth", *KEEPS_THE_SESSION_BEFORE} <= seen

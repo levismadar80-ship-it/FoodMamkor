@@ -40,6 +40,15 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 logger = structlog.get_logger(__name__)
 
 
+def _invalid_token() -> HTTPException:
+    """The one 401 for a token that is broken, expired, replaced or ended."""
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="אסימון לא תקין",
+        headers=_INVALID_TOKEN_HEADERS,
+    )
+
+
 def _bcrypt_secret(password: str) -> bytes:
     secret = password.encode("utf-8")
     if b"\x00" in secret:
@@ -357,11 +366,7 @@ def _validate_access_scope(claims: dict[str, Any]) -> None:
     # the deploy. This mirrors the MEH-206 fail-open pattern below.
     scope = claims.get("scope")
     if scope is not None and scope != "access":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
 
 def _check_password_change_invalidation(user: User, claims: dict[str, Any]) -> None:
@@ -391,11 +396,7 @@ def _check_token_version(user: User, claims: dict[str, Any]) -> None:
     # this column was added (no `tv` claim) are still accepted.
     tv = claims.get("tv")
     if tv is not None and tv != user.token_version:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
 
 def _check_fingerprint(request: Request, claims: dict[str, Any]) -> None:
@@ -413,11 +414,7 @@ def _check_fingerprint(request: Request, claims: dict[str, Any]) -> None:
             "[auth] fingerprint mismatch — possible token sidejacking",
             extra={"user_id": claims.get("sub"), "has_cookie": cookie_fp is not None},
         )
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
 
 def get_current_user(
@@ -440,17 +437,9 @@ def get_current_user(
         JWTClaimsRegistry().validate(token_obj.claims)
         user_id = token_obj.claims.get("sub")
         if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="אסימון לא תקין",
-                headers=_INVALID_TOKEN_HEADERS,
-            )
+            raise _invalid_token()
     except JoseError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
     _validate_access_scope(token_obj.claims)
 
@@ -468,11 +457,7 @@ def get_current_user(
     _check_token_version(user, token_obj.claims)
     _check_fingerprint(request, token_obj.claims)
     if is_ended(db, token_obj.claims):  # MEH-4467: she signed out
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="אסימון לא תקין",
-            headers=_INVALID_TOKEN_HEADERS,
-        )
+        raise _invalid_token()
 
     # Feed the admin DAU chart — throttled to at most 1 write per 5 min.
     _maybe_bump_last_active(db, user)
