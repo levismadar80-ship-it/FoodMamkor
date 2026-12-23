@@ -169,6 +169,11 @@ function trimEdges(text, chars, { start: fromStart = true } = {}) {
   return text.slice(start, end);
 }
 
+// A comma or dash left hanging at the end is not a sentence end.
+const HANGING = new Set([" ", "\n", "\t", "\u00A0", ",", ";", "\u2013", "\u2014", "-"]);
+// A mark inside a closing quote («טרי.») is a sentence end.
+const CLOSERS = new Set(['"', "'", "»", "”", ")", "\u200F"]);
+
 /**
  * Two texts an owner wrote separately, read as two sentences: a full stop
  * between them unless the first already ends in one.
@@ -180,10 +185,9 @@ export function joinSentences(parts) {
     .filter(Boolean)
     .reduce((out, s) => {
       if (!out) return s;
-      // A comma or dash left hanging at the end is not a sentence end; a mark
-      // inside a closing quote («טרי.») is.
-      const head = out.replace(/[\s,;–—-]+$/, "");
-      return `${head}${/[.!?…:]["'»”)\u200f]*$/.test(head) ? "" : "."} ${s}`;
+      const head = trimEdges(out, HANGING, { start: false });
+      const ended = /[.!?…:]$/.test(trimEdges(head, CLOSERS, { start: false }));
+      return `${head}${ended ? "" : "."} ${s}`;
     }, "");
 }
 
