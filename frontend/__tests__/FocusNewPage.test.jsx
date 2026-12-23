@@ -22,6 +22,7 @@ const ui = () => (
     </header>
     <main id="main-content" tabIndex={-1}>
       <a href="/tab">לשונית</a>
+      <section id="faq" aria-label="שאלות" />
     </main>
     <div role="dialog" aria-label="חלון">
       <button type="button">כפתור בחלון</button>
@@ -80,6 +81,19 @@ describe("focus after a move to another page", () => {
     const from = find();
     moveFrom(from, "push", rerender);
     expect(from).toHaveFocus();
+  });
+
+  it.each([
+    ["starts at the section a link points to", "/about#faq", () => screen.getByRole("region", { name: "שאלות" })],
+    ["leaves the focus when that section is not there yet", "/about#later", () => screen.getByRole("link", { name: "קישור בראש הדף" })],
+  ])("%s", (_n, url, expected) => {
+    const { rerender } = render(ui());
+    screen.getByRole("link", { name: "קישור בראש הדף" }).focus();
+    act(() => navigationStarted(url, "push"));
+    pathname = "/about";
+    window.history.replaceState(null, "", url);
+    rerender(ui());
+    expect(expected()).toHaveFocus();
   });
 
   it("does not take the focus on the first load", () => {

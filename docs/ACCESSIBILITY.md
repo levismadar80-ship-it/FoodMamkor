@@ -52,9 +52,10 @@ change is NOT a sufficient focus indicator. (WCAG 2.4.7 / 2.4.11.)
 ### 6b. A move to another page moves the focus too
 After a link or a `router.push` to another page, `lib/focus-new-page.js` puts
 the focus on `#main-content` (no scroll, no ring), so Tab and the screen reader
-start at the new page and not on the header link that was pressed. Back, a field
-in use, tabs inside the page and an open dialog keep their focus. A page that
-wants its own field focused uses `autoFocus`; it wins. (MEH-4467, WCAG 2.4.3.)
+start at the new page and not on the header link that was pressed; a link to a
+section (`/about#faq`) starts them at the section. Back moves nothing. A field
+in use, tabs that share a layout and an open dialog keep their focus, and so
+does a field the page focuses itself when it mounts. (MEH-4467, WCAG 2.4.3.)
 
 ### 7. Modals: dialog + ESC + focus-trap, all three
 A blocking modal needs `role="dialog"` + `aria-modal="true"` + an Escape

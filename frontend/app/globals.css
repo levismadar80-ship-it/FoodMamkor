@@ -1832,3 +1832,10 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
   visibility: hidden;
   pointer-events: none;
 }
+
+/* MEH-4467: <main> takes the focus after every move to another page. Tailwind's
+   `outline-none` is a transparent outline that contrast themes paint, so this
+   turns it off for good; the elements inside keep their own rings. */
+#main-content:focus {
+  outline: none;
+}
