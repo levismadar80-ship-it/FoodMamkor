@@ -46,6 +46,7 @@ test.describe("MEH-4300 a call from a page that is still arriving", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "the drop is Chromium's, and the calls are read over CDP");
 
   let half: Awaited<ReturnType<typeof halfPage>>;
+
   test.afterEach(() => half?.close());
 
   const open = async (page: Page, script: string) => {
