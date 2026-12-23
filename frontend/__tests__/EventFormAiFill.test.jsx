@@ -1,6 +1,6 @@
 /**
- * MEH-3751 — «יש לכם מודעה על האירוע?» on the event form, and the «?» on its
- * eleven fields. The draft states are a matrix: box closed / open × a draft
+ * MEH-3751 — «יש לכם מודעה על האירוע?» on the event form, and its field labels
+ * (the «?» per field left with MEH-4467). The draft states are a matrix: box closed / open × a draft
  * with no field / one field / many fields; plus a draft over a saved point.
  *
  * REUSES: __tests__/RecipeFormAiFill.test.jsx (MEH-3740, same box and «?»)
@@ -97,23 +97,12 @@ beforeEach(() => {
   apiMock.post.mockClear();
 });
 
-describe("the «?» on every event field (MEH-3751)", () => {
-  it("has help text in he and en for exactly the map's keys", () => {
-    expect(Object.keys(EF.help).sort()).toEqual([...KEYS].sort());
-    expect(Object.keys(en.events.form.help).sort()).toEqual([...KEYS].sort());
-  });
-
-  it("opens each field's own text with no server call", () => {
+describe("the event fields (MEH-3751)", () => {
+  it("carries no «?» on a field, and no help copy left behind (MEH-4467)", () => {
     renderForm();
-    apiMock.post.mockClear();
-    for (const key of KEYS) {
-      const button = screen.getByTestId(`event-help-${key}`);
-      expect(button).toHaveAttribute("aria-expanded", "false");
-      fireEvent.click(button);
-      expect(button).toHaveAttribute("aria-expanded", "true");
-      expect(document.getElementById(button.getAttribute("aria-controls"))).toHaveTextContent(EF.help[key]);
-    }
-    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(screen.queryAllByTestId(/^event-help-/)).toHaveLength(0);
+    expect(he.events.form).not.toHaveProperty("help");
+    expect(en.events.form).not.toHaveProperty("help");
   });
 
   it("keeps every field's visible label tied to its control", () => {
@@ -124,7 +113,7 @@ describe("the «?» on every event field (MEH-3751)", () => {
       description: T.field_description_label,
       category: T.field_category_label,
       event_date: T.field_date_label,
-      event_time: T.field_time_label,
+      event_time: he.experiences.new.field_time,
       end_time: T.field_end_time_label,
       location: T.field_location_label,
       city: T.field_city_label,
@@ -193,7 +182,7 @@ describe("«יש לכם מודעה על האירוע?» (MEH-3751)", () => {
     await waitFor(() => expect(field("title").value).toBe("שוק איכרים"));
     expect(field("title")).not.toHaveAttribute("aria-invalid", "true");
     expect(document.getElementById("city-error")).toBeInTheDocument();
-    expect(document.getElementById("category-error")).toBeInTheDocument();
+    expect(field("category")).toHaveAttribute("aria-invalid", "true");
   });
 
   it("says so when the post filled nothing, and keeps the text", async () => {
