@@ -25,6 +25,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import BrandLoader from "@/components/BrandLoader";
+import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
 
 /**
  * Module:   LoginClient
@@ -235,6 +236,9 @@ function LoginPageBody() {
   // (lib/prehydration-flags-inline.js) until auth has decided.
   // The redirect target comes from ?redirect=, so the reader renders in both
   // branches: the URL must be read even when the form never shows.
+  // The mark a stored session saw during the sign-in check: the next one
+  // replaces it, so it does not wait again.
+  const markShown = usePlaceholderShown(authLoading);
   const queryReader = (
     <Suspense fallback={null}>
       <QueryReader onRead={onQuery} />
@@ -248,8 +252,7 @@ function LoginPageBody() {
     return (
       <div key="signed-in" className="min-h-[calc(100svh-180px)]">
         {queryReader}
-        {/* The same mark was on the screen while sign-in was being checked. */}
-        <BrandLoader label={t("loading")} className="loader-instant" />
+        <BrandLoader label={t("loading")} className={markShown ? "loader-instant" : ""} />
       </div>
     );
   }
@@ -264,7 +267,7 @@ function LoginPageBody() {
       {/* Shown only to a stored session while auth decides (the form above is
           hidden for her then): app/globals.css, html[data-has-token]. */}
       {authLoading && (
-        <div data-auth-pending-note className="hidden">
+        <div data-auth-pending-note className="hidden lg:col-span-2">
           <BrandLoader label={t("loading")} />
         </div>
       )}
