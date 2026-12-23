@@ -98,6 +98,14 @@ describe("AdminLiquidity", () => {
     expect(screen.getAllByTestId("liquidity-quiet-row")).toHaveLength(13);
   });
 
+  it("while loading it holds the height of a full page, and leaves when the rows land", async () => {
+    serve([row({ name: "משק פנחס", contacts: 3 })]);
+    mount();
+    expect(within(screen.getByTestId("skeleton-table-wide")).getAllByText("", { selector: ".border-t" })).toHaveLength(20);
+    await screen.findByTestId("liquidity-row");
+    expect(screen.queryByTestId("liquidity-loading")).toBeNull();
+  });
+
   it("a failed fetch says so instead of loading forever", async () => {
     api.get.mockRejectedValue(new Error("500"));
     mount();

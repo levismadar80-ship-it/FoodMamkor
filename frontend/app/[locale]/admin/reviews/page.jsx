@@ -338,11 +338,11 @@ export default function AdminReviewsPage() {
                   <tr key={r.id} className="border-t align-top">
                     <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")} data-line="full">
-                      {/* A phone: name and email on one line. */}
-                      <div className="max-md:flex max-md:items-baseline max-md:gap-2">
-                        <div className="max-md:shrink-0 max-md:max-w-[55%] max-md:truncate">{r.user_name || "—"}</div>
+                      {/* A phone: name and email on one line, a long address whole on its own. */}
+                      <div className="max-md:flex max-md:flex-wrap max-md:items-baseline max-md:gap-x-2">
+                        <div className="min-w-0 [overflow-wrap:anywhere]">{r.user_name || "—"}</div>
                         {r.user_email && (
-                          <div dir="ltr" className="min-w-0 text-xs text-muted md:text-end max-md:truncate">
+                          <div dir="ltr" className="min-w-0 text-xs text-muted text-end [overflow-wrap:anywhere]">
                             {r.user_email}
                           </div>
                         )}

@@ -20,6 +20,8 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import { SkeletonTable } from "@/components/Skeleton";
+import { PAGE_ROWS } from "@/lib/use-paged";
 import Heading from "@/components/ui/Heading";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
@@ -126,7 +128,8 @@ function QuietBusinesses({ rows }) {
 function LiquidityBody({ data, failed }) {
   const t = useTranslations("admin");
   if (failed) return <p className="text-sm text-muted">{t("common.error_loading")}</p>;
-  if (!data) return <p className="text-sm text-muted">{t("common.loading")}</p>;
+  // As tall as a full page of rows, so the cards below do not jump when it lands.
+  if (!data) return <SkeletonTable rows={PAGE_ROWS} cols={5} className="min-h-[80vh]" label={t("common.loading")} testId="liquidity-loading" />;
   const rows = /** @type {Row[]} */ (data.rows || []);
   if (rows.length === 0) return <p className="text-sm text-muted">{t("analytics.liquidity_empty")}</p>;
   const tot = data.totals;
