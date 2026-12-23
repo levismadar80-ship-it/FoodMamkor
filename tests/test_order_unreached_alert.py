@@ -127,12 +127,22 @@ def test_reached_still_trying_or_not_a_real_send_is_no_email(db, email, whatsapp
     assert queued(db) == []
 
 
-@pytest.mark.parametrize("code", sorted(unreached._REASONS))
-def test_every_way_a_message_ends_unsent_has_words(db, code):
+@pytest.mark.parametrize(
+    ("code", "email", "whatsapp"),
+    [
+        ("no_address", "אין כתובת", "אין מספר נייד"),
+        ("opted_out", *["ביקשו לא לקבל הודעות"] * 2),
+        ("unconfigured", *["השליחה לא מוגדרת באתר"] * 2),
+        ("stale", *["השליחה התעכבה יותר מדי"] * 2),
+        ("error", *["השליחה נכשלה"] * 2),
+        ("provider", *["השליחה נכשלה"] * 2),
+    ],
+)
+def test_every_way_a_message_ends_unsent_has_words(db, code, email, whatsapp):
     an_order(db, email=("skipped", code), whatsapp=("skipped", code))
     assert unreached.alert_unreached(db) == 1
     [mail] = queued(db)
-    assert code not in mail.body
+    assert f"מייל: {email}\nוואטסאפ: {whatsapp}" in mail.body
 
 
 def test_an_auto_confirmed_order_whose_email_failed_is_told(db):
@@ -172,15 +182,26 @@ def test_a_business_that_answered_already_knows(db, actor, told):
     assert unreached.alert_unreached(db) == told
 
 
-@pytest.mark.parametrize(("outcome", "told"), [("sent", 0), ("failed", 1)])
-def test_an_extra_destination_that_got_it_counts(db, outcome, told):
+@pytest.mark.parametrize(
+    ("outcome", "step", "due_in_hours", "told"),
+    [
+        ("sent", 1, 0, 0),
+        ("failed", 1, 0, 1),
+        ("pending", 1, 1, 0),  # a retry, or held for Shabbat
+        ("pending", 2, 4, 1),  # the backup, hours from now
+        ("pending", 2, -1, 0),
+    ],
+)
+def test_an_extra_destination_that_got_it_or_is_about_to_counts(  # noqa: PLR0913
+    db, outcome, step, due_in_hours, told
+):
     shop, order = an_order(db)
     destination = ProducerOrderDestination(
         producer_id=shop.producer.id,
         channel="email",
         address="branch@example.com",
         label="סניף",
-        step=1,
+        step=step,
         verified_at=utc_now(),
     )
     db.add(destination)
@@ -190,7 +211,7 @@ def test_an_extra_destination_that_got_it_counts(db, outcome, told):
             order_id=order.id,
             destination_id=destination.id,
             kind="new_order",
-            send_after=utc_now(),
+            send_after=utc_now() + timedelta(hours=due_in_hours),
             outcome=outcome,
         )
     )
@@ -218,6 +239,8 @@ def _resend_says(db, shop, *events, kind="order_new_order"):
         ([], 0),
         ([(4, "email.bounced")], 1),
         ([(4, "email.suppressed")], 1),
+        ([(4, "email.failed")], 1),
+        ([(4, "email.complained")], 0),  # it arrived, and was marked as spam
         ([(4, "email.delivered"), (1, "email.bounced")], 0),  # a later order's
         ([(9, "email.bounced")], 0),  # before this one was sent
     ],
@@ -227,7 +250,7 @@ def test_an_email_that_came_back_did_not_arrive(db, events, told):
     _resend_says(db, shop, *events)
     assert unreached.alert_unreached(db) == told
     if told:
-        assert "מייל: נשלח וחזר" in queued(db)[0].body
+        assert "מייל: לא הגיע לתיבה שלהם" in queued(db)[0].body
 
 
 def test_a_bounce_of_another_kind_of_email_is_not_this_one(db):
@@ -250,6 +273,36 @@ def test_a_failed_reminder_alone_is_not_told(db):
     assert unreached.alert_unreached(db) == 0
 
 
+def test_a_reminder_that_arrived_told_the_business(db):
+    """After a long outage the first message is stale and the reminder is not."""
+    _shop, order = an_order(db, ("skipped", "stale"), ("skipped", "stale"))
+    tell(db, order, "whatsapp", SENT, kind="business_reminder")
+    assert unreached.alert_unreached(db) == 0
+
+
+def test_a_link_in_the_business_name_is_not_a_button(db):
+    shop, _order = an_order(db)
+    shop.producer.name = "מאפייה https://evil.example/x"
+    db.commit()
+    assert unreached.alert_unreached(db) == 1
+    [mail] = queued(db)
+    assert "evil.example" not in f"{mail.subject}{mail.body}"
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_the_dashboard_and_the_phone_are_named_only_when_there(db, linked):
+    shop, _order = an_order(db)
+    shop.producer.phone = "0501234567" if linked else None
+    if not linked:
+        shop.owner.producer_id = None
+    db.commit()
+    assert unreached.alert_unreached(db) == 1
+    [mail] = queued(db)
+    assert ("0501234567" in mail.body) is linked
+    assert ("אין מספר טלפון" in mail.body) is not linked
+    assert ("לוח הבקרה" in mail.body) is linked
+
+
 def test_a_test_business_is_not_told(db):
     shop, _order = an_order(db)
     shop.producer.is_test = True
@@ -263,10 +316,10 @@ def test_one_bad_order_does_not_hide_the_next(db, monkeypatch):
     bad_id, good_id = bad.id, good.id
     real = unreached._heard_another_way
 
-    def crash(session, order):
+    def crash(session, order, now):
         if order.id == bad_id:
             raise RuntimeError("bad row")
-        return real(session, order)
+        return real(session, order, now)
 
     monkeypatch.setattr(unreached, "_heard_another_way", crash)
     assert unreached.alert_unreached(db) == 1

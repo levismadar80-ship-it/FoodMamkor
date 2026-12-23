@@ -11,7 +11,8 @@ Touches:  reads product_order_notifications, product_order_destination_deliverie
 Does NOT: retry or change an order's messages (product_order_outbox.py). Does
           NOT alert while one channel is still being tried, or when one of them
           got through. Does NOT see a WhatsApp that Meta accepted and could not
-          deliver: the order's row does not keep Meta's message id. Does NOT put
+          deliver: the order's row does not keep Meta's message id, nor whether
+          a Web Push arrived. Does NOT put
           the buyer's name, phone or note in the email.
 Related:  app/startup.py _run_product_order_jobs (last step of the order tick),
           app/services/email_failure_digest.py (a bounce with a WhatsApp that
@@ -26,14 +27,17 @@ import logging
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.email_events import EmailEvent
 from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer, User
-from app.models.order_destinations import ProductOrderDestinationDelivery
+from app.models.order_destinations import (
+    ProducerOrderDestination,
+    ProductOrderDestinationDelivery,
+)
 from app.models.product_orders import (
     ProductOrder,
     ProductOrderEvent,
@@ -41,7 +45,6 @@ from app.models.product_orders import (
 )
 from app.sentry import capture_background_exception
 from app.services.email_failure_digest import (
-    FAILURE_TYPES,
     _same_address_ids,  # noqa: PLC2701 — one definition of «her address»
 )
 from app.services.email_outbox import enqueue_email
@@ -50,6 +53,7 @@ from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — an order's day and hour, written one way
     _hhmm,  # noqa: PLC2701
+    _no_links,  # noqa: PLC2701 — a name cannot become a button in the email
     order_people,
 )
 from app.utils.clock import utc_now
@@ -65,6 +69,9 @@ _ROW_NAMESPACE = uuid.UUID("6f0c6c1e-52d5-4f0b-9b0e-0c4d6a3f7e21")
 # both move. Well under the 30 days email_outbox rows live (retention_purge).
 LOOKBACK = timedelta(hours=24)
 
+# What Resend says when an email it accepted never got to the inbox. Not
+# «complained»: that one arrived, and was marked as spam.
+_NOT_DELIVERED = ("email.bounced", "email.suppressed", "email.failed")
 # An order the business still has to do something about.
 _OPEN = ("pending", "confirmed")
 _REASONS = {
@@ -72,7 +79,7 @@ _REASONS = {
     "opted_out": "ביקשו לא לקבל הודעות",
     "unconfigured": "השליחה לא מוגדרת באתר",
     "stale": "השליחה התעכבה יותר מדי",
-    "bounced": "נשלח וחזר",
+    "bounced": "לא הגיע לתיבה שלהם",
     "provider": "השליחה נכשלה",
     "error": "השליחה נכשלה",
 }
@@ -81,13 +88,12 @@ _REASONS = {
 _NOT_SENT_BY_DESIGN = "auto_confirmed"
 
 SUBJECT = "מהמקור: {business} לא קיבלו הודעה על הזמנה חדשה"
-OPENING = (
-    "יש הזמנה חדשה ל{business}, וההודעות עליה לא הגיעו אליהם. כדאי להתקשר ולספר להם."
-)
+OPENING = "יש הזמנה חדשה ל{business}, וההודעות עליה לא הגיעו אליהם. כדאי ליצור איתם קשר ולספר להם."
 PHONE_LINE = "טלפון של בית העסק: {phone}"
+NO_PHONE = "אין מספר טלפון בעמוד שלהם."
 ANSWER_BY = "ההזמנה מחכה לתשובה שלהם עד {deadline}. בלי תשובה היא תתבטל."
 WAITING = "ההזמנה מחכה לתשובה שלהם."
-CONFIRMED = "ההזמנה אושרה אוטומטית, והלקוח מחכה לה ב{day}."
+CONFIRMED = "ההזמנה אושרה אוטומטית ל{day}."
 WHERE = "בית העסק יראה אותה בלוח הבקרה שלו, תחת «הזמנות»."
 CHANNELS = {"email": "מייל: {reason}", "whatsapp": "וואטסאפ: {reason}"}
 LINK = "לעמוד בית העסק בניהול: {link}"
@@ -103,13 +109,13 @@ def _bounced(db: Session, owner: User | None, sent_at: datetime | None) -> bool:
         .filter(
             EmailEvent.user_id.in_(_same_address_ids(db, owner.id)),  # type: ignore[arg-type]
             EmailEvent.kind == "order_new_order",
-            EmailEvent.event_type.in_((*FAILURE_TYPES, "email.delivered")),
+            EmailEvent.event_type.in_((*_NOT_DELIVERED, "email.delivered")),
             EmailEvent.created_at >= sent_at,
         )
         .order_by(EmailEvent.created_at)
         .first()
     )
-    return first is not None and first.event_type in FAILURE_TYPES
+    return first is not None and first.event_type in _NOT_DELIVERED
 
 
 def _why_unreached(
@@ -131,12 +137,20 @@ def _why_unreached(
         elif code != _NOT_SENT_BY_DESIGN:
             # Pending, a test or non-production skip, or an order that closed.
             return None
+    # After a long outage the first message is too old to send, and the
+    # reminder about the same order still goes out.
+    reminded = db.query(ProductOrderNotification.channel).filter_by(
+        order_id=order.id, kind="business_reminder", outcome="sent"
+    )
+    if any(codes.get(str(r.channel)) != "bounced" for r in reminded):
+        return None
     return codes or None
 
 
-def _heard_another_way(db: Session, order: ProductOrder) -> bool:
+def _heard_another_way(db: Session, order: ProductOrder, now: datetime) -> bool:
     """The business acted on the order (its dashboard, or by its AI app), or
-    one of its extra destinations got the message (MEH-4424)."""
+    one of its extra destinations (MEH-4424) got the message or is about to. A
+    backup copy (step 2) is due hours later, so that one is not waited for."""
     acted = (
         db.query(ProductOrderEvent.id)
         .filter(
@@ -149,21 +163,38 @@ def _heard_another_way(db: Session, order: ProductOrder) -> bool:
         return True
     copied = (
         db.query(ProductOrderDestinationDelivery.id)
-        .filter_by(order_id=order.id, kind="new_order", outcome="sent")
+        .join(
+            ProducerOrderDestination,
+            ProducerOrderDestination.id
+            == ProductOrderDestinationDelivery.destination_id,
+        )
+        .filter(
+            ProductOrderDestinationDelivery.order_id == order.id,
+            ProductOrderDestinationDelivery.kind == "new_order",
+            or_(
+                ProductOrderDestinationDelivery.outcome == "sent",
+                (ProductOrderDestinationDelivery.outcome == "pending")
+                & or_(
+                    ProducerOrderDestination.step == 1,
+                    ProductOrderDestinationDelivery.attempts > 0,
+                    ProductOrderDestinationDelivery.send_after <= now,
+                ),
+            ),
+        )
         .first()
     )
     return copied is not None
 
 
 def _one_line(text: object) -> str:
-    # Typed by the business: flattened, so it cannot add a line or a link.
+    # Typed by the business: it cannot add a line or a link to the email.
     from app.services.auth_notifications import _sanitize_wa_param
 
-    return _sanitize_wa_param(str(text or ""))
+    return _no_links(_sanitize_wa_param(str(text or "")))
 
 
 def build_email(
-    order: ProductOrder, producer: Producer, codes: dict[str, str]
+    order: ProductOrder, producer: Producer, codes: dict[str, str], has_owner: bool
 ) -> tuple[str, str]:
     """(subject, body). Names the business, never the buyer."""
     business = _one_line(producer.name) or "בית עסק ללא שם"
@@ -185,26 +216,26 @@ def build_email(
     link = f"{settings.frontend_url.rstrip('/')}/he/admin/producers/{producer.id}/edit"
     parts = [
         OPENING.format(business=business),
-        *([PHONE_LINE.format(phone=phone)] if phone else []),
-        f"{state}\n{WHERE}",
+        PHONE_LINE.format(phone=phone) if phone else NO_PHONE,
+        f"{state}\n{WHERE}" if has_owner else state,
         "למה לא הגיע:\n" + "\n".join(reasons),
         LINK.format(link=link),
     ]
     return SUBJECT.format(business=business), "\n\n".join(parts)
 
 
-def _alert_one(db: Session, order: ProductOrder) -> bool:
+def _alert_one(db: Session, order: ProductOrder, now: datetime) -> bool:
     row_id = uuid.uuid5(_ROW_NAMESPACE, str(order.id))
     if db.query(EmailOutbox.id).filter_by(id=row_id).first() is not None:
         return False
     producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
     owner, _buyer, test = order_people(db, producer, order)
-    if test or _heard_another_way(db, order):
+    if test or _heard_another_way(db, order, now):
         return False
     codes = _why_unreached(db, order, owner)
     if codes is None:
         return False
-    subject, body = build_email(order, producer, codes)
+    subject, body = build_email(order, producer, codes, owner is not None)
     enqueue_email(
         db,
         KIND,
@@ -230,9 +261,10 @@ def alert_unreached(db: Session, now: datetime | None = None) -> int:
     the two lanes of the order tick; returns how many were queued."""
     if not settings.admin_email or scheduled_send_blocked():
         return 0
+    at = now or utc_now()
     row = ProductOrderNotification
     recent = select(row.order_id).where(
-        row.kind == "new_order", row.send_after >= (now or utc_now()) - LOOKBACK
+        row.kind == "new_order", row.send_after >= at - LOOKBACK
     )
     # Most orders end here: a WhatsApp went out, or something is still due.
     settled = select(row.order_id).where(
@@ -253,7 +285,7 @@ def alert_unreached(db: Session, now: datetime | None = None) -> int:
         # One bad order must not hide the others.
         try:
             order = db.query(ProductOrder).filter(ProductOrder.id == order_id).one()
-            queued += _alert_one(db, order)
+            queued += _alert_one(db, order, at)
         except Exception as exc:  # noqa: BLE001 — isolate one order
             db.rollback()
             capture_background_exception(exc, task="product_orders.unreached")
