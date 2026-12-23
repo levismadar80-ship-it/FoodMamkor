@@ -29,8 +29,8 @@ vi.mock("@/components/admin/AdminRowMenu", () => ({
 }));
 
 async function buttonsOf(name) {
-  const cell = (await screen.findAllByText(name))[0];
-  const tr = /** @type {HTMLElement} */ (cell.closest("tr"));
+  await screen.findAllByText(name);
+  const tr = /** @type {HTMLElement} */ (screen.getAllByRole("row").find((row) => within(row).queryAllByText(name).length > 0));
   const all = [L.block, L.unblock, L.promote, L.demote, L.delete];
   return within(tr).getAllByRole("button").map((b) => b.textContent ?? "").filter((x) => all.includes(x));
 }
