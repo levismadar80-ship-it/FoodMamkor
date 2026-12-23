@@ -196,7 +196,7 @@ export default async function PricingPage({ params }) {
 
         {/* ── Once there are results: two ways ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-results">
-          <SectionHeading className="mb-3">{t("results_title")}</SectionHeading>
+          <SectionHeading className="mb-3 text-balance">{t("results_title")}</SectionHeading>
           <p className="mb-5 leading-relaxed text-text/85">{t("results_lead", v)}</p>
           <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-4">
             <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">
