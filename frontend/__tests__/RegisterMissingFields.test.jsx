@@ -15,6 +15,7 @@ import { registerPosts } from "./helpers/register-post";
 import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
 import he from "@/messages/he.json";
 import api from "@/lib/api";
+import Pressable from "@/components/ui/Pressable";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -35,13 +36,13 @@ vi.mock("@/components/CitySearch", () => ({
   ),
 }));
 vi.mock("@/components/ProducerOAuthButtons", () => ({
-  default: ({ onError }) => <button type="button" data-testid="oauth-fail" onClick={() => onError("oauth failed")}>oauth</button>,
+  default: ({ onError }) => <Pressable type="button" data-testid="oauth-fail" onClick={() => onError("oauth failed")}>oauth</Pressable>,
 }));
 vi.mock("@/components/CategorySelector", () => ({
   default: ({ onChange, categories }) => (
     <>
       {categories.map((c) => (
-        <button key={c.id} type="button" data-testid={`pick-${c.id}`} onClick={() => onChange(c.id)}>{c.name}</button>
+        <Pressable key={c.id} type="button" data-testid={`pick-${c.id}`} onClick={() => onChange(c.id)}>{c.name}</Pressable>
       ))}
     </>
   ),
