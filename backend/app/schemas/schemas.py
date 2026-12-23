@@ -1260,6 +1260,7 @@ from app.schemas.site import (  # noqa: E402
     SavedItemType as SavedItemType,
     SavedItemsOut as SavedItemsOut,
     SavedRecipeOut as SavedRecipeOut,
+    OfferHit as OfferHit,
     SearchOut as SearchOut,
     StaticPageOut as StaticPageOut,
     StaticPageUpdate as StaticPageUpdate,

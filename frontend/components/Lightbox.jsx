@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * MEH-2001: the lightbox used to render `src={images[index]}` raw — it did not
@@ -64,6 +65,7 @@ const OVERLAY_CONTROL_CLS =
  */
 export default function Lightbox({ images = [], startIndex = 0, onClose }) {
   const t = useTranslations("modals.lightbox");
+  useBackCloses(true, onClose); // the phone's Back closes the photo (Sapir 22/12)
   const [index, setIndex] = useState(startIndex);
   // MEH-1931: a raw <img> with no onError renders the browser's broken-image
   // glyph — the one thing this surface must never show. Stored as the index

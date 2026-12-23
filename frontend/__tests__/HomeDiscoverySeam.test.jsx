@@ -11,6 +11,7 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 //     away). The lit tile is the mark; no "× {name}" tag in the applied row.
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   // `has` → false: a category is named by its DB name here (lib/category-label.js).
   useTranslations: () => Object.assign((k, v) => (v ? `${k}:${JSON.stringify(v)}` : k), { has: () => false }),
 }));
@@ -169,9 +170,9 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     fireEvent.click(screen.getByTestId("home-location-city"));
     rerender(<HomeProducersGrid {...props} filterSheetOpen />);
     expect(screen.getByRole("dialog")).toHaveAccessibleName("home.location.delivery_panel_title");
-    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
+    // MEH-4074: the place panel asks only the place; «מתי?» is in «סינון».
+    expect(screen.queryByTestId("order-date")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-day-chip")).not.toBeInTheDocument();
   });
 
   it("offers the scoped map with the selected city, category and weekday", () => {

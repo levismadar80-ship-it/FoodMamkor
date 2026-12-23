@@ -120,9 +120,10 @@ function GapCard({ gap }) {
 }
 
 /**
- * @param {{ answers: Record<string, string>, onRestart: () => void }} props
+ * @param {{ answers: Record<string, string>, previous?: number | null, onRestart: () => void }} props
+ *   `previous`: the last check's score on this device (MEH-4407, 23/12), or null.
  */
-export default function PresenceResult({ answers, onRestart }) {
+export default function PresenceResult({ answers, previous = null, onRestart }) {
   const t = useTranslations("presence_check.result");
   const r = scorePresence(answers);
   const onCta = () => trackEvent("presence_check_cta", { score: r.score, band: r.band });
@@ -135,6 +136,11 @@ export default function PresenceResult({ answers, onRestart }) {
         {/* id + tabIndex: PresenceCheck moves focus here when the result opens. */}
         <PageTitle kind="page" id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</PageTitle>
         <p className="mt-2 text-fg-muted" data-testid="presence-gaps-count">{t("gaps_count", { count: r.gaps.length })}</p>
+        {previous !== null && (
+          <p className="mt-2 text-fg-muted" data-testid="presence-previous">
+            {previous === r.score ? t("previous_same", { score: previous }) : t("previous", { previous, score: r.score })}
+          </p>
+        )}
       </header>
 
       <CategoryBars categories={r.categories} />

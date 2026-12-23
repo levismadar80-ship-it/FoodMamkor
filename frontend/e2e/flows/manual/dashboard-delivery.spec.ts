@@ -334,6 +334,19 @@ test.describe("delivery card — region quick-add chips", () => {
     await expect(cityChips(page)).toHaveCount(1);
     await expect(cityChip(page, "חיפה")).toBeVisible();
   });
+
+  // MEH-4778: the name shared its line with two boxes and a select, got what was
+  // left (25px on a phone) and showed «חד…». The owner could not tell the rows apart.
+  test("every city in the per-city list shows its whole name", async ({ page }) => {
+    await stubEdit(page);
+    await openDelivery(page);
+    await regionChip(page, /^השרון/).click();
+    const names = body(page).getByTestId("delivery-city-name");
+    await expect(names).toHaveCount(1 + SHARON.cities.length);
+    const cut = await names.evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.textContent} ${el.clientWidth}/${el.scrollWidth}`));
+    expect(cut, "city names cut off (shown/needed px)").toEqual([]);
+  });
 });
 
 // ── MT:MEH-1577 — structured delivery cost ─────────────────────────────────

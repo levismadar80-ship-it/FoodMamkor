@@ -178,7 +178,7 @@ describe("the open order sheet's Israel day clock", () => {
     const first = "2027-01-01T10:00:00Z";
     const second = "2027-01-02T10:00:00Z";
     const onChange = vi.fn();
-    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(new Date("2026-12-31T21:59:30Z"));
     const view = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">

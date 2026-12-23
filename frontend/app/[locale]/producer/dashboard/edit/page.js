@@ -739,6 +739,7 @@ function EditPageInner() {
                 )}
                 <Pressable
                   type="button"
+                  tapArea
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
                   className="underline underline-offset-2 font-medium hover:text-primary transition-colors"

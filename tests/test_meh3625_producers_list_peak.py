@@ -1,6 +1,7 @@
 """MEH-3625: a burst of identical GET /producers reads costs one read, a save
 shows at once, and a page loads only the product columns a card needs."""
 
+import json
 import threading
 import time
 
@@ -59,6 +60,23 @@ def test_other_filters_are_computed_apart(client, db, cache_on, computed):
     assert len(client.get("/producers").json()) == 2
     assert len(client.get("/producers?limit=1").json()) == 1
     assert len(computed) == 2
+
+
+def test_the_filter_counts_are_kept_with_the_page(client, db, cache_on, computed):
+    """MEH-4239: some 35 count queries, so the second reader gets them ready;
+    a page read without them is another one, and a save drops both."""
+    _, second = _two_businesses(db)
+    asked = "/producers?facets=true&limit=1"
+    assert "X-Facet-Counts" not in client.get("/producers?limit=1").headers
+    first_read = client.get(asked)
+    again = client.get(asked)
+    assert len(computed) == 2
+    assert json.loads(first_read.headers["X-Facet-Counts"])["vegan"] == 1
+    assert again.headers["X-Facet-Counts"] == first_read.headers["X-Facet-Counts"]
+    db.add(Product(producer_id=second.id, name="זיתים", is_vegan=True))
+    db.commit()
+    after = client.get(asked)
+    assert json.loads(after.headers["X-Facet-Counts"])["vegan"] == 2
 
 
 def test_a_save_shows_on_the_next_read(client, db, cache_on):

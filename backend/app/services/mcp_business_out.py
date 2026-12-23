@@ -313,7 +313,6 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "availability_confirmed_at": "When the owner last confirmed; on_break_until answers it.",
     "favorites_count": "Popularity count; rating answers quality.",
     "delivery_count": "Internal count of delivery rows; area_details lists them.",
-    "delivery_cities": "areas lists the same towns.",
     "has_delivery": "Legacy column; delivers is the computed answer.",
     "offers_delivery": "Same as delivers.",
     "pickup_points": "Legacy column; offers_pickup is the computed answer.",
@@ -321,6 +320,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "lat": "The page URL, not coordinates, sends the user there.",
     "lng": "Same as lat.",
     "distance_km": "Only set with the page's GPS sort.",
+    "date_match": "Only set under the site's available_on filter, which the agent does not use.",
     "has_low_carb_products": "Withdrawn as a claim (MEH-2047).",
     "kashrut_certs": "Certificate file references; kosher_certificates names the current ones.",
     "organic_certified": (
