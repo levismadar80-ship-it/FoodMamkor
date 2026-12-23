@@ -1071,13 +1071,13 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
       <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg">
         <div className="flex">
           <div className="flex-[3] min-w-0 p-3">
-            <p data-testid="overview-kpi-window" className="text-xs text-fg-muted mb-2">{t("kpi.window_7d")}</p>
+            <p data-testid="overview-kpi-window" className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.window_7d")}</p>
             {/* The middle label is the long one: with a wider column it takes
                 two lines at 390, like its neighbour, not three. */}
             <div className="grid grid-cols-[3fr_4fr_3fr] gap-2">
               {kpis.map((kpi) => (
-                <div key={kpi.key} className="text-center flex flex-col justify-between">
-                  <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
+                <div key={kpi.key} className="text-center flex flex-col justify-end">
+                  <p className="text-xs md:text-sm text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
                   <p className="font-headline-lg text-2xl font-bold text-primary">{kpi.value}</p>
                 </div>
               ))}
@@ -1088,8 +1088,8 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             className="flex-1 min-w-0 border-s border-border p-3 text-center flex flex-col justify-end"
           >
             {/* The count sits above the number, so all four numbers share a line. */}
-            <p className="text-xs text-fg-muted">{t("kpi.rating")}</p>
-            <p className="text-xs text-fg-muted mb-1">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
+            <p className="text-xs md:text-sm text-fg-muted">{t("kpi.rating")}</p>
+            <p className="text-xs md:text-sm text-fg-muted mb-1">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
             <p className="font-headline-lg text-2xl font-bold text-primary">
               {average_rating ? average_rating.toFixed(1) : "—"}
             </p>
