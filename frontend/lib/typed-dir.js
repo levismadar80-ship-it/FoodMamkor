@@ -12,10 +12,9 @@
  * History:  MEH-4467 (creation).
  */
 
-const FIRST_LETTER = /[A-Za-z\u05D0-\u05EA]/;
+const HEBREW_FIRST = /^[^A-Za-z\u05D0-\u05EA]*[\u05D0-\u05EA]/;
 
 /** @param {string | null | undefined} value @returns {"rtl" | undefined} */
 export function typedDir(value) {
-  const first = FIRST_LETTER.exec(value ?? "")?.[0];
-  return first && first >= "\u05D0" ? "rtl" : undefined;
+  return HEBREW_FIRST.test(value ?? "") ? "rtl" : undefined;
 }

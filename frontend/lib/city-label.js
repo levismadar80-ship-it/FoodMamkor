@@ -26,7 +26,7 @@ export function foldPlace(value) {
     .replace(/['"׳״’`)]/g, "")
     .replace(/[\s(\-־–—]+/g, " ")
     .trim()
-    .replace(/(^| )קריית(?= |$)/g, "$1קרית");
+    .replace(/(^| )(קרי)י(?=ת( |$))/g, "$1$2");
 }
 
 /**
