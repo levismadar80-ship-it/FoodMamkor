@@ -453,6 +453,43 @@ def extra_open_now(producer: Any, state: str | None, now: datetime) -> list[str]
     ]
 
 
+def _pickup_point(loc: Any, days: list[str] | None) -> dict[str, Any]:
+    """One place the page lists; `days` are its days from the order hours."""
+    if loc.kind not in ORDER_POINT_KINDS:
+        days = None
+    cutoff = None
+    if loc.order_cutoff_day and loc.order_cutoff_time:
+        cutoff = f"{loc.order_cutoff_day} {loc.order_cutoff_time}"
+    return {
+        "kind": loc.kind,
+        "label": loc.label,
+        "city": loc.city,
+        "hours": loc.opening_hours,
+        # MEH-3512: the pickup weekdays and this point's own cutoff.
+        "pickup_days": days or loc.pickup_days or [],
+        "order_cutoff": cutoff,
+    }
+
+
+def _public_pickup_points(
+    producer: Any, point_days: dict[Any, list[str]]
+) -> list[dict[str, Any]]:
+    return [
+        _pickup_point(loc, point_days.get(loc.id))
+        for loc in producer.locations
+        if loc.city
+    ]
+
+
+def _rating(producer: Any) -> dict[str, Any] | None:
+    if not getattr(producer, "reviews_count", 0):
+        return None
+    return {
+        "average": round(producer.avg_rating or 0, 1),
+        "count": producer.reviews_count,
+    }
+
+
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
     producer: Any,
     question: str,
@@ -471,15 +508,14 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     `point_days` (MEH-4198): each pickup point's days from the order hours
     (order_places.point_days), so the chat names the days the page shows."""
     now = now or israel_now()
-    point_days = point_days or {}
     groups = extras.group_names(producer)
     hours = store_hours(producer)
     state, until = _availability(producer)
-    is_open = open_now(hours, now)
     # MEH-4571: «נפתח בקרוב» — not open before its opening day.
     opens_on = producer.opening_date if opening_soon(producer) else None
-    if state not in (None, "accepting_orders") or opens_on:
-        is_open = False  # on vacation, paused or not open yet: whatever the hours say
+    # On vacation, paused or not open yet: closed, whatever the hours say.
+    works_now = state in (None, "accepting_orders") and not opens_on
+    is_open = open_now(hours, now) if works_now else False
     data: dict[str, Any] = {
         "business": producer.name,
         # MEH-3584: no path to the page. The model copied «/<slug>» into
@@ -500,9 +536,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         ),
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
-        "next_opening": None
-        if is_open or opens_on or state not in (None, "accepting_orders")
-        else next_opening(hours, now),
+        "next_opening": next_opening(hours, now) if works_now and not is_open else None,
         # MEH-4571: the day a «נפתח בקרוב» business opens; null once open.
         "opens_on": opens_on.isoformat() if opens_on else None,
         "special_hours": producer.special_hours,
@@ -515,27 +549,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "on_vacation_until": until,
         "taking_orders": state,
         "delivery": _delivery(producer, state == "on_vacation", now),
-        "pickup_points": [
-            {
-                "kind": loc.kind,
-                "label": loc.label,
-                "city": loc.city,
-                "hours": loc.opening_hours,
-                # MEH-3512: the pickup weekdays and this point's own cutoff.
-                "pickup_days": (
-                    point_days.get(loc.id) if loc.kind in ORDER_POINT_KINDS else None
-                )
-                or loc.pickup_days
-                or [],
-                "order_cutoff": (
-                    f"{loc.order_cutoff_day} {loc.order_cutoff_time}"
-                    if loc.order_cutoff_day and loc.order_cutoff_time
-                    else None
-                ),
-            }
-            for loc in producer.locations
-            if loc.city
-        ],
+        "pickup_points": _public_pickup_points(producer, point_days or {}),
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.
             "contact_by": extras.contact_channel(producer),
@@ -557,12 +571,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         # MEH-3510: events, workshops and open group buys on the page.
         "activities": extras.activities(producer),
         # MEH-3510: what customers wrote, as the page shows it; no names.
-        "rating": {
-            "average": round(producer.avg_rating or 0, 1),
-            "count": producer.reviews_count,
-        }
-        if getattr(producer, "reviews_count", 0)
-        else None,
+        "rating": _rating(producer),
         "reviews": extras.reviews(producer),
     }
     city = asked_city(question)

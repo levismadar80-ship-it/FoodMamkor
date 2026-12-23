@@ -865,8 +865,7 @@ class ProducerUpdate(BaseModel):
             raise ValueError("ערך לא תקין לרשימת החנויות")
         return normalize_partner_stores(v)
 
-    @model_validator(mode="after")
-    def _validate_location_mode(self) -> Self:
+    def _check_places(self) -> None:
         hp = self.has_physical_location
         od = self.offers_delivery
         # Only validate when both are explicitly set (partial updates allowed)
@@ -904,6 +903,9 @@ class ProducerUpdate(BaseModel):
         # never outlives the place it described.
         if hp is False and "by_arrangement" not in self.model_fields_set:
             self.by_arrangement = False
+
+    def _check_delivery_reach(self) -> None:
+        od = self.offers_delivery
         dn = self.delivery_nationwide
         # MEH-903 A: XOR now guards delivery_area_cities (the delivery_areas store)
         # instead of the legacy delivery_cities column — same nationwide-XOR-cities
@@ -929,6 +931,11 @@ class ProducerUpdate(BaseModel):
         # (services/delivery_validation.py), not this one.
         if dn and od is False:
             raise ValueError(NATIONWIDE_REQUIRES_DELIVERY_MESSAGE)
+
+    @model_validator(mode="after")
+    def _validate_location_mode(self) -> Self:
+        self._check_places()
+        self._check_delivery_reach()
         return self
 
     @model_validator(mode="after")
