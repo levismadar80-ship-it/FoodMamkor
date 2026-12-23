@@ -458,7 +458,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
  * opens a fullscreen overlay where every gesture works. All three consumers
  * (producer / events / experiences) get this through the unchanged props API.
  *
- * @param {{ lat?: number|string, lng?: number|string, name?: string, locations?: object[], producer?: import("@/types/entities").ProducerSummary, zoom?: number, showNavigation?: boolean, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props
+ * @param {{ lat?: number|string, lng?: number|string, name?: string, locations?: object[], producer?: import("@/types/entities").ProducerSummary, zoom?: number, showNavigation?: boolean, draggableMarker?: boolean, compact?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props
  */
 export default function MiniMap({
   lat,
@@ -478,6 +478,9 @@ export default function MiniMap({
   // MEH-2182: opt-in, and off by default. Absent → this component behaves
   // exactly as it did for every existing consumer.
   draggableMarker = false,
+  // MEH-2944: a shorter frame on a phone, so a form's buttons stay near its map.
+  // The classes are repeated in MiniMapLazy.jsx (Tailwind does not scan lib/).
+  compact = false,
   onMarkerDragEnd,
 }) {
   const t = useTranslations("map.mini");
@@ -621,8 +624,8 @@ export default function MiniMap({
           button competing at page scale — MEH-2148. The fullscreen overlay below
           is a SIBLING of this div, not a child, so it is not trapped by this. */}
       <div
-        className="relative isolate rounded-lg overflow-hidden border border-border"
-        style={{ height: MINI_MAP_HEIGHT }}
+        className={`relative isolate rounded-lg overflow-hidden border border-border ${compact ? "h-52 sm:h-[300px]" : ""}`}
+        style={compact ? undefined : { height: MINI_MAP_HEIGHT }}
       >
         <MapSurface
           {...surfaceProps}

@@ -1265,7 +1265,7 @@ function LocationForm({
         <Pressable
           type="button"
           onClick={onCancel}
-          className="rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
+          className="min-h-touch rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
         >
           {t("cancel_cta")}
         </Pressable>
@@ -1365,6 +1365,7 @@ function AddressState({ geocoded, unresolved, confirmLabel, pin, pinDragged, map
               zoom={geocoded ? ADDRESS_CONFIRM_ZOOM : TOWN_ZOOM}
               showNavigation={false}
               draggableMarker
+              compact
               onMarkerDragEnd={(pos) => {
                 topAtDrop.current = mapBox.current?.getBoundingClientRect().top ?? null;
                 onPinDrag(pos);

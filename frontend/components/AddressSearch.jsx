@@ -251,7 +251,7 @@ export default function AddressSearch({
           {label}
         </label>
       )}
-      <div className="flex items-center gap-2 bg-surface border border-border rounded-sm px-3 py-2 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
+      <div className="group flex items-center gap-2 bg-surface border border-border rounded-sm px-3 py-2 min-w-0 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary transition">
         <svg
           className="w-4 h-4 text-fg-muted shrink-0"
           fill="none"
@@ -285,7 +285,9 @@ export default function AddressSearch({
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
-          className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-fg-muted"
+          // The text line alone was 16px to the finger; padding pulled back by
+          // the same margin makes it 44 and moves nothing.
+          className="-my-3.5 flex-1 min-w-0 bg-transparent py-3.5 outline-none text-text placeholder:text-fg-muted"
           autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && suggestions.length > 0}
@@ -295,7 +297,10 @@ export default function AddressSearch({
         {loading && (
           <span
             aria-hidden="true"
-            className="text-xs text-fg-muted shrink-0"
+            data-testid="address-search-searching"
+            // MEH-2944: the list opens only while she is in the field, so once
+            // she has left it «…» promises nothing and reads as cut-off text.
+            className="hidden text-xs text-fg-muted shrink-0 group-focus-within:inline"
           >
             …
           </span>

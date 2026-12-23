@@ -44,8 +44,8 @@ function MiniMapPlaceholder() {
   return (
     <div data-testid="minimap-placeholder">
       <div
-        className="relative isolate rounded-lg overflow-hidden border border-border"
-        style={{ height: MINI_MAP_HEIGHT }}
+        className={`relative isolate rounded-lg overflow-hidden border border-border ${props?.compact ? "h-52 sm:h-[300px]" : ""}`}
+        style={props?.compact ? undefined : { height: MINI_MAP_HEIGHT }}
       >
         <SkeletonBlock as="div" tone="brand" className="w-full h-full" />
       </div>

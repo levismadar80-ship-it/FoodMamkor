@@ -274,6 +274,8 @@ test.describe("locations editor — dragging the pin", () => {
     await expect(form(page).getByTestId("address-search-no-results-hint")).toHaveCount(0);
     await map.scrollIntoViewIfNeeded();
     await layoutSettled(map);
+    // Shorter on a phone, so the save button is not a screen away (frame borders: 2px).
+    expect(Math.round((await map.boundingBox())!.height)).toBe(isMobile ? 206 : 298);
 
     const box = (await pin.boundingBox())!;
     // Wide enough for a finger, while the drawing keeps its own size.
@@ -302,6 +304,25 @@ test.describe("locations editor — dragging the pin", () => {
     expect(32.9278 - body.lat!).toBeGreaterThan(0.0005);
     expect(32.9278 - body.lat!).toBeLessThan(0.01);
     expect(body.location_precision).toBe("exact");
+  });
+
+  test("while the lookup is still running, leaving the address field takes its «…» away", async ({ page }) => {
+    await stubEdit(page);
+    await page.route("**/cities/center**", (r) =>
+      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ center: { lat: 32.9278, lng: 35.0817 } }) }));
+    // A geocoder that never answers, so the search stays «running» all along.
+    await page.route("**/nominatim.openstreetmap.org/**", () => {});
+    await openLocations(page);
+    await startAdding(page, "עכו");
+    const address = form(page).getByTestId("location-address-field").getByRole("combobox");
+    await address.fill("דרך הכרמים");
+    const searching = form(page).getByTestId("address-search-searching");
+    await expect(searching).toBeVisible();
+    // The whole height of the field answers a finger, not only the text line.
+    expect((await address.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.getByTestId("location-details-toggle").focus();
+    await expect(form(page).locator(".leaflet-container")).toBeVisible();
+    await expect(searching).toBeHidden();
   });
 
   test("a slow press on a button right after typing the address is not lost to the opening map", async ({ page }) => {
