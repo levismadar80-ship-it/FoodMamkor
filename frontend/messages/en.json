@@ -956,8 +956,8 @@
       "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
       "body_l1": "Customers find you and order directly from you.",
-      "body_l2": "You get a site with your products and prices, orders, reviews, workshops and more.",
-      "body_l3": "The site is free, and the tools are free during the launch."
+      "body_l2": "You get an online shop with your products and prices, orders, reviews, workshops and more.",
+      "body_l3": "The shop is free, and the tools are free during the launch."
     },
     "whats_on": {
       "eyebrow": "Close to home",
@@ -1196,8 +1196,8 @@
       "offer_catalog_name": "Products"
     },
     "draft_preview": {
-      "title": "The site we made for you on Mehamakor",
-      "description": "The site is free. It does not go live without your approval."
+      "title": "The shop we made for you on Mehamakor",
+      "description": "The shop is free. It does not go live without your approval."
     },
     "owner_invite": {
       "title": "Set a password for your shop",
@@ -2661,7 +2661,7 @@
           "owner_waiting": "Waiting for the owner",
           "owner_claimed": "Claimed, being completed",
           "copy_message": "Copy message with link",
-          "message": "I prepared your site. Here is the link: {url}\nSign in with Google (fastest) or with email, review and confirm, and the site goes live after a short check. The link is valid for 14 days.",
+          "message": "I prepared your shop. Here is the link: {url}\nSign in with Google (fastest) or with email, review and confirm, and the shop goes live after a short check. The link is valid for 14 days.",
           "copied": "Message copied",
           "link_sent": "Link sent on {date}",
           "link_valid_until": "Valid until {date}",
@@ -5949,7 +5949,7 @@
         "hours": {
           "topic": "When you're open and where",
           "social": "Customers ask you in a message",
-          "page": "Hours, location and delivery areas are on the site"
+          "page": "Hours, location and delivery areas are in the shop"
         },
         "orders": {
           "topic": "How customers order",
@@ -5959,7 +5959,7 @@
         "reviews": {
           "topic": "What customers say",
           "social": "Comments scattered between posts",
-          "page": "Customer reviews, together on your site"
+          "page": "Customer reviews, together in your shop"
         },
         "open": {
           "topic": "Who can see it",
@@ -7800,12 +7800,12 @@
         "email_resend": "Send it again"
       },
       "strength": {
-        "heading": "Shop strength",
+        "heading": "How complete your shop is",
         "tooltip": "Score across 6 criteria: photo, description, active product, delivery area, first review, verified phone. Above 80%, customers trust more.",
-        "label_weak": "Your shop is weak, and customers don't see you",
+        "label_weak": "Your shop is missing details, and customers don't see you",
         "label_ok": "OK, but there's room to improve",
-        "label_strong": "Strong shop",
-        "label_perfect": "Perfect shop",
+        "label_strong": "Almost complete",
+        "label_perfect": "Complete shop",
         "items": {
           "image": "Profile photo",
           "desc": "Business description (50+ chars)",
@@ -11111,7 +11111,7 @@
     "groups": {
       "page": {
         "label": "Your shop",
-        "lead": "An article-style shop, and we help you build it.",
+        "lead": "An online shop with your story, and we help you build it.",
         "card_title": "An online shop of your own",
         "card_line": "Photos, story, products and prices. And if you have no time, we will make the shop for you."
       },

@@ -7,7 +7,7 @@
     "דף"
   ],
   "old_here": [
-    "אתר (?:שלכם|שלי|שלו|שלנו|משלכם|משלו|משלהם|במהמקור|מלא|חזק|מוכן|של העסק|של \\{)"
+    "אתר (?:שלכם|שלי|שלו|שלנו|משלכם|משלו|משלהם|במהמקור|בחינם|שהכנו|מלא|חזק|מוכן|של העסק|של \\{)"
   ],
   "allowed_phrases": [
     "(?<![א-ת])[והבלמכש]{0,3}(?:עמוד|דף) (?:הבית|הראשי|ההזמנה|ההזמנות|הסל|הקבוצה|קבוצת|החוויה|האירוע|האירועים|המארגן|השיתוף|היום|הציבורי|המחירון|ההצטרפות|המפה|החיפוש|הביקורות|התובנות|המועדפים|העזרה|הכנה|הפייסבוק|העיר|סוג|סיכום|לבתי עסק|«|A4)",
@@ -89,6 +89,9 @@
     "recommend.own.",
     "draft_preview.",
     "seo.pricing",
+    "seo.draft_preview",
+    "home.cta",
+    "admin.producers.table.draft_claim",
     "chat.answers.register"
   ],
   "python_files": [
@@ -127,7 +130,6 @@
     "group_buys.dashboard.safety.allergens_help": "another page, not what the business has",
     "guides.delivery_days.body.s23.i0": "another page, not what the business has",
     "guides.self_check.body.b16.i0": "another page, not what the business has",
-    "guides.self_check.body.b16.i5": "another page, not what the business has",
     "dashboard.producer.whats_new.releases.v1_5_34.i0": "another page, not what the business has",
     "about_business.faq.home.a": "another page, not what the business has",
     "business_features.items.product_orders.tip": "another page, not what the business has",
@@ -169,7 +171,6 @@
     "presence_check.link.suggested": "the owner's own site, outside Mehamakor",
     "presence_check.where.a.site": "the owner's own site, outside Mehamakor",
     "presence_check.q.website.title": "the owner's own site, outside Mehamakor",
-    "social_consent.helper": "the owner's own site, outside Mehamakor",
     "backend/app/routers/producer_google_profile.py: השם והטלפון בפרופיל הזה בגוגל ": "a profile on Google, Instagram or WhatsApp",
     "backend/app/routers/producer_google_profile.py: הפרופיל הזה בגוגל כבר מחובר לב": "a profile on Google, Instagram or WhatsApp",
     "backend/app/services/content_notifications.py: , הזמנה לשתף את הפוסט (Collab)": "a profile on Google, Instagram or WhatsApp",

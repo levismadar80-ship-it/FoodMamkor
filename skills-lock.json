@@ -374,7 +374,7 @@
     "hebrew-spoken-script": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "e00231970004fdd4daab160d2ad22c2d5c2eed6149a872aa311a67cb046fa8de"
+      "computedHash": "f5a3fb5075bc065f4145e6c4cd3df7c9adacc7eeeef8b6631b7d169d5fc4b697"
     },
     "mehamakor-business-page": {
       "source": "local",
@@ -389,12 +389,12 @@
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "115518c51a99a630e0e21e1767d19f4dccd05e21194aee8a2034f6fe040c0730"
+      "computedHash": "dab507d6e5da25912b8280161119f96084bb77a3bb1f73796c70fd5a92385368"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "bff1ea2772f0c1836b38086cd6e25f6d07aed71e23369944bf247abbd82e1f43"
+      "computedHash": "627473561b20de8d121011f752196314fd5a94d6f676c1cd681e92a9d8305df0"
     },
     "screenshot-review": {
       "source": "local",

@@ -129,7 +129,6 @@ sibling	auth.passwordRecovery.forgot.title	auth.passwordRecovery.forgot.subtitle
 sibling	auth.register.producer.fields.license_optional_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.heading	auth.register.producer.default_description
-sibling	auth.register.producer.story_card.title	auth.register.producer.story_card.body
 sibling	business_features.groups.page.card_title	business_features.groups.page.lead
 sibling	category_pages.h1	category_pages.meta_description
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro

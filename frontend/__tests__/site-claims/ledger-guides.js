@@ -80,7 +80,7 @@ export const GUIDE_CLAIMS = {
   },
   // How Google and Gemini read the web is theirs; no code here holds it (reported).
   "about_business.faq.chatgpt_how": {
-    sha: "25a82f5ddae0",
+    sha: "56a2473a2b97",
     claims: [
       { says: "the site is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
       { says: "an order quote from the chat uses the same live prices as the site", check: "pytest:tests/test_meh2109_mcp_orders.py::test_quote_equals_the_sites_quote_route" },
@@ -349,7 +349,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.google_how": {
-    sha: "62de09dfcd35",
+    sha: "53849f436fd7",
     claims: [
       { says: "the business page links its category page when the category clears the threshold", check: "vitest:__tests__/ProducerDetailCategoryLinks.test.jsx::MEH-4605: the category page when the server's count clears the gate — crumb and header alike" },
       { says: "every approved business is listed in the sitemap", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
@@ -656,7 +656,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.showcase.heading": {
-    sha: "1f20317ea2cd",
+    sha: "626d48b70732",
     noClaim: "a heading: it names the list below, which is checked item by item",
   },
   "about_business.showcase.intro": {
@@ -681,5 +681,17 @@ export const GUIDE_CLAIMS = {
   "guides.getting_found.preview": {
     sha: "713d8779433e",
     noClaim: "the guide's contents in one line; the guide's own steps are checked where they are written",
+  },
+  "guides.self_check.body.b16.i4": {
+    sha: "d309ebf2460d",
+    claims: [
+      { says: "the search tools of ChatGPT, Claude and Perplexity may read the pages", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+    ],
+  },
+  "guides.self_check.body.b16.i5": {
+    sha: "3cfe57931fa5",
+    claims: [
+      { says: "llms.txt lists the businesses with a link to each", check: "vitest:__tests__/LlmsTxtBusinesses.test.js::0 businesses → no businesses section, pages still there" },
+    ],
   },
 };

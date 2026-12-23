@@ -251,7 +251,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.compare.rows.hours.page": {
-    sha: "5eb305cda9e4",
+    sha: "bc179e4756d5",
     claims: [
       { says: "location and delivery areas sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
     ],
@@ -263,7 +263,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.compare.rows.reviews.page": {
-    sha: "e78813b8ed88",
+    sha: "d8bb8ee263fe",
     claims: [
       { says: "reviews sit together on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
     ],
@@ -425,7 +425,7 @@ export const SITE_CLAIMS = {
 
   // the business-features list
   "business_features.groups.page.lead": {
-    sha: "7ccfd52e3b6b",
+    sha: "a9f3f77a0340",
     claims: [
       { says: "the page reads as an article: products, about, owner, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
@@ -966,13 +966,13 @@ export const SITE_CLAIMS = {
     ],
   },
   "home.cta.body_l2": {
-    sha: "d52bba18a273",
+    sha: "206f56534a32",
     claims: [
       { says: "products and prices, orders, reviews and workshops are tools of the page", check: () => hasFeature("product_details", "product_orders", "reviews_contacted", "experiences") },
     ],
   },
   "home.cta.body_l3": {
-    sha: "e4b39139cab4",
+    sha: "a853ddcdef26",
     claims: [
       { says: "the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
@@ -1156,7 +1156,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "business_features.items.multi_locations.label": {
-    sha: "0be850f6e2c1",
+    sha: "a4e0817be377",
     claims: [
       { says: "one business holds several branches, pickup points and market stands", check: () => hasFeature("multi_locations") },
       { says: "an added point shows on the one public page", check: "pytest:tests/test_admin_locations.py::test_admin_adds_a_pickup_point_and_the_public_page_shows_it" },

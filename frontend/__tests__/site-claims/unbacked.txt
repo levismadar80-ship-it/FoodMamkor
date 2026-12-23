@@ -697,8 +697,6 @@ guides.self_check.body.b13 dd47d26b43dc
 guides.self_check.body.b14 b25bc785580d
 guides.self_check.body.b15 5b86cb58b425
 guides.self_check.body.b16.i1 fd447e1f3958
-guides.self_check.body.b16.i4 8f2b97222242
-guides.self_check.body.b16.i5 2599dcd09df5
 guides.self_check.body.b16.i6 2fdad8e12aa1
 guides.self_check.body.b17 cfd12dc80dbd
 guides.self_check.body.b2 9029030384cf
