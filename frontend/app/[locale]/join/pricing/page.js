@@ -20,15 +20,12 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import PageTitle from "@/components/ui/PageTitle";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 /**
  * Module:   join/pricing/page
@@ -126,7 +123,7 @@ export default async function PricingPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "pricing.page" });
   const tJoin = await getTranslations({ locale, namespace: "join" });
-  const v = pricingCopyValues();
+  const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
@@ -145,7 +142,7 @@ export default async function PricingPage({ params }) {
               href="/register/producer"
               trackPlacement="join-pricing"
               data-testid="pricing-hero-cta"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-8 py-3.5 font-medium text-white transition hover:bg-primary-dark"
+              className={JOIN_CTA}
             >
               {t("cta")}
             </BusinessCtaLink>
@@ -194,7 +191,8 @@ export default async function PricingPage({ params }) {
 
         {/* ── Once there are results: two ways ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-results">
-          <SectionHeading className="mb-3">{t("results_title")}</SectionHeading>
+          {/* The no-break space keeps the last two words together, so no browser leaves the last one alone on a line. */}
+          <SectionHeading className="mb-3 text-balance">{t("results_title").replace(/ (\S+)$/, "\u00A0$1")}</SectionHeading>
           <p className="mb-5 leading-relaxed text-text/85">{t("results_lead", v)}</p>
           <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-4">
             <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">

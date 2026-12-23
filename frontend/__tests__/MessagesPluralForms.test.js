@@ -78,8 +78,8 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     expect(readsWrongWithOne("{count} ביקורות")).toBe(true);
     expect(readsWrongWithOne("{count, plural, one {ביקורת אחת} other {# ביקורות}}")).toBe(false);
     expect(readsWrongWithOne("מוצר {current} מתוך {total}")).toBe(false);
-    // anchored to a real string: home.producers.counter has no plural noun after the number
-    expect(readsWrongWithOne(he.home.producers.counter)).toBe(false);
+    // no plural noun after the number
+    expect(readsWrongWithOne("מציגים {shown} מתוך {total}")).toBe(false);
   });
 
   it("keeps exact plain server and MCP messages and rejects accidental/widened exclusions", () => {

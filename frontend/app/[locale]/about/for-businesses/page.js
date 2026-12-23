@@ -23,16 +23,13 @@ import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 // the contact form + email instead of an Instagram DM (untracked, no record).
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // MEH-475 PR-C4b/chunk-4: for-businesses FAQ i18n. First production
 // pattern for JSON-LD that consumes translation keys via a t() pass.
@@ -126,7 +123,7 @@ const CATEGORIES = [
 
 const ALL_ITEM_KEYS = CATEGORIES.flatMap((c) => c.items.map((i) => i.key));
 
-function buildFaqJsonLd(t) {
+function buildFaqJsonLd(t, pricingValues) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -136,7 +133,7 @@ function buildFaqJsonLd(t) {
       name: t(`faq.${k}.q`),
       acceptedAnswer: {
         "@type": "Answer",
-        text: t(`faq.${k}.a`, pricingCopyValues()).replace(/\*\*/g, ""),
+        text: t(`faq.${k}.a`, pricingValues).replace(/\*\*/g, ""),
       },
     })),
   };
@@ -187,8 +184,8 @@ export default async function FaqForBusinessesPage({ params }) {
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
   const tA11y = await getTranslations({ locale, namespace: "a11y" });
-  const pricingValues = pricingCopyValues();
-  const jsonLd = buildFaqJsonLd(t);
+  const pricingValues = await pricingCopyValuesToday();
+  const jsonLd = buildFaqJsonLd(t, pricingValues);
   return (
     <>
     <section className="min-h-svh bg-background text-text">
@@ -214,7 +211,7 @@ export default async function FaqForBusinessesPage({ params }) {
           {/* MEH-1489: auth-state-aware CTA (producer -> dashboard, admin -> hidden). */}
           <BusinessCtaLink
             href="/register/producer"
-            className="inline-flex items-center gap-2 font-medium transition hover:opacity-90 bg-primary text-white rounded-sm px-6 py-3 focus-ring"
+            className={JOIN_CTA}
           >
             {t("cta")}
           </BusinessCtaLink>

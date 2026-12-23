@@ -35,12 +35,8 @@ import { CATEGORY_CARDS } from "../../../lib/home-categories.js";
 import { HOME_FIRST_PAGE } from "../../../lib/home-feed-budget.js";
 import { heAxisCopy } from "../_axis-label";
 
-// MEH-2308: the chat launcher's accessible name is its visible pill text on a
-// first desktop visit and the aria-label once it is icon-only — match either.
 const reEscChat = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const CHAT_LAUNCHER_NAME = new RegExp(
-  `^(${reEscChat(he.chat.launcher_open_label)}|${reEscChat(he.chat.launcher_pill)})$`,
-);
+export const CHAT_LAUNCHER_NAME = new RegExp(`^${reEscChat(he.chat.launcher_open_label)}$`);
 
 /**
  * Spec:     manual/home
@@ -161,7 +157,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
  *           `hero-search-history` (inside `header-search-sheet` since
  *           MEH-3080) · `home-bar-location` (the one city chip, 15/12) ·
- *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
+ *           `trust-lead` (in the hero, ADR-046) ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
  *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
@@ -346,6 +342,11 @@ export function producer(
     // MEH-4475: `open_saturday` («פתוח בשבת») shows once one loaded business
     // is open on Saturday (gateMin 1), so every row is; censused in beforeAll.
     open_saturday: true,
+    // MEH-4074: `free_delivery` («משלוח חינם») shows once one loaded business
+    // delivers free, here from an order total, to every city (gateMin 1).
+    offers_delivery: true,
+    delivery_nationwide: true,
+    free_delivery_above: 300,
     // MEH-4368: each «סגנון מטבח» axis shows once one loaded business declares
     // that style (gateMin 1). Rows take a third of the closed list each (at most
     // 3, the server cap), so P1–P3 already cover every style; censused in
@@ -587,7 +588,6 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
   await expect(scope(page).getByTestId("home-bar-location")).toHaveCount(1, FIRST_PAINT);
-  await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
 /**

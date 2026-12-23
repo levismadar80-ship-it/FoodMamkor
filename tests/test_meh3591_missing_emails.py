@@ -96,7 +96,7 @@ def test_a_test_account_change_is_marked_test(client, db, sends):
 
 
 def _joined(sends):
-    return [s for s in sends if s["subject"].startswith("מהמקור — ההצטרפות לקבוצה")]
+    return [s for s in sends if s["subject"].startswith("מהמקור: ההצטרפות לקבוצה")]
 
 
 def test_a_join_below_the_goal_is_confirmed(client, db, sends):

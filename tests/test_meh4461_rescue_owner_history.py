@@ -4,6 +4,7 @@ Each guard below was shown red against a broken build (PR body).
 """
 
 # ruff: noqa: F811 — fixtures reused from test_rescue_pilot.py are injected by name.
+import re
 from datetime import timedelta
 
 from conftest import auth_header, make_producer, make_user
@@ -94,7 +95,10 @@ class TestCounts:
         _order(db, offer, buyer, "5555", "handed")
         [row] = _get(client, shop["owner"]).json()
         body = str(row)
-        assert "pickup_code" not in row and "5555" not in body
+        # The code as a word of its own: an id can hold "5555" by chance
+        # (…b9f55557d43b, 23/12), and that is not the buyer's code.
+        assert "pickup_code" not in row
+        assert not re.search(r"(?<![\w-])5555(?![\w-])", body)
         assert "user_id" not in row and str(buyer.id) not in body
 
 

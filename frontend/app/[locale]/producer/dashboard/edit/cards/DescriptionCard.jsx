@@ -23,6 +23,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-4443: what POST /producers/me/bio/generate accepts per question.
@@ -154,6 +155,33 @@ function AssistField({ label, value, onChange, placeholder, optional, max }) {
   );
 }
 
+// MEH-3652: long dashes make a text read as written by AI (Sapir, 22/12). The
+// words are the owner's, so the site only offers: a click swaps the dashes in
+// the field, nothing is saved, and an ignored offer never blocks the save.
+function LongDashOffer({ t, text, max, fieldId, onReplace }) {
+  if (!hasLongDash(text)) return null;
+  const replaced = replaceLongDashes(text);
+  // A dash with no spaces grows by one character; never past the field's limit.
+  if (replaced.length > max && replaced.length > text.length) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+      {t("dash_offer", { mark: text.includes("\u2014") ? "\u2014" : "\u2013" })}
+      <Pressable
+        type="button"
+        aria-describedby={`${fieldId}-label`}
+        onClick={() => {
+          onReplace(replaced);
+          // The button leaves the screen; keep the keyboard in the field.
+          document.getElementById(fieldId)?.focus();
+        }}
+        className="min-h-touch min-w-touch inline-flex items-center text-primary font-medium text-sm hover:text-primary-dark transition"
+      >
+        {t("dash_offer_cta")}
+      </Pressable>
+    </p>
+  );
+}
+
 // Exported for isolation tests (EditTabDescriptionCard.test.jsx) — see CategoriesCard.
 export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.description_card");
@@ -256,7 +284,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Hero: the description IS the product. Always visible, prefilled. */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
+          <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
           <span className="text-2xs text-fg-muted">{t("desc_where")}</span>
         </div>
         <Textarea
@@ -279,6 +307,13 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
             {description.length}/{DESC_MAX}
           </span>
         </div>
+        <LongDashOffer
+          t={t}
+          text={description}
+          max={DESC_MAX}
+          fieldId={descId}
+          onReplace={(text) => { setDescription(text); setSaved(false); }}
+        />
       </div>
 
       {/* Assist: quiet text-button → inline structured form. */}
@@ -305,7 +340,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Tagline → short_description (public card in search + listings). */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
+          <label id={`${taglineId}-label`} htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
           <span className="text-2xs text-fg-muted">{t("tagline_where")}</span>
         </div>
         <Input inline size="sm"
@@ -323,6 +358,13 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
             {tagline.length}/{TAGLINE_MAX}
           </span>
         </div>
+        <LongDashOffer
+          t={t}
+          text={tagline}
+          max={TAGLINE_MAX}
+          fieldId={taglineId}
+          onReplace={(text) => { setTagline(text); setSaved(false); }}
+        />
       </div>
 
       {/* ONE explicit save for the whole card. */}

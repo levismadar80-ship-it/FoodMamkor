@@ -340,6 +340,7 @@ export default function AdminSettingsPage() {
                   </span>
                 )}
                 <Button variant="primary" size="sm"
+                  aria-label={`${t("settings.tests.test_btn")} ${label}`}
                   onClick={() => testService(key)}
                 >
                   {t("settings.tests.test_btn")}

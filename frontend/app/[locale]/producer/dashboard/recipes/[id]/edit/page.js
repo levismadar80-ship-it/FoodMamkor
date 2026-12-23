@@ -18,7 +18,7 @@ import { useAuth } from "@/lib/auth-context";
 import RecipeForm from "@/components/RecipeForm";
 import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function EditRecipePage() {
   const t = useTranslations("recipes.edit");
@@ -48,7 +48,7 @@ export default function EditRecipePage() {
 
   if (error) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-10">
+      <div className="max-w-2xl mx-auto px-4 py-10">
         <BackLink href="/producer/dashboard/recipes" label={t("back")} />
         <p className="mt-4 text-fg-muted">{error}</p>
       </div>
@@ -56,8 +56,7 @@ export default function EditRecipePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
-      <PageHeader back={{ href: "/producer/dashboard/recipes", label: t("back") }} title={t("heading")} />
+    <DashboardPage template="form" back={{ href: "/producer/dashboard/recipes", label: t("back") }} title={t("heading")}>
       {recipe ? (
         <RecipeForm
           mode="edit"
@@ -68,6 +67,6 @@ export default function EditRecipePage() {
       ) : (
         <SkeletonForm fields={5} label={t("loading")} className="py-4" />
       )}
-    </div>
+    </DashboardPage>
   );
 }

@@ -6,16 +6,21 @@
  *           lists, and a business by slug. Shared by the twin route
  *           (app/agent-md/[...path]/route.js) and /llms-full.txt (MEH-4556),
  *           so both say the same.
- * Touches:  next-intl messages, the cached catalog (lib/llms-text.js).
+ * Touches:  next-intl messages, the cached catalog (lib/llms-text.js),
+ *           GET /producers/by-slug for one business.
  * Does NOT: answer a request or decide who gets Markdown (lib/md-twins.js).
- * History:  MEH-2109 (in the route); MEH-4556 (moved here, 10/12/2026).
+ * History:  MEH-2109 (in the route); MEH-4556 (moved here, 10/12/2026);
+ *           MEH-4735 (a business is read whole, not from its catalog row).
  */
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { buildAboutMd, buildMapMd } from "@/lib/page-md";
 import { buildPricingMd } from "@/lib/pricing-md";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
-import { SITE_URL } from "@/lib/env";
+import { API_URL, SITE_URL } from "@/lib/env";
+import { PRODUCER_CACHE } from "@/lib/producer-cache";
+import { serverFetch } from "@/lib/server-fetch";
 import { buildBusinessMd, buildListedPageMd, buildMcpMd, findBusiness } from "@/lib/agent-twins";
 import { LISTED_PAGES } from "@/lib/md-twins";
 import { cachedCatalog } from "@/lib/llms-text";
@@ -24,13 +29,27 @@ import { cachedCatalog } from "@/lib/llms-text";
 // even while the catalog is down (e2e flow 23 asserts it on the live site).
 const REPO_DOCS = new Set(["CLAUDE", "AGENTS", "HANDOFF", "ROADMAP"]);
 
-/** Thrown when a twin needs the catalog and the backend did not answer. */
+/** Thrown when a twin needs the backend and it did not answer. */
 export const NO_CATALOG = Symbol("no-catalog");
 
 async function catalog() {
   const producers = await cachedCatalog();
   if (!producers) throw NO_CATALOG;
   return producers;
+}
+
+/**
+ * The whole business, as its page reads it: the catalog row has no products
+ * or payment. Null = no such business, or gone. Any other failure is
+ * «try later» (503), never a half-empty twin an assistant would quote.
+ * @param {string} slug
+ */
+async function businessDetail(slug) {
+  const url = `${API_URL}/producers/by-slug/${encodeURIComponent(slug)}`;
+  const res = await serverFetch(url, PRODUCER_CACHE).catch(() => null);
+  if (res && [404, 410].includes(res.status)) return null;
+  if (!res?.ok) throw NO_CATALOG;
+  return res.json();
 }
 
 /**
@@ -49,7 +68,7 @@ export async function twin(locale, path) {
   }
   if (path === "join/pricing") {
     const t = await getTranslations({ locale, namespace: "pricing.page" });
-    const md = buildPricingMd(t, rescueBagsEnabled());
+    const md = buildPricingMd(t, rescueBagsEnabled(), await pricingCopyValuesToday());
     // buildPricingMd links the Hebrew page; the English twin links its own.
     return locale === "he" ? md : md.replaceAll(`${SITE_URL}/join/pricing`, `${SITE_URL}/${locale}/join/pricing`);
   }
@@ -69,6 +88,9 @@ async function otherTwin(locale, path) {
   const listed = LISTED_PAGES.get(path);
   if (listed) return buildListedPageMd(listed, path, locale, path === "producers" ? await catalog() : null);
   if (!path || path.includes("/") || REPO_DOCS.has(path)) return null;
-  const business = findBusiness(await catalog(), path);
+  // The catalog knows the slug's own casing. It leaves out a business on
+  // vacation, whose page is open, so a slug it lacks is still asked for.
+  const row = findBusiness(await catalog(), path);
+  const business = await businessDetail(row?.slug ?? path);
   return business ? buildBusinessMd(business, locale) : null;
 }

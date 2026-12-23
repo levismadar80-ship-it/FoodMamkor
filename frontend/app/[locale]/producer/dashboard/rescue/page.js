@@ -1,18 +1,13 @@
 // @ts-check
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import RescueTab from "@/components/dashboard/RescueTab";
 import { Link } from "@/i18n/navigation";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
-import PageHeader from "@/components/ui/PageHeader";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+import DashboardPage from "@/components/ui/DashboardPage";
 
 /**
  * Route:    /producer/dashboard/rescue
@@ -23,19 +18,23 @@ export const instant = false;
  *           screen opened from the tools tab — it was the only one without);
  *           MEH-3271 (the title is the h1); MEH-4316 («איך זה עובד»).
  */
-export default async function RescueDashboardPage() {
+/** @param {{ params: Promise<{ locale: string }> }} props */
+export default async function RescueDashboardPage({ params }) {
   if (!rescueBagsEnabled()) notFound();
+  // Without it next-intl reads the locale from the request, which blocks the page (MEH-4085).
+  setRequestLocale((await params).locale);
   const t = await getTranslations("rescue.dashboard");
   const tJoin = await getTranslations("join");
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10" data-testid="rescue-dashboard-page">
+    <DashboardPage
+      template="day"
+      data-testid="rescue-dashboard-page"
+      back={{ href: "/producer/dashboard/tools", label: t("back") }}
+      title={t("title")}
+      description={t("lead")}
+    >
       {/* MEH-4469: the shared dashboard header (was a hand-written h1, MEH-3271). */}
-      <PageHeader
-        back={{ href: "/producer/dashboard/tools", label: t("back") }}
-        title={t("title")}
-        description={t("lead")}
-      />
       {/* MEH-2733: the printable till card (MEH-2649) was reachable from nowhere. */}
       <Link
         href="/producer/dashboard/rescue/counter-card"
@@ -49,6 +48,6 @@ export default async function RescueDashboardPage() {
         <ToolGuideLink href={RESCUE_GUIDE_PATH} label={tJoin("guide_links.rescue_bags")} testId="rescue-guide-link" />
       </p>
       <RescueTab />
-    </div>
+    </DashboardPage>
   );
 }

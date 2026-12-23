@@ -80,6 +80,8 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Editable state seeded from a prop, re-seeded when the stored value changes (MEH-4467) | `use-seeded-state.js` | `useSeededState` |
 | A signed-in list screen's read: rows, first-load flag, error, reload after a write (MEH-4467) | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
+| Steps of one screen held in React state (a wizard, a quiz): each step a `?step=` history entry, so the phone's own Back returns a step (Sapir 22/12) | `use-history-step.js` | `useHistoryStep` |
+| A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export) |
 
 ---
 
@@ -284,6 +286,17 @@ component under `app/[locale]/**/page` must be right on that second run:
 - `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame
   by frame after Back. To measure by hand: `bash scripts/local-frontend.sh`
   (a fresh build on :3108; it fails loudly if an old server keeps the port).
+
+## A page that waits for data before its first line fails the build (MEH-4085)
+
+Next checks every route that has no `export const instant = false`. A new page
+passes when it calls `setRequestLocale(locale)` before its first translation
+and reads the query string, cookies or uncached data inside `<Suspense>`.
+Add the marker only when that is not possible, or when the page reads the API
+at build time (only a 200 is cached, so an API hiccup would break the deploy).
+A Client Component page cannot export it: put it in a `layout.js` beside it.
+
+---
 
 ## After UI changes
 
