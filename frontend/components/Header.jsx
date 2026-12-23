@@ -424,6 +424,7 @@ export default function Header() {
         // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
+        data-top-bar="always"
         className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already

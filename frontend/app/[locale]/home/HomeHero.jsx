@@ -298,6 +298,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       // Sapir 15/12: it opens half over the photo's lower edge (Booking,
       // Expedia), a floating card; the page band behind it appears only once
       // it has docked (globals.css «home search band», scroll-driven).
+      data-top-bar="always"
       className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
       {/* Sapir 22/12: the cart sits at the row's end, after the bar, as the
           header has it on every other page; on home the header row is hidden
@@ -326,6 +327,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         width is that column: at most 34rem, and the row minus its padding, two
         gaps and two 8rem sides (24rem, 26rem from lg; Header.jsx). */}
     <div data-home-search-entry-desktop
+      data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
       <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
         <DiscoverySearchBar wide {...bar}

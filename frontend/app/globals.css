@@ -170,6 +170,29 @@
   touch-action: manipulation;
 }
 
+/* MEH-4467 (WCAG 2.4.7, 2.4.11): Shift+Tab, or a form that focuses its first
+   wrong field, scrolls the control only to the edge of the window, which is
+   under the sticky header. This keeps room for the header and one more bar
+   (section tabs) above it. On the controls, not `scroll-padding` on <html>:
+   that would add to every `scroll-mt-*` the sections already carry. Zero
+   specificity, so such a utility on a control still wins. */
+:where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+  scroll-margin-top: calc(var(--chrome-top, 82px) + 4.5rem);
+}
+/* Inside a window or an open list there is no header to clear. A bar that sticks
+   to the top is always in view itself: with the margin, focusing one of its
+   links scrolled the page up behind it. */
+:where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"])
+  :where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+  scroll-margin-top: 0;
+}
+@media (max-width: 1023.98px) {
+  :where([data-top-bar="below-lg"])
+    :where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+    scroll-margin-top: 0;
+  }
+}
+
 /* The site focus ring (MEH-3060): a solid primary ring behind a white gap —
    the same look as inline `focus-visible:ring-2 ring-primary ring-offset-2`.
    The old 40% ring measured ~1.8:1 on cream (WCAG 1.4.11 asks 3:1) and
@@ -1865,6 +1888,10 @@ body:has([aria-modal="true"]:not(
   [data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
     scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
     scroll-margin-block-end: var(--bottom-inset, 5rem);
+  }
+  /* The sticky rows themselves are already in view (see data-top-bar above). */
+  [data-home-discovery] [data-top-bar] :is(a, button, input, [tabindex]):focus-visible {
+    scroll-margin-block-start: 0;
   }
 }
 
