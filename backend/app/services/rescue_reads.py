@@ -21,7 +21,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import true
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
 from app.schemas.payment_link import prepay_link
 from app.data.cities import canonical_city
@@ -98,6 +98,34 @@ def pilot_town_clause(column: Any, pilot: tuple[str, ...]) -> Any:
     return true() if ALL_TOWNS in pilot else column.in_(pilot)
 
 
+def public_offers_query(
+    db: Session, *, today: date, pilot: tuple[str, ...]
+) -> OrmQuery[RescueOffer] | None:
+    """The bags anyone may reserve now, or None when no town is open. The bag
+    list and the general search (services/offer_search.py) both start here."""
+    # Only pilot towns are listed, whatever is asked for. Without this an
+    # offer published before a town was removed from the list would keep
+    # showing; the gate belongs on the read as well as the write.
+    if not pilot:
+        return None
+    return (
+        db.query(RescueOffer)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .join(Producer, ProducerLocation.producer_id == Producer.id)
+        .filter(
+            RescueOffer.date.between(*reserve_days(today)),
+            RescueOffer.status == "active",
+            RescueOffer.qty_left > 0,
+            # MEH-2713: reserve refuses a bag once its window closed (409
+            # "זמן האיסוף חלף"), so listing it would offer a button that can
+            # only fail. Same naive-UTC comparison as the reserve guard.
+            RescueOffer.pickup_end > utc_now() + RESERVE_CLOSES_BEFORE_END,
+            *public_business_clauses(),
+            pilot_town_clause(ProducerLocation.city, pilot),
+        )
+    )
+
+
 def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (MEH-3541)
     db: Session,
     *,
@@ -113,33 +141,15 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     is "what you can still get tonight", and chunk 4 has no empty-stock state.
     """
     lat, lng = round_coord(lat), round_coord(lng)  # MEH-3219: ~1 km, never exact
-    q = (
-        db.query(RescueOffer)
-        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
-        .join(Producer, ProducerLocation.producer_id == Producer.id)
-        .options(
-            selectinload(RescueOffer.location)
-            .selectinload(ProducerLocation.producer)
-            .selectinload(Producer.categories),
-            selectinload(RescueOffer.product),  # MEH-4421
-        )
-        .filter(
-            RescueOffer.date.between(*reserve_days(today)),
-            RescueOffer.status == "active",
-            RescueOffer.qty_left > 0,
-            # MEH-2713: reserve refuses a bag once its window closed (409
-            # "זמן האיסוף חלף"), so listing it would offer a button that can
-            # only fail. Same naive-UTC comparison as the reserve guard.
-            RescueOffer.pickup_end > utc_now() + RESERVE_CLOSES_BEFORE_END,
-            *public_business_clauses(),
-        )
-    )
-    # Only pilot towns are listed, whatever is asked for. Without this an
-    # offer published before a town was removed from the list would keep
-    # showing; the gate belongs on the read as well as the write.
-    if not pilot:
+    q = public_offers_query(db, today=today, pilot=pilot)
+    if q is None:
         return []
-    q = q.filter(pilot_town_clause(ProducerLocation.city, pilot))
+    q = q.options(
+        selectinload(RescueOffer.location)
+        .selectinload(ProducerLocation.producer)
+        .selectinload(Producer.categories),
+        selectinload(RescueOffer.product),  # MEH-4421
+    )
 
     if city:
         # The PICKUP point's town, not the business's registered city — a

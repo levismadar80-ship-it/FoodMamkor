@@ -116,7 +116,6 @@ frontend/components/CoverageRequestCta.jsx
 frontend/components/CustomCursor.jsx
 frontend/components/DeliveryBlock.jsx
 frontend/components/DeliveryChecker.jsx
-frontend/components/DeliveryDayRow.jsx
 frontend/components/DeliveryWaitlistForm.jsx
 frontend/components/EditorialPhoto.jsx
 frontend/components/EmailLinkUnsubscribe.jsx

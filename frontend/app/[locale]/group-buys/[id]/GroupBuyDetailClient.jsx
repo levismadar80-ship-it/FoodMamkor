@@ -63,6 +63,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 const QTY_MIN = 1;
 import PageTitle from "@/components/ui/PageTitle";
 const QTY_MAX = 100;
+const HTTP_NOT_FOUND = 404;
 
 function clampQuantity(value) {
   const n = Math.floor(Number(value));
@@ -96,7 +97,13 @@ function clearDraftQuantity(gbId) {
   } catch {}
 }
 
-export default function GroupBuyDetailClient({ id }) {
+/**
+ * MEH-4100: `initialGroupBuy` is the page's own server fetch (page.js), so the
+ * heading and the prices are in the server HTML, as on the event page. It was
+ * asked for without a user; the read below fills in the visitor's own part.
+ * @param {{ id: string, initialGroupBuy?: any }} props
+ */
+export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("group_buys.detail");
   // MEH-848: shared generic error copy (collapsed from group_buys.detail.errors.generic).
@@ -111,8 +118,10 @@ export default function GroupBuyDetailClient({ id }) {
   const tList = useTranslations("group_buys.list");
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
-  const [gb, setGb] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [gb, setGb] = useState(initialGroupBuy);
+  const [loading, setLoading] = useState(!initialGroupBuy);
+  // True once the browser's own read, with the visitor's sign-in, has ended.
+  const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
   const [quantity, setQuantity] = useState(/** @type {number | string} */ (1));
   // MEH-3130: once signed in, the quantity typed as a guest comes back. Read
@@ -161,8 +170,17 @@ export default function GroupBuyDetailClient({ id }) {
     api
       .get(`/group-buys/${id}`)
       .then(
-        (r) => setGb(r.data),
-        () => setGb(null),
+        (r) => {
+          setGb(r.data);
+          setReadAsVisitor(true);
+        },
+        // A failed refresh never blanks a page the server already drew, unless
+        // the answer is that the group is no longer public. A read that failed
+        // also says nothing about whether she joined, so the buttons keep
+        // waiting for the next refresh.
+        (error_) => {
+          if (!initialGroupBuy || error_.response?.status === HTTP_NOT_FOUND) setGb(null);
+        },
       )
       .finally(() => setLoading(false));
 
@@ -280,7 +298,11 @@ export default function GroupBuyDetailClient({ id }) {
     }
   };
 
-  if (loading || authLoading) {
+  // Until it is known who is looking and whether she already joined, the join
+  // button waits: a member's tap must not be sent as a second join.
+  const settling = authLoading || Boolean(user && !readAsVisitor);
+
+  if (loading || (authLoading && !gb)) {
     return (
       <SkeletonDetail hero={false} width="max-w-6xl" label={t("loading")} />
     );
@@ -480,7 +502,7 @@ export default function GroupBuyDetailClient({ id }) {
             {error && <InlineMessage>{error}</InlineMessage>}
             <Button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || settling}
               variant="primary" size="lg" className="w-full"
             >
               {submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
@@ -520,7 +542,7 @@ export default function GroupBuyDetailClient({ id }) {
           </div>
         )}
         {joinable && full && !joinsClosed && !gb.user_committed && !isOwner && (
-          <GroupBuyWaitlistPanel gb={gb} user={user} onChanged={load} />
+          <GroupBuyWaitlistPanel gb={gb} user={user} waiting={settling} onChanged={load} />
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">

@@ -30,8 +30,12 @@ export default function HubFaqLink({ hub, variant, item = false, className = "" 
   // Own key, not diet_pages.faq_heading: that namespace is server-only and
   // never reaches the client (lib/client-messages.js).
   const label = tLink(variant === "list" ? "list_link" : detailKey);
+  // MEH-4778: the list link stands alone on its line, so it carries the tap
+  // floor (DESIGN.md «Interactive sizing minimums»). A real box, not
+  // `.tap-area`: it takes no tap from the lines around it.
+  const reach = variant === "list" ? "inline-flex items-center min-h-touch md:min-h-8 " : "";
   const link = (
-    <Link href={`${path}#${HUB_FAQ_ANCHOR}`} className="font-semibold" data-testid={`hub-faq-link-${variant}`}>
+    <Link href={`${path}#${HUB_FAQ_ANCHOR}`} className={`${reach}font-semibold`} data-testid={`hub-faq-link-${variant}`}>
       {label}
     </Link>
   );

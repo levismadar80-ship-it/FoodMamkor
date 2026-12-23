@@ -59,7 +59,9 @@ describe("HomeReviewNudge", () => {
     recordContact(p.id, Date.now() - 3 * DAY);
     get.mockResolvedValue({ data: p });
     render(<HomeReviewNudge />);
-    fireEvent.click(await screen.findByTestId("home-review-nudge-later"));
+    const later = await screen.findByTestId("home-review-nudge-later");
+    expect(later).toHaveTextContent("לא עכשיו");
+    fireEvent.click(later);
     await waitFor(() => expect(screen.queryByTestId("home-review-nudge")).toBeNull());
     expect(pickReviewNudge()).toBeNull();
   });

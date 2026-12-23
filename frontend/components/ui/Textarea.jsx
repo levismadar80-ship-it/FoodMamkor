@@ -28,7 +28,7 @@ import { useScopedAutoComplete } from "./autofill-scope";
  *   label?: import("react").ReactNode,
  *   helperText?: import("react").ReactNode,
  *   error?: import("react").ReactNode,
- *   size?: "sm" | "xs",
+ *   size?: "md" | "sm" | "xs",
  *   inline?: boolean,
  *   tone?: "default" | "tinted",
  *   id?: string,

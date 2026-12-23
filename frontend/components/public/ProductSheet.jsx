@@ -93,6 +93,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+import useBackCloses from "@/lib/use-back-closes";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
 // (primary_contact_method) instead of hardcoding WhatsApp. MEH-4147: icon +
@@ -166,6 +167,7 @@ export default function ProductSheet({
   const isPreview = usePreviewMode(); // MEH-3622: no share button in the owner's preview
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
+  useBackCloses(true, onClose); // the phone's Back closes the product, not the page (Sapir 22/12)
   const scrollRef = useRef(null);
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925). Must sit
   // above the `if (!product) return null` below — hooks cannot be conditional.

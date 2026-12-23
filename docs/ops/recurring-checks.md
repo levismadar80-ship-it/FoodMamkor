@@ -24,6 +24,7 @@
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
 | כל טסטי הדפדפן (E2E) | כל הזרימות באתר, ב-Chrome וב-Safari | `.github/workflows/e2e.yml`, 03:30 | GitHub | פעילה | GitHub. טסט לא יציב פותח כרטיס ב-Linear |
+| הגיבוי הלילי רץ | שהגיבוי האחרון של מסד הנתונים בן פחות מ-26 שעות | משימה בשרת, כל 30 דקות (`backend/app/services/job_staleness.py`) | Railway | פעילה מהעלייה הבאה לאוויר | Sentry (מייל כש-Sentry כבוי) |
 | ניקוי PR ישנים | PR שלא זזו | `.github/workflows/stale.yml`, 08:00 | GitHub | פעילה | תווית על ה-PR |
 | ניקוי בדיקות PR מיושנות | מבטל רק בדיקות PR שממתינות על קומיט שכבר הוחלף; הפעלה ידנית לקריאה בלבד | `.github/workflows/stale-pr-runs.yml`, בדקה 23 בכל שעה (UTC) | GitHub | פעילה | סיכום הריצה ב-GitHub Actions |
 | סריקת אבטחה CodeQL | חולשות אבטחה בקוד | `.github/workflows/codeql.yml`, ראשון 03:17 UTC | GitHub | פעילה | לשונית Security ב-GitHub |

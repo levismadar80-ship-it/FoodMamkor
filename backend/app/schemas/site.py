@@ -9,6 +9,7 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
+import datetime as dt
 import re
 from datetime import date, datetime
 from decimal import Decimal
@@ -230,11 +231,27 @@ class CategoryHit(BaseModel):
     emoji: str | None = None
 
 
+class OfferHit(BaseModel):
+    """An event, experience, open group buy or surprise bag in search results.
+
+    `title` is null for a bag with no named item (the site calls it a surprise
+    bag); `date` is null when there is no one day to show.
+    """
+
+    kind: Literal["event", "experience", "group_buy", "rescue"]
+    id: UUID
+    title: str | None = None
+    producer_name: str | None = None
+    city: str | None = None
+    date: dt.date | None = None
+
+
 class SearchOut(BaseModel):
     producers: list[ProducerHit] = []
     products: list[ProductHit] = []
     cities: list[str] = []
     categories: list[CategoryHit] = []
+    offers: list[OfferHit] = []
     # MEH-3415: set when nothing matched the query as typed and the results
     # are for the query re-read on the other keyboard layout ("sca" -> "דבש").
     corrected_query: str | None = None

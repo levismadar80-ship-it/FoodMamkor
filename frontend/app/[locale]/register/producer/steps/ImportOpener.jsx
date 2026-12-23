@@ -13,8 +13,11 @@
  *           the owner sees her page as a preview (ImportPreview), not a form.
  * Touches:  POST /register/producer/import/scan · POST /register/producer/import/read.
  * Does NOT: save anything on the server, fill the form (RegisterProducerClient
- *           does, through `onApply`), or keep the product rows
- *           (lib/signup-import.js does, for the dashboard review).
+ *           does, through `onApply`), keep the product rows
+ *           (lib/signup-import.js does, for the dashboard review), or own
+ *           which screen shows and what was read: the page does (`screen`,
+ *           `goTo`, `read`), so the phone's Back walks these screens
+ *           (lib/use-history-step.js) and finds the preview again.
  * Related:  backend/app/routers/signup_import.py · ./ImportPreview.jsx ·
  *           components/MenuImport.jsx (the same file shrinking and errors).
  * History:  MEH-297 + MEH-3457 (creation, 21/12/2026; QuickFood's signup
@@ -23,7 +26,7 @@
  *           at a time by lib/menu-batches.js, never a Wolt link).
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, Storefront } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -92,13 +95,31 @@ function Way({ icon, title, body, testId, onClick, href }) {
   return <Pressable data-testid={testId} onClick={onClick} className={look}>{inner}</Pressable>;
 }
 
+export const NOTHING_TYPED = { url: "", consentedAt: "" };
+
+/** What a visitor can see before the form; "form" is the sign-up itself. */
+export const IMPORT_SCREENS = ["form", "choose", "link", "menu", "wolt", "preview"];
+
 /**
+ * @typedef {"form"|"choose"|"link"|"menu"|"wolt"|"preview"} ImportScreen
+ * @typedef {{ scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo: { merged: number, failed: boolean, capped: boolean } | null, from: "link"|"menu"|"wolt" }} ImportRead
+ *   `readInfo`: how the batched read went (MEH-4590), shown on the dashboard
+ *   review; `source`: where the rows came from; `from`: the screen that read it.
+ * @typedef {{ url: string, consentedAt: string }} ImportTyped
+ *   The address, and when the ownership box was ticked ("" = not ticked). The
+ *   page keeps them, so Back from the filled form finds them as she left them.
  * @param {{
- *   onApply: (result: { scan: Record<string, any> | null, rows: any[], consentedAt: string, source: "wolt" | null, readInfo?: { merged: number, failed: boolean, capped: boolean } | null }) => void,
+ *   screen: ImportScreen,
+ *   goTo: (next: ImportScreen) => void,
+ *   typed: ImportTyped,
+ *   setTyped: (typed: ImportTyped) => void,
+ *   read: ImportRead | null,
+ *   setRead: (read: ImportRead) => void,
+ *   onApply: (result: ImportRead) => void,
  *   onSkip: () => void,
  * }} props
  */
-export default function ImportOpener({ onApply, onSkip }) {
+export default function ImportOpener({ screen, goTo, typed, setTyped, read, setRead, onApply, onSkip }) {
   const t = useTranslations("auth.register.producer.import");
   // The same words the server answers with when the box was not ticked.
   const tApi = useTranslations("error.api");
@@ -106,33 +127,31 @@ export default function ImportOpener({ onApply, onSkip }) {
   const tRoot = useTranslations();
   // MEH-4590: the screenshot steps, shared with the dashboard (MenuImportScreenshots.jsx).
   const ts = useTranslations("screenshot_import");
-  const [mode, setMode] = useState(/** @type {"choose"|"link"|"menu"|"wolt"|"preview"} */ ("choose"));
-  const [owner, setOwner] = useState(false);
-  const [consentedAt, setConsentedAt] = useState("");
-  const [url, setUrl] = useState("");
+  const { url, consentedAt } = typed;
+  const owner = consentedAt !== "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [scan, setScan] = useState(/** @type {Record<string, any> | null} */ (null));
-  const [rows, setRows] = useState(/** @type {any[]} */ ([]));
-  // MEH-4590: where the rows came from, so the dashboard review shows the Wolt notes.
-  const [source, setSource] = useState(/** @type {"wolt" | null} */ (null));
-  // MEH-4590: how the batched read went (merged / a batch failed / past 20),
-  // shown on the dashboard review with the same lines as the owner's own read.
-  const [readInfo, setReadInfo] = useState(/** @type {{ merged: number, failed: boolean, capped: boolean } | null} */ (null));
-  // MEH-4590: «חזרה» during a read: the answer that comes back later is dropped.
+  // MEH-4590: leaving during a read (the phone's Back too): the answer that
+  // comes back later is dropped.
   const readGen = useRef(0);
+  const [shown, setShown] = useState(screen);
+  if (shown !== screen) {
+    setShown(screen);
+    setError("");
+  }
+  // Also when the page is only hidden (a header link during a read): the
+  // screen comes back as it was, so the button must not come back spinning.
+  useEffect(() => () => { readGen.current += 1; setBusy(false); }, [screen]);
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   const tick = (/** @type {boolean} */ checked) => {
-    setOwner(checked);
-    setConsentedAt(checked ? new Date().toISOString() : "");
+    setTyped({ url, consentedAt: checked ? new Date().toISOString() : "" });
     if (checked) setError("");
   };
-  const open = (/** @type {"link"|"menu"|"wolt"} */ next) => { setMode(next); setError(""); };
-  const back = () => {
-    readGen.current += 1;
-    setBusy(false);
-    setMode("choose"); setError(""); setScan(null); setRows([]); setSource(null); setReadInfo(null);
+  const back = () => goTo("choose");
+  const showPreview = (/** @type {Omit<ImportRead, "consentedAt">} */ found) => {
+    setRead({ ...found, consentedAt });
+    goTo("preview");
   };
   const needOwner = () => {
     if (owner) return false;
@@ -142,21 +161,21 @@ export default function ImportOpener({ onApply, onSkip }) {
 
   const readSite = async () => {
     if (needOwner() || !url.trim()) return;
+    const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
       const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true });
+      if (gen !== readGen.current) return;
       const parsed = ScanOut.safeParse(res.data);
       const data = parsed.success ? parsed.data : null;
       if (!data?.ok) throw new Error("failed");
       if (!scanFoundSomething(data)) { setError(t("scan_empty")); return; }
-      setScan(data);
-      setRows(data.products ?? []);
-      setMode("preview");
+      showPreview({ scan: data, rows: data.products ?? [], source: null, readInfo: null, from: "link" });
     } catch (err) {
-      setError(importErrorText(err, t("scan_failed")));
+      if (gen === readGen.current) setError(importErrorText(err, t("scan_failed")));
     } finally {
-      setBusy(false);
+      if (gen === readGen.current) setBusy(false);
     }
   };
 
@@ -164,23 +183,22 @@ export default function ImportOpener({ onApply, onSkip }) {
     const files = Array.from(list ?? []);
     if (fileRef.current) fileRef.current.value = "";
     if (files.length === 0 || needOwner()) return;
+    const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
       const fd = await menuForm(files);
       if (!fd) throw { response: { status: 413 } };
       const res = await api.post("/register/producer/import/read", fd);
+      if (gen !== readGen.current) return;
       const parsed = ReadOut.safeParse(res.data);
       const found = parsed.success ? parsed.data.rows : [];
       if (found.length === 0) throw new Error("empty");
-      setScan(null);
-      setRows(found);
-      setSource(null);
-      setMode("preview");
+      showPreview({ scan: null, rows: found, source: null, readInfo: null, from: "menu" });
     } catch (err) {
-      setError(importErrorText(err, t("read_failed")));
+      if (gen === readGen.current) setError(importErrorText(err, t("read_failed")));
     } finally {
-      setBusy(false);
+      if (gen === readGen.current) setBusy(false);
     }
   };
 
@@ -206,11 +224,10 @@ export default function ImportOpener({ onApply, onSkip }) {
       const out = await readMenuInBatches(files, readBatch);
       if (gen !== readGen.current) return;
       if (out.rows.length === 0) throw out.lastError ?? new Error("empty");
-      setScan(null);
-      setRows(out.rows);
-      setSource("wolt");
-      setReadInfo({ merged: out.merged, failed: out.failed, capped: out.capped });
-      setMode("preview");
+      showPreview({
+        scan: null, rows: out.rows, source: "wolt", from: "wolt",
+        readInfo: { merged: out.merged, failed: out.failed, capped: out.capped },
+      });
     } catch (err) {
       if (gen === readGen.current) setError(importErrorText(err, t("read_failed")));
     } finally {
@@ -218,10 +235,10 @@ export default function ImportOpener({ onApply, onSkip }) {
     }
   };
 
-  if (mode === "preview") {
+  if (screen === "preview" && read) {
     return (
-      <ImportPreview scan={scan} rows={rows} onBack={back}
-        onContinue={() => onApply({ scan, rows, consentedAt, source, readInfo })} />
+      <ImportPreview scan={read.scan} rows={read.rows} onBack={() => goTo(read.from)}
+        onContinue={() => onApply(read)} />
     );
   }
 
@@ -233,13 +250,13 @@ export default function ImportOpener({ onApply, onSkip }) {
   );
   const message = error && <InlineMessage size="sm" data-testid="import-error">{error}</InlineMessage>;
 
-  if (mode === "link") {
+  if (screen === "link") {
     return (
       <form data-testid="import-link" className="space-y-4" noValidate
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
         <Input type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
-          placeholder="www.example.co.il" value={url} onChange={(e) => setUrl(e.target.value)}
+          placeholder="www.example.co.il" value={url} onChange={(e) => setTyped({ url: e.target.value, consentedAt })}
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
@@ -253,7 +270,7 @@ export default function ImportOpener({ onApply, onSkip }) {
     );
   }
 
-  if (mode === "menu") {
+  if (screen === "menu") {
     return (
       <section data-testid="import-menu" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
@@ -274,7 +291,7 @@ export default function ImportOpener({ onApply, onSkip }) {
     );
   }
 
-  if (mode === "wolt") {
+  if (screen === "wolt") {
     return (
       <section data-testid="import-wolt" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
@@ -299,9 +316,9 @@ export default function ImportOpener({ onApply, onSkip }) {
     <section data-testid="import-opener" className="space-y-3">
       <PageTitle kind="page" className="text-center">{t("title")}</PageTitle>
       <p className="text-fg-muted text-center mb-2">{t("body")}</p>
-      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => open("link")} />
-      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => open("menu")} />
-      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => open("wolt")} />
+      <Way testId="import-way-link" icon={<Globe size={24} />} title={t("link_title")} body={t("link_body")} onClick={() => goTo("link")} />
+      <Way testId="import-way-menu" icon={<FileArrowUp size={24} />} title={t("menu_title")} body={t("menu_body")} onClick={() => goTo("menu")} />
+      <Way testId="import-way-wolt" icon={<Storefront size={24} />} title={t("wolt_title")} body={t("wolt_body")} onClick={() => goTo("wolt")} />
       <Way testId="import-way-draft" icon={<HandHeart size={24} />} title={tRoot("join.draft.title")} body={t("draft_body")} href={DRAFT_HREF} />
       <div className="flex items-center gap-3 py-2 text-sm text-fg-muted" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />{t("or")}<span className="h-px flex-1 bg-border" />

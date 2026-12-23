@@ -3,8 +3,8 @@
 /**
  * Module:   ProducersServiceRail
  * Purpose:  The tail of the /producers filter rail after the categories: the
- *           hairline, the line break, the promoted service trio, the city chip,
- *           the delivery-day chip and «למתי?». On the phone they ride the
+ *           hairline, the line break, the promoted service trio and the city
+ *           chip. «מתי?» is in the «סינון» panel (MEH-4074). On the phone they ride the
  *           scrolling rail as before. From md up, when the header owns the
  *           discovery controls (`desktopInSheet`), none of them is drawn: the
  *           desktop bar is one row (city row · «סינון» · categories), and they
@@ -15,12 +15,9 @@
  */
 import ChipScrollRow from "@/components/ChipScrollRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
-import { DeliveryDayRow } from "@/components/DeliveryDayRow";
-import OrderDateRow from "@/components/OrderDateRow";
 
 export default function ProducersServiceRail({ desktopInSheet, hasCategories, visibleChipDefs, chips, toggleChip,
-  cityRowChips, activeKeys, onChipClick, orderDate, orderDateEpoch, onOrderDate, cityFilter, dayFilters,
-  onSelectDay, onClearDays, dayPanelHost }) {
+  cityRowChips, activeKeys, onChipClick }) {
   // `contents` keeps every chip a flex item of the rail (no reorder, VisualOrderGuard).
   const phoneOnly = desktopInSheet ? "contents md:hidden" : "contents";
   return (
@@ -36,13 +33,10 @@ export default function ProducersServiceRail({ desktopInSheet, hasCategories, vi
       <PromotedServiceChips data-chip-gate="prop" chips={visibleChipDefs} chipState={chips} onToggle={toggleChip}
         testIdPrefix="producers-promoted-chip" activeElsewhereClass="hidden md:inline-flex" />
       {/* The city chip keeps ChipScrollRow (roving tab stop, toolbar semantics,
-          toggle visuals). -mb-1 cancels that scroller's pb-1. With the header
+          toggle visuals). With the header
           connected its city button owns the city, so the chip would name it twice. */}
       {!desktopInSheet && <ChipScrollRow data-chip-gate="none: the chosen city as one chip that opens the city picker, not a filter value"
-        variant="toggle" chips={cityRowChips} activeKeys={activeKeys} onChipClick={onChipClick} className="shrink-0 -mb-1" />}
-      {!orderDate && <DeliveryDayRow cityActive={cityFilter} daysActive={dayFilters} onSelectDay={onSelectDay}
-        onClearDays={onClearDays} inRow panelHost={dayPanelHost} />}
-      <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={onOrderDate} />
+        variant="toggle" chips={cityRowChips} activeKeys={activeKeys} onChipClick={onChipClick} className="shrink-0" />}
     </div>
   );
 }

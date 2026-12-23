@@ -38,6 +38,10 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.50 (23/12): merge trains 26 to 31. i0 experiences: the line of
+  // docs/release/whats-new-pending.md, moved here verbatim. The English line
+  // is the release thread's translation.
+  { version: "1.5.50", key: "v1_5_50", date: "2026-12-23", items: 1 },
   // 1.5.49 (21/12): the nine lines held from 1.5.48 (docs/release/whats-new-held.md,
   // now deleted), shipped under Sapir's 21/12 06:54 approval («מאשרת את מה
   // שתחליט»): i0 prepay_deposit, i1 staff_accounts, i2 partner_stores,
