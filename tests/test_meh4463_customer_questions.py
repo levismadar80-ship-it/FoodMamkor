@@ -470,6 +470,9 @@ def test_her_own_answer_counts_where_words_are_the_answer():
         ("ממה זה עשוי?", "ingredients"),
         ("איך מאחסנים, ועד מתי זה טוב?", "storage"),
         ("כמה זמן זה נשמר במקרר?", "storage"),
+        ("איך שומרים את המוצר בבית?", "storage"),
+        ("איפה כדאי לשמור את הלחם?", "storage"),
+        ("מקבלים ביט?", "payment"),
     ):
         left = missing_questions(_with_faqs(question, **bare))
         assert qid not in left, question
@@ -483,6 +486,8 @@ def test_a_question_about_something_else_answers_none_of_the_three():
         "יש תוספת תשלום על אריזת מתנה?",
         "הכשרות נשמרת?",
         "ההזמנה נשמרת לי?",
+        "איך אתם שומרים על טריות במשלוח?",
+        "אפשר לשמור לי שתי חלות?",
     ):
         assert missing_questions(_with_faqs(question, **bare)) == missing_questions(
             _with_faqs(**bare)
