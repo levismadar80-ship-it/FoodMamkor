@@ -37,6 +37,12 @@ it("what is done since then is gone, and one row is left", () => {
   expect(rows()).toEqual([T.rows.google]);
 });
 
+it("all done: a connected Google profile closes the last row", () => {
+  saveScore(20, ["maps"]);
+  renderHe(<PresenceGaps producer={{ ...live, google_place_id: "ChIJ1" }} />);
+  expect(screen.queryByTestId("presence-gaps")).toBeNull();
+});
+
 it("a business that is not live yet sees only its checklist", () => {
   saveScore(20, ["ordering"]);
   renderHe(<PresenceGaps producer={{ ...live, status: "pending" }} />);
@@ -52,7 +58,7 @@ it("«hide» drops the list and keeps the score for the next check", () => {
 });
 
 it("counts for 90 days, and only questions the check still has", () => {
-  const now = Date.now();
+  const now = Date.UTC(2026, 11, 23, 9); // fixed: every read below passes its own «now»
   saveScore(20, ["ordering", "gone"], now);
   const raw = localStorage.getItem(SCORE_KEY);
   expect(parseGaps(raw, now + 89 * DAY)).toEqual(["ordering"]);
