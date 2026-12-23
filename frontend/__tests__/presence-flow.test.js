@@ -41,6 +41,25 @@ describe("skipped questions", () => {
     expect(stepPosition(11, {})).toEqual({ current: 12, total: 12 });
   });
 
+  const settle = (places, answers = {}) => settledAnswers({ places, suggested: suggestFromPlaces(places) }, answers);
+  const asked = (places, answers) => QUESTIONS.map((q) => q.id).filter((id) => !settle(places, answers)[id]);
+
+  it("how many questions each kind of business is asked", () => {
+    for (const [kind, places, answers, count] of /** @type {const} */ ([
+    ["a bakery with a site and many Google reviews", ["site", "maps"], { maps: "yes_reviews" }, 10],
+    ["Instagram and WhatsApp, not on Google", ["social", "whatsapp"], { maps: "no", reviews: "almost_none" }, 8],
+    ["Instagram, few Google reviews", ["social"], { maps: "yes_few_reviews" }, 10],
+    ["WhatsApp only, not on Google", ["whatsapp"], { maps: "no", reviews: "few" }, 10],
+    ["Wolt and Google", ["ordering", "maps"], { maps: "yes_reviews" }, 10],
+    ["not online yet", ["none"], {}, 5],
+    ])) expect(asked(places, answers), kind).toHaveLength(count);
+  });
+
+  it("not online yet: only what still applies is asked", () => {
+    expect(asked(["none"], {})).toEqual(["type", "maps", "ordering", "hours", "mentions"]);
+    expect(asked(["none"], { maps: "yes_no_reviews" })).toContain("reviews"); // listed after all
+  });
+
   it("no Google profile: the photos there are not asked, forward or back", () => {
     const settled = settledAnswers(none, { maps: "no" });
     expect(settled).toEqual({ photos: "no_profile" });
@@ -49,13 +68,38 @@ describe("skipped questions", () => {
     expect(stepPosition(index("mentions"), settled)).toEqual({ current: 11, total: 11 });
   });
 
-  it("the website is not asked again only when the opening question answered it", () => {
+  it("the maps answer says how many reviews there are; hardly any means none to reply to", () => {
+    expect(settle([], { maps: "yes_reviews" })).toEqual({ reviews: "many" });
+    expect(settle([], { maps: "yes_few_reviews" })).toEqual({ reviews: "few" });
+    expect(settle([], { maps: "yes_no_reviews" })).toEqual({}); // there may be reviews on Facebook
+    expect(settle([], { reviews: "almost_none" })).toEqual({ replies: "none_yet" });
+  });
+
+  it("the same details everywhere is asked only from two places on", () => {
+    expect(settle(["social"], { maps: "no" }).details).toBe("one_place");
+    expect(settle(["social"], { maps: "unsure" }).details).toBeUndefined();
+    expect(settle(["social", "ordering"], { maps: "no" }).details).toBeUndefined();
+  });
+
+  it("what the opening question said is not asked again", () => {
     const website = (places, suggested) => settledAnswers({ places, suggested }, {}).website;
     expect(website(["site"], { website: "yes" })).toBe("yes");
     expect(website(["none"], { website: "no" })).toBe("no");
-    expect(website(["social"], { website: "social_only" })).toBeUndefined();
+    expect(website(["social"], { website: "social_only" })).toBe("social_only");
     expect(website(["maps"], {})).toBeUndefined();
     expect(website(["site"], { website: "social_only" })).toBeUndefined(); // an Instagram link as the website
+    expect(settle(["ordering"]).ordering).toBe("online");
+    expect(settle(["whatsapp"]).ordering).toBeUndefined(); // found there, may order by phone
+  });
+
+  it("every settled answer is a real answer of its question", () => {
+    for (const places of [["site"], ["social"], ["whatsapp"], ["ordering"], ["none"]]) {
+      for (const maps of ["yes_reviews", "yes_few_reviews", "no"]) {
+        for (const [id, value] of Object.entries(settle(places, { maps }))) {
+          expect(QUESTIONS[index(id)].answers.map((a) => a.id)).toContain(value);
+        }
+      }
+    }
   });
 
   it("the ends: before the first is the opening screen, after the last is the result", () => {

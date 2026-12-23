@@ -46,7 +46,6 @@ it("a check left in the middle continues at the same question with its answers a
   tap("presence-start");
   tap("presence-answer-dairy");
   tap("presence-answer-unsure");
-  tap("presence-next"); // the website, marked from the opening question
   expect(question().dataset.question).toBe("details");
   unmount();
   window.history.replaceState(null, "", "/he/join/check");
@@ -55,9 +54,7 @@ it("a check left in the middle continues at the same question with its answers a
   tap("presence-resume-go");
   expect(question().dataset.question).toBe("details");
   tap("presence-back");
-  expect(screen.getByTestId("presence-answer-social_only")).toHaveAttribute("aria-pressed", "true");
-  tap("presence-back");
-  expect(question().dataset.question).toBe("maps");
+  expect(question().dataset.question).toBe("maps"); // the website is known from the opening question
   expect(screen.getByTestId("presence-answer-unsure")).toHaveAttribute("aria-pressed", "true");
 });
 

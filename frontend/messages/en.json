@@ -1041,9 +1041,9 @@
   "seo": {
     "presence_check": {
       "title": "Free online presence check for food businesses",
-      "description": "12 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can add on Mehamakor.",
+      "description": "A one-minute check: how easy it is for customers to find you, trust you and order from you, and what you can add on Mehamakor.",
       "og_title": "How easy is your business to find?",
-      "og_description": "12 questions, one minute, no signup. A score, and what's missing for customers to order from you."
+      "og_description": "A one-minute check, no signup. A score, and what's missing for customers to order from you."
     },
     "home": {
       "description": "Mehamakor is where you find food from local businesses. You order from the business and pay it directly."
@@ -5967,7 +5967,7 @@
     "free_tools": {
       "heading": "Try now, no sign-up",
       "check_title": "How easily can customers find you?",
-      "check_text": "12 questions, about a minute. You get a score and a list of what to add so customers find you and order.",
+      "check_text": "A short check, about a minute. You get a score and a list of what to add so customers find you and order.",
       "check_link": "Take the check",
       "calc_title": "What to charge for a product?",
       "calc_text": "Work out a price per unit from ingredients, packaging, working time and the profit you want.",
@@ -12339,7 +12339,7 @@
     "eyebrow": "A free check for food businesses",
     "h1": "How easy is it for customers to find you and order from you?",
     "why": "Today customers also ask ChatGPT and Google where to buy food. What's written about you online decides whether they'll recommend you.",
-    "lead": "Up to 12 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
+    "lead": "Usually up to 10 short questions, about a minute. No signup, no email. At the end you get a score and see what you can improve.",
     "start": "Start the check",
     "link": {
       "label": "You can paste the link to your website here",
@@ -12401,7 +12401,8 @@
       "maps": {
         "title": "When people search for your business on Google Maps, does it show up?",
         "a": {
-          "yes_reviews": "Yes, with reviews",
+          "yes_reviews": "Yes, with many reviews",
+          "yes_few_reviews": "Yes, with a few reviews",
           "yes_no_reviews": "Yes, but no reviews",
           "unsure": "Not sure",
           "no": "No"
@@ -12420,7 +12421,8 @@
         "a": {
           "yes": "Yes, everywhere",
           "unsure": "We haven't checked",
-          "no": "No, they differ"
+          "no": "No, they differ",
+          "one_place": "We're only in one place"
         }
       },
       "ai": {

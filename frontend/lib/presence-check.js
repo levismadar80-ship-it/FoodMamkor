@@ -47,7 +47,10 @@ export const QUESTIONS = [
     category: "found",
     fill: "maps",
     answers: [
+      // How many reviews is asked here, so «reviews» is not asked again
+      // (lib/presence-flow.js); being listed is worth the same either way.
       { id: "yes_reviews", points: 13 },
+      { id: "yes_few_reviews", points: 13 },
       { id: "yes_no_reviews", points: 8 },
       { id: "unsure", points: 3 },
       { id: "no", points: 0 },
@@ -73,6 +76,9 @@ export const QUESTIONS = [
       { id: "yes", points: 6 },
       { id: "unsure", points: 2 },
       { id: "no", points: 0 },
+      // One place online, or none: nothing can differ. Neither a gap nor a
+      // strength, like photos/no_profile and replies/none_yet.
+      { id: "one_place", points: 6, neutral: true },
     ],
   },
   {

@@ -117,18 +117,3 @@ describe("presence check score", () => {
     expect([partBand({ score: 32, max: 40 }), partBand({ score: 19, max: 40 }), partBand({ score: 10, max: 20 })]).toEqual(["strong", "weak", "partial"]);
   });
 });
-
-// 21/12: two PRs each added a question and the page still promised 11.
-describe("the number of questions the copy promises", () => {
-  it.each([
-    ["he", he],
-    ["en", en],
-  ])("matches the quiz in %s", (_locale, messages) => {
-    const promised = [
-      messages.seo.presence_check.description,
-      messages.seo.presence_check.og_description,
-      messages.presence_check.lead,
-    ].map((text) => Number(text.match(/\d+/)?.[0]));
-    expect(promised).toEqual([QUESTIONS.length, QUESTIONS.length, QUESTIONS.length]);
-  });
-});

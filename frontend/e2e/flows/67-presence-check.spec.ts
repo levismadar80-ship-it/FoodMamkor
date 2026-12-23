@@ -20,6 +20,8 @@ import { hydrated } from "./_hydrated";
  */
 
 const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"];
+// The first maps answer is «many reviews», so the reviews are not asked again.
+const ALL_BEST = ALL.filter((id) => id !== "reviews");
 const GAP_COUNT_ALL = 11;
 const STRENGTH_COUNT_ALL = 11;
 const PARTS = ["found", "order", "trust"];
@@ -43,13 +45,14 @@ async function answerAll(page: Page, pick: "first" | "last", override: Record<st
 }
 
 test.describe("presence check (/join/check)", () => {
-  test("worst answers: score 3, every gap with its free fill, signup CTA", async ({ page }) => {
+  test("weak answers: score 7, every gap with its free fill, signup CTA", async ({ page }) => {
     await page.goto("/he/join/check");
     // «unsure» on the map keeps the photos question (a «no» there skips it).
     // «never» / «none», not the last answers: «no reviews yet» and «no Google
     // profile» are neither a gap nor a strength.
-    await answerAll(page, "last", { maps: "unsure", replies: "never", photos: "none" });
-    await expect(page.getByTestId("presence-score-value")).toHaveText("3");
+    // «few» reviews keeps the replies question, so this is 7, not the lowest score.
+    await answerAll(page, "last", { maps: "unsure", details: "no", reviews: "few", replies: "never", photos: "none" });
+    await expect(page.getByTestId("presence-score-value")).toHaveText("7");
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);
     await expect(page.getByTestId("presence-gap").first()).toHaveAttribute("data-fill", "orders");
@@ -65,7 +68,7 @@ test.describe("presence check (/join/check)", () => {
 
   test("one gap: only WhatsApp ordering is missing", async ({ page }) => {
     await page.goto("/he/join/check");
-    await answerAll(page, "first", { ordering: "whatsapp" });
+    await answerAll(page, "first", { ordering: "whatsapp" }, ALL_BEST);
     await expect(page.getByTestId("presence-score-value")).toHaveText("91");
     await expect(page.getByTestId("presence-gap")).toHaveCount(1);
     await expect(page.getByTestId("presence-gap")).toHaveAttribute("data-fill", "orders");
@@ -74,7 +77,7 @@ test.describe("presence check (/join/check)", () => {
 
   test("best answers: 100, no gaps, the no-gaps line instead of the list", async ({ page }) => {
     await page.goto("/he/join/check");
-    await answerAll(page, "first");
+    await answerAll(page, "first", {}, ALL_BEST);
     await expect(page.getByTestId("presence-score-value")).toHaveText("100");
     await expect(page.getByTestId("presence-gap")).toHaveCount(0);
     await expectSeen(page.getByTestId("presence-no-gaps"), "no-gaps line");
@@ -96,7 +99,7 @@ test.describe("presence check (/join/check)", () => {
     expect(shared).not.toContain("/he/");
   });
 
-  test("no website and no Google: fewer questions, marked answers, and the check continues after a reload", async ({ page }) => {
+  test("no website and no Google: fewer questions, and the check continues after a reload", async ({ page }) => {
     await page.goto("/he/join/check");
     const social = page.getByTestId("presence-place-social");
     await hydrated(social, "the opening question");
@@ -107,16 +110,15 @@ test.describe("presence check (/join/check)", () => {
     await page.getByTestId("presence-answer-cooking").click();
     await expect(page.getByTestId("presence-maps-open")).toHaveAttribute("target", "_blank");
     await page.getByTestId("presence-answer-no").click();
-    // The website is marked from the opening question; «continue» keeps it.
-    await expect(page.getByTestId("presence-answer-social_only")).toHaveAttribute("aria-pressed", "true");
-    await page.getByTestId("presence-next").click();
-    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "details");
-    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 11");
+    // The website is known from the opening question, and with one place online
+    // no details can differ: neither is asked.
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "ai");
+    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 9");
     await page.goto("/he/join/check");
     const go = page.getByTestId("presence-resume-go");
     await hydrated(go, "the continue button");
     await go.click();
-    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "details");
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "ai");
   });
 
   test("the shared link: the check itself, noindex, a preview image of the score", async ({ page, request }) => {

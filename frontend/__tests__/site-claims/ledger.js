@@ -709,13 +709,13 @@ export const SITE_CLAIMS = {
   "presence_check.where.hint": {
     sha: "a2feab027c72",
     claims: [
-      { says: "several can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::no website, no Google: the website is marked, and the photos on Google are not asked" },
+      { says: "several can be picked", check: "vitest:__tests__/PresenceCheckLink.test.jsx::Instagram and WhatsApp, not on Google: only what is still open is asked" },
     ],
   },
   "presence_check.where.suggested": {
     sha: "15f947963e4a",
     claims: [
-      { says: "answers are marked from the opening question, and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::no website, no Google: the website is marked, and the photos on Google are not asked" },
+      { says: "answers are marked from the opening question, and can be changed", check: "vitest:__tests__/PresenceCheckLink.test.jsx::Instagram and WhatsApp, not on Google: only what is still open is asked" },
     ],
   },
   "presence_check.where.a.site": { sha: "9754d96a3d9a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
@@ -800,9 +800,9 @@ export const SITE_CLAIMS = {
     ],
   },
   "presence_check.lead": {
-    sha: "ca99209f892f",
+    sha: "2b268517006b",
     claims: [
-      { says: "up to twelve short questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "usually up to ten questions", check: "vitest:__tests__/presence-flow.test.js::how many questions each kind of business is asked" },
       { says: "a score at the end, out of 100", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -827,9 +827,9 @@ export const SITE_CLAIMS = {
   "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
-    sha: "5a98454084c6",
+    sha: "98c285696fbd",
     claims: [
-      { says: "twelve questions", check: () => PRESENCE_QUESTIONS.length === 12 },
+      { says: "a short check", check: "vitest:__tests__/presence-flow.test.js::how many questions each kind of business is asked" },
       { says: "a score at the end", check: () => Object.values(PRESENCE_CATEGORY_MAX).reduce((a, b) => a + b, 0) === 100 },
     ],
   },
@@ -844,6 +844,10 @@ export const SITE_CLAIMS = {
   "presence_check.q.replies.title": { sha: "5340b71e674b", noClaim: "a question of the check, about her own business; it says nothing about the site" },
   "presence_check.q.details.a.yes": { sha: "859ed8d7293d", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.details.a.unsure": { sha: "cdc1fddab42f", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.details.a.one_place": { sha: "65c94d04500a", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.q.maps.a.yes_reviews": { sha: "286676921a94", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
+  "presence_check.result.works.ordering": { sha: "664b4f441e70", noClaim: "a strength named from her own answers; it says nothing about the site" },
+  "presence_check.q.maps.a.yes_few_reviews": { sha: "98db2d4296bc", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.details.a.no": { sha: "7c4c425b81b5", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.replies.a.always": { sha: "384b2915c362", noClaim: "an answer she can pick about her own business; it says nothing about the site" },
   "presence_check.q.replies.a.sometimes": { sha: "d2396f3c91a0", noClaim: "an answer she can pick about her own business; it says nothing about the site" },

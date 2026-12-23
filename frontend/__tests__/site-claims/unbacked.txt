@@ -1117,7 +1117,6 @@ presence_check.q.hours.title 58144afbe578
 presence_check.q.maps.a.no 795bc8ac7b3a
 presence_check.q.maps.a.unsure d85f5d9ded70
 presence_check.q.maps.a.yes_no_reviews 1b2e72f66e64
-presence_check.q.maps.a.yes_reviews e1e4fcc66049
 presence_check.q.maps.title d9b9aef43808
 presence_check.q.mentions.a.none 20c0bc9b471a
 presence_check.q.mentions.a.once_twice 56e017722a23
@@ -1190,7 +1189,6 @@ presence_check.result.works.ai a8605079e67f
 presence_check.result.works.hours 9d0c7c05baf3
 presence_check.result.works.maps 66b506961bb3
 presence_check.result.works.mentions 23d002dc4401
-presence_check.result.works.ordering 96ccfb9fc758
 presence_check.result.works.photos 52e210de9611
 presence_check.result.works.products 60f0110cb374
 presence_check.result.works.reviews b1af27164bba
