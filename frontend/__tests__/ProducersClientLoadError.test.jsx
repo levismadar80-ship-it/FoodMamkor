@@ -22,55 +22,7 @@ vi.mock("next/navigation", () => ({
     getAll: (k) => (k in params ? [params[k]] : []),
   }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k) }));
-vi.mock("@phosphor-icons/react", () => ({
-  // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
-  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
-  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
-  UsersThree: () => null,
-  CookingPot: () => null,
-  // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
-  ArrowLeft: (p) => <span {...p} />,
-  // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
-  // here, the whole suite dies at import with "No \"Clock\" export is defined".
-  Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
-  // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
-  // import time), so a glyph the component imports and this list omits kills
-  // the whole file at import with 'No "X" export is defined' — the same trap
-  // the MEH-2131 note above records.
-  CalendarBlank: (p) => <span {...p} />,
-  // MEH-3068: the load-more spinner is ButtonSpinner (CircleNotch).
-  CircleNotch: (p) => <span {...p} />,
-  CaretUp: (p) => <span {...p} />,
-  X: (p) => <span {...p} />,
-  Faders: (p) => <span {...p} />,  // MEH-1862 — the "סינון" trigger icon
-  MagnifyingGlass: (p) => <span {...p} />,
-  MapPin: (p) => <span {...p} />,
-  MapTrifold: (p) => <span {...p} />,
-  Plant: (p) => <span {...p} />,
-  Leaf: (p) => <span {...p} />,
-  // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
-  // no_added_sugar -> Cube. This mock enumerates exports by hand, so a new
-  // glyph in the registry kills the whole suite at import time with
-  // 'No "Carrot" export is defined' — not a failing assertion, a dead file.
-  Carrot: (p) => <span {...p} />,
-  Cube: (p) => <span {...p} />,
-  CaretDown: (p) => <span {...p} />,
-  SealCheck: (p) => <span {...p} />,
-  Truck: (p) => <span {...p} />,
-  // MEH-2046: chip-icons maps pickup_points -> Package.
-  Package: (p) => <span {...p} />,
-  Storefront: () => null, // MEH-2598: chip-icons on_site
-  Certificate: (p) => <span {...p} />,
-  GrainsSlash: (p) => <span {...p} />,
-  Barn: (p) => <span {...p} />,
-  Medal: (p) => <span {...p} />,
-  HandHeart: (p) => <span {...p} />,
-  DropSlash: (p) => <span {...p} />,
-  FlowerTulip: (p) => <span {...p} />,
-}));
+vi.mock("next-intl", () => ({ useTranslations: (s) => (k) => (s ? `${s}.${k}` : k), useLocale: () => "he" }));
 vi.mock("@/components/CategoryIcons", () => {
   const Glyph = (p) => <span {...p} />;
   return {
