@@ -123,6 +123,7 @@ duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה לא הצליחה. נסו שוב.
+duplicate	2	הפעולה לא ניתנת לביטול.
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
@@ -133,6 +134,7 @@ duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי — מקסימום 4MB
+duplicate	2	הקלידו שם עיר…
 duplicate	2	הקריטריונים שלנו
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה שמשנה הכל בפרופיל — איך לכתוב אותו פעם אחת, נכון, ובלי שייקרא כמו פרסומת.
@@ -153,7 +155,6 @@ duplicate	2	חזרה ללוח הבקרה
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
-duplicate	2	חיפוש בתי עסק
 duplicate	2	חלב וגבינות
 duplicate	2	חנוכה
 duplicate	2	חנות או טופס הזמנות
@@ -182,7 +183,6 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
-duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כמה זה עולה?
 duplicate	2	כן, הרבה
 duplicate	2	כשרות
@@ -256,6 +256,7 @@ duplicate	2	מחקו
 duplicate	2	מחקי
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
+duplicate	2	מייל (לא חובה)
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
 duplicate	2	ממתינים
@@ -385,7 +386,7 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	24	ביטול
+duplicate	25	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
@@ -412,7 +413,6 @@ duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
-duplicate	3	הקלידו שם עיר…
 duplicate	3	חובה
 duplicate	3	חפשו עיר…
 duplicate	3	חקלאות
@@ -420,6 +420,7 @@ duplicate	3	טוענת…
 duplicate	3	ירקות
 duplicate	3	ישראל
 duplicate	3	כל בתי העסק
+duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
@@ -498,7 +499,6 @@ duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חזרו לדף הבית
-duplicate	4	חיפוש
 duplicate	4	טבעוני
 duplicate	4	טוען…
 duplicate	4	טופס הזמנות
@@ -528,6 +528,7 @@ duplicate	5	גראס פד
 duplicate	5	הוסיפו את העסק שלכם
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
+duplicate	5	חיפוש
 duplicate	5	כותרת
 duplicate	5	נדחה
 duplicate	5	נסו שוב
@@ -575,9 +576,7 @@ unused	admin.reports.flagged.default_reason
 unused	admin.reports.flagged.removing
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
-unused	auth.register.producer.preflight.after_link
 unused	auth.register.producer.preflight.duration
-unused	auth.register.producer.preflight.join_link
 unused	auth.register.producer.success.dashboard_cta
 unused	auth.register.producer.success.next_heading
 unused	business_features.note_line
@@ -638,6 +637,7 @@ unused	producer.detail.header.behind
 unused	producer.detail.header.vacation_back
 unused	producer.detail.header.vacation_back_soon
 unused	producer.detail.header.vacation_return
+unused	producer.detail.order_cart.open_line
 unused	rescue.dashboard.leftover_share
 unused	reviews.submit_update
 unused	reviews.summary_based_on

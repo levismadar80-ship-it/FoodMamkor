@@ -68,7 +68,6 @@ vi.mock("@/lib/rating-gate", () => ({
 vi.mock("@/components/CitySearch", () => ({ default: () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
 vi.mock("@/components/MapBottomSheet", () => ({ default: () => null, PEEK: 14, HALF: 45 }));
-vi.mock("@/app/[locale]/map/components/CityPickerModal", () => ({ default: () => null }));
 // MEH-2506: the mobile origin tag is handed to FilterChipsBar, so the stub
 // renders it — otherwise the mobile shell's ✕ would vanish from this test.
 vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({ default: ({ originTag, sortControl }) => { if (sortControl) bar.sortControl = sortControl; return originTag ?? null; } }));
@@ -132,7 +131,6 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       clearSheetFilters: vi.fn(),
       filteredByCategory: [],
       handleCityFilter: vi.fn(),
-      handleCityPickerSelect: vi.fn(),
       hoveredProducerId: null,
       isCategoryActive: () => false,
       mapMoved: false,

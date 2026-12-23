@@ -76,6 +76,8 @@ describe("OrderSheet lines (MEH-4002)", () => {
     expect(thumb).toHaveTextContent("ח");
     expect(within(thumb).queryByRole("img")).toBeNull();
     expect(within(line).getByTestId("order-sheet-line-price")).toHaveTextContent("28 ₪");
+    // «ליחידה» is printed on /cart only (`cartLook`); the order sheet stays as it was.
+    expect(within(line).getByTestId("order-sheet-line-price")).not.toHaveTextContent(he.price_unit.unit);
     expect(within(line).getByTestId("order-qty")).toHaveTextContent("2");
   });
 

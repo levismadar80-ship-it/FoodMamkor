@@ -56,9 +56,10 @@ vi.mock("@/lib/toast", () => ({ showToast: toast }));
 const geocodeCity = vi.fn();
 vi.mock("@/lib/places", () => ({ geocodeCity: (...a) => geocodeCity(...a) }));
 
+const saveCity = vi.fn();
 vi.mock("@/lib/use-user-city", () => ({
   readUserCity: () => null,
-  useUserCity: () => ({ setCity: vi.fn() }),
+  useUserCity: () => ({ setCity: (...a) => saveCity(...a) }),
   useUserCityInRender: () => null,
 }));
 vi.mock("@/lib/rating-gate", () => ({
@@ -83,7 +84,6 @@ vi.mock("@/components/LocationModal", () => ({
 
 vi.mock("@/components/CitySearch", () => ({ default: () => null }));
 vi.mock("@/components/MapBottomSheet", () => ({ default: () => null, PEEK: 14, HALF: 45 }));
-vi.mock("@/app/[locale]/map/components/CityPickerModal", () => ({ default: () => null }));
 // MEH-2506: a marker that renders the origin tag it is handed, so where the
 // mobile tag goes (into the filter bar's strip) is checkable.
 vi.mock("@/app/[locale]/map/components/FilterChipsBar", () => ({
@@ -161,7 +161,6 @@ vi.mock("@/app/[locale]/map/state/useMapFilters", async () => {
       clearSheetFilters: vi.fn(),
       filteredByCategory: [],
       handleCityFilter: (...a) => handleCityFilter(...a),
-      handleCityPickerSelect: vi.fn(),
       hoveredProducerId: null,
       isCategoryActive: () => false,
       mapMoved: false,
@@ -245,6 +244,14 @@ describe("MEH-2014 PR 2 — a picked city becomes the sort origin", () => {
       source: "city",
       city: "חיפה",
     });
+  });
+
+  it("a picked city becomes the saved city too (MEH-3080)", async () => {
+    await renderMap();
+
+    await pickCity();
+
+    expect(saveCity).toHaveBeenCalledWith("חיפה");
   });
 
   it("switches the sort to מרחק, which is the whole point of the origin", async () => {

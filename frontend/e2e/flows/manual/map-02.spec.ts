@@ -669,13 +669,19 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   test.setTimeout(90_000);
   await stubExternal(page);
   const catalog = await mockCatalog(page);
-  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category: String(CAT_MEAT.id) });
+  // /producers drops a category its server does not know (lib/category-param.js),
+  // and page mocks do not reach that server. So the id comes from the server the
+  // run is on: staging has no category 1, the PR run's own database has.
+  const served = await page.request.get("/api/categories");
+  expect(served.ok(), "the server lists its categories").toBe(true);
+  const category = String((await served.json())[0].id);
+  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category });
   query.append("delivery_days", "חמישי");
   query.append("delivery_days", "שישי");
   const matches = (u: URL) => [
     u.searchParams.get("delivery_city") === "חיפה",
     u.searchParams.get("q") === "לחם מחמצת",
-    u.searchParams.getAll("category").includes(String(CAT_MEAT.id)),
+    u.searchParams.getAll("category").includes(category),
     ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
     !u.searchParams.has("near_city"),
   ].every(Boolean);
@@ -719,13 +725,14 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   await page.goto("/producers");
   // A tap before hydration has no handler yet (MEH-4176, _hydrated.ts).
   await hydrated(page.getByTestId("header-discovery-location"), "the top bar's area button");
+  // MEH-3080 (Sapir 22/12): on a phone the row asks «משלוח», the city dialog does not.
   await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
   await page.getByTestId("header-discovery-location").click();
-  const picker = page.getByTestId("home-dialog-fulfillment");
-  await picker.getByText("משלוח בלבד", { exact: true }).click();
-  await expect(picker.getByRole("radio", { name: "משלוח בלבד" })).toBeChecked();
+  await expect(locationModal(page)).toBeVisible();
+  await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(picker).toHaveCount(0);
+  await expect(locationModal(page)).toHaveCount(0);
+  await page.getByTestId("producers-promoted-chip-has_delivery").click();
   const delivery = page.getByTestId("producers-active-filter-has_delivery");
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);

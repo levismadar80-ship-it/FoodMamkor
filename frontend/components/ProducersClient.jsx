@@ -1419,6 +1419,7 @@ export default function ProducersClient({
         currentCity={cityFilter || ""}
         onClearLocation={cityFilter ? () => handleChipClick("city") : undefined}
         fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(chips)} onChange={handleFulfillmentChange} />}
+        fulfillmentFrom={768}
         afterCityControls={cityFilter && chips.has_delivery && !orderDate ? (
           <DiscoveryLocationFilters city={cityFilter} days={dayFilters} onSelectDay={handleDaySelected} onClearDays={handleClearDays} />
         ) : undefined}

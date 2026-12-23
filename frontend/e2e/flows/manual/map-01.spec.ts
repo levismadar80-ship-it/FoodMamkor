@@ -270,7 +270,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
 
     // «איסוף עצמי» never asks for a city (ServiceChipRow.test.jsx:234) — the
-    // delivery chip would open the CityPickerModal here (MEH-1075 row 8 below).
+    // delivery chip would open the LocationModal here (MEH-1075 row 8 below).
     await serviceChip(shell, "pickup_points").click();
     await expectServiceOn(shell, info, "pickup_points");
     // MEH-2500: a lit service chip is on the bar already, so «סינון» adds no

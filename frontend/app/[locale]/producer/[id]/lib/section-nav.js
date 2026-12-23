@@ -6,7 +6,7 @@ import { parseHasLocation } from "../components/ProducerSections";
 
 /**
  * The producer page's section anchor-nav items, in page order (the order
- * ProducerSections renders them — about → products → reviews → delivery →
+ * ProducerSections renders them — products → about → reviews → delivery →
  * location; MEH-2592 moved reviews ahead of delivery). Each `show` mirrors
  * its section's render gate in ProducerSections.jsx; a pill whose section never renders would be a dead
  * jump. `SectionAnchorNav.test.jsx` asserts every gate here against the REAL
@@ -23,11 +23,6 @@ import { parseHasLocation } from "../components/ProducerSections";
 export function getSectionNavItems(producer, t) {
   return [
     {
-      id: "section-bio",
-      label: t("producer.detail.tabs.about"),
-      show: !!producer.description,
-    },
-    {
       id: "section-products",
       label: t("producer.detail.tabs.products"),
       // ProducerSections: `producer.products?.length > 0 || hasSignature`
@@ -38,6 +33,11 @@ export function getSectionNavItems(producer, t) {
         producer.top_product_name ||
         isPriceLabel(producer.price_range)
       ),
+    },
+    {
+      id: "section-bio",
+      label: t("producer.detail.tabs.about"),
+      show: !!producer.description,
     },
     {
       // MEH-2634: gated on reviews_count, like the other four pills. The

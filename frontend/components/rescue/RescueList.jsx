@@ -26,6 +26,8 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
+// eslint-disable-next-line structural/saved-city-render -- painted only inside the city window, which a tap opens
+import { useUserCityInRender } from "@/lib/use-user-city";
 
 /**
  * Module:   RescueList
@@ -49,6 +51,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
   const tSheet = useTranslations("filters.sheet");
+  const savedCity = useUserCityInRender();
   const [city, setCity] = useState(initialCity || "");
   const [committedCity, setCommittedCity] = useState(initialCity || "");
   const [offers, setOffers] = useState(null); // null = not loaded yet
@@ -185,6 +188,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       label={tHub("filter_city_label")}
       placeholder={tHub("filter_city_placeholder")}
       id="rescue-city"
+      suggestSavedCity
       className="md:max-w-xs"
     />
   );
@@ -217,7 +221,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         onClose={closeLocation}
         onSelectCity={commitCity}
         onNearMe={undefined}
-        savedCity={initialCity}
+        savedCity={savedCity}
         currentCity={committedCity}
         onClearLocation={committedCity ? () => commitCity("") : undefined}
       />}
