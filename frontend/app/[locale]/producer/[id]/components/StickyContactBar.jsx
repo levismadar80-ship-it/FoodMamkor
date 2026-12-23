@@ -26,9 +26,9 @@ import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/compone
  *
  * Visibility is driven by `isBarVisible` from useStickyBar — the
  * CSS transform translate-y toggles between 0 (visible) and 100%
- * (hidden). Animation timing (200ms ease-out enter / 150ms ease-in
- * exit) and z-index (598, below CookieBanner@599 and BottomNav@1000)
- * are preserved exactly.
+ * (hidden). It enters in 200ms and leaves in 150ms, both ease-out (an
+ * ease-in exit starts slowly just when the visitor is waiting). z-index
+ * 598, below CookieBanner@599 and BottomNav@1000.
  *
  * Beacon dedup applied to this onClick. Same handler as the ContactCard
  * CTA since MEH-2999 (trackPrimaryCtaClick, any channel).
