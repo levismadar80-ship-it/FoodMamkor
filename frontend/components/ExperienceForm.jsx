@@ -30,9 +30,13 @@
  *           shape of MEH-3873);
  *           MEH-3751 follow-up, 04/12 (create mode opens with «יש לכם מודעה
  *           על החוויה?», FormFillBox form=experience; nothing saved until
- *           the owner submits).
+ *           the owner submits);
+ *           MEH-4467, 23/12/2026 (one page in three titled parts,
+ *           ui/FormSection, as in EventForm; «מה להביא» and the minimum sit
+ *           in ExperienceMoreFields. Same fields, checks and payload).
  */
 
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -52,6 +56,8 @@ import Button from "@/components/ui/Button";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
+import ExperienceMoreFields from "@/components/ExperienceMoreFields";
+import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
@@ -179,8 +185,8 @@ const EXPERIENCE_FIELD_ORDER = [
   "city",
   "price_per_person",
   "max_participants",
-  "min_participants",
   "registration_url",
+  "min_participants", // MEH-4467: last, in the «not required» row
   "owner_consent", // MEH-3876: admin only
 ];
 
@@ -451,7 +457,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     const errors = validateExperienceForm(form, t, tReg);
     if (adminProducerId && !ownerConsent) errors.owner_consent = tAdmin("business_events.consent_required");
     if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
+      // Drawn before the focus: an error on the minimum opens the row it is in,
+      // and a hidden field cannot take the focus.
+      flushSync(() => setFieldErrors(errors));
       const firstInvalid = EXPERIENCE_FIELD_ORDER.find((field) => errors[field]);
       const el = document.getElementById(EXPERIENCE_FIELD_ID[firstInvalid]);
       el?.focus();
@@ -528,7 +536,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   };
 
   return (
-    <form onSubmit={submit} noValidate className="bg-background border border-border rounded-lg p-6 space-y-5">
+    <form onSubmit={submit} noValidate className="space-y-5">
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-3 text-sm">{serverError}</div>
@@ -537,431 +545,419 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
           create only; an admin's copy reads through the admin route. */}
       {!isEdit && (
-        <FormFillBox form="experience" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} photo />
+        <FormFillBox form="experience" title={t("fill.title")} intro={tEventForm("fill.intro")} shortIntro={tEventForm("fill.short")} onDraft={onDraft} producerId={adminProducerId} photo />
       )}
 
-      <Input
-        id="experience-title"
-        label={t("field_title")}
-        type="text"
-        value={form.title}
-        onChange={setField("title")}
-        placeholder={t("field_title_placeholder")}
-        required
-        error={fieldErrors.title}
-      />
-
-      <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
-        <Textarea
-          id="experience-description"
-          aria-required={true}
-          value={form.description}
-          onChange={setField("description")}
-          rows={5}
-          placeholder={t("field_description_placeholder")}
-          invalid={!!fieldErrors.description}
-          required
-          aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
-        />
-      </Field>
-
-      {/* Live moderation feedback */}
-      {checking && <p className="text-xs text-fg-muted">{t("checking_content")}</p>}
-      {verdict?.status === "FLAGGED" && (
-        <div className="bg-warning-50 border border-warning-300 text-warning-800 rounded-md p-3 text-sm">
-          <Warning size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason}
-          {verdict.suggestion && (
-            <p className="text-xs text-warning-700 mt-1">
-              <Lightbulb size={14} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.suggestion}
-            </p>
-          )}
-        </div>
-      )}
-      {verdict?.status === "REJECTED" && (
-        <div className="bg-danger-50 border border-danger-300 text-danger-800 rounded-md p-3 text-sm">
-          <XCircle size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason || t("rejected_fallback")}
-        </div>
-      )}
-
-      {/* MEH-2708: id ties the <label> to the control — without it axe
-          reported select-name (critical) and a screen reader read no name. */}
-      <Field id="experience-category" label={t("field_category")}>
-        <Select inline size="sm"
-          id="experience-category"
-          value={form.category}
-          onChange={setField("category")}
-          className="w-full"
-        >
-          <option value="">{t("category_none")}</option>
-          {CATEGORY_KEYS.map((c) => (
-            <option key={c.value} value={c.value}>
-              {tCat(c.labelKey)}
-            </option>
-          ))}
-        </Select>
-      </Field>
-
-      {/* MEH-2012: was a free-text `type="url"` input asking for a Cloudinary
-          address. REUSES: components/EventForm.jsx:364-399 (markup + states).
-          Preview seeds from initial.image_url in edit mode for free, because
-          `seed()` already puts it in form state. */}
-      <div>
-        {/* The field name is a <label htmlFor> only while the input it names is
-            on screen. In the preview branch there is no `experience-image`
-            element, so a `htmlFor` there would point at nothing — a dangling
-            association reads to AT as a labelled control that does not exist.
-            A <span> carries the same visible copy with no such claim.
-            (CI reviewer, PR #2814.) */}
-        {form.image_url ? (
-          <span className="block text-sm font-medium text-text mb-1">
-            {t("field_image")}
-          </span>
-        ) : (
-          <label
-            htmlFor="experience-image"
-            className="block text-sm font-medium text-text mb-1"
-          >
-            {t("field_image")}
-          </label>
-        )}
-        {form.image_url ? (
-          <div className="flex items-center gap-3">
-            {/* raw img: upload preview. `form.image_url` is whatever POST
-                /upload/image returned — a Cloudinary secure_url OR the local
-                /placeholder-image.png fallback (upload.py:115). Mixed
-                provenance, authenticated form chrome, 96px. */}
-            {/* NOT alt="" (decorative). A successful upload has no live region,
-                so this preview appearing IS the success state — and with an
-                empty alt a screen-reader user is told nothing at all, inferring
-                it only from a "הסרת תמונה" button materialising nearby. The
-                field label is reused rather than inventing copy, so there is no
-                new key and the en twin already exists. EventForm.jsx has the
-                same alt="" gap; not touched from here, noted on the PR.
-                (CI reviewer, PR #2814.) */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={optimizeCloudinary(form.image_url, { width: 320 })}
-              alt={t("field_image")}
-              className="w-24 h-24 object-cover rounded-sm border border-border"
-            />
-            {/* No aria-label: it carried "הסרת התמונה" while the visible text
-                is "הסרת תמונה", and WCAG 2.5.3 (Label in Name) requires the
-                accessible name to CONTAIN the visible text — the definite ה
-                breaks the substring, so a voice-control user saying what she
-                reads would not match the control. The visible text is already
-                a complete description, so the fix is to delete the override
-                rather than to reword it. (EventForm.jsx:380 has the same
-                mismatch; not touched from here — noted on the PR.)
-                data-testid, not the Hebrew string, is what the QA harness
-                targets, so a copy change cannot silently unhook it. */}
-            <Pressable
-              type="button"
-              onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-              data-testid="experience-image-remove"
-              className="inline-flex items-center gap-1 text-sm text-danger-600 hover:underline"
-            >
-              <XCircle size={14} weight="bold" aria-hidden="true" />
-              {t("field_image_remove")}
-            </Pressable>
-          </div>
-        ) : (
-          /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
-             input from the tab order — and the wrapping <label> is not natively
-             focusable, so the whole upload control became unreachable by
-             keyboard. That is a regression this PR would have introduced: the
-             field it replaces was a text <Input>, which was reachable. sr-only
-             keeps the input focusable while invisible, and `focus-within` on the
-             wrapper renders the focus ring the sighted keyboard user needs —
-             the same idiom as AddressSearch.jsx:196 / CitiesAutocomplete.jsx:206.
-             EventForm.jsx has the original `hidden`; not touched from here, noted
-             on the PR. (CI reviewer, PR #2814.) */
-          <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-            <input
-              id="experience-image"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              disabled={uploading}
-              onChange={handleImageUpload}
-              aria-invalid={fieldErrors.image_url ? true : undefined}
-              aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
-            />
-            {uploading ? (
-              <span>{t("field_image_uploading")}</span>
-            ) : (
-              <span>{t("field_image_upload_hint")}</span>
-            )}
-          </label>
-        )}
-        {fieldErrors.image_url && (
-          <span id="experience-image-error" role="alert" className="mt-1 block text-sm text-danger-600">
-            {fieldErrors.image_url}
-          </span>
-        )}
-      </div>
-
-      {/* MEH-4020: «מתי זה קורה?» replaces the «החוויה חוזרת» checkbox. */}
-      <ExperienceWhenField
-        mode={whenMode(form)}
-        onMode={(m) => {
-          setForm((f) => ({ ...f, ...fieldsForMode(m) }));
-          setFieldErrors((errs) => ({ ...errs, event_date: undefined, course_meetings: undefined, sessions: undefined }));
-        }}
-        usualDays={form.recurring_schedule}
-        onUsualDays={(v) => setField("recurring_schedule")({ target: { value: v } })}
-      />
-      {!form.is_course && !form.by_arrangement && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <DateField
-            size="md"
-            id="experience-date"
-            label={t("field_date")}
-            value={form.event_date}
-            onChange={(v) => setField("event_date")({ target: { value: v } })}
+      <FormSection title={t("sections.what")}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          <Input
+            id="experience-title"
+            label={t("field_title")}
+            type="text"
+            value={form.title}
+            onChange={setField("title")}
+            placeholder={t("field_title_placeholder")}
             required
-            helperText={fieldErrors.event_date}
-            invalid={Boolean(fieldErrors.event_date)}
+            error={fieldErrors.title}
           />
-          <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
-        </div>
-      )}
-      {/* MEH-3898: a course swaps the one date for its list of meetings, in
-          the same place. A course is never recurring: ticking one unticks
-          the other (the server refuses both). */}
-      {!form.is_recurring && !form.by_arrangement && <div>
-        <Checkbox
-          className="flex items-center gap-2"
-          checked={form.is_course}
-          onChange={(e) => {
-            const on = e.target.checked;
-            setForm((f) => ({ ...f, is_course: on, ...(on ? { is_recurring: false } : {}) }));
-            setFieldErrors((errs) => ({ ...errs, course_meetings: undefined, event_date: undefined }));
-          }}
-          data-testid="experience-is-course"
-        >
-          <span className="text-sm">{t("is_course")}</span>
-        </Checkbox>
-        {form.is_course && (
-          <ExperienceSessionsField
-            kind="course"
-            sessions={form.course_meetings}
-            error={fieldErrors.course_meetings}
-            onChange={(course_meetings) => {
-              setForm((f) => ({ ...f, course_meetings }));
-              setFieldErrors((errs) => (errs.course_meetings ? { ...errs, course_meetings: undefined } : errs));
-            }}
-          />
-        )}
-      </div>}
-      {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. MEH-4020:
-          a saved by-arrangement workshop opens a date here (that is what
-          emails the visitors who asked); a new one has none yet. */}
-      {(whenMode(form) === "many" || (form.by_arrangement && isEdit)) && (
-        <div>
-          {!form.by_arrangement && (
-            <Input
-              type="text"
-              aria-label={t("is_recurring")}
-              value={form.recurring_schedule}
-              onChange={setField("recurring_schedule")}
-              placeholder={t("recurring_placeholder")}
-              className="text-sm"
-            />
-          )}
-          <ExperienceSessionsField
-            sessions={form.sessions}
-            invalid={Boolean(fieldErrors.sessions)}
-            onChange={(sessions) => {
-              setForm((f) => ({ ...f, sessions }));
-              setFieldErrors((errs) => (errs.sessions ? { ...errs, sessions: undefined } : errs));
-            }}
-          />
-        </div>
-      )}
-
-      <Input
-        id="experience-duration"
-        label={t("field_duration")}
-        type="number"
-        min="15"
-        max="1440"
-        value={form.duration_minutes}
-        onChange={setField("duration_minutes")}
-        placeholder={t("field_duration_placeholder")}
-        error={fieldErrors.duration_minutes}
-      />
-
-      {/* MEH-2013: this block does NOT use <Field>, deliberately. Field's label
-          carries `htmlFor`, and a <button> IS a labelable element — so pointing
-          it at the first pill would make a click on the words "סוג מיקום"
-          *select* "בבית פרטי". A <span> + aria-labelledby names the group with
-          no such side effect, and aria-describedby wires the error the way
-          MEH-1809 wires every other field in this form.
-          `aria-pressed` was optional while one pill was always preselected and
-          the colour carried the state; with a genuinely unselected initial
-          state, colour alone leaves a screen-reader user with no answer. */}
-      <div>
-        <span id="experience-location-type-label" className="block text-sm font-medium text-text mb-1">
-          {t("field_location_type")}{" "}
-          <span className="text-error" aria-hidden="true">
-            *
-          </span>
-          {/* MEH-2015 chunk B: the asterisk above is aria-hidden and this is a
-              button group (no native `required` to announce), so screen
-              readers heard nothing marking it required. sr-only text picked up
-              by aria-labelledby below carries it instead of `aria-required` on
-              role="group" (invalid target per axe-core's aria-allowed-attr —
-              that attribute is radiogroup-only). */}
-          <span className="sr-only">{t("required_sr")}</span>
-        </span>
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-labelledby="experience-location-type-label"
-          aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
-        >
-          {LOCATION_TYPE_KEYS.map((lt, i) => (
-            <Pressable
-              key={lt.value}
-              id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
-              type="button"
-              aria-pressed={form.location_type === lt.value}
-              onClick={() => setLocationType(lt.value)}
-              className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
-                form.location_type === lt.value
-                  ? "bg-primary text-white"
-                  : "bg-surface text-text border border-border hover:bg-green-50"
-              }`}
+          {/* MEH-2708: id ties the <label> to the control — without it axe
+              reported select-name (critical) and a screen reader read no name. */}
+          <Field id="experience-category" label={t("field_category")}>
+            <Select inline size="sm"
+              id="experience-category"
+              value={form.category}
+              onChange={setField("category")}
+              className="w-full"
             >
-              {t(lt.labelKey)}
-            </Pressable>
-          ))}
+              <option value="">{t("category_none")}</option>
+              {CATEGORY_KEYS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {tCat(c.labelKey)}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </div>
-        {fieldErrors.location_type && (
-          <span id="experience-location-type-error" className="text-xs text-error mt-1 block">
-            {fieldErrors.location_type}
-          </span>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* MEH-2013: `id` on Field associates its <label> with CitySearch's
-            input (CitySearch renders its own label only when passed one). */}
-        <Field id={EXPERIENCE_FIELD_ID.city} label={t("field_city")} required error={fieldErrors.city}>
-          <CitySearch
-            id={EXPERIENCE_FIELD_ID.city}
+        <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
+          {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
+          <Textarea
+            id="experience-description"
+            aria-required={true}
+            value={form.description}
+            onChange={setField("description")}
+            rows={5}
+            placeholder={t("field_description_placeholder")}
+            invalid={!!fieldErrors.description}
             required
-            value={form.city}
-            onChange={setCityField}
-            placeholder={t("field_city_placeholder")}
-            // MEH-2022: Field renders the error as `${id}-error`; point the
-            // input at it only while the error exists.
-            aria-describedby={fieldErrors.city ? `${EXPERIENCE_FIELD_ID.city}-error` : undefined}
-            aria-invalid={fieldErrors.city ? true : undefined}
+            aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
           />
         </Field>
-        <div>
-          <label htmlFor="experience-address" className="block text-sm font-medium text-text mb-1">
-            {t("field_address")}
-          </label>
-          {/* MEH-1404: AddressSearch fills address text (onChange) + lat/lng
-              (onSelect). MEH-1405: single associated <label htmlFor> above (no
-              `label` prop → no duplicate sr-only label). */}
-          <AddressSearch
-            id="experience-address"
-            value={form.address}
-            onChange={(val) => setForm((f) => ({ ...f, address: val }))}
-            onSelect={(picked) =>
-              setForm((f) => ({
-                ...f,
-                address: picked.street || picked.displayName || f.address,
-                lat: picked.lat ?? null,
-                lng: picked.lng ?? null,
-              }))
-            }
-            placeholder={t("field_address_placeholder")}
-          />
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Live moderation feedback */}
+        {checking && <p className="text-xs text-fg-muted">{t("checking_content")}</p>}
+        {verdict?.status === "FLAGGED" && (
+          <div className="bg-warning-50 border border-warning-300 text-warning-800 rounded-md p-3 text-sm">
+            <Warning size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason}
+            {verdict.suggestion && (
+              <p className="text-xs text-warning-700 mt-1">
+                <Lightbulb size={14} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.suggestion}
+              </p>
+            )}
+          </div>
+        )}
+        {verdict?.status === "REJECTED" && (
+          <div className="bg-danger-50 border border-danger-300 text-danger-800 rounded-md p-3 text-sm">
+            <XCircle size={16} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {verdict.reason || t("rejected_fallback")}
+          </div>
+        )}
+        {/* MEH-2012: was a free-text `type="url"` input asking for a Cloudinary
+            address. REUSES: components/EventForm.jsx:364-399 (markup + states).
+            Preview seeds from initial.image_url in edit mode for free, because
+            `seed()` already puts it in form state. */}
         <div>
-          <Input
-            id="experience-price"
-            label={t("field_price")}
-            type="number"
-            min="0"
-            step="1"
-            value={form.price_on_request ? "" : form.price_per_person}
-            onChange={setField("price_per_person")}
-            placeholder={form.price_on_request ? undefined : t("field_price_placeholder")}
-            disabled={form.price_on_request}
-            error={form.price_on_request ? undefined : fieldErrors.price_per_person}
-            helperText={form.price_on_request ? undefined : t("field_price_hint")}
-          />
-          {/* MEH-4423: a workshop priced per request (a made-to-order cake
-              class) — the page says «מחיר בפנייה», never «חינם». */}
+          {/* The field name is a <label htmlFor> only while the input it names is
+              on screen. In the preview branch there is no `experience-image`
+              element, so a `htmlFor` there would point at nothing — a dangling
+              association reads to AT as a labelled control that does not exist.
+              A <span> carries the same visible copy with no such claim.
+              (CI reviewer, PR #2814.) */}
+          {form.image_url ? (
+            <span className="block text-sm font-medium text-text mb-1">
+              {t("field_image")}
+            </span>
+          ) : (
+            <label
+              htmlFor="experience-image"
+              className="block text-sm font-medium text-text mb-1"
+            >
+              {t("field_image")}
+            </label>
+          )}
+          {form.image_url ? (
+            <div className="flex items-center gap-3">
+              {/* raw img: upload preview. `form.image_url` is whatever POST
+                  /upload/image returned — a Cloudinary secure_url OR the local
+                  /placeholder-image.png fallback (upload.py:115). Mixed
+                  provenance, authenticated form chrome, 96px. */}
+              {/* NOT alt="" (decorative). A successful upload has no live region,
+                  so this preview appearing IS the success state — and with an
+                  empty alt a screen-reader user is told nothing at all, inferring
+                  it only from a "הסרת תמונה" button materialising nearby. The
+                  field label is reused rather than inventing copy, so there is no
+                  new key and the en twin already exists. EventForm.jsx has the
+                  same alt="" gap; not touched from here, noted on the PR.
+                  (CI reviewer, PR #2814.) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={optimizeCloudinary(form.image_url, { width: 320 })}
+                alt={t("field_image")}
+                className="w-24 h-24 object-cover rounded-sm border border-border"
+              />
+              {/* No aria-label: it carried "הסרת התמונה" while the visible text
+                  is "הסרת תמונה", and WCAG 2.5.3 (Label in Name) requires the
+                  accessible name to CONTAIN the visible text — the definite ה
+                  breaks the substring, so a voice-control user saying what she
+                  reads would not match the control. The visible text is already
+                  a complete description, so the fix is to delete the override
+                  rather than to reword it. (EventForm.jsx:380 has the same
+                  mismatch; not touched from here — noted on the PR.)
+                  data-testid, not the Hebrew string, is what the QA harness
+                  targets, so a copy change cannot silently unhook it. */}
+              <Pressable
+                type="button"
+                onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
+                data-testid="experience-image-remove"
+                className="inline-flex items-center gap-1 text-sm text-danger-600 hover:underline"
+              >
+                <XCircle size={14} weight="bold" aria-hidden="true" />
+                {t("field_image_remove")}
+              </Pressable>
+            </div>
+          ) : (
+            /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the
+               input from the tab order — and the wrapping <label> is not natively
+               focusable, so the whole upload control became unreachable by
+               keyboard. That is a regression this PR would have introduced: the
+               field it replaces was a text <Input>, which was reachable. sr-only
+               keeps the input focusable while invisible, and `focus-within` on the
+               wrapper renders the focus ring the sighted keyboard user needs —
+               the same idiom as AddressSearch.jsx:196 / CitiesAutocomplete.jsx:206.
+               EventForm.jsx has the original `hidden`; not touched from here, noted
+               on the PR. (CI reviewer, PR #2814.) */
+            <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
+              <input
+                id="experience-image"
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={uploading}
+                onChange={handleImageUpload}
+                aria-invalid={fieldErrors.image_url ? true : undefined}
+                aria-describedby={fieldErrors.image_url ? "experience-image-error" : undefined}
+              />
+              {uploading ? (
+                <span>{t("field_image_uploading")}</span>
+              ) : (
+                <span>{t("field_image_upload_hint")}</span>
+              )}
+            </label>
+          )}
+          {fieldErrors.image_url && (
+            <span id="experience-image-error" role="alert" className="mt-1 block text-sm text-danger-600">
+              {fieldErrors.image_url}
+            </span>
+          )}
+        </div>
+      </FormSection>
+
+      <FormSection title={tEventForm("sections.when_where")}>
+        {/* MEH-4020: «מתי זה קורה?» replaces the «החוויה חוזרת» checkbox. */}
+        <ExperienceWhenField
+          mode={whenMode(form)}
+          onMode={(m) => {
+            setForm((f) => ({ ...f, ...fieldsForMode(m) }));
+            setFieldErrors((errs) => ({ ...errs, event_date: undefined, course_meetings: undefined, sessions: undefined }));
+          }}
+          usualDays={form.recurring_schedule}
+          onUsualDays={(v) => setField("recurring_schedule")({ target: { value: v } })}
+        />
+        {!form.is_course && !form.by_arrangement && (
+          <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
+            <DateField
+              size="md"
+              id="experience-date"
+              label={t("field_date")}
+              value={form.event_date}
+              onChange={(v) => setField("event_date")({ target: { value: v } })}
+              required
+              helperText={fieldErrors.event_date}
+              invalid={Boolean(fieldErrors.event_date)}
+            />
+            <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
+          </div>
+        )}
+        {/* MEH-3898: a course swaps the one date for its list of meetings, in
+            the same place. A course is never recurring: ticking one unticks
+            the other (the server refuses both). */}
+        {!form.is_recurring && !form.by_arrangement && <div>
           <Checkbox
-            id="experience-price-on-request"
-            className="mt-2 text-sm"
-            checked={form.price_on_request}
+            className="flex items-center gap-2"
+            checked={form.is_course}
             onChange={(e) => {
               const on = e.target.checked;
-              setForm((f) => ({ ...f, price_on_request: on, price_per_person: on ? "" : f.price_per_person }));
-              setFieldErrors((errs) => (errs.price_per_person ? { ...errs, price_per_person: undefined } : errs));
+              setForm((f) => ({ ...f, is_course: on, ...(on ? { is_recurring: false } : {}) }));
+              setFieldErrors((errs) => ({ ...errs, course_meetings: undefined, event_date: undefined }));
             }}
-            data-testid="experience-price-on-request"
+            data-testid="experience-is-course"
           >
-            {tPrice("varies")}
+            <span className="text-sm">{t("is_course")}</span>
           </Checkbox>
+          {form.is_course && (
+            <ExperienceSessionsField
+              kind="course"
+              sessions={form.course_meetings}
+              error={fieldErrors.course_meetings}
+              onChange={(course_meetings) => {
+                setForm((f) => ({ ...f, course_meetings }));
+                setFieldErrors((errs) => (errs.course_meetings ? { ...errs, course_meetings: undefined } : errs));
+              }}
+            />
+          )}
+        </div>}
+        {/* MEH-3447: «כמה מועדים» — the schedule line and the dates. MEH-4020:
+            a saved by-arrangement workshop opens a date here (that is what
+            emails the visitors who asked); a new one has none yet. */}
+        {(whenMode(form) === "many" || (form.by_arrangement && isEdit)) && (
+          <div>
+            {!form.by_arrangement && (
+              <Input
+                type="text"
+                aria-label={t("is_recurring")}
+                value={form.recurring_schedule}
+                onChange={setField("recurring_schedule")}
+                placeholder={t("recurring_placeholder")}
+                className="text-sm"
+              />
+            )}
+            <ExperienceSessionsField
+              sessions={form.sessions}
+              invalid={Boolean(fieldErrors.sessions)}
+              onChange={(sessions) => {
+                setForm((f) => ({ ...f, sessions }));
+                setFieldErrors((errs) => (errs.sessions ? { ...errs, sessions: undefined } : errs));
+              }}
+            />
+          </div>
+        )}
+        <div className="w-1/2 pe-1.5 md:pe-2">
+          <Input
+            id="experience-duration"
+            label={t("field_duration")}
+            type="number"
+            min="15"
+            max="1440"
+            value={form.duration_minutes}
+            onChange={setField("duration_minutes")}
+            placeholder={t("field_duration_placeholder")}
+            error={fieldErrors.duration_minutes}
+          />
         </div>
-        <Input
-          id="experience-max-participants"
-          label={t("field_max_participants")}
-          type="number"
-          min="1"
-          value={form.max_participants}
-          onChange={setField("max_participants")}
-          placeholder={t("field_max_participants_placeholder")}
-          error={fieldErrors.max_participants}
+        {/* MEH-2013: this block does NOT use <Field>, deliberately. Field's label
+            carries `htmlFor`, and a <button> IS a labelable element — so pointing
+            it at the first pill would make a click on the words "סוג מיקום"
+            *select* "בבית פרטי". A <span> + aria-labelledby names the group with
+            no such side effect, and aria-describedby wires the error the way
+            MEH-1809 wires every other field in this form.
+            `aria-pressed` was optional while one pill was always preselected and
+            the colour carried the state; with a genuinely unselected initial
+            state, colour alone leaves a screen-reader user with no answer. */}
+        <div>
+          <span id="experience-location-type-label" className="block text-sm font-medium text-text mb-1">
+            {t("field_location_type")}{" "}
+            <span className="text-error" aria-hidden="true">
+              *
+            </span>
+            {/* MEH-2015 chunk B: the asterisk above is aria-hidden and this is a
+                button group (no native `required` to announce), so screen
+                readers heard nothing marking it required. sr-only text picked up
+                by aria-labelledby below carries it instead of `aria-required` on
+                role="group" (invalid target per axe-core's aria-allowed-attr —
+                that attribute is radiogroup-only). */}
+            <span className="sr-only">{t("required_sr")}</span>
+          </span>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-labelledby="experience-location-type-label"
+            aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
+          >
+            {LOCATION_TYPE_KEYS.map((lt, i) => (
+              <Pressable
+                key={lt.value}
+                id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
+                type="button"
+                aria-pressed={form.location_type === lt.value}
+                onClick={() => setLocationType(lt.value)}
+                className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
+                  form.location_type === lt.value
+                    ? "bg-primary text-white"
+                    : "bg-surface text-text border border-border hover:bg-green-50"
+                }`}
+              >
+                {t(lt.labelKey)}
+              </Pressable>
+            ))}
+          </div>
+          {fieldErrors.location_type && (
+            <span id="experience-location-type-error" className="text-xs text-error mt-1 block">
+              {fieldErrors.location_type}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* MEH-2013: `id` on Field associates its <label> with CitySearch's
+              input (CitySearch renders its own label only when passed one). */}
+          <Field id={EXPERIENCE_FIELD_ID.city} label={t("field_city")} required error={fieldErrors.city}>
+            <CitySearch
+              id={EXPERIENCE_FIELD_ID.city}
+              required
+              value={form.city}
+              onChange={setCityField}
+              placeholder={t("field_city_placeholder")}
+              // MEH-2022: Field renders the error as `${id}-error`; point the
+              // input at it only while the error exists.
+              aria-describedby={fieldErrors.city ? `${EXPERIENCE_FIELD_ID.city}-error` : undefined}
+              aria-invalid={fieldErrors.city ? true : undefined}
+            />
+          </Field>
+          <div>
+            <label htmlFor="experience-address" className="block text-sm font-medium text-text mb-1">
+              {t("field_address")}
+            </label>
+            {/* MEH-1404: AddressSearch fills address text (onChange) + lat/lng
+                (onSelect). MEH-1405: single associated <label htmlFor> above (no
+                `label` prop → no duplicate sr-only label). */}
+            <AddressSearch
+              id="experience-address"
+              value={form.address}
+              onChange={(val) => setForm((f) => ({ ...f, address: val }))}
+              onSelect={(picked) =>
+                setForm((f) => ({
+                  ...f,
+                  address: picked.street || picked.displayName || f.address,
+                  lat: picked.lat ?? null,
+                  lng: picked.lng ?? null,
+                }))
+              }
+              placeholder={t("field_address_placeholder")}
+            />
+            <p className="mt-1 text-xs text-fg-muted">{t("field_address_hint")}</p>
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title={tEventForm("sections.price_signup")}>
+        <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
+          <div>
+            <Input
+              id="experience-price"
+              label={t("field_price")}
+              type="number"
+              min="0"
+              step="1"
+              value={form.price_on_request ? "" : form.price_per_person}
+              onChange={setField("price_per_person")}
+              placeholder={form.price_on_request ? undefined : t("field_price_placeholder")}
+              disabled={form.price_on_request}
+              error={form.price_on_request ? undefined : fieldErrors.price_per_person}
+              helperText={form.price_on_request ? undefined : t("field_price_hint")}
+            />
+            {/* MEH-4423: a workshop priced per request (a made-to-order cake
+                class) — the page says «מחיר בפנייה», never «חינם». */}
+            <Checkbox
+              id="experience-price-on-request"
+              className="mt-2 text-sm"
+              checked={form.price_on_request}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setForm((f) => ({ ...f, price_on_request: on, price_per_person: on ? "" : f.price_per_person }));
+                setFieldErrors((errs) => (errs.price_per_person ? { ...errs, price_per_person: undefined } : errs));
+              }}
+              data-testid="experience-price-on-request"
+            >
+              {tPrice("varies")}
+            </Checkbox>
+          </div>
+          <Input
+            id="experience-max-participants"
+            label={t("field_max_participants")}
+            type="number"
+            min="1"
+            value={form.max_participants}
+            onChange={setField("max_participants")}
+            placeholder={t("field_max_participants_placeholder")}
+            error={fieldErrors.max_participants}
+          />
+        </div>
+        <RegistrationMethodField
+          value={form.registration_method}
+          onChange={(m) => {
+            setForm((f) => ({ ...f, registration_method: m }));
+            setFieldErrors((errs) => (errs.registration_url ? { ...errs, registration_url: undefined } : errs));
+          }}
+          url={form.registration_url}
+          onUrlChange={(v) => setField("registration_url")({ target: { value: v } })}
+          urlError={fieldErrors.registration_url}
+          businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}
         />
-        <Input
-          id="experience-min-participants"
-          label={t("field_min_participants")}
-          type="number"
-          min="1"
-          value={form.min_participants}
-          onChange={setField("min_participants")}
-          placeholder={t("field_min_participants_placeholder")}
-          helperText={t("field_min_participants_hint")}
+        <ExperienceMoreFields
+          requirements={form.requirements}
+          onRequirements={setField("requirements")}
+          minimum={form.min_participants}
+          onMinimum={setField("min_participants")}
           error={fieldErrors.min_participants}
         />
-      </div>
-
-      <Field id="experience-requirements" label={t("field_requirements")}>
-        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
-        <Textarea inline size="sm"
-          id="experience-requirements"
-          value={form.requirements}
-          onChange={setField("requirements")}
-          rows={3}
-          placeholder={t("field_requirements_placeholder")}
-          className="w-full"
-        />
-      </Field>
-
-      <RegistrationMethodField
-        value={form.registration_method}
-        onChange={(m) => {
-          setForm((f) => ({ ...f, registration_method: m }));
-          setFieldErrors((errs) => (errs.registration_url ? { ...errs, registration_url: undefined } : errs));
-        }}
-        url={form.registration_url}
-        onUrlChange={(v) => setField("registration_url")({ target: { value: v } })}
-        urlError={fieldErrors.registration_url}
-        businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}
-      />
+      </FormSection>
 
       <CollectionNotice
         message={tNotice("experience")}
@@ -991,7 +987,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-4 border-t border-border">
+      <div className="flex items-center justify-between pt-2">
         {onCancel ? (
           <Button type="button" variant="outlined" onClick={onCancel}>
             {t("cancel")}

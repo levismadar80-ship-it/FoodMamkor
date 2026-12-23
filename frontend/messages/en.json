@@ -4537,20 +4537,8 @@
     "form": {
       "fill": {
         "title": "Have a post about the event?",
-        "intro": "Paste the post or the message as it is, and we will make a draft from it. Nothing is saved without your approval."
-      },
-      "help": {
-        "title": "The event's name, as it will appear in the events list.",
-        "description": "What happens at the event, who it suits and what to bring.",
-        "category": "The kind of event. People find it by this in the filter.",
-        "event_date": "The day the event takes place.",
-        "event_time": "The start time.",
-        "end_time": "When the event ends, if known.",
-        "location": "The address or the name of the place, so it is easy to get there.",
-        "city": "The city where the event takes place.",
-        "price": "The price per participant. If the event is free, leave 0. If the price is set with each customer, tick «Price on request».",
-        "max_participants": "How many people can take part. When the places run out, sign-up closes.",
-        "image_url": "A photo from a past event or of the place."
+        "intro": "Paste the post or the message as it is, and we will make a draft from it. Nothing is saved without your approval.",
+        "short": "Paste it, and the form fills in as a draft"
       },
       "repeat": {
         "label": "This event repeats every week",
@@ -4559,6 +4547,11 @@
         "error_until_after_start": "The last date must be after the event date.",
         "error_too_long": "You can choose up to 26 weeks from the event date.",
         "created": "{count, plural, one {Added one event} other {Added # events, one per week}}"
+      },
+      "sections": {
+        "what": "About the event",
+        "when_where": "When and where",
+        "price_signup": "Price and sign-up"
       }
     }
   },
@@ -4636,12 +4629,12 @@
       "location_public": "Public venue",
       "field_city": "City",
       "field_city_placeholder": "Search city…",
-      "field_address": "Address (private — only you and the Mehamakor team see it)",
+      "field_address": "Address",
       "field_address_placeholder": "Street, number",
       "field_price": "Price per person (₪)",
       "field_price_hint": "Empty = free",
       "field_price_placeholder": "150",
-      "field_max_participants": "Maximum participants",
+      "field_max_participants": "Max participants",
       "field_max_participants_placeholder": "10",
       "field_min_participants": "Minimum sign-ups to run",
       "field_min_participants_placeholder": "e.g. 4",
@@ -4691,7 +4684,12 @@
       "course_error": "Add at least 2 meetings, each with a date and a time.",
       "fill": {
         "title": "Have a post about the experience?"
-      }
+      },
+      "sections": {
+        "what": "About the experience"
+      },
+      "field_address_hint": "Only you and the Mehamakor team see it. People who sign up get it by email",
+      "more_toggle": "What to bring and minimum sign-ups (optional)"
     }
   },
   "errors": {
@@ -9248,7 +9246,7 @@
       "field_category_label": "Category",
       "field_date_label": "Date",
       "field_time_label": "Time",
-      "field_end_time_label": "End time (optional)",
+      "field_end_time_label": "End time",
       "error_end_time_after_start": "The end time must be after the start time",
       "field_time_hint": "Optional — if blank, only the date is shown",
       "saved_location_legend": "Event location",
@@ -9281,10 +9279,8 @@
       "pending_success_hint": "The event will be shown to the public once the business is approved",
       "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
-      "subtitle": "An open day, a market stall, a harvest or a launch — what happens once",
-      "info_paragraph": "An event is something that happens once, on a specific date — an open day, a market stall, a seasonal harvest or a launch. It appears on the events page and on your business page. A regular activity people sign up for, like a workshop or a tour, belongs under experiences.",
       "field_title_placeholder": "For example: an open day at the dairy",
-      "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring. For example: an open day at the dairy — tastings of every cheese and a look at the barn.",
+      "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring.",
       "field_city_placeholder": "Search a city…",
       "field_location_simple_placeholder": "At our farm / full address",
       "field_max_participants_label_full": "Max participants",
@@ -9292,7 +9288,10 @@
       "saving": "Saving…",
       "field_category_placeholder": "Choose a category",
       "error_city_required": "A city is required",
-      "error_category_required": "A category is required"
+      "error_category_required": "A category is required",
+      "intro": "Something that happens once: an open day, a market stall, a harvest or a launch. For a workshop or a tour, <link>submit an experience</link>.",
+      "saved_location_placeholder": "Choose a location",
+      "error_place_required": "A location is required"
     }
   },
   "settings": {
@@ -10882,7 +10881,9 @@
       "external_needs_url": "Add a sign-up link",
       "invalid_url": "That address is not valid — start with https://",
       "none": "No sign-up",
-      "none_hint": "Visitors come without signing up, and the event page shows no sign-up button."
+      "none_hint": "Visitors come without signing up, and the event page shows no sign-up button.",
+      "site_form_short": "You get an email for every sign-up",
+      "none_short": "Visitors come without signing up"
     },
     "list": {
       "summary": "Signed up on the site ({count})",
@@ -12865,5 +12866,8 @@
     "dead_title": "The link to this list no longer works",
     "dead_body": "Ask the business to send you a new one.",
     "failed": "The list did not load. Try again in a moment."
+  },
+  "choice_disclosure": {
+    "change": "Change"
   }
 }

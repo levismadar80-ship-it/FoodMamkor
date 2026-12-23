@@ -10,6 +10,10 @@
  * The zero cell is the load-bearing one: a business with no saved locations
  * must see exactly today's form, with no picker and no empty-list furniture.
  *
+ * MEH-4467: with saved points the list is folded to the one picked, and the
+ * address fields show only for «כתובת אחרת». So the matrix gains an axis, the
+ * list closed / open, and a pick is read from the closed row and the payload.
+ *
  * REUSES: __tests__/EventFormImageAccessibility.test.jsx (harness shape).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -71,15 +75,22 @@ function mockLocations(rows) {
   );
 }
 
-function renderForm() {
+function renderForm(props = {}) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <EventForm />
+      <EventForm {...props} />
     </NextIntlClientProvider>,
   );
 }
 
 const picker = () => screen.queryByTestId("event-saved-locations");
+const row = () => document.getElementById("event-place");
+/** Opens the list of saved points (closed until asked). */
+async function openPicker() {
+  await waitFor(() => expect(picker()).toBeTruthy());
+  fireEvent.click(row());
+  expect(row()).toHaveAttribute("aria-expanded", "true");
+}
 const addressInput = () => document.getElementById("location");
 const cityInput = () => document.getElementById("city");
 
@@ -114,6 +125,7 @@ describe("MEH-2932 · count axis", () => {
     expect(screen.getByTestId(`event-saved-location-${FARM.id}`)).toBeTruthy();
     expect(screen.getByTestId(`event-saved-location-${STALL.id}`)).toBeTruthy();
     expect(screen.getByTestId("event-saved-location-other")).toBeTruthy();
+    await openPicker();
     // Derived, not stated: one radio per row plus exactly one «other».
     // Scoped to the picker — the form has other radio groups
     // (registration_method), and an unscoped count would be measuring them.
@@ -140,8 +152,11 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(picker()).toBeTruthy());
 
     fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
-    await waitFor(() => expect(addressInput().value).toBe("הרצל 1"));
-    expect(cityInput().value).toBe("זכרון יעקב");
+    // What will be published is read on the row; there is no second copy in fields.
+    await waitFor(() => expect(row()).toHaveTextContent("החווה"));
+    expect(row()).toHaveTextContent("הרצל 1, זכרון יעקב");
+    expect(addressInput()).toBeNull();
+    expect(cityInput()).toBeNull();
   });
 
   it("choosing a location with no coordinates clears the previous ones", async () => {
@@ -156,9 +171,9 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(picker()).toBeTruthy());
 
     fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
-    await waitFor(() => expect(addressInput().value).toBe("הרצל 1"));
+    await waitFor(() => expect(row()).toHaveTextContent("הרצל 1"));
     fireEvent.click(screen.getByTestId(`event-saved-location-${STALL.id}`));
-    await waitFor(() => expect(addressInput().value).toBe("הנמל 5"));
+    await waitFor(() => expect(row()).toHaveTextContent("הנמל 5"));
     expect(screen.getByTestId(`event-saved-location-${STALL.id}`).checked).toBe(true);
 
     fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
@@ -183,7 +198,7 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(picker()).toBeTruthy());
 
     fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
-    await waitFor(() => expect(addressInput().value).toBe("הרצל 1"));
+    await waitFor(() => expect(row()).toHaveTextContent("הרצל 1"));
 
     fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
     pickDate(document.getElementById("event_date"), "2026-12-07");
@@ -194,42 +209,110 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith(
       "/events",
-      expect.objectContaining({ lat: 32.57, lng: 34.95 }),
+      expect.objectContaining({ location: "הרצל 1", city: "זכרון יעקב", lat: 32.57, lng: 34.95 }),
     );
   });
 
-  it("«כתובת אחרת» does not erase what she already typed", async () => {
-    mockLocations([FARM]);
-    renderForm();
-    await waitFor(() => expect(picker()).toBeTruthy());
-
-    fireEvent.change(addressInput(), { target: { value: "אצלי בחצר" } });
-    fireEvent.click(screen.getByTestId("event-saved-location-other"));
-    expect(addressInput().value).toBe("אצלי בחצר");
-  });
-
-  it("typing a different address moves the choice to «כתובת אחרת» — the radio must not lie", async () => {
+  it("«כתובת אחרת» keeps the address of the point she started from, ready to edit", async () => {
     mockLocations([FARM]);
     renderForm();
     await waitFor(() => expect(picker()).toBeTruthy());
 
     fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
-    await waitFor(() => expect(addressInput().value).toBe("הרצל 1"));
-    expect(screen.getByTestId(`event-saved-location-${FARM.id}`).checked).toBe(true);
+    fireEvent.click(screen.getByTestId("event-saved-location-other"));
+    expect(addressInput().value).toBe("הרצל 1");
+    expect(cityInput().value).toBe("זכרון יעקב");
+    fireEvent.change(addressInput(), { target: { value: "אצלי בחצר" } });
+    expect(addressInput().value).toBe("אצלי בחצר");
+    expect(screen.getByTestId("event-saved-location-other").checked).toBe(true);
+  });
 
-    fireEvent.change(addressInput(), { target: { value: "מקום אחר לגמרי" } });
-    await waitFor(() =>
-      expect(screen.getByTestId("event-saved-location-other").checked).toBe(true),
+  it("points that load after she started typing do not hide what she typed", async () => {
+    /** @type {(v: any) => void} */
+    let arrive = () => {};
+    api.get.mockImplementation((url) =>
+      url === "/producers/me/locations"
+        ? new Promise((resolve) => (arrive = resolve))
+        : Promise.resolve({ data: {} }),
     );
-    expect(screen.getByTestId(`event-saved-location-${FARM.id}`).checked).toBe(false);
+    renderForm();
+    fireEvent.change(addressInput(), { target: { value: "מקום אחר לגמרי" } });
+    arrive({ data: [FARM] });
+    await waitFor(() => expect(picker()).toBeTruthy());
+    expect(addressInput().value).toBe("מקום אחר לגמרי");
+    expect(screen.getByTestId("event-saved-location-other").checked).toBe(true);
+  });
+
+  it("editing an event that has a place shows that place, never a closed «pick one»", async () => {
+    mockLocations([FARM]);
+    renderForm({ mode: "edit", initial: { id: "e1", title: "קיים", event_date: "2026-12-01", city: "חיפה", location: "הנמל 5" } });
+    await waitFor(() => expect(picker()).toBeTruthy());
+    expect(addressInput().value).toBe("הנמל 5");
+    expect(cityInput().value).toBe("חיפה");
+    expect(row()).toHaveTextContent(he.sweep_tail.event_new.saved_location_other);
+  });
+
+  it("a picked point with no town still asks for the town", async () => {
+    mockLocations([{ ...FARM, city: null }]);
+    renderForm();
+    await waitFor(() => expect(picker()).toBeTruthy());
+    fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
+    await waitFor(() => expect(cityInput()).toBeTruthy());
   });
 
   it("nothing is pre-selected — the seller chooses, the form does not choose for her", async () => {
     mockLocations([FARM, STALL]);
     renderForm();
-    await waitFor(() => expect(picker()).toBeTruthy());
+    await openPicker();
     expect(within(picker()).getAllByRole("radio").filter((r) => r.checked)).toHaveLength(0);
-    expect(addressInput().value).toBe("");
+    expect(row()).toHaveTextContent(he.sweep_tail.event_new.saved_location_placeholder);
+    expect(addressInput()).toBeNull();
+  });
+});
+
+describe("MEH-4467 · the folded list", () => {
+  it("is closed until asked, and a tap on a point closes it and keeps the focus on the row", async () => {
+    mockLocations([FARM, STALL]);
+    renderForm();
+    await waitFor(() => expect(picker()).toBeTruthy());
+    expect(row()).toHaveAttribute("aria-expanded", "false");
+    expect(within(picker()).queryAllByRole("radio")).toHaveLength(0);
+    await openPicker();
+    const farm = screen.getByTestId(`event-saved-location-${FARM.id}`);
+    fireEvent.pointerDown(farm);
+    fireEvent.click(farm);
+    expect(row()).toHaveAttribute("aria-expanded", "false");
+    expect(row()).toHaveFocus();
+  });
+
+  it("an arrow-key pick leaves it open, so she can go on through the options", async () => {
+    mockLocations([FARM, STALL]);
+    renderForm();
+    await openPicker();
+    const farm = screen.getByTestId(`event-saved-location-${FARM.id}`);
+    fireEvent.pointerDown(farm); // an earlier tap must not decide for the keys
+    fireEvent.keyDown(farm, { key: "ArrowDown" });
+    fireEvent.click(farm); // what a browser fires on the radio an arrow lands on
+    expect(farm.checked).toBe(true);
+    expect(row()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("publishing with no place picked opens the list, says so and focuses the row", async () => {
+    mockLocations([FARM, STALL]);
+    renderForm();
+    await waitFor(() => expect(picker()).toBeTruthy());
+    fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
+    pickDate(document.getElementById("event_date"), "2026-12-07");
+    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+
+    expect(await screen.findByText(he.sweep_tail.event_new.error_place_required)).toBeInTheDocument();
+    expect(row()).toHaveAttribute("aria-expanded", "true");
+    expect(row()).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
+    // Picking one answers it.
+    fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
+    expect(screen.queryByText(he.sweep_tail.event_new.error_place_required)).toBeNull();
   });
 });
 
@@ -253,8 +336,9 @@ describe("MEH-4423 · an «משוער» saved point lends the event its name and
     await waitFor(() => expect(picker()).toBeTruthy());
 
     fireEvent.click(screen.getByTestId(`event-saved-location-${HOME.id}`));
-    await waitFor(() => expect(addressInput().value).toBe("המטבח של דנה"));
-    expect(cityInput().value).toBe("קריית טבעון");
+    await waitFor(() => expect(row()).toHaveTextContent("המטבח של דנה"));
+    expect(row()).toHaveTextContent("קריית טבעון");
+    expect(row()).not.toHaveTextContent("האלונים"); // the row shows what will be published
 
     fireEvent.change(document.getElementById("title"), { target: { value: "סדנת לחם" } });
     pickDate(document.getElementById("event_date"), "2026-12-07");

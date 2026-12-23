@@ -107,8 +107,16 @@ describe("«יש לכם מודעה על החוויה?»", () => {
   it("is closed when a new experience opens", () => {
     renderForm();
     expect(screen.getByText(T.fill.title)).toBeInTheDocument();
-    expect(screen.getByText(he.events.form.fill.intro)).toBeInTheDocument(); // the event's approved line
+    // MEH-4467: closed, the box says one short line; the full one comes with the box.
+    expect(screen.getByText(he.events.form.fill.short)).toBeInTheDocument();
+    expect(screen.queryByText(he.events.form.fill.intro)).not.toBeInTheDocument();
     expect(screen.getByTestId("form-fill-experience-text")).not.toBeVisible();
+  });
+
+  it("says the full line once it is open (MEH-4467)", () => {
+    renderForm();
+    fireEvent.click(screen.getByTestId("form-fill-experience-toggle"));
+    expect(screen.getByText(he.events.form.fill.intro)).toBeInTheDocument();
   });
 
   it("is not offered when editing", () => {
