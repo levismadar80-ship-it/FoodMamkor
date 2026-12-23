@@ -35,7 +35,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 import ProductThumb from "@/components/ui/ProductThumb";
 import ProductPrice from "@/components/ProductPrice";
 import RowOrderControl from "@/components/public/RowOrderControl";
@@ -195,13 +195,14 @@ export default function ManualOrderClient() {
   if (loading || !producerId) return null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8" data-testid="order-manual" data-menu-step={step ?? "ready"}>
-      <PageHeader
-        back={{ href: "/producer/dashboard/orders", label: t("title") }}
-        title={t("manual_add")}
-        description={t("manual_banner")}
-        className="mb-4"
-      />
+    <DashboardPage
+      template="form"
+      data-testid="order-manual"
+      data-menu-step={step ?? "ready"}
+      back={{ href: "/producer/dashboard/orders", label: t("title") }}
+      title={t("manual_add")}
+      description={t("manual_banner")}
+    >
       {readFailed && step !== "failed" ? (
         <MissingStepLine step="failed" />
       ) : (
@@ -212,6 +213,6 @@ export default function ManualOrderClient() {
           <ManualOrderForm producer={producer} />
         </PreviewModeProvider>
       )}
-    </div>
+    </DashboardPage>
   );
 }
