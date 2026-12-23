@@ -310,6 +310,8 @@ export default function ProducerSections({
         onAsk={(question) => afterClose(() => assistant.open(question))}
         onSection={(id) => afterClose(() => revealSection(id))}
         searchSite={searchSite} prompts={[]}
+        // Read here: the header that draws the finder has only the root messages.
+        pageLabels={{ hours: t("opening_hours.heading"), clear: t("producer.detail.sections.products.search_clear") }}
         flags={{
           delivery: infoIds.has("section-delivery"),
           location: infoIds.has("section-location"),
