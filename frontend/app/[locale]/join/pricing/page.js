@@ -16,6 +16,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
+import MoreDetails from "@/components/join/MoreDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
 
@@ -76,7 +77,7 @@ function StepBadge({ children, onDark = false }) {
   return (
     <span
       aria-hidden="true"
-      className={`numeric mb-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-base font-bold leading-none ${tone}`}
+      className={`numeric inline-flex shrink-0 h-9 w-9 items-center justify-center rounded-full text-base font-bold leading-none ${tone}`}
     >
       {children}
     </span>
@@ -105,28 +106,6 @@ function OptionCard({ label, price, children, testId }) {
       <p className="font-headline-lg text-3xl font-bold leading-tight text-primary-dark">{price}</p>
       {children}
     </div>
-  );
-}
-
-/**
- * Detail one tap away. Native <details>, the site's FAQ pattern
- * (join/page.js): keyboard, screen reader and no-JS for free.
- * @param {{ label: string, children: import("react").ReactNode, testId: string }} props
- */
-function MoreInCard({ label, children, testId }) {
-  return (
-    <details className="group" data-testid={testId}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        {label}
-        <CaretDown
-          aria-hidden="true"
-          size={16}
-          weight="bold"
-          className="shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180"
-        />
-      </summary>
-      <div className="flex flex-col gap-3 pb-1 pt-2">{children}</div>
-    </details>
   );
 }
 
@@ -169,8 +148,10 @@ export default async function PricingPage({ params }) {
           </h2>
           <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
-              <StepBadge onDark>1</StepBadge>
-              <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
+              <div className="flex items-center gap-3">
+                <StepBadge onDark>1</StepBadge>
+                <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
+              </div>
               <p className="mt-1 leading-relaxed text-background/95">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
@@ -184,8 +165,10 @@ export default async function PricingPage({ params }) {
             </li>
             {["step2", "step3"].map((key, index) => (
               <li key={key} className={CARD}>
-                <StepBadge>{index + 2}</StepBadge>
-                <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
+                <div className="flex items-center gap-3">
+                  <StepBadge>{index + 2}</StepBadge>
+                  <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
+                </div>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
             ))}
@@ -211,11 +194,11 @@ export default async function PricingPage({ params }) {
               <p className="leading-relaxed text-text">{t(pricingCopyKey("sub_fee", bags), v)}</p>
               <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("sub_fit", v)}</p>
-                <MoreInCard label={t("sub_more")} testId="pricing-subscription-more">
+                <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("sub_more")} testId="pricing-subscription-more">
                   <p className="text-sm leading-relaxed text-text/85" data-testid="pricing-subscription-example">
                     {t("sub_example", v)}
                   </p>
-                </MoreInCard>
+                </MoreDetails>
               </div>
             </OptionCard>
             <p className="self-center text-center font-headline-md text-lg font-bold text-fg-muted" aria-hidden="true">
@@ -225,10 +208,10 @@ export default async function PricingPage({ params }) {
               <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
               <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("fee_fit")}</p>
-                <MoreInCard label={t("fee_more")} testId="pricing-commission-more">
+                <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
                   <CheckList items={feeItems.map((key) => t(key, v))} />
                   <p className="rounded bg-background-alt px-3 py-2 text-sm leading-relaxed text-text">{t("fee_example", v)}</p>
-                </MoreInCard>
+                </MoreDetails>
               </div>
             </OptionCard>
           </div>
@@ -240,9 +223,9 @@ export default async function PricingPage({ params }) {
               {t("stay_title")}: {t("stay_price")}
             </p>
             <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
-            <MoreInCard label={t("stay_more")} testId="pricing-stay-more">
+            <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("stay_more")} testId="pricing-stay-more">
               <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
-            </MoreInCard>
+            </MoreDetails>
           </div>
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}
@@ -259,10 +242,10 @@ export default async function PricingPage({ params }) {
         {/* ── Questions about being charged ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-notes">
           <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
-          <div className="flex flex-col gap-3">
+          <div className="divide-y divide-border rounded-lg border border-border bg-surface-card">
             {NOTES.map((key) => (
-              <details key={key} className="group rounded-lg border border-border bg-surface-card" data-testid="pricing-note">
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <details key={key} className="group" data-testid="pricing-note">
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <h3 className="font-headline-md text-lg font-bold text-primary-dark">{t(`${key}_title`)}</h3>
                   <CaretDown
                     aria-hidden="true"

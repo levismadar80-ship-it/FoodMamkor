@@ -73,6 +73,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
+| Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
 | Time-limited offer card (group buy, surprise bag): title + where, price + struck price, gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |

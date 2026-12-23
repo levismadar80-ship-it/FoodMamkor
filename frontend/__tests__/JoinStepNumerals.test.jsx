@@ -59,11 +59,12 @@ describe("MEH-2799 · /join v2 structure", () => {
     "join-hero",
     "join-photo",
     "join-benefits",
-    "join-draft",
     "join-video",
     "join-how",
     "join-prepare", // Sapir 22/12: inside step 1 of «join-how», no card of its own
     "join-faq",
+    "join-compare", // Sapir 23/12: the comparison and the draft offer are closed FAQ rows
+    "join-draft",
     "join-closing",
     "join-sticky-bar",
   ];
@@ -140,6 +141,23 @@ describe("MEH-2799 · /join v2 structure", () => {
     // Five since 22/12 (Sapir «לקצר ולאחד»).
     expect(items.map((d) => d.open)).toEqual(Array(5).fill(false));
     expect(items[0].querySelector("summary").textContent).toContain("faq.q_cost");
+  });
+
+  // Sapir 23/12, from the mockup: shorter on a phone, no sentence removed.
+  it("what to prepare, the comparison and the draft offer are closed, with all their text in the page", async () => {
+    render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
+    const texts = {
+      "join-prepare": ["prepare.title", "prepare.item_story", "prepare.item_photos", "prepare.item_license"],
+      "join-compare-toggle": ["compare.eyebrow", "heading", "rows.seen.page", "rows.prices.page", "rows.orders.page", "note"],
+      "join-draft": ["draft.title", "draft.body", "draft.cta_own"],
+    };
+    for (const [id, keys] of Object.entries(texts)) {
+      const row = screen.getByTestId(id);
+      expect(row.tagName, id).toBe("DETAILS");
+      expect(row, id).not.toHaveAttribute("open");
+      for (const key of keys) expect(row.textContent, id).toContain(key);
+    }
+    expect(screen.getByTestId("join-draft-cta")).toBeInTheDocument();
   });
 
   // MEH-4024: the signup video left «איך זה עובד»; one page video remains.
