@@ -4,24 +4,17 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
-import { Leaf } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import FadeInSection from "@/components/FadeInSection";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
-import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
-import SectionHeading from "@/components/ui/SectionHeading";
-import { SkeletonBlock } from "@/components/Skeleton";
-import { producerPath } from "@/lib/producer-path";
 import ExternalLink from "@/components/ui/ExternalLink";
-import CardHeart from "@/components/CardHeart";
-import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { buttonLook } from "@/components/ui/Button";
+import ProducerStrip from "@/components/ProducerStrip";
 import HomeFeaturedProducts from "./HomeFeaturedProducts";
 import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
-import { CARD_SURFACE } from "@/components/ui/cardSurface";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -50,7 +43,7 @@ export function HomeRecentlyViewed({ items, settled = true }) {
     setMounted(true);
   }, []);
   return (
-    <HomeProducerStrip
+    <ProducerStrip
       items={mounted && expected ? items : []}
       heading={t("home.recent.heading")}
       className="pt-6 pb-2"
@@ -95,7 +88,7 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
   const [mounted, setMounted] = useState(false);
   useIsomorphicLayoutEffect(() => setMounted(true), []);
   return (
-    <HomeProducerStrip
+    <ProducerStrip
       items={items.slice(0, FAVORITES_STRIP_MAX)}
       heading={t("home.favorites_strip.heading")}
       action={
@@ -118,117 +111,6 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
         image: "home-favorites-card-image",
       }}
     />
-  );
-}
-
-// MEH-2743: the sizing classes the real card and the loading frame SHARE, so
-// a card restyle cannot change one height without the other.
-const STRIP_CARD = `shrink-0 w-[160px] ${CARD_SURFACE}`;
-const STRIP_CARD_IMAGE = "w-full h-[100px] bg-green-50";
-// Two lines like ProducerCard's name (line-clamp-2 + overflow-wrap:anywhere +
-// dir="auto"), not one: a 160px card cut «בדיקת הזמנות AI 13/12» in the middle
-// of the Latin run (15/12 review). min-h-10 = two text-sm lines, so every card
-// in the strip keeps one height whether its name takes one line or two.
-const STRIP_CARD_NAME = "font-headline-md font-bold text-sm leading-5 line-clamp-2 min-h-10 [overflow-wrap:anywhere]";
-const STRIP_CARD_CITY = "text-xs truncate";
-
-function HomeProducerStrip({
-  items, heading, action = null, className, testIds, placeholderCount = 0, prepaintScript = null,
-}) {
-  // Hook must run unconditionally (rules of hooks) — before the empty-list return.
-  const affordance = useScrollAffordance();
-  const { scrollRef } = affordance;
-  // MEH-1976: producer id → the image src that failed to load. Keyed rather
-  // than a single boolean because these render inside a .map() — one shared
-  // flag would blank every sibling when a single image 401s (MEH-1925).
-  // Same rules-of-hooks constraint as `affordance` above: declared before the
-  // early return, not after it.
-  const [failedImgs, setFailedImgs] = useState({});
-  if (!items.length && !placeholderCount) return null;
-  // MEH-2743: still loading → the same section with empty card frames, so the
-  // height matches the loaded strip (no jump when the real cards replace it).
-  const placeholder = !items.length;
-  // Pre-paint mode: hidden in the server HTML; the script after it may un-hide
-  // it (suppressHydrationWarning covers that one attribute).
-  const prepaint = placeholder && Boolean(prepaintScript);
-  return (
-    <>
-      <section
-        className={`max-w-7xl mx-auto px-4 ${className}`}
-        data-testid={placeholder ? testIds.placeholder : testIds.section}
-        aria-busy={placeholder || undefined}
-        hidden={prepaint || undefined}
-        suppressHydrationWarning={prepaint || undefined}
-      >
-        <div className="flex items-baseline justify-between gap-4 mb-4">
-          <SectionHeading>
-            {heading}
-          </SectionHeading>
-          {action}
-        </div>
-        {/* MEH-1391: relative wrapper hosts the absolute arrow pair. */}
-        <div className="relative">
-          <ScrollArrows affordance={affordance} />
-          <div
-            ref={scrollRef}
-            data-testid={testIds.rail}
-            className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1 after:content-[''] after:shrink-0 after:w-4"
-          >
-            {placeholder &&
-              Array.from({ length: placeholderCount }, (_, i) => (
-                <div
-                  key={i}
-                  aria-hidden="true"
-                  className={STRIP_CARD}
-                >
-                  <SkeletonBlock as="div" tone="brand" className="w-full h-[100px]" />
-                  <div className="p-2.5">
-                    <p className={`${STRIP_CARD_NAME} invisible`}>&nbsp;</p>
-                    <p className={`${STRIP_CARD_CITY} invisible`}>&nbsp;</p>
-                  </div>
-                </div>
-              ))}
-            {items.map((p) => {
-            const href = producerPath(p);
-            const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS.strip, width: 320 });
-            const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
-            return (
-              <BusinessCardActionSurface key={p.id} className={`relative ${STRIP_CARD}`} hasPhoto={onPhoto}>
-                <Link
-                  href={href}
-                  data-testid={testIds.card}
-                  className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                >
-                  <BusinessCardPhoto className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
-                    {imgSrc && onPhoto ? (
-                      <Image
-                        src={imgSrc}
-                        alt={p.name}
-                        fill
-                        sizes="160px"
-                        className="object-cover group-hover:scale-105 transition duration-300"
-                        onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
-                      />
-                    ) : (
-                      <div className="flex items-center justify-center h-full text-primary">
-                        <Leaf size={32} aria-hidden="true" />
-                      </div>
-                    )}
-                  </BusinessCardPhoto>
-                  <div className="p-2.5">
-                    <p className={`${STRIP_CARD_NAME} text-text`} dir="auto">{p.name}</p>
-                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
-                  </div>
-                </Link>
-                <CardHeart producer={p} />
-              </BusinessCardActionSurface>
-            );
-            })}
-          </div>
-        </div>
-      </section>
-      {prepaint && <script dangerouslySetInnerHTML={{ __html: prepaintScript }} />}
-    </>
   );
 }
 
