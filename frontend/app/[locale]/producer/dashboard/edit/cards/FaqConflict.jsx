@@ -49,16 +49,15 @@ export function useFaqConflicts(active, any) {
   const round = useRef(0);
   const closed = useRef(/** @type {Set<string>} */ (new Set()));
 
-  const recheck = useCallback(async () => {
+  const recheck = useCallback(() => {
     const mine = ++round.current;
-    try {
-      const res = await api.post("/producers/me/faqs/check");
+    api.post("/producers/me/faqs/check").then((res) => {
       // A newer check, or an answer changed since: this result is old.
       if (mine !== round.current || !Array.isArray(res.data)) return;
       setFound(Object.fromEntries(res.data.map((/** @type {any} */ row) => [row.id, row.subject])));
-    } catch {
+    }).catch(() => {
       // A hint, not a gate: with no check there is nothing to say.
-    }
+    });
   }, []);
 
   const wanted = active && any;
@@ -103,6 +102,7 @@ export default function FaqConflict({ subject, onClose }) {
       <span className="min-w-0">
         {t("conflict", { about })}
         <span className="flex flex-wrap gap-x-4">
+          {/* eslint-disable-next-line design-system/no-html-anchor -- a card on this same page; an in-page anchor stays <a> (ui/ExternalLink doc) */}
           <a href={`#${anchor}`} onClick={() => followAgain(anchor)} className="inline-flex items-center min-h-touch text-primary underline focus-ring rounded" data-testid="faq-conflict-link">
             {t("conflict_link", { about })}
           </a>

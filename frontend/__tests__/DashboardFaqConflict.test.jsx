@@ -80,7 +80,8 @@ describe("FaqConflict (MEH-3506)", () => {
     view.rerender(page(many(1), false));
     view.rerender(page(many(1), true));
     await waitFor(() => expect(checks()).toBe(2));
-    await act(async () => {});
+    await vi.mocked(api.post).mock.results[1].value; // the second reply is in
+    view.rerender(page(many(1), true));
     expect(screen.queryByTestId("faq-conflict")).toBeNull();
   });
 

@@ -3,7 +3,7 @@
  * open that card again, and a second tap on the same link must.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -16,6 +16,7 @@ const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/producer/dashboard/edit",
+  // eslint-disable-next-line design-system/no-html-anchor -- the stand-in for ui/Link itself
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: (k) => (k === "group" ? "contact" : null) }) }));
@@ -50,7 +51,9 @@ describe("a card link on the edit page (MEH-3506)", () => {
     fireEvent.change(screen.getByTestId("faq-answer"), { target: { value: "גם במזומן" } });
     fireEvent.click(screen.getByTestId("faq-save"));
     await waitFor(() => expect(screen.queryByTestId("faq-form")).toBeNull());
-    await act(async () => {}); // the effects of the save, where the card re-opened
+    // The effects of the save, where the card re-opened: they end with a second check.
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    await screen.findByTestId("faq-conflict-link");
     expect(isOpen("questions")).toBe(true);
     expect(isOpen("payment-info")).toBe(false);
 
