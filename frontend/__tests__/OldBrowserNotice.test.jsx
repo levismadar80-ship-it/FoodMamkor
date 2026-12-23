@@ -5,6 +5,7 @@
  * The gate is two inline scripts. Each runs here as the browser runs it: a
  * script that does not parse is skipped whole, and the others still run.
  */
+import { Script } from "node:vm";
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
@@ -17,11 +18,11 @@ function loadPage(scripts) {
   for (const code of scripts) {
     let run;
     try {
-      run = new Function(code);
+      run = new Script(code);
     } catch {
       continue;
     }
-    run();
+    run.runInThisContext();
   }
 }
 

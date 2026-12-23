@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Dialog from "@/components/ui/Dialog";
+import Pressable from "@/components/ui/Pressable";
 import Popover from "@/components/ui/Popover";
 import FilterSheet from "@/components/FilterSheet";
 import LocationModal from "@/components/LocationModal";
@@ -20,7 +21,7 @@ const mobile = (matches) =>
 
 const openPopover = (props) => {
   render(
-    <Popover trigger={<button type="button">פתחי</button>} contentTestId="pop" {...props}>
+    <Popover trigger={<Pressable>פתחי</Pressable>} contentTestId="pop" {...props}>
       תוכן
     </Popover>,
   );
