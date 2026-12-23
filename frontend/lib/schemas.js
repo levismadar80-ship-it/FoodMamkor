@@ -537,6 +537,7 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   secondary_phone_label: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
+  tiktok: z.string().nullable().optional(), // MEH-4564
   // MEH-4564: the table-booking link (contact channel "reservation").
   reservation_url: z.string().nullable().optional(),
   // MEH-1677: the business's opt-out for the coverage-request CTA. Declared

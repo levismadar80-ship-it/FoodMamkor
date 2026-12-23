@@ -67,6 +67,7 @@ CONTACT_FIELDS = (
     "instagram",
     "website",
     "facebook",
+    "tiktok",
 )
 PROFILE_FIELDS = TEXT_FIELDS + CONTACT_FIELDS
 # The phone and the main contact button cannot be emptied: the page needs a way
@@ -228,8 +229,8 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
             "(short_description), the words about the owner (owner_bio), or "
             "the contact details: phone, a second phone and its label, the "
             "main contact button (primary_contact_method), contact_email, "
-            "instagram, website, facebook. To remove a field, name it in "
-            "clear (the phone, the main button and the description cannot be "
+            "instagram, website, facebook, tiktok. To remove a field, name "
+            "it in clear (the phone, the main button and the description cannot be "
             "removed). The name, address and photos are changed in the "
             "dashboard. Preview first, then confirm. Write texts in Hebrew, "
             "in her words."
@@ -254,6 +255,7 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
                 "instagram": {"type": "string", "maxLength": 200},
                 "website": {"type": "string", "maxLength": _server_max("website")},
                 "facebook": {"type": "string", "maxLength": _server_max("facebook")},
+                "tiktok": {"type": "string", "maxLength": _server_max("tiktok")},
                 "clear": {
                     "type": "array",
                     "maxItems": len(CLEARABLE),

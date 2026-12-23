@@ -8,15 +8,15 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => `${ns}.${key}`.split(".").reduce((o, k) => o?.[k], he) ?? `${ns}.${key}`,
 }));
 
-import ContactChannelFields, { CONTACT_CHANNEL_FIELDS } from "@/components/ContactChannelFields";
+import ContactChannelFields from "@/components/ContactChannelFields";
 
-const blank = Object.fromEntries(CONTACT_CHANNEL_FIELDS.map((f) => [f, ""]));
+const blank = {};
 
 describe("ContactChannelFields", () => {
   it("shows a logo inside every field", () => {
     render(<ContactChannelFields values={blank} onChange={() => {}} />);
     const boxes = screen.getAllByRole("textbox");
-    expect(boxes).toHaveLength(CONTACT_CHANNEL_FIELDS.length);
+    expect(boxes).toHaveLength(8);
     // eslint-disable-next-line testing-library/no-node-access -- the logo is decorative, so no role finds it
     expect(boxes.map((b) => b.parentElement.querySelectorAll("svg").length)).toEqual(boxes.map(() => 1));
   });

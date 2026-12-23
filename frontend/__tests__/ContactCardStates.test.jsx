@@ -47,6 +47,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     EnvelopeSimple: Stub,
     FacebookLogo: Stub,
+    TiktokLogo: Stub,
     Globe: Stub,
     InstagramLogo: Stub,
     Phone: Stub,

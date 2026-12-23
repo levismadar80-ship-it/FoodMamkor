@@ -16,11 +16,9 @@
  *           עמוד» form uses the same fields (Sapir 07/12: no duplicates).
  */
 
-import {
-  CalendarCheck, EnvelopeSimple, FacebookLogo, Globe, InstagramLogo, Megaphone, Receipt, TiktokLogo,
-} from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import SHARED from "@/lib/server-constants.json";
 import WhatsThis from "@/components/WhatsThis";
 
@@ -41,18 +39,13 @@ const CONTACT_CHANNEL_FIELDS = [
   "reservation_url", // MEH-4564
 ];
 
-// The mark customers see for the same channel on the business page
-// (ContactCard.jsx CHANNELS), so an owner finds a field by its picture (Sapir
-// 23/12, «כמו איזי»). Decorative: the label names the field.
-const FIELD_ICONS = {
-  instagram: InstagramLogo,
-  website: Globe,
-  whatsapp_group: Megaphone,
-  contact_email: EnvelopeSimple,
-  facebook: FacebookLogo,
-  tiktok: TiktokLogo,
-  external_order_form: Receipt,
-  reservation_url: CalendarCheck,
+// The field names that differ from their channel's name. Each field shows the
+// icon customers see for that channel (Sapir 23/12, «כמו איזי»); decorative,
+// the label names the field.
+const FIELD_CHANNEL = {
+  contact_email: "email",
+  external_order_form: "external_order",
+  reservation_url: "reservation",
 };
 
 /**
@@ -125,7 +118,7 @@ export default function ContactChannelFields({
         // A caller's own label for one field (the «הכינו לי עמוד» form marks
         // each optional field «(לא חובה)», Sapir 22/12).
         if (labels[field]) rest.label = labels[field];
-        const Icon = FIELD_ICONS[field];
+        const Icon = CHANNEL_ICONS[FIELD_CHANNEL[field] || field];
         return (
           <div key={field}>
             <Input

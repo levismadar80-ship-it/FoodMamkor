@@ -4,25 +4,17 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  CalendarCheck,
   CaretUp,
   DotsThree,
-  EnvelopeSimple,
-  FacebookLogo,
-  Globe,
-  InstagramLogo,
-  Megaphone,
   Phone,
-  Receipt,
-  TiktokLogo,
   UsersThree,
-  WhatsappLogo,
 } from "@phosphor-icons/react";
 
 import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import { contactHref, duplicatesPrimary, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
 import { withReferralParams } from "@/lib/utils";
@@ -119,19 +111,19 @@ const CHANNELS = [
   // (MEH-1466 / MEH-1049). Same greeting as the button (waGreeting).
   {
     key: "whatsapp",
-    Icon: WhatsappLogo,
+    Icon: CHANNEL_ICONS.whatsapp,
     href: (p, t) => contactHref("whatsapp", p, t ? waGreeting(t, p) : ""),
     display: (p) => p.phone?.trim() || null,
   },
   {
     key: "phone",
-    Icon: Phone,
+    Icon: CHANNEL_ICONS.phone,
     href: (p) => contactHref("phone", p),
     display: (p) => p.phone?.trim() || null,
   },
   {
     key: "instagram",
-    Icon: InstagramLogo,
+    Icon: CHANNEL_ICONS.instagram,
     href: (p) => contactHref("instagram", p),
     display: (p) => {
       const handle = instagramHandle(p.instagram);
@@ -144,27 +136,27 @@ const CHANNELS = [
   // noreferrer at the render site below). Social / order tiles are untouched.
   {
     key: "website",
-    Icon: Globe,
+    Icon: CHANNEL_ICONS.website,
     href: (p) => withReferralParams(contactHref("website", p)),
     display: (p) => websiteHost(p.website),
   },
   {
     key: "email",
-    Icon: EnvelopeSimple,
+    Icon: CHANNEL_ICONS.email,
     href: (p) => contactHref("email", p),
     display: (p) => p.contact_email?.trim() || null,
   },
-  { key: "facebook", Icon: FacebookLogo, href: (p) => contactHref("facebook", p) },
+  { key: "facebook", Icon: CHANNEL_ICONS.facebook, href: (p) => contactHref("facebook", p) },
   // MEH-4564: a short app link (vm.tiktok.com/…) holds no name to show.
   {
     key: "tiktok",
-    Icon: TiktokLogo,
+    Icon: CHANNEL_ICONS.tiktok,
     href: (p) => contactHref("tiktok", p),
     display: (p) => p.tiktok?.match(/tiktok\.com\/(@[\w.]+)/)?.[1] || null,
   },
-  { key: "external_order", Icon: Receipt, href: (p) => contactHref("external_order", p) },
+  { key: "external_order", Icon: CHANNEL_ICONS.external_order, href: (p) => contactHref("external_order", p) },
   // MEH-4564: the table-booking link.
-  { key: "reservation", Icon: CalendarCheck, href: (p) => contactHref("reservation", p) },
+  { key: "reservation", Icon: CHANNEL_ICONS.reservation, href: (p) => contactHref("reservation", p) },
   // MEH-2626: the business's own WhatsApp link (group or channel).
   // MEH-3585: no longer a «עדכונים» bell — the page's one bell is Mehamakor's
   // own updates toggle (ProducerUpdatesButton, MEH-2526), and two bells with
@@ -176,8 +168,8 @@ const CHANNELS = [
   // (method "whatsapp_group", reviews gate).
   {
     key: "whatsapp_group",
-    Icon: Megaphone,
-    iconFor: (p) => (isWhatsappGroupChat(p) ? UsersThree : Megaphone),
+    Icon: CHANNEL_ICONS.whatsapp_group,
+    iconFor: (p) => (isWhatsappGroupChat(p) ? UsersThree : CHANNEL_ICONS.whatsapp_group),
     labelKey: (p) => (isWhatsappGroupChat(p) ? "whatsapp_group_chat" : "whatsapp_channel"),
     href: whatsappUpdatesHref,
   },

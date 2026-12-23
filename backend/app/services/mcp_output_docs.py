@@ -976,6 +976,7 @@ _PROFILE: Docs = {
     "instagram": "Her Instagram handle; null if none.",
     "website": "Her website; null if none.",
     "facebook": "Her Facebook page; null if none.",
+    "tiktok": "Her TikTok page; null if none.",
 }
 _PLACE: Docs = {
     "location_id": "The place's id, for update_opening_hours.",
