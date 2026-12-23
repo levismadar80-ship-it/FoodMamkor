@@ -35,7 +35,8 @@ from tests.test_meh3839_resend_events import PATH as RESEND_PATH
 from tests.test_meh3839_resend_events import _headers, secret  # noqa: F401
 from tests.test_owner_mcp_oauth import _authorize_params, _pkce, _register
 
-SOME_ID = uuid.uuid4()
+# Fixed, not random: it is part of test names, which every parallel worker must agree on.
+SOME_ID = uuid.UUID(int=1)
 ROLE_REFUSAL = "Producer access required"
 RECIPE = {
     "title": "לחם שאור",
