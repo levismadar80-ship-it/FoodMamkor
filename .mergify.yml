@@ -56,6 +56,14 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
+      # MEH-4782 (Sapir 23/12/2026, «2»): a push to a PR without `merge-queue`
+      # runs only the light legs, and its CI gate is green on those. `Full
+      # checks` (pr-checks.yml) is green only from a run that ran the heavy
+      # legs (build, pytest, vitest, seed coverage, AI scan): the run the
+      # `merge-queue` label starts, or any later push of a labelled PR. A
+      # docs-only PR has no heavy leg and gets it from its own run. Skipped is
+      # not success, so a PR is never queued on the light run's green.
+      - check-success=Full checks
       # MEH-4467 (Sapir 21/12/2026): a PR that changes a workflow or a local
       # action needs `Workflow lint` (actionlint + zizmor, new findings only).
       # Agents push those changes as ordinary PRs; this is their gate.

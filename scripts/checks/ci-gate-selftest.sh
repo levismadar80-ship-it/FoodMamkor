@@ -37,7 +37,9 @@ if [ ! -f "$WF" ]; then
   exit 1
 fi
 
-if grep -q 'check_ran "Frontend build' "$WF"; then
+# MEH-4782: on a full run `heavy` calls check_ran itself; on a light run the
+# heavy legs are reported NOT RUN and `Full checks` stays absent.
+if grep -q 'check_ran "Frontend build' "$WF" || { grep -q 'heavy "Frontend build' "$WF" && grep -q 'then check_ran "$1" "$2"; return; fi' "$WF"; }; then
   APPLIED=1
   echo "  APPLIED   — gate uses check_ran/strict_ok; skipped required jobs FAIL."
 else

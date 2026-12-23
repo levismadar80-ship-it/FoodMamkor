@@ -138,7 +138,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
     «go merge» on staging merges).** The self-check, all five before the merge:
-    (1) `CI gate` + `Deploy gate` green on the head; (2) one `[preview]` commit,
+    (1) `CI gate` + `Deploy gate` green on the head (since MEH-4782, 23/12,
+    a push without `merge-queue` runs only the light legs, so this green
+    covers guards, lint and types; build, pytest and vitest run when the
+    label goes on, and Mergify queues only after `Full checks` is green);
+    (2) one `[preview]` commit,
     then screenshots of the Vercel preview (phone 390×844 WebKit + desktop 1280
     Chromium; 375 / 1440 are equally accepted — this is the one home of the
     screenshot sizes; with
@@ -293,6 +297,20 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 ---
 
 ## Required status checks + docs-only merge (MEH-716)
+
+**Two tiers since MEH-4782 (Sapir 23/12/2026, Mergify's two-step CI).** A push
+to a PR with neither `merge-queue` nor `run-e2e` runs the light legs only:
+guards, env drift, ruff, mypy, tsc, Knip, Deploy's lint and API contract, and
+the audits when a manifest changed. `CI gate` is green on those and prints the
+heavy legs (build, AI scan, pytest, vitest, seed coverage) as `NOT RUN`. The
+`merge-queue` or `run-e2e` label, a Mergify batch, a release PR and a manual
+run are full runs: every heavy leg runs and `CI gate` enforces it as before.
+`Full checks` (pr-checks.yml) is green only on a full run (or a docs-only
+run, which has no heavy leg) whose `CI gate` passed; it is a queue condition,
+so the light green never queues a PR. CodeQL runs on the batch, staging pushes
+and weekly; the E2E burn-in and `Paths filter` of e2e.yml only with
+`merge-queue` or `run-e2e`. Before the label, run the tests the change touches
+locally (`python scripts/test_related.py`, `scripts/prepush.sh`).
 
 `protect-staging` (ruleset 15240090) requires exactly two aggregators:
 `CI gate` and `Deploy gate`. Named jobs skip on docs/config-only diffs and a
