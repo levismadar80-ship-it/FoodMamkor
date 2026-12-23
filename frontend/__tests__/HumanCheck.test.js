@@ -123,6 +123,19 @@ describe("humanCheck", () => {
     expect(await second).toEqual([{ headers: { "X-Human-Check": "later" } }]);
   });
 
+  it("ends at once when the form closes in the middle, and says it was not sent", async () => {
+    vi.useFakeTimers();
+    window.turnstile = fakeTurnstile((o) => o["before-interactive-callback"]());
+    const sheet = document.body.appendChild(document.createElement("form"));
+    const answer = expect(humanCheck("contact", sheet)).rejects.toThrow("closed");
+    await vi.advanceTimersByTimeAsync(1000);
+    sheet.remove();
+    await vi.advanceTimersByTimeAsync(600);
+    await answer;
+    expect(window.turnstile.remove).toHaveBeenCalledTimes(1);
+    await expect(humanCheck("contact", null)).rejects.toThrow("closed");
+  });
+
   it("brings a tick box into view", async () => {
     const seen = vi.fn();
     window.turnstile = fakeTurnstile((o, box) => {

@@ -25,6 +25,7 @@ const HEADER = "X-Human-Check";
 // the wait is hers, not the network's.
 const QUIET_WAIT_MS = 12000;
 const PERSON_WAIT_MS = 120000;
+const LEFT_POLL_MS = 500;
 
 /** @type {Promise<any> | null} */
 let loading = null;
@@ -72,8 +73,11 @@ function tokenFrom(turnstile, box, form) {
     let timer;
     /** @type {string | undefined} */
     let id;
+    // A closed sheet takes the widget with it, and no callback comes then.
+    const left = setInterval(() => box.isConnected || done(null), LEFT_POLL_MS);
     const done = (/** @type {string | null} */ token) => {
       clearTimeout(timer);
+      clearInterval(left);
       resolve(token);
       if (id) turnstile.remove(id);
     };
@@ -104,21 +108,24 @@ function tokenFrom(turnstile, box, form) {
 /**
  * The extra arguments for `api.post`: `api.post(url, body, ...(await
  * humanCheck("contact", formElement)))`. Empty with the check off, and empty
- * when no token came: the server's refusal is the one error path.
+ * when no token came: the server's refusal is the one error path. Throws when
+ * the form is gone before the check ended, so its own «not sent» line shows and
+ * its button is free again.
  * @param {HumanForm} form
- * @param {Element | null} host where a tick box may appear
+ * @param {Element | null} host where a tick box may appear; null = the form is gone
  * @returns {Promise<[] | [{ headers: Record<string, string> }]>}
  */
 export async function humanCheck(form, host) {
   if (!env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) return [];
   const box = document.createElement("div");
   box.style.margin = "0"; // a form's own row spacing must not move while we wait
-  (host ?? document.body).appendChild(box);
+  host?.appendChild(box);
   try {
-    const token = await tokenFrom(await loadTurnstile(), box, form);
+    const token = await loadTurnstile()
+      .then((turnstile) => (box.isConnected ? tokenFrom(turnstile, box, form) : null))
+      .catch(() => null);
+    if (!box.isConnected) throw new Error("the form closed before the robot check ended");
     return token ? [{ headers: { [HEADER]: token } }] : [];
-  } catch {
-    return [];
   } finally {
     box.remove();
   }
