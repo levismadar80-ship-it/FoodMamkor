@@ -502,7 +502,7 @@ export default function FilterSheet({
                 // it, and no half-empty row is left beside it.
                 return (
                   <Fragment key={chip.key}>
-                    <div className={`min-w-0 ${refinements.length > 0 ? "col-span-2" : ""}`}>
+                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${refinements.length > 0 ? "col-span-2" : ""}`}>
                       {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
                     </div>
                     {children.length > 0 && (

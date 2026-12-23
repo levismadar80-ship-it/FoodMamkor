@@ -508,9 +508,8 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
 
   it("kosher takes the whole row, so its refinements leave no hole beside it", () => {
     renderSheet();
-    const cell = (key) => screen.getByTestId(`chip-${key}`).closest(".grid > *");
-    expect(cell("kosher")).toHaveClass("col-span-2");
-    expect(cell("grass_fed")).not.toHaveClass("col-span-2");
+    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-2");
+    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-2");
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
