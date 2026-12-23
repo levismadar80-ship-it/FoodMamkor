@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
+import Link from "next/link";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -17,11 +18,11 @@ const ui = () => (
   <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
     <NavigationProgress />
     <header>
-      <a href="/about">קישור בראש הדף</a>
+      <Link href="/about">קישור בראש הדף</Link>
       <input aria-label="חיפוש" />
     </header>
     <main id="main-content" tabIndex={-1}>
-      <a href="/tab">לשונית</a>
+      <Link href="/tab">לשונית</Link>
       <section id="faq" aria-label="שאלות" />
     </main>
     <div role="dialog" aria-label="חלון">
