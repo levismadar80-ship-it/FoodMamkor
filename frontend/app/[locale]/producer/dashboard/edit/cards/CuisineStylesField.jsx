@@ -6,7 +6,7 @@
  * Purpose:  The owner's «סגנון מטבח» choice: up to 3 styles from the closed
  *           list, saved on each tap.
  * Does NOT: decide who sees it (CategoriesCard mounts it only for a business
- *           in a cooked-food category) or hold the list (lib/filter-taxonomy.js
+ *           in «מוצרים מוכנים») or hold the list (lib/filter-taxonomy.js
  *           CUISINE_STYLE_CODES, mirrored from backend app/cuisine_styles.py).
  * Related:  CategoriesCard.jsx (mounts it), KashrutKitchenField.jsx (the same
  *           save-on-change shape), components/ui/ToggleChips.jsx (the chips),

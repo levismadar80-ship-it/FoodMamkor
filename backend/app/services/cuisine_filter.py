@@ -5,13 +5,13 @@ Purpose:  The «סגנון מטבח» listing condition (?cuisine= on GET /produ
           within the axis, AND with every other filter). Also
           `apply_declared_filters`, the one call producer_listing makes for the
           filters on what a business declares (kashrut detail + cuisine), and
-          `clear_styles_off_category`: the owner's category save drops
-          the styles once no category that has them is left (chunk B).
+          `clear_styles_without_prepared`: the owner's category save drops
+          the styles with «מוצרים מוכנים» (chunk B).
 Touches:  producers (read: cuisine_styles; write: cleared with the category).
 Does NOT: validate the codes (the route's Literal does, from
           app/cuisine_styles.py) or refuse a style write from another
-          category: the dashboard offers the picker only in
-          CUISINE_CATEGORY_SLUGS, and a later category save outside them clears.
+          category: the dashboard offers the picker to prepared-food
+          businesses only, and a later category save without it clears them.
 Related:  app/services/kashrut_filters.py (the same shape),
           app/services/producer_listing.py (_apply_scalar_filters).
 History:  MEH-4368 (creation; its own module because producer_listing.py is
@@ -27,7 +27,6 @@ from sqlalchemy import ColumnElement
 
 from sqlalchemy.orm import Session
 
-from app.cuisine_styles import CUISINE_CATEGORY_SLUGS
 from app.models import Producer
 from app.models.models import Category
 from app.services.kashrut_filters import apply_kashrut_detail
@@ -59,20 +58,22 @@ def apply_declared_filters(
     return q.filter(cond), count_q.filter(cond)
 
 
-def clear_styles_off_category(
+# The category a cooking style describes (lib/category-taxonomy.js «מוצרים מוכנים»).
+CUISINE_CATEGORY_SLUG = "prepared"
+
+
+def clear_styles_without_prepared(
     db: Session, producer: Producer, category_ids: Sequence[int]
 ) -> None:
-    """MEH-4368: a business whose new categories are all outside
-    CUISINE_CATEGORY_SLUGS loses its cuisine styles, so it stops matching
-    ?cuisine= and counting toward the chip gate while the dashboard no longer
-    shows the picker."""
+    """MEH-4368: a business whose new categories leave out «מוצרים מוכנים»
+    loses its cuisine styles, so it stops matching ?cuisine= and counting
+    toward the chip gate while the dashboard no longer shows the picker."""
     if not producer.cuisine_styles:
         return
     kept = (
         db.query(Category.id)
         .filter(
-            Category.id.in_(list(category_ids)),
-            Category.slug.in_(CUISINE_CATEGORY_SLUGS),
+            Category.id.in_(list(category_ids)), Category.slug == CUISINE_CATEGORY_SLUG
         )
         .first()
     )
