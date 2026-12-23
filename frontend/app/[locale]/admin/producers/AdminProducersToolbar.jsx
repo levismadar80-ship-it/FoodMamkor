@@ -62,7 +62,7 @@ function IncompleteToggle({ active, count, onToggle }) {
       <Warning size={ICON_SIZE_SM} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {active ? t("producers.toolbar.show_all") : t("producers.toolbar.incomplete_label")}
       {/* Drawn at 0 too: a badge that comes and goes changes the button's width,
           the toolbar wraps to a second line or back, and the table jumps 56px. */}
-      <span className={`me-2 inline-flex items-center justify-center min-w-[1.5rem] h-5 px-1.5 rounded-full text-xs font-bold ${count > 0 ? "bg-warning-500 text-text" : "bg-background-alt text-fg-muted"}`}>
+      <span className={`me-2 inline-flex items-center justify-center min-w-[1.5rem] h-5 px-1.5 rounded-full text-xs font-bold ${count > 0 ? "bg-warning-200 text-warning-900" : "bg-background-alt text-fg-muted"}`}>
         {count}
       </span>
     </Pressable>

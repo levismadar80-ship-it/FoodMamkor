@@ -148,7 +148,7 @@ export default async function PricingPage({ params }) {
                 <StepBadge onDark>1</StepBadge>
                 <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
               </div>
-              <p className="mt-1 leading-relaxed text-background/95">{t("launch_body")}</p>
+              <p className="mt-1 leading-relaxed text-background">{t("launch_body")}</p>
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}

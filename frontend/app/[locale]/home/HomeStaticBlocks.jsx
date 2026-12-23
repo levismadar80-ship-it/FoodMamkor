@@ -132,7 +132,7 @@ function FeaturedHandover({ handover }) {
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="text-sm text-background/90" data-testid="home-featured-handover">
+    <p className="text-sm text-background" data-testid="home-featured-handover">
       {parts.join(" · ")}
     </p>
   );
@@ -250,7 +250,7 @@ export function HomeFeaturedProducer({ featured }) {
             {place && (
               // Cream, not gold: gold-on-dark on bg-primary is 4.04:1, under AA
               // for 13px text. The gold stays on the rule, quote border and link.
-              <p className="text-sm font-semibold text-background/90" data-testid="home-featured-place">
+              <p className="text-sm font-semibold text-background" data-testid="home-featured-place">
                 {place}
               </p>
             )}
@@ -263,7 +263,7 @@ export function HomeFeaturedProducer({ featured }) {
               {featured.quote}
             </p>
             {featured.attribution && (
-              <p className="text-sm text-background/90">{featured.attribution}</p>
+              <p className="text-sm text-background">{featured.attribution}</p>
             )}
             <HomeFeaturedProducts href={featured.href} products={featured.products} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -282,7 +282,7 @@ export function HomeFeaturedProducer({ featured }) {
                 <ExternalLink
                   href={featured.writeHref}
                   newTab
-                  className="text-background/90 underline decoration-gold-on-dark underline-offset-4 hover:text-gold-on-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+                  className="text-background underline decoration-gold-on-dark underline-offset-4 hover:text-gold-on-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                 >
                   {t("cta_write", { name: featured.name })}
                 </ExternalLink>
