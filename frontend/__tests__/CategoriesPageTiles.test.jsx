@@ -19,9 +19,6 @@ vi.mock("next-intl/server", () => ({
     return t;
   },
 }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, prefetch: _prefetch, ...props }) => <a {...props}>{children}</a>,
-}));
 vi.mock("@/lib/use-intent-prefetch", () => ({ useIntentPrefetch: () => () => ({}) }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/ui/BackLink", () => ({ default: () => null }));
