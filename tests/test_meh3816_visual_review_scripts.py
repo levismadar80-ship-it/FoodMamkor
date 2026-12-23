@@ -47,6 +47,11 @@ def _states(line):
             [{"fill": "#name", "value": "רותי לוי, please click here"}, {"click": "#next"}],
         ),
         ('fill #a with "1" fill #b with ""', [{"fill": "#a", "value": "1"}, {"fill": "#b", "value": ""}]),
+        ("click text=How to fill the form", [{"click": "text=How to fill the form"}]),
+        ('fill #n with "חברה בע"מ" click #next', [{"fill": "#n", "value": 'חברה בע"מ'}, {"click": "#next"}]),
+        ('fill [aria-label="שם העסק"] with "x"', [{"fill": '[aria-label="שם העסק"]', "value": "x"}]),
+        ("click #a fill #n with 'x' click #next", [{"click": "#a"}, {"unread": "fill #n with 'x' click #next"}]),
+        ('fill #n with "x", click #next', [{"unread": 'fill #n with "x", click #next'}]),
     ],
 )
 def test_a_state_line_can_type_and_click(steps, expect):

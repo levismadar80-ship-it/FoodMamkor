@@ -97,9 +97,24 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // after typing (MEH-4467: steps 2 and 3 of the business sign-up). A state that
 // types sends no write to the server: only the screen is captured.
 const MAX_STATES = 3;
-const STEP = /(?:^|\s)(?:fill\s+(\S+)\s+with\s+"([^"]*)"|click\s+(.+?))(?=\s+(?:click|fill)\s+|\s*$)/g;
+const CLICKS = /click\s+(.+?)(?=\s+click\s+|$)/g;
+const FILL = /^fill\s+(.+?)\s+with\s+"(.*?)"(?=\s+(?:click|fill)\s|\s*$)\s*/;
+const CLICK = /^click\s+(.+?)(?=\s+click\s|\s+fill\s+.+?\swith\s|\s*$)\s*/;
 function parseSteps(text) {
-  return [...text.matchAll(STEP)].map((x) => (x[1] ? { fill: x[1], value: x[2] } : { click: x[3].trim() }));
+  if (!/(^|\s)fill\s.+?\swith\s/.test(text) && !/^fill\s/.test(text)) {
+    return [...text.matchAll(CLICKS)].map((x) => ({ click: x[1].trim() }));
+  }
+  const steps = [];
+  for (let rest = text.trim(); rest; ) {
+    const fill = rest.match(FILL);
+    const click = fill ? null : rest.match(CLICK);
+    // A part that is neither fails the state: a dropped `fill` would let the
+    // next click run on an empty form and pass for the screen that was asked.
+    if (!fill && !click) return [...steps, { unread: rest }];
+    steps.push(fill ? { fill: fill[1], value: fill[2] } : { click: click[1] });
+    rest = rest.slice((fill || click)[0].length);
+  }
+  return steps;
 }
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
   .map((m) => ({ route: m[1], steps: parseSteps(m[2]) }))
@@ -286,10 +301,12 @@ async function loadBelowTheFold(page) {
 async function shootState(page, name, used, st, i) {
   let status = null;
   let error = null;
-  const types = st.steps.some((s) => s.fill);
+  const types = st.steps.some((s) => s.fill || s.unread);
   const noWrites = (route) =>
     ["GET", "HEAD", "OPTIONS"].includes(route.request().method()) ? route.fallback() : route.abort();
   try {
+    const unread = st.steps.find((s) => s.unread);
+    if (unread) throw new Error(`cannot read this part of the Screenshot state line: ${unread.unread}`);
     if (types) await page.route("**/*", noWrites);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
@@ -319,7 +336,7 @@ async function shootState(page, name, used, st, i) {
   }
   manifest.push({
     route: st.route,
-    state: st.steps.map((s) => (s.fill ? `fill ${s.fill} with "${s.value}"` : `click ${s.click}`)).join(" "),
+    state: st.steps.map((s) => (s.fill ? `fill ${s.fill} with "${s.value}"` : s.unread || `click ${s.click}`)).join(" "),
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
