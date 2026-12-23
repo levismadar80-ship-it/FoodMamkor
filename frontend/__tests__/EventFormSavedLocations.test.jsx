@@ -40,19 +40,18 @@ vi.mock("@/components/CitySearch", () => ({
     <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
-vi.mock("@/components/AddressSearch", () => ({
-  default: ({ id, value, onChange, onSelect }) => (
-    <>
-      <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />
-      <button type="button" onClick={() => onSelect({ street: "הגפן 3", lat: 32.1, lng: 34.8 })}>
-        suggestion
-      </button>
-      <button type="button" onClick={() => onSelect({ lat: 32.2, lng: 34.9 })}>
-        nameless suggestion
-      </button>
-    </>
-  ),
-}));
+vi.mock("@/components/AddressSearch", async () => {
+  const { default: Button } = await vi.importActual("@/components/ui/Button");
+  return {
+    default: ({ id, value, onChange, onSelect }) => (
+      <>
+        <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+        <Button onClick={() => onSelect({ street: "הגפן 3", lat: 32.1, lng: 34.8 })}>suggestion</Button>
+        <Button onClick={() => onSelect({ lat: 32.2, lng: 34.9 })}>nameless suggestion</Button>
+      </>
+    ),
+  };
+});
 
 const FARM = {
   id: "11111111-1111-1111-1111-111111111111",
