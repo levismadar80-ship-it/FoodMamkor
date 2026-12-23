@@ -35,8 +35,8 @@ import ButtonSpinner from "@/components/ButtonSpinner";
  * Saved: `savedText` («נשמר») with `saved` shows a check and the text, in a
  * width that was held for it from the start. For a text-only button. The
  * caller owns the timer that takes `saved` back to false. A status line next to
- * the button says it to a screen reader: a button's own content is not read out
- * when it changes.
+ * the button says `loadingLabel` and then `savedText` to a screen reader: a
+ * button's own content is not read out when it changes.
  *
  * @example
  * <Button variant="primary" size="lg" leadingIcon={<MagnifyingGlass />}>חיפוש</Button>
@@ -206,7 +206,7 @@ export default function Button({
     <>
       {button}
       <span role="status" className="sr-only">
-        {showSaved ? savedText : ""}
+        {covered ? loadingLabel : showSaved ? savedText : ""}
       </span>
     </>
   );

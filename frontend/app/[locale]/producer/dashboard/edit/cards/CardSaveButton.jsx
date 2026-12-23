@@ -4,9 +4,9 @@
 import Button from "@/components/ui/Button";
 
 /**
- * SaveButton — the one save button of an owner's edit card (Sapir 23/12/2026).
+ * CardSaveButton — the one save button of an owner's edit card (Sapir 23/12/2026).
  *
- * Module:   SaveButton
+ * Module:   CardSaveButton
  * Purpose:  «שמירה» → a spinner in the same place → a check and «נשמר», in one
  *           width from start to end.
  * Does NOT: save, or own the timer that takes `saved` back to false: the card
@@ -22,7 +22,7 @@ import Button from "@/components/ui/Button";
  *   [key: string]: any,
  * }} props
  */
-export default function SaveButton({ t, saving, saved, savedText, ...rest }) {
+export default function CardSaveButton({ t, saving, saved, savedText, ...rest }) {
   return (
     <Button
       variant="primary"

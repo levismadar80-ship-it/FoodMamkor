@@ -19,7 +19,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
-import SaveButton from "./SaveButton";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -60,6 +60,12 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Back to «שמירה» after 3 seconds, as on the other cards.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const id = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   const [error, setError] = useState("");
 
   const dirty =
@@ -223,7 +229,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <SaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

@@ -20,7 +20,7 @@ import CategorySelector from "@/components/CategorySelector";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import FarmerDeclarationCheckbox from "@/components/FarmerDeclarationCheckbox";
-import SaveButton from "./SaveButton";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CuisineStylesField from "./CuisineStylesField";
 
@@ -173,7 +173,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <SaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
 
       {/* Reads the SAVED categories, so it appears after «שמירה», not on a tap. */}
       {(profile?.categories || []).some((c) => c.slug === CUISINE_CATEGORY_SLUG) && (

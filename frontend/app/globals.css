@@ -1572,9 +1572,13 @@ body:has([aria-modal="true"]:not(
 .select-caret-xs[dir="ltr"] {
   background-position-x: right 0.5rem;
 }
+/* An RTL admin page inside the English site. Not :dir(rtl): the build turns it
+   into a list of languages, which is wrong for an LTR field on a Hebrew page. */
+:where([dir="ltr"] [dir="rtl"]) .select-caret,
 .select-caret[dir="rtl"] {
   background-position-x: left 0.75rem;
 }
+:where([dir="ltr"] [dir="rtl"]) .select-caret-xs,
 .select-caret-xs[dir="rtl"] {
   background-position-x: left 0.5rem;
 }

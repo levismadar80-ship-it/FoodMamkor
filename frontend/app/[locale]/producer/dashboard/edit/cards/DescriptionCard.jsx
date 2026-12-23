@@ -19,7 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-import SaveButton from "./SaveButton";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
@@ -175,6 +175,12 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Back to «שמירה» after 3 seconds, as on the other cards.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const id = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   const [highlight, setHighlight] = useState(false);
   const [error, setError] = useState("");
 
@@ -327,7 +333,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the whole card. */}
-      <SaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && !assistOpen && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

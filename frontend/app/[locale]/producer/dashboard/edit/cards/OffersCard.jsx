@@ -18,7 +18,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
-import SaveButton from "./SaveButton";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
@@ -322,7 +322,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <SaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} data-testid="offer-save" className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} data-testid="offer-save" className="mt-4" />
     </div>
   );
 }

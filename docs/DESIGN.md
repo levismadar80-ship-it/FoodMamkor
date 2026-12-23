@@ -846,7 +846,8 @@ width; a long job that has something to tell («קוראים את התפריט�
 `loadingText`, seen beside the spinner. After a save, `saved` + `savedText`
 shows a check and «נשמר» in a width held from the start. A working or
 just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
-An owner's edit card saves with `edit/cards/SaveButton.jsx`.
+Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;
+a card that still writes its own save button moves to it when it is next edited.
 
 **Selects carry the site's arrow (Sapir 23/12/2026).** `ui/Select` draws a green
 chevron at the logical end (`.select-caret`, one drawing per theme) in place of

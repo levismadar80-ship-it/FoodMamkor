@@ -136,6 +136,7 @@ describe("ui/Button", () => {
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
       rerender(<Button loading loadingLabel="בשמירה…" saved savedText="נשמר">שמירה</Button>);
       expect(screen.getByRole("button", { name: "בשמירה…" })).toHaveTextContent(/^שמירה$/);
+      expect(screen.getByRole("status")).toHaveTextContent("בשמירה…");
     });
 
     it("a button with no savedText gets no status line", () => {
