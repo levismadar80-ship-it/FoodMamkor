@@ -458,3 +458,31 @@ describe("MEH-3638 — sitemap follows Google's multilingual + sitemap rules", (
     expect(list.filter((e) => "lastModified" in e).map((e) => e.url)).toEqual([`${BASE}/edited`]);
   });
 });
+
+describe("MEH-4735 — a /join/for/<type> page that is noindex is not in the sitemap", () => {
+  const CATEGORIES = [{ id: 1, slug: "bread" }, { id: 2, slug: "cakes-desserts" }];
+  const rows = (n) => Array.from({ length: n }, (_v, i) => ({ id: i + 1, name: `biz ${i}`, slug: `biz-${i}`, logo_url: "https://res.cloudinary.com/x/logo.png" }));
+  /** Two bakeries (under the minimum of 3), three cake makers. */
+  const api = (categories) => (url) => {
+    const u = String(url);
+    if (u.endsWith("/categories")) return categories();
+    const listed = u.includes("category=1&limit=24") ? rows(2) : u.includes("category=2&limit=24") ? rows(3) : [];
+    return Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => listed });
+  };
+  const okCategories = () => Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => CATEGORIES });
+
+  it("lists the type with three businesses, in both locales, and not the one with two", async () => {
+    global.fetch = vi.fn(api(okCategories));
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain(`${BASE}/join/for/cakes`);
+    expect(urls).toContain(`${BASE}/en/join/for/cakes`);
+    expect(urls).not.toContain(`${BASE}/join/for/bakery`);
+    expect(urls).not.toContain(`${BASE}/en/join/for/bakery`);
+  });
+
+  it("keeps every type when the read fails, as the page itself does", async () => {
+    global.fetch = vi.fn(api(() => Promise.reject(new Error("down"))));
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls.filter((u) => u.startsWith(`${BASE}/join/for/`))).toHaveLength(6);
+  });
+});

@@ -28,6 +28,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -214,7 +215,7 @@ export default async function FaqForBusinessesPage({ params }) {
           {/* MEH-1489: auth-state-aware CTA (producer -> dashboard, admin -> hidden). */}
           <BusinessCtaLink
             href="/register/producer"
-            className="inline-flex items-center gap-2 font-medium transition hover:opacity-90 bg-primary text-white rounded-sm px-6 py-3 focus-ring"
+            className={JOIN_CTA}
           >
             {t("cta")}
           </BusinessCtaLink>

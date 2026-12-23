@@ -1819,7 +1819,7 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
 
 /* A photo control under the sticky header must be present whole or absent,
    not left behind as the bottom few pixels of a focusable button. */
-[data-gallery-actions][data-chrome-clipped] {
+[data-chrome-clipped] {
   visibility: hidden;
   pointer-events: none;
 }

@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
+import { withRateLimitRetry } from "../login-retry";
 
 /**
  * MEH-3857 — a city the visitor saved on the site (localStorage `user_city`)
@@ -36,7 +37,9 @@ async function saveCity(page: import("@playwright/test").Page, city: string) {
 test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   test("/group-buys: the city field stays empty and the status chips do not change after the load", async ({ page }) => {
     // A city with an open group buy: the one the old seed would have filled in.
-    const res = await page.request.get("/api/group-buys?status=open");
+    // The WebKit core suite shares one IP and staging allows it 120 list reads a
+    // minute: wait as long as the 429 says (23/12), any other answer still fails.
+    const { response: res } = await withRateLimitRetry(() => page.request.get("/api/group-buys?status=open"));
     expect(res.ok(), "GET /group-buys must respond 2xx").toBeTruthy();
     const rows = (await res.json()) as Array<{ city?: string | null }>;
     const city = rows.find((r) => r.city)?.city || "זכרון יעקב";
@@ -97,7 +100,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   });
 
   test("business page: the delivery checker stays empty, with no verdict, after the load", async ({ page }) => {
-    const list = await page.request.get("/api/producers");
+    const { response: list } = await withRateLimitRetry(() => page.request.get("/api/producers"));
     expect(list.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
     const producers = stableCatalog((await list.json()) as Array<{

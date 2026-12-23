@@ -31,7 +31,9 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Sparkle } from "@phosphor-icons/react";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { SEARCH_SCOPES } from "@/lib/offer-search";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
+import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
@@ -188,9 +190,7 @@ export default function Header() {
   // group buys too, not only the business lists.
   // Decided by the path, not by the page's registration, so the server HTML
   // already holds the button and the search slot does not shrink when the
-  // page hydrates (58 «same search slot», MEH-3080). Known gap: events or
-  // experiences with nothing at all to list register no toolbar, so there the
-  // button opens nothing.
+  // page hydrates (58 «same search slot», MEH-3080).
   const hasDiscoveryArea = fromHome || ["/producers", "/map", "/events", "/experiences", "/group-buys"].includes(pathname)
     || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
   // Events, experiences and group buys pick a city only (no delivery or
@@ -198,7 +198,10 @@ export default function Header() {
   const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
-  const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
+  // What the page's own search covers, from the one list the page reads too.
+  // A page that registered without a search of its own (nothing on it yet)
+  // gets the whole site's search and its words.
+  const offerSearchKey = !mobileToolbar || mobileToolbar.scopedSearch ? SEARCH_SCOPES[pathname]?.label ?? null : null;
   const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
   // The header action stays short while the search sheet names its business scope.
   const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
@@ -207,10 +210,10 @@ export default function Header() {
   // was cut to «חפשו מוצר או בי…» at 390px; Amazon «Search Amazon», Wolt
   // «חיפוש באתר»: a placeholder fits its box). The long words stay in its
   // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
-  // A scoped page (group buys, bags) keeps its scope in a short form that fits
-  // the 375px pill: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» (15/12).
-  const shortScopeLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey.replace("_label", "_short")}`) : null;
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : shortScopeLabel ?? searchLabel ?? t("nav.search_label"));
+  // A scoped page (group buys, bags) says the scope in the name and in the
+  // sheet: next to the city and «סינון», even «חיפוש בקבוצות» was cut at 390
+  // to «חיפוש בק…» (22/12).
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness || offerSearchKey ? t("nav.search_label") : searchLabel ?? t("nav.search_label"));
   // The desktop field has room for the full words, so it never takes the
   // phone's short label (Sapir 15/12: a phone-only fix had shortened the
   // desktop field to «חיפוש» on every page). One label per width, so a

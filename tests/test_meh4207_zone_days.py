@@ -30,20 +30,18 @@ SHARON = "השרון"
 
 def _delivers(db, shop, cities=("חדרה", "נתניה")):
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = list(cities)
+    db.add_all(DeliveryArea(producer_id=shop.producer.id, city=c) for c in cities)
     shop.producer.delivery_fee = 20
     db.commit()
 
 
 def _area(db, shop, city, delivery_days=None, zone=None):
-    db.add(
-        DeliveryArea(
-            producer_id=shop.producer.id,
-            city=city,
-            delivery_days=delivery_days,
-            zone_name=zone,
-        )
+    # _delivers already added the plain row for this city; this fills it in.
+    row = (
+        db.query(DeliveryArea).filter_by(producer_id=shop.producer.id, city=city).one()
     )
+    row.delivery_days = delivery_days
+    row.zone_name = zone
     db.commit()
 
 

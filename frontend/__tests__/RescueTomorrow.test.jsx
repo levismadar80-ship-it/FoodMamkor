@@ -176,7 +176,7 @@ describe("the confirmation", () => {
 describe("a page left open across midnight (MEH-3805)", () => {
   it("«איסוף מחר» turns into today's window when the Israel day changes, with no reload", () => {
     // 23:59 in Israel (winter, UTC+2) on 10/12; the bag is for 11/12.
-    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     try {
       vi.setSystemTime(new Date("2026-12-10T21:59:00Z"));
       render(<RescueConfirmation order={order({ date: "2026-12-11" })} onCancel={() => {}} />);
@@ -192,7 +192,8 @@ describe("a page left open across midnight (MEH-3805)", () => {
   });
 
   it("the /rescue list moves a bag from «מחר» to «היום» when the Israel day changes", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    // findAllBy* waits on setTimeout too, so the faked clock keeps running
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     try {
       vi.setSystemTime(new Date("2026-12-10T21:59:00Z"));
       fetchOffers.mockResolvedValue([offer({ id: "t1", date: "2026-12-11" })]);
