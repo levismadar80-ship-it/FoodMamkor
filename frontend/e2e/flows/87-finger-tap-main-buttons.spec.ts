@@ -36,7 +36,9 @@ const LIST_REPEATS = 3;
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 test.beforeEach(async ({ page }, testInfo) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- by project name only: a finger on phone buttons has no desktop case
   test.skip(testInfo.project.name === "desktop", "phone buttons");
+  // eslint-disable-next-line playwright/no-skipped-test -- by repeat number only: the first LIST_REPEATS runs always execute
   test.skip(testInfo.repeatEachIndex >= LIST_REPEATS, "the list has a per-minute limit");
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
 });
