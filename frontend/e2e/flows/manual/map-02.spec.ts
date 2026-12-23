@@ -495,13 +495,13 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
     }
   }
   for (const width of [374, 375]) {
-    test(`${width}px: the shared service chips keep 16px inline padding`, async ({ page }, info) => {
+    test(`${width}px: the shared service chips keep 14px inline padding`, async ({ page }, info) => {
       mobileOnly(info, "the service row's phone geometry");
       await page.setViewportSize({ width, height: 700 });
       const { shell } = await gotoWithCatalog(page, info);
       for (const btn of [serviceChip(shell, "has_delivery"), serviceChip(shell, "pickup_points")]) {
         const padding = await btn.evaluate((el) => [getComputedStyle(el).paddingInlineStart, getComputedStyle(el).paddingInlineEnd]);
-        expect(padding).toEqual(["16px", "16px"]);
+        expect(padding).toEqual(["14px", "14px"]);
       }
     });
   }

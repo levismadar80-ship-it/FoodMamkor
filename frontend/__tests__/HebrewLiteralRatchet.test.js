@@ -16,7 +16,8 @@
  *     (cities), event types (EventEntryRow), holiday
  *     search words (holidays), negation words (holiday-shelf-rows), question
  *     text (resolved-questions), the business-page find box's spelling
- *     and synonym vocabulary (business-find-keywords, 15/12), legacy API
+ *     and synonym vocabulary (business-find-keywords, 15/12), the search's
+ *     word forms and kind words (hebrew-search, offer-search, 22/12), legacy API
  *     `detail` strings (errors,
  *     rescue, use-admin-producers).
  *   - Deliberate: the dev gallery (fixtures, 404 in production), admin CSV

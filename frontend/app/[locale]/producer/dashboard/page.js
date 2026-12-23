@@ -3,7 +3,7 @@
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import { Eye, Sparkle, Warning, WhatsappLogo } from "@phosphor-icons/react";
+import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
@@ -795,7 +795,7 @@ export default function ProducerDashboardPage() {
         >
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
-            <Sparkle size={20} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
+            <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
             <p className="text-sm text-fg-muted">{t("states.zero_activity")}</p>
           </div>
           {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):

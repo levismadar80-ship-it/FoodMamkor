@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // MEH-1047: the imaged state renders a desktop editorial grid (Direction B) —
 // hero at inline-start + a tall stacked secondary column (≤2 cells), with the
@@ -60,6 +60,8 @@ vi.mock("@/components/Lightbox", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  Play: () => null, // VideoChip
+  ArrowSquareOut: () => null,
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
@@ -176,8 +178,10 @@ describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () 
   it("shows a counter chip (current/total) and a gold progress bar, no dots", () => {
     render(<ImageGallery images={urls(5)} />);
     expect(screen.getByTestId("gallery-counter")).toHaveTextContent("1/5");
-    // MEH-2671: counter moved to the start corner, away from the actions.
-    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bstart-3\b/);
+    // Bottom-end since 22/12: at the top it stood beside the way back, and
+    // the arrow read as the gallery's «next».
+    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bend-4\b.*\bbottom-4\b/);
+    expect(screen.getByTestId("gallery-counter").className).not.toMatch(/\btop-/);
     const progress = screen.getByTestId("gallery-progress");
     expect(progress).toBeInTheDocument();
     // gold fill child present
@@ -212,5 +216,33 @@ describe("ImageGallery hero size — MEH-2593", () => {
     const wrapper = screen.getByTestId("gallery-carousel").parentElement;
     expect(wrapper.className).toContain("-mx-4");
     expect(wrapper.className).toContain("md:mx-0");
+  });
+});
+
+// Sapir 22/12: the page's way back sits on the start corner of the photo or
+// of the no-photo masthead, opposite the heart / share / bell (end corner).
+describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
+  const back = <span data-testid="probe-back">back</span>;
+  it.each([
+    ["no photo (masthead)", 0],
+    ["one photo", 1],
+    ["many photos", 5],
+  ])("%s: the back button is alone in the start corner", (_label, n) => {
+    render(<ImageGallery images={urls(n)} backButton={back} />);
+    const corner = screen.getByTestId("probe-back").closest('[data-testid="gallery-back-corner"]');
+    expect(corner.className).toMatch(/\bstart-3\b/);
+    expect(corner.className).not.toMatch(/\bend-3\b/);
+    expect(corner.children).toHaveLength(1);
+    expect(within(corner).queryByTestId("gallery-counter")).toBeNull();
+  });
+
+  it("a business with a video: the counter stands above «סרטון», not on it", () => {
+    render(<ImageGallery images={urls(3)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
+    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bbottom-16\b/);
+  });
+
+  it("no back button: no empty corner", () => {
+    render(<ImageGallery images={urls(3)} />);
+    expect(screen.queryByTestId("gallery-back-corner")).not.toBeInTheDocument();
   });
 });
