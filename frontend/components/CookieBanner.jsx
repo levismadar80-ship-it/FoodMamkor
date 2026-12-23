@@ -32,7 +32,7 @@ import { useHydrated, useStoredValue } from "@/lib/use-client-store";
  *   hardcode the pill height here — that magic-number twin is what MEH-1950
  *   removed. MEH-3080 (Sapir 23/12): text and answers share one row at every
  *   width, so the notice covers less (390px: 93px tall → 61px); below ~350px,
- *   or with longer words, the answers wrap under the text, never clip.
+ *   with longer words or large text, the answers wrap, never clip.
  * Desktop: bottom-0. localStorage key: "cookieConsent" ("all" | "essential").
  * MEH-4308: light surface-card band (it was bg-primary-dark, a dark strip over
  *   the light site, like the old account sheet); both answers keep equal weight.
@@ -128,7 +128,7 @@ export default function CookieBanner() {
             ),
           })}
         </p>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
           <Button
             variant="primary"
             size="sm"

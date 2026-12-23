@@ -64,7 +64,8 @@ describe("cookie banner height", () => {
     const row = answers.parentElement;
     expect(has(row, "flex-wrap") && has(row, "items-center") && has(row, "py-2")).toBe(true);
     expect(has(row, "flex-col")).toBe(false);
-    expect(has(answers, "shrink-0")).toBe(true);
+    // Large text at 320px: without these the second answer is cut off the screen.
+    expect(has(answers, "flex-wrap") && has(answers, "max-w-full")).toBe(true);
     expect(has(row.querySelector("p"), "flex-1")).toBe(true);
     expect([...row.querySelector("p").classList].some((c) => c.startsWith("min-w-["))).toBe(true);
   });
