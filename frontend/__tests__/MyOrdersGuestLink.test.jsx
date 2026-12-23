@@ -59,6 +59,13 @@ const mount = () => render(
   </NextIntlClientProvider>,
 );
 
+/** The row is closed until its button is tapped. */
+async function openRow() {
+  const card = await screen.findByTestId("my-orders-guest-link");
+  fireEvent.click(within(card).getByTestId("my-orders-guest-toggle"));
+  return card;
+}
+
 beforeEach(() => {
   api.get.mockReset();
   api.post.mockReset();
@@ -83,11 +90,34 @@ describe("guest orders on «ההזמנות שלי»", () => {
     expect(screen.queryByTestId("my-orders-guest-link")).toBeNull();
   });
 
+  it.each([["with a phone", "0501234567"], ["without one", null]])("closed first, %s: the question and its button only; its close button closes it again", async (_, phone) => {
+    signIn({ phone });
+    serve({ orders: [order] });
+    mount();
+    const card = await screen.findByTestId("my-orders-guest-link");
+    const toggle = within(card).getByTestId("my-orders-guest-toggle");
+    const closed = () => {
+      expect(within(card).getByText(copy.title)).toBeInTheDocument();
+      expect(toggle).toHaveTextContent(copy.open);
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(within(card).getAllByRole("button")).toHaveLength(1);
+      expect(within(card).queryByRole("textbox")).toBeNull();
+    };
+    closed();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveTextContent(he.common.date_field.cancel);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(card).getAllByText(copy.title)).toHaveLength(1);
+    expect(within(card).getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(toggle);
+    closed();
+  });
+
   it("an unverified phone and an empty list: the code card under the empty state", async () => {
     signIn({ phone: "0501234567" });
     serve();
     mount();
-    const card = await screen.findByTestId("my-orders-guest-link");
+    const card = await openRow();
     expect(within(card).getByTestId("user-phone-verify-card")).toBeInTheDocument();
     expect(within(card).getByText(copy.title)).toBeInTheDocument();
     expect(within(card).getByText(copy.verify_description)).toBeInTheDocument();
@@ -107,7 +137,8 @@ describe("guest orders on «ההזמנות שלי»", () => {
     const auth = signIn({ phone: "0501234567" });
     serve();
     mount();
-    const card = await screen.findByTestId("user-phone-verify-card");
+    await openRow();
+    const card = screen.getByTestId("user-phone-verify-card");
     api.post.mockResolvedValue({ data: {} });
     fireEvent.click(within(card).getByRole("button"));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/users/me/verify-phone"));
@@ -125,7 +156,7 @@ describe("guest orders on «ההזמנות שלי»", () => {
     const auth = signIn();
     serve();
     mount();
-    const card = await screen.findByTestId("my-orders-guest-link");
+    const card = await openRow();
     expect(within(card).getByText(copy.add_phone_description)).toBeInTheDocument();
     const save = within(card).getByTestId("my-orders-guest-phone-save");
     expect(save).toBeDisabled();
@@ -145,7 +176,7 @@ describe("guest orders on «ההזמנות שלי»", () => {
     auth.updateProfile.mockRejectedValueOnce(new Error("422"));
     serve();
     mount();
-    const card = await screen.findByTestId("my-orders-guest-link");
+    const card = await openRow();
     fireEvent.change(within(card).getByTestId("my-orders-guest-phone"), { target: { value: "0501234567" } });
     fireEvent.click(within(card).getByTestId("my-orders-guest-phone-save"));
     expect(await within(card).findByText(copy.save_error)).toBeInTheDocument();
