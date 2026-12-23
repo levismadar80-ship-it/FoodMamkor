@@ -1769,6 +1769,13 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   (`frontend/lib/use-order-live.js`): the line fills to the new step (500 ms),
   and a screen reader hears the new headline. Nothing moves under reduced
   motion. Guard: `__tests__/OrderPageLive.test.jsx`.
+- **Photos appear softly** (Sapir 23/12/2026). A photo still loading when it
+  reaches the page fades in over 240 ms (`frontend/lib/soft-photo.js`): product
+  photos (`ui/ProductThumb.jsx`) and every `ImageWithFallback.jsx` photo
+  (gallery, recipes, reviews, portraits) that is not `priority` or eager. A photo
+  from the cache, one that is already partly drawn, and every photo under reduced
+  motion just show; the server's HTML hides nothing. Business cards keep their
+  blurred preview. Guard: `__tests__/SoftPhoto.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under
