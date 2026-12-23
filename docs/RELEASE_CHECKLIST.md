@@ -80,6 +80,7 @@
 
 - בדיקת עומס, כשאחד התנאים שלה מתקיים: [runbooks/load-testing.md](./runbooks/load-testing.md)
 - תרגיל שחזור גיבוי: אוטומטי, `backup-restore-verify.yml` שבועי (MEH-1517). ה-thread מצטט את הריצה האחרונה. [runbooks/dr-drill.md](./runbooks/dr-drill.md) רק אם היא אדומה
+- הרצת הסקילים על כל האתר, לפני גרסה גדולה (דף או זרימה חדשים, או שינוי במשהו שמשותף לכל המסכים) או כשעבר חודש מההרצה האחרונה (ספיר 23/12): [runbooks/skills-sweep.md](./runbooks/skills-sweep.md). ב-PR הגרסה כותבים את תאריך ההרצה האחרונה
 - שאר ה-runbooks: [runbooks/](./runbooks/)
 
 ## ו׳ — אחרי ה-deploy ל-main (ה-thread, קריאה בלבד)
