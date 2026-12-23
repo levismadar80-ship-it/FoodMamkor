@@ -3093,6 +3093,10 @@ POST   /producers/me/faqs/check                  producer  — require_verified_
 POST   /producers/me/faqs/{id}/confirm           producer  — require_verified_producer — 60/hr — «still right»: moves the answer's
                                                              `updated_at`, not its text; 404 for a missing or another business's id. An
                                                              answer untouched for 180 days is listed in GET /producers/me `stale_faq_ids`
+POST   /producers/me/faqs/from-site              producer  — require_verified_producer — 6/hr, 20/day — no body → {status, items}: the
+                                                             questions on the business's own `website` (home page and one FAQ page, through
+                                                             services/outside_fetch.py) that are not here yet; saves nothing
+                                                             (services/faq_site_import.py)
 GET    /admin/producers/{producer_id}/faqs       admin     — the business's questions (admin edit page)
 DELETE /admin/producers/{producer_id}/faqs/{faq_id}  admin — a question of another business under the path → 404
 ```

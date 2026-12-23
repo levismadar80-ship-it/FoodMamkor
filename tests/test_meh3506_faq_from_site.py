@@ -1,0 +1,189 @@
+"""MEH-3506: the questions a business already answered on its own website,
+offered to the owner (services/faq_site_import.py). No test reaches the
+network: the fetch is a stub that returns pages by URL."""
+
+import json
+from uuid import uuid4
+
+import pytest
+
+from app.limits import MAX_FAQS
+from app.models.producer_faqs import FAQ_ANSWER_MAX, ProducerFaq
+from app.services import faq_site_import as site
+from app.services.outside_fetch import FetchRefused, Page
+from conftest import auth_header, make_producer, make_user
+
+HOME = "https://bakery.example.co.il/"
+FAQ = "https://bakery.example.co.il/faq"
+
+
+def _ld(*pairs):
+    node = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in pairs
+        ],
+    }
+    return f'<script type="application/ld+json">{json.dumps(node, ensure_ascii=False)}</script>'
+
+
+def _fetch(pages):
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        if url not in pages:
+            raise FetchRefused("http_404")
+        return Page(url=url, status=200, content_type="text/html; charset=utf-8", body=pages[url].encode())
+
+    fetch.asked = asked
+    return fetch
+
+
+def _pairs(rows):
+    return [(r.question, r.answer) for r in rows]
+
+
+# ---------- what counts as a question on the page ----------
+
+
+def test_json_ld_keeps_lines_and_drops_markup():
+    rows, _ = site.read_questions(_ld(("יש משלוחים?", "<p>כן, <b>לחיפה</b>.</p><p>ביום שישי.</p>")))
+    assert _pairs(rows) == [("יש משלוחים?", "כן, לחיפה.\nביום שישי.")]
+
+
+def test_details_with_question_only():
+    html = (
+        "<details><summary><h3>יש חניה?</h3><svg><title>x</title></svg></summary><div><h4>כן</h4><p>ליד השער.</p></div></details>"
+        "<details><summary>תפריט</summary><p>חלות</p></details>"
+        "<p>סוף העמוד</p>"
+    )
+    rows, _ = site.read_questions(html)
+    assert _pairs(rows) == [("יש חניה?", "כן\nליד השער.")]
+
+
+def test_headings_count_only_on_an_faq_page():
+    html = "<h2>רוצים להזמין?</h2><p>כתבו לנו.</p><h2>עלינו</h2><p>מאפייה.</p><h3>יש חניה?</h3><p>כן.</p><footer>טלפון</footer>"
+    assert site.read_questions(html)[0] == []
+    rows, _ = site.read_questions(html, faq_page=True)
+    assert _pairs(rows) == [("רוצים להזמין?", "כתבו לנו."), ("יש חניה?", "כן.")]
+    assert len(site.read_questions(f"<title>שאלות נפוצות</title>{html}")[0]) == 2
+
+
+def test_one_question_written_twice_is_offered_once():
+    html = _ld(("יש חניה?", "כן.")) + "<details><summary>יש חניה ?</summary>כן.</details>"
+    assert len(site.read_questions(html)[0]) == 1
+
+
+def test_a_long_answer_is_cut_at_a_sentence_and_marked():
+    long = "משפט ראשון שלם. " * 60
+    rows, _ = site.read_questions(_ld(("איך?", long), ("מתי?", "מחר.")))
+    assert rows[0].shortened and rows[0].answer.endswith("שלם.")
+    assert FAQ_ANSWER_MAX // 3 < len(rows[0].answer) <= FAQ_ANSWER_MAX
+    assert not rows[1].shortened
+
+
+@pytest.mark.parametrize(
+    "html",
+    ["", "<details><summary>?</summary>כן</details>", "<details><summary>יש חניה?</summary></details>",
+     _ld(("א" * 300 + "?", "כן")), '<script type="application/ld+json">{"@type":"Question","name":5}</script>',
+     '<script type="application/ld+json">[[[</script>', "<h2>יש?"],
+)  # fmt: skip
+def test_nothing_usable_is_an_empty_list(html):
+    assert site.read_questions(html, faq_page=True)[0] == []
+
+
+# ---------- which pages are read ----------
+
+
+@pytest.mark.parametrize("href", ["/faq", "faq", FAQ, "https://www.bakery.example.co.il/faq"])
+def test_the_faq_page_is_read_when_the_home_page_has_none(href):
+    url = "https://www.bakery.example.co.il/faq" if "www" in href else FAQ
+    fetch = _fetch({HOME: f'<a href="{href}">שאלות נפוצות</a>', url: "<h2>יש חניה?</h2><p>כן.</p>"})
+    status, rows = site.from_site("bakery.example.co.il/", [], fetch)
+    assert (status, _pairs(rows)) == ("found", [("יש חניה?", "כן.")])
+    assert fetch.asked == [HOME, url]
+
+
+@pytest.mark.parametrize(
+    "href", ["https://other.example.com/faq", "http://127.0.0.1/faq", "#faq", "/", "javascript:faq()", "mailto:faq@x.co"]
+)
+def test_only_another_page_of_the_same_site_is_followed(href):
+    fetch = _fetch({HOME: f'<a href="{href}">FAQ</a>'})
+    assert site.from_site(HOME, [], fetch) == ("none", [])
+    assert fetch.asked == [HOME]
+
+
+def test_a_shared_host_is_not_read_and_a_platform_faq_is_not_hers():
+    fetch = _fetch({"https://mypips.app/sandraperot": '<a href="/faq">FAQ</a>'})
+    assert site.from_site("https://www.instagram.com/bakery", [], fetch) == ("none", [])
+    assert site.from_site(None, [], fetch) == ("none", [])
+    assert fetch.asked == []
+    assert site.from_site("https://mypips.app/sandraperot", [], fetch) == ("none", [])
+    assert len(fetch.asked) == 1
+
+
+def test_what_is_here_already_is_not_offered_and_the_list_is_capped():
+    fetch = _fetch({HOME: _ld(*((f"שאלה {n}?", "כן.") for n in range(MAX_FAQS + 5)))})
+    status, rows = site.from_site(HOME, ["שאלה 0"], fetch)
+    assert status == "found" and len(rows) == MAX_FAQS and rows[0].question == "שאלה 1?"
+    one = _fetch({HOME: _ld(("יש חניה?", "כן."))})
+    assert site.from_site(HOME, ["יש  חניה"], one) == ("all_here", [])
+
+
+def test_a_site_that_fails_never_raises():
+    assert site.from_site(HOME, [], _fetch({})) == ("unread", [])
+
+    def broken(url):
+        raise RuntimeError("boom")
+
+    assert site.from_site(HOME, [], broken) == ("unread", [])
+
+
+# ---------- the route ----------
+
+
+def _owner(db, website=HOME, kind=None):
+    producer = make_producer(db, name=f"אתר {uuid4().hex[:6]}")
+    producer.website = website
+    if kind:
+        producer.kind = kind
+    user = make_user(db, role="producer", email=f"w-{uuid4().hex[:8]}@example.com")
+    user.producer_id = producer.id
+    db.commit()
+    return producer, user
+
+
+def test_route_reads_her_own_address_and_saves_nothing(client, db, monkeypatch):
+    producer, user = _owner(db)
+    db.add(ProducerFaq(producer_id=producer.id, question="יש חניה?", answer="כן"))
+    db.commit()
+    seen = []
+
+    def fake(website, existing):
+        seen.append((website, existing))
+        return "found", [site.SiteFaq("יש משלוחים?", "כן.", False)]
+
+    monkeypatch.setattr(site, "from_site", fake)
+    r = client.post(
+        "/producers/me/faqs/from-site", json={"url": "https://evil.example"}, headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert r.json() == {
+        "status": "found",
+        "items": [{"question": "יש משלוחים?", "answer": "כן.", "shortened": False}],
+    }
+    assert seen == [(HOME, ["יש חניה?"])]
+    db.expire_all()
+    assert db.query(ProducerFaq).filter(ProducerFaq.producer_id == producer.id).count() == 1
+
+
+def test_route_refuses_a_guest_a_customer_and_an_organizer(client, db, monkeypatch):
+    monkeypatch.setattr(site, "from_site", lambda *a: pytest.fail("the site was read"))
+    assert client.post("/producers/me/faqs/from-site").status_code == 401
+    customer = make_user(db, email=f"c-{uuid4().hex[:8]}@example.com")
+    assert client.post("/producers/me/faqs/from-site", headers=auth_header(customer)).status_code == 403
+    _, organizer = _owner(db, kind="organizer")
+    assert client.post("/producers/me/faqs/from-site", headers=auth_header(organizer)).status_code == 403

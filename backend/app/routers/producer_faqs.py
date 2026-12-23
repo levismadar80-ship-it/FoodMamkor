@@ -6,7 +6,8 @@ Purpose:  A business writes, edits and deletes the questions and answers on
           business. Also tells the owner which answer contradicts her page.
 Touches:  DB table producer_faqs; Claude Haiku through
           services/approved_edit_moderation (ITEM_CHECKS["faq"]) and
-          services/faq_page_check.
+          services/faq_page_check; the business's own website through
+          services/faq_site_import (read only when she asks).
 Does NOT: serve them: they ride on the business payload and the owner profile
           (`faqs`, services/producer_faqs.py), and on the chat's facts.
 Related:  app/routers/producer_posts.py (the same contract: cap → AI check →
@@ -33,10 +34,12 @@ from app.schemas.producer_faqs import (
     ProducerFaqIn,
     ProducerFaqNewIn,
     ProducerFaqOut,
+    SiteFaqsOut,
 )
 from app.services import (
     chat_business_context,
     faq_page_check,
+    faq_site_import,
     order_places,
     product_order_menu,
     unanswered_topics,
@@ -218,6 +221,24 @@ def check_my_faqs(
     # MEH-3481: no pooled connection is held through the model call.
     db.rollback()
     return faq_page_check.conflicts(faqs, page)
+
+
+@router.post("/producers/me/faqs/from-site", response_model=SiteFaqsOut)
+@limiter.limit("6/hour;20/day")  # each is up to two outside fetches
+def faqs_from_my_site(
+    request: Request,  # required by slowapi
+    user: User = Depends(require_verified_producer),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """The questions and answers on the business's own website, for her to look
+    over. Saves nothing. The address is the one on her page, never the body's."""
+    producer = _faq_business(db, user)
+    website = producer.website
+    existing = [row.question for row in faqs_query(db, producer.id)]
+    # MEH-3481: no pooled connection is held through the outside fetch.
+    db.rollback()
+    status, items = faq_site_import.from_site(website, existing)
+    return {"status": status, "items": items}
 
 
 @router.delete("/producers/me/faqs/{faq_id}", response_model=None)

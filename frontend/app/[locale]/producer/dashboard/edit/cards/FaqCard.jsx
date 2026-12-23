@@ -16,7 +16,8 @@
  *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
  * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx)
  *           · a line under an answer that contradicts the page (FaqConflict.jsx)
- *           · a line under one not gone over for half a year (FaqStale.jsx).
+ *           · a line under one not gone over for half a year (FaqStale.jsx)
+ *           · questions brought from her own website (FaqFromSite.jsx).
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
  * (the list, the form behind «הוספת שאלה») · 10 (the full note replaces the
@@ -42,6 +43,7 @@ import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
 import FaqConflict, { useFaqConflicts } from "./FaqConflict";
+import FaqFromSite from "./FaqFromSite";
 import FaqStale from "./FaqStale";
 import ReadyQuestions from "./ReadyQuestions";
 import UnansweredTopics from "./UnansweredTopics";
@@ -49,6 +51,7 @@ import UnansweredTopics from "./UnansweredTopics";
 const NEW = "new";
 
 /** @typedef {{ id: string, question: string, answer: string }} Faq */
+/** @typedef {import("./FaqFromSite").SiteFaq} SiteFaq */
 
 /** The server's own message for a failed call, else the given fallback. */
 const messageOf = (/** @type {any} */ error, /** @type {string} */ fallback) =>
@@ -58,23 +61,25 @@ const messageOf = (/** @type {any} */ error, /** @type {string} */ fallback) =>
  * One form for a new question and for an edit: the caller remounts it by key.
  * `topic`: opened from a topic the assistant could not answer. The question
  * comes written, ready to change, and the cursor lands on the answer.
+ * `site`: a question and answer from her own website, both written already.
  *
  * @param {{
  *   faq: Faq | null,
  *   topic?: string | null,
+ *   site?: SiteFaq | null,
  *   focusOnOpen: boolean,
  *   onSaved: (row: Faq) => void,
  *   onCancel: (() => void) | null,
  *   onDirty: (dirty: boolean) => void,
  * }} props
  */
-function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty }) {
+function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCancel, onDirty }) {
   const t = useTranslations("dashboard.producer.faq");
   const tPosts = useTranslations("producer.posts");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
   const startQuestion = faq?.question ?? (topic ? t(`topic_questions.${topic}`) : "");
-  const [question, setQuestion] = useState(startQuestion);
-  const [answer, setAnswer] = useState(faq?.answer ?? "");
+  const [question, setQuestion] = useState(site?.question ?? startQuestion);
+  const [answer, setAnswer] = useState(faq?.answer ?? site?.answer ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef(/** @type {HTMLFormElement | null} */ (null));
@@ -88,9 +93,9 @@ function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty })
   // Opened by a tap: the cursor lands where she is about to write. Not on the
   // first form of an empty list, which is there without a tap.
   useEffect(() => {
-    const field = boxRef.current?.querySelector(topic ? "textarea" : "input");
+    const field = boxRef.current?.querySelector(topic || site ? "textarea" : "input");
     if (focusOnOpen && field instanceof HTMLElement) field.focus();
-  }, [focusOnOpen, topic]);
+  }, [focusOnOpen, topic, site]);
 
   const ready = question.trim() !== "" && answer.trim() !== "" && dirty;
 
@@ -134,6 +139,9 @@ function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty })
           helperText={tPosts("counter", { count: Array.from(answer).length, max: SHARED.faq_answer_max })}
           data-testid="faq-answer"
         />
+      {site?.shortened && (
+        <InlineMessage tone="info" size="xs" data-testid="faq-site-shortened">{t("from_site_shortened")}</InlineMessage>
+      )}
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5" data-testid="faq-error">
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
@@ -257,6 +265,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
   const [editing, setEditing] = useState(/** @type {string | null} */ (null));
   // The topic a new question answers, when it was opened from one.
   const [topic, setTopic] = useState(/** @type {string | null} */ (null));
+  // The row from her website a new question was opened from, and those saved.
+  const [site, setSite] = useState(/** @type {SiteFaq | null} */ (null));
+  const [taken, setTaken] = useState(/** @type {SiteFaq[]} */ ([]));
   const [saved, setSaved] = useState(false);
   // Which of the forms holds unsaved text (one form is open at a time).
   const [dirty, setDirty] = useState(false);
@@ -272,9 +283,10 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
   const full = faqs.length >= SHARED.max_faqs;
   const adding = !full && (editing === NEW || empty);
 
-  const open = (/** @type {string} */ id, /** @type {string | null} */ onTopic = null) => {
+  const open = (/** @type {string} */ id, /** @type {string | null} */ onTopic = null, /** @type {SiteFaq | null} */ fromSite = null) => {
     setSaved(false);
     setTopic(onTopic);
+    setSite(fromSite);
     setEditing(id);
   };
   // dirty goes off here, not with the form's unmount: a locked «עריכה» cannot take the focus.
@@ -282,6 +294,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
     setDirty(false);
     if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add", "question");
     setTopic(null);
+    setSite(null);
     setEditing(null);
   };
   // An update of the list as it is now: another row may have been saved or
@@ -289,6 +302,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
   const onSaved = (/** @type {Faq} */ row) => {
     onChange((now) => (now.some((f) => f.id === row.id) ? now.map((f) => (f.id === row.id ? row : f)) : [...now, row]));
     if (topic) onTopicAnswered(topic);
+    if (site) setTaken((now) => [...now, site]);
     close();
     focusNext(`edit-${row.id}`);
     setSaved(true);
@@ -354,17 +368,21 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, onStill
         </InlineMessage>
       )}
 
+      {!full && profile?.website && (
+        <FaqFromSite taken={taken} locked={dirty} onPick={(row) => open(NEW, null, row)} />
+      )}
       {adding && (
         <ReadyQuestions profile={profile} picked={topic} locked={dirty} onPick={(topicKey) => open(NEW, topicKey)} />
       )}
       {adding && (
         <FaqForm
-          key={topic ?? NEW}
+          key={site?.question ?? topic ?? NEW}
           faq={null}
           topic={topic}
-          focusOnOpen={!empty || topic !== null}
+          site={site}
+          focusOnOpen={!empty || topic !== null || site !== null}
           onSaved={onSaved}
-          onCancel={empty && !topic ? null : close}
+          onCancel={empty && !topic && !site ? null : close}
           onDirty={setDirty}
         />
       )}

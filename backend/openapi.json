@@ -35193,6 +35193,58 @@
         "title": "SignupScanOut",
         "type": "object"
       },
+      "SiteFaqOut": {
+        "description": "A question found on the business's own website, not saved yet.",
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "shortened": {
+            "title": "Shortened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "shortened"
+        ],
+        "title": "SiteFaqOut",
+        "type": "object"
+      },
+      "SiteFaqsOut": {
+        "description": "services/faq_site_import.py Status says why the list is empty.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteFaqOut"
+            },
+            "maxItems": 10,
+            "title": "Items",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "found",
+              "none",
+              "all_here",
+              "unread"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SiteFaqsOut",
+        "type": "object"
+      },
       "SlotAlertIn": {
         "description": "One slot of the menu's `full_slots`: its start and place.",
         "properties": {
@@ -52556,6 +52608,33 @@
           }
         ],
         "summary": "Check My Faqs",
+        "tags": [
+          "producer-faqs"
+        ]
+      }
+    },
+    "/producers/me/faqs/from-site": {
+      "post": {
+        "description": "The questions and answers on the business's own website, for her to look\nover. Saves nothing. The address is the one on her page, never the body's.",
+        "operationId": "faqs_from_my_site_producers_me_faqs_from_site_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteFaqsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Faqs From My Site",
         "tags": [
           "producer-faqs"
         ]
