@@ -43,8 +43,10 @@ Personal details (MEH-3406):
 Safety guard:
   Restores to this computer only (localhost), because the restore drops
   what is in the target. Any other host is refused unless it is typed a
-  second time in `--allow-host`. A URL that contains 'production', or that
-  is the database in DATABASE_URL_PRODUCTION, is refused even then.
+  second time in `--allow-host`. A URL that contains 'production' is refused
+  even then, and so is the database in DATABASE_URL_PRODUCTION when that
+  variable is set. Without it the script cannot tell that a host typed twice
+  is production, or that a tunnel on localhost leads there.
   Production restore is a manual operation, not a script invocation.
 
 Skeptic flags:
@@ -65,7 +67,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from typing import NamedTuple
 
 EXIT_OK = 0
 EXIT_RESTORE_FAILED = 1
@@ -74,6 +76,15 @@ EXIT_CONFIG_ERROR = 3
 EXIT_ANONYMIZE_FAILED = 4
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+# The one address form accepted (read_target): nothing encoded outside the user
+# and password, one host, a named database, and no option but sslmode.
+PLAIN_URL = re.compile(
+    r"postgres(?:ql)?://(?:[^\s/?#@]*@)?"
+    r"(?P<host>\[::1\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)"
+    r"(?::(?P<port>[0-9]{1,5}))?"
+    r"/(?P<name>[A-Za-z0-9_-]+)"
+    r"(?:\?sslmode=[a-z-]+)?"
+)
 
 # MEH-3406: the SQL lives next to this script; tests/test_restore_anonymize.py
 # guards that it covers every PII-shaped column in the models.
@@ -138,48 +149,58 @@ def load_config() -> dict[str, str] | None:
     return {v: value for v, (value, _src) in resolved.items()}
 
 
-def is_production_target(target_url: str) -> bool:
-    """Best-effort check: would this URL hit the production DB?"""
-    if "production" in target_url.lower():
-        return True
-    prod_url = os.environ.get("DATABASE_URL_PRODUCTION", "").strip()
-    if not prod_url:
-        return False
-    # Host, port and name, not the whole string: another user or a trailing
-    # ?sslmode= is still the same database.
-    target, prod = urlsplit(target_url.strip()), urlsplit(prod_url)
-    return (target.hostname, target.port or 5432, target.path) == (
-        prod.hostname,
-        prod.port or 5432,
-        prod.path,
+class Target(NamedTuple):
+    host: str
+    port: int | None
+    name: str
+
+
+def read_target(url: str) -> Target | None:
+    """Host, port and database of a plain address, or None for any other form.
+
+    MEH-4467: Python and libpq read an odd address differently (a `?` or `#`
+    before the `@`, an encoded host, a `host=` in the query), so a check on one
+    reading says nothing about where the other connects. Only a form that both
+    read the same way gets through.
+    """
+    match = PLAIN_URL.fullmatch(url)
+    if not match:
+        return None
+    port = match["port"]
+    return Target(
+        match["host"].strip("[]").lower(), int(port) if port else None, match["name"]
     )
 
 
 def target_refusal(target_url: str, allow_host: str | None = None) -> str | None:
     """Why this target must not be restored over, or None when it may.
 
-    MEH-4467: with DATABASE_URL_PRODUCTION missing, the check above knows
-    production only by the word in the URL, and Railway's address does not have
-    it. So an address that is not local is refused until its host is typed.
+    With DATABASE_URL_PRODUCTION missing, production is known only by the word
+    in the address, and Railway's address does not have it. So an address that
+    is not local is refused until its host is typed again.
     """
-    try:
-        if is_production_target(target_url):
-            return "it looks like production"
-        parts = urlsplit(target_url.strip())
-        host = (parts.hostname or "").lower()
-    except ValueError:
-        return "the address cannot be read"
-    if "," in parts.netloc:
-        return "the address names more than one host"
-    # libpq lets these win over the host in the URL.
-    if {"host", "hostaddr", "service"} & parse_qs(parts.query).keys():
-        return "the address carries a host override"
+    if "production" in target_url.lower():
+        return "it looks like production"
+    target = read_target(target_url)
+    if target is None:
+        return "write it as postgresql://user:password@host:port/name"
+    # libpq lets these win over the host in the address.
     for name in ("PGHOSTADDR", "PGSERVICE"):
         if os.environ.get(name):
             return f"{name} is set and can point somewhere else"
-    if host in LOCAL_HOSTS or (host and host == (allow_host or "").strip().lower()):
+    prod_url = os.environ.get("DATABASE_URL_PRODUCTION", "").strip()
+    prod = read_target(prod_url)
+    if prod and target == prod._replace(port=prod.port or target.port):
+        return "it is the production database"
+    if target.host in LOCAL_HOSTS:
         return None
-    return f"host '{host}' is not this computer; type it in --allow-host to go on"
+    if prod_url and prod is None:
+        return "DATABASE_URL_PRODUCTION cannot be read, so it cannot be compared"
+    if target.port is None:
+        return "an address that is not local must name its port"
+    if target.host != (allow_host or "").strip().lower():
+        return f"host '{target.host}' is not this computer; type it in --allow-host to go on"
+    return None
 
 
 def find_latest_backup(cfg: dict[str, str]) -> str | None:
