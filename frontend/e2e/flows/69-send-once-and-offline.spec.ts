@@ -118,8 +118,8 @@ const FORMS: Form[] = [
     open: async (page) => {
       const events = (await (await page.request.get("/api/events")).json()) as Array<{ id: string; registration_method: string; is_full: boolean | null }>;
       const open = events.find((e) => e.registration_method === "site_form" && !e.is_full);
-      expect(open, "no event with an open sign-up form in the list").toBeDefined();
-      await page.goto(`/events/${open!.id}`);
+      if (!open) throw new Error("no event with an open sign-up form in the list");
+      await page.goto(`/events/${open.id}`);
       const opener = page.getByTestId("registration-open").filter({ visible: true });
       await hydrated(opener, "the sign-up button");
       await opener.click();

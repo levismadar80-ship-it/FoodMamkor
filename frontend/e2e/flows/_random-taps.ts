@@ -239,6 +239,7 @@ export async function randomWalk(
       const did = await unlessFrozen(act(page, random).catch((e: Error) => `lost (${e.message.split("\n")[0].slice(0, 80)})`));
       walk.steps.push(did === FROZEN ? "lost (no answer yet)" : did);
       if (did !== FROZEN && !did.startsWith("lost")) walk.acted += 1;
+      // eslint-disable-next-line playwright/no-wait-for-timeout -- the pace of the finger: the time between two random steps is the input, no outcome is awaited
       if (!crashed) await page.waitForTimeout(STEP_PAUSE_MS).catch(() => {});
       const state = crashed ? "the tab crashed" : await health(page);
       const errors = [...newHydration(), ...reported().filter((e) => !isHydration(e))];
