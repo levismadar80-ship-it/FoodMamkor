@@ -13,6 +13,23 @@
     "תצאו מהעמוד(?![א-ת])",
     "עמוד האזור"
   ],
+  "other_names": [
+    {
+      "old": "פרופיל",
+      "say": "האתר שלכם",
+      "unless": "(?:ה|ב|ל)?פרופיל(?: ה?עסק| שלכם)? ב(?:גוגל|אינסטגרם|וואטסאפ)[^.]*|תמונת ה?פרופיל"
+    },
+    {
+      "old": "לינק|לינקים",
+      "say": "קישור",
+      "unless": "(?!)"
+    },
+    {
+      "old": "הקונים|לקונים",
+      "say": "לקוחות",
+      "unless": "(?!)"
+    }
+  ],
   "site_prefixes": [
     "dashboard.",
     "auth.register.producer.",
@@ -64,7 +81,8 @@
     "registration.form",
     "join_types.",
     "seo.join",
-    "pricing."
+    "pricing.",
+    "sweep_tail.followers."
   ],
   "python_files": [
     "backend/app/limits.py",

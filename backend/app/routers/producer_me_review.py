@@ -758,4 +758,4 @@ def submit_for_review(
             "submit", test_cause=p_test, skip_ids=tuple(t.draft_id for t in twins)
         ),
     )
-    return {"detail": "הפרופיל נשלח לבדיקה"}
+    return {"detail": "האתר שלכם נשלח לבדיקה"}

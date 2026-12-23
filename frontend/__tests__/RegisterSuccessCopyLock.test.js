@@ -51,7 +51,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // it, and the duplicate cost a line of the one block that has to carry the
     // next action.
     expect(S_HE.body).toBe(
-      "השלב הבא: השלמת הפרופיל בלוח הבקרה ושליחה לבדיקה.",
+      "השלב הבא: השלמת האתר שלכם בלוח הבקרה ושליחה לבדיקה.",
     );
     // MEH-2136: the three items are the ones the submit gate actually blocks on
     // for a just-registered owner — photo, first product, WhatsApp verification.

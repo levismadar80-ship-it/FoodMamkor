@@ -61,11 +61,11 @@ SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
 
 # Copy is Sapir-approved (17/08) and reproduced VERBATIM. Rule 22 makes
 # user-facing copy her gate — do not reword, re-punctuate or "improve" it here.
-_SUBJECT = "קיבלנו את הפרופיל. תשובה בדרך כלל תוך 3 ימי עסקים"
+_SUBJECT = "קיבלנו את האתר שלכם. תשובה בדרך כלל תוך 3 ימי עסקים"
 
-_BODY = """הפרופיל של {business_name} נשלח לבדיקה ב-{submitted_date}.
-מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים. כשהעסק יאושר הוא יעלה לאתר ונעדכן אתכם במייל.
-בינתיים אפשר להמשיך לעדכן את הפרופיל בלוח הבקרה. כל שינוי נשמר.
+_BODY = """האתר של {business_name} נשלח לבדיקה ב-{submitted_date}.
+מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים. כשהאתר יאושר הוא יעלה לאוויר, ונעדכן אתכם במייל.
+בינתיים אפשר להמשיך לעדכן את האתר בלוח הבקרה. כל שינוי נשמר.
 {dashboard_url}
 יש שאלה? אפשר פשוט להשיב למייל הזה."""
 

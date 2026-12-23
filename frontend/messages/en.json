@@ -363,7 +363,7 @@
           "description_hint": "A 100-300 word story: how did you start? What makes you special? What's closest to your heart?",
           "phone": "0501234567",
           "phone_label": "WhatsApp phone",
-          "phone_hint": "We'll send you a WhatsApp message to verify and complete the profile",
+          "phone_hint": "We'll send you a WhatsApp message to verify and complete your site",
           "external_order_form_label": "Shop or order form on another site (link)",
           "license_required_label": "Producer license number (Ministry of Health)",
           "license_required_hint": "{count, plural, one {The category {names} requires a production licence from the Ministry of Health} other {The categories {names} require a production licence from the Ministry of Health}}",
@@ -440,7 +440,7 @@
         },
         "success": {
           "title": "You're signed up. A few short items left",
-          "body": "Next step: complete your profile in the dashboard and send it for review.",
+          "body": "Next step: complete your site in the dashboard and send it for review.",
           "next": "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
           "cta": "To my dashboard",
           "heading": "We've got your details",
@@ -6067,8 +6067,8 @@
     },
     "showcase": {
       "label": "Example",
-      "heading": "What a complete profile looks like",
-      "intro": "A complete profile is the difference between a business card and an open shop. These are the elements customers actually read:",
+      "heading": "What a complete site on Mehamakor looks like",
+      "intro": "A complete site is the difference between a business card and an open shop. These are the elements customers actually read:",
       "example_name": "Ruach HaSadeh Bakery",
       "example_tagline": "Slow-fermented sourdough, stone-milled flour, baked daily in a stone oven.",
       "items": {
@@ -6097,7 +6097,7 @@
           "desc": "Real feedback, and a warm reply from you that shows someone is home."
         }
       },
-      "nudge": "After signing up, the profile-completeness meter in your dashboard shows exactly what is still missing on the way to 100%."
+      "nudge": "After signing up, the completeness meter in your dashboard shows exactly what your site is still missing on the way to 100%."
     },
     "footer_questions_prefix": "Still have questions? Reach us via",
     "footer_form_link": "the contact form",
@@ -6634,7 +6634,7 @@
       "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
-        "business_story": "The one field that changes everything on your profile: how to write it once, right, without it reading like an ad.",
+        "business_story": "The one field that changes everything on your site: how to write it once, right, without it reading like an ad.",
         "asking_for_reviews": "Why your first reviews matter most, when to ask, and a WhatsApp message ready to send."
       }
     },
@@ -6651,7 +6651,7 @@
     "business_story": {
       "title": "How to write a good story about your business",
       "subtitle": "New customers read the first two or three lines of your description, then decide whether to go on. A good story is why they'll still remember you a month from now.",
-      "preview": "The one field that changes everything on your profile: how to write it once, right, without it reading like an ad.",
+      "preview": "The one field that changes everything on your site: how to write it once, right, without it reading like an ad.",
       "body": {
         "s0": {
           "i0": "Answer three questions in writing: what made you start this in particular, what is special about yours compared with what the supermarket sells, and who you make it for.",
@@ -7448,7 +7448,7 @@
         "hero": "There were new clicks on the WhatsApp button. Worth checking for messages.",
         "rows": {
           "whatsapp": "WhatsApp button click",
-          "view": "Profile view"
+          "view": "Site view"
         },
         "cta": "Open WhatsApp",
         "title": "Recent activity",
@@ -7800,12 +7800,12 @@
         "email_resend": "Send it again"
       },
       "strength": {
-        "heading": "Profile strength",
+        "heading": "Site strength",
         "tooltip": "Score across 6 criteria: photo, description, active product, delivery area, first review, verified phone. Above 80%, customers trust more.",
-        "label_weak": "Your profile is weak, and customers don't see you",
+        "label_weak": "Your site is weak, and customers don't see you",
         "label_ok": "OK, but there's room to improve",
-        "label_strong": "Strong profile",
-        "label_perfect": "Perfect profile",
+        "label_strong": "Strong site",
+        "label_perfect": "Perfect site",
         "items": {
           "image": "Profile photo",
           "desc": "Business description (50+ chars)",
@@ -9219,14 +9219,14 @@
       "heading": "Saved you to favorites",
       "loading": "Loading…",
       "empty_title": "No one has saved you yet, and that's okay",
-      "empty_description": "Copy the link to your profile and share it with customers.",
+      "empty_description": "Copy the link to your site and share it with customers.",
       "share_cta": "Copy share link",
       "share_cta_copied": "Copied! ✓",
       "share_toast": "Link copied!",
       "share_error": "Couldn't copy the link. Please try again.",
       "share_locked": "Your share link will be available once your business is approved and published.",
       "followers_label": "Saved you to favorites",
-      "share_hint": "Share your profile to reach more customers."
+      "share_hint": "Share your site to reach more customers."
     },
     "alert_prefs": {
       "loading": "Loading…",
@@ -10481,7 +10481,7 @@
         "cancel_six_hours": "6 hours before pickup",
         "cancel_twelve_hours": "12 hours before pickup",
         "worth": "Bag worth (₪)",
-        "worth_help": "What the bag would cost at full price. Optional. When it is above the price, buyers see it struck through beside the price.",
+        "worth_help": "What the bag would cost at full price. Optional. When it is above the price, customers see it struck through beside the price.",
         "point": "Pickup point",
         "from_hour": "Pickup start, hour",
         "from_minute": "Pickup start, minutes",
@@ -10531,8 +10531,8 @@
       "leftover_undo": "Undo",
       "leftover_upcoming": "After pickup time ends, what wasn't collected will show here.",
       "allergens_title": "Allergens in the bag",
-      "allergens_help": "What you tick is shown to buyers on the bag card, next to «as declared by the business».",
-      "pickup_note_pointer": "Pickup instructions, such as which entrance to use, go next to the address. They show on the bag page and in the buyer's email.",
+      "allergens_help": "What you tick is shown to customers on the bag card, next to «as declared by the business».",
+      "pickup_note_pointer": "Pickup instructions, such as which entrance to use, go next to the address. They show on the bag page and in the customer's email.",
       "pickup_note_pointer_link": "Edit locations",
       "cancel_offer": "Cancel the bag",
       "cancel_item": "Cancel the item",

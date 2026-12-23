@@ -238,7 +238,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(allLink).toHaveAttribute("href", /\/about\/for-businesses(?:[/?#]|$)/);
   });
 
-  // MT:MEH-995:4 — "כך נראה פרופיל מלא" (MEH-1074 W3.5) on /about/for-businesses: heading + example tag, sample card, component list, nudge; RTL at 375px.
+  // MT:MEH-995:4 — "כך נראה אתר מלא במהמקור" (MEH-1074 W3.5) on /about/for-businesses: heading + example tag, sample card, component list, nudge; RTL at 375px.
   test("showcase section on /about/for-businesses: example card, components, nudge, RTL at 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/about/for-businesses");

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One word for what a business gets, in every text its owner reads (ADR-049).
 
-The word, the old words, and where owners read are in owner-word.json. The
+The word, the old words, and where owners read are in owner-word.json, with other things that must keep one name. The
 guard owner-word-guard.sh runs `check`; the other modes are for changing the
 word later (Sapir 23/12/2026: «אם אני ארצה להחליף בעתיד»).
 
@@ -32,6 +32,7 @@ HE = ROOT / "frontend" / "messages" / "he.json"
 START, END = r"(?<![א-ת])([והבלמכש]{0,3})", r"(?![א-ת])"
 OLD = re.compile(START + "(?:" + "|".join(CONFIG["old"]) + ")(?<!מדף)" + END)  # מדף is a shelf
 ALLOWED = re.compile("|".join(CONFIG["allowed_phrases"]))
+NAMES = [(re.compile(START + f"(?:{n['old']})" + END), n["say"], re.compile(n["unless"])) for n in CONFIG["other_names"]]
 CURRENT = re.compile(START + CONFIG["word"] + r"(?= (?:שלכם|שלי|שלנו|של |מוכן))")
 
 
@@ -77,19 +78,28 @@ def old_word_in(text: str) -> bool:
     return bool(OLD.search(ALLOWED.sub(" ", text)))
 
 
+def second_name_in(text: str) -> str | None:
+    """The one name to use, when the text calls a thing by its other name."""
+    for old, say, unless in NAMES:
+        if old.search(unless.sub(" ", text)):
+            return say
+    return None
+
+
 def check() -> int:
     """Print each owner text that uses an old word, and each unused exception."""
     exceptions, used, read, bad = CONFIG["exceptions"], set(), 0, 0
     for place, text in owner_texts():
         read += 1
-        if not old_word_in(text):
+        say = CONFIG["word"] if old_word_in(text) else second_name_in(text)
+        if not say:
             continue
         key = f"{place.rsplit(':', 1)[0]}: {text.strip()[:30]}" if ".py:" in place else place
         if key in exceptions:
             used.add(key)
             continue
         bad += 1
-        print(f"FAIL {place}: {text.strip()[:160]}")
+        print(f"FAIL {place}: say «{say}»: {text.strip()[:160]}")
     for key in sorted(set(exceptions) - used):
         bad += 1
         print(f"FAIL unused exception «{key}»: take it out of owner-word.json")
@@ -159,6 +169,14 @@ def self_test() -> int:
         ("מוצרי מדף", False),
     ]
     wrong = [text for text, expected in cases if old_word_in(text) != expected]
+    names = [
+        ("הפרופיל נשלח לבדיקה", "האתר שלכם"),
+        ("הפרופיל שלכם בגוגל", None),
+        ("העתיקו לינק", "קישור"),
+        ("המחיר שהקונים רואים", "לקוחות"),
+        ("אנשים קונים מאנשים", None),
+    ]
+    wrong += [text for text, expected in names if second_name_in(text) != expected]
     docstring = 'def f():\n    """העמוד שלכם"""\n    return "האתר שלכם"\n'  # retired-ok: a self-test case
     if [t for _, t in python_texts(docstring)] != ["האתר שלכם"]:
         wrong.append("docstring read as copy")
