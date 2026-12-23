@@ -11,9 +11,9 @@
  * Related:  lib/quick-answers.js hasDeliverySection, lib/hours.js
  * History:  MEH-4467 (creation: the shorter business page, Sapir 23/12)
  */
-import { isOnVacation } from "@/lib/availability";
+import { isOnVacation, isOpeningSoon } from "@/lib/availability";
 import { extraHoursOf } from "@/lib/extra-hours";
-import { parseHours, resolveStoreHours } from "@/lib/hours";
+import { parseHours, readsWholeWeek, resolveStoreHours } from "@/lib/hours";
 import { listFormat } from "@/lib/intl-cache";
 import { israelToday } from "@/lib/israel-date";
 import {
@@ -23,7 +23,7 @@ import {
   israelNowParts,
   normalizeDayEntries,
 } from "@/lib/order-window-status";
-import { primaryPoint } from "@/lib/producer-points";
+import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers";
 import { humanTime } from "@/lib/time-format";
 
@@ -45,22 +45,15 @@ export function parseHasLocation(producer, pin) {
   return producer.has_physical_location !== false && pin !== null;
 }
 
-/** The pickup points and market stands a customer collects from. @param {any} producer */
-export function pickupPointsOf(producer) {
-  return (producer?.locations || []).filter(
-    (/** @type {any} */ l) => l && (l.kind === "pickup" || l.kind === "market_stand"),
-  );
-}
-
 /** @param {any} producer */
 const delivers = (producer) =>
   hasDeliverySection(producer) &&
   Boolean(producer.offers_delivery || producer.delivery_areas?.length > 0 || producer.delivery_nationwide);
 
-/** @param {any} producer @param {Date} now */
-const hasAnyHours = (producer, now) =>
+/** @param {any} producer @param {string} today */
+const hasAnyHours = (producer, today) =>
   getOrderWindowRanges(producer.order_window).length > 0 ||
-  getUpcomingSpecialDates(producer.special_hours ?? null, now).length > 0 ||
+  getUpcomingSpecialDates(producer.special_hours ?? null, new Date(`${today}T12:00:00Z`)).length > 0 ||
   Boolean(resolveStoreHours(producer)) ||
   extraHoursOf(producer).length > 0;
 
@@ -69,16 +62,17 @@ const hasAnyHours = (producer, now) =>
  * `#section-delivery` anchor goes to the first of delivery / pickup / stores,
  * because links from before the split point there for all three.
  * @param {any} producer
- * @param {Date} now
+ * @param {string} today Israel day, YYYY-MM-DD: which rows there are changes
+ *   with the day only, so a caller need not redraw every minute
  * @returns {{ key: InfoRowKey, id: string }[]}
  */
-export function infoRowsOf(producer, now) {
+export function infoRowsOf(producer, today) {
   /** @type {InfoRowKey[]} */
   const keys = [];
   if (delivers(producer)) keys.push("delivery");
   if (hasDeliverySection(producer) && (producer.pickup_points || pickupPointsOf(producer).length > 0)) keys.push("pickup");
   if (hasPartnerStores(producer)) keys.push("stores");
-  if (hasAnyHours(producer, now)) keys.push("hours");
+  if (hasAnyHours(producer, today)) keys.push("hours");
   if (parseHasLocation(producer, primaryPoint(producer))) keys.push("location");
   let deliveryIdTaken = false;
   return keys.map((key) => {
@@ -170,12 +164,13 @@ const todaysRangesText = (ranges) =>
 
 /**
  * Today's hours, never an open / closed verdict (the header owns that). null
- * when the answer is not certain: a vacation, an unreadable text, or a special
+ * when the answer is not certain: a vacation, a business that has not opened
+ * yet, a text not read in full, or a special
  * date today beside visiting hours (it changes the orders only).
  * @param {any} producer @param {Translate} t @param {Date} now
  */
 function hoursSummary(producer, t, now) {
-  if (isOnVacation(producer)) return null;
+  if (isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
   const today = israelNowParts(now).dayIndex;
   const special = producer.special_hours?.[israelToday(now)];
   const storeText = resolveStoreHours(producer);
@@ -186,9 +181,8 @@ function hoursSummary(producer, t, now) {
     // A day whose ranges cannot be read (an overnight one) is not «closed».
     if (parsed[today]?.length > 0 && normalizeDayEntries(parsed[today]).length !== parsed[today].length) return null;
     const ranges = normalizeDayEntries(parsed[today]);
-    return ranges.length > 0
-      ? t("producer.detail.info.visit_today", { hours: todaysRangesText(ranges) })
-      : t("producer.detail.info.visit_closed_today");
+    if (ranges.length > 0) return t("producer.detail.info.visit_today", { hours: todaysRangesText(ranges) });
+    return readsWholeWeek(storeText) ? t("producer.detail.info.visit_closed_today") : null;
   }
   if (getOrderWindowRanges(producer.order_window).length > 0 || special) {
     const ranges = normalizeDayEntries(special ? special.ranges : producer.order_window?.[ORDER_DAY_KEYS[today]]);

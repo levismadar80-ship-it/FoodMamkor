@@ -37,7 +37,7 @@ import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
 import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";
-import { useNow } from "@/lib/use-israel-today";
+import useIsraelToday from "@/lib/use-israel-today";
 import { revealSection } from "./lib/reveal-section";
 import BackLink from "@/components/ui/BackLink";
 
@@ -82,7 +82,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const { user } = useAuth();
   const t = useTranslations();
   const locale = useLocale();
-  const now = useNow();
+  const today = useIsraelToday();
   // MEH-1414: "חזרה למפה" renders only when this page was reached from /map
   // (MapProducerCard appends ?from=map). Read from window in an effect — not
   // useSearchParams — for the same reason useProducerData.js:113 does: this
@@ -199,7 +199,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   }
 
   const shareUrl = buildShareUrl(producer);
-  const navItems = getSectionNavItems(producer, t, { now, locale });
+  const navItems = getSectionNavItems(producer, t, { today, locale });
   // MEH-291 — enum-first with legacy fallback during the overlap.
   // MEH-1854 — routed through the shared helper so all surfaces agree.
   const isVacation = isOnVacation(producer);

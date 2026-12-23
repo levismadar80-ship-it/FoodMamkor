@@ -37,10 +37,11 @@ import FactLine from "@/components/ui/FactLine";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PickupIcon } from "@/lib/fulfillment-icons";
 import { resolveStoreHours } from "@/lib/hours";
-import { primaryPoint } from "@/lib/producer-points";
+import { pickupPointsOf, primaryPoint } from "@/lib/producer-points";
 import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
+import { israelToday } from "@/lib/israel-date";
 import { useNow } from "@/lib/use-israel-today";
-import { INFO_SECTION_ID, infoGroupLabel, infoRowSummary, infoRowTitle, infoRowsOf, pickupPointsOf } from "../lib/info-rows";
+import { INFO_SECTION_ID, infoGroupLabel, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
 import { REVEAL_EVENT } from "../lib/reveal-section";
 import { ProducerHoursSection } from "./OrderWindowStrip";
 
@@ -171,7 +172,7 @@ export default function BusinessInfo({ producer }) {
   const now = useNow();
   const wide = useMediaQuery(WIDE);
   const { open, toggle } = useOpenRows();
-  const rows = infoRowsOf(producer, now);
+  const rows = infoRowsOf(producer, israelToday(now));
   if (rows.length === 0) return null;
   const single = rows.length === 1;
 

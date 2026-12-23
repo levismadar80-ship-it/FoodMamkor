@@ -92,8 +92,9 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           panel with that question already sent. No generic lead line. */}
       {prompts.length > 0 && (
         <ul // Sapir 23/12: one sideways row on a phone (it took four lines there),
-          // running to the box's edge so the next question peeks in.
-          className="mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          // running to the box's edge so the next question peeks in. py-1: the
+          // scroll box would cut the focus ring.
+          className="mt-2 -mb-1 -mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
           data-testid="business-chat-questions">
           {prompts.map((p) => {
             const label = t(`prompts.${p.id}`, p.values);

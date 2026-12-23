@@ -1058,7 +1058,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Producer section anchor-nav (`SectionAnchorNav`, MEH-1207 — replaces the
   MEH-1168 P2 tab bar):** the section nav on
   `/producer/[id]`, at every width since MEH-4547 (Sapir 10/12; it was
-  mobile-only until then, and the desktop sidebar now sticks below it) — a sticky, horizontally scrolling row of pills styled like the
+  mobile-only until then, and since 23/12 the desktop sidebar sticks below the header) — a sticky, horizontally scrolling row of pills styled like the
   discovery chips were until 22/12/2026 (`rounded-md` · `px-4 py-2.5` · `text-sm` · border; active
   = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for products · delivery and hours ·
   about · reviews

@@ -81,7 +81,7 @@ import { getSectionNavItems } from "@/app/[locale]/producer/[id]/lib/section-nav
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 
 const t = (key) => key;
-const itemsOf = (producer) => getSectionNavItems(producer, t, { now: new Date("2026-12-23T10:00:00Z"), locale: "he" });
+const itemsOf = (producer) => getSectionNavItems(producer, t, { today: "2026-12-23", locale: "he" });
 
 const FULL = {
   id: 1,

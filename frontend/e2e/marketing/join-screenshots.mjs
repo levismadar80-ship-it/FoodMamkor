@@ -199,6 +199,12 @@ const SKELETON_SELECTOR = '[class*="skeleton"], [class*="animate-pulse"]';
 // Throws when the framed element is still a loading state. Runs BEFORE the
 // write, for the same reason as assertNotFlat: a loading screen on disk is a
 // picture that passes review.
+/** MEH-4467: on a phone the delivery details are closed until a tap. */
+async function openDeliveryRow(page) {
+  const toggle = page.getByTestId("info-delivery-toggle");
+  if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+}
+
 async function assertNotLoading(locator, label) {
   const { skeletons, text } = await locator.evaluate(
     (el, sel) => ({
@@ -368,6 +374,7 @@ const SHOTS = [
     // The checker is filled in before the shot — an empty input photographs as
     // a form, not as an answer.
     prepare: async (page) => {
+      await openDeliveryRow(page);
       const input = page.locator('[data-testid="delivery-checker"] input').first();
       if (await input.count()) {
         await input.fill("בנימינה");
@@ -612,6 +619,7 @@ const CLIPS = [
     route: `/${SLUG}`,
     steps: async (page) => {
       await dwell(page, 1000);
+      await openDeliveryRow(page);
       const input = page.locator('[data-testid="delivery-checker"] input').first();
       if (await input.count()) {
         await input.scrollIntoViewIfNeeded();

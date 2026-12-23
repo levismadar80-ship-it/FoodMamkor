@@ -34,7 +34,7 @@ import BusinessInfo from "./BusinessInfo";
 import OwnerCard from "./OwnerCard";
 import { infoRowsOf } from "../lib/info-rows";
 import { revealSection } from "../lib/reveal-section";
-import { useNow } from "@/lib/use-israel-today";
+import useIsraelToday from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
 import ProducerPosts from "./ProducerPosts"; // MEH-4569
@@ -163,7 +163,7 @@ export default function ProducerSections({
   const locale = useLocale();
   const route = usePathname();
   const finderEnabled = !usePreviewMode() && producer.status === "approved";
-  const infoIds = new Set(infoRowsOf(producer, useNow()).map((row) => row.id));
+  const infoIds = new Set(infoRowsOf(producer, useIsraelToday()).map((row) => row.id));
   // MEH-1460: "report wrong info" modal — moved from ContactCard so the
   // correction link lives in the page-end meta block, not the CTA card.
   const [reportOpen, setReportOpen] = useState(false);

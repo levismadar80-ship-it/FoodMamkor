@@ -19,7 +19,7 @@ describe("isPriceLabel", () => {
 describe("products tab visibility", () => {
   const t = (k) => k;
   const productsTab = (producer) =>
-    getSectionNavItems(producer, t, { now: new Date("2026-12-23T10:00:00Z"), locale: "he" }).find((i) => i.id === "section-products").show;
+    getSectionNavItems(producer, t, { today: "2026-12-23", locale: "he" }).find((i) => i.id === "section-products").show;
 
   it("«₪₪» alone, no products, no signature name: no tab", () => {
     expect(productsTab({ price_range: "₪₪", products: [] })).toBe(false);

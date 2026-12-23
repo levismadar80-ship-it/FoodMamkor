@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import { showToast } from "@/lib/toast";
@@ -1352,6 +1353,34 @@ describe("ReviewsSection — show all reads every page (MEH-4467)", () => {
     fireEvent.click(button());
     await waitFor(() => expect(shown()).toBe(TOTAL));
     await waitFor(() => expect(button()).toBeNull());
+  });
+
+  it("Back to the page after it: every review stays, in order, with no button", async () => {
+    apiMock.get.mockImplementation((_url, config) => Promise.resolve(answer(config?.params?.page ?? 1)));
+    const page = (mode) => (
+      <Activity mode={mode}>
+        <ReviewsSection producerId="p-1" isOwner={false} reviewCount={TOTAL} />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await screen.findByText(row(1).body);
+    fireEvent.click(button());
+    await waitFor(() => expect(shown()).toBe(TOTAL));
+    rerender(page("hidden"));
+    const reads = apiMock.get.mock.calls.length;
+    rerender(page("visible"));
+    await waitFor(() => expect(apiMock.get.mock.calls.length).toBeGreaterThan(reads));
+    await act(async () => {});
+    expect(screen.queryAllByText(/^ביקורת מספר/).map((el) => el.textContent)).toEqual(all.map((r) => r.body));
+    expect(button()).toBeNull();
+  });
+
+  it("from the keyboard, focus goes on to the first review that was hidden", async () => {
+    apiMock.get.mockImplementation((_url, config) => Promise.resolve(answer(config?.params?.page ?? 1)));
+    render(<ReviewsSection producerId="p-1" isOwner={false} reviewCount={TOTAL} />);
+    await screen.findByText(row(1).body);
+    fireEvent.click(button(), { detail: 0 });
+    await waitFor(() => expect(document.activeElement).toHaveTextContent(row(3).body));
   });
 
   it("a page that fails keeps the button, and a second tap brings the rest", async () => {

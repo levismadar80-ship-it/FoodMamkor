@@ -44,7 +44,7 @@ const SIZE_CLASSES = {
 
 /**
  * @param {{
- *   onClick: () => void,
+ *   onClick: (e: import("react").MouseEvent) => void,
  *   label: string,
  *   size?: "block" | "inline" | "compact",
  *   expanded?: boolean,

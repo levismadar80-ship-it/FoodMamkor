@@ -13,10 +13,10 @@ import { INFO_SECTION_ID, infoGroupLabel, infoRowsOf } from "./info-rows";
  *
  * @param {any} producer
  * @param {(key: string, values?: Record<string, any>) => string} t  root-scoped next-intl translator
- * @param {{ now: Date, locale: string }} context
+ * @param {{ today: string, locale: string }} context
  */
-export function getSectionNavItems(producer, t, { now, locale }) {
-  const infoKeys = infoRowsOf(producer, now).map((row) => row.key);
+export function getSectionNavItems(producer, t, { today, locale }) {
+  const infoKeys = infoRowsOf(producer, today).map((row) => row.key);
   return [
     {
       id: "section-products",

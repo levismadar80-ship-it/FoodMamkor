@@ -120,7 +120,7 @@ describe("PartnerStoresLine", () => {
 describe("section nav", () => {
   const t = createTranslator({ locale: "he", messages: he });
   const tab = (producer) =>
-    getSectionNavItems(producer, t, { now: new Date("2026-12-23T10:00:00Z"), locale: "he" }).find((i) => i.id === "section-info");
+    getSectionNavItems(producer, t, { today: "2026-12-23", locale: "he" }).find((i) => i.id === "section-info");
 
   it("partner-only shows «איפה קונים»; none hides; beside delivery the tab stays delivery's", () => {
     expect(hasPartnerStores({ partner_stores: ["א"] })).toBe(true);

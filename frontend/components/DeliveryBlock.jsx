@@ -27,6 +27,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
+import { pickupPointsOf } from "@/lib/producer-points";
 
 // MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
 // card instead of between hairlines, and rows carry their own side padding.
@@ -611,9 +612,7 @@ export default function DeliveryBlock({
   });
   // MEH-1512 (MEH-1509 chunk 2): real pickup / market_stand rows from
   // locations[]. Branch-kind is out of scope (sibling ticket) → filtered out.
-  const pickupLocations = (producer?.locations || []).filter(
-    (l) => l && (l.kind === "pickup" || l.kind === "market_stand"),
-  );
+  const pickupLocations = pickupPointsOf(producer);
   const hasPickupRows = pickupLocations.length > 0;
   // MEH-1435: city-only areas (no minimum, no dispatch day) render as a compact
   // list; anything info-bearing keeps the MEH-1305 editorial rows unchanged.

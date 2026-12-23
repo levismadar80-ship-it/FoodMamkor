@@ -17,6 +17,7 @@ import BusinessInfo from "@/app/[locale]/producer/[id]/components/BusinessInfo";
 import { infoGroupLabel, infoRowSummary, infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
 import { revealSection } from "@/app/[locale]/producer/[id]/lib/reveal-section";
 
+const TODAY = "2026-12-23";
 const PIN = { kind: "branch", is_primary: true, lat: 32, lng: 34, precision: "exact", id: 1 };
 const POINT = { kind: "pickup", id: 2, label: "החווה", city: "עתלית", lat: 32.7, lng: 34.9 };
 const BASE = { id: 7, name: "חוות", city: "חיפה", has_physical_location: false, offers_delivery: false, delivery_areas: [], locations: [] };
@@ -130,10 +131,10 @@ describe("a link to a row opens it", () => {
 
   it("#section-delivery leads to pickup, or to the stores, when there is no delivery", () => {
     const now = new Date("2026-12-23T10:00:00Z");
-    const idOf = (producer) => infoRowsOf(producer, now)[0].id;
+    const idOf = (producer) => infoRowsOf(producer, TODAY)[0].id;
     expect(idOf({ ...BASE, pickup_points: true, locations: [POINT] })).toBe("section-delivery");
     expect(idOf({ ...BASE, partner_stores: ["פארמרים"] })).toBe("section-delivery");
-    expect(infoRowsOf(MANY, now).map((r) => r.id)).toEqual([
+    expect(infoRowsOf(MANY, TODAY).map((r) => r.id)).toEqual([
       "section-delivery", "section-pickup", "section-business-hours", "section-location",
     ]);
   });
@@ -149,6 +150,7 @@ describe("the words", () => {
     ["the whole country", { delivery_nationwide: true }, "לכל הארץ"],
     ["one town", { offers_delivery: true, delivery_areas: [{ city: "עכו" }] }, "עכו"],
     ["two zones of one town count once", { delivery_areas: [{ city: "עכו" }, { city: "עכו" }] }, "עכו"],
+    ["the country except two towns", { delivery_nationwide: true, delivery_excluded_cities: ["אילת", "קצרין"] }, "לכל הארץ, למעט שני יישובים"],
     ["no towns listed", { offers_delivery: true }, "בתיאום מראש"],
   ])("delivery, %s", (_name, producer, line) => expect(say("delivery", producer)).toBe(line));
 
@@ -157,6 +159,11 @@ describe("the words", () => {
     ["by arrangement", { opening_hours: "Sun-Sat 09:00-17:00", by_arrangement: true, has_physical_location: true }, "בתיאום מראש"],
     ["text nobody can read by machine", { opening_hours: "לפי מזג האוויר" }, null],
     ["overnight hours are not «closed»", { opening_hours: "Sun-Sat 22:00-02:00" }, null],
+    ["a day the parser skipped is not «closed»", { opening_hours: "Sun-Tue 09:00-17:00, Wed 9:00-13:00" }, null],
+    ["a span over Saturday is not «closed» on its later days", { opening_hours: "Tue-Sun 09:00-17:00" }, null],
+    ["not open yet", { opening_hours: "Sun-Sat 07:00-14:00", opening_date: "2027-01-10" }, null],
+    ["on vacation", { opening_hours: "Sun-Sat 07:00-14:00", availability_state: "on_vacation" }, null],
+    ["a special date today beside visiting hours", { opening_hours: "Sun-Sat 07:00-14:00", special_hours: { "2026-12-23": { ranges: [] } } }, null],
     ["orders only", { order_window: { wednesday: [{ open: "09:00", close: "14:00" }] } }, "היום מקבלים הזמנות 9:00–14:00"],
     ["orders only, a day off", { order_window: { sunday: [{ open: "09:00", close: "14:00" }] } }, "היום לא מקבלים הזמנות"],
     ["orders only, a special date shuts today", { order_window: { wednesday: [{ open: "09:00", close: "14:00" }] }, special_hours: { "2026-12-23": { ranges: [] } } }, "היום לא מקבלים הזמנות"],

@@ -384,6 +384,10 @@ export default function ReviewsSection({
   const [page, setPage] = useState(1);
   // Two reviews, then «הצגת כל N הביקורות» (Sapir 23/12): one tap shows them
   // all, read page by page from the server.
+  // Rows read from page 2 on. On Back the page's effects run again (Activity)
+  // and page 1 is re-read: these stay under it, and the rest stays shown.
+  const laterIdsRef = useRef(/** @type {Set<any>} */ (new Set()));
+  const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
@@ -544,18 +548,21 @@ export default function ReviewsSection({
         // to 60 s old: a row removed since then goes, a new one comes first,
         // and the browser's `is_mine` is on them). A row posted on this page
         // before the read ended stays. Later pages append.
+        if (p !== 1) fresh.forEach((x) => laterIdsRef.current.add(x.id));
         setReviews((prev) => {
           const seen = new Set(prev.map((x) => x.id));
           if (p !== 1) return [...prev, ...fresh.filter((x) => !seen.has(x.id))];
           const freshIds = new Set(fresh.map((x) => x.id));
-          const postedHere = prev.filter((x) => !freshIds.has(x.id) && !seededIdsRef.current.has(x.id));
-          return [...postedHere, ...fresh];
+          const kept = prev.filter((x) => !freshIds.has(x.id));
+          const later = kept.filter((x) => laterIdsRef.current.has(x.id));
+          const postedHere = kept.filter((x) => !laterIdsRef.current.has(x.id) && !seededIdsRef.current.has(x.id));
+          return [...postedHere, ...fresh, ...later];
         });
         setTotal(r.data?.total ?? 0);
         setPages(r.data?.pages ?? 1);
         const rc = r.data?.rating_counts;
         if (rc && typeof rc === "object") setRatingCounts(rc);
-        setPage(p);
+        setPage((prev) => Math.max(prev, p));
         if (p === 1) setCanWriteFirst(r.data?.can_write_first === true);
         return true;
       })
@@ -661,10 +668,19 @@ export default function ReviewsSection({
   // The rows already here at once, then the remaining pages in order. A page
   // that fails leaves the button in place, so a second tap goes on from there.
   const hasMore = reviews.length > visibleCount || page < pages;
-  const handleShowAll = async () => {
+  /** @param {import("react").MouseEvent} e */
+  const handleShowAll = async (e) => {
+    const byKeyboard = e.detail === 0;
     setVisibleCount(Infinity);
     for (let p = page + 1; p <= pages; p += 1) {
       if (!(await fetchPage(p))) return;
+    }
+    // The button is gone now; a keyboard reader goes on from the first new row.
+    if (byKeyboard) {
+      requestAnimationFrame(() => {
+        const row = listRef.current?.children[visibleCount];
+        if (row instanceof HTMLElement) row.focus();
+      });
     }
   };
 
@@ -776,9 +792,9 @@ export default function ReviewsSection({
         )
       ) : (
         <>
-          <div className="divide-y divide-border">
+          <div ref={listRef} className="divide-y divide-border">
             {reviews.slice(0, visibleCount).map((review) => (
-              <div key={review.id} className="bg-background py-6">
+              <div key={review.id} tabIndex={-1} className="bg-background py-6">
                 {/* MEH-2592: initial circle · name + date, stars under the name —
                     the stars used to sit at the far edge of the screen, away
                     from the person who gave them. */}
