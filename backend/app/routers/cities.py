@@ -36,6 +36,8 @@ from app.models import DeliveryArea, Producer
 from app.models.models import City
 from app.rate_limit import limiter
 from app.schemas.cities_match import CitiesMatchIn, CitiesMatchOut
+from app.schemas.city_center import CityCenterOut, CityPoint
+from app.services.city_centroid import city_centroid
 from app.services.producer_listing import is_business  # MEH-2459
 
 router = APIRouter(tags=["cities"])
@@ -200,6 +202,23 @@ def list_cities(
         merged.remove(clean)
         merged.insert(0, clean)
     return merged[:MAX_RESULTS]
+
+
+@router.get("/cities/center", response_model=CityCenterOut)
+@limiter.limit("60/minute")
+def city_center(
+    request: Request,
+    name: str = Query(max_length=100),
+    db: Session = Depends(get_db),
+) -> CityCenterOut:
+    """MEH-2944: the town's centre, where the owner's map opens when her address
+    was not found, so she has a pin to drag. The same point `city_centroid`
+    stores for a location saved with no coordinates, so what she sees before
+    dragging is what saving without dragging gives her."""
+    found = city_centroid(db, name)
+    return CityCenterOut(
+        center=CityPoint(lat=found[0], lng=found[1]) if found else None
+    )
 
 
 def _known_cities_by_key(db: Session) -> dict[str, str]:

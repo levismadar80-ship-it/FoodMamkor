@@ -232,6 +232,62 @@ test.describe("locations editor — list, add, primary", () => {
   });
 });
 
+// ── MEH-2944 — an address that is not found is marked by dragging the pin ───
+// Two input types, because Leaflet drags through different listeners: the
+// mouse on `desktop`, touch on `mobile` (hasTouch), sent as real CDP touches.
+test.describe("locations editor — dragging the pin", () => {
+  test("a dragged pin fills the coordinates and is what gets saved", async ({ page, isMobile }) => {
+    const writes: Rec[] = [];
+    await stubEdit(page, { writes });
+    await page.route("**/cities/center**", (r) =>
+      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ center: { lat: 32.9278, lng: 35.0817 } }) }));
+    await page.route("**/nominatim.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+    await openLocations(page);
+    await startAdding(page, "עכו");
+    await form(page).getByTestId("location-address-field").getByRole("combobox").fill("דרך הכרמים");
+    // The map waits until she leaves the address field.
+    await page.getByTestId("location-details-toggle").focus();
+
+    const map = form(page).locator(".leaflet-container");
+    const pin = map.locator(".leaflet-marker-icon");
+    await expect(form(page).getByText("אפשר לגרור את הסיכה כדי לדייק את המיקום")).toBeVisible();
+    await expect(pin).toBeVisible();
+    await map.scrollIntoViewIfNeeded();
+    await layoutSettled(map);
+
+    const box = (await pin.boundingBox())!;
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const steps = [1, 2, 3, 4, 5, 6].map((n) => ({ x: from.x + n * 10, y: from.y + n * 5 }));
+    if (isMobile) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+      for (const p of steps) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      for (const p of steps) await page.mouse.move(p.x, p.y);
+      await page.mouse.up();
+    }
+
+    await expect(form(page).getByText("המיקום עודכן ידנית על המפה")).toBeVisible();
+    // The map stayed put: the pin is where she let go, not back in the middle.
+    const after = (await pin.boundingBox())!;
+    expect(Math.abs(after.x - box.x - 60)).toBeLessThan(4);
+    expect(Math.abs(after.y - box.y - 30)).toBeLessThan(4);
+
+    await saveBtn(page).click();
+    await expect(form(page)).toHaveCount(0);
+    const body = writes.find((w) => w.method === "POST")!.body as Loc;
+    // East and south of the town centre, by less than a kilometre.
+    expect(body.lng! - 35.0817).toBeGreaterThan(0.001);
+    expect(body.lng! - 35.0817).toBeLessThan(0.01);
+    expect(32.9278 - body.lat!).toBeGreaterThan(0.0005);
+    expect(32.9278 - body.lat!).toBeLessThan(0.01);
+    expect(body.location_precision).toBe("exact");
+  });
+});
+
 test.describe("locations editor — the same-town label rule", () => {
   // MT:MEH-1421:4 · MT:MEH-1421:5 (a) — the existing location has a label: it is named.
   test("a second location in the same town without a label is refused, naming the existing label", async ({ page }) => {

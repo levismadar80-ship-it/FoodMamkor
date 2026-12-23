@@ -5108,6 +5108,45 @@
         "title": "CitiesMatchOut",
         "type": "object"
       },
+      "CityCenterOut": {
+        "description": "`center` is null for a town we have no point for; that is not an error.",
+        "properties": {
+          "center": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CityPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "center"
+        ],
+        "title": "CityCenterOut",
+        "type": "object"
+      },
+      "CityPoint": {
+        "description": "A town's centre.",
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "title": "CityPoint",
+        "type": "object"
+      },
       "ConfirmIn": {
         "additionalProperties": false,
         "properties": {
@@ -46854,6 +46893,50 @@
           }
         },
         "summary": "List Cities",
+        "tags": [
+          "cities"
+        ]
+      }
+    },
+    "/cities/center": {
+      "get": {
+        "description": "MEH-2944: the town's centre, where the owner's map opens when her address\nwas not found, so she has a pin to drag. The same point `city_centroid`\nstores for a location saved with no coordinates, so what she sees before\ndragging is what saving without dragging gives her.",
+        "operationId": "city_center_cities_center_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityCenterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "City Center",
         "tags": [
           "cities"
         ]

@@ -286,6 +286,20 @@ function CanvasClickToExpand({ onExpand }) {
   return null;
 }
 
+// MEH-2944: brings a dropped pin back into the frame. Without it a pin let go
+// at the edge stays half cut, and one moved on the full-screen map can end up
+// outside the inline map, which cannot be panned. Leaflet's own `panInside`
+// moves nothing when the pin is already in view.
+const PIN_ROOM = { paddingTopLeft: [24, 48], paddingBottomRight: [24, 24] };
+
+function KeepPinInView({ lat, lng }) {
+  const map = useMap();
+  useEffect(() => {
+    map.panInside([Number(lat), Number(lng)], PIN_ROOM);
+  }, [map, lat, lng]);
+  return null;
+}
+
 // MEH-2182: which Leaflet events the single-point marker binds. Drag and
 // tap-to-expand are mutually exclusive by design — see the comment on the
 // Marker below for why the click is dropped rather than kept alongside.
@@ -390,9 +404,16 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           // that follows a real drag, but a slightly-imprecise tap is exactly
           // what this seller is doing, so we do not rely on that.
           draggable={draggableMarker || undefined}
+          // MEH-2944: a drag that reaches the frame's edge moves the map along,
+          // so a point outside the first view is reachable in one drag even on
+          // the inline map, whose own panning is off. Half of Leaflet's default
+          // speed (10): at the default it crossed 11 km in about a second.
+          autoPan={draggableMarker || undefined}
+          autoPanSpeed={draggableMarker ? 5 : undefined}
           eventHandlers={singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand })}
         />
       )}
+      {draggableMarker && points.length === 0 && <KeepPinInView lat={lat} lng={lng} />}
       {/* MEH-3509: before FitToPoints, so a re-fit reads the new size. */}
       <InvalidateOnBox box={box} />
       <FitToPoints points={points} zoom={zoom} refitKey={boxKey(box)} />

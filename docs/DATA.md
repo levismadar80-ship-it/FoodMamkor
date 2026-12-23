@@ -3190,6 +3190,13 @@ GET  /cities                     public — canonical cities table (data.gov.il 
                                  («תל-מונד» → «תל מונד»), and a city typed by its
                                  current name reaches a row stored under the old
                                  one («נוף הגליל» → «נצרת עילית»)
+GET  /cities/center?name=        public, 60/min, read-only — MEH-2944.
+                                 → { center: { lat, lng } | null }: the town's
+                                 centre from `city_centroid`, the same point a
+                                 location saved with no coordinates gets. null
+                                 for an unknown town. The owner's location form
+                                 opens its map there when the typed address was
+                                 not found
 POST /cities/match               public, 30/min, read-only — MEH-3867.
                                  { names: [str ≤100] ≤300 } → { matched, unmatched }.
                                  matched = known localities in the chip spelling

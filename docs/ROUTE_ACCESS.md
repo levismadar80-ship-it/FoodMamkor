@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+551 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 127
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -241,6 +241,7 @@
 | POST | `/chat/owner/confirm` | business owner | 120 per 1 hour; 20 per 1 minute |
 | POST | `/chat/owner/product-photo` | business owner | 40 per 1 hour |
 | GET | `/cities` | anyone | 60 per 1 minute |
+| GET | `/cities/center` | anyone | 60 per 1 minute |
 | POST | `/cities/match` | anyone | 30 per 1 minute |
 | POST | `/contact` | anyone | 5 per 1 hour |
 | POST | `/delivery-waitlist/host-confirm` | anyone | 10 per 1 minute |
