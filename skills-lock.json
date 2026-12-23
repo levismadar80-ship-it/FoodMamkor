@@ -425,6 +425,11 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "1c0a896ca7333b9864973ac3e4c2caf0361781ca60602d57dc8ad378e88468cc"
+    },
+    "emil-design-eng": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "computedHash": "af2b0a81016f4335c899e21f04b517500ca221085483561a4b20ec3ba6fa5bb6"
     }
   }
 }
