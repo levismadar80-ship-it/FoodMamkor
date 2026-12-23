@@ -48,9 +48,11 @@ describe("the old-browser gate", () => {
   });
 
   it("the notice is plain text with nothing to press", () => {
-    render(<OldBrowserNotice title="כותרת" body="הסבר" />);
+    const { container } = render(<OldBrowserNotice title="כותרת" body="הסבר" />);
     expect(screen.getByText("כותרת")).toBeTruthy();
     expect(screen.getByText("הסבר")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+    // Every page carries this text, so search engines are told to skip it.
+    expect(container.firstChild.hasAttribute("data-nosnippet")).toBe(true);
   });
 });
