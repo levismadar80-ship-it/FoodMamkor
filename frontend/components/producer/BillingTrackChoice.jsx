@@ -23,6 +23,7 @@ import { ChooseBillingTrackProducersMeBillingTrackPostResponse as AccountOut } f
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { formatAgorot } from "@/lib/money";
+import { rescueBagsEnabled } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import RadioCard from "@/components/ui/RadioCard";
@@ -49,11 +50,17 @@ export function TrackHint({ account, track }) {
   const t = useTranslations("dashboard.producer.billing");
   const { prices, reduced_rate: reduced } = account;
   const lower = track === "monthly" || track === "yearly" || reduced;
+  const bags = rescueBagsEnabled() ? "on" : "off";
   return t(`hint.${trackKey(track, reduced)}`, {
+    bags,
+    commission: t("commission", {
+      bags,
+      percent: lower ? prices.subscriber_booking_percent : prices.paid_booking_percent,
+      fee: formatAgorot(lower ? prices.subscriber_bag_fee_agorot : prices.rescue_bag_fee_agorot),
+    }),
     price: formatAgorot(
       track === "yearly" ? prices.subscription_yearly_agorot : prices.subscription_monthly_agorot,
     ),
-    percent: lower ? prices.subscriber_booking_percent : prices.paid_booking_percent,
     months: prices.launch_joiner_months,
   });
 }
@@ -68,8 +75,11 @@ export function TrackHint({ account, track }) {
 export default function BillingTrackChoice({ account, startsOn, onSaved }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
-  // Only her own choice is preselected: a choice about money is made, not left in place.
-  const [picked, setPicked] = useState(account.track);
+  // Her choice for the day after the notice. A track that already runs is not one.
+  const chosen = account.track_starts_on === startsOn ? account.track : null;
+  // A launch joiner's reduced rate stands without a choice; nobody else is given
+  // a preselected option: a choice about money is made, not left in place.
+  const [picked, setPicked] = useState(chosen ?? (account.must_choose ? null : "commission"));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -119,14 +129,17 @@ export default function BillingTrackChoice({ account, startsOn, onSaved }) {
               hint={<TrackHint account={account} track={track} />}
               hintSize="sm"
               checked={picked === track}
+              disabled={saving}
               onPick={pick}
             />
           ))}
         </div>
       </fieldset>
-      {account.track === null && (
+      {chosen === null && (
         <p className="mt-4 text-sm text-text" data-testid="billing-no-choice">
-          {t("no_choice", { until, percent: account.prices.paid_booking_percent })}
+          {account.must_choose
+            ? t("no_choice", { until, percent: account.prices.paid_booking_percent })
+            : t("no_choice_joiner")}
         </p>
       )}
       <div className="mt-5">

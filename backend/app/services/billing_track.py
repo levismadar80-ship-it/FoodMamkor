@@ -40,6 +40,10 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # The notices that end in a track.
 TRACK_NOTICES = ("start", "joiner_end")
+# §11 «early»: no subscription is offered to a launch joiner in its first
+# months: it already pays the subscriber's rates and no subscription fee. Page
+# only stays open to it, because §11 «launch» lets every business choose that.
+JOINER_TRACKS = ("commission", "page_only")
 
 
 class NoOpenNotice(Exception):
@@ -70,10 +74,7 @@ def must_choose(kind: str, producer: Producer) -> bool:
 
 
 def offered_tracks(kind: str, producer: Producer) -> tuple[str, ...]:
-    """§11 «early»: a launch joiner is offered nothing in its first months. It
-    already pays the subscriber's rates with no fee, and «page only» would cost
-    it the same commission and close its group buys (cold read, 23/12)."""
-    return TRACKS if must_choose(kind, producer) else ()
+    return TRACKS if must_choose(kind, producer) else JOINER_TRACKS
 
 
 def first_day(notice: BillingNotice) -> date:
@@ -133,6 +134,43 @@ def chosen_for(db: Session, notice: BillingNotice) -> str | None:
     if row is None or row.starts_on != first_day(notice):
         return None
     return str(row.track)
+
+
+def default_track(notice: BillingNotice, producer: Producer) -> str:
+    """The track of a business that chose nothing (§11 «nochoice», «early»)."""
+    return "page_only" if must_choose(str(notice.kind), producer) else "commission"
+
+
+def last_notice(db: Session, producer_id: Any) -> BillingNotice | None:
+    """The newest notice that ends in a track, also when its last day passed."""
+    return (
+        db.query(BillingNotice)
+        .filter(
+            BillingNotice.producer_id == producer_id,
+            BillingNotice.kind.in_(TRACK_NOTICES),
+            BillingNotice.ends_on.isnot(None),
+        )
+        .order_by(BillingNotice.ends_on.desc())
+        .first()
+    )
+
+
+def current_track(db: Session, producer: Producer) -> tuple[str, date] | None:
+    """The track that runs, or the one chosen to start, and its first day.
+
+    A notice ends at midnight and the daily run records it in the morning, or
+    after Shabbat. In between a business that chose nothing is already on the
+    track §11 gives it, so this says so and never «everything is free»."""
+    row: Any = running_track(db, producer.id)
+    notice = last_notice(db, producer.id)
+    waits = (
+        notice is not None
+        and first_day(notice) <= israel_today()
+        and billing_state(db, producer.id) == "notice"
+    )
+    if waits and notice is not None and chosen_for(db, notice) is None:
+        return default_track(notice, producer), first_day(notice)
+    return (str(row.track), row.starts_on) if row is not None else None
 
 
 def move_state(
@@ -209,8 +247,7 @@ def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> str | 
     chosen = row is not None and row.starts_on == first_day(notice)
     by_default: str | None = None
     if not chosen:
-        asked = must_choose(str(notice.kind), producer)
-        by_default = "page_only" if asked else "commission"
+        by_default = default_track(notice, producer)
         row = _open_track(db, notice, by_default, chosen_by="notice_ended")
     assert row is not None
     state = "page_only" if row.track == "page_only" else "active"
@@ -226,6 +263,7 @@ __all__ = [
     "PriceListChanged",
     "TrackNotOffered",
     "choose_track",
+    "current_track",
     "end_notice",
     "first_day",
     "is_launch_joiner",

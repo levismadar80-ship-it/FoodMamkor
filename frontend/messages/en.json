@@ -6195,6 +6195,10 @@
             "label": "Connecting an AI assistant:",
             "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
+          "business_billing": {
+            "label": "Billing a business:",
+            "value": "When businesses start being charged, we will keep the notices we sent the business about it, the plan that was chosen, who chose it and when."
+          },
           "payments": {
             "label": "Payments:",
             "value": "We do not receive or store customers' credit card or bank details. Payment goes directly to the business, through a link it sent (for example Bit or PayBox) or in person."
@@ -9200,9 +9204,9 @@
       },
       "billing": {
         "title": "Your plan",
-        "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and then you can choose here how to continue.",
+        "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and here you'll see when it starts and what you'll pay.",
         "notice_lead": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
-        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced. There is nothing to choose or do.",
+        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
         "legend": "How would you like to continue?",
         "track": {
           "monthly": "Monthly subscription",
@@ -9210,11 +9214,11 @@
           "commission_reduced": "Reduced commission"
         },
         "hint": {
-          "monthly": "{price} a month, plus a {percent}% commission on paid bookings. The subscription fee is also paid in a month with no bookings.",
-          "yearly": "{price} a year, plus a {percent}% commission on paid bookings.",
-          "commission": "{percent}% on paid bookings, with no subscription fee.",
-          "commission_reduced": "{percent}% on paid bookings, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before they end we'll email you, and you'll choose how to continue.",
-          "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys. Paid bookings, including in sign-ups and group buys that are already open, carry a {percent}% commission."
+          "monthly": "{price} a month, plus a commission of {commission}. The subscription fee is also paid in a month with no bookings.",
+          "yearly": "{price} a year, plus a commission of {commission}.",
+          "commission": "{commission}, with no subscription fee.",
+          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
+          "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open, and product orders, carry a commission: {commission}."
         },
         "no_choice": "If you don't choose by {until}, you'll move to the “Just the page” plan, with a {percent}% commission on paid bookings.",
         "pick_first": "Choose one of the options.",
@@ -9224,7 +9228,9 @@
         "running_since": "From {start}",
         "threshold": "In a month in which paid bookings through the site did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
         "all_prices": "All prices",
-        "load_error": "We couldn't load your plan."
+        "load_error": "We couldn't load your plan.",
+        "no_choice_joiner": "There is nothing you need to choose or do. Without a choice you'll go on with the reduced commission.",
+        "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}"
       }
     },
     "page_preview": {

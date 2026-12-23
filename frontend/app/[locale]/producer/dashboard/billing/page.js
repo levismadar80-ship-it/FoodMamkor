@@ -60,11 +60,7 @@ function NoticeState({ account, onSaved }) {
         {t(account.must_choose ? "notice_lead" : "notice_lead_joiner", dates)}
       </p>
       <Threshold account={account} />
-      {account.must_choose ? (
-        <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
-      ) : (
-        <TrackCard account={account} track="commission" startsOn={startsOn} />
-      )}
+      <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
     </>
   );
 }

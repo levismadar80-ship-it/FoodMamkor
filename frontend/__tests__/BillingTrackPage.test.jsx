@@ -36,6 +36,8 @@ const PRICES = {
   subscription_yearly_agorot: 55000,
   paid_booking_percent: 4.5,
   subscriber_booking_percent: 1.5,
+  rescue_bag_fee_agorot: 300,
+  subscriber_bag_fee_agorot: 100,
   threshold_paid_bookings_agorot: 120000,
   launch_joiner_months: 12,
 };
@@ -57,7 +59,7 @@ const NOTICE = {
   must_choose: true,
   reduced_rate: false,
 };
-const JOINER = { ...NOTICE, offered: [], must_choose: false, reduced_rate: true };
+const JOINER = { ...NOTICE, offered: ["commission", "page_only"], must_choose: false, reduced_rate: true };
 
 const show = async (account, { locale = "he", messages = he } = {}) => {
   server.account = account;
@@ -71,6 +73,7 @@ const show = async (account, { locale = "he", messages = he } = {}) => {
 const save = () => fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.billing.save }));
 
 beforeEach(() => {
+  vi.unstubAllEnvs();
   server.posts = [];
 });
 
@@ -100,7 +103,7 @@ describe("a notice that asks for a choice", () => {
     expect(words).toMatch(/55\s?₪ לחודש, ועמלה של 1\.5%/);
     expect(words).toMatch(/550\s?₪ לשנה, ועמלה של 1\.5%/);
     expect(words).toContain("4.5% על הזמנה בתשלום, בלי דמי מנוי");
-    expect(words).toContain("גם בהרשמות ובקבוצות שכבר פתוחות, יש עמלה של 4.5%"); // page only is not commission-free
+    expect(words).toContain("ועל הזמנות מוצרים יש עמלה: 4.5%"); // page only is not commission-free
   });
 
   it("picks nothing for her, and says what happens without a choice", async () => {
@@ -140,11 +143,40 @@ describe("a notice that asks for a choice", () => {
   });
 });
 
+describe("rescue bags", () => {
+  it("their fee and their closing are named only while the pilot is on", async () => {
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
+    const content = await show(NOTICE);
+    expect(content).toHaveTextContent(/1\.5% על הזמנה בתשלום ו-1\s?₪ על סל הפתעה שנאסף/);
+    expect(content).toHaveTextContent(/4\.5% על הזמנה בתשלום ו-3\s?₪ על סל הפתעה שנאסף, בלי דמי מנוי/);
+    expect(content).toHaveTextContent("או לפרסם סל הפתעה חדש");
+  });
+
+  it("nothing about them while it is off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "");
+    expect(await show(NOTICE)).not.toHaveTextContent("סל הפתעה");
+  });
+});
+
+it("nothing can be picked while the choice is being saved", async () => {
+  await show(NOTICE);
+  server.answer = () => new Promise(() => {});
+  fireEvent.click(screen.getAllByRole("radio")[0]);
+  fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.billing.save }));
+  for (const radio of screen.getAllByRole("radio")) expect(radio).toBeDisabled();
+});
+
+it("a track that already runs is not shown as the choice for after this notice", async () => {
+  await show({ ...NOTICE, track: "commission", track_starts_on: "2026-01-01" });
+  for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
+  expect(screen.getByTestId("billing-no-choice")).toBeInTheDocument();
+});
+
 describe("a launch joiner", () => {
   it("is on the reduced rate already and has nothing to do", async () => {
     const content = await show(JOINER);
-    expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.queryByRole("button", { name: he.dashboard.producer.billing.save })).toBeNull();
+    expect(screen.getByRole("radio", { name: /^עמלה מופחתת/ })).toBeChecked();
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(content).toHaveTextContent("1.5% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים");
     expect(content).toHaveTextContent("אין צורך לבחור או לעשות דבר");
     expect(content).not.toHaveTextContent("4.5%");
@@ -169,6 +201,6 @@ describe("after the notice", () => {
 
 it("reads the same in English", async () => {
   const content = await show(NOTICE, { locale: "en", messages: en });
-  expect(content).toHaveTextContent("a 1.5% commission on paid bookings");
+  expect(content).toHaveTextContent("a commission of 1.5% on paid bookings");
   expect(screen.getAllByRole("radio")).toHaveLength(4);
 });

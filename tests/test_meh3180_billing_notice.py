@@ -272,7 +272,11 @@ def test_page_only_does_not_promise_orders_free_of_commission():
     commission (docs/PRICING.md), at the rate the statement would charge."""
     pl = pricing.PRICE_LISTS[1]
     words = billing_notice.track_words("page_only", pl, joiner=False)
-    assert "להמשיך לקבל הזמנות מוצרים" in words and words.endswith("יש עמלה של 5%")
+    assert "להמשיך לקבל הזמנות מוצרים" in words
+    assert words.endswith("יש עמלה: 5% על הזמנה בתשלום")
+    assert billing_notice.track_words("page_only", pl, joiner=True).endswith(
+        "יש עמלה: 2% על הזמנה בתשלום"
+    )
     _, reminder = billing_notice.build_reminder_email(
         "א", LAST_DAY, None, pl, joiner=False
     )
@@ -290,11 +294,11 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
     [(_, _, body)] = mail["sent"]
     assert "2% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
     assert "אין צורך לבחור או לעשות דבר" in body
-    assert "רק העמוד" not in body and "לבחירה" not in body
+    assert "אפשר גם להישאר רק עם העמוד" in body  # §11 «launch»
     assert "5%" not in body
     view = account(client, owner)
     assert view["must_choose"] is False
-    assert view["offered"] == []
+    assert view["offered"] == ["commission", "page_only"]
 
     clock(FIRST_DAY)
     assert billing_notice.end_due_notices(db) == 1
@@ -302,12 +306,11 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
     assert tracks(db) == [("commission", FIRST_DAY, None, "notice_ended")]
 
 
-@pytest.mark.parametrize("track", ["monthly", "page_only"])
-def test_a_launch_joiner_is_not_offered_a_worse_deal(
-    client, db, admin, owner, notices_open, track
+def test_a_launch_joiner_is_not_sold_a_subscription(
+    client, db, admin, owner, notices_open
 ):
     send(client, admin, owner)
-    answer = choose(client, owner, track)
+    answer = choose(client, owner, "monthly")
     assert answer.json()["detail"]["code"] == "billing_track_not_offered"
     assert tracks(db) == []
 
@@ -433,8 +436,8 @@ def test_a_run_missed_for_days_still_starts_the_track_on_its_day(
     [
         (date(2027, 4, 16), 0),
         (date(2027, 4, 18), 1),
-        (date(2027, 4, 19), 0),
-        (date(2027, 4, 30), 0),
+        (date(2027, 4, 20), 1),  # the runs of the 18th and 19th never happened
+        (date(2027, 4, 27), 0),
     ],
 )
 def test_the_reminder_goes_out_fourteen_days_before_or_right_after_shabbat(
@@ -456,7 +459,7 @@ def test_the_reminder_says_what_happens_without_an_answer_or_what_was_chosen(
     )
     assert "490 ₪ לשנה" in chosen[1]
     joiner = billing_notice.build_reminder_email("א", LAST_DAY, None, pl, joiner=True)
-    assert "אין צורך לבחור" in joiner[1] and "לבחירה" not in joiner[1]
+    assert "אין צורך לבחור" in joiner[1]
 
 
 def test_two_runs_on_one_day_remind_once(
@@ -470,6 +473,72 @@ def test_two_runs_on_one_day_remind_once(
     monkeypatch.setattr(billing_notice, "israel_today", israel_today)
     assert billing_notice.send_notice_reminders(db) == 1
     assert billing_notice.send_notice_reminders(db) == 0
+
+
+def test_a_reminder_that_went_out_is_not_repeated_the_next_day(
+    client, db, admin, owner, notices_open, later_joiner, clock
+):
+    send(client, admin, owner)
+    clock(date(2027, 4, 18))
+    assert billing_notice.send_notice_reminders(db) == 1
+    row = db.query(EmailOutbox).filter(EmailOutbox.kind == "billing_notice_reminder")
+    row.one().created_at = datetime(2027, 4, 18, 6, 10, tzinfo=timezone.utc)
+    db.commit()
+    clock(date(2027, 4, 19))
+    assert billing_notice.send_notice_reminders(db) == 0
+
+
+@pytest.mark.parametrize("joined_later", [True, False])
+def test_between_midnight_and_the_daily_run_the_owner_reads_the_track_that_applies(
+    client, admin, owner, notices_open, clock, monkeypatch, joined_later
+):
+    if joined_later:
+        monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", date(2020, 1, 1))
+    send(client, admin, owner)
+    clock(FIRST_DAY)
+    view = account(client, owner)
+    assert view["choose_until"] is None
+    assert view["track"] == ("page_only" if joined_later else "commission")
+    assert view["track_starts_on"] == FIRST_DAY.isoformat()
+    assert view["reduced_rate"] is not joined_later
+
+
+def test_only_the_newest_notice_is_applied(
+    client, db, admin, owner, notices_open, clock
+):
+    """A second notice puts the business back in `notice`; the first one, long
+    ended, must not end it."""
+    send(client, admin, owner)
+    clock(FIRST_DAY)
+    billing_notice.end_due_notices(db)
+    later = FIRST_DAY + timedelta(days=60)
+    db.add(
+        BillingNotice(
+            producer_id=owner.producer_id,
+            producer_ref=owner.producer_id,
+            kind="joiner_end",
+            about="",
+            price_list_version=1,
+            sent_at=datetime(2027, 5, 2, tzinfo=timezone.utc),
+            ends_on=later,
+        )
+    )
+    db.get(BusinessBilling, owner.producer_id).state = "notice"
+    db.commit()
+    assert billing_notice.end_due_notices(db) == 0
+    clock(later + timedelta(days=1))
+    assert billing_notice.end_due_notices(db) == 1
+    assert state(db, owner) == "page_only"
+
+
+def test_the_bag_fee_is_named_while_bags_are_on(monkeypatch):
+    pl = pricing.PRICE_LISTS[1]
+    monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: True)
+    words = billing_notice.track_words("commission", pl, joiner=False)
+    assert "ו-2 ₪ על סל הפתעה שנאסף" in words
+    assert "סל הפתעה חדש" in billing_notice.track_words("page_only", pl, joiner=False)
+    monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: False)
+    assert "סל" not in billing_notice.track_words("page_only", pl, joiner=False)
 
 
 def test_a_business_that_left_the_notice_is_not_reminded(

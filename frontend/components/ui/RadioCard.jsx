@@ -34,8 +34,8 @@ export default function RadioCard({ id, name, value, label, hint, hintSize = "xs
     <label
       htmlFor={id}
       className={`flex items-start gap-3 rounded-sm border px-3 py-3 min-h-touch ${
-        checked ? "border-primary bg-green-50" : "border-border bg-surface hover:border-primary"
-      } ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+        checked ? "border-primary bg-green-50" : "border-border bg-surface"
+      } ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:border-primary"}`}
     >
       <input
         id={id}

@@ -145,6 +145,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §11 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
+    # Who is a launch joiner is read from producers.created_at, and merging an
+    # admin's draft into an owner's page keeps the draft's date
+    # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
+    # would give or take the reduced rate by the wrong date.
+    "launch-joiner-date-after-draft-merge",
 )
 
 

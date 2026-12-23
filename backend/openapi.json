@@ -2969,6 +2969,14 @@
             "title": "Paid Booking Percent",
             "type": "number"
           },
+          "rescue_bag_fee_agorot": {
+            "title": "Rescue Bag Fee Agorot",
+            "type": "integer"
+          },
+          "subscriber_bag_fee_agorot": {
+            "title": "Subscriber Bag Fee Agorot",
+            "type": "integer"
+          },
           "subscriber_booking_percent": {
             "title": "Subscriber Booking Percent",
             "type": "number"
@@ -2996,6 +3004,8 @@
           "subscription_yearly_agorot",
           "paid_booking_percent",
           "subscriber_booking_percent",
+          "rescue_bag_fee_agorot",
+          "subscriber_bag_fee_agorot",
           "threshold_paid_bookings_agorot",
           "launch_joiner_months"
         ],

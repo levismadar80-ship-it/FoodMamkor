@@ -117,6 +117,8 @@ class BillingPricesOut(BaseModel):
     subscription_yearly_agorot: int
     paid_booking_percent: float
     subscriber_booking_percent: float
+    rescue_bag_fee_agorot: int
+    subscriber_bag_fee_agorot: int
     threshold_paid_bookings_agorot: int
     launch_joiner_months: int
 

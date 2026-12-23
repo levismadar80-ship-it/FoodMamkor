@@ -742,7 +742,9 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   history[{month, businesses, businesses_over_threshold, value_agorot,
   would_pay_total_agorot}],
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
-  months_over_in_a_row, would_pay_agorot}]}`. `year` (MEH-3189) sums the same
+  months_over_in_a_row, would_pay_agorot, billing_state, notice_ends_on}],
+  notices_open, notice_days}` (the last two and the two row fields: MEH-3180, the
+  notice button and what already happened). `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
   `app/pricing.py` (`EXEMPT_DEALER_CEILING_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at
@@ -762,7 +764,11 @@ notice, `notice_days` ahead.
   sent, for a business that is not live, or with no verified owner email; 502
   when the email did not leave.
 - 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
-  offered, must_choose, track, track_starts_on, prices }`.
+  offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
+  `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
+  first notice has `must_choose: false`. After the last day,
+  before the daily run, `track` is already the track that applies. Read by
+  `/producer/dashboard/billing`.
 - 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
   (20/hour, verified email) → the same shape. Only while a notice runs, and only
   on the prices of that notice (409 otherwise). May be changed until the last
@@ -2555,7 +2561,7 @@ PUT    /admin/test-businesses/{producer_id}       admin       («עסק בדיק
                                                               so turning it off restores the page as it was. IndexNow: hiding pings
                                                               the URL read BEFORE the flip, showing pings it after; a non-public row
                                                               (draft, pending) is never pinged; a no-op flip pings nothing. Unknown → 404.
-GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
+GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended), billing_notice {choose_until, waiting} (MEH-3180: null unless a billing notice runs)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
 GET    /producers/me/analytics                    producer  — feature/producer-analytics (April 2026)
                                                               profile_views / search_appearances / whatsapp_clicks
                                                               as {last_7d, last_30d, total}; follower_count +

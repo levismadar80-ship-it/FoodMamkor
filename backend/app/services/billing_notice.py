@@ -46,7 +46,7 @@ from app.sentry import capture_background_exception
 from app.services import billing_track
 from app.services.capabilities import billing_state
 from app.services.document_expiry_email import (
-    previous_sending_day,  # the day before, skipping Shabbat and festivals
+    catch_up_since,  # the last sending day, or earlier when runs were missed
 )
 from app.services.email import send_email_result
 from app.services.email_outbox import enqueue_email
@@ -116,38 +116,51 @@ def _choose_link() -> str:
     return f"{settings.frontend_url}/he/producer/dashboard/billing"
 
 
+def _bags_on() -> bool:
+    """Rescue bags are a pilot; while it is off no owner reads about them."""
+    from app.routers.rescue import rescue_bags_enabled
+
+    return rescue_bags_enabled()
+
+
+def _commission_words(pl: PriceList, *, reduced: bool) -> str:
+    """«5% על הזמנה בתשלום», and the fixed fee of a bag while bags are on."""
+    percent = pl.subscriber_booking_percent if reduced else pl.paid_booking_percent
+    fee = pl.subscriber_bag_fee_agorot if reduced else pl.rescue_bag_fee_agorot
+    bag = f" ו-{_price_text(fee)} על סל הפתעה שנאסף" if _bags_on() else ""
+    return f"{_percent(percent)} על הזמנה בתשלום{bag}"
+
+
 def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
     """One track in one line, with its prices."""
-    reduced = _percent(pl.subscriber_booking_percent)
+    reduced = _commission_words(pl, reduced=True)
     if track == "monthly":
         return (
             f"מנוי חודשי: {_price_text(pl.subscription_monthly_agorot)} לחודש, "
-            f"ועמלה של {reduced} על הזמנה בתשלום"
+            f"ועמלה של {reduced}"
         )
     if track == "yearly":
         return (
             f"מנוי שנתי: {_price_text(pl.subscription_yearly_agorot)} לשנה, "
-            f"ועמלה של {reduced} על הזמנה בתשלום"
+            f"ועמלה של {reduced}"
         )
     if track == "page_only":
         # Product orders stay open on this track and keep their commission
         # (docs/PRICING.md, Sapir 15/12), so «free» is said of the page alone.
         return (
             "רק העמוד: העמוד עצמו בחינם, ואפשר להמשיך לקבל הזמנות מוצרים. "
-            "אי אפשר לפתוח הרשמות בתשלום או קבוצות רכישה חדשות. על הזמנות "
-            "בתשלום, גם בהרשמות ובקבוצות שכבר פתוחות, יש עמלה של "
-            f"{_percent(pl.paid_booking_percent)}"
+            "אי אפשר לפתוח הרשמות בתשלום או קבוצות רכישה חדשות"
+            f"{', או לפרסם סל הפתעה חדש' if _bags_on() else ''}. "
+            "על הרשמות וקבוצות שכבר פתוחות ועל הזמנות מוצרים יש עמלה: "
+            f"{_commission_words(pl, reduced=joiner)}"
         )
     if joiner:
         return (
-            f"עמלה מופחתת: {reduced} על הזמנה בתשלום, בלי דמי מנוי, "
+            f"עמלה מופחתת: {reduced}, בלי דמי מנוי, "
             f"ב-{pl.launch_joiner_months} החודשים הראשונים שבהם תשלמו עמלה. "
-            "לפני שהתקופה נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
+            "לפני שהעמלה המופחתת נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
         )
-    return (
-        f"עמלה על הזמנה: {_percent(pl.paid_booking_percent)} על הזמנה בתשלום, "
-        "בלי דמי מנוי"
-    )
+    return f"עמלה על הזמנה: {_commission_words(pl, reduced=False)}, בלי דמי מנוי"
 
 
 def _threshold_words(pl: PriceList) -> str:
@@ -190,7 +203,8 @@ def build_notice_email(
             f"{track_words('commission', pl, joiner=True)}.\n\n"
             f"{limits}"
             f"אין צורך לבחור או לעשות דבר. {kept}"
-            f"לפרטים: {_choose_link()}"
+            "אפשר גם להישאר רק עם העמוד, בלי לפתוח הרשמות בתשלום וקבוצות "
+            f"רכישה. מי שרוצה בכך בוחר עד {_notice_day(ends_on)}: {_choose_link()}"
         )
     else:
         tracks = "\n".join(f"- {track_words(t, pl, joiner=False)}" for t in TRACKS)
@@ -217,7 +231,6 @@ def build_reminder_email(
             f"זה מה שתשלמו: {track_words('commission', pl, joiner=True)}.\n"
             "אין צורך לבחור או לעשות דבר."
         )
-        change = f"לפרטים: {_choose_link()}"
     else:
         now = f"עוד לא בחרתם. {_no_choice_words(ends_on, pl)}"
     body = (
@@ -367,10 +380,8 @@ def record_choice(
 
 
 def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
-    today = israel_today()
-    last_day = (
-        BillingNotice.ends_on < today if ended else BillingNotice.ends_on >= today
-    )
+    """(notice, business) for every business in the `notice` state, by its
+    newest notice only: an old one that already ended is never applied again."""
     rows = (
         db.query(BillingNotice, Producer)
         .join(Producer, Producer.id == BillingNotice.producer_id)
@@ -378,12 +389,14 @@ def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
         .filter(
             BusinessBilling.state == "notice",
             BillingNotice.kind.in_(billing_track.TRACK_NOTICES),
-            last_day,
+            BillingNotice.ends_on.isnot(None),
         )
         .order_by(BillingNotice.ends_on)
         .all()
     )
-    return [(notice, producer) for notice, producer in rows]
+    newest: dict[Any, tuple[Any, Any]] = {p.id: (notice, p) for notice, p in rows}
+    today = israel_today()
+    return [pair for pair in newest.values() if (pair[0].ends_on < today) == ended]
 
 
 def end_due_notices(db: Session) -> int:
@@ -405,9 +418,8 @@ def end_due_notices(db: Session) -> int:
     return done
 
 
-def _reminder_is_due(ends_on: date, today: date) -> bool:
-    """A day that fell on Shabbat or a festival goes out on the next one."""
-    since = previous_sending_day(today)
+def _reminder_is_due(ends_on: date, today: date, since: date) -> bool:
+    """Did a reminder's day fall after `since`, up to today?"""
     return any(since < ends_on - timedelta(days=n) <= today for n in REMIND_DAYS_BEFORE)
 
 
@@ -434,9 +446,11 @@ def send_notice_reminders(db: Session) -> int:
     if _already_ran(db, KIND_REMINDER, today):
         db.rollback()
         return 0
+    # Shabbat, a festival or a run that never happened: the next run covers it.
+    since = catch_up_since(db, today, KIND_REMINDER)
     queued = 0
     for notice, producer in _in_notice(db, ended=False):
-        if not _reminder_is_due(notice.ends_on, today):
+        if not _reminder_is_due(notice.ends_on, today, since):
             continue
         try:
             with db.begin_nested():
