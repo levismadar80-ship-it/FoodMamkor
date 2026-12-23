@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
@@ -22,6 +22,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Select from "@/components/ui/Select";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
@@ -51,6 +52,25 @@ const PAYABLE = ["reserved", "handed"];
 // MEH-2730: the boxes a message can belong to (see `notice` below).
 const AT = { code: "code", orders: "orders", cancel: "cancel", publish: "publish", items: "items", leftover: "leftover" };
 
+/** Today's orders and bags; null for a list that did not load. */
+async function readLists() {
+  let orderRows = null;
+  let offerRows = null;
+  try {
+    const res = await api.get("/producers/me/rescue/orders");
+    orderRows = Array.isArray(res.data) ? res.data : [];
+  } catch {
+    orderRows = null;
+  }
+  try {
+    const res = await api.get("/producers/me/rescue/offers");
+    offerRows = Array.isArray(res.data) ? res.data : [];
+  } catch {
+    offerRows = null;
+  }
+  return { orderRows, offerRows };
+}
+
 export default function RescueTab() {
   const day = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
   const t = useTranslations("rescue.dashboard");
@@ -60,7 +80,13 @@ export default function RescueTab() {
   const tShare = useTranslations("share");
   const tCopied = useTranslations("dashboard.producer.vanity_link");
   const tError = useTranslations("error");
+  const tRows = useTranslations("registration.list");
+  const tList = useTranslations("rescue.list");
+  const tLocations = useTranslations("settings.locations");
   const [orders, setOrders] = useState(null);
+  // Lists whose last read failed. A failed read keeps what was on screen: an
+  // empty list here would send a customer at the till away.
+  const [failed, setFailed] = useState({ orders: false, offers: false, locations: false });
   const [code, setCode] = useState("");
   const [busyId, setBusyId] = useState(null);
   // MEH-2730: { at, text } — `at` names the box the message belongs to, so it
@@ -145,35 +171,46 @@ export default function RescueTab() {
   const [askingOffer, setAskingOffer] = useState(null);
   const [cancellingOffer, setCancellingOffer] = useState(null);
 
-  const load = useCallback(async () => {
-    let orderRows = null;
-    let offerRows = null;
-    try {
-      const res = await api.get("/producers/me/rescue/orders");
-      orderRows = Array.isArray(res.data) ? res.data : [];
-    } catch {
-      orderRows = null;
-    }
-    try {
-      const res = await api.get("/producers/me/rescue/offers");
-      offerRows = Array.isArray(res.data) ? res.data : [];
-    } catch {
-      offerRows = null;
-    }
-    setOrders(orderRows ?? []);
-    setOffers(offerRows ?? []);
-    setSetupFirst((prev) => prev ?? (orderRows !== null && offerRows !== null && orderRows.length === 0 && offerRows.length === 0));
+  // The newest load. An older one shows nothing and waits for it, so a button
+  // stays busy until the screen holds the answer its caller waited for.
+  const latestLoad = useRef(/** @type {Promise<void> | null} */ (null));
+  const load = useCallback(() => {
+    /** @type {Promise<void>} */
+    const run = readLists().then(({ orderRows, offerRows }) => {
+      if (latestLoad.current !== run) return latestLoad.current ?? undefined;
+      if (orderRows) setOrders(orderRows);
+      if (offerRows) setOffers(offerRows);
+      setFailed((f) => ({ ...f, orders: !orderRows, offers: !offerRows }));
+      setSetupFirst((prev) => prev ?? (orderRows !== null && offerRows !== null && orderRows.length === 0 && offerRows.length === 0));
+    });
+    latestLoad.current = run;
+    return run;
   }, []);
 
-  useEffect(() => {
-    load();
+  const loadLocations = useCallback(() => {
     api
       .get("/producers/me/locations")
       .then((r) => {
         setLocations(Array.isArray(r.data) ? r.data : []);
         setLocationsLoaded(true);
+        setFailed((f) => ({ ...f, locations: false }));
       })
-      .catch(() => setLocations([]));
+      .catch(() => setFailed((f) => ({ ...f, locations: true })));
+  }, []);
+
+  // «נסו שוב» takes the error down while the new answer is on its way.
+  const retryLists = () => {
+    setFailed((f) => ({ ...f, orders: false, offers: false }));
+    load();
+  };
+  const retryLocations = () => {
+    setFailed((f) => ({ ...f, locations: false }));
+    loadLocations();
+  };
+
+  useEffect(() => {
+    load();
+    loadLocations();
     api
       .get("/producers/me/rescue/pilot-locations")
       .then((r) => {
@@ -197,7 +234,7 @@ export default function RescueTab() {
         setAllergens(r.data?.allergens || []);
       })
       .catch(() => {});
-  }, [load]);
+  }, [load, loadLocations]);
 
   // MEH-3702: the counter tool is today's; tomorrow's orders get their own list.
   const todayOrders = useMemo(() => (orders || []).filter((o) => bagDay(o.date, day) === "today"), [orders, day]);
@@ -490,6 +527,8 @@ export default function RescueTab() {
     }
   }
 
+  const ordersUnknown = orders === null && failed.orders;
+
   // One message on screen at most, rendered inside the box it belongs to.
   const noticeAt = (at) =>
     notice?.at === at ? (
@@ -604,6 +643,9 @@ export default function RescueTab() {
       ) : (
         <section className="border border-border rounded-md px-4 py-4 space-y-3" data-notice-scope="publish">
           <h3 className="font-headline-md text-base font-bold text-text">{t("publish_title")}</h3>
+          {failed.locations && (
+            <ListLoadError message={tLocations("load_failed")} onRetry={retryLocations} testId="rescue-locations-error" className="py-2" />
+          )}
           {/* MEH-2918: say it before the fields — publish 403s without it (rescue.py:340). */}
           {(emailUnverified || unverifiedHits > 0) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
           {/* MEH-2921 (e): the numbers below are a suggestion, not a setting. */}
@@ -708,7 +750,7 @@ export default function RescueTab() {
           <Button
             type="button"
             onClick={() => publish(0)}
-            disabled={itemIncomplete(item)}
+            disabled={itemIncomplete(item) || !locationsLoaded}
             data-testid="rescue-publish-today"
             variant="primary" className="w-full"
           >
@@ -717,7 +759,7 @@ export default function RescueTab() {
           <Button
             type="button"
             onClick={() => publish(1)}
-            disabled={itemIncomplete(item)}
+            disabled={itemIncomplete(item) || !locationsLoaded}
             data-testid="rescue-publish-tomorrow"
             variant="outlined" className="w-full"
           >
@@ -755,7 +797,7 @@ export default function RescueTab() {
         {["reserved", "handed", "no_show"].map((k) => (
           <div key={k} className="border border-border rounded-md px-3 py-3 text-center">
             <p className="font-headline-md text-2xl font-bold text-text" data-testid={`rescue-counter-${k}`}>
-              {counters[k]}
+              {ordersUnknown ? "–" : counters[k]}
             </p>
             <p className="font-body-sm text-sm text-fg-muted">{t(`counter.${k}`)}</p>
           </div>
@@ -796,8 +838,11 @@ export default function RescueTab() {
 
       <section data-notice-scope="orders">
         <h3 className="font-headline-md text-base font-bold text-text mb-2">{t("orders_title")}</h3>
-        {orders === null && <p className="font-body-sm text-sm text-fg-muted">{t("loading")}</p>}
-        {orders !== null && todayOrders.length === 0 && (
+        {failed.orders && (
+          <ListLoadError message={tRows("load_error")} onRetry={retryLists} testId="rescue-orders-error" className="py-2" />
+        )}
+        {orders === null && !failed.orders && <p className="font-body-sm text-sm text-fg-muted">{t("loading")}</p>}
+        {orders !== null && !failed.orders && todayOrders.length === 0 && (
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-empty">
             {t("orders_empty")}
           </p>
@@ -812,7 +857,7 @@ export default function RescueTab() {
       {(tomorrowOrders.length > 0 || tomorrowBags) && (
         <section data-testid="rescue-orders-tomorrow">
           <h3 className="font-headline-md text-base font-bold text-text mb-2">{t("orders_title_tomorrow")}</h3>
-          {tomorrowOrders.length === 0 && (
+          {tomorrowOrders.length === 0 && !failed.orders && (
             <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-orders-tomorrow-empty">
               {t("orders_empty_tomorrow")}
             </p>
@@ -821,7 +866,11 @@ export default function RescueTab() {
         </section>
       )}
 
-      {cancellable.length > 0 && (
+      {failed.offers && (
+        <ListLoadError message={tList("failed")} onRetry={retryLists} testId="rescue-offers-error" className="py-2" />
+      )}
+      {/* The cancel question counts the open orders, so it waits for them. */}
+      {!ordersUnknown && cancellable.length > 0 && (
         <section className="space-y-3" data-notice-scope="cancel" data-testid="rescue-offer-cancel-box">
           {cancellable.map((o, i) => {
             const open = openOn(o.id);
