@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -199,12 +199,19 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
     const hero = heroRef.current;
     if (!hero || typeof ResizeObserver === "undefined") return undefined;
     const root = document.documentElement;
-    const set = () => root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
+    const set = () => {
+      // The observer reports once more when the photo leaves the page.
+      if (!hero.isConnected) return;
+      root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
+    };
     const observer = new ResizeObserver(set);
     observer.observe(hero);
     set();
-    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
+    return () => observer.disconnect();
   }, []);
+  // Removed with the page itself, not after it: a change on <html> restyles
+  // every element, and here it is part of the one the new page needs anyway.
+  useLayoutEffect(() => () => { document.documentElement.style.removeProperty("--home-dock"); }, []);
 
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately

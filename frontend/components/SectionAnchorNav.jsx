@@ -67,11 +67,22 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     const root = document.documentElement;
     const publish = () =>
       root.style.setProperty("--section-nav-h", `${Math.round(el.getBoundingClientRect().height)}px`);
-    publish();
-    const ro = new ResizeObserver(publish);
-    ro.observe(el);
+    // After the page is on the screen: a change on <html> restyles every
+    // element, and only a jump to a section reads the value. Until then the
+    // targets use their own fallback.
+    let ro;
+    let timer;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        publish();
+        ro = new ResizeObserver(publish);
+        ro.observe(el);
+      });
+    });
     return () => {
-      ro.disconnect();
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      ro?.disconnect();
       root.style.removeProperty("--section-nav-h");
     };
   }, [idsKey]);
