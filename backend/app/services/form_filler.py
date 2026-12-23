@@ -163,6 +163,7 @@ def _field_text(value: object, field: dict[str, Any], source: str) -> str | None
     if not isinstance(value, str) or not value.strip():
         return None
     limit = int(field["max"])
+    value = ai_text.clean_for_reader(value)
     if field.get("claims"):
         return ai_text.drop_unbacked(value, source, _TERMS, limit) or None
     return value.strip()[:limit]
@@ -170,7 +171,8 @@ def _field_text(value: object, field: dict[str, Any], source: str) -> str | None
 
 def _lines(value: object, field: dict[str, Any]) -> str | None:
     items = value if isinstance(value, list) else []
-    kept = [s.strip() for s in items if isinstance(s, str) and s.strip()]
+    kept = [ai_text.clean_for_reader(s).strip() for s in items if isinstance(s, str)]
+    kept = [s for s in kept if s]
     return "\n".join(kept)[: int(field["max"])] or None
 
 

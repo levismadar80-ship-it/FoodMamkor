@@ -33,6 +33,7 @@ vi.mock("next/image", () => ({
 vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children }) => <a>{children}</a> }));
 vi.mock("@/components/join/JoinFeatures", () => ({ default: () => <section data-testid="join-features" /> }));
 vi.mock("@/components/join/JoinStickyBar", () => ({ default: () => <div data-testid="join-sticky-bar" /> }));
+vi.mock("@/components/join/OwnerLoginLink", () => ({ default: () => <span data-testid="join-owner-login" /> }));
 // MEH-4619: two async server islands that read the API; their own suite
 // (JoinRecentAndDemo.test.jsx) covers them.
 vi.mock("@/components/join/RecentBusinesses", () => ({ default: () => <section data-testid="join-recent" /> }));

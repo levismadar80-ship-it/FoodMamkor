@@ -51,7 +51,7 @@ vi.mock("next-intl", () => {
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",
     "account.menu.logout": "התנתקות",
-    "account.menu.aria": "תפריט — {name}",
+    "account.menu.aria": "תפריט של {name}",
     "appearance.label": "מראה",
     "appearance.light": "בהיר",
     "appearance.dark": "כהה",
@@ -101,7 +101,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => pathnameRef.current,
 }));
 
-const trigger = () => screen.getByRole("button", { name: "תפריט — דנה" });
+const trigger = () => screen.getByRole("button", { name: "תפריט של דנה" });
 const menu = () => screen.getByRole("menu");
 const items = () => within(menu()).getAllByRole("menuitem");
 const tabIndexes = () => items().map((el) => el.getAttribute("tabindex"));
