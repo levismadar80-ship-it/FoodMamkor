@@ -9,6 +9,7 @@ from dataclasses import replace
 
 import pytest
 
+from app import pricing
 from app.limits import cap_list
 from app.pricing import (
     booking_fee_agorot,
@@ -88,3 +89,18 @@ def test_subscriber_booking_fee_on_one_agora_is_charged():
     # is 0.5, rounded half up to 1.
     half = replace(_CUR, subscriber_booking_percent=50)
     assert subscriber_booking_fee_agorot(1, half) == 1
+
+
+def test_exempt_dealer_ceiling_picks_the_row_for_the_year(monkeypatch):
+    """MEH-3739: each year gets its own row, a later year the last one, and a
+    year before the table the first (kills `<=` → `<` and a lost default)."""
+    monkeypatch.setattr(
+        pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 100, 2027: 200}
+    )
+    got = {y: pricing.exempt_dealer_ceiling(y) for y in (2025, 2026, 2027, 2028)}
+    assert got == {
+        2025: (2026, 100),
+        2026: (2026, 100),
+        2027: (2027, 200),
+        2028: (2027, 200),
+    }
