@@ -340,6 +340,47 @@ def test_production_target_still_refused(restore):
     assert restore.calls == []
 
 
+# Railway's production address does not contain the word "production".
+RAILWAY = "postgresql://postgres:x@db.example.com:41234/railway"
+SAME_DB = "postgresql://admin:y@db.example.com:41234/railway?sslmode=require"
+
+
+@pytest.mark.parametrize(
+    ("target", "production", "extra"),
+    [
+        (RAILWAY, "", []),
+        (RAILWAY, "", ["--allow-host", "other.example.com"]),
+        (RAILWAY, SAME_DB, ["--allow-host", "db.example.com"]),
+        ("postgresql://localhost/dr?host=db.example.com", "", []),
+        ("postgresql://localhost,db.example.com/dr", "", []),
+        ("postgresql://localhost:5432,db.example.com:5432/dr", "", []),
+        ("postgresql:///dr", "", []),
+        ("host=db.example.com dbname=railway", "", []),
+        ("postgresql://localhost:port/dr", RAILWAY, []),
+    ],
+)
+def test_a_target_that_may_be_production_is_refused(
+    restore, monkeypatch, target, production, extra
+):
+    monkeypatch.setenv("DATABASE_URL_PRODUCTION", production)
+    assert restore.main(["x.dump", target, *extra]) == restore.EXIT_CONFIG_ERROR
+    assert restore.calls == []
+
+
+@pytest.mark.parametrize("name", ["PGHOSTADDR", "PGSERVICE"])
+def test_a_libpq_override_is_refused(restore, monkeypatch, name):
+    monkeypatch.setenv(name, "somewhere")
+    args = ["x.dump", "postgresql://localhost/dr"]
+    assert restore.main(args) == restore.EXIT_CONFIG_ERROR
+    assert restore.calls == []
+
+
+def test_a_host_typed_twice_is_allowed(restore, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL_PRODUCTION", raising=False)
+    args = ["x.dump", RAILWAY, "--allow-host", "db.example.com"]
+    assert restore.main(args) == restore.EXIT_OK
+
+
 def test_verify_fails_closed_when_psql_is_missing(monkeypatch):
     mod = _load_restore_module()
 
