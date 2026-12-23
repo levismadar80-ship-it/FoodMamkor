@@ -56,6 +56,7 @@ def _long_secret(password: str) -> bytes:
     """44 ASCII bytes that depend on every byte of the password. Base64, since
     a raw digest can hold a NUL. Our own prefix is inside the digest, so a list
     of plain SHA-256 password digests leaked elsewhere cannot be tried."""
+    # guard-ok: the quoted text is a fixed public label, not a credential
     digest = hashlib.sha256(b"mehamakor-long-password:" + password.encode("utf-8"))
     return base64.b64encode(digest.digest())
 
