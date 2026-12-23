@@ -250,6 +250,9 @@ def finish(pr_number: int) -> None:
                 "-f", f"title=chore: back-merge main after {version}",
                 "-f", f"body=Brings the {version} merge commit back to staging (release.py finish).")
         print(f"opened back-merge #{pr['number']} {pr['html_url']}")
+    old = sh("git", "rev-parse", f"{sha}^1")
+    print("next, 30 to 60 minutes after the deploy (docs/SLO.md): "
+          f"python scripts/release/reliability.py queries --new {sha} --old {old}")
 
 
 def main() -> None:
