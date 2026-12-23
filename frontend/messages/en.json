@@ -9026,6 +9026,10 @@
         "push_toggle": "Notify me about a new order, even when the site is closed. Works only on this device.",
         "push_unavailable": "This browser does not support notifications. On iPhone: add the site to the Home Screen and open it from the new icon.",
         "push_save_error": "Could not save the setting. Try again.",
+        "waiting": {
+          "answer_by": "Answer by {when}",
+          "show_all": "All waiting orders ({count})"
+        },
         "bulk": {
           "select_many": "Select several orders",
           "select_row": "Select {name}'s order",

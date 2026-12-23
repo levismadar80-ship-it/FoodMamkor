@@ -76,7 +76,7 @@ describe("order search", () => {
     // The live region is there before any search, and silent.
     expect(screen.getByRole("status").textContent).toBe("");
     type("ד");
-    expect(screen.getByTestId("orders-tab-waiting")).toBeTruthy();
+    expect(screen.getByTestId("orders-tab-confirmed")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();
     await settle();
     expect(api.get).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe("order search", () => {
     expect(screen.getByTestId("orders-search-loading").textContent).toBe(T.loading);
     await settle();
     expect(screen.getByTestId("orders-search-empty").textContent).toBe(T.empty);
-    expect(screen.queryByTestId("orders-tab-waiting")).toBeNull();
+    expect(screen.queryByTestId("orders-tab-confirmed")).toBeNull();
     expect(api.get).toHaveBeenCalledWith("/producers/me/product-orders", { params: { q: "רותם", limit: 50 } });
   });
 
@@ -109,7 +109,7 @@ describe("order search", () => {
     expect(screen.getByTestId("orders-search-status").textContent).toBe("נמצאו 3 הזמנות");
 
     type("");
-    expect(screen.getByTestId("orders-tab-waiting")).toBeTruthy();
+    expect(screen.getByTestId("orders-tab-confirmed")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();
   });
 

@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 
 import api from "@/lib/api";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
+import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 
 const B = he.dashboard.producer.orders.bulk;
 const wrap = (ui) =>
@@ -49,18 +50,18 @@ beforeEach(() => {
 
 describe("«בחירת כמה הזמנות»", () => {
   it("0 movable orders (two waiting for the buyer's answer): no switch", () => {
-    wrap(<OrdersBoard orders={[order("change_proposed", "דנה"), order("change_proposed", "רון")]} onChanged={() => {}} />);
+    wrap(<OrdersWaiting orders={[order("change_proposed", "דנה"), order("change_proposed", "רון")]} onChanged={() => {}} />);
     expect(modeButton()).toBeNull();
   });
 
   it("1 movable order: no switch, the card stays", () => {
-    wrap(<OrdersBoard orders={[order("pending", "דנה")]} onChanged={() => {}} />);
+    wrap(<OrdersWaiting orders={[order("pending", "דנה")]} onChanged={() => {}} />);
     expect(modeButton()).toBeNull();
     expect(screen.getByText("דנה")).toBeTruthy();
   });
 
   it("many, closed: the switch and the full cards; open: rows, a bar with nothing ticked, the move off", () => {
-    wrap(<OrdersBoard orders={[order("pending", "דנה"), order("pending", "רון"), order("change_proposed", "גיל")]} onChanged={() => {}} />);
+    wrap(<OrdersWaiting orders={[order("pending", "דנה"), order("pending", "רון"), order("change_proposed", "גיל")]} onChanged={() => {}} />);
     expect(modeButton().textContent).toBe(B.select_many);
     expect(screen.queryByTestId("orders-bulk-bar")).toBeNull();
     openMode();
@@ -75,7 +76,7 @@ describe("«בחירת כמה הזמנות»", () => {
     const [a, b, c] = [order("pending", "דנה"), order("pending", "רון"), order("pending", "נוי")];
     api.post.mockResolvedValue({ data: { orders: [a, b].map((o) => ({ ...o, status: "confirmed" })), skipped: 1 } });
     const onChanged = vi.fn();
-    wrap(<OrdersBoard orders={[a, b, c]} onChanged={onChanged} />);
+    wrap(<OrdersWaiting orders={[a, b, c]} onChanged={onChanged} />);
     openMode();
     fireEvent.click(screen.getByTestId(`orders-bulk-select-${a.id}`));
     expect(screen.getByTestId("orders-bulk-count").textContent).toBe("נבחרה הזמנה אחת");
@@ -113,11 +114,12 @@ describe("«בחירת כמה הזמנות»", () => {
     const custom = { ...order("pending", "בקשה אישית"), is_custom: true };
     const day = { ...order("pending", "בתיאום"), time_coordinated: true };
     const delivery = { ...order("confirmed", "משלוח"), fulfilment: "delivery" };
-    wrap(<OrdersBoard orders={[order("pending", "דנה"), order("pending", "רון"), estimate, custom, day, order("confirmed", "נוי"), order("confirmed", "גיל"), delivery]} onChanged={() => {}} />);
+    const { unmount } = wrap(<OrdersWaiting orders={[order("pending", "דנה"), order("pending", "רון"), estimate, custom, day]} onChanged={() => {}} />);
     openMode();
     expect(screen.getAllByTestId("orders-bulk-row").map((r) => r.textContent).join()).not.toMatch(/מחיר משוער|בקשה אישית|בתיאום/);
     expect(screen.getAllByTestId("orders-bulk-row")).toHaveLength(2);
-    fireEvent.click(screen.getByTestId("orders-tab-confirmed"));
+    unmount();
+    wrap(<OrdersBoard orders={[order("confirmed", "נוי"), order("confirmed", "גיל"), delivery]} onChanged={() => {}} />);
     openMode();
     expect(screen.getAllByTestId("orders-bulk-row")).toHaveLength(2);
     expect(screen.queryByText("משלוח")).toBeNull();
@@ -126,7 +128,7 @@ describe("«בחירת כמה הזמנות»", () => {
   it("a failed call shows the error and keeps the ticks", async () => {
     const [a, b] = [order("pending", "דנה"), order("pending", "רון")];
     api.post.mockRejectedValue(new Error("network"));
-    wrap(<OrdersBoard orders={[a, b]} onChanged={() => {}} />);
+    wrap(<OrdersWaiting orders={[a, b]} onChanged={() => {}} />);
     openMode();
     fireEvent.click(screen.getByTestId("orders-bulk-select-all"));
     fireEvent.click(screen.getByTestId("orders-bulk-confirm"));
@@ -135,12 +137,13 @@ describe("«בחירת כמה הזמנות»", () => {
   });
 
   it("«סיום» brings the full cards back, and another tab starts closed", () => {
-    wrap(<OrdersBoard orders={[order("pending", "דנה"), order("pending", "רון"), order("confirmed", "נוי"), order("confirmed", "גיל")]} onChanged={() => {}} />);
+    wrap(<OrdersBoard orders={[order("change_proposed", "דנה"), order("confirmed", "נוי"), order("confirmed", "גיל")]} onChanged={() => {}} />);
     openMode();
     expect(screen.getByTestId("orders-bulk-bar")).toBeTruthy();
     fireEvent.click(modeButton());
     expect(screen.queryByTestId("orders-bulk-bar")).toBeNull();
     openMode();
+    fireEvent.click(screen.getByTestId("orders-tab-proposed"));
     fireEvent.click(screen.getByTestId("orders-tab-confirmed"));
     expect(screen.queryByTestId("orders-bulk-bar")).toBeNull();
     expect(modeButton().textContent).toBe(B.select_many);
