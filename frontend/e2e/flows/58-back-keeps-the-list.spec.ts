@@ -1163,7 +1163,7 @@ test("the mobile Area dialog asks only for the city on the list and map, with ca
   const params = () => new URL(page.url()).searchParams;
   const area = page.getByTestId("header-discovery-location");
   const picker = page.getByTestId("home-dialog-fulfillment");
-  const dialog = page.getByRole("dialog", { name: "מאיפה נתחיל?" });
+  const dialog = page.getByRole("dialog", { name: "בחירת עיר" });
   const advanced = page.getByTestId("header-discovery-filters");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
   await hydrated(category, "category chip");
