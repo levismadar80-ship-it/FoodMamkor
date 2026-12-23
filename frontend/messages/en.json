@@ -11522,7 +11522,7 @@
     "customer_2_alt": "The order button at the bottom of the screen, with the number of items and the total",
     "customer_3": "Picks a time you opened, pickup or delivery, and sends",
     "customer_3_alt": "The order form: products, when, name and phone",
-    "customer_3_after": "Before sending, the customer confirms their phone with a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
+    "customer_3_after": "The customer's phone is confirmed by a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
     "owner_title": "What you get",
     "owner_wa_label": "When an order waits for approval: a WhatsApp message, and an email",
     "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 3\nTotal to pay: ₪92\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
