@@ -105,6 +105,35 @@ describe("humanCheck", () => {
     expect(answer).toEqual([]);
   });
 
+  it.each([
+    ["never answers", async () => vi.advanceTimersByTimeAsync(13000)],
+    ["is swapped for an empty one", async () => scripts()[0].onload()],
+  ])("tries again on the next send when the script %s", async (_, blocked) => {
+    vi.useFakeTimers();
+    const first = humanCheck("contact", form);
+    await vi.advanceTimersByTimeAsync(0);
+    await blocked();
+    expect(await first).toEqual([]);
+    expect(scripts()).toHaveLength(0);
+    const second = humanCheck("contact", form);
+    await vi.advanceTimersByTimeAsync(0);
+    window.turnstile = fakeTurnstile((o) => o.callback("later"));
+    scripts()[0].onload();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await second).toEqual([{ headers: { "X-Human-Check": "later" } }]);
+  });
+
+  it("brings a tick box into view", async () => {
+    const seen = vi.fn();
+    window.turnstile = fakeTurnstile((o, box) => {
+      box.scrollIntoView = seen;
+      o["before-interactive-callback"]();
+      o.callback("t");
+    });
+    await humanCheck("contact", form);
+    expect(seen).toHaveBeenCalled();
+  });
+
   it("does not hang when Cloudflare says nothing, and waits longer for a person", async () => {
     vi.useFakeTimers();
     window.turnstile = fakeTurnstile((o) => o["before-interactive-callback"]());

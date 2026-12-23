@@ -100,6 +100,13 @@ def send_order_phone_code(
     is no way to prove a phone, so there is no order.
     """
     phone = phone_codes.canonical_phone(body.phone)
+    # REUSES: backend/app/routers/producer_me.py::send_phone_otp — the same
+    # test-number path (MEH-2231) and the same template sender (MEH-754).
+    test_code = _otp_test_code_for(body.phone)
+    # MEH-4467: before the first query, so no database connection waits for
+    # Cloudflare. A test number sends nothing.
+    if test_code is None:
+        require_human(request, "order_phone_code")
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = (
         db.query(ProducerOrderSettings)
@@ -110,17 +117,11 @@ def send_order_phone_code(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
-    # REUSES: backend/app/routers/producer_me.py::send_phone_otp — the same
-    # test-number path (MEH-2231) and the same template sender (MEH-754).
-    test_code = _otp_test_code_for(body.phone)
     if test_code is None and not whatsapp.is_configured():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=phone_codes.CODES_UNAVAILABLE_DETAIL,
         )
-    # MEH-4467: before a code is written or sent. A test number sends nothing.
-    if test_code is None:
-        require_human(request, "order_phone_code")
     code = phone_codes.issue_code(db, phone, fixed_code=test_code)
     if test_code is None:
         _send_whatsapp_otp(
