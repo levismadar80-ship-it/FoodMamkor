@@ -120,7 +120,7 @@ describe("MEH-3058 — actions are pills on every element", () => {
     }
     expect(offenders).toEqual([]);
     // control: the walker really sees action-styled elements (all pills now).
-    // 13 on 23/12: links that take buttonLook() carry no static recipe to count.
-    expect(seen.actions, "corpus control").toBeGreaterThan(12);
+    // 12 on 23/12: links that take buttonLook() carry no static recipe to count.
+    expect(seen.actions, "corpus control").toBeGreaterThan(11);
   }, 60_000);
 });

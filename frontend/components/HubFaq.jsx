@@ -21,12 +21,13 @@ import { HUB_CONTENT_CLASS } from "@/lib/hub-layout";
 import { HUB_FAQ_ANCHOR } from "@/lib/hub-faq-anchor";
 
 /**
- * @param {{ faq: { namespace: string, keys: readonly string[], path: string }, locale: string, anchor?: string, openFirst?: boolean }} props
+ * @param {{ faq: { namespace: string, keys: readonly string[], path: string }, locale: string, anchor?: string, openFirst?: boolean, children?: import("react").ReactNode }} props
  *   namespace: messages root holding `items.<key>.q|a`. The heading is the
  *   shared «שאלות נפוצות» (diet_pages.faq_heading), not a copy of it.
  *   openFirst: the first row starts open (/about, where /messages lands).
+ *   children: closed rows after the questions, outside the JSON-LD (/about's logo story).
  */
-export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, openFirst = false }) {
+export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, openFirst = false, children = null }) {
   const { namespace, keys, path } = faq;
   // DO NOT drop `locale` — without it next-intl reads headers() and the hub
   // page turns per-request (MEH-3049, HubRoutesStaticGuard).
@@ -50,6 +51,7 @@ export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, ope
           <FaqRow key={i.key} question={i.q} open={openFirst && index === 0}>{i.a}</FaqRow>
         ))}
       </div>
+      {children && <div className="mt-2 space-y-2">{children}</div>}
     </section>
   );
 }

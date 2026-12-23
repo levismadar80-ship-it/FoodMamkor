@@ -263,7 +263,7 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   "magazine". This is a hard brand LOCK (BRAND.md §3).
 - **Background-alt (`#EDE4D2`):** A subtle warm step down from `background`, for
   **editorial tonal separation** — alternating adjacent section blocks by tone
-  instead of by horizontal rules (e.g. the `/about` Benefits + Values pair, MEH-135).
+  instead of by horizontal rules (e.g. the `/about` criteria block, MEH-135).
   This is a *layout/surface* token, **not** a per-state background — the ADR-019
   prohibition on darker/lighter background tokens applies to component *states*
   (selected/loading/vacation), which still use opacity on cream. Both tones keep
