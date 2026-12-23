@@ -752,7 +752,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/draft-preview/[token]` | GAP | `frontend/__tests__/DraftPreviewLinkMetadata.test.js:30` | covered |
 | `/events/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:68` | covered |
 | `/experiences/[id]` | weak `frontend/e2e/flows/manual/auth.spec.ts:563` (only a guest-redirect check) | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:69` | covered |
-| `/favorites` | `frontend/e2e/flows/31-favorites-journey-d.spec.ts:354` | `frontend/__tests__/NoindexPageMetadata.test.js:41` | covered |
+| `/favorites` | `frontend/e2e/flows/31-favorites-journey-d.spec.ts:323` | `frontend/__tests__/NoindexPageMetadata.test.js:41` | covered |
 | `/forgot-password` | `frontend/e2e/flows/30-login-journey-c.spec.ts:562` | `frontend/__tests__/NoindexPageMetadata.test.js:42` | covered |
 | `/freshness/confirm` | GAP | GAP | GAP |
 | `/group-buys/[id]` | GAP | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:70` | covered |
