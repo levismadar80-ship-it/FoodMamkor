@@ -68,6 +68,7 @@ import { readCorrectedQuery, readSearchRelated } from "@/lib/corrected-query"; /
 import SearchResultsTitle from "@/components/SearchResultsTitle";
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
+import LoadError from "@/components/ui/LoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
@@ -126,6 +127,7 @@ export default function ProducersClient({
   const t = useTranslations("producers");
   const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
   const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
+  const tLoad = useTranslations("map.errors"); // shared with /map's list
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
@@ -170,6 +172,10 @@ export default function ProducersClient({
   const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams));
   const orderDateRef = useRef(orderDate); const [orderDateEpoch, bumpOrderDate] = useState(0); // remounts the row on clear / Back
   const [filteredItems, setFilteredItems] = useState(null);
+  // A failed request is an error with a retry, never an empty list (LoadError).
+  const [filterFailed, setFilterFailed] = useState(false);
+  const [sortedPage, setSortedPage] = useState({ status: "ok", attempt: 0 }); // "ok" | "failed" | "retrying"
+  const [moreFailed, setMoreFailed] = useState(false);
   // MEH-1483: sort axis. `sortOrderRef` mirrors it so the stable-identity
   // callbacks (syncUrl / fetchFiltered / loadNextPage, all useCallback([])) can
   // read the current value without being recreated on every sort change; the
@@ -273,7 +279,8 @@ export default function ProducersClient({
     Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
   // Filters with no list yet (a shared link before its fetch) is loading too:
   // the first frame is the skeleton, not «נמצאו 0» (rule 44).
-  const listLoading = loading || (hasActiveChips && filteredItems === null);
+  const listLoading = loading || (hasActiveChips ? filteredItems === null && !filterFailed : sortedPage.status === "retrying");
+  const listFailed = !listLoading && (hasActiveChips ? filterFailed : sortedPage.status === "failed");
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
@@ -291,7 +298,7 @@ export default function ProducersClient({
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
   useListReturn({ key: "producers",
-    enabled: !loading || displayItems.length > 0,
+    enabled: !listFailed && (!loading || displayItems.length > 0),
     rememberFirstPage: true,
     pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => {
@@ -377,7 +384,7 @@ export default function ProducersClient({
     if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
-      setFilteredItems(null);
+      setFilteredItems(null); setFilterFailed(false);
       setSearchMeta({ corrected: null, related: false });
       setLoading(false);
       return;
@@ -392,7 +399,7 @@ export default function ProducersClient({
     // overwrite the list the URL and chips now describe.
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
-    setLoading(true);
+    setLoading(true); setFilterFailed(false);
     setSearchMeta({ corrected: null, related: false }); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
@@ -403,7 +410,7 @@ export default function ProducersClient({
         setSearchMeta({ corrected: readCorrectedQuery(r.headers), related: readSearchRelated(r.headers) });
         trackEvent("producers_filter_results", { count: items.length });
       })
-      .catch(() => { if (isLatest()) setFilteredItems([]); })
+      .catch(() => { if (isLatest()) { setFilteredItems(null); setFilterFailed(true); } })
       .finally(() => { if (isLatest()) setLoading(false); });
   }, []);
 
@@ -446,7 +453,7 @@ export default function ProducersClient({
 
   const loadNextPage = useCallback(() => {
     if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
+    setLoadingMore(true); setMoreFailed(false);
     api
       .get("/producers", {
         params: {
@@ -469,21 +476,21 @@ export default function ProducersClient({
         if (items.length < PAGE_SIZE) setHasMore(false);
         else setNextPage((p) => p + 1);
       })
-      .catch(() => setHasMore(false))
+      .catch(() => setMoreFailed(true)) // there are more; asking again is the visitor's tap
       .finally(() => setLoadingMore(false));
   }, [loadingMore, hasMore, nextPage]);
 
   // IntersectionObserver — fires when the sentinel enters the viewport.
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasMore || hasActiveChips) return;
+    if (!el || !hasMore || hasActiveChips || moreFailed) return;
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) loadNextPage(); },
       { rootMargin: "300px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, hasActiveChips, loadNextPage]);
+  }, [hasMore, hasActiveChips, moreFailed, loadNextPage]);
 
   // Effect event: the effects below read the filters, not keyed on them.
   const refetchActiveFilters = useEffectEvent(() => {
@@ -515,7 +522,8 @@ export default function ProducersClient({
   useOrderReset(
     { sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages, isDefault: effectiveSort === SORT_DEFAULT },
     (restoreServerPage) => {
-      setAppendItems([]);
+      setAppendItems([]); setMoreFailed(false);
+      setSortedPage((s) => ({ ...s, status: "ok" }));
       if (!restoreServerPage) return;
       setBaseItems(initialItems); // the exact SSR order + pagination
       setNextPage(initialPage + 1);
@@ -544,6 +552,7 @@ export default function ProducersClient({
         if (cancelled) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setBaseItems(items);
+        setSortedPage((s) => ({ ...s, status: "ok" }));
         const freshTotal = Number(r.headers["x-total-count"]);
         if (!Number.isNaN(freshTotal) && freshTotal >= 0) setLiveTotal(freshTotal);
         if (keepPages) return;
@@ -551,13 +560,17 @@ export default function ProducersClient({
         setNextPage(2);
       })
       .catch(() => {
-        if (!cancelled) { setBaseItems([]); setHasMore(false); }
+        if (!cancelled) setSortedPage((s) => ({ ...s, status: "failed" }));
       });
     return () => { cancelled = true; };
     // Filter state is read (refetchActiveFilters), not keyed: a filter toggle
     // must never reset the infinite-scroll base (MEH-1483). A new server page
     // refetches the sorted page 1 too.
-  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages]);
+  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages, sortedPage.attempt]);
+
+  const retryList = () => (hasActiveChips
+    ? fetchFiltered(chips, cityFilter, searchQ, categoryFilter)
+    : setSortedPage((s) => ({ status: "retrying", attempt: s.attempt + 1 })));
 
   // MEH-1081: load the DB categories for the radio row. Rule-19: shape
   // validated; on parse/network failure the row self-hides (categories=[]).
@@ -983,9 +996,9 @@ export default function ProducersClient({
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
-    !hasActiveChips && baseItems.length === 0 && liveTotal > 0;
-  const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
-  const showGrid = !listLoading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
+    !hasActiveChips && !listFailed && baseItems.length === 0 && liveTotal > 0;
+  const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
+  const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, full = false) => (
     <SortSelect full={full} label={t("sort.label")} value={effectiveSort} onChange={handleSortChange} disabled={geoSortPending}
@@ -1234,7 +1247,7 @@ export default function ProducersClient({
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
-            resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             leading={headerConnected && <div className="md:hidden mt-4">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
@@ -1300,7 +1313,7 @@ export default function ProducersClient({
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the
           sheet, and the map is in the bottom nav. */}
-      {(counterText || hasActiveChips) && (
+      {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
         <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
@@ -1323,6 +1336,8 @@ export default function ProducersClient({
       {/* Content area */}
       {listLoading || products.pending ? (
         <SkeletonProducerGrid count={8} />
+      ) : listFailed ? (
+        <LoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
       ) : showFilterEmpty ? (
         <FilterEmptyState
           onClear={clearAll}
@@ -1342,7 +1357,8 @@ export default function ProducersClient({
         // and jumped down (CLS 0.15, slow phone). Padding, not a spacer block:
         // this box's top never moves, while a spacer would itself be pushed
         // down by every page, and an empty block that moves counts as a shift.
-        <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
+        // A failed page drops the room, or a fast scroll ends on a blank screen below the retry.
+        <div className={!hasActiveChips && hasMore && !moreFailed ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <div key={p.id} className="relative" data-producer-card-cell="">
@@ -1380,6 +1396,9 @@ export default function ProducersClient({
                     <ButtonSpinner size={32} />
                   </span>
                 </div>
+              )}
+              {moreFailed && (
+                <LoadError message={tLoad("load_failed")} onRetry={loadNextPage} testId="producers-more-error" className="py-8" />
               )}
               {!hasMore && appendItems.length > 0 && (
                 <p className="text-center text-fg-muted text-sm py-8">
