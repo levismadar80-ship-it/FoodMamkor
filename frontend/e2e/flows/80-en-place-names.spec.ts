@@ -86,7 +86,7 @@ const PAGES = [
   { path: `/en/producers?city=${encodeURIComponent("חיפה")}`, card: null },
   { path: `/en/events?city=${encodeURIComponent("חיפה")}`, card: null },
 ];
-async function rowsDrawn(page: Page, card?: string) {
+async function rowsDrawn(page: Page, card: string | null) {
   if (card) return (await page.getByTestId(card).count()) > 0;
   return hasEnglishTown(await shownTexts(page));
 }
