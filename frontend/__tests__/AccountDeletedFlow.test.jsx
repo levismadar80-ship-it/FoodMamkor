@@ -11,6 +11,7 @@ import { render, screen, act, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
+import { getGuestFavoriteIds } from "@/lib/guest-favorites";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => (
@@ -89,7 +90,7 @@ describe("deleteAccount leaves for the confirmation page", () => {
     await runDelete();
     expect(apiPost).toHaveBeenCalledWith("/auth/me/delete", { password: "example-pw-123" });
     expect(localStorage.getItem("token")).toBeNull();
-    expect(localStorage.getItem("guest_favorites")).toBeNull(); // MEH-4785
+    expect(getGuestFavoriteIds()).toEqual([]); // MEH-4785
     expect(replace).toHaveBeenCalledWith("/account-deleted");
   });
 

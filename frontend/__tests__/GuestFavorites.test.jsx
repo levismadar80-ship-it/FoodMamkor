@@ -31,7 +31,10 @@ vi.mock("@/i18n/navigation", async () => ({
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
-vi.mock("@/components/LoginPromptModal", () => ({ default: ({ open, onClose }) => (open ? <div role="dialog"><i onClick={onClose}>close</i></div> : null) }));
+vi.mock("@/components/LoginPromptModal", async () => {
+  const { default: Button } = await import("@/components/ui/Button");
+  return { default: ({ open, onClose }) => (open ? <div role="dialog"><Button onClick={onClose}>close</Button></div> : null) };
+});
 vi.mock("@/components/ProducerCard", async () => {
   const { default: CardHeart } = await import("@/components/CardHeart");
   return { default: ({ producer }) => <div data-testid="producer-card">{producer.name}<CardHeart producer={producer} /></div> };

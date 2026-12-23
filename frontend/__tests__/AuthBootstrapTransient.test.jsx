@@ -9,6 +9,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import { ORDER_AGAIN_HINT_KEY } from "../lib/order-again-hint.js";
+import { getGuestFavoriteIds } from "../lib/guest-favorites.js";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
@@ -194,7 +195,7 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
     try {
       fireEvent.click(screen.getByText("logout"));
       // MEH-4785: a save that never reached this account must not reach the next.
-      expect(localStorage.getItem("guest_favorites")).toBeNull();
+      expect(getGuestFavoriteIds()).toEqual([]);
       expect(screen.getByTestId("state").textContent).toBe("null|false");
       expect(localStorage.getItem("token")).toBeNull();
       const removedLocalHint = removeItem.mock.calls.some(
@@ -211,6 +212,6 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
     localStorage.setItem("guest_favorites", '["still-hers"]');
     act(() => { window.dispatchEvent(new Event("auth:expired")); });
     expect(screen.getByTestId("state").textContent).toBe("null|false");
-    expect(localStorage.getItem("guest_favorites")).toBe('["still-hers"]');
+    expect(getGuestFavoriteIds()).toEqual(["still-hers"]);
   });
 });
