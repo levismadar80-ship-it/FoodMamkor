@@ -14,15 +14,15 @@ const html = document.documentElement;
 
 /** Load the page's two inline scripts; one that does not parse is dropped. */
 function loadPage(scripts) {
+  const unparsed = (/** @type {Event} */ event) => event.preventDefault();
+  window.addEventListener("error", unparsed);
   for (const code of scripts) {
-    let run;
-    try {
-      run = new Function(code);
-    } catch {
-      continue;
-    }
-    run();
+    const script = document.createElement("script");
+    script.textContent = code;
+    document.head.append(script);
+    script.remove();
   }
+  window.removeEventListener("error", unparsed);
 }
 
 /** What an old browser sees: syntax it has no grammar for. */

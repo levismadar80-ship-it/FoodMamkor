@@ -10,6 +10,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
+import Pressable from "@/components/ui/Pressable";
 import EmailChangeForm from "@/components/EmailChangeForm";
 import ForgotPasswordClient from "@/app/[locale]/forgot-password/ForgotPasswordClient";
 import ReportInfoModal from "@/components/ReportInfoModal";
@@ -53,7 +54,7 @@ describe("useMissingFields", () => {
         <p>{missing.of("a")}</p>
         <input id="b" data-testid="b" value={b} onChange={(e) => setB(e.target.value)} />
         <p>{missing.of("b")}</p>
-        <button onClick={send}>send</button>
+        <Pressable onClick={send}>send</Pressable>
       </>
     );
   }

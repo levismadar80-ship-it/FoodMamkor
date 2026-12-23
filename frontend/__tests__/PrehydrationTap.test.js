@@ -4,6 +4,7 @@
  * events are never trusted and that cannot be redefined, so the script's
  * listener is called with isTrusted: true. The browser half is e2e/flows/85-tap-before-ready.spec.ts.
  */
+import { runInThisContext } from "node:vm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_SCROLL_PX, MAX_WAIT_MS, PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 
@@ -34,7 +35,7 @@ describe("a tap before the page is ready", () => {
       registered = [type, capture];
       onClick = /** @type {(e: object) => void} */ (fn);
     });
-    new Function(PREHYDRATION_TAP_SCRIPT)();
+    runInThisContext(PREHYDRATION_TAP_SCRIPT);
     listen.mockRestore();
   });
   beforeEach(() => {

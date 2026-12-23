@@ -18,6 +18,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 import { CHIP, CHIP_OFF, CHIP_ON } from "@/components/ui/ToggleChips";
 import { answeredByOwner } from "@/lib/resolved-questions";
 
@@ -61,9 +62,8 @@ export default function ReadyQuestions({ profile, picked, locked, onPick }) {
         {topics.map(({ topic }) => {
           const on = picked === topic;
           return (
-            <button
+            <Pressable
               key={topic}
-              type="button"
               aria-pressed={on}
               disabled={locked}
               onClick={() => onPick(on ? null : topic)}
@@ -71,7 +71,7 @@ export default function ReadyQuestions({ profile, picked, locked, onPick }) {
               data-testid={`faq-ready-${topic}`}
             >
               {t(`topics.${topic}`)}
-            </button>
+            </Pressable>
           );
         })}
       </div>

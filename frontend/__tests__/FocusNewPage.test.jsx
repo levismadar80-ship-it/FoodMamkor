@@ -11,6 +11,7 @@ import he from "../messages/he.json";
 
 let pathname = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+import Pressable from "@/components/ui/Pressable";
 import NavigationProgress from "@/components/NavigationProgress";
 import { navigationStarted, navigationSettled } from "@/lib/nav-progress";
 
@@ -26,7 +27,7 @@ const ui = () => (
       <section id="faq" aria-label="שאלות" />
     </main>
     <div role="dialog" aria-label="חלון">
-      <button type="button">כפתור בחלון</button>
+      <Pressable>כפתור בחלון</Pressable>
     </div>
   </NextIntlClientProvider>
 );
