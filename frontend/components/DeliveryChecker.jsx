@@ -22,6 +22,7 @@ import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-c
 import CoverageRequestCta from "@/components/CoverageRequestCta";
 import DeliveryWaitlistForm from "@/components/DeliveryWaitlistForm";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryChecker
@@ -136,6 +137,7 @@ export default function DeliveryChecker({
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
+  const cityLabel = useCityLabel();
   // Two states on purpose. `city` is what the field shows; `checked` is the
   // city the verdict below describes, and it is only set when the visitor
   // COMMITS one (picks a suggestion, or hits Enter) — never per keystroke:
@@ -275,12 +277,12 @@ export default function DeliveryChecker({
               variant="outlined"
               size="sm"
               onClick={checkSavedCity}
-              aria-label={tGeo("use_saved_city", { city: savedCity })}
+              aria-label={tGeo("use_saved_city", { city: cityLabel(savedCity) })}
               className="min-w-0"
               data-testid="delivery-checker-saved-city"
             >
               <span className="flex min-w-0">
-                <span className="truncate">{savedCity}</span>
+                <span className="truncate">{cityLabel(savedCity)}</span>
                 <span className="shrink-0">?</span>
               </span>
             </Button>
@@ -312,7 +314,7 @@ export default function DeliveryChecker({
               ) : (
                 <XCircle size={18} className="text-fg-muted" aria-hidden="true" />
               )}
-              {t(VERDICT_KEY[result.status], { city: result.city })}
+              {t(VERDICT_KEY[result.status], { city: cityLabel(result.city) })}
             </p>
             {(day || price) && (
               <p className="mt-0.5 text-sm text-fg-muted ms-6">

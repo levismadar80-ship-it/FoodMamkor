@@ -9,6 +9,8 @@ import Pressable from "@/components/ui/Pressable";
 import { collator } from "@/lib/intl-cache";
 // eslint-disable-next-line structural/saved-city-render -- offered in the list of a focused empty field, never painted before the tap
 import { useUserCityInRender } from "@/lib/use-user-city";
+import { useCityLabel } from "@/lib/place-names-context";
+import { typedDir } from "@/lib/typed-dir";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -325,6 +327,7 @@ export default function CitySearch({
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
           value={value || ""}
+          dir={typedDir(value)}
           onChange={(e) => {
             emit(e.target.value);
             setIsOpen(true);
@@ -335,7 +338,6 @@ export default function CitySearch({
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
-          dir="rtl"
           autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && matches.length > 0}
@@ -410,11 +412,26 @@ export default function CitySearch({
                   : "text-text"
               }`}
             >
-              {city}
+              <TownOption city={city} />
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * One town in the list. On /en: the English name first, the Hebrew one beside
+ * it, because the field itself is searched and filled in Hebrew (MEH-4467).
+ * @param {{ city: string }} props
+ */
+function TownOption({ city }) {
+  const shown = useCityLabel()(city);
+  if (shown === city) return city;
+  return (
+    <>
+      {shown} <bdi lang="he" className="text-fg-muted">{city}</bdi>
+    </>
   );
 }

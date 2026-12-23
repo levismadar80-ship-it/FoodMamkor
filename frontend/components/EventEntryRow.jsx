@@ -36,6 +36,8 @@ import { formatEventDate } from "@/lib/format-date";
 import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
+import { useCityLabel } from "@/lib/place-names-context";
+import { eventCategoryLabel } from "@/lib/event-categories";
 
 // Category glyph per wire value (Phosphor only — ADR-013). Falls back to
 // CalendarBlank for any unmapped/free-text category.
@@ -91,6 +93,8 @@ function ByArrangementRail({ className }) {
 // thin italic old-style figures read as a rendering fault on a phone.
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const locale = useLocale();
+  const tEvents = useTranslations("events");
+  const cityLabel = useCityLabel();
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
   const accentText = isExp ? "text-accent" : "text-primary";
@@ -107,7 +111,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   // than the 64px date rail at 375 and ran into the tick; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
-  const meta = [entry.who, entry.city, entry.schedule].filter(Boolean).join(" · ");
+  const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
   const isFree = !(entry.price > 0);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
@@ -240,7 +244,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {entry.category && (
               <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${catChip}`}>
                 <Icon size={12} weight="bold" aria-hidden="true" />
-                {entry.category}
+                {eventCategoryLabel(tEvents, entry.category, isExp ? "experience" : "event", locale)}
               </span>
             )}
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a

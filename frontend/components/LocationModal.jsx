@@ -15,10 +15,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationNearMe } from "@/components/LocationQuickActions";
 import PopularCityChips from "@/components/PopularCityChips";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "" }) {
   const t = useTranslations("modals.location");
+  const cityLabel = useCityLabel();
   useBackCloses(open, onClose); // the phone's Back closes it (Sapir 22/12)
   const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);
@@ -304,7 +306,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
 
         {savedCity && (
           <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
-            {t("use_saved_city", { city: savedCity })}
+            {t("use_saved_city", { city: cityLabel(savedCity) })}
           </Button>
         )}
 

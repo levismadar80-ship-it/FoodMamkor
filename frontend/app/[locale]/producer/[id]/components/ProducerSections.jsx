@@ -86,6 +86,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
+import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -194,6 +195,7 @@ export default function ProducerSections({
   // needs a ref.
   const productsSectionRef = useRef(/** @type {HTMLElement | null} */ (null));
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   const route = usePathname();
   const finderEnabled = !usePreviewMode() && producer.status === "approved";
@@ -975,7 +977,7 @@ export default function ProducerSections({
           {/* Address line — city-only fallback, never empty (revision-1 #5). */}
           {producer.city && (
             <FactLine icon={MapPin} className="text-sm text-fg-muted mb-3">
-              {producer.city}
+              {cityLabel(producer.city)}
             </FactLine>
           )}
           {/* MEH-2438 follow-up: a place to visit with no hours would otherwise

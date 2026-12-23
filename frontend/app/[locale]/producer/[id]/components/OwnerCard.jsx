@@ -5,6 +5,7 @@ import ImageWithFallback from "@/components/ImageWithFallback";
 import { IMAGE_RATIOS } from "@/lib/cloudinary";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
+import CityName from "@/components/i18n/CityName";
 
 /**
  * Module:   OwnerCard
@@ -86,7 +87,7 @@ export default function OwnerCard({ producer, heading, nested = false }) {
             ) : null}
             <div className="min-w-0">
               {name && <p className="font-headline-md text-lg font-bold text-text leading-tight">{name}</p>}
-              {producer.city && <p className="text-sm text-muted mt-0.5">{producer.city}</p>}
+              {producer.city && <p className="text-sm text-muted mt-0.5"><CityName city={producer.city} /></p>}
             </div>
           </div>
         )}
@@ -129,7 +130,7 @@ export default function OwnerCard({ producer, heading, nested = false }) {
           ) : null}
           <div className="min-w-0">
             {name && <h3 className="font-headline-md text-lg font-bold text-text">{name}</h3>}
-            {producer.city && <p className="text-xs text-muted mt-0.5">{producer.city}</p>}
+            {producer.city && <p className="text-xs text-muted mt-0.5"><CityName city={producer.city} /></p>}
           </div>
         </div>
         )}

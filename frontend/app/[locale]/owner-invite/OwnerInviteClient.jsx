@@ -34,6 +34,7 @@ import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
 import SHARED from "@/lib/server-constants.json";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   OwnerInviteClient
@@ -557,6 +558,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
  * come from `lib/cloudinary.js`, which both use.
  */
 function Preview({ preview }) {
+  const cityLabel = useCityLabel();
   // next/image throws on a host next.config does not allow, so an image from
   // anywhere else is left out rather than breaking the page.
   const src = isCloudinaryUrl(preview.image)
@@ -587,7 +589,7 @@ function Preview({ preview }) {
       <p className="font-headline-lg text-xl font-bold text-text" data-testid="owner-invite-preview-name">
         {preview.name}
       </p>
-      {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
+      {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
       {preview.short_description && (
         <p className="text-text mt-3">{preview.short_description}</p>
       )}

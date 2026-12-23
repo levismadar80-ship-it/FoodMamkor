@@ -1,0 +1,128 @@
+import { test, expect } from "./_cloudinary-stub";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { stableCatalog } from "./_stable-catalog";
+import { foldPlace } from "../../lib/city-label.js";
+import placeNames from "../../data/place-names-en.json";
+import serverConstants from "../../lib/server-constants.json";
+
+/**
+ * MEH-4467 — on /en a town, a region and an event tag are shown in English.
+ *
+ * A town is printed in about sixty places, so a new row can bring the Hebrew
+ * back without any of today's component tests noticing. This reads what a
+ * visitor sees on the main English pages (and the tab title, the description
+ * and the aria-labels) and looks for a run of Hebrew that is exactly a known
+ * town, region or tag: «חיפה · שוק», «Delivery to חיפה», «Haifa, עכו».
+ *
+ * A street address stays in Hebrew on purpose: it is what a driver types into
+ * a map. So a town after a house number («הרצל 5, חיפה») is not reported, and
+ * neither is a business's own name that has a town in it («משק חיפה»).
+ */
+const names: Record<string, string> = placeNames.places;
+const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
+
+const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
+
+/** The runs of Hebrew in `texts` that are a town, a region or a tag. */
+function hebrewLeft(texts: string[]): string[] {
+  return texts.flatMap((text) =>
+    [...text.matchAll(HEBREW_RUN)]
+      .filter((run) => !/\d\s*,\s*$/.test(text.slice(0, run.index)))
+      .map((run) => run[0].trim())
+      .filter((run) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run))),
+  );
+}
+
+const ENGLISH = new Set(Object.values(names));
+const hasEnglishTown = (texts: string[]) => texts.flatMap((t) => t.split("·")).some((t) => ENGLISH.has(t.trim()));
+
+async function shownTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.parentElement?.closest("script,style,noscript")) out.push(n.textContent ?? "");
+    }
+    out.push(document.title, document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "");
+    for (const el of document.querySelectorAll("[aria-label]")) out.push(el.getAttribute("aria-label") ?? "");
+    return out;
+  });
+}
+
+type Row = { id: string; slug?: string | null; city?: string | null; category?: string | null };
+
+async function rows(request: APIRequestContext, feed: string): Promise<Row[]> {
+  const res = await request.get(feed);
+  expect(res.ok(), `control: ${feed} must answer`).toBe(true);
+  const body = await res.json();
+  return stableCatalog<Row>(Array.isArray(body) ? body : (body?.items ?? []));
+}
+
+test("the finder reports a Hebrew town and tag, and not an address, a business name or English", () => {
+  expect(
+    hebrewLeft(["חיפה · שוק", " פרדס חנה-כרכור ", "Delivery to חיפה", "Haifa, עכו", "הרצל 5, חיפה", "משק חיפה", "Haifa · Market"]),
+  ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
+});
+
+/** The map's cards name the business only, so its control is a drawn element. */
+const PAGES = [
+  { path: "/en", card: null },
+  { path: "/en/producers", card: null },
+  { path: "/en/events", card: null },
+  { path: "/en/experiences", card: null },
+  { path: "/en/map", card: "map-card" },
+  // After a town is chosen: the applied-filter tags and the map's sub-heading.
+  { path: `/en/map?city=${encodeURIComponent("חיפה")}`, card: "map-list-subhead" },
+  { path: `/en/producers?city=${encodeURIComponent("חיפה")}`, card: null },
+  { path: `/en/events?city=${encodeURIComponent("חיפה")}`, card: null },
+];
+for (const { path, card } of PAGES) {
+  test(`${decodeURI(path)} shows no town, region or tag in Hebrew`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    // Control: the rows are drawn, so «nothing in Hebrew» is not an empty page.
+    const drawn = async () => (card ? (await page.getByTestId(card).count()) > 0 : hasEnglishTown(await shownTexts(page)));
+    await expect.poll(drawn, { message: "control: the drawn element, or a town in English" }).toBe(true);
+    await expect.poll(async () => hebrewLeft(await shownTexts(page))).toEqual([]);
+  });
+}
+
+test("a business page and an event page show their town in English", async ({ page, request }) => {
+  const business = (await rows(request, "/api/producers?limit=20")).find((r) => r.slug && r.city && Object.hasOwn(names, foldPlace(r.city)));
+  const event = (await rows(request, "/api/events/upcoming?limit=20")).find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
+  expect(business, "control: a business with a known town").toBeTruthy();
+  expect(event, "control: an event with a known town").toBeTruthy();
+  for (const [path, row] of [[`/en/${business!.slug}`, business!], [`/en/events/${event!.id}`, event!]] as const) {
+    await page.goto(path);
+    await expect(page.getByText(names[foldPlace(row.city!)]).first(), path).toBeAttached();
+    expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
+    await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
+  }
+});
+
+// English names are longer than the Hebrew ones: «Pardes Hanna-Karkur» did not
+// fit beside the category on a phone card, and both were cut with «…».
+test("on a phone, a business card on /en cuts neither the town nor a category that fits a line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/producers");
+  const read = () =>
+    page.getByTestId("card-context").evaluateAll((lines) =>
+      lines.map((line) => {
+        const place = line.querySelector<HTMLElement>("[data-testid='card-place']");
+        const lead = line.querySelector<HTMLElement>(".truncate");
+        const text = document.createRange();
+        if (place) text.selectNodeContents(place);
+        return {
+          text: line.textContent,
+          line: line.clientWidth,
+          town: place ? text.getBoundingClientRect().width : 0,
+          townCut: place ? place.scrollWidth > place.clientWidth + 1 || place.getBoundingClientRect().right > line.getBoundingClientRect().right + 1 : false,
+          // 12px of room for the dot that follows the category.
+          leadCut: lead ? lead.scrollWidth > lead.clientWidth + 1 && lead.scrollWidth + 12 < line.clientWidth : false,
+        };
+      }),
+    );
+  // Control: a town too long for the 70% of the line it used to get.
+  await expect.poll(async () => (await read()).some((c) => c.town > c.line * 0.7), { message: "control: a long town is on screen" }).toBe(true);
+  expect((await read()).filter((c) => c.townCut || c.leadCut)).toEqual([]);
+});

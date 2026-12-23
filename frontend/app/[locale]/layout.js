@@ -31,6 +31,7 @@ import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
 import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
 import WebMcpTools from "@/components/WebMcpTools";
+import PlaceNamesProvider from "@/components/i18n/PlaceNamesProvider";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
@@ -45,6 +46,7 @@ import {
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
 import { RenderTimeProvider } from "@/lib/use-israel-today";
+import { placeNamesFor } from "@/lib/city-label-server";
 import { getNavSupply } from "@/lib/listing-supply";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
@@ -345,6 +347,8 @@ export default async function LocaleLayout({ children, params }) {
               by the Israel day. Without it a client component reads the clock
               while the page is prerendered and Next leaves it out of the HTML. */}
           <RenderTimeProvider at={renderedAt}>
+          {/* MEH-4467: town names in English on /en; null on /he, which pays nothing. */}
+          <PlaceNamesProvider names={placeNamesFor(locale)}>
           <AuthProvider>
             <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
@@ -392,6 +396,7 @@ export default async function LocaleLayout({ children, params }) {
               </SmoothScrollProvider>
             </NavSupplyProvider>
           </AuthProvider>
+          </PlaceNamesProvider>
           </RenderTimeProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}

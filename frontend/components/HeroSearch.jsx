@@ -29,6 +29,7 @@ import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -157,6 +158,7 @@ export default function HeroSearch({
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
+  const cityLabel = useCityLabel();
   const router = useRouter();
   // MEH-1078: per-instance ids (useId is SSR-stable) so a transient double-
   // mount of HeroSearch can't collide id="hero-search-input" (duplicate-id-
@@ -670,7 +672,12 @@ export default function HeroSearch({
                   >
                     {/* MEH-3080: one span, or the flex-col Row put each part
                         of a highlighted name («בית» «לחם» «הגלילית») on its own line. */}
-                    <span>{highlightMatch(city, trimmed, { inverted: true })}</span>
+                    <span>
+                      {cityLabel(city) === city ? null : `${cityLabel(city)} · `}
+                      {cityLabel(city) === city
+                        ? highlightMatch(city, trimmed, { inverted: true })
+                        : <bdi lang="he">{highlightMatch(city, trimmed, { inverted: true })}</bdi>}
+                    </span>
                   </Row>
                 );
               })}
@@ -816,13 +823,14 @@ function CategoryLine({ category, children }) {
 
 /** @param {{ name: string, label: import("react").ReactNode, image?: string | null, city?: string | null }} props */
 function BusinessLine({ name, label, image, city }) {
+  const cityLabel = useCityLabel();
   return (
     // MEH-1685: thumbnail on the start side (right in RTL).
     <div className="flex items-center gap-3 min-w-0">
       <ProducerThumb name={name} image={image} />
       <div className="min-w-0">
         <div className="font-medium">{label}</div>
-        {city && <div className="text-xs text-fg-muted mt-0.5">{city}</div>}
+        {city && <div className="text-xs text-fg-muted mt-0.5">{cityLabel(city)}</div>}
       </div>
     </div>
   );

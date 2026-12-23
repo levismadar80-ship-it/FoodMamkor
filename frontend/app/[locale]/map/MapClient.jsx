@@ -50,6 +50,7 @@ import { MARKET } from "@/lib/site-region";
 import DiscoverySort from "@/components/DiscoverySort";
 import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { useCityLabel } from "@/lib/place-names-context";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -120,6 +121,7 @@ const MOBILE_BANNER_RESERVE = "var(--map-banner-reserve)";
 export default function MapPage({ initialChipGate = null }) {
   // MEH-473: i18n Wave 3.
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   // Self-contained hook (zero cross-hook inputs after 11a).
   const hints = useFirstVisitHints();
 
@@ -639,7 +641,7 @@ export default function MapPage({ initialChipGate = null }) {
   // One label for the chip and the MEH-2525 live region, so they cannot drift.
   const originLabel = userLoc
     ? userLoc.source === SOURCE_CITY
-      ? t("map.client.sort.origin_city", { city: userLoc.city })
+      ? t("map.client.sort.origin_city", { city: cityLabel(userLoc.city) })
       : t("map.client.sort.origin_gps")
     : "";
   const originChip = () =>
@@ -734,7 +736,7 @@ export default function MapPage({ initialChipGate = null }) {
     {/* MEH-3080 review 15/12: a plain city is named by the city control (row /
         header), which also clears it; only a delivery scope adds information. */}
     {filters.urlCity && scopedDelivery && <AppliedFilterPill
-      label={t("home.search.delivery_scope", { city: filters.urlCity })}
+      label={t("home.search.delivery_scope", { city: cityLabel(filters.urlCity) })}
       testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
     {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
       testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
@@ -761,7 +763,7 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? filters.urlCity || null : undefined}
+      locationLabel={singleRow ? cityLabel(filters.urlCity) || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
       savedCity={singleRow ? savedCityOffered : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
@@ -1084,7 +1086,7 @@ export default function MapPage({ initialChipGate = null }) {
                   </p>
                 )}
                 {mapRegion && (
-                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: mapRegion })}</p>
+                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
                 )}
               </div>
               {/* MEH-1110: borderless text+chevron sort control — appearance-none

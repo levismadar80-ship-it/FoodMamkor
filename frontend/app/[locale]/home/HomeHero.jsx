@@ -8,6 +8,7 @@ import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
 
@@ -176,13 +177,14 @@ export const HERO_END_ID = "home-hero-end";
 /** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void, savedCity?: { city: string | null, ready: boolean, onPick: (city: string) => void }} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   const toolbar = useDiscoveryToolbarState("/");
   // One bar at both widths: what it shows and does is written once.
   const bar = {
     showLocation: Boolean(discoveryEntry),
     // From home's own state, not the toolbar's copy, which is registered later.
     locationLabel: discoveryEntry
-      ? discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : null)
+      ? cityLabel(discoveryEntry.city) || (discoveryEntry.near ? t("home.location.near_me") : null)
       : toolbar?.locationLabel,
     locationAriaName: t("home.location.fulfillment_and_area"),
     onLocation: () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/")),
