@@ -86,7 +86,12 @@ def test_an_old_opt_out_still_holds_after_the_purge(db):
 def test_only_a_finished_wait_goes(db):
     producer = make_producer(db)
 
-    def entry(city: str, notified: int | None, host: bool = False):
+    def entry(
+        city: str,
+        notified: int | None,
+        host: bool = False,
+        link: int | None = None,
+    ):
         return DeliveryWaitlistEntry(
             producer_id=producer.id,
             city=city,
@@ -95,6 +100,7 @@ def test_only_a_finished_wait_goes(db):
             created_at=_ago(400),
             notified_at=None if notified is None else _ago(notified),
             wants_to_host=host,
+            host_confirm_sent_at=None if link is None else _ago(link),
         )
 
     db.add_all(
@@ -103,6 +109,9 @@ def test_only_a_finished_wait_goes(db):
             entry("told-new", 29),
             entry("waiting", None),
             entry("host", 31, host=True),
+            # Told long ago, then offered to host: her link lives 7 days.
+            entry("live-link", 31, link=6),
+            entry("dead-link", 31, link=8),
         ]
     )
     user = make_user(db, email="gb@example.com")
@@ -123,9 +132,9 @@ def test_only_a_finished_wait_goes(db):
 
     result = run_purge(db, today=NOW.date(), now=NOW)
 
-    assert result.messages == MessagesPurge(delivery_waits=1, group_buy_waits=1)
+    assert result.messages == MessagesPurge(delivery_waits=2, group_buy_waits=1)
     cities = {c for (c,) in db.query(DeliveryWaitlistEntry.city)}
-    assert cities == {"told-new", "waiting", "host"}
+    assert cities == {"told-new", "waiting", "host", "live-link"}
     left = db.query(GroupBuy.title).join(
         GroupBuyWaitlist, GroupBuyWaitlist.group_buy_id == GroupBuy.id
     )

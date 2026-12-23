@@ -391,7 +391,7 @@ def _purge_dead_oauth_grants(db: Session, now: datetime) -> int:
 def run_purge(
     db: Session, *, today: date | None = None, now: datetime | None = None
 ) -> PurgeResult:
-    """One purge pass. `today` (Israel) and `now` (naive UTC) are injectable
+    """One purge pass. `today` (Israel) and `now` (aware UTC) are injectable
     so tests do not depend on the wall clock."""
     today = today or israel_today()
     now = now or datetime.now(timezone.utc)

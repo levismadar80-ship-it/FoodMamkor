@@ -51,7 +51,7 @@ category_requests	keep:which categories businesses asked for; producer_id SET NU
 cities	keep:the site's own city list	backend/app/models/models.py
 contact_messages	purge:365d after created_at	backend/app/services/retention_messages.py
 delivery_areas	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/catalog.py
-delivery_waitlist	purge:30d after notified_at, unless she offered to host a pickup point; a wait nobody answered yet is kept	backend/app/services/retention_messages.py
+delivery_waitlist	purge:30d after notified_at, unless she offered to host a pickup point or her link to confirm that is still alive (7d); a wait nobody answered yet is kept	backend/app/services/retention_messages.py
 events	keep:part of the business's page, past events included; deleted with the business (ON DELETE CASCADE)	backend/app/models/events.py
 experiences	keep:part of the host's page, past dates included; deleted with her account (ON DELETE CASCADE)	backend/app/models/events.py
 favorite_alerts	keep:what she asked to hear about, while her account is active; deleted with it	backend/app/models/engagement.py
@@ -80,19 +80,19 @@ producer_recipe_products	keep:part of a recipe; deleted with the recipe or the p
 producer_recipes	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/recipes.py
 producer_review_checks	keep:what the admin checked before approving the business; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
 producer_reviews	keep:public review; deleted with her account or with the business (ON DELETE CASCADE)	backend/app/models/engagement.py
-producer_staff	keep:who may handle the business's orders, and who could; deleted with the business (ON DELETE CASCADE)	backend/app/models/producer_staff.py
+producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE)	backend/app/models/producer_staff.py
 producers	keep:the business's page, until it is deleted	backend/app/models/models.py
 product_order_events	keep:the history of an order; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_orders.py
 product_order_items	keep:what was ordered; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_orders.py
 product_order_notifications	keep:one row per message an order owed, so none is sent twice; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_orders.py
 product_order_phone_codes	purge:1d after expires_at	backend/app/services/retention_purge.py
-product_order_repeats	keep:her standing order, until she stops it; deleted with her account	backend/app/models/product_order_repeats.py
+product_order_repeats	keep:her standing order; stopping it clears the address and the notes, the name and phone stay for the orders board; deleted with her account	backend/app/models/product_order_repeats.py
 product_orders	keep:the business's own record of an order; the customer's details are stripped when her account is deleted. A timed purge of closed orders is stage 3 of MEH-3216 and is not built	backend/app/services/product_order_privacy.py
 product_restock_requests	purge:when the product is back and the one message is sent	backend/app/services/product_restock.py
 product_tags	keep:part of a product; deleted with it (ON DELETE CASCADE)	backend/app/models/catalog.py
 product_variants	keep:part of a product; deleted with it (ON DELETE CASCADE)	backend/app/models/catalog.py
 products	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/catalog.py
-reports	keep:the record of a complaint and what was done; deleted with the reporter's account	backend/app/services/user_deletion.py
+reports	keep:the record of a complaint and what was done; deleted with the reporter's account or with the reported business (ON DELETE CASCADE)	backend/app/services/user_deletion.py
 rescue_offers	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/rescue.py
 rescue_orders	keep:who reserved a bag, behind the no-show block and the business's count; deleted with her account	backend/app/models/rescue.py
 rescue_reviews	keep:public review; deleted with her account or with the business	backend/app/models/rescue.py

@@ -38,6 +38,7 @@ from app.models.admin_ops import InboundMessage, OutboundMessage
 from app.models.catalog_sync import CatalogSyncRun
 from app.models.engagement import ContactMessage, DeliveryWaitlistEntry, SearchQuery
 from app.models.events import GroupBuy, GroupBuyWaitlist
+from app.services.delivery_waitlist import HOST_CONFIRM_TTL
 from app.services.user_phone_verify import is_optout_word
 
 #: Rows per DELETE, so no batch holds a long lock on a live table.
@@ -50,8 +51,7 @@ OUTBOUND_RETENTION_DAYS = 30
 CORRESPONDENCE_RETENTION_DAYS = 365
 #: The admin's «חיפושים שלא מצאו כלום» reads 30 days.
 SEARCH_RETENTION_DAYS = 90
-#: A wait that ended: her one email went out, or the group buy closed. Longer
-#: than HOST_CONFIRM_TTL, so a confirmation link still finds its row.
+#: A wait that ended: her one email went out, or the group buy closed.
 FINISHED_WAIT_RETENTION_DAYS = 30
 #: The window CatalogSyncRun's docstring promised.
 SYNC_RUN_RETENTION_DAYS = 90
@@ -157,12 +157,17 @@ def purge_messages(db: Session, now: datetime) -> MessagesPurge:
             db, SearchQuery, SearchQuery.searched_at < ago(SEARCH_RETENTION_DAYS)
         ),
         # Someone who offered to host a pickup point stays: the business still
-        # sees her on its list until she takes herself off it.
+        # sees her on its list until she takes herself off it. So does a row whose
+        # host-confirmation link is still alive: she may offer long after her email.
         delivery_waits=delete_where_in_batches(
             db,
             DeliveryWaitlistEntry,
             (DeliveryWaitlistEntry.notified_at < wait_over)
-            & DeliveryWaitlistEntry.wants_to_host.is_(False),
+            & DeliveryWaitlistEntry.wants_to_host.is_(False)
+            & (
+                DeliveryWaitlistEntry.host_confirm_sent_at.is_(None)
+                | (DeliveryWaitlistEntry.host_confirm_sent_at < now - HOST_CONFIRM_TTL)
+            ),
         ),
         group_buy_waits=delete_where_in_batches(
             db, GroupBuyWaitlist, GroupBuyWaitlist.group_buy_id.in_(closed)
