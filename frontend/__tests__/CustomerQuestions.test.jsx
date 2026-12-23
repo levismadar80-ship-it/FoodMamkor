@@ -154,7 +154,7 @@ describe("CustomerQuestions", () => {
     expect(screen.getByRole("link", { name: new RegExp(Q.answer) })).toBeTruthy();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["kosher", "payment"] } });
-    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
+    fireEvent.click(screen.getByRole("button", { name: he.common.undo }));
     expect(await screen.findByRole("button", { name: PAY })).toBeTruthy();
     expect(screen.queryByRole("button", { name: Q.ask_assistant })).toBeNull();
   });
@@ -200,7 +200,7 @@ describe("CustomerQuestions", () => {
     expect(screen.queryByText(Q.items.prices.q)).toBeNull();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["prices", "payment"] } });
-    fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
+    fireEvent.click(screen.getByRole("button", { name: he.common.undo }));
     expect(await screen.findByText(Q.items.prices.q)).toBeTruthy();
     expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: false });
   });

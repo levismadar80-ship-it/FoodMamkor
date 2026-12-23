@@ -975,6 +975,7 @@
     }
   },
   "common": {
+    "undo": "Undo",
     "date_field": {
       "choose": "Pick a date",
       "clear": "Remove date",
@@ -10530,7 +10531,6 @@
       "leftover_share_text": "{count, plural, one {We have one bag left today} other {We have # bags left today}} from {name} in {city}, free to give away. If you want it, message us.",
       "leftover_donated_help": "Tap after you've given them away, so we know how many bags were saved.",
       "leftover_qty_label": "How many bags were given?",
-      "leftover_undo": "Undo",
       "leftover_upcoming": "After pickup time ends, what wasn't collected will show here.",
       "allergens_title": "Allergens in the bag",
       "allergens_help": "What you tick is shown to buyers on the bag card, next to «as declared by the business».",
