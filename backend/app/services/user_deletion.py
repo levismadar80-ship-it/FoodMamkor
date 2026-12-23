@@ -214,6 +214,37 @@ def delete_user_and_data(
     )
 
 
+def _business_image_urls(db: Session, producer: Producer) -> list[str]:
+    """The business's own images: page, logo, praise screenshots, products."""
+    urls: list[str] = [url for url in producer.images or [] if url]  # type: ignore[union-attr]
+    if producer.logo_url:  # MEH-3611
+        urls.append(producer.logo_url)  # type: ignore[arg-type]
+    # MEH-4271: praise screenshots, every status: they show customers' messages.
+    shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
+    urls += [str(e["url"]) for e in shots if e.get("url")]
+    products = db.query(Product).filter(Product.producer_id == producer.id)
+    for p in products.all():
+        # MEH-4254: the package-stamp photo is the business's image too.
+        urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
+    return urls
+
+
+def _review_photo_urls(db: Session, user: User, producer_id: UUID | None) -> list[str]:
+    # MEH-3034: the photos on her reviews, and the customers' photos on
+    # reviews of her own business (both cascade with their reviews; a
+    # customer's photo is personal data, not the business's content).
+    mine = ProducerReview.user_id == user.id
+    on_her_business = (
+        ProducerReview.producer_id == producer_id if producer_id is not None else None
+    )
+    photos = (
+        db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(or_(mine, on_her_business) if on_her_business is not None else mine)
+    )
+    return [str(url) for (url,) in photos.all()]
+
+
 def _capture_image_urls(
     db: Session, user: User, producer_id: UUID | None
 ) -> tuple[list[str], str | None]:
@@ -227,31 +258,10 @@ def _capture_image_urls(
     )
     if producer is not None:
         old_story_card_url = producer.story_card_url  # type: ignore[assignment]
-        captured_urls += [url for url in producer.images or [] if url]  # type: ignore[union-attr]
-        if producer.logo_url:  # MEH-3611
-            captured_urls.append(producer.logo_url)  # type: ignore[arg-type]
-        # MEH-4271: praise screenshots, every status: they show customers' messages.
-        shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
-        captured_urls += [str(e["url"]) for e in shots if e.get("url")]
-        products = db.query(Product).filter(Product.producer_id == producer.id)
-        for p in products.all():
-            # MEH-4254: the package-stamp photo is the business's image too.
-            captured_urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
+        captured_urls += _business_image_urls(db, producer)
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
-    # MEH-3034: the photos on her reviews, and the customers' photos on
-    # reviews of her own business (both cascade with their reviews; a
-    # customer's photo is personal data, not the business's content).
-    mine = ProducerReview.user_id == user.id
-    on_her_business = (
-        ProducerReview.producer_id == producer_id if producer_id is not None else None
-    )
-    photos = (
-        db.query(ReviewPhoto.url)
-        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
-        .filter(or_(mine, on_her_business) if on_her_business is not None else mine)
-    )
-    captured_urls += [str(url) for (url,) in photos.all()]
+    captured_urls += _review_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
 
 

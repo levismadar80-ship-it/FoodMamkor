@@ -397,6 +397,28 @@ def offered_slots(
     return open_and_full_slots(db, producer, row, now_utc, as_business)[0]
 
 
+def _without(slots: list[Slot], fulfilment: str) -> list[Slot]:
+    return [slot for slot in slots if slot.fulfilment != fulfilment]
+
+
+def _reachable_slots(
+    db: Session, producer: Producer, slots: list[Slot], has_points: bool
+) -> list[Slot]:
+    """The slots a buyer can really use: a place to pick up, a priced delivery.
+
+    Not asked when the business itself proposes a time (MEH-3970): an order
+    made before she removed her fee still needs a delivery slot to move to."""
+    offered = {slot.fulfilment for slot in slots}
+    if "pickup" in offered and not has_points and not has_home_place(db, producer.id):
+        # MEH-4561: a pickup slot with no point is picked up at the main
+        # address; with none there is nowhere to send the buyer.
+        slots = _without(slots, "pickup")
+    if "delivery" in offered and not delivery.can_price_some_city(db, producer):
+        # MEH-3970: a delivery no city can be priced for is not offered.
+        slots = _without(slots, "delivery")
+    return slots
+
+
 def open_and_full_slots(
     db: Session,
     producer: Producer,
@@ -436,26 +458,8 @@ def open_and_full_slots(
         ],
         key=lambda s: (s.start, s.fulfilment, s.place()),
     )
-    if (
-        not as_business
-        and not point_ids
-        and any(slot.fulfilment == "pickup" for slot in slots)
-        and not has_home_place(db, producer.id)
-    ):
-        # MEH-4561: a pickup slot with no point is picked up at the main
-        # address; with none there is nowhere to send the buyer. The business
-        # proposing a time keeps them, as with MEH-3970 below.
-        slots = [slot for slot in slots if slot.fulfilment != "pickup"]
-    has_delivery = any(slot.fulfilment == "delivery" for slot in slots)
-    if (
-        has_delivery
-        and not as_business
-        and not delivery.can_price_some_city(db, producer)
-    ):
-        # MEH-3970: a delivery no city can be priced for is not offered. The
-        # business proposing a time keeps them: an order made before she
-        # removed her fee still needs a delivery slot to move to.
-        slots = [slot for slot in slots if slot.fulfilment != "delivery"]
+    if not as_business:
+        slots = _reachable_slots(db, producer, slots, bool(point_ids))
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
         return slots, []
