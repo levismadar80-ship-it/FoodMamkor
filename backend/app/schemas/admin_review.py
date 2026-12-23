@@ -51,6 +51,9 @@ class KashrutRequestOut(BaseModel):
     cert_url: str | None = None
     status: str
     notes: str | None = None
+    # MEH-4159: the expiry printed on an approved certificate badge; null for a
+    # kashrut code, whose one expiry is producers.kashrut_expires_at.
+    expires_on: date | None = None
     created_at: datetime
     producer_name: str | None = None
 

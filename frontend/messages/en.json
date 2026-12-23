@@ -711,6 +711,9 @@
       "report_duplicate_group_buy": "You already reported this group buy",
       "report_item_not_found": "Item not found",
       "badge_request_pending": "A request for this badge is already waiting for approval",
+      "badge_request_photo_required": "Please attach a photo of the certificate",
+      "badge_code_retired": "This badge is no longer offered. The request can only be rejected.",
+      "badge_approval_needs_photo": "There is no photo of the certificate, so the request cannot be approved. You can reject it and ask for a photo.",
       "allergen_code_unknown": "Unknown allergen code",
       "distance_sort_needs_location": "To sort by distance, share your location",
       "email_change_needs_password": "This account has no password yet. To change the email, first set a password: log out, and on the login page tap «Forgot password?».",
@@ -2513,7 +2516,7 @@
         "content": "Content",
         "copy": "Site copy",
         "reviews": "Reviews",
-        "kashrut": "Kashrut",
+        "kashrut": "Certificates",
         "reports": "Reports",
         "category_requests": "Category requests",
         "whatsapp_failures": "Undelivered messages",
@@ -3155,13 +3158,17 @@
         "error": "We couldn't save. Please try again."
       },
       "kashrut_grant": {
-        "intro": "For a business without an account: upload the certificate photo the business sent, pick the kashrut level and the expiry printed on it. The badge and certificate show on the business page at once.",
+        "intro": "For a business without an account: upload the certificate photo the business sent, pick a badge and enter the expiry date. The badge shows on the page at once. The photo of a kashrut certificate is shown to customers; the photo of an organic or olive oil certificate is not.",
         "none": "This business has no kashrut badge.",
-        "badge_label": "Kashrut level on the certificate",
+        "heading": "Add a badge from a certificate",
+        "badge_label": "Which badge to add",
+        "badge_placeholder": "Choose a badge",
+        "group_kashrut": "Kashrut",
+        "group_certificates": "Organic and olive oil",
         "cert_label": "The certificate photo the business sent",
-        "expires_label": "The date printed on the certificate",
+        "expires_label": "The expiry date printed on the certificate",
         "submit": "Add the badge",
-        "done": "Badge and certificate added to the page",
+        "done": "The badge was added to the page",
         "error": "Could not add the badge. Please try again."
       },
       "alcohol": {
@@ -3504,10 +3511,10 @@
       }
     },
     "kashrut": {
-      "title": "Kashrut certificate approvals",
-      "tooltip": "A business owner requested a kashrut certificate. Review the attached certificate and approve/reject.",
-      "tooltip_label": "Kashrut certificate request info",
-      "subtitle": "Businesses request kashrut certificates from their dashboard. Review the certificate link before approving.",
+      "title": "Certificate approvals",
+      "tooltip": "The business sent a certificate and asked for a badge. Before approving, check the business name, who issued the certificate and its expiry date.",
+      "tooltip_label": "What to check here",
+      "subtitle": "Requests for a kashrut, organic or olive oil badge that businesses sent from their dashboard. Open the certificate before approving.",
       "status": {
         "pending": "Pending",
         "approved": "Approved",
@@ -3527,6 +3534,7 @@
         "actions": "Actions"
       },
       "cert_view": "View certificate",
+      "expired_on": "Expired on {date}",
       "portal_link": "Kashrut business portal (gov.il)",
       "no_cert": "Not uploaded",
       "actions": {
@@ -3555,15 +3563,16 @@
       },
       "revoked_toast": "Badge revoked",
       "approve_modal": {
-        "title": "Approve kashrut badge",
+        "title": "Approve badge",
         "date_label": "Certificate expiry (as printed on it)",
         "hint": "After this date the badge leaves the site on its own.",
+        "lab_hint": "A lab test usually has no expiry date. If there is none, pick the coming October 31.",
         "submit": "Approve",
         "submitting": "Approving…",
         "no_date": "No date picked yet."
       },
       "revoke_modal": {
-        "title": "Revoke kashrut badge",
+        "title": "Remove badge",
         "body": "The badge leaves the business page right away, and the owner sees the reason on her dashboard.",
         "placeholder": "Reason (e.g. the certificate was withdrawn)",
         "submit": "Revoke badge",
@@ -4138,10 +4147,11 @@
           ]
         },
         "kashrut": {
-          "q": "How do I approve a kashrut badge?",
+          "q": "How do I approve a kashrut, organic or olive oil badge?",
           "steps": [
             "“View certificate” and check it is valid and belongs to this business.",
             "“Approve” and enter the expiry printed on the certificate. After that date the badge drops off by itself.",
+            "An oil lab test with no expiry date? Pick the coming October 31.",
             "Certificate revoked? “Revoke badge” with a reason. The owner sees it on her dashboard.",
             "Expiry reminders: “Preview”, then “Send now”. Nothing is sent before that."
           ]
@@ -5017,11 +5027,6 @@
       "mehadrin": {
         "label": "Mehadrin",
         "tooltip": "Mehadrin kosher to a higher standard"
-      },
-      "organic_kosher": {
-        "label": "Organic kosher",
-        "short_label": "Org. kosher",
-        "tooltip": "Certified organic farming + kosher"
       },
       "shmitta": {
         "label": "Shmitta",
@@ -6328,6 +6333,8 @@
         "intro": "Every business on Mehamakor goes through a manual acceptance review that includes basic identity verification, getting to know the business's story, and, where needed, getting in touch with the people behind it. This review is not a regulatory inspection and does not guarantee the quality of the products, their standard, or the business's compliance with any law.",
         "verified_badge_title": "“Verified” badge",
         "verified_badge_body": "A business that presented us with an official licensing document or exemption approval, whose existence and validity we checked at the time of presentation, is marked with a “Verified” badge together with the date of the check. The check is limited to verifying the document presented, does not include ongoing monitoring with the authorities, and provides no guarantee that the document remained valid after the date of the check. Where the document's expiry date was also given to us, the badge is withdrawn automatically once that date passes; where no expiry date was given, the badge is not withdrawn by itself, and the date of the check shown on the business page is the only information about how current it is. The badge is provided free of charge.",
+        "certificates_title": "Organic and olive oil badges",
+        "certificates_body": "A business that presented us with an organic certificate from a certification body, a laboratory test of its olive oil or an Olive Board approval, where we checked the document at the time of presentation, is marked with the matching badge. The check is limited to the document presented: we do not test the growing, the products or the oil themselves, and the badge does not guarantee their quality or that the document remained valid after the date of the check. The badge is withdrawn automatically once the validity date set for the badge passes. The badge is provided free of charge.",
         "declared_title": "“Declared” business",
         "declared_body": "A business operating in a category that is legally exempt from the licensing requirement is displayed on the site on the basis of a binding declaration it provided, stating that it operates lawfully. We do not verify this declaration with the authorities; responsibility for its accuracy and for keeping it up to date rests with the business alone.",
         "indemnity_title": "Indemnification",
@@ -8269,6 +8276,17 @@
         "kitchen_label": "Where the food is made",
         "kitchen_helper": "Shown on your business page beside the kashrut badge and in filters, only once kashrut is verified.",
         "kitchen_placeholder": "Not chosen"
+      },
+      "certificates": {
+        "heading": "Organic and olive oil certificates",
+        "intro": "Have an organic certificate from a certification body, a lab test of this season's olive oil, or an Olive Board approval? Send a photo. Once we check it, the matching badge appears on your page, and this section says until when it is valid. The photo itself is not shown to customers.",
+        "select_label": "Which badge to request",
+        "select_placeholder": "Choose a badge",
+        "photo_hint": "To send the request, attach a photo of the certificate.",
+        "success": "Request sent. The answer will appear here.",
+        "status_live": "Approved, valid until {date}",
+        "status_expired": "Expired on {date}. You can send a new certificate.",
+        "board_covered": "The page shows one olive oil badge, the lab test."
       },
       "manage_events": {
         "heading": "My events",
@@ -11315,6 +11333,9 @@
         "label": "\"Kashrut verified\" after a certificate has been checked",
         "tile_title": "Kashrut verified",
         "tile_line": "After the certificate has been checked"
+      },
+      "certificate_badges": {
+        "label": "A badge for organic growing or olive oil, after the certificate has been checked"
       },
       "editor_pick": {
         "label": "\"Editors' pick\", which is not for sale",
