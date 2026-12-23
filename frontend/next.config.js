@@ -198,6 +198,7 @@ const nextConfig = {
     // other detail route's loading layout was inlined into its page.
     // DO NOT turn this back on without that spec green on several CI runs.
     prefetchInlining: false,
+    useOffline: true,
   },
   images: {
     remotePatterns: [
