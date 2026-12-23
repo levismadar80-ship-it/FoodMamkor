@@ -2088,6 +2088,7 @@
       "btn_open_form": "+ New group buy",
       "approval_required_hint": "Opening a group buy will be available once the business is approved",
       "loading": "Loading…",
+      "none_active": "No active group buy right now.",
       "empty_title": "No group buys yet",
       "empty_description": "A wholesale price for your customers: you set how many need to join and by when. If the minimum isn't reached, the group doesn't go ahead and no one pays. Good for a weekly neighborhood veggie box, a family cheese bundle or a group order of harvest olive oil.",
       "empty_cta": "+ Create first group",
@@ -8560,7 +8561,13 @@
         "status_expired": "Expired on {date}. You can send a new certificate.",
         "board_covered": "The page shows one olive oil badge, the lab test."
       },
+      "ended_section": {
+        "past": "Ended ({count})",
+        "cancelled": "Cancelled ({count})",
+        "both": "Ended and cancelled ({count})"
+      },
       "manage_events": {
+        "none_active": "No active event right now.",
         "heading": "My events",
         "pending_note": "Your events will appear on the site once your business is approved.",
         "rejected_note": "Your events will appear on the site once you fix and resubmit, and your business is approved.",
@@ -8588,6 +8595,7 @@
         "copied_from": "Details copied from \"{title}\". Just pick a date."
       },
       "manage_experiences": {
+        "none_active": "No active experience right now.",
         "heading": "My experiences",
         "create_cta": "New experience",
         "empty_title": "No experiences yet",

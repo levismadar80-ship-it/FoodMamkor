@@ -156,6 +156,14 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
 const row = (page: Page, title: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
 
+/** What ended or was cancelled sits in a closed section at the end of the list. */
+async function openEnded(page: Page) {
+  const section = page.getByTestId("ended-section");
+  await hydrated(section.locator("summary"), "the ended section");
+  await section.locator("summary").click();
+  await expect(section).toHaveAttribute("open", "");
+}
+
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
 // 13/12 (run 49080524521 + PRs 6444/6446, mobile; reproduced locally 3 of
@@ -220,6 +228,9 @@ test.describe("my events", () => {
     await expect(page.getByRole("heading", { level: 1, name: "האירועים שלי" })).toBeVisible();
     await expect(row(page, "יום פתוח במאפייה")).toBeVisible();
     await expect(row(page, "יום פתוח במאפייה").getByText("פעיל", { exact: true })).toBeVisible();
+    // The cancelled one is folded away until the section is opened.
+    await expect(row(page, "סדנת מחמצת")).toHaveCount(0);
+    await openEnded(page);
     await expect(row(page, "סדנת מחמצת")).toBeVisible();
     await expect(row(page, "סדנת מחמצת").getByText("מבוטל", { exact: true })).toBeVisible();
   });
@@ -279,6 +290,7 @@ test.describe("my events", () => {
     await stubManage(page, [A(), B()], [], writes);
     await page.goto("/producer/dashboard/events");
     const r = row(page, "סדנת מחמצת");
+    await openEnded(page);
     await expect(r).toBeVisible();
 
     const dismissed = page.waitForEvent("dialog").then((d) => { const msg = d.message(); d.dismiss(); return msg; });
