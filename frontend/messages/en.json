@@ -11048,7 +11048,7 @@
     "care": "Care & home"
   },
   "categories_page": {
-    "meta_description": "Every local food category on Mehamakor, by department, and how many businesses each one has.",
+    "meta_description": "Every local food category on Mehamakor, and how many businesses each one has.",
     "count": "{count, plural, one {1 business} other {# businesses}}",
     "empty": "No category has businesses yet."
   },
