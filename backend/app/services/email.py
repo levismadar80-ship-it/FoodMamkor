@@ -292,6 +292,7 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
     test_cause: bool = False,
     kind: str | None = None,
     headers: dict[str, str] | None = None,
+    sender: str | None = None,
 ) -> str:
     """MEH-3296: `send_email`, answering what happened, for a caller that
     retries (the order outbox): "sent", "failed" (worth another try),
@@ -299,7 +300,10 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
     test domain). Same fail-open contract: it never raises.
 
     MEH-4210: `headers` as in send_email (the holiday campaign's
-    List-Unsubscribe), so a bulk sender can count what really left."""
+    List-Unsubscribe), so a bulk sender can count what really left.
+
+    Refs MEH-4467: `sender` replaces the "from" address for this one email
+    (bulk mail has its own domain); unset → `settings.email_from_address`."""
     if test_cause:
         logger.info(
             "[EMAIL] skipped: caused by a test row (to=%s, subject=%r)",
@@ -309,7 +313,9 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
         return "skipped_test"
     if _skipped_in_scheduled_job(to, subject):
         return "skipped"
-    return _deliver(to, subject, body, html, reply_to, headers, kind=kind)
+    return _deliver(
+        to, subject, body, html, reply_to, headers, kind=kind, sender=sender
+    )
 
 
 def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
@@ -320,6 +326,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     reply_to: str | None,
     headers: dict[str, str] | None = None,
     kind: str | None = None,
+    sender: str | None = None,
 ) -> str:
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
@@ -386,7 +393,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # MEH-2886 chunk 4: key + 10 s HTTP timeout (the SDK default is 30 s).
         resend = configure_resend(settings.resend_api_key)
         params: dict[str, Any] = {
-            "from": settings.email_from_address,
+            "from": sender or settings.email_from_address,
             "to": to,
             "subject": subject,
             "text": body,
