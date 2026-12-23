@@ -620,6 +620,8 @@ export default function ProductsSection({
         {!adding && products?.length > 0 && (
           // The one filled action here; the ways to import are outlined (Sapir 23/12/2026).
           <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
+            // On a phone it fills the row, as the import buttons under it do.
+            className={embedded ? "w-full sm:w-auto" : ""}
             onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
           >
             {t("add_cta")}
