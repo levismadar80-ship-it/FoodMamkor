@@ -23,6 +23,13 @@
 # 12+ does without a rewrite when the session TimeZone is UTC (MEH-4443 step C).
 # A waiver covers the whole revision, so keep one change per revision.
 #
+# A revision that destroys data (`ban-drop-table`, `ban-drop-column`, and our
+# own `deletes-rows`: DELETE FROM or TRUNCATE in the rendered SQL, which squawk
+# does not look for) must also say how the data comes back (MEH-4467):
+#     # squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup
+# It cannot see an UPDATE that overwrites values, or rows deleted through the
+# connection of a revision waived as not-renderable: the reviewer reads those.
+#
 # Nothing here reads as clean without having checked: a missing tool, a bad
 # base ref, a revision that cannot be rendered, SQL squawk cannot parse or a
 # squawk crash all fail the run. The only tolerated skip is a merge revision
@@ -107,10 +114,23 @@ lint() {
     echo "LINT-ERROR squawk failed on $sql (exit $rc)"
     return 0
   fi
+  # Our own rule, on the rendered SQL: rows removed. alembic_version is
+  # alembic's bookkeeping, `--` lines are comments.
+  if [ "$set" = fail ] && [[ " $ok_rules " != *" deletes-rows "* ]]; then
+    { grep -niE '(^|[^a-z_])(delete[[:space:]]+from|truncate)[[:space:]]' "$sql" || true; } \
+      | { grep -viE '^[0-9]+:[[:space:]]*--|alembic_version' || true; } \
+      | sed -E "s#^([0-9]+):.*#$sql:\1 deletes-rows This revision removes rows. Say why, and how they come back.#"
+  fi
   jq -r --argjson rules "$rules_json" --arg ok "$ok_rules" '
       ($ok | split(" ") | map(select(length > 0))) as $skip
       | .[] | select(.rule_name as $r | ($rules | index($r)) and (($skip | index($r)) | not))
       | "\(.file):\(.line) \(.rule_name) \(.message)"' <<<"$json"
+}
+
+# A waiver of a rule that guards data also names the way back.
+waiver_ok() {  # rule reason
+  case "$1" in ban-drop-table|ban-drop-column|deletes-rows) ;; *) return 0 ;; esac
+  grep -qiE 'way back:[[:space:]]*[^[:space:]]' <<<"$2"
 }
 
 if [ "$SELF_TEST" = 1 ]; then
@@ -122,6 +142,16 @@ if [ "$SELF_TEST" = 1 ]; then
   out_bad="$(lint "$tmp/bad.sql" "")"; out_good="$(lint "$tmp/good.sql" "")"
   out_nolock="$(lint "$tmp/nolock.sql" "")"; out_tz="$(lint "$tmp/nolock.sql" "" warn)"; out_ok="$(lint "$tmp/bad.sql" "require-concurrent-index-creation")"
   fail=0
+  printf "SET lock_timeout = '5s';\nDELETE FROM producers WHERE id = 1;\n" >"$tmp/rows.sql"
+  grep -q "rows.sql:2 deletes-rows" <<<"$(lint "$tmp/rows.sql" "")" || { echo "self-test: DELETE FROM not flagged"; fail=1; }
+  [ -z "$(lint "$tmp/rows.sql" "deletes-rows")" ] || { echo "self-test: squawk-ok did not silence deletes-rows"; fail=1; }
+  printf "SET lock_timeout = '5s';\n-- delete from the page\nDELETE FROM alembic_version WHERE version_num = 'a';\nALTER TABLE b ADD CONSTRAINT c FOREIGN KEY (a) REFERENCES a (id) ON DELETE CASCADE NOT VALID;\n" >"$tmp/norows.sql"
+  out_norows="$(lint "$tmp/norows.sql" "")"
+  [ -z "$out_norows" ] || { echo "self-test: bookkeeping or ON DELETE read as removed rows: $out_norows"; fail=1; }
+  waiver_ok ban-drop-table "nobody reads it" && { echo "self-test: a drop waived with no way back"; fail=1; }
+  waiver_ok ban-drop-table "nobody reads it; way back:" && { echo "self-test: an empty way back passed"; fail=1; }
+  waiver_ok ban-drop-table "nobody reads it; way back: the daily backup" || { echo "self-test: a full waiver was refused"; fail=1; }
+  waiver_ok changing-column-type "no rewrite" || { echo "self-test: a waiver of another rule was refused"; fail=1; }
   grep -q "require-concurrent-index-creation" <<<"$out_bad" || { echo "self-test: CREATE INDEX without CONCURRENTLY not flagged"; fail=1; }
   [ -z "$out_good" ] || { echo "self-test: a clean statement was flagged: $out_good"; fail=1; }
   grep -q "prefer-timestamp-tz" <<<"$out_tz" || { echo "self-test: timestamp column not warned"; fail=1; }
@@ -135,7 +165,7 @@ if [ "$SELF_TEST" = 1 ]; then
   if ! render "$(parent_of "$real")" "$real" >"$tmp/real.sql" || ! grep -q "SET lock_timeout = '5s'" "$tmp/real.sql"; then
     echo "self-test: could not render revision $real with the env.py lock_timeout"; fail=1
   fi
-  [ "$fail" = 0 ] && echo "self-test: OK (2 failing cases, 1 warning, 1 clean, 1 silenced, 1 unparsable, 1 real revision rendered)"
+  [ "$fail" = 0 ] && echo "self-test: OK (2 failing cases, 1 warning, 1 clean, 1 silenced, 1 unparsable, 3 removed-rows cases, 4 waivers, 1 real revision rendered)"
   exit "$fail"
 fi
 
@@ -161,6 +191,9 @@ for f in "${files[@]}"; do
     why="$(sed -E 's/^[[:space:]—:-]+//' <<<"$why")"
     if [ -z "$why" ]; then
       echo "::error file=$f::squawk-ok: $rule has no reason"; found=1; continue
+    fi
+    if ! waiver_ok "$rule" "$why"; then
+      echo "::error file=$f::squawk-ok: $rule destroys data; add 'way back: <the backup or the steps>' to the reason"; found=1; continue
     fi
     echo "::notice file=$f::$rev waives $rule: $why"
     summary "- \`$rev\` waives \`$rule\`: $why"

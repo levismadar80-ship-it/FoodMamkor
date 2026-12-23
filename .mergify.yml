@@ -62,6 +62,16 @@ queue_rules:
       - or:
           - '-files~=^(\.github/(workflows|actions)/|\.mergify\.yml$)'
           - check-success=Workflow lint
+      # MEH-4467 (Sapir 23/12/2026: a check in her place on every database
+      # change): each new revision ran forward, back and forward again on a copy
+      # of staging, and nothing in it locks a table or destroys data without a
+      # way back. Both run by themselves on a PR that touches these paths; a PR
+      # with no revision does not wait for them.
+      - or:
+          - '-files~=^backend/alembic/versions/'
+          - and:
+              - check-success=Migrations on a copy of staging
+              - check-success=squawk on new migrations
       # MEH-3816 follow-up (20/12/2026, Sapir «מאשרת הכל»): PR #6413 merged a broken map
       # card that only its author had looked at. Both statuses come from
       # .github/workflows/pr-screenshots.yml (piloted on every ready PR since

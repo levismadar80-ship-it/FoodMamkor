@@ -5,9 +5,8 @@ name: squawk on new migrations
 # CREATE INDEX, a column type change, a NOT NULL column without a default) is
 # caught before merge. The logic and the rule lists are in
 # scripts/ci/squawk-new-revisions.sh; its --self-test runs first as a control.
-# Advisory: this workflow is not part of `CI gate`, so a red does not block a
-# merge by itself. docs/MIGRATIONS.md «נעילות» asks whoever merges a PR with a
-# new revision to read it first.
+# Blocking for a PR with a revision: it is not part of `CI gate`, but the merge
+# queue waits for it (.mergify.yml, MEH-4467).
 # No database and no secret: each revision is rendered offline (--sql).
 
 "on":
