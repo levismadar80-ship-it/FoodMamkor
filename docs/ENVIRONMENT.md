@@ -142,6 +142,7 @@
 | `REVALIDATE_SECRET` | `services/page_revalidate.py` |
 | `SECRET_KEY` | `config.py`, `startup.py` |
 | `TRUSTED_PROXY` | `rate_limit.py` |
+| `TURNSTILE_SECRET_KEY` | `services/human_check.py` |
 | `UVICORN_WORKERS` | `startup.py` |
 | `WEB_CONCURRENCY` | `startup.py` |
 
@@ -168,6 +169,7 @@
 | `NEXT_PUBLIC_SENTRY_ENV` | `lib/sentry-browser.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | `lib/env.client.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
 | `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +10 |
 | `REVALIDATE_SECRET` | `app/revalidate.json/route.js` |

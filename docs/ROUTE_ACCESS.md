@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-558 routes. admin: 175 · verified business owner: 16 · business owner: 110 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+562 routes. admin: 177 · verified business owner: 16 · business owner: 110 · signed in: 110 · anyone (sign-in optional): 25 · anyone: 124
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -49,6 +49,8 @@
 | GET | `/admin/checklist-items` | admin | 60 per 1 minute |
 | PUT | `/admin/checklist-items` | admin | 30 per 1 minute |
 | GET | `/admin/dashboard` | admin | — |
+| GET | `/admin/emails` | admin | — |
+| POST | `/admin/emails/{log_id}/resend` | admin | 30 per 1 hour |
 | PUT | `/admin/events/{event_id}` | admin | 120 per 1 hour |
 | GET | `/admin/experiences` | admin | — |
 | PUT | `/admin/experiences/{experience_id}` | admin | 120 per 1 hour |
@@ -243,6 +245,7 @@
 | POST | `/chat/owner/confirm` | business owner | 120 per 1 hour; 20 per 1 minute |
 | POST | `/chat/owner/product-photo` | business owner | 40 per 1 hour |
 | GET | `/cities` | anyone | 60 per 1 minute |
+| GET | `/cities/center` | anyone | 60 per 1 minute |
 | POST | `/cities/match` | anyone | 30 per 1 minute |
 | POST | `/contact` | anyone | 5 per 1 hour |
 | POST | `/delivery-waitlist/host-confirm` | anyone | 10 per 1 minute |
@@ -491,7 +494,7 @@
 | GET | `/producers/{producer_id}/google-rating` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/item-click` | anyone (sign-in optional) | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
-| GET | `/producers/{producer_id}/order-menu` | anyone | 60 per 1 minute |
+| GET | `/producers/{producer_id}/order-menu` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/producers/{producer_id}/report` | signed in | 5 per 1 hour |
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |
@@ -506,8 +509,9 @@
 | POST | `/product-orders` | anyone (sign-in optional) | 20 per 1 hour |
 | POST | `/product-orders/custom` | anyone (sign-in optional) | 20 per 1 hour |
 | POST | `/product-orders/handover-list` | anyone | 60 per 1 minute |
-| POST | `/product-orders/phone-code` | anyone | 5 per 1 hour |
-| POST | `/product-orders/quote` | anyone | 60 per 1 minute |
+| POST | `/product-orders/phone-code` | anyone (sign-in optional) | 5 per 1 hour |
+| POST | `/product-orders/phone-known` | anyone (sign-in optional) | 60 per 1 minute |
+| POST | `/product-orders/quote` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
