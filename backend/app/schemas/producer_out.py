@@ -164,8 +164,8 @@ class ProducerListOut(BaseModel):
     # MEH-2046: the two fulfillment booleans the consumer surfaces read. Both are
     # computed by attach_badge_fields — NOT columns, so there is no migration —
     # and each mirrors the listing predicate of the same name exactly:
-    #   delivers      ↔ producer_listing._has_delivery_condition()
-    #   offers_pickup ↔ producer_listing._pickup_condition()  (unscoped form)
+    #   delivers      ↔ listing_delivery_filters._has_delivery_condition()
+    #   offers_pickup ↔ listing_delivery_filters._pickup_condition()  (unscoped form)
     # They exist because the card and the filter had already drifted: the badge
     # read the legacy `has_delivery` column OR delivery_count, so a nationwide
     # business (offers_delivery + delivery_nationwide, zero delivery_areas rows)

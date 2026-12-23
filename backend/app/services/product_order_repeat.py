@@ -45,7 +45,7 @@ from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_outbox import _local  # one Israel-clock owner
-from app.services.product_order_outbox import BUSINESS_SUBJECT  # MEH-3691
+from app.services.product_order_copy import BUSINESS_SUBJECT  # MEH-3691
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 log = logging.getLogger(__name__)

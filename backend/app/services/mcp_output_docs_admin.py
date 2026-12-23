@@ -17,12 +17,11 @@ from __future__ import annotations
 
 from app.market import MARKET
 from app.services.mcp_output_docs import (
-    _PAGE_STATE,
-    _PRODUCT_FIELDS,
     _WRITE_ENVELOPE,
     Docs,
     _under,
 )
+from app.services.mcp_output_docs_owner import _PAGE_STATE, _PRODUCT_FIELDS
 
 # The site's currency symbol, read here rather than imported from
 # mcp_output_docs (that module is still loading when this one runs).

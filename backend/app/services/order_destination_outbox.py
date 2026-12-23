@@ -59,6 +59,7 @@ from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_clock import active_deadline
+from app.services.product_order_copy import BUSINESS_SUBJECT
 from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.utils.clock import utc_now
 
@@ -208,9 +209,7 @@ def _compose_copy(
     if email:
         if row.kind == "new_order":
             body += owner_lane.sold_out_line(db, order)
-        subject = owner_lane.BUSINESS_SUBJECT.format(
-            business_name=producer.name, subject=subject
-        )
+        subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
         body += UNSUBSCRIBE_LINE.format(
             business_name=producer.name, url=_unsubscribe_page_url(token)
@@ -458,7 +457,7 @@ def send_sample(
         body += UNSUBSCRIBE_LINE.format(
             business_name=producer.name, url=_unsubscribe_page_url(token)
         )
-        subject = owner_lane.BUSINESS_SUBJECT.format(
+        subject = BUSINESS_SUBJECT.format(
             business_name=producer.name, subject=SAMPLE_SUBJECT
         )
         send = owner_lane._mail(

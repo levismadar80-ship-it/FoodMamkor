@@ -207,7 +207,7 @@ def list_producers(
     delivery_cities: list[str] | None = Query(None),
     # MEH-1645: single canonical Hebrew day (schemas.DELIVERY_DAYS). Explicit
     # delivery_areas rows only — nationwide + day-less rows are excluded (v1
-    # semantics; see producer_listing._delivery_day_condition). Validated
+    # semantics; see listing_delivery_filters._delivery_day_condition). Validated
     # below with the router's manual-422 pattern (cf. sort).
     delivery_day: str | None = None,
     # MEH-2036: OR over several days — repeatable ?delivery_days=שישי&delivery_days=רביעי.

@@ -8,7 +8,7 @@ Purpose:  Read a typed search the way a person means it: «משלוח שמן ז�
 Touches:  Nothing by itself — returns SQLAlchemy conditions; callers run them.
 Does NOT: tokenise or build ILIKE variants (app/utils/hebrew_search.py), own
           the per-token match (producer_listing._token_search_filter) or the
-          city / delivery / pickup filters (producer_listing._near_city_condition,
+          city / delivery / pickup filters (listing_delivery_filters._near_city_condition,
           _has_delivery_condition, _pickup_condition). It composes them.
 Related:  app/services/producer_listing.py:1255 (_apply_search_filter),
           app/routers/search.py:115 (smart_search), app/data/cities.py:223.
@@ -437,19 +437,20 @@ def _group_condition(
 ) -> ColumnElement[bool]:
     # Imported here: producer_listing imports this module inside a function,
     # and the per-token match and the filters live there (one owner each).
+    from app.services import listing_delivery_filters as delivery
     from app.services import producer_listing as pl
 
     text = and_(*[pl._token_search_filter(db, w) for w in group.words])
     if group.alt:
         text = or_(text, and_(*[pl._token_search_filter(db, w) for w in group.alt]))
     if group.kind == "city" and group.city:
-        return or_(pl._near_city_condition(group.city), text)
+        return or_(delivery._near_city_condition(group.city), text)
     if group.kind == "region":
-        return or_(*[pl._near_city_condition(c) for c in group.cities], text)
+        return or_(*[delivery._near_city_condition(c) for c in group.cities], text)
     if group.kind == "delivery":
-        return or_(pl._has_delivery_condition(), text)
+        return or_(delivery._has_delivery_condition(), text)
     if group.kind == "pickup":
-        return or_(pl._pickup_condition(place or None), text)
+        return or_(delivery._pickup_condition(place or None), text)
     tag = _business_tag_condition(group)
     if tag is not None:
         return or_(tag, text)
