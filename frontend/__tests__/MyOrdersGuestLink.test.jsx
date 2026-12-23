@@ -113,6 +113,22 @@ describe("guest orders on «ההזמנות שלי»", () => {
     closed();
   });
 
+  it("a code already sent, then the page reloads: the row opens on the code box", async () => {
+    signIn({ phone: "0501234567" });
+    serve();
+    api.post.mockResolvedValue({ data: {} });
+    const { unmount } = mount();
+    await openRow();
+    fireEvent.click(within(screen.getByTestId("user-phone-verify-card")).getByRole("button"));
+    await within(screen.getByTestId("user-phone-verify-card")).findByRole("textbox");
+    unmount();
+    mount();
+    const card = await screen.findByTestId("my-orders-guest-link");
+    expect(within(card).getByTestId("my-orders-guest-toggle")).toHaveAttribute("aria-expanded", "true");
+    expect(await within(card).findByRole("textbox")).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
   it("an unverified phone and an empty list: the code card under the empty state", async () => {
     signIn({ phone: "0501234567" });
     serve();
@@ -135,6 +151,7 @@ describe("guest orders on «ההזמנות שלי»", () => {
 
   it("confirming the code reads the lists again and drops the menu cache", async () => {
     const auth = signIn({ phone: "0501234567" });
+    auth.refreshUser.mockImplementation(async () => { authRef.current = { ...auth, user: { ...auth.user, phone_verified: true } }; });
     serve();
     mount();
     await openRow();
@@ -150,6 +167,7 @@ describe("guest orders on «ההזמנות שלי»", () => {
     expect(auth.refreshUser).toHaveBeenCalled();
     await screen.findByTestId("my-orders-active");
     expect(api.get.mock.calls.length).toBeGreaterThan(reads);
+    expect(screen.queryByTestId("my-orders-guest-link")).toBeNull();
   });
 
   it("no phone: a field, its button off until the number is valid, then saved", async () => {

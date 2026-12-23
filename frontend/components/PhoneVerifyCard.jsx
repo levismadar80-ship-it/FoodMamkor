@@ -55,6 +55,10 @@ function readOtpSentAt(key = SENT_AT_KEY) {
   }
 }
 
+/** Is a code for the shopper's own phone still waiting to be typed in this
+ *  tab? For a caller that keeps the `user` card closed until it is asked for. */
+export const isUserOtpPending = () => readOtpSentAt(USER_SENT_AT_KEY) > 0;
+
 function rememberOtpSent(key = SENT_AT_KEY) {
   try {
     globalThis.sessionStorage?.setItem(key, String(Date.now()));

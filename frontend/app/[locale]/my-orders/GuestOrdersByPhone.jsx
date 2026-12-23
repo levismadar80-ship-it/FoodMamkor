@@ -28,7 +28,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
 import { validateIsraeliPhone } from "@/lib/validators";
-import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import PhoneVerifyCard, { isUserOtpPending } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -39,7 +39,10 @@ export default function GuestOrdersByPhone({ onVerified }) {
   const tRoot = useTranslations();
   const { user, updateProfile, refreshUser } = useAuth();
   const bodyId = useId();
-  const [open, setOpen] = useState(false);
+  // Reading the code in WhatsApp can make a phone reload this tab: with a code
+  // on its way the row comes back open, on the code box. Safe in the first
+  // render: the component draws nothing before the lists load in the browser.
+  const [open, setOpen] = useState(isUserOtpPending);
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
