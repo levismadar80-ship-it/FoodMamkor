@@ -26,6 +26,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | No slash or dot gender forms (`מסכים/ה`, `ספר/י`) | BRAND.md §9, ADR-037 | `brand-lexicon-guard.sh` `slash-gender` |
 | CTA / button voice: plural imperative | [ADR-014](./decisions/ADR-014-voice-rules-hebrew-hybrid.md) | Not enforced |
 | «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran` |
+| What we build for a business is «אתר», where its owner reads what she gets | §2 below (MEH-4407, 23/12/2026) | Not enforced: «עמוד» stays right in dashboards, terms and customer copy, so a word check would fail on correct text |
 | Not a marketplace; no home-cooking framing; not a periodical | BRAND.md §3 + §7 | `brand-lexicon-guard.sh` `marketplace`, `home-cooking`, `periodical` |
 | «קבוצת רכישה» is the feature's name | BRAND.md §7 (MEH-2827) | `brand-lexicon-guard.sh` `group-buy-term` |
 | «מאומת / מוצהר», never «מורשה» in consumer copy | BRAND.md §7, ADR-022 | `brand-lexicon-guard.sh` `licensed-term` |
@@ -133,6 +134,25 @@ Rule of thumb: if you could replace it with "the listing" → `בית עסק`. I
 > Audience-targeting caveat (BRAND.md §85): when a CTA names the audience, do
 > **not** enumerate a subset (`"בעלת עסק, חקלאית או מגדלת"` excludes ~75%).
 > Use generic `בעלת עסק` / `בית עסק` framings.
+
+### «אתר», not «עמוד» and not «מיני אתר»: what a business gets (Sapir 23/12/2026, MEH-4407)
+
+Sapir: «זה לא עמוד זה אתר», «צריך לשמור על אחידות», and on «מיני אתר»: «הוא
+מקבל אתר ולא מיני כי זה באמת אתר».
+
+- **«אתר»** wherever a business owner is told what she gets: /join, the home
+  page band, the claim screens, messages and calls, Instagram, Facebook, TikTok
+  and LinkedIn (bio, captions, scripts, group posts, automatic replies). Never
+  «מיני אתר», which replaced «עמוד» in outreach from 09/12 to 23/12.
+- **Say whose site it is**, because Mehamakor is a site too: «אתר משלכם»,
+  «האתר שלכם במהמקור». When it goes live it goes «לאוויר», not «לאתר».
+- **Do not promise a separate domain.** The address is
+  `mehamakor.co.il/<שם-העסק>`.
+- **«עמוד» stays** in dashboard instructions, the terms, the privacy policy and
+  the FAQs, where «האתר» is Mehamakor itself, and in copy for customers («בעמוד
+  של בית העסק כותבים עיר»). An unsent signup stays «טיוטה».
+
+The change on the site itself is PR #7293, and in the outreach wordings PR #7370.
 
 ---
 
