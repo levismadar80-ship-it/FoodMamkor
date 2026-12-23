@@ -74,7 +74,7 @@ class Event(Base):
         server_default=text("'site_form'"),
         default="site_form",
     )
-    is_active = Column(Boolean, default=True, server_default="true")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     created_at = Column(UtcDateTime, default=utc_now)
 
     producer = relationship("Producer")
@@ -157,7 +157,9 @@ class Experience(Base):
     event_date = Column(Date, nullable=False)
     event_time = Column(Time, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
-    is_recurring = Column(Boolean, default=False, server_default="false")
+    is_recurring = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     recurring_schedule = Column(Text, nullable=True)  # "כל שישי 9:00-12:00"
     # MEH-4019: «בתיאום מראש» — no fixed date. event_date is then a
     # placeholder the API sets (the day it was saved) and is_recurring is

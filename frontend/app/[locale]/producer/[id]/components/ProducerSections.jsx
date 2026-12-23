@@ -6,7 +6,7 @@ import { useEffect, useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
 import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691
-import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
+import { CaretLeft, Info } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import { useTranslations, useLocale } from "next-intl";
@@ -18,30 +18,28 @@ import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import { badgeIcon } from "@/lib/chip-icons";
 import { formatDate } from "@/lib/format-date";
-import DeliveryBlock from "@/components/DeliveryBlock";
-import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
-import PartnerStoresLine from "@/components/PartnerStoresLine";
 import { useBusinessChatEntry } from "./BusinessChatPrompt";
 import BusinessQuickFind from "./BusinessQuickFind";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import BusinessQuestions from "./BusinessQuestions";
 import { signatureProductOf } from "@/lib/signature-product";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
-import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
-import { resolveStoreHours } from "@/lib/hours";
-import { primaryPoint } from "@/lib/producer-points";
 // MEH-1306: owner-only per-section pencil → deep-links into the edit
 // accordion. Self-gating (0 DOM for non-owners), mounted unconditionally.
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
+import AboutSection from "./AboutSection";
+import BusinessInfo from "./BusinessInfo";
 import OwnerCard from "./OwnerCard";
+import { infoRowsOf } from "../lib/info-rows";
+import { revealSection } from "../lib/reveal-section";
+import useIsraelToday from "@/lib/use-israel-today";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
 import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
-import { ProducerHoursSection } from "./OrderWindowStrip";
 import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
@@ -72,37 +70,9 @@ import ReviewsSection from "@/components/ReviewsSection";
 import GoogleRatingLine from "@/components/GoogleRatingLine";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
-import FactLine from "@/components/ui/FactLine";
-import PlaceFeaturesLine from "@/components/public/PlaceFeaturesLine"; // MEH-4478
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
-
-// MEH-4452: MiniMapLazy reserves the map's box (frame + Waze/Google row) in
-// the server HTML. MEH-1853 had reverted a `loading:` box on 06/08 believing
-// an `ssr: false` placeholder is not in the server HTML; in Next 16 it is
-// (the Suspense fallback, next/dist/shared/lib/lazy-dynamic/loadable.js), and
-// re-measured 08/12 with the Leaflet chunk held 4 s: the fine print moved
-// 369 → 737px before (CLS 0.102, 3/3 runs) and 0px after (3/3). Spec
-// flows/68-minimap-reserves-its-box holds it.
-import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
-
-// MEH-1334 chunk 3: single owner of "does this producer have a mappable
-// location" — gates both the merged location section and the MiniMap mount.
-// MEH-1938 chunk 5a: answered from the PRIMARY producer_locations row via
-// primaryPoint(), not from Producer.lat/lng — those columns are read by no
-// consumer surface any more and are dropped in chunk 5b. The
-// has_physical_location gate is unchanged: a delivery-only business keeps its
-// pickup pins on /map, not a "location" section here.
-// `pin` is primaryPoint(producer), computed ONCE per render by the component
-// and passed in, so the gate and the MiniMap props read the same value — the
-// null-safety of `pin.lat` below is then a fact of one variable, not a
-// coincidence between two calls (CI reviewer, 02/09).
-// Exported for the section anchor-nav's gate (lib/section-nav.js) — one
-// definition, so the location pill and the location section cannot disagree.
-export function parseHasLocation(producer, pin) {
-  return producer.has_physical_location !== false && pin !== null;
-}
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
 // top_product_name matched a real product row (so there is a sheet to open),
@@ -160,17 +130,13 @@ function ProductDietPills({ product, t }) {
 
 /**
  * The middle of the main column. MEH-2592 set the order; since 22/12 (Sapir)
- * the products lead: updates → products → praise + questions → about → owner → recipes →
- * events + experiences → group buys (ProducerActivities) → reviews →
- * delivery → «שעות» (MEH-2803) → location (city + MiniMap) → fine print (disclaimer, report, last-updated). The similar /
+ * the products lead, and since 23/12 the practical facts follow them: updates →
+ * products → praise + questions → delivery, hours and getting there
+ * (BusinessInfo) → about + owner → reviews → events + experiences → group buys
+ * (ProducerActivities) → rescue bags → recipes → fine print (disclaimer, report, last-updated). The similar /
  * nearby rows moved out to <OtherBusinesses>, which ProducerDetail renders
  * full width below both columns. The signature product (top_product_name / price_range)
  * moved OUT of ProducerHeader to the top of the products section here.
- *
- * Delivery (MEH-1168 P3, decision A): a single editorial <DeliveryBlock> serves
- * ALL producers — fed delivery_areas (city · min order · day) + pickup_points +
- * a demoted tertiary CTA. It renders whenever the producer has any delivery or
- * pickup signal. The legacy delivery_areas table was retired from this page.
  *
  * The events list (and its show-all state) moved to ProducerActivities
  * (MEH #2659), merged with experiences. The reviews section mounts with the
@@ -197,16 +163,7 @@ export default function ProducerSections({
   const locale = useLocale();
   const route = usePathname();
   const finderEnabled = !usePreviewMode() && producer.status === "approved";
-  // MEH-1938 chunk 5a: the one point that stands for "where the business is"
-  // (the is_primary row or null) — gates the location section and centres the
-  // MiniMap. Computed once so both read the same answer.
-  const primaryPin = primaryPoint(producer);
-  // MEH-2142: which store-hours string this page shows — the primary
-  // location's, falling back to the legacy business-level column. Resolved
-  // ONCE, here, because the location section both gates on it and renders it,
-  // and two call sites would be two chances to disagree.
-  const storeHours = resolveStoreHours(producer);
-  const hasLocation = parseHasLocation(producer, primaryPin);
+  const infoIds = new Set(infoRowsOf(producer, useIsraelToday()).map((row) => row.id));
   // MEH-1460: "report wrong info" modal — moved from ContactCard so the
   // correction link lives in the page-end meta block, not the CTA card.
   const [reportOpen, setReportOpen] = useState(false);
@@ -349,12 +306,12 @@ export default function ProducerSections({
       return <BusinessQuickFind key={producer.id} producer={producer}
         onProduct={(item) => afterClose(() => openFoundProduct(item))}
         onAsk={(question) => afterClose(() => assistant.open(question))}
-        onSection={(id) => afterClose(() => document.getElementById(id)?.scrollIntoView({ block: "start" }))}
+        onSection={(id) => afterClose(() => revealSection(id))}
         searchSite={searchSite} prompts={[]}
         flags={{
-          delivery: hasDeliverySection(producer) || hasPartnerStores(producer),
-          location: hasLocation,
-          hours: Boolean(storeHours),
+          delivery: infoIds.has("section-delivery"),
+          location: infoIds.has("section-location"),
+          hours: infoIds.has("section-business-hours"),
           products: (producer.products?.length ?? 0) > 0 || hasSignature,
           about: !!producer.description,
         }} />;
@@ -786,73 +743,22 @@ export default function ProducerSections({
           holds the order. */}
       <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
-      {/* Description — MEH-788: scroll-reveal. Sapir 22/12: «אודות» comes
-          after «מוצרים», as on Wolt / Etsy shop pages, below the praise and
-          question blocks that her earlier rulings keep right under «מוצרים»
-          (MEH-4271, MEH-3489, MEH-4410). */}
-      {producer.description && (
-        // MEH-1306: stable id (deep-link target of the edit tab's view-link)
-        // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
-        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
-          <div className="flex items-center gap-2 mb-3">
-            <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
-            <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
-          </div>
-          <p className="text-text/85 leading-relaxed whitespace-pre-line">
-            {producer.description}
-          </p>
-          {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
-              is and who is behind it, read as one story. */}
-          <OwnerCard producer={producer} nested />
-        </FadeInSection>
-      )}
+      {/* The practical facts, before the business's own story (Sapir 23/12):
+          delivery, pickup, hours and getting there as one card of rows. Until
+          then they closed the page, five to six phone screens down (MEH-2592
+          had put the reviews ahead of them). */}
+      <BusinessInfo producer={producer} />
+
+      {/* «אודות» comes after «מוצרים» (Sapir 22/12), below the praise and
+          question blocks that sit right under «מוצרים» (MEH-4271, MEH-3489,
+          MEH-4410) and the practical facts above. */}
+      {producer.description && <AboutSection producer={producer} />}
 
       {/* MEH-2592: with a description the owner card is nested inside
           «אודות» above; without one there is no «אודות» to sit in, so it keeps
           its own section here, in the same place. Self-gates: null only when
           there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
       {!producer.description && <OwnerCard producer={producer} />}
-
-      {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
-          when the producer has no published+approved recipes — empty state
-          is silent per spec. Anchor id matches the breadcrumb in
-          RecipeDetail.jsx ("חזרה לדף בית העסק > מתכונים"). */}
-      {producer.slug && recipes.length > 0 && (
-        <section className="mt-12" id="recipes">
-          <SectionHeading size="content" className="mb-4">
-            {t("producer.detail.sections.recipes.cta")}
-          </SectionHeading>
-          {/* MEH-3006 (option B): phones — one sideways-scrolling strip of
-              medium cards, bleeding to the screen edge (-me-4 pe-4 cancels the
-              page gutter) so the next card peeks; same height for one recipe
-              or many. md+ — the same cards in a 3-column grid. */}
-          <div
-            data-testid="producer-recipes-grid"
-            className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0"
-          >
-            {recipes.map((r) => (
-              <RecipeCard key={r.id} slug={producer.slug} recipe={r} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Events + experiences (one list) and open group buys — MEH-2602,
-          reshaped under MEH #2659. */}
-      <ProducerActivities
-        producerId={producer.id}
-        events={events}
-        experiences={experiences}
-        groupBuys={groupBuys}
-      />
-
-      {/* MEH-3585 (Sapir 21/11): the rescue bag moved here from above
-          «מוצרים». The catalogue — what this business always makes — comes
-          first; dated offers come after it, and the bag sits right after the
-          group buys (ProducerActivities ends with them), in the same card
-          anatomy, so the page's two deals read as one family. Was MEH-2648's
-          slot before products. Renders even with no catalogue. */}
-      <RescueSection producer={producer} />
 
       {/* Reviews — IO-lazy: only mounts the fetch when the section
           scrolls within 300px of the viewport (saves ~300ms on 3G).
@@ -894,121 +800,44 @@ export default function ProducerSections({
         />
       </div>
 
-      {/* MEH-1168 P3 (decision A): the editorial DeliveryBlock now serves ALL
-          producers — the legacy delivery_areas table retired from this page. It
-          is fed the full delivery_areas (city · min order · day) + pickup_points
-          and renders whenever the producer has any delivery/pickup signal
-          (offers_delivery, delivery_areas rows, or pickup_points). Its WhatsApp
-          order CTA stays tone="tertiary" so it never competes with the contact
-          card's single primary CTA. */}
-      {/* MEH-3460: one gate, shared with the section nav and the contact
-          card's delivery question, which jumps here. */}
-      {/* MEH-3977: the other stores that sell the products ride this section;
-          with no delivery section they are its own «איפה קונים». */}
-      {(hasDeliverySection(producer) || hasPartnerStores(producer)) && (
-        // MEH-1207: stable id = the anchor-nav's delivery target; scroll-mt
-        // clears the sticky header + nav (same idiom as #reviews below).
-        <div
-          id="section-delivery"
-          className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
-        >
-          {hasDeliverySection(producer) && (
-            <DeliveryBlock
-              nationwide={producer.delivery_nationwide}
-              excluded={producer.delivery_excluded_cities || []}
-              areas={producer.delivery_areas || []}
-              pickup={!!producer.pickup_points}
-              producer={producer}
-            />
-          )}
-          <PartnerStoresLine producer={producer} standalone={!hasDeliverySection(producer)} />
-        </div>
-      )}
+      {/* Events + experiences (one list) and open group buys — MEH-2602,
+          reshaped under MEH #2659. */}
+      <ProducerActivities
+        producerId={producer.id}
+        events={events}
+        experiences={experiences}
+        groupBuys={groupBuys}
+      />
 
-      {/* MEH-1875 (history — MEH-2803 below supersedes the placement): the
-          weekly order schedule, immediately BEFORE the location
-          section that held the store-hours card — the two "when" blocks read
-          together, and the page IA keeps location as the last content section.
-          It is its OWN section rather than a card inside "הגעה ומיקום" for two
-          reasons: an order window is not a location fact (a delivery-only
-          business with no address would otherwise never show its schedule,
-          because that section is gated on location||opening_hours), and a
-          visitor scanning for "when can I order" does not look under a heading
-          that says "arrival and location". Schedule only — the open/closed
-          verdict stays in ProducerHeader alone (MEH-1305 A). Self-gating:
-          renders nothing at all when order_window is null. */}
-      {/* MEH-2803: the ONE «שעות» section — order window («מקבלים הזמנות») and
-          store hours («פתוח למבקרים») each under its own label, or one set
-          («הזמנות וביקור במקום») when they match day by day. Store hours left
-          the location section below: the same fact in two sections read as a
-          duplicate. Self-gating: nothing at all when there are no hours. */}
-      <ProducerHoursSection producer={producer} />
+      {/* MEH-3585 (Sapir 21/11): the rescue bag moved here from above
+          «מוצרים». The catalogue — what this business always makes — comes
+          first; dated offers come after it, and the bag sits right after the
+          group buys (ProducerActivities ends with them), in the same card
+          anatomy, so the page's two deals read as one family. Was MEH-2648's
+          slot before products. Renders even with no catalogue. */}
+      <RescueSection producer={producer} />
 
-      {/* MEH-1146 chunk B: location is the LAST content section. MEH-1334
-          chunk 3: merged into ONE "הגעה ומיקום" section (mockup Z3) — heading
-          + address line (city ONLY — street address is admin/owner-private
-          per MEH-829, decision 3) + collapsed OpeningHours + the Leaflet
-          MiniMap (never a Google embed) with brand nav buttons. The owner
-          pencil (MEH-1306) moved inline beside the heading, matching the
-          bio/products idiom. */}
-      {/* MEH-2142: the gate reads the RESOLVED hours, not the legacy column.
-          Both halves have to move together — gating on `producer.opening_hours`
-          while rendering the resolved value would hide the whole section from a
-          business whose hours live only on her primary location row, which is
-          exactly the business this change is for. */}
-      {/* MEH-2803: gate → hasLocation, SUPERSEDING the two notes above (the
-          collapsed OpeningHours here and the hours-OR-location gate). Store
-          hours moved up into «שעות»; a business with hours but no place to
-          arrive at has no location section (section-nav.js mirrors this gate).
-          storeHours is still read here, only for the no-hours line. */}
-      {hasLocation && (
-        <section
-          id="section-location"
-          className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
-        >
-          <div className="flex items-center gap-2 mb-3">
-            <SectionHeading size="content">
-              {t("producer.detail.sections.location")}
-            </SectionHeading>
-            <OwnerSectionEditLink producerId={producer.id} anchor="location" sectionKey="location" />
+      {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
+          when the producer has no published+approved recipes — empty state
+          is silent per spec. Anchor id matches the breadcrumb in
+          RecipeDetail.jsx ("חזרה לדף בית העסק > מתכונים"). */}
+      {producer.slug && recipes.length > 0 && (
+        <section className="mt-12" id="recipes">
+          <SectionHeading size="content" className="mb-4">
+            {t("producer.detail.sections.recipes.cta")}
+          </SectionHeading>
+          {/* MEH-3006 (option B): phones — one sideways-scrolling strip of
+              medium cards, bleeding to the screen edge (-me-4 pe-4 cancels the
+              page gutter) so the next card peeks; same height for one recipe
+              or many. md+ — the same cards in a 3-column grid. */}
+          <div
+            data-testid="producer-recipes-grid"
+            className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0"
+          >
+            {recipes.map((r) => (
+              <RecipeCard key={r.id} slug={producer.slug} recipe={r} />
+            ))}
           </div>
-          {/* Address line — city-only fallback, never empty (revision-1 #5). */}
-          {producer.city && (
-            <FactLine icon={MapPin} className="text-sm text-fg-muted mb-3">
-              {producer.city}
-            </FactLine>
-          )}
-          {/* MEH-2438 follow-up: a place to visit with no hours would otherwise
-              show only the map and the Waze/Google buttons — an invitation to
-              turn up unannounced at a home producer. */}
-          {/* MEH-3028: a fact line like the city above it, so it leads with
-              its kind's icon (clock) — the city had a pin and this had none. */}
-          {/* MEH-2447: the owner's own «בתיאום מראש» answer wins over the
-              hours guess — said even when hours are listed. */}
-          {producer.by_arrangement && producer.has_physical_location !== false ? (
-            <FactLine icon={Clock} data-testid="location-by-arrangement" className="text-sm text-fg-muted mb-3">
-              {t("producer.detail.sections.location_by_arrangement")}
-            </FactLine>
-          ) : !storeHours && (
-            <FactLine icon={Clock} data-testid="location-no-hours" className="text-sm text-fg-muted mb-3">
-              {t("producer.detail.sections.location_no_hours")}
-            </FactLine>
-          )}
-          {/* MEH-4478: seating, takeaway, accessibility… as the business declared. */}
-          <PlaceFeaturesLine locations={producer.locations} />
-          {/* MEH-1611 chunk 2: the map now shows every point this business has
-              — its branch plus each pickup / market stand — not just the primary
-              pin. Complements the textual pickup list DeliveryBlock renders
-              (MEH-1512): same rows, one as a list, one on a map. */}
-          {hasLocation && (
-            <MiniMap
-              lat={primaryPin.lat}
-              lng={primaryPin.lng}
-              name={producer.name}
-              locations={producer.locations}
-              producer={producer}
-            />
-          )}
         </section>
       )}
 

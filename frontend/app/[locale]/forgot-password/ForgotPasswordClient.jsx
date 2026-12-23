@@ -13,6 +13,8 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import { validateEmail } from "@/lib/validators";
 
 export default function ForgotPasswordClient() {
   const t = useTranslations();
@@ -21,9 +23,13 @@ export default function ForgotPasswordClient() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const missing = useMissingFields([
+    { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },
+  ]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email) return;
+    if (missing.stop()) return;
     setError("");
     setLoading(true);
     try {
@@ -69,10 +75,12 @@ export default function ForgotPasswordClient() {
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-start">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
           {/* MEH-1145 Wave E1: plain email field → ui/Input (placeholder-only,
                 no label invented; recipe converges to the canon). */}
           <Input
+            id="forgot-email"
+            error={missing.of("forgot-email")}
             data-testid="forgot-email"
             type="email"
             autoComplete="email"
@@ -98,7 +106,7 @@ export default function ForgotPasswordClient() {
           <Button
             type="submit"
             data-testid="forgot-submit"
-            disabled={loading || !email}
+            disabled={loading}
             variant="primary" size="lg" className="w-full"
           >
             {loading

@@ -24,11 +24,14 @@ import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
+import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-inline";
+import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
 import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
 import WebMcpTools from "@/components/WebMcpTools";
+import PlaceNamesProvider from "@/components/i18n/PlaceNamesProvider";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
@@ -43,6 +46,7 @@ import {
 import { COLOR } from "@/lib/color-tokens";
 import { RENDER_TIME_META } from "@/lib/render-time";
 import { RenderTimeProvider } from "@/lib/use-israel-today";
+import { placeNamesFor } from "@/lib/city-label-server";
 import { getNavSupply } from "@/lib/listing-supply";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
 
@@ -289,9 +293,15 @@ export default async function LocaleLayout({ children, params }) {
             byte. Must run before any chunk, so it is inline and first in
             <head>; PrehydrationInputReplay (end of <body>) replays it. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_CAPTURE_SCRIPT }} />
+        {/* MEH-4300: a tap on a phone number while the page is still arriving
+            waits for its end; the browser would drop the rest of the page. */}
+        <script dangerouslySetInnerHTML={{ __html: CALL_LINK_WHILE_LOADING_SCRIPT }} />
         {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
             once this has set data-reveal; no JS = every block visible. */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
+        {/* MEH-4467: a tap on a marked button (a business photo) before React
+            runs is kept and pressed once the button works. */}
+        <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_TAP_SCRIPT }} />
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
@@ -337,6 +347,8 @@ export default async function LocaleLayout({ children, params }) {
               by the Israel day. Without it a client component reads the clock
               while the page is prerendered and Next leaves it out of the HTML. */}
           <RenderTimeProvider at={renderedAt}>
+          {/* MEH-4467: town names in English on /en; null on /he, which pays nothing. */}
+          <PlaceNamesProvider names={placeNamesFor(locale)}>
           <AuthProvider>
             <NavSupplyProvider supply={navSupply}>
               <SmoothScrollProvider>
@@ -384,6 +396,7 @@ export default async function LocaleLayout({ children, params }) {
               </SmoothScrollProvider>
             </NavSupplyProvider>
           </AuthProvider>
+          </PlaceNamesProvider>
           </RenderTimeProvider>
         </NextIntlClientProvider>
         {CLARITY_PROJECT_ID && <ClarityScript projectId={CLARITY_PROJECT_ID} />}

@@ -7,8 +7,10 @@ import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Link from "@/components/ui/Link";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { env } from "@/lib/env";
@@ -99,7 +101,7 @@ export default function ContactClient() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      await api.post("/contact", form);
+      await api.post("/contact", form, ...(await humanCheck("contact", e.currentTarget)));
       setStatus("success");
       setForm(EMPTY_FORM);
       // «שלחו הודעה נוספת» opens the form again with her details in place.
@@ -127,8 +129,11 @@ export default function ContactClient() {
           </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}
-          <p className="text-fg-muted text-start mb-8">
+          <p className="text-fg-muted text-start">
             {t("subtitle")}
+          </p>
+          <p className="text-fg-muted text-start mt-1 mb-8" data-testid="contact-help-line">
+            {t.rich("help_line", { link: (chunks) => <Link href="/help">{chunks}</Link> })}
           </p>
 
           <div className="bg-green-50/60 border border-border rounded-md p-4 mb-6 text-sm">
@@ -153,7 +158,7 @@ export default function ContactClient() {
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />
@@ -271,7 +276,7 @@ export default function ContactClient() {
                   <p>{errorMsg}</p>
                   <ExternalLink
                     href={mailtoHref}
-                    className="text-primary hover:underline inline-block mt-2"
+                    className="tap-area text-primary hover:underline inline-block mt-2"
                   >
                     {t("open_mail_fallback")}
                   </ExternalLink>

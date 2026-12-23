@@ -51,6 +51,7 @@ import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * @param {object} props
@@ -138,6 +139,7 @@ function useBadgesThatFit(lineRef, earned) {
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
@@ -750,7 +752,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // One line, like every card line on Wolt and Airbnb (measured
           // 15/12): the lead text gives way with «…», and the place keeps
           // its room, so a city never drops to a line of its own.
-          <div className="flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
+          // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
+          // side by side takes a second line, so neither is cut (MEH-4467).
+          <div className={`flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""}`} data-testid="card-context">
+            <span className="flex min-w-0 max-w-full items-baseline">
             <span className="min-w-0 truncate">
             {mobileTagline && (
               <bdi className="sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</bdi>
@@ -773,9 +778,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {producer.city && (mobileTagline || hasLocationText) && (
               <span aria-hidden="true" className={`shrink-0 ${hasLocationText ? "" : "sm:hidden"}`}>{"\u00a0·\u00a0"}</span>
             )}
+            </span>
             {producer.city && (
-              <span data-testid="card-place" className="shrink-0 max-w-[70%] truncate">
-                <bdi>{producer.city}</bdi>
+              <span data-testid="card-place" className={`shrink-0 ${locale === "en" ? "max-w-full" : "max-w-[70%] truncate"}`}>
+                <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
             )}

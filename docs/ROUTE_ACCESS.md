@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+558 routes. admin: 175 · verified business owner: 16 · business owner: 110 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -101,6 +101,8 @@
 | POST | `/admin/producers/{producer_id}/events` | admin | 120 per 1 hour |
 | GET | `/admin/producers/{producer_id}/experiences` | admin | — |
 | POST | `/admin/producers/{producer_id}/experiences` | admin | 60 per 1 hour |
+| GET | `/admin/producers/{producer_id}/faqs` | admin | — |
+| DELETE | `/admin/producers/{producer_id}/faqs/{faq_id}` | admin | — |
 | GET | `/admin/producers/{producer_id}/google-place-candidates` | admin | 30 per 1 minute |
 | PUT | `/admin/producers/{producer_id}/google-place-id` | admin | 30 per 1 minute |
 | POST | `/admin/producers/{producer_id}/grant-verified` | admin | — |
@@ -352,6 +354,12 @@
 | POST | `/producers/me/catalog-connections/{connection_id}/run` | business owner | 30 per 1 hour |
 | GET | `/producers/me/dashboard` | business owner | — |
 | PUT | `/producers/me/dismissed-hints` | business owner | 60 per 1 hour |
+| POST | `/producers/me/faqs` | verified business owner | 30 per 1 hour |
+| POST | `/producers/me/faqs/check` | verified business owner | 30 per 1 day; 20 per 1 hour |
+| POST | `/producers/me/faqs/from-site` | verified business owner | 6 per 1 hour; 20 per 1 day |
+| DELETE | `/producers/me/faqs/{faq_id}` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/faqs/{faq_id}` | verified business owner | 60 per 1 hour |
+| POST | `/producers/me/faqs/{faq_id}/confirm` | verified business owner | 60 per 1 hour |
 | GET | `/producers/me/google-profile` | business owner | — |
 | PUT | `/producers/me/google-profile` | business owner | 10 per 1 hour |
 | GET | `/producers/me/google-profile/candidates` | business owner | 10 per 1 hour |

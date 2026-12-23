@@ -29,13 +29,14 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.catalog import Product, ProducerLocation
-from app.models.models import Producer
+from app.models.models import Producer, User
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProducerOrderSettings,
     ProducerOrderWindow,
 )
-from app.services import indexnow, order_places
+from app.services import order_places
+from app.services.producer_listing import is_business_row
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.delivery_zones import zone_names  # MEH-4197
@@ -105,17 +106,33 @@ def closed_days(producer: Producer) -> ClosedDays:
     )
 
 
-def takes_orders(producer: Producer | None, row: ProducerOrderSettings | None) -> bool:
-    """One answer for every "no": unknown business, not shown on the site, a
-    seeded test row, ordering never switched on, or switched off — or no
-    business number to show on the order form (MEH-3216; the settings route
-    refuses that, this covers a row written any other way) — or not open yet
-    (MEH-4571, «נפתח בקרוב»)."""
+def is_test_run(producer: Producer | None, buyer: User | None) -> bool:
+    """An admin buying from a business hidden with «עסק בדיקה»: a real order,
+    end to end, that no customer can place (Sapir's card, 23/12/2026; the way
+    DoorDash's test stores take orders only from a designated login)."""
     return bool(
         producer is not None
-        and not producer.is_test
+        and producer.is_test
+        and buyer is not None
+        and buyer.role == "admin"
+    )
+
+
+def takes_orders(
+    producer: Producer | None,
+    row: ProducerOrderSettings | None,
+    buyer: User | None = None,
+) -> bool:
+    """One answer for every "no": unknown business, not shown on the site, a
+    test business, ordering never switched on, or switched off — or no
+    business number to show on the order form (MEH-3216; the settings route
+    refuses that, this covers a row written any other way) — or not open yet
+    (MEH-4571, «נפתח בקרוב»). `buyer`: who is asking, when the caller knows.
+    It matters only for a test business, which answers yes to an admin."""
+    return bool(
+        producer is not None
         and not opening_soon(producer)
-        and indexnow.is_public_business(producer)
+        and is_business_row(producer, include_test=is_test_run(producer, buyer))
         and row is not None
         and row.enabled
         and row.business_id_number
@@ -307,7 +324,7 @@ def _handing_over(db: Session, producer_ids: list[Any]) -> set[Any]:
     return set(found)
 
 
-def takes_site_orders(db: Session, producer: Any) -> bool:
+def takes_site_orders(db: Session, producer: Any, buyer: User | None = None) -> bool:
     """Does this business lead with «להזמנה» and appear in «הזמנה במהמקור»?
 
     takes_orders, plus one product on the menu (follow-up 29/11), so the page
@@ -326,19 +343,21 @@ def takes_site_orders(db: Session, producer: Any) -> bool:
         .filter(ProducerOrderSettings.producer_id == producer.id)
         .first()
     )
-    if row is None or not takes_orders(producer, row):
+    if row is None or not takes_orders(producer, row, buyer):
         return False
     return row.producer_id in _with_menu_products(
         db, [row]
     ) and row.producer_id in _handing_over(db, [row.producer_id])
 
 
-def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
+def attach_takes_site_orders(
+    db: Session, result: Any, producer: Producer, viewer: User | None = None
+) -> None:
     """Set `takes_site_orders` on a business page payload (takes_site_orders).
     Left at its default while the site flag is off."""
     if not getattr(settings, "product_orders_enabled", False):
         return
-    result.takes_site_orders = takes_site_orders(db, producer)
+    result.takes_site_orders = takes_site_orders(db, producer, viewer)
 
 
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
@@ -397,6 +416,28 @@ def offered_slots(
     return open_and_full_slots(db, producer, row, now_utc, as_business)[0]
 
 
+def _without(slots: list[Slot], fulfilment: str) -> list[Slot]:
+    return [slot for slot in slots if slot.fulfilment != fulfilment]
+
+
+def _reachable_slots(
+    db: Session, producer: Producer, slots: list[Slot], has_points: bool
+) -> list[Slot]:
+    """The slots a buyer can really use: a place to pick up, a priced delivery.
+
+    Not asked when the business itself proposes a time (MEH-3970): an order
+    made before she removed her fee still needs a delivery slot to move to."""
+    offered = {slot.fulfilment for slot in slots}
+    if "pickup" in offered and not has_points and not has_home_place(db, producer.id):
+        # MEH-4561: a pickup slot with no point is picked up at the main
+        # address; with none there is nowhere to send the buyer.
+        slots = _without(slots, "pickup")
+    if "delivery" in offered and not delivery.can_price_some_city(db, producer):
+        # MEH-3970: a delivery no city can be priced for is not offered.
+        slots = _without(slots, "delivery")
+    return slots
+
+
 def open_and_full_slots(
     db: Session,
     producer: Producer,
@@ -436,26 +477,8 @@ def open_and_full_slots(
         ],
         key=lambda s: (s.start, s.fulfilment, s.place()),
     )
-    if (
-        not as_business
-        and not point_ids
-        and any(slot.fulfilment == "pickup" for slot in slots)
-        and not has_home_place(db, producer.id)
-    ):
-        # MEH-4561: a pickup slot with no point is picked up at the main
-        # address; with none there is nowhere to send the buyer. The business
-        # proposing a time keeps them, as with MEH-3970 below.
-        slots = [slot for slot in slots if slot.fulfilment != "pickup"]
-    has_delivery = any(slot.fulfilment == "delivery" for slot in slots)
-    if (
-        has_delivery
-        and not as_business
-        and not delivery.can_price_some_city(db, producer)
-    ):
-        # MEH-3970: a delivery no city can be priced for is not offered. The
-        # business proposing a time keeps them: an order made before she
-        # removed her fee still needs a delivery slot to move to.
-        slots = [slot for slot in slots if slot.fulfilment != "delivery"]
+    if not as_business:
+        slots = _reachable_slots(db, producer, slots, bool(point_ids))
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:
         return slots, []

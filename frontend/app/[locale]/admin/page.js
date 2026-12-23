@@ -95,7 +95,7 @@ export default function AdminHome() {
               </span>
             )}
           </h2>
-          <Link href="/admin/producers?status=pending" className="text-primary text-sm hover:underline whitespace-nowrap">
+          <Link href="/admin/producers?status=pending" className="tap-area text-primary text-sm hover:underline whitespace-nowrap">
             {t("dashboard.pending_panel.view_all")}
           </Link>
         </div>
@@ -115,7 +115,7 @@ export default function AdminHome() {
                 </div>
                 <Link
                   href={`/admin/producers/${p.id}/edit`}
-                  className="text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current whitespace-nowrap"
+                  className="tap-area text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current whitespace-nowrap"
                 >
                   {t("dashboard.pending_panel.check")}
                 </Link>
@@ -144,7 +144,7 @@ export default function AdminHome() {
               <li key={q.href}>
                 <Link
                   href={q.href}
-                  className="flex items-center justify-between gap-3 text-sm py-2.5 hover:text-primary transition"
+                  className="flex items-center justify-between gap-3 min-h-touch md:min-h-0 text-sm py-2.5 hover:text-primary transition"
                 >
                   <span className="flex items-center gap-2">
                     <q.Icon size={18} aria-hidden="true" className="text-primary" />
@@ -169,7 +169,7 @@ export default function AdminHome() {
       <AdminLicenceExpiry />
 
       <p className="text-xs text-muted">
-        <Link href="/admin/analytics" className="hover:underline">
+        <Link href="/admin/analytics" className="tap-area hover:underline">
           {t("dashboard.analytics_link")}
         </Link>
       </p>

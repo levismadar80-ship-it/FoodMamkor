@@ -65,7 +65,9 @@ export function settledAnswers({ places, suggested }, answers) {
   const out = {};
   const offline = places.includes("none");
   const maps = answers.maps ?? suggested.maps;
-  if (offline) Object.assign(out, { website: "no", ai: "no", products: "no", updates: "no" });
+  // Not there, or no fixed place to list: either way she has no card on Google Maps.
+  const noCard = maps === "no" || maps === "no_place";
+  if (offline) Object.assign(out, { website: "no", ai: "no", products: "no", faq: "no", updates: "no" });
   // A business with a website is asked how it reads on a phone, so it is not settled.
   else if (places.includes("social") && !places.includes("site")) out.website = "social_only";
   // Wolt or another ordering site: customers already order online.
@@ -74,14 +76,14 @@ export function settledAnswers({ places, suggested }, answers) {
   // answers, it may be one, so the number of questions can shrink but not grow.
   const toldLater = !places.includes("site") && !places.includes("social") && (out.website ?? answers.website) !== "no";
   const picked = LISTINGS.filter((p) => places.includes(p)).length;
-  const listed = picked + (maps === "no" ? 0 : 1) + (toldLater ? 1 : 0);
+  const listed = picked + (noCard ? 0 : 1) + (toldLater ? 1 : 0);
   if (places.length > 0 && listed < 2) out.details = "one_place";
-  if (maps === "no") out.photos = "no_profile";
+  if (noCard) out.photos = "no_profile";
   // The maps answer says how many reviews there are. «Under 20» counts as «5 to
   // 20»: a shorter check, and either way the result says there are too few.
   if (maps === "yes_reviews") out.reviews = "many";
   else if (maps === "yes_few_reviews") out.reviews = "few";
-  else if (maps === "no" && offline) out.reviews = "almost_none";
+  else if (noCard && offline) out.reviews = "almost_none";
   if ((out.reviews ?? answers.reviews) === "almost_none") out.replies = "none_yet";
   return out;
 }

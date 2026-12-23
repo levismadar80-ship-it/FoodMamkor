@@ -3,28 +3,32 @@
 
 /**
  * Module:   PresenceActions
- * Purpose:  The two ways out of the presence check result besides signup
- *           (MEH-4407 v2, Sapir 13/12): the /join draft card «אין זמן למלא
+ * Purpose:  What an owner can do from the presence check result. The one
+ *           place to act, `PresenceSignup`: open a site, or in the same card
+ *           (MEH-4407 v2, Sapir 13/12) the /join draft offer «אין זמן למלא
  *           טפסים? נכין לכם אתר», the same copy and the same request form
  *           (/recommend?mine=1, Sapir 13/12: one place, not a WhatsApp link
  *           of its own) — and sharing the result as a link whose preview
  *           image shows the score (/join/check/s/<score>).
- * Touches:  PostHog only (`presence_check_help`, score and band).
+ * Touches:  PostHog only (`presence_check_cta`, `presence_check_help`: score
+ *           and band).
  * Does NOT: send anything itself, store the answers, or score
  *           (lib/presence-check.js).
  * Related:  components/join/PresenceResult.jsx (renders this) ·
  *           app/[locale]/join/check/s/[score]/page.js (the shared link) ·
  *           app/og/presence/[file]/route.js (its preview image).
- * History:  MEH-4407 v2 (creation).
+ * History:  MEH-4407 v2 (creation); 23/12: signup and the draft offer are one
+ *           card, two ways to the same site.
  */
 
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowCounterClockwise, PencilSimple, WhatsappLogo } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, WhatsappLogo } from "@phosphor-icons/react";
 import Button, { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
 import { getPathname, Link } from "@/i18n/navigation";
+import { DASHBOARD_GAPS } from "@/lib/presence-saved";
 
 // REUSES: app/[locale]/join/page.js:211 — the draft card's request form.
 const DRAFT_REQUEST = { pathname: "/recommend", query: { mine: "1" } };
@@ -38,27 +42,40 @@ function sharePath(locale, score) {
   return getPathname({ href: `/join/check/s/${score}`, locale });
 }
 
-/**
- * The /join draft card, word for word: one way to ask for a page, one form.
- * Right after the gaps (23/12): a page we prepare is what most businesses in the
- * leads sheet said yes to, so it comes before the signup band, not after it.
- * @param {{ score: number, band: string }} props
- */
-export function PresenceDraftOffer({ score, band }) {
+/** @param {{ score: number, band: string, gaps: { question: string }[] }} props */
+export function PresenceSignup({ score, band, gaps }) {
+  const t = useTranslations("presence_check.result");
   const tj = useTranslations("join.draft");
+  const tf = useTranslations("nav.footer");
   return (
-    <section className="mt-8 rounded-lg border border-border bg-surface-card px-5 py-6 text-center" data-testid="presence-help">
-      <PencilSimple size={32} className="mx-auto mb-2 text-primary" aria-hidden="true" />
-      <Heading level={2} className="mb-2">{tj("title")}</Heading>
-      <p className="mx-auto mb-5 max-w-md leading-relaxed text-fg-muted">{tj("body")}</p>
-      <Link
-        href={DRAFT_REQUEST}
-        className={`${buttonLook("outlined", "lg")} w-full sm:w-auto`}
-        onClick={() => trackEvent("presence_check_help", { score, band })}
-        data-testid="presence-help-request"
-      >
-        {tj("cta_own")}
-      </Link>
+    <section className="mt-12 overflow-hidden rounded-lg border border-primary text-center" data-testid="presence-cta-band">
+      <div className="bg-primary px-5 py-8 text-white">
+        <Heading level={2} className="mb-3 !text-white">{t(gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
+        <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
+        <Link
+          href="/register/producer"
+          className={`${buttonLook("secondary", "lg")} w-full bg-surface-card hover:!bg-background active:!bg-background-alt sm:w-auto`}
+          onClick={() => trackEvent("presence_check_cta", { score, band })}
+          data-testid="presence-cta"
+        >
+          {t("cta")}
+        </Link>
+        {gaps.some((g) => DASHBOARD_GAPS.includes(g.question)) && <p className="mx-auto mt-3 max-w-md text-sm text-white/90" data-testid="presence-kept">{t("kept")}</p>}
+        <p className="mt-4"><Link href="/join/tools" className="tap-area text-sm text-white underline underline-offset-4" data-testid="presence-tools-link">{tf("tools")}</Link></p>
+      </div>
+      {/* The /join draft card, word for word: one way to ask for a site, one form. */}
+      <div className="bg-surface-card px-5 py-6" data-testid="presence-help">
+        <Heading level={3} className="mb-2">{tj("title")}</Heading>
+        <p className="mx-auto mb-4 max-w-md text-sm leading-relaxed text-fg-muted">{tj("body")}</p>
+        <Link
+          href={DRAFT_REQUEST}
+          className={buttonLook("outlined")}
+          onClick={() => trackEvent("presence_check_help", { score, band })}
+          data-testid="presence-help-request"
+        >
+          {tj("cta_own")}
+        </Link>
+      </div>
     </section>
   );
 }
@@ -78,14 +95,16 @@ export default function PresenceActions({ score, onRestart }) {
   };
 
   return (
-    <div className="mt-8 flex flex-col items-center gap-2">
-      <Button variant="ghost" onClick={share} leadingIcon={<WhatsappLogo size={20} aria-hidden="true" />} data-testid="presence-share">
-        {t("share")}
-      </Button>
-      <Button variant="text" onClick={onRestart} leadingIcon={<ArrowCounterClockwise size={18} aria-hidden="true" />} data-testid="presence-restart">
-        {tc("restart")}
-      </Button>
-      <p className="mt-4 max-w-md text-center text-xs text-fg-muted">{t("note")}</p>
+    <div className="mt-6 text-center">
+      <div className="flex flex-wrap items-center justify-center gap-x-4">
+        <Button variant="text" onClick={share} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid="presence-share">
+          {t("share")}
+        </Button>
+        <Button variant="text" onClick={onRestart} leadingIcon={<ArrowCounterClockwise size={18} aria-hidden="true" />} data-testid="presence-restart">
+          {tc("restart")}
+        </Button>
+      </div>
+      <p className="mx-auto mt-2 max-w-md text-xs text-fg-muted">{t("note")}</p>
     </div>
   );
 }

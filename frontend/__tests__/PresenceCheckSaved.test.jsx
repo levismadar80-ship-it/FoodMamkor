@@ -33,6 +33,9 @@ const finish = (override = {}) => {
   }
 };
 
+// eslint-disable-next-line no-restricted-syntax -- the test reads what the check wrote
+const savedGaps = () => JSON.parse(localStorage.getItem(SCORE_KEY)).gaps;
+
 it("first visit: nothing to continue, and no earlier score on the result", () => {
   renderHe(<PresenceCheck />);
   expect(screen.queryByTestId("presence-resume")).toBeNull();
@@ -71,7 +74,7 @@ it("«start over» forgets the unfinished check", () => {
   expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
 });
 
-it("a finished check keeps only its score, and the next one is compared with it", () => {
+it("a finished check keeps its score and what was missing, never the answers, and the next one is compared with it", () => {
   saveScore(45);
   renderHe(<PresenceCheck />);
   tap("presence-start");
@@ -79,7 +82,7 @@ it("a finished check keeps only its score, and the next one is compared with it"
   expect(screen.getByTestId("presence-previous")).toHaveTextContent("45");
   expect(screen.getByTestId("presence-previous")).toHaveTextContent("92");
   expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
-  expect(Object.keys(JSON.parse(localStorage.getItem(SCORE_KEY))).sort()).toEqual(["at", "score"]);
+  expect(Object.keys(JSON.parse(localStorage.getItem(SCORE_KEY))).sort()).toEqual(["at", "gaps", "score"]);
 });
 
 it("changing an answer from the result is the same check, not «last time»", async () => {
@@ -108,7 +111,7 @@ it("Back past «restart» to the last question asks what is open instead of fail
 
 it("an unfinished check is offered for 14 days, and a broken value is ignored", () => {
   const now = Date.UTC(2026, 11, 23);
-  const raw = (at, v = 3) => JSON.stringify({ v, at, step: 2, answers: { type: "dairy", maps: "gone" }, start: null });
+  const raw = (at, v = 4) => JSON.stringify({ v, at, step: 2, answers: { type: "dairy", maps: "gone" }, start: null });
   expect(parseProgress(raw(now - 13 * DAY), now)).toEqual({ step: 2, answers: { type: "dairy" }, start: null });
   expect(parseProgress(raw(now - 15 * DAY), now)).toBeNull();
   // Before 23/12 «with reviews» did not say how many: such a check is not continued.
@@ -129,4 +132,20 @@ it("a continued check does not count its start or its earlier questions again", 
   expect(question().dataset.question).toBe("maps");
   tap("presence-answer-no");
   expect(trackEvent.mock.calls).toEqual([["presence_check_question", { question: "ordering" }]]);
+});
+
+it("a finished check keeps what was missing, and the result says where it will show", () => {
+  renderHe(<PresenceCheck />);
+  tap("presence-start");
+  finish({ ordering: "phone", hours: "no" });
+  expect(savedGaps()).toEqual(["ordering", "hours"]);
+  expect(screen.getByTestId("presence-kept")).toBeInTheDocument();
+});
+
+it("only gaps no dashboard row shows: the result promises nothing", () => {
+  renderHe(<PresenceCheck />);
+  tap("presence-start");
+  finish({ mentions: "none" });
+  expect(savedGaps()).toEqual(["mentions"]);
+  expect(screen.queryByTestId("presence-kept")).toBeNull();
 });

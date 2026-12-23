@@ -40,6 +40,7 @@ import { getPrimaryContactHref, isWhatsAppPrimary } from "@/lib/contact-method";
 import { useNextDateText } from "@/components/NextDeliveryLine";
 import { waGreeting } from "@/lib/wa-greeting";
 import { isolate } from "@/lib/bidi"; // MEH-3978
+import { useCityLabel } from "@/lib/place-names-context";
 
 /** @typedef {import("@/lib/handover-options").HandoverOption} HandoverOption */
 
@@ -187,8 +188,9 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
 function OptionRow({ option, date, onPick }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
+  const cityLabel = useCityLabel();
   const Icon = option.kind === "pickup" ? PickupIcon : DeliveryIcon;
-  const place = { place: option.place || "" };
+  const place = { place: cityLabel(option.place || "") };
   const name =
     option.kind === "pickup"
       ? option.place ? t("pickup", place) : tSheet("pickup")

@@ -51,8 +51,8 @@ const TYPE_DEFAULTS = {
  * inline-start (start-3 on the wrapper; right in RTL), pointer-events-none +
  * aria-hidden. The input's clearing padding follows the INPUT's dir: ps-10
  * normally, pe-10 when dir="ltr" (the adornment stays at the page's start
- * side while an ltr input's "ps" is its left — MEH-992 ₪ parity; the /en
- * mismatch is inherited from MEH-992 and out of scope per MEH-472).
+ * side while an ltr input's "ps" is its left — MEH-992 ₪ parity). On an LTR
+ * page (/en) both start on the left, so the pads swap back (MEH-4564).
  * success — primary-family tint only: DESIGN.md "success = primary" and
  * ADR-019 forbid new state-color tokens. error always wins over success.
  *
@@ -175,7 +175,7 @@ const Input = forwardRef(function Input({
         // Clearing pad follows the input's own dir (see header: MEH-992 parity).
         startAdornment
           ? rest.dir === "ltr"
-            ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text"
+            ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3"
             : "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text"
           : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
         "placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring",

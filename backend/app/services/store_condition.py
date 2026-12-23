@@ -60,7 +60,7 @@ def walk_in_store_condition(cities: list[str] | None = None) -> ColumnElement[bo
     """MEH-4222: the store arm of «איסוף עצמי». With `cities` (a delivery city
     or the map's city) the store must be in one of them — by Producer.city or
     by its primary location's city, each in any spelling city_variants knows
-    (the same matching as producer_listing._city_matches)."""
+    (the same matching as listing_delivery_filters._city_matches)."""
     store = on_site_condition()
     if not cities:
         return store

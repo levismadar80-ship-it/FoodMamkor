@@ -458,7 +458,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(page.getByText("ערים שמשלוחים אליהן")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     await expect(page.getByText("חוץ מ:")).toBeVisible();
-    await expect(page.getByText("לא חובה. ערים שלא משלחים אליהן")).toBeVisible();
+    await expect(page.getByText("לא חובה", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(typeSection(page).getByRole("combobox"), "exactly one combobox — the exclusion one").toHaveCount(1);
   });
 

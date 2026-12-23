@@ -29,6 +29,7 @@ from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
 from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
+from app.services.producer_faqs import faqs_of  # MEH-3506
 from app.services.producer_posts import public_posts  # MEH-4569
 from app.services.producer_listing import is_business, is_business_row
 from app.services import order_places  # MEH-4198
@@ -137,8 +138,12 @@ def _days_from_order_hours(db: Session, result: Any, producer: Producer) -> None
             loc.pickup_days = days[row.id]
 
 
-def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
-    """ProducerDetailOut for a loaded producer — the same for both GETs."""
+def detail_payload(
+    db: Session, producer: Producer, viewer: User | None = None
+) -> ProducerDetailOut:
+    """ProducerDetailOut for a loaded producer — the same for both GETs.
+    `viewer` (the by-id GET) only opens ordering on a hidden test business
+    for an admin (product_order_menu.takes_orders)."""
     # MEH-18 — compute badge fields from the already-loaded relationships.
     attach_badge_fields(producer)
     # MEH-106: social proof count.
@@ -154,8 +159,10 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     )
     result = ProducerDetailOut.model_validate(producer)
     result.report_count = report_count
-    attach_takes_site_orders(db, result, producer)  # MEH-3216 stage 5b
-    result.custom_request_lead_days = custom_request_lead_days(db, producer)  # MEH-4390
+    attach_takes_site_orders(db, result, producer, viewer)  # MEH-3216 stage 5b
+    result.custom_request_lead_days = custom_request_lead_days(  # MEH-4390
+        db, producer, viewer
+    )
     if result.takes_site_orders:  # MEH-4198: one schedule per pickup point
         _days_from_order_hours(db, result, producer)
         result.popular_product_ids = popular_product_ids(db, producer.id)
@@ -166,4 +173,5 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
         for c in servable_kashrut_certs(db, producer)
     ]
     result.posts = public_posts(db, producer.id)  # MEH-4569
+    result.faqs = faqs_of(db, producer.id)  # MEH-3506
     return result

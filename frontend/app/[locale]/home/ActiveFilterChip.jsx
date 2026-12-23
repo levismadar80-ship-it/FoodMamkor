@@ -4,6 +4,7 @@
 import { MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * ActiveFilterChip — dismissible location-filter chip shown above the
@@ -28,6 +29,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
  */
 export function ActiveFilterChip({ geoActive, cityActive, cityIntent = "delivery", onClear }) {
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   if (!geoActive && !cityActive) return null;
 
   const label = geoActive
@@ -35,7 +37,7 @@ export function ActiveFilterChip({ geoActive, cityActive, cityIntent = "delivery
     // 15/12: «משלוח ל{city}» only for a delivery city. A pickup-near city
     // (city_intent=nearby, e.g. «איסוף עצמי בלבד») is a place, not a promise
     // of delivery: «עסקים באזור {city}», the chip's earlier wording.
-    : t(cityIntent === "nearby" ? "home.producers.city_chip_nearby" : "home.producers.city_chip", { city: cityActive });
+    : t(cityIntent === "nearby" ? "home.producers.city_chip_nearby" : "home.producers.city_chip", { city: cityLabel(cityActive) });
 
   // MEH-2186: no longer varies. It used to append the full day set because the
   // visible label could drop day names; with the days gone there is nothing

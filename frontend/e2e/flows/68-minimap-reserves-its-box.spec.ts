@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickProducer, assertDetailRendered, detailPath, watchPageErrors } from "./_producer-fixture";
 import { routeChunks } from "./_chunk-route";
+import { openInfoRow } from "../_info-rows";
 
 /**
  * Spec:     68-minimap-reserves-its-box
@@ -108,6 +109,9 @@ test("the business page's late parts fill reserved boxes: the fine print and the
     const path = detailPath(producer);
     const res = await page.goto(path, { waitUntil: "commit" });
     await assertDetailRendered(page, producer, path, pageErrors, res?.status());
+    // On a phone the map waits inside a closed row (MEH-4467): the reader opens
+    // it, and from then on its arrival must move nothing.
+    await openInfoRow(page, "location");
     // MiniMapLazy is `ssr: false`, so the chunk is asked for only after the page
     // hydrated: a request means the client render is done and the map is late.
     await expect.poll(() => held, { message: "the page never asked for the Leaflet chunk", timeout: 20_000 }).toBeGreaterThan(0);

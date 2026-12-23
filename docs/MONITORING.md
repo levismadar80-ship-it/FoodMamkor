@@ -72,17 +72,13 @@ Do **not** monitor `/login` directly with a synthetic probe (the issue body sugg
 
 ---
 
-## 5. Status page (optional)
+## 5. Status page
 
-UptimeRobot's free tier ships a public status page per account. To enable:
+`status.mehamakor.co.il`, served by the `uptime-probe` Cloudflare Worker from its own checks (Refs MEH-4467, 23/12/2026). Free, no new account, and not on Vercel or Railway, so it answers when they do not. What it shows, the free-plan limits and the deploy steps: [`infra/cloudflare/uptime-probe/README.md`](../infra/cloudflare/uptime-probe/README.md).
 
-1. **Dashboard → Public Status Pages → Add Public Status Page**.
-2. Name: `מהמקור — סטטוס`.
-3. Add all three monitors.
-4. Custom domain: optional (paid). Default URL: `https://stats.uptimerobot.com/<id>`.
-5. Link it from the site footer once launch traffic exists — pre-launch, keep private.
-
-Decision: **defer publishing** until 30 days of stable monitoring history exist. A status page showing daily 503s erodes trust faster than no status page.
+- **Not live until the Worker is deployed** (`docs/ops/recurring-checks.md` says when).
+- **Linking to it** (footer, `/help`, the error page) waits until it is live and has been right for a few weeks: a link to a page that is wrong costs trust.
+- **Why not a ready-made page:** UptimeRobot charges for an own domain. Better Stack, which already watches the site, offers a free page on an own domain, but its pages say nothing about Hebrew or right to left. It checks every 3 minutes, we every 30: if the page turns out too slow, that is the one to try.
 
 ---
 

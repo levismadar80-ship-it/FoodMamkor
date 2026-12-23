@@ -27,6 +27,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillTabs from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json";
@@ -243,73 +244,77 @@ export default function AdminSocialPostsPage() {
         </div>
       )}
       {!loading && !loadFailed && rows.length > 0 && (
-        <div className="bg-surface border border-border rounded-md overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-background text-fg-muted text-xs">
-                <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.business")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.when")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.caption")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.collab")}</th>
-                <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-t border-border align-top" data-testid="social-post-row">
-                  <td className="px-5 py-3">
-                    <ExternalLink href={row.image_url} newTab>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
-                      <img src={optimizeCloudinary(row.image_url, { width: 320 })} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
-                    </ExternalLink>
-                  </td>
-                  <td className="px-5 py-3" data-label={t("social_posts.columns.business")}>
-                    {row.producer_id ? (
-                      <Link className="text-primary underline" href={`/admin/producers/${row.producer_id}/edit`}>
-                        {row.producer_name}
-                      </Link>
-                    ) : (
-                      <span className="text-fg-muted">{t("social_posts.deleted_business")}</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("social_posts.columns.when")}>
-                    {formatEventDate(row.published_at || row.scheduled_for, locale, WHEN)}
-                  </td>
-                  <td className="px-5 py-3 text-xs whitespace-pre-line" data-label={t("social_posts.columns.caption")}>
-                    {row.caption}
-                  </td>
-                  <td className="px-5 py-3 text-xs" data-label={t("social_posts.columns.collab")}>
-                    {row.collaborator ? (
-                      <span dir="ltr">@{row.collaborator}</span>
-                    ) : (
-                      <span className="text-fg-muted">{t("social_posts.no_collab")}</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-                      }`}
-                    >
-                      {t(`social_posts.status.${row.status}`)}
-                    </span>
-                    {row.status === "published" && row.post_url && (
-                      <ExternalLink className="block text-xs text-primary underline" href={row.post_url} newTab>
-                        {t("social_posts.view_post")}
-                      </ExternalLink>
-                    )}
-                    {row.status !== "queued" && row.error && (
-                      <p className="text-xs text-fg-muted">{row.error}</p>
-                    )}
-                    {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
-                    {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminPagedList rows={rows} resetKey={view}>
+          {(shown) => (
+            <div className="bg-surface border border-border rounded-md overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-background text-fg-muted text-xs">
+                    <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.business")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.when")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.caption")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.collab")}</th>
+                    <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.status")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((row) => (
+                    <tr key={row.id} className="border-t border-border align-top" data-testid="social-post-row">
+                      <td className="px-5 py-3">
+                        <ExternalLink href={row.image_url} newTab>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
+                          <img src={optimizeCloudinary(row.image_url, { width: 320 })} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
+                        </ExternalLink>
+                      </td>
+                      <td className="px-5 py-3" data-label={t("social_posts.columns.business")}>
+                        {row.producer_id ? (
+                          <Link className="text-primary underline" href={`/admin/producers/${row.producer_id}/edit`}>
+                            {row.producer_name}
+                          </Link>
+                        ) : (
+                          <span className="text-fg-muted">{t("social_posts.deleted_business")}</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("social_posts.columns.when")}>
+                        {formatEventDate(row.published_at || row.scheduled_for, locale, WHEN)}
+                      </td>
+                      <td className="px-5 py-3 text-xs whitespace-pre-line" data-label={t("social_posts.columns.caption")}>
+                        {row.caption}
+                      </td>
+                      <td className="px-5 py-3 text-xs" data-label={t("social_posts.columns.collab")}>
+                        {row.collaborator ? (
+                          <span dir="ltr">@{row.collaborator}</span>
+                        ) : (
+                          <span className="text-fg-muted">{t("social_posts.no_collab")}</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
+                        <span
+                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
+                          }`}
+                        >
+                          {t(`social_posts.status.${row.status}`)}
+                        </span>
+                        {row.status === "published" && row.post_url && (
+                          <ExternalLink className="block text-xs text-primary underline" href={row.post_url} newTab>
+                            {t("social_posts.view_post")}
+                          </ExternalLink>
+                        )}
+                        {row.status !== "queued" && row.error && (
+                          <p className="text-xs text-fg-muted">{row.error}</p>
+                        )}
+                        {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
+                        {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminPagedList>
       )}
     </div>
   );

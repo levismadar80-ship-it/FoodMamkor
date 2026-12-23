@@ -54,6 +54,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
+import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -117,9 +118,7 @@ export default function ProducerDashboardInsightsPage() {
 
   if (!analytics || !profileSettled) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center text-fg-muted">
-        {t("loading_analytics")}
-      </div>
+      <SkeletonDashboardPage label={t("loading_analytics")} />
     );
   }
 

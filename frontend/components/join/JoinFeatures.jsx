@@ -45,6 +45,7 @@ import {
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
+import MoreDetails from "./MoreDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
@@ -55,7 +56,8 @@ import Pressable from "@/components/ui/Pressable";
  *           tools from the registry. Phone (<700px) = a horizontal shelf of six
  *           cards, the selected one playing its clip; desktop = a compact list
  *           beside a stage (the selected clip above its panel). Each panel has
- *           4 tiles + a ✓ list of the group's other tools, with "?" toggletips.
+ *           4 tiles + a ✓ list of the group's other tools, closed under «עוד N
+ *           כלים», with "?" toggletips.
  * Touches:  nothing remote — same-origin media under /images/join/ (CSP
  *           default-src 'self' covers it, next.config.js:82).
  * Does NOT: own the list or its words — lib/business-features.js owns what
@@ -66,7 +68,7 @@ import Pressable from "@/components/ui/Pressable";
  *           FeatureTip.jsx; app/[locale]/join/tools/page.js (the only mount
  *           since MEH-4024; /join shows components/join/JoinBenefits.jsx).
  * History:  MEH-2799 (creation); MEH-4024 (moved to /join/tools, headingAs);
- *           MEH-4619 (lead slot, 22/12).
+ *           MEH-4619 (lead slot, 22/12); MEH-4024 (the ✓ list closed, 23/12).
  *
  * ONE ELEMENT PER CONTROL (frontend.md, MEH-2776): the six cards are one list
  * that reflows with responsive classes — a shelf on phone, a column on
@@ -330,36 +332,41 @@ function Panel({ group, features, t, tw }) {
           );
         })}
       </ul>
-      <ul className="mt-5 space-y-2.5">
-        {rest.map((feature, i) => {
-          return (
-            <li
-              key={feature.id}
-              data-testid="join-check-item"
-              data-feature={feature.id}
-              className="relative flex items-start gap-2 leading-relaxed text-text"
-            >
-              <Check size={18} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
-              <span className="min-w-0">
-                <span id={`join-item-${feature.id}`}>{t(`items.${feature.id}.label`)}</span>
-                {/* MEH-3981: a tool with its own explainer page links to it. */}
-                {feature.guide ? (
-                  <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
-                    {guideLabel(tg, feature.id)}
-                  </Link>
-                ) : null}
-                {feature.tip ? (
-                  <FeatureTip
-                    label={tw("trigger")}
-                    text={t(`items.${feature.id}.tip`)}
-                    describedBy={`join-item-${feature.id}`}
-                  />
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {/* MEH-4024 23/12: the four tiles lead; the rest of the group is one tap away. */}
+      {rest.length > 0 && (
+        <MoreDetails label={t("more_tools", { count: rest.length })} testId="join-more-tools" className="mt-3" center>
+          <ul className="mt-2 space-y-2.5">
+            {rest.map((feature, i) => {
+              return (
+                <li
+                  key={feature.id}
+                  data-testid="join-check-item"
+                  data-feature={feature.id}
+                  className="relative flex items-start gap-2 leading-relaxed text-text"
+                >
+                  <Check size={18} className="mt-1 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span id={`join-item-${feature.id}`}>{t(`items.${feature.id}.label`)}</span>
+                    {/* MEH-3981: a tool with its own explainer page links to it. */}
+                    {feature.guide ? (
+                      <Link href={feature.guide} data-testid="join-feature-guide" className="ms-2 whitespace-nowrap text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm">
+                        {guideLabel(tg, feature.id)}
+                      </Link>
+                    ) : null}
+                    {feature.tip ? (
+                      <FeatureTip
+                        label={tw("trigger")}
+                        text={t(`items.${feature.id}.tip`)}
+                        describedBy={`join-item-${feature.id}`}
+                      />
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </MoreDetails>
+      )}
     </div>
   );
 }
@@ -600,7 +607,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
                   entered ? "opacity-100" : "opacity-50"
                 }`}
               >
-                <Panel group={selected} features={byGroup[selected]} t={t} tw={tw} />
+                <Panel key={selected} group={selected} features={byGroup[selected]} t={t} tw={tw} />
               </div>
             </div>
           </div>
