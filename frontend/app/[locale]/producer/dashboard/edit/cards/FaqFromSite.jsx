@@ -17,10 +17,12 @@
  * all of them are here already · the site could not be read.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -40,18 +42,24 @@ export default function FaqFromSite({ taken, locked, onPick }) {
   const [reading, setReading] = useState(false);
   const [rows, setRows] = useState(/** @type {SiteFaq[]} */ ([]));
   const [note, setNote] = useState(/** @type {string | null} */ (null));
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const focusNext = useFocusWhenLost(box);
   const left = rows.filter((row) => !taken.includes(row));
 
   const read = async () => {
     setNote(null);
+    setError(null);
     setReading(true);
     try {
       const { data } = await api.post("/producers/me/faqs/from-site", null, { timeout: READ_TIMEOUT_MS });
       const items = Array.isArray(data?.items) ? data.items : [];
       setRows(items);
+      if (items.length > 0) focusNext("site-pick"); // the button that was pressed is gone
       if (items.length === 0) setNote(NOTES[/** @type {keyof typeof NOTES} */ (data?.status)] ?? "from_site_unread");
-    } catch {
-      setNote("from_site_unread");
+    } catch (/** @type {any} */ err) {
+      // Too many tries, or no connection: not the site's fault.
+      setError(detailToMessage(err.response?.data?.detail) || t("from_site_error"));
     } finally {
       setReading(false);
     }
@@ -64,13 +72,14 @@ export default function FaqFromSite({ taken, locked, onPick }) {
           <DownloadSimple size={16} aria-hidden="true" />
           {t("from_site_cta")}
         </Button>
+        {error && <InlineMessage tone="error" size="xs" className="mt-2">{error}</InlineMessage>}
         {note && <InlineMessage tone="info" size="xs" className="mt-2">{t(note)}</InlineMessage>}
       </div>
     );
   }
 
   return (
-    <div className="mb-3" data-testid="faq-from-site">
+    <div ref={box} className="mb-3" data-testid="faq-from-site">
       <InlineMessage tone="info" size="xs">{t("from_site_found", { count: left.length })}</InlineMessage>
       <ul className="mt-2 divide-y divide-border border-y border-border">
         {left.map((row) => (
@@ -81,6 +90,7 @@ export default function FaqFromSite({ taken, locked, onPick }) {
             </div>
             <Pressable
               tapArea
+              data-focus="site-pick"
               onClick={() => onPick(row)}
               disabled={locked}
               aria-label={t("from_site_pick_aria", { question: row.question })}

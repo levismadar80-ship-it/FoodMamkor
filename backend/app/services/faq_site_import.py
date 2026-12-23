@@ -22,6 +22,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from itertools import islice
 from typing import Literal
 from urllib.parse import unquote, urljoin, urlsplit
 
@@ -45,8 +46,13 @@ _FAQ_LINK = re.compile(
 )
 _HEADINGS = {"h2", "h3", "h4", "h5", "h6"}
 _BLOCKS = {"p", "div", "li", "br", "tr", "ul", "ol", "section"}
-_SKIPPED = {"script", "style", "noscript", "template", "svg", "select", "button"}
-_ENDS = {"footer", "nav", "form", "h1"}
+_SKIPPED = {"script", "style", "noscript", "template", "svg", "select"}
+_ENDS = {"footer", "nav", "form", "aside", "h1"}
+# Closing one of these ends the answer: what follows is another part of the page.
+_PARTS = {"main", "article", "section"}
+# Read at most this much: ten questions reach the owner (MAX_FAQS).
+_MAX_PAIRS = 60
+_RAW_ANSWER_MAX = 20_000
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,7 @@ class _FaqReader(HTMLParser):
         self.details: list[tuple[str, str]] = []
         self.headed: list[tuple[str, str]] = []
         self._skip = 0
+        self._button = False  # a button inside an answer («copy») is not its text
         self._ld = False
         self._href: str | None = None
         self._sink: str | None = None  # what the text being read belongs to
@@ -89,6 +96,11 @@ class _FaqReader(HTMLParser):
             return
         if tag in _SKIPPED:
             self._skip += 1
+        if self._skip:
+            return  # an icon's own <title> is not the page's
+        if tag == "button":
+            # An accordion's question is often a button inside its heading.
+            self._button = self._sink == "answer"
         elif tag in _HEADINGS or tag in ("summary", "title"):
             self._heading_opens(tag)
         elif tag in _ENDS or tag == "details":
@@ -112,6 +124,13 @@ class _FaqReader(HTMLParser):
             self._ld = False
         elif tag in _SKIPPED:
             self._skip = max(0, self._skip - 1)
+        elif self._skip:
+            return
+        elif tag == "button":
+            self._button = False
+        elif tag in _PARTS and self._kind == "headed" and self._sink == "answer":
+            if "".join(self._buf).strip():  # else the answer is in the next part
+                self._close_answer()
         elif tag == "title" and self._sink == "title":
             self.title, self._buf, self._sink = "".join(self._buf), [], None
         elif tag == "summary" and self._sink == "summary":
@@ -134,7 +153,7 @@ class _FaqReader(HTMLParser):
         if self._ld:
             self.json_ld[-1] += data
         elif not self._skip:
-            if self._sink:
+            if self._sink and not self._button:
                 self._buf.append(data)
             if self._href:
                 self._link_buf.append(data)
@@ -161,7 +180,7 @@ def _from_json_ld(blocks: list[str]) -> Iterable[tuple[str, str]]:
                 )
 
 
-def _lines(text: str) -> str:
+def _answer_lines(text: str) -> str:
     rows = (" ".join(row.split()) for row in text.splitlines())
     return "\n".join(row for row in rows if row)
 
@@ -177,11 +196,11 @@ def _shorten(answer: str) -> str:
     return head.rsplit(" ", 1)[0].strip()
 
 
-def _clean(pairs: Iterable[tuple[str, str]]) -> list[SiteFaq]:
+def _usable(pairs: Iterable[tuple[str, str]]) -> list[SiteFaq]:
     out: dict[str, SiteFaq] = {}
-    for raw_question, raw_answer in pairs:
-        question = " ".join((sanitize_text(raw_question, 2000) or "").split())
-        answer = _lines(sanitize_text(raw_answer, 20_000) or "")
+    for raw_question, raw_answer in islice(pairs, _MAX_PAIRS):
+        question = " ".join((sanitize_text(raw_question[:2000], 2000) or "").split())
+        answer = _answer_lines(sanitize_text(raw_answer[:_RAW_ANSWER_MAX], _RAW_ANSWER_MAX) or "")
         if not any(c.isalnum() for c in question) or len(question) > FAQ_QUESTION_MAX:
             continue
         if not any(c.isalnum() for c in answer):
@@ -201,8 +220,8 @@ def same_question(text: str) -> str:
 
 def read_questions(
     html: str, *, faq_page: bool = False
-) -> tuple[list[SiteFaq], str | None]:
-    """The page's questions, and the address of a link that looks like its FAQ
+) -> tuple[list[SiteFaq], list[str]]:
+    """The page's questions, and the addresses of links that look like its FAQ
     page. Headings count only on an FAQ page: on a home page «רוצים להזמין?»
     is a slogan, not a question. Pure: no network."""
     reader = _FaqReader()
@@ -212,21 +231,16 @@ def read_questions(
     pairs = [*_from_json_ld(reader.json_ld), *reader.details]
     if faq_page:
         pairs += reader.headed
-    link = next(
-        (
-            href
-            for href, text in reader.links
-            if _FAQ_LINK.search(f"{text} {unquote(href)}")
-        ),
-        None,
-    )
-    return _clean(pairs), link
+    links = [
+        href
+        for href, text in reader.links
+        if _FAQ_LINK.search(f"{text} {unquote(href)}")
+    ]
+    return _usable(pairs), links
 
 
-def _faq_page_url(home: str, link: str | None) -> str | None:
+def _faq_page_url(home: str, link: str) -> str | None:
     """The link, when it is another page of the same site."""
-    if not link:
-        return None
     url = normalize_url(urljoin(home, link))
     if url is None or website_key(url) != website_key(home):
         return None
@@ -249,10 +263,12 @@ def from_site(
         return "none", []
     try:
         page = fetch(home)
-        found, link = read_questions(_decode_page(page))
+        found, links = read_questions(_decode_page(page))
         # On an ordering platform the business is a path, so the platform's
         # own FAQ link is not hers.
-        url = _faq_page_url(page.url, link) if not found and "/" not in key else None
+        # A menu often links to «#faq» on the same page before the real page.
+        near = (_faq_page_url(page.url, link) for link in links)
+        url = next(filter(None, near), None) if not found and "/" not in key else None
         if url:
             found, _ = read_questions(_decode_page(fetch(url)), faq_page=True)
     except FetchRefused as exc:

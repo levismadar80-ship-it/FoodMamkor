@@ -72,6 +72,36 @@ def test_headings_count_only_on_an_faq_page():
     assert len(site.read_questions(f"<title>שאלות נפוצות</title>{html}")[0]) == 2
 
 
+@pytest.mark.parametrize(
+    "html",
+    [
+        # The usual accordion: the question is a button inside its heading.
+        "<h3><button>יש חניה?<svg><title>חץ</title></svg></button></h3><div>כן.<button>העתקה</button></div>",
+        "<details><summary><button>יש חניה?</button></summary>כן.</details>",
+        "<h3>יש חניה?</h3><svg><title>חץ</title></svg><p>כן.</p>",
+        # The answer ends with its part of the page.
+        "<main><h2>יש חניה?</h2><p>כן.</p></main><div>כל הזכויות שמורות</div>",
+        "<h2>יש חניה?</h2><p>כן.</p><aside>עוד</aside>",
+        "<section><h2>יש חניה?</h2></section><section><p>כן.</p></section>",
+    ],
+)
+def test_markup_around_a_question(html):
+    assert _pairs(site.read_questions(html, faq_page=True)[0]) == [("יש חניה?", "כן.")]
+
+
+def test_an_icon_title_is_not_the_page_title():
+    html = "<title>שאלות נפוצות</title><svg><title>חץ</title></svg><h2>יש חניה?</h2><p>כן.</p>"
+    assert len(site.read_questions(html)[0]) == 1
+
+
+def test_a_huge_page_is_read_only_in_part(monkeypatch):
+    seen = []
+    real = site.sanitize_text
+    monkeypatch.setattr(site, "sanitize_text", lambda text, n: seen.append(len(text)) or real(text, n))
+    site.read_questions("".join(f"<details><summary>ש{i}?</summary>{'א' * 30_000}</details>" for i in range(200)))
+    assert len(seen) == 2 * site._MAX_PAIRS and max(seen) == site._RAW_ANSWER_MAX
+
+
 def test_one_question_written_twice_is_offered_once():
     html = _ld(("יש חניה?", "כן.")) + "<details><summary>יש חניה ?</summary>כן.</details>"
     assert len(site.read_questions(html)[0]) == 1

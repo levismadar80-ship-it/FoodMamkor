@@ -56,7 +56,7 @@ describe("questions from her own website", () => {
     read();
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(api.post).toHaveBeenCalledTimes(1);
-    fireEvent.click(within(rows()[1]).getByRole("button", { name: "פתיחה: שאלה 2?" }));
+    fireEvent.click(within(rows()[1]).getByRole("button", { name: "לבדיקה ולשמירה: שאלה 2?" }));
     expect(screen.getByTestId("faq-question")).toHaveValue("שאלה 2?");
     const answer = screen.getByTestId("faq-answer");
     expect(answer).toHaveValue("תשובה 2.");
@@ -107,10 +107,23 @@ describe("questions from her own website", () => {
     expect(screen.getByTestId("faq-from-site-read")).toBeEnabled();
   });
 
-  it("a failed call says the site could not be read", async () => {
+  it("a failed call is not blamed on the site, and the server's own words win", async () => {
     render(<Host />);
     api.post.mockRejectedValueOnce(new Error("timeout"));
     read();
-    expect(await screen.findByText(T.from_site_unread)).toBeTruthy();
+    expect(await screen.findByText(T.from_site_error)).toBeTruthy();
+    api.post.mockRejectedValueOnce({ response: { status: 429, data: { detail: "יותר מדי בקשות" } } });
+    read();
+    expect(await screen.findByText("יותר מדי בקשות")).toBeTruthy();
+    expect(screen.queryByText(T.from_site_unread)).toBeNull();
+  });
+
+  it("focus moves to the first question found, not to the top of the page", async () => {
+    site.items = [row(1), row(2)];
+    render(<Host />);
+    screen.getByTestId("faq-from-site-read").focus();
+    read();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(document.activeElement).toBe(screen.getAllByTestId("faq-site-pick")[0]);
   });
 });
