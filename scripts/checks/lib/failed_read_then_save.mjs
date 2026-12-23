@@ -67,10 +67,10 @@ function secondArgOf(text, open, end) {
 /** First argument of a call, as an address with every `${…}` written `*`. */
 function addressOf(text, open) {
   const inside = text.slice(open + 1, closeOf(text, open) - 1).trim();
-  let raw = /^(`(?:\\.|[^`])*`|"[^"]*"|'[^']*'|[\w.$]+)/.exec(inside)?.[1];
+  let raw = /^(`(?:\\.|[^`\\])*`|"[^"]*"|'[^']*'|[\w.$]+)/.exec(inside)?.[1];
   if (!raw) return null;
   if (/^[\w.$]+$/.test(raw)) {
-    const decl = new RegExp(`(?:const|let)\\s+${raw.replace(/[.$]/g, "\\$&")}\\s*=\\s*(\`[^\`]*\`|"[^"]*"|'[^']*')`).exec(text);
+    const decl = new RegExp(`(?:const|let)\\s+${raw.replace(/[\\.$]/g, "\\$&")}\\s*=\\s*(\`[^\`]*\`|"[^"]*"|'[^']*')`).exec(text);
     if (!decl) return raw; // the same name read and saved is the same address
     raw = decl[1];
   }
