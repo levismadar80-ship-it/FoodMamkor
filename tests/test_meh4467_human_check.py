@@ -213,11 +213,16 @@ def test_the_rate_limit_is_counted_before_cloudflare_is_called(client, db, cloud
 # ---------- accounts: sign up, open a business, forgot password ----------
 
 
+def _business_payload():
+    # The handler asks for the phone of the default contact method first (422).
+    return {**valid_producer_register_payload(), "phone": "0521234567"}
+
+
 @pytest.mark.parametrize(
     ("path", "action", "payload"),
     [
         ("/auth/register", "signup", valid_user_register_payload),
-        ("/auth/register/producer", "business_signup", valid_producer_register_payload),
+        ("/auth/register/producer", "business_signup", _business_payload),
     ],
 )
 def test_an_account_opens_only_with_a_token_for_that_form(
@@ -241,10 +246,11 @@ def test_an_account_opens_only_with_a_token_for_that_form(
 
 def test_a_signed_in_person_opening_a_business_is_not_asked(client, db, cloudflare):
     user = make_user(db, email="buyer@example.com")
+    payload = _business_payload()
+    for field in ("email", "password", "name"):  # the account has them already
+        payload.pop(field)
     res = client.post(
-        "/auth/register/producer",
-        json=valid_producer_register_payload(),
-        headers=auth_header(user),
+        "/auth/register/producer", json=payload, headers=auth_header(user)
     )
     assert res.status_code == 200, res.text
     assert cloudflare["calls"] == []
