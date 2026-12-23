@@ -12,9 +12,10 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 import { BUSINESS_ACTION_BUTTON } from "@/components/ui/overlay-icon-button";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { playSaveBloom } from "@/lib/save-bloom";
+import { forgetGuestFavorites } from "@/lib/guest-favorites";
+import { useGuestHeart } from "@/lib/use-guest-heart";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
-import { cancelFavoriteOnLogin, enqueueFavoriteOnLogin } from "@/lib/post-login-action";
 import { setFavoritedLocal } from "@/lib/favorites-cache";
 import { watchFavorited } from "@/lib/watch-favorited";
 import api from "@/lib/api";
@@ -22,7 +23,8 @@ import api from "@/lib/api";
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
  *   - No fetch on mount (reads from favorites-cache hydrated once).
- *   - Logged-out guests see the shared sign-in prompt, never a falsely filled heart.
+ *   - A guest's save stays in the browser (MEH-4785, lib/use-guest-heart.js);
+ *     the sign-in prompt opens only when the browser could not keep it.
  *   - Hidden when the viewer owns this producer.
  * MEH-643: green ink (NEVER red, MEH-636) — outline default, green fill saved.
  */
@@ -33,6 +35,7 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
   const [showLogin, setShowLogin] = useState(false);
   const [pending, setPending] = useState(false);
   const mutation = useRef(false);
+  const guest = useGuestHeart(producer.id);
 
   useEffect(() => {
     if (!user) return;
@@ -41,15 +44,14 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
 
   if (user && user.producer_id === producer.id) return null;
 
-  const filled = Boolean(user && favorited);
+  const filled = user ? favorited : guest.saved;
 
   const toggle = async (e) => {
     e.stopPropagation();
     e.preventDefault();
 
     if (!user) {
-      enqueueFavoriteOnLogin(producer.id);
-      setShowLogin(true);
+      if (!guest.toggle(e.currentTarget)) setShowLogin(true);
       return;
     }
 
@@ -61,6 +63,8 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     if (next) playSaveBloom(e.currentTarget);
     setFavorited(next);
     setFavoritedLocal(producer.id, next);
+    // A save still waiting in the browser must not bring it back later.
+    if (!next) forgetGuestFavorites([producer.id]);
     onCountChange?.(next ? 1 : -1);
     try {
       if (next) {
@@ -99,8 +103,7 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
       type="button"
       onClick={toggle}
       aria-label={t("producer.card.favorites.aria")}
-      aria-pressed={user ? filled : undefined}
-      aria-haspopup={user ? undefined : "dialog"}
+      aria-pressed={filled}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
       title={t("producer.card.favorites.aria")}
@@ -113,10 +116,7 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     {showLogin && <LoginPromptModal open reason="favorite"
       nextPath={window.location.pathname + window.location.search}
       onSignedIn={() => setShowLogin(false)}
-      onClose={() => {
-        cancelFavoriteOnLogin(producer.id);
-        setShowLogin(false);
-      }} />}
+      onClose={() => setShowLogin(false)} />}
     </>
   );
 }

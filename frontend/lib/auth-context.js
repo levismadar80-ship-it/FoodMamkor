@@ -6,16 +6,12 @@ import { HeartStraight } from "@phosphor-icons/react";
 import { afterStreamSettled } from "@/lib/stream-settled";
 import { useTranslations } from "next-intl";
 import api from "./api";
-import {
-  clearPendingAction,
-  readPendingAction,
-} from "./post-login-action";
 import { showToast } from "./toast";
 import {
   ensureFavoritesLoaded,
   resetFavoritesCache,
-  setFavoritedLocal,
 } from "./favorites-cache";
+import { mergeGuestFavorites } from "./guest-favorites-merge"; // MEH-4785
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
@@ -39,31 +35,6 @@ import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
 import { clearOrderAgainHint } from "./order-again-hint";
 
 const AuthContext = createContext(null);
-
-/**
- * Drain the post-login action queue. Runs after every successful
- * authentication path (password login, register, Google, Apple) so a
- * guest "save" tap replays exactly once. Failures are swallowed — the
- * action is best-effort, never blocking the login flow.
- */
-async function replayPostLoginAction(t) {
-  const pending = readPendingAction();
-  if (!pending) return;
-  clearPendingAction();
-  if (pending.verb === "favorite" && pending.payload) {
-    try {
-      await api.post(`/users/me/favorites/${pending.payload}`);
-      setFavoritedLocal(pending.payload, true);
-      showToast.success(t("favoriteSaved"), {
-        icon: <HeartStraight size={18} weight="fill" />,
-      });
-    } catch {
-      // Best-effort — if the API rejects we don't re-show the heart;
-      // the next mount will read the real favorite state from the
-      // cache after ensureFavoritesLoaded resolves.
-    }
-  }
-}
 
 /** MEH-3718: the bootstrap state waits for the streamed reveal, then lands in a transition. */
 const publish = (/** @type {() => void} */ update) => afterStreamSettled(() => startTransition(update));
@@ -199,12 +170,28 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(USER_CITY_CHANGED_EVENT, onCityChanged);
   }, [user]);
 
+  // MEH-4785: what she saved as a guest moves to the account. Keyed on the
+  // user, so it runs after every way of signing in and also on a later page
+  // load that finds a save left behind (a dropped request, a tap made before
+  // the session was known). Keyed on the id: a profile edit must not re-run it.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    mergeGuestFavorites(user).then((moved) => {
+      if (!moved) return;
+      showToast.success(t("favoritesMoved"), {
+        id: "favorites-moved",
+        icon: <HeartStraight size={18} weight="fill" />,
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
   const afterLogin = async (me) => {
     // The previous browser hint cannot follow a newly published identity.
     clearOrderAgainHint();
     setUser(me);
     ensureFavoritesLoaded();
-    await replayPostLoginAction(t);
     return me;
   };
 

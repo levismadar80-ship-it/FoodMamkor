@@ -30,10 +30,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   setFavoritedLocal: vi.fn(),
 }));
 
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 
 vi.mock("../lib/toast.js", () => {
   const showToast = vi.fn();

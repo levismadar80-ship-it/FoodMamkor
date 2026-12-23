@@ -99,14 +99,14 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
 // first frame, so a gate it answered «no» never adds a row; holding a row for
 // it left an empty band of up to three rows under «גלו» on every page. Only a
 // gate the server shows or could not answer (null) keeps its row. Index =
-// such gates: 3 + n rows × 32px (design sweep 21/12, finding 14: each link is a
+// such gates: 4 + n rows (MEH-4785 added favorites to the three fixed links) × 32px (design sweep 21/12, finding 14: each link is a
 // 32px row on desktop now, no gap between rows; was 24px rows + 8px gaps).
 const DISCOVER_RESERVE_BY_OPEN_GATES = Object.freeze([
   "",
-  "md:min-h-[8rem]",
   "md:min-h-[10rem]",
   "md:min-h-[12rem]",
   "md:min-h-[14rem]",
+  "md:min-h-[16rem]",
 ]);
 
 /**
@@ -209,6 +209,9 @@ export default function Footer({ year }) {
     // skeleton — and only for someone about to tap. prefetch={false} stays.
     { href: "/producers", label: t("nav.footer.producers"), intentPrefetch: true },
     { href: "/map", label: t("nav.map") },
+    // MEH-4785: a guest on a computer has no account menu, so this is her way
+    // back to what she saved.
+    { href: "/favorites", label: t("nav.favorites") },
     ...(showEvents ? [{ href: "/events", label: t("nav.footer.events") }] : []),
     // MEH-1918: data-gated — the experiences link joins "גלו" only once
     // /experiences has real supply (see lib/use-experiences-nav-gate.js). It

@@ -90,7 +90,7 @@
       "publish_gate": "Please verify your email address first to publish."
     },
     "toasts": {
-      "favoriteSaved": "Saved to favorites",
+      "favoritesMoved": "Your favorites were added to your account",
       "sessionExpired": "Your session expired. Please sign in again",
       "loginAgainCta": "Sign in"
     },
@@ -158,7 +158,7 @@
       "loading": "Loading…",
       "title": "Sign in to Mehamakor",
       "welcome": "Good to see you again",
-      "reason_favorites": "Sign in to see your favorites.",
+      "reason_favorites": "Once you sign in, you'll see all your favorites.",
       "hero_overlay": "Fresh · Local · From the source",
       "value_save": "Save businesses",
       "value_rate": "Write reviews",
@@ -5575,6 +5575,12 @@
       "quiet_label": "Save",
       "login_prompt_message": "To save businesses you love, sign in",
       "login_prompt_message_saved_item": "To save to your favorites, sign in"
+    },
+    "guest": {
+      "see_list": "See favorites",
+      "sign_in_hint": "You already have a few favorites. Sign in to see them on your other devices too.",
+      "kept_here": "Your favorites are saved only in this browser. When you sign in they move to your account, and you can see them on any device.",
+      "have_account": "Already saved businesses in your account? Sign in to see them."
     }
   },
   "report": {
@@ -6273,12 +6279,13 @@
         "storage_2": "Your choice in the cookie banner.",
         "storage_3": "Drafts not yet sent: a business registration, an order basket, and an unfinished online-presence check. From a finished check only the score is kept.",
         "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
+        "storage_10": "Businesses you saved to favorites without signing in.",
         "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
         "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
-        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The rest is not sent. You can delete what is on your device in your browser settings."
+        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed. If you are signed in and asked for a reminder about an unsent order, your order cart is sent to us too, and we delete it when you turn the reminder off. The favorites you saved without an account are sent to us only when you sign in; the list then moves to your account and is removed from the browser. The rest is not sent. You can delete what is on your device in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",

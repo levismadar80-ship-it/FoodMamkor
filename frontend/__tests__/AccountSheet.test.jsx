@@ -104,13 +104,12 @@ describe("AccountSheet", () => {
     ).toHaveAttribute("href", "/settings");
   });
 
-  it("MEH-2982: a guest sees login, the business CTA and language — no favorites, no settings", () => {
+  it("MEH-4785: a guest sees login, favorites, the business CTA and language — no settings", () => {
     render(<AccountSheet {...baseProps()} user={null} />);
     const hrefs = screen
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/login", "/register/producer"]);
-    expect(screen.queryByText("nav.favorites")).not.toBeInTheDocument();
+    expect(hrefs).toEqual(["/login", "/favorites", "/register/producer"]);
     expect(screen.queryByText("account.menu.settings")).not.toBeInTheDocument();
   });
 

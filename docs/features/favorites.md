@@ -1,6 +1,6 @@
 # מועדפים והתראות
 
-**מה הם עושים.** לקוחה שומרת בית עסק, רואה את השמורים שלה במקום אחד, ומגדירה התראות על מה שחדש אצלם. בעמוד הבית יש «נצפו לאחרונה» אחרי צפייה בשלושה בתי עסק, שנשמר בדפדפן ולא בשרת.
+**מה הם עושים.** לקוחה שומרת בית עסק, גם בלי חשבון, רואה את השמורים שלה במקום אחד, ומגדירה התראות על מה שחדש אצלם. בעמוד הבית יש «נצפו לאחרונה» אחרי צפייה בשלושה בתי עסק, שנשמר בדפדפן ולא בשרת.
 
 **Routes**
 * `frontend/app/[locale]/favorites/`
@@ -8,7 +8,8 @@
 
 **קבצים מרכזיים**
 * `frontend/app/[locale]/favorites/FavoritesClient.jsx` — כולל גיליון ההתראות ואת ה-parse-per-row המכוון (ראו `.claude/rules/frontend.md`, החריג של `.loose()`).
-* `frontend/lib/guest-to-login-inline.js` — סקריפט inline ב-`frontend/app/[locale]/favorites/page.js`: אורחת בלי token עוברת ל-`/login` (עם `?redirect=` שחוזר לכאן) כבר כשה-HTML נקרא, לפני ה-JS. בניווט בתוך האתר הסקריפט לא רץ, והבדיקה ב-`FavoritesClient` מפנה כמו קודם (MEH-2233).
+* `frontend/lib/guest-favorites.js` · `frontend/lib/use-guest-heart.js` · `frontend/app/[locale]/favorites/GuestFavorites.jsx` — מי שלא מחובר שומר בתי עסק בדפדפן (`guest_favorites`, עד 30, החדש ראשון), ו-`/favorites` מציג אותם. בשמירה השלישית מופיעה פעם אחת הצעה להיכנס לחשבון. חלון הכניסה נפתח רק כשהדפדפן חוסם שמירה או כשהרשימה מלאה. מתכונים, אירועים וחוויות עדיין דורשים חשבון (MEH-4785).
+* `frontend/lib/guest-favorites-merge.js` — אחרי כניסה כל שמירה עוברת לחשבון ב-`POST /users/me/favorites/{id}` ונמחקת מהדפדפן. שמירה שנכשלה בגלל רשת נשארת בדפדפן ותעבור בפעם הבאה; עסק שירד מהאתר נמחק מהרשימה.
 * `frontend/lib/recently-viewed.js` — «נצפו לאחרונה», תקרה של 5.
 * `frontend/lib/favorites-cache.js` · `frontend/lib/use-favorite-producers.js` — רצועת «המועדפים שלכם» בבית שומרת את הגובה שלה בזמן הטעינה רק כשיש בדפדפן גם רמז מהביקור הקודם וגם התחברות שמורה (`token`). זה אותו תנאי של הסקריפט שרץ לפני הציור הראשון ב-`frontend/app/[locale]/home/HomeStaticBlocks.jsx`. רמז שנשאר אחרי שההתחברות פגה פתח את הרצועה וסגר אותה מיד, וגרם לקפיצה של 0.14 בדף הבית (MEH-3858).
 * `frontend/components/ShareButton.jsx` · `frontend/lib/share-link.js`
@@ -21,7 +22,7 @@
 **Flags.** אין.
 
 **טסטים**
-* `frontend/__tests__/GuestToLoginInline.test.js` — היעד שווה ל-`loginHrefBackHere`, ‏token שמור או אחסון חסום נשארים בדף.
+* `frontend/__tests__/GuestFavorites.test.jsx` — השמירה בדפדפן, שני הלבבות, המעבר לחשבון והעמוד למי שלא מחובר (MEH-4785).
 * `frontend/e2e/flows/31-favorites-journey-d.spec.ts`
 * `frontend/__tests__/useFavoriteProducersReserve.test.jsx` — רמז בלי התחברות שמורה לא שומר מקום.
 * `frontend/e2e/flows/50-returning-visitor-no-shift.spec.ts` — הדפים המרכזיים נטענים עם אחסון של מבקרת חוזרת, ובלי קפיצה מעל 0.1 (MEH-3858).

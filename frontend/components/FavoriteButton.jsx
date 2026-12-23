@@ -7,22 +7,12 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import {
-  ensureFavoritesLoaded,
-  isFavorited as isFavoritedCache,
-  setFavoritedLocal,
-} from "@/lib/favorites-cache";
+import { setFavoritedLocal } from "@/lib/favorites-cache";
 import { watchFavorited } from "@/lib/watch-favorited";
-// MEH-1334: post-login auto-complete — a guest's save intent survives the
-// login round-trip and finishes automatically (revision-2 #7).
-import {
-  clearPendingAction,
-  consumePendingAction,
-  setPendingAction,
-} from "@/lib/pending-action";
+import { forgetGuestFavorites } from "@/lib/guest-favorites";
+import { useGuestHeart } from "@/lib/use-guest-heart";
 import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
-import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
@@ -40,8 +30,9 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
- * (per MEH-8 guest-browsing spec): a guest tap opens a login-prompt
- * modal instead of silently no-op'ing or hiding the button.
+ * (per MEH-8 guest-browsing spec): a guest's save stays in the browser
+ * (MEH-4785, lib/use-guest-heart.js) and moves to the account on sign-in.
+ * The login prompt opens only when the browser could not keep it.
  *
  * Variants:
  *   - "default" (sidebar pair with ShareButton)    — emoji heart in a 44×44 tap target
@@ -72,7 +63,7 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
  */
 /** @param {Parameters<typeof ProducerFavoriteButton>[0]} props */
 export default function FavoriteButton(props) {
-  // A map pin can change while the previous pin's sign-in replay is running.
+  // A map pin can change while the previous pin's save is still on its way.
   return <ProducerFavoriteButton key={props.producerId} {...props} />;
 }
 
@@ -88,7 +79,9 @@ function ProducerFavoriteButton({
   // MEH-848: shared generic error copy (collapsed from favorites.button.error_generic).
   const tError = useTranslations("error");
   const { user } = useAuth();
-  const [favorited, setFavorited] = useState(false);
+  const [accountFavorited, setFavorited] = useState(false);
+  const guest = useGuestHeart(producerId);
+  const favorited = user ? accountFavorited : guest.saved;
   const [loading, setLoading] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showAlertPanel, setShowAlertPanel] = useState(false);
@@ -101,16 +94,14 @@ function ProducerFavoriteButton({
     return watchFavorited(producerId, setFavorited);
   }, [user, producerId]);
 
-  // `e` is absent when the save is replayed after login: no seeds then.
-  const toggle = async (e, replaySave = false) => {
-    // Guest: open the login modal and stop — don't hit the API. The intent is
-    // stored so the save completes automatically after sign-in (MEH-1334).
+  const toggle = async (e) => {
+    // `onFavorited` stays quiet for a guest: it opens the updates dialog,
+    // which needs an account.
     if (!user) {
-      setPendingAction("favorite", producerId);
-      setShowLoginModal(true);
+      if (!guest.toggle(e?.currentTarget)) setShowLoginModal(true);
       return;
     }
-    const next = replaySave || !favorited;
+    const next = !favorited;
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
@@ -119,6 +110,8 @@ function ProducerFavoriteButton({
     // both on failure. Mirrors CardHeart (ProducerCard.jsx).
     setFavorited(next);
     setFavoritedLocal(producerId, next);
+    // A save still waiting in the browser must not bring it back later.
+    if (!next) forgetGuestFavorites([producerId]);
     try {
       if (next) {
         await api.post(`/users/me/favorites/${producerId}`);
@@ -170,21 +163,6 @@ function ProducerFavoriteButton({
     }
     setLoading(false);
   };
-
-  // MEH-1334 (revision-2 #7): finish a guest's save intent after sign-in.
-  // consumePendingAction is one-shot (key removed on first match), so a
-  // StrictMode double-effect or re-mount can't save twice; scroll restores
-  // to where the guest tapped — no dead-end at the login screen.
-  const toggleRef = useLatestRef(toggle);
-  useEffect(() => {
-    if (!user) return;
-    const intent = consumePendingAction("favorite", producerId);
-    if (!intent) return;
-    ensureFavoritesLoaded().then(() => {
-      if (!isFavoritedCache(producerId)) toggleRef.current(undefined, true);
-    });
-    window.scrollTo({ top: intent.scrollY });
-  }, [user, producerId, toggleRef]);
 
   const label = favorited ? t("remove_aria") : t("add_aria");
   const commonProps = {
@@ -324,14 +302,8 @@ function ProducerFavoriteButton({
       <LoginPromptModal
         open={showLoginModal}
         reason="favorite"
-        // MEH-3661: signed in inside the modal — keep the intent, it saves itself.
         onSignedIn={() => setShowLoginModal(false)}
-        onClose={() => {
-          // Dismissed without signing in — drop the stored intent so a later
-          // unrelated login doesn't surprise-save (MEH-1334).
-          clearPendingAction();
-          setShowLoginModal(false);
-        }}
+        onClose={() => setShowLoginModal(false)}
         message={t("login_prompt_message")}
         nextPath={nextPath}
       />

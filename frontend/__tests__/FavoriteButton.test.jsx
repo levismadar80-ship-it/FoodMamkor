@@ -125,12 +125,14 @@ describe("FavoriteButton", () => {
     expect(btn.textContent).toContain("שמור");
   });
 
-  it("guest: clicking the button opens the login modal", () => {
+  it("guest: when the browser keeps nothing, clicking opens the login modal", () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<FavoriteButton producerId={1} />);
     // Modal not rendered initially
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     // Click the heart
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
+    blocked.mockRestore();
     // Modal appears with the spec message
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(
@@ -223,31 +225,6 @@ describe("FavoriteButton", () => {
   // guest/logged-in cases above use, so the shared cache never overlaps).
   // MEH-1748: a real UUID — the hearts cache parses the generated FavoriteOut.
   const PID = "4a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
-
-  it("replays the save for the original map pin after the visitor selects another", async () => {
-    const api = (await import("@/lib/api")).default;
-    api.post.mockClear();
-    api.delete.mockClear();
-    let resolveFavorites;
-    api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveFavorites = resolve; }));
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    try {
-      const other = "5a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
-      const { rerender } = render(<FavoriteButton producerId={PID} variant="gallery" />);
-      fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
-      mockUser.current = { id: 1 };
-      rerender(<FavoriteButton producerId={PID} variant="gallery" />);
-      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
-      rerender(<FavoriteButton producerId={other} variant="gallery" />);
-      resolveFavorites({ data: [] });
-
-      await waitFor(() => expect(api.post.mock.calls).toEqual([[`/users/me/favorites/${PID}`]]));
-      expect(api.delete).not.toHaveBeenCalled();
-      expect(isFavorited(other)).toBe(false);
-    } finally {
-      scrollTo.mockRestore();
-    }
-  });
 
   it("does NOT fetch /users/me/favorites directly (reads via favorites-cache)", async () => {
     const api = (await import("@/lib/api")).default;

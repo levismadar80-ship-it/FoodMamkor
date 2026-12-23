@@ -186,6 +186,33 @@ export function setFavoritedLocal(producerId, value) {
   if (value && loaded && !rows.some((p) => p.id === producerId)) refreshRows();
 }
 
+/**
+ * MEH-4785: several saves on their way to the account at once (a guest's
+ * browser list after sign-in). One notify and no list read per id; the caller
+ * reads the list once at the end with refreshFavorites().
+ * @param {string[]} added
+ */
+export function addFavoritesLocal(added) {
+  for (const id of added) {
+    ids.add(id);
+    if (!loaded) pendingLocal.set(id, true);
+  }
+  notify();
+}
+
+/** MEH-4785: read the list again, after a load or a refresh already under way. */
+export async function refreshFavorites() {
+  const gen = generation;
+  await loadingPromise;
+  await refreshing;
+  if (gen === generation && loaded) await refreshRows();
+}
+
+/** Changes when the signed-in session ends (sign-out, expiry). */
+export function favoritesSession() {
+  return generation;
+}
+
 // A hearted id with no card row yet. The heart flips the cache BEFORE its
 // POST commits, so the GET below can still miss it — hence the bounded retry.
 const REFRESH_RETRY_MS = 1500;
