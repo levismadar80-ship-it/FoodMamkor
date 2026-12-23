@@ -27,6 +27,7 @@ const UPLOAD_TIMEOUT_MS = 120000;
 // measured on staging 18/11) before the backend's Hebrew 413 (#4725) can be
 // sent. So the cap is enforced here, below Vercel's: a file above 4MB never
 // leaves the browser, and any 413 that does come back carries one Hebrew line.
+import { isSessionVerdict } from "./session-verdict";
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
 import { prepareFormData } from "./prepare-upload";
 export { MAX_UPLOAD_BYTES };
@@ -183,7 +184,8 @@ api.interceptors.response.use(
       if (error.config?._retry) {
         // MEH-1627: the anonymous retry already ran _expireSession() before
         // it was issued — don't fire a second auth:expired (double toast).
-        if (!error.config._noAuth) {
+        // A 401 page that a proxy answered with is no verdict either (MEH-2467).
+        if (!error.config._noAuth && isSessionVerdict(error)) {
           _expireSession();
         }
         return Promise.reject(error);
@@ -201,14 +203,14 @@ api.interceptors.response.use(
         return api(error.config);
       } catch (refreshErr) {
         // MEH-2467: only a server VERDICT on the refresh (401/403) ends the
-        // session. A refresh that never reached the server, timed out, or
-        // met a 5xx says nothing about the credentials — discarding the
+        // session, and only one OUR server wrote: Vercel's bot challenge is a
+        // 403 too. A refresh that never reached the server, timed out, or met a
+        // 5xx says nothing about the credentials — discarding the
         // token on it logged the admin out during a Railway redeploy with
         // no 401 anywhere in the logs. Reject with the refresh error (the
         // caller sees "could not reach the server", which is the truth) and
         // leave token, cookie and user untouched: the next 401 refreshes again.
-        const verdict = refreshErr?.response?.status;
-        if (verdict !== 401 && verdict !== 403) {
+        if (!isSessionVerdict(refreshErr)) {
           return Promise.reject(refreshErr);
         }
         _expireSession();

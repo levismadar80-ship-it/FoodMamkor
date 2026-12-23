@@ -49,11 +49,33 @@ function reject503(config) {
   return Promise.reject(err);
 }
 
+// MEH-2467: Vercel challenged the request and answered with its own HTML page;
+// the backend never saw it.
+function rejectChallenge(config, status = 403) {
+  const err = new Error(`Request failed with status code ${status}`);
+  err.config = config;
+  err.response = {
+    status,
+    headers: { "x-vercel-mitigated": "challenge" },
+    data: "<!DOCTYPE html><html><title>Vercel Security Checkpoint</title></html>",
+  };
+  return Promise.reject(err);
+}
+
+function rejectBlocked(config) {
+  const err = new Error("Request failed with status code 403");
+  err.config = config;
+  err.response = { status: 403, data: { detail: "חשבון חסום" } };
+  return Promise.reject(err);
+}
+
 /**
  * Install a mock adapter:
  * - /auth/refresh → refreshResult ("ok" resolves with a new token, "fail" 401s,
- *   "network" rejects with no response, "503" rejects with a 503 — MEH-2467)
- * - protected URLs → per-call script from protectedScript ("401" | "200")
+ *   "network" rejects with no response, "503" rejects with a 503 — MEH-2467,
+ *   "challenge" is Vercel's 403 page, "blocked" our own 403 — MEH-2467)
+ * - protected URLs → per-call script from protectedScript
+ *   ("401" | "200" | "challenge401")
  */
 function installAdapter({ refreshResult = "ok", protectedScript }) {
   api.defaults.adapter = (config) => {
@@ -63,6 +85,8 @@ function installAdapter({ refreshResult = "ok", protectedScript }) {
       if (refreshResult === "ok") return resolve200(config, { access_token: "new-token" });
       if (refreshResult === "network") return rejectNetwork(config);
       if (refreshResult === "503") return reject503(config);
+      if (refreshResult === "challenge") return rejectChallenge(config);
+      if (refreshResult === "blocked") return rejectBlocked(config);
       return reject401(config);
     }
     if (url.startsWith("/auth/login")) {
@@ -70,6 +94,7 @@ function installAdapter({ refreshResult = "ok", protectedScript }) {
     }
     protectedCalls.push(config);
     const step = protectedScript[Math.min(protectedCalls.length - 1, protectedScript.length - 1)];
+    if (step === "challenge401") return rejectChallenge(config, 401);
     return step === "200" ? resolve200(config, { ok: true }) : reject401(config);
   };
 }
@@ -291,6 +316,44 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
     expect(res.data).toEqual({ ok: true });
     expect(refreshCalls).toHaveLength(2); // 1 (network) + 1 (ok) — not stuck on the dead promise
     expect(expiredEvents).toBe(0);
+  });
+});
+
+// MEH-2467: a 401/403 is a verdict only when our server wrote it.
+describe("MEH-2467 a block by Vercel does not end the session", () => {
+  it("401 → refresh challenged (403 page): token kept, no auth:expired, no anonymous replay", async () => {
+    installAdapter({ refreshResult: "challenge", protectedScript: ["401", "200"] });
+
+    await expect(api.get("/users/me/favorites")).rejects.toMatchObject({
+      response: { status: 403 },
+    });
+
+    expect(expiredEvents).toBe(0);
+    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(protectedCalls).toHaveLength(1);
+  });
+
+  it("401 → refresh ok → the retry gets a proxy's 401 page: the new token is kept", async () => {
+    installAdapter({ protectedScript: ["401", "challenge401"] });
+
+    await expect(api.get("/users/me/favorites")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    expect(refreshCalls).toHaveLength(1);
+    expect(expiredEvents).toBe(0);
+    expect(localStorage.getItem("token")).toBe("new-token");
+  });
+
+  it("401 → refresh 403 from our server (blocked account) still ends the session", async () => {
+    installAdapter({ refreshResult: "blocked", protectedScript: ["401", "401"] });
+
+    await expect(api.get("/users/me/favorites")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    expect(expiredEvents).toBe(1);
+    expect(localStorage.getItem("token")).toBeNull();
   });
 });
 

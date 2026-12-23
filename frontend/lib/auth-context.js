@@ -10,6 +10,7 @@ import {
   clearPendingAction,
   readPendingAction,
 } from "./post-login-action";
+import { isSessionVerdict } from "./session-verdict";
 import { showToast } from "./toast";
 import {
   ensureFavoritesLoaded,
@@ -124,8 +125,9 @@ export function AuthProvider({ children }) {
           // login page with no 401 in any log. On a transient failure the
           // token stays and `user` stays null; the next request's 401 →
           // refresh path (lib/api.js) still lets the server decide.
-          const status = err?.response?.status;
-          if (status === 401 || status === 403) {
+          // MEH-2467: a 401/403 that Vercel answered itself (a bot challenge)
+          // is not a verdict either.
+          if (isSessionVerdict(err)) {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
             clearOrderAgainHint();
