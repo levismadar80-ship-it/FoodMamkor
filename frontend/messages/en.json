@@ -8215,7 +8215,7 @@
       "faq": {
         "heading": "Your questions and answers",
         "intro": "What do customers keep asking you? Write the question and your answer. They show on your page, and the chat assistant answers from them too. Up to {max}.",
-        "ready_label": "Start from a ready question and change it:",
+        "ready_label": "Pick a topic and we'll suggest a question you can change:",
         "question_label": "The question",
         "question_placeholder": "e.g. How far ahead should I order?",
         "answer_label": "Your answer",
