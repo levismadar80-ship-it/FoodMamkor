@@ -13,6 +13,7 @@ import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 function countLetters(s) {
   return (s.match(/[א-תa-zA-Z]/g) || []).length;
@@ -20,6 +21,7 @@ function countLetters(s) {
 
 export default function CategoryRequestModal({ open, onClose, producerId }) {
   const t = useTranslations("modals.category_request");
+  const tMissing = useTranslations("forms.missing");
   // MEH-1981: notice-at-collection (copy approved verbatim 02/09, rule 22).
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
@@ -27,13 +29,15 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
   const [examples, setExamples] = useState("");
   const [loading, setLoading] = useState(false);
 
-  if (!open) return null;
+  const missing = useMissingFields([
+    { id: "cat-req-name", problem: countLetters(name) < 3 && tMissing("category") },
+  ]);
 
-  const hasEnoughLetters = countLetters(name) >= 3;
+  if (!open) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!hasEnoughLetters) return;
+    if (missing.stop()) return;
     setLoading(true);
     try {
       await api.post("/category-requests", {
@@ -63,9 +67,11 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           {t("title")}
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Input
             size="sm"
+            id="cat-req-name"
+            error={missing.of("cat-req-name")}
             type="text"
             autoFocus
             data-autofocus
@@ -99,7 +105,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           <div className="flex gap-3 pt-1">
             <Button
               type="submit"
-              disabled={loading || !hasEnoughLetters}
+              disabled={loading}
               variant="primary" size="sm" className="flex-1"
             >
               {loading ? t("submit_loading") : t("submit")}

@@ -30,14 +30,20 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {{ onVerified: () => void }} props */
 export default function GuestOrdersByPhone({ onVerified }) {
   const t = useTranslations("my_orders.guest_link");
+  const tMissing = useTranslations("forms.missing");
   const { user, updateProfile, refreshUser } = useAuth();
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  const missing = useMissingFields([
+    { id: "my-orders-guest-phone", problem: !validateIsraeliPhone(phone) && tMissing("phone") },
+  ]);
 
   if (!user || user.phone_verified) return null;
 
@@ -55,9 +61,8 @@ export default function GuestOrdersByPhone({ onVerified }) {
     );
   }
 
-  const valid = validateIsraeliPhone(phone);
   const save = async () => {
-    if (!valid) return;
+    if (missing.stop()) return;
     setSaving(true);
     setFailed(false);
     try {
@@ -82,6 +87,8 @@ export default function GuestOrdersByPhone({ onVerified }) {
       </div>
       <Input
         size="sm"
+        id="my-orders-guest-phone"
+        error={missing.of("my-orders-guest-phone")}
         type="tel"
         autoComplete="tel"
         dir="ltr"
@@ -93,7 +100,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
         data-testid="my-orders-guest-phone"
       />
       {failed && <InlineMessage>{t("save_error")}</InlineMessage>}
-      <Button size="sm" onClick={save} disabled={!valid || saving} data-testid="my-orders-guest-phone-save">
+      <Button size="sm" onClick={save} disabled={saving} data-testid="my-orders-guest-phone-save">
         {t("save")}
       </Button>
     </section>

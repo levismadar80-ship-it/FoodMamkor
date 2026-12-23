@@ -92,6 +92,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const base = userFlow ? "/users/me/verify-phone" : "/producers/me/verify-phone";
   const sentKey = userFlow ? USER_SENT_AT_KEY : SENT_AT_KEY;
   const t = useTranslations("phone_verify");
+  const tMissing = useTranslations("forms.missing");
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
@@ -144,7 +145,12 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   };
 
   const handleConfirm = async (value = code) => {
-    if (confirming || value.length !== OTP_LENGTH) return;
+    if (confirming) return;
+    if (value.length !== OTP_LENGTH) {
+      setError(tMissing("code"));
+      document.getElementById("otp-code")?.focus();
+      return;
+    }
     setConfirming(true);
     setError("");
     try {
@@ -174,6 +180,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const handleCodeChange = (e) => {
     const next = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setCode(next);
+    setError("");
     if (next.length === OTP_LENGTH && next !== lastAutoRef.current && !confirming) {
       lastAutoRef.current = next;
       handleConfirm(next);
@@ -259,7 +266,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
             <Button
               type="button"
               onClick={() => handleConfirm()}
-              disabled={confirming || code.length !== OTP_LENGTH}
+              disabled={confirming}
               variant="primary" size="sm"
             >
               {confirming ? t("confirming") : t("confirm_cta")}

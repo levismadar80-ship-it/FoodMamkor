@@ -78,6 +78,7 @@ async function readPhoto(file, producerId) {
  */
 export default function FormFillBox({ form, title, intro, onDraft, producerId = null, photo = false }) {
   const t = useTranslations("page_fill");
+  const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
@@ -85,8 +86,14 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
   const [photoReading, setPhotoReading] = useState(false);
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const panelId = useId();
+  const textId = `${panelId}-text`;
 
   const read = async (source = text) => {
+    if (source.trim().length < TEXT_MIN) {
+      setError(tMissing("text", { min: TEXT_MIN }));
+      document.getElementById(textId)?.focus();
+      return;
+    }
     setError("");
     setReading(true);
     try {
@@ -166,11 +173,12 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
       </div>
       <div id={panelId} hidden={!open} className="space-y-3">
         <Textarea
+          id={textId}
           aria-label={title}
           rows={6}
           maxLength={TEXT_MAX}
           value={text}
-          onChange={(/** @type {any} */ e) => setText(e.target.value)}
+          onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
           disabled={photoReading}
           data-testid={`form-fill-${form}-text`}
         />
@@ -188,7 +196,7 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={text.trim().length < TEXT_MIN} data-testid={`form-fill-${form}-read`}>
+          <Button onClick={() => read()} loading={reading} loadingText={t("reading")} data-testid={`form-fill-${form}-read`}>
             {t("read")}
           </Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>

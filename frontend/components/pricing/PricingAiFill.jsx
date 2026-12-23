@@ -21,6 +21,7 @@
  *           (the same native <details> card).
  */
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -121,10 +122,15 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
   const [photoReading, setPhotoReading] = useState(false);
   // After the first answer the box is for questions and fixes.
   const [followUp, setFollowUp] = useState(false);
+  const tMissing = useTranslations("forms.missing");
   const mode = followUp ? "ask" : "fill";
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   const read = async (source = text) => {
+    if (source.trim().length < TEXT_MIN) {
+      document.getElementById("pricing-ai-text")?.focus();
+      return setError(tMissing("text", { min: TEXT_MIN }));
+    }
     setError("");
     setOutcome(null);
     setReading(true);
@@ -169,12 +175,13 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
       </summary>
       <div className="space-y-3 px-3 pb-3">
         <Textarea
+          id="pricing-ai-text"
           label={t(`ai_fill.${mode}_label`)}
           placeholder={t(`ai_fill.${mode}_placeholder`)}
           rows={followUp ? 2 : 5}
           maxLength={TEXT_MAX}
           value={text}
-          onChange={(/** @type {any} */ e) => setText(e.target.value)}
+          onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
           disabled={photoReading}
           data-testid="pricing-ai-text"
         />
@@ -185,7 +192,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           {t("ai_fill.photo")}
         </Button>
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={text.trim().length < TEXT_MIN} data-testid="pricing-ai-read">
+        <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} data-testid="pricing-ai-read">
           {t(`ai_fill.${mode}_send`)}
         </Button>
         {/* always mounted, so a screen reader announces what arrives in it */}

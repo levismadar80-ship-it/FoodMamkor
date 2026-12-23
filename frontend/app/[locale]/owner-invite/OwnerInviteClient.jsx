@@ -89,6 +89,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("owner_invite");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
+  const tMissing = useTranslations("forms.missing");
   const tOauth = useTranslations("auth.oauth");
   // MEH-628's scoped translator for password-policy failure copy — the same
   // one ResetPasswordClient hands to `firstFailureMessage`. Separate from
@@ -269,6 +270,10 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
     if (!trimmedEmail) return setValidation(t("email_required"));
     if (!codeIsLive) return setValidation(t("code_required"));
     if (!code.trim()) return setValidation(t("code_required"));
+    if (!password) {
+      document.getElementById("pw-password")?.focus();
+      return setValidation(tMissing("password"));
+    }
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));
     setValidation(null);
@@ -462,7 +467,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
             variant="secondary"
             size="md"
             onClick={sendCode}
-            disabled={sendingCode || !trimmedEmail}
+            disabled={sendingCode}
             data-testid="owner-invite-send-code"
             className="w-full"
           >
@@ -531,7 +536,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
           <Button
             type="submit"
             data-testid="owner-invite-submit"
-            disabled={submitting || !password || !code.trim() || !codeIsLive}
+            disabled={submitting}
             variant="primary"
             size="lg"
             className="w-full"

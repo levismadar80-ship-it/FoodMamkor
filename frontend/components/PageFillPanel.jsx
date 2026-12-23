@@ -35,6 +35,8 @@ import { ReadMyPageTextProducersMePageFillReadPostResponse as PageFillOut } from
 import PageFillReview from "@/components/PageFillReview";
 import SHARED from "@/lib/server-constants.json";
 
+const TEXT_MIN = 20;
+
 /**
  * @param {{ profile: any, readUrl: string, saveUrl: string, owner?: boolean,
  *   blocked?: boolean, onSaved: (what?: "menu") => void,
@@ -47,6 +49,7 @@ import SHARED from "@/lib/server-constants.json";
  */
 export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true, blocked = false, onSaved, onDelivery = null, onOpenDelivery = null }) {
   const t = useTranslations("page_fill");
+  const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [phase, setPhase] = useState(/** @type {"write"|"reading"|"preview"} */ ("write"));
@@ -54,6 +57,11 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
   const [error, setError] = useState("");
 
   const read = async () => {
+    if (text.trim().length < TEXT_MIN) {
+      setError(tMissing("text", { min: TEXT_MIN }));
+      document.getElementById("page-fill-text")?.focus();
+      return;
+    }
     setError("");
     setPhase("reading");
     try {
@@ -93,17 +101,18 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
       ) : phase === "write" || phase === "reading" ? (
         <div className="space-y-3">
           <Textarea
+            id="page-fill-text"
             label={t("label")}
             placeholder={t("placeholder")}
             rows={6}
             {...serverTextLimit(SHARED.field_max.PageFillIn.text)}
             value={text}
-            onChange={(/** @type {any} */ e) => setText(e.target.value)}
+            onChange={(/** @type {any} */ e) => { setText(e.target.value); setError(""); }}
             data-testid="page-fill-text"
           />
           {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={read} loading={phase === "reading"} loadingText={t("reading")} disabled={text.trim().length < 20} data-testid="page-fill-read">
+            <Button onClick={read} loading={phase === "reading"} loadingText={t("reading")} data-testid="page-fill-read">
               {t("read")}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>

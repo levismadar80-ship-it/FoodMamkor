@@ -232,7 +232,7 @@ export default function OwnerInviteExistingAccount({
       <Button
         type="submit"
         data-testid="owner-invite-existing-submit"
-        disabled={submitting || !proofReady}
+        disabled={submitting}
         variant="primary"
         size="lg"
         className="w-full"

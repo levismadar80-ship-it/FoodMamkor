@@ -181,7 +181,7 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
     expect(apiMock.post).toHaveBeenCalledTimes(1);
     expect(apiMock.post).toHaveBeenCalledWith(SEND_URL);
     expect(codeInput()).toBeInTheDocument();
-    expect(confirmBtn()).toBeDisabled();
+    expect(confirmBtn()).toBeEnabled();
     const btn = sendBtnAny();
     expect(btn).toBeDisabled();
     expect(btn).toHaveTextContent(`${T("resend_in")}|seconds=60`);
@@ -312,20 +312,19 @@ describe("PhoneVerifyCard — send (:42-58)", () => {
 });
 
 describe("PhoneVerifyCard — code input + confirm (:60-76, :108-127)", () => {
-  it("input keeps digits only and caps at 6; confirm enables only at exactly 6", async () => {
+  it("input keeps digits only and caps at 6; confirm says so under 6 and sends only at 6", async () => {
     await sendOk();
     const input = codeInput();
 
     fireEvent.change(input, { target: { value: "12ab34" } });
     expect(input).toHaveValue("1234");
-    expect(confirmBtn()).toBeDisabled();
+    await click(confirmBtn());
+    expect(screen.getByRole("alert")).toHaveTextContent("code");
+    expect(apiMock.post).toHaveBeenCalledTimes(1); // only the send
 
     await typeCode("1234567"); // MEH-3126: 6 digits also auto-confirm
     expect(input).toHaveValue("123456");
-    expect(confirmBtn()).not.toBeDisabled();
-
-    fireEvent.change(input, { target: { value: "12345" } });
-    expect(confirmBtn()).toBeDisabled();
+    expect(apiMock.post).toHaveBeenLastCalledWith(CONFIRM_URL, { code: "123456" });
   });
 
   it("confirm success: POSTs {code}, toasts success, calls onVerified", async () => {

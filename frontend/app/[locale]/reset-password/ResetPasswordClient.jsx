@@ -140,7 +140,7 @@ function ResetPasswordForm() {
         min: PASSWORD_MIN_LENGTH,
       })}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-start">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
         {/* MEH-306: PasswordInput owns the new-password input + eye toggle
               + live policy preview (length, breach). showCurrentPasswordReuse
               renders a "נבדק בשרת" pending tile because the server is the
@@ -181,7 +181,7 @@ function ResetPasswordForm() {
 
         <Button
           type="submit"
-          disabled={loading || !password || !confirm}
+          disabled={loading}
           variant="primary" size="lg" className="w-full"
         >
           {loading
