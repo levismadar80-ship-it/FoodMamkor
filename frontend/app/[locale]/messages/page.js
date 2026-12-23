@@ -11,11 +11,6 @@ import { redirect } from "@/i18n/navigation";
 import { SHOPPER_FAQ } from "@/lib/shopper-faq";
 import { HUB_FAQ_ANCHOR } from "@/lib/hub-faq-anchor";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export default async function MessagesRedirect({ params }) {
   const { locale } = await params;
   redirect({ href: `${SHOPPER_FAQ.path}#${HUB_FAQ_ANCHOR}`, locale });

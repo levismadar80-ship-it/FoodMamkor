@@ -31,6 +31,7 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
 export function tomorrowOf(today) {
@@ -66,6 +67,7 @@ const HTTP_CONFLICT = 409;
 export default function RescueScheduleStrip({ today, onChanged }) {
   const t = useTranslations("rescue.schedule");
   const [rows, setRows] = useState(/** @type {any[] | null} */ (null));
+  const [loadFailed, setLoadFailed] = useState(false);
   // The points whose skip waits for a «yes»: someone reserved their bag.
   const [asking, setAsking] = useState(/** @type {string[]} */ ([]));
   const [busy, setBusy] = useState(false);
@@ -76,14 +78,29 @@ export default function RescueScheduleStrip({ today, onChanged }) {
     api
       .get("/producers/me/rescue/schedules")
       .then((r) => {
-        // Rule 19: the shape is checked before it is read; a bad one shows nothing.
+        // Rule 19: the shape is checked before it is read; a bad one is a failure.
         const parsed = SchedulesOut.safeParse(r.data);
-        setRows(parsed.success ? parsed.data : []);
+        if (!parsed.success) throw new Error("bad schedules payload");
+        setRows(parsed.data);
       })
-      .catch(() => setRows([]));
+      // Hiding the strip would say «no bag tomorrow» about a bag that goes up.
+      .catch(() => setLoadFailed(true));
   }, []);
   useEffect(load, [load]);
 
+  if (loadFailed) {
+    return (
+      <ListLoadError
+        message={t("failed")}
+        onRetry={() => {
+          setLoadFailed(false);
+          load();
+        }}
+        testId="rescue-schedule-error"
+        className="py-2"
+      />
+    );
+  }
   if (!rows) return null;
   const shown = tomorrowRows(rows, today || fallbackDay);
   if (shown.length === 0) return null;

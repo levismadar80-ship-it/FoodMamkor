@@ -4,22 +4,18 @@
 /**
  * Module:   producer/dashboard/edit/cards/KashrutCard
  * Purpose:  Kashrut certificate requests: approved badges, own requests, request form.
- * Does NOT: approve a certificate: that is the admin kashrut screen.
+ * Does NOT: approve a certificate: that is the admin kashrut screen; or
+ *           handle organic / olive-oil certificates (CertBadgesCard.jsx).
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
- *           ../page.js (renders the cards).
+ *           ../page.js (renders the cards); BadgeRequestForm.jsx (the form).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
  */
 
-import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Warning, CheckCircle } from "@phosphor-icons/react";
-import KashrutBadgeStrip, { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
-import api from "@/lib/api";
-import { useKeyedRead } from "@/lib/use-keyed-read";
-import { detailToMessage } from "@/lib/errors";
-import Button from "@/components/ui/Button";
-import InlineMessage from "@/components/ui/InlineMessage";
+import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+import { KASHRUT_CODES, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
+import BadgeRequestForm, { BadgeRequestRow, hasNewerRequest, useBadgeRequests } from "./BadgeRequestForm";
 import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
 import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 
@@ -36,83 +32,12 @@ import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 // LicenseCard (MEH-1270 role="status" success), components/KashrutBadgeStrip.
 // ============================================================
 
-// MEH-1852: the code → he.json `kashrut.badges.*` key axis is imported from
-// KashrutBadgeStrip (line 29), which already owns it and which this file
-// already imports for the approved-badges zone. There is no marginal cost here
-// and never was.
-const KASHRUT_CODES = Object.keys(CODE_TO_KEY);
-import Select from "@/components/ui/Select";
-
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
 export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
-  const tBadges = useTranslations("kashrut.badges");
-  // Bumped after a submit, so the list re-reads (the old list stays meanwhile).
-  const [requestsVersion, setRequestsVersion] = useState(0);
-  // Non-blocking: the request form still works if the list read fails.
-  const requestsRead = useKeyedRead(String(requestsVersion), () =>
-    api.get("/producers/me/kashrut-requests").then((r) => (Array.isArray(r.data) ? r.data : [])),
-  );
-  const requests = requestsRead.data ?? [];
-  // MEH-2405: the missing-cert nudge reads `requests`; until the list has
-  // actually loaded, "no cert on file" is unknown, not missing.
-  const requestsLoaded = requestsRead.data !== null;
-  const [badgeCode, setBadgeCode] = useState("");
-  const [certUrl, setCertUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
-
-  // A half-filled request form counts as unsaved work (page-level aggregate).
-  const dirty = Boolean(badgeCode || certUrl);
-  useEffect(() => {
-    reportDirty("kashrut", dirty);
-    return () => reportDirty("kashrut", false);
-  }, [dirty, reportDirty]);
-
-  const uploadCert = async (e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/kashrut-cert", fd);
-      setCertUrl(r.data.url);
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("upload_error"));
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const submit = async () => {
-    if (!badgeCode) return;
-    setSubmitting(true);
-    setError("");
-    try {
-      await api.post("/producers/me/kashrut-request", {
-        badge_code: badgeCode,
-        cert_url: certUrl || null,
-      });
-      setSubmitted(true);
-      setBadgeCode("");
-      setCertUrl("");
-      setRequestsVersion((n) => n + 1);
-      // MEH-4476: the server clears «בלי תעודת כשרות» on a request; keep the
-      // page's copy in step, so the switch does not come back «on» if the
-      // request is later rejected.
-      onSave({ no_kashrut_certificate: false });
-    } catch (err) {
-      // 409 duplicate-pending surfaces the backend Hebrew detail inline.
-      setError(detailToMessage(err?.response?.data?.detail) || t("error_submit"));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const labelOf = useBadgeCodeLabel();
+  // MEH-4159: kashrut codes only; the same list also carries certificates.
+  const { requests, loaded: requestsLoaded, reload } = useBadgeRequests(KASHRUT_CODES);
 
   const approvedBadges = profile?.kashrut_badges || [];
   // MEH-2518: a revoked badge stays in the list with its reason, like a
@@ -120,14 +45,10 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
   // A rejected/revoked row is history once a newer request for the same badge
   // exists (a re-request or renewal) — showing «התג הוסר» beside the re-approved
   // badge would contradict it.
-  const newerRequestFor = (r) =>
-    requests.some(
-      (o) => o.id !== r.id && o.badge_code === r.badge_code && o.created_at > r.created_at,
-    );
   const openRequests = requests.filter(
     (r) =>
       r.status === "pending" ||
-      ((r.status === "rejected" || r.status === "revoked") && !newerRequestFor(r)),
+      ((r.status === "rejected" || r.status === "revoked") && !hasNewerRequest(requests, r)),
   );
   const isEmpty = approvedBadges.length === 0 && openRequests.length === 0;
   // MEH-2405: an approved badge is tappable on the public page only when a
@@ -181,18 +102,11 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
             verified_at={profile?.kashrut_verified_at}
             expires_at={profile?.kashrut_expires_at}
           />
-          {missingCert.map((code) => {
-            const key = CODE_TO_KEY[code];
-            return (
-              <p
-                key={code}
-                data-testid="kashrut-missing-cert"
-                className="text-xs text-fg-muted"
-              >
-                {t("missing_cert", { badge: key ? tBadges(`${key}.label`) : code })}
-              </p>
-            );
-          })}
+          {missingCert.map((code) => (
+            <p key={code} data-testid="kashrut-missing-cert" className="text-xs text-fg-muted">
+              {t("missing_cert", { badge: labelOf(code) })}
+            </p>
+          ))}
         </div>
       )}
 
@@ -200,27 +114,15 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       {openRequests.length > 0 && (
         <ul className="space-y-1.5" data-testid="kashrut-requests">
           {openRequests.map((r) => {
-            const key = CODE_TO_KEY[r.badge_code];
-            const label = key ? tBadges(`${key}.label`) : r.badge_code;
-            const rejected = r.status === "rejected" || r.status === "revoked";
+            const closed = r.status === "rejected" || r.status === "revoked";
             return (
-              <li key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-medium">{label}</span>
-                <span
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                    rejected ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
-                  }`}
-                >
-                  {r.status === "revoked"
-                    ? t("status_revoked")
-                    : rejected
-                      ? t("status_rejected")
-                      : t("status_pending")}
-                </span>
-                {rejected && r.notes && (
-                  <span className="text-xs text-fg-muted">{r.notes}</span>
-                )}
-              </li>
+              <BadgeRequestRow
+                key={r.id}
+                label={labelOf(r.badge_code)}
+                status={t(`status_${r.status}`)}
+                tone={closed ? "bad" : "good"}
+                note={closed ? r.notes : null}
+              />
             );
           })}
         </ul>
@@ -229,89 +131,19 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       {isEmpty && <p className="text-xs text-fg-muted">{t("empty")}</p>}
 
       {/* Zone 3 — request form. */}
-      <div className="space-y-3 border-t border-border pt-4">
-        <div className="space-y-1.5">
-          <label htmlFor="kashrut-badge-select" className="text-sm font-medium block">
-            {t("select_label")}
-          </label>
-          <Select tone="tinted"
-            id="kashrut-badge-select"
-            value={badgeCode}
-            onChange={(e) => {
-              setBadgeCode(e.target.value);
-              setSubmitted(false);
-            }}
-            data-testid="kashrut-badge-select"
-          >
-            <option value="">{t("select_placeholder")}</option>
-            {KASHRUT_CODES.map((code) => (
-              <option key={code} value={code}>
-                {tBadges(`${CODE_TO_KEY[code]}.label`)}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <span className="text-sm font-medium block">{t("upload_label")}</span>
-          <div className="flex items-center gap-3">
-            {certUrl && (
-              /* raw img: certificate upload preview, same mixed provenance
-                 as the photo above (upload.py:115). */
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={certUrl}
-                alt={t("upload_label")}
-                className="w-16 h-16 rounded-sm object-cover border border-border"
-              />
-            )}
-            <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={uploadCert}
-                disabled={uploading}
-                data-testid="kashrut-cert-input"
-              />
-              <span aria-live="polite">
-                {uploading
-                  ? t("uploading")
-                  : certUrl
-                    ? t("upload_replace_cta")
-                    : t("upload_cta")}
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <Button
-          onClick={submit}
-          disabled={submitting || !badgeCode}
-          variant="primary" size="sm"
-        >
-          <span aria-live="polite" aria-atomic="true">
-            {submitting ? t("submitting") : t("submit_cta")}
-          </span>
-        </Button>
-
-        {error && (
-          <InlineMessage size="xs" className="flex items-start gap-1.5">
-            <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-px" />
-            {error}
-          </InlineMessage>
-        )}
-        {submitted && !error && (
-          <p
-            className="flex items-center gap-1.5 text-xs text-primary"
-            role="status"
-            data-testid="kashrut-submit-success"
-          >
-            <CheckCircle size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-            {t("success")}
-          </p>
-        )}
-      </div>
+      <BadgeRequestForm
+        idPrefix="kashrut"
+        codes={KASHRUT_CODES}
+        text={{ select: t("select_label"), placeholder: t("select_placeholder"), success: t("success") }}
+        reportDirty={reportDirty}
+        onSent={() => {
+          reload();
+          // MEH-4476: the server clears «בלי תעודת כשרות» on a request; keep the
+          // page's copy in step, so the switch does not come back «on» if the
+          // request is later rejected.
+          onSave({ no_kashrut_certificate: false });
+        }}
+      />
     </div>
   );
 }
