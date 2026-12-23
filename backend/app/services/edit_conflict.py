@@ -84,8 +84,14 @@ LOCATION_LINKED = (
 # Computed beside a stored value in the read shape, never edited: a sign-up
 # that lands while the form is open is not somebody else's edit.
 _DERIVED = frozenset({"spots_left", "registered"})
-_DECIMAL = re.compile(r"-?\d+\.\d+")
 _WHOLE_MINUTE = re.compile(r"(\d\d:\d\d):00")
+
+
+def _is_decimal(text: str) -> bool:
+    """«12.50» or «-3.0». Not a regular expression: CodeQL flags `\\d+\\.\\d+` on
+    text a user sends (py/polynomial-redos)."""
+    whole, dot, fraction = text.removeprefix("-").partition(".")
+    return bool(dot) and whole.isdecimal() and fraction.isdecimal()
 
 
 def _plain_value(value: Any) -> Any:  # noqa: C901, PLR0911 — one line per JSON/Python type
@@ -106,7 +112,7 @@ def _plain_value(value: Any) -> Any:  # noqa: C901, PLR0911 — one line per JSO
         value = str(value) if isinstance(value, UUID) else value.isoformat()
     if isinstance(value, str):
         text = value.strip()
-        if _DECIMAL.fullmatch(text):  # a Decimal column is a string in JSON
+        if _is_decimal(text):  # a Decimal column is a string in JSON
             return Decimal(text).normalize()
         minute = _WHOLE_MINUTE.fullmatch(text)
         return (minute.group(1) if minute else text) or None
