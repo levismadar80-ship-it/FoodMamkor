@@ -7,7 +7,8 @@ import type { Page } from "@playwright/test";
  *
  * WHAT IT CATCHES. The movement needs one name on both ends in one commit. It
  * is lost, with no error, when the page commits a loader before its gallery,
- * when two elements hold the name, or when an end loses its <ViewTransition>.
+ * or when an end loses its <ViewTransition>. Which card holds the name:
+ * __tests__/UsePhotoFlight.test.jsx.
  *
  * HOW. document.startViewTransition is wrapped before the page's own code. At
  * `ready` the browser's own list of running animations says which parts of the
@@ -20,7 +21,7 @@ import type { Page } from "@playwright/test";
  * small card, which has no movement on purpose.
  */
 
-type Run = { photo: string[] };
+type Run = { photo: string[]; read: boolean };
 type Probe = { __runs: Run[]; __hold: boolean; __held: boolean };
 
 async function open(page: Page, path: string, reducedMotion: "no-preference" | "reduce" = "no-preference") {
@@ -34,11 +35,12 @@ async function open(page: Page, path: string, reducedMotion: "no-preference" | "
     if (!start) return;
     document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
       const transition = start(arg);
-      const run: Run = { photo: [] };
+      const run: Run = { photo: [], read: false };
       w.__runs.push(run);
       transition.ready.then(() => {
         const parts = document.getAnimations().map((a) => (a.effect as KeyframeEffect).pseudoElement ?? "");
         run.photo = [...new Set(parts.filter((p) => p.includes("business-photo-")).map((p) => p.replace(/\(.*/, "")))].sort();
+        run.read = true;
         if (!w.__hold) return;
         for (const a of document.getAnimations()) {
           if (Number(a.effect?.getTiming().duration) < 1) continue; // React's own switches
@@ -46,7 +48,7 @@ async function open(page: Page, path: string, reducedMotion: "no-preference" | "
           a.currentTime = 60;
         }
         w.__held = true;
-      }, () => { run.photo = ["skipped"]; });
+      }, () => { run.photo = ["skipped"]; run.read = true; });
       return transition;
     }) as typeof document.startViewTransition;
   });
@@ -90,22 +92,15 @@ test("the photo is painted while it moves", async ({ page }) => {
   await page.waitForFunction(() => (window as unknown as Probe).__held);
   // Same held moment with and without the overlay: equal pictures mean the
   // browser painted nothing, and the reader sees a hole where the photo was.
-  const moving = await page.screenshot();
+  // The page must stand still first, or a late image makes the difference.
+  let moving = await page.screenshot();
+  await expect.poll(async () => {
+    const before = moving;
+    moving = await page.screenshot();
+    return before.equals(moving);
+  }).toBe(true);
   await page.addStyleTag({ content: "::view-transition { visibility: hidden; }" });
   expect((await page.screenshot()).equals(moving), "the moving photo is on screen").toBe(false);
-});
-
-test("a business shown twice still moves, from the card that was tapped last", async ({ page }) => {
-  await open(page, "/producers");
-  const cards = photoCards(page);
-  // The tap on the first card is stopped before it opens the page: it leaves
-  // the first card holding a name when the second one is tapped.
-  await cards.first().evaluate((el) => {
-    el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); }, { once: true });
-    (el.querySelector('[data-testid="producer-card-media"]') as HTMLElement).click();
-  });
-  await cards.nth(1).getByTestId("producer-card-media").click();
-  await expect.poll(async () => (await runs(page)).at(-1)?.photo).toEqual(PAIR);
 });
 
 test("Back returns to the list at once, with no movement", async ({ page }) => {
@@ -115,6 +110,17 @@ test("Back returns to the list at once, with no movement", async ({ page }) => {
   await page.goBack();
   await expect(photoCards(page).first()).toBeVisible();
   expect(await runs(page)).toHaveLength(1);
+});
+
+test("the way back by a link moves nothing either", async ({ page }) => {
+  await open(page, "/");
+  await photoCards(page).filter({ visible: true }).first().getByTestId("producer-card-media").click();
+  await expect.poll(async () => (await runs(page)).at(-1)?.photo).toEqual(PAIR);
+  await page.locator('header a[href="/"]').filter({ visible: true }).first().click();
+  await expect(photoCards(page).filter({ visible: true }).first()).toBeVisible();
+  // The kept list must not still hold the name of the card tapped before.
+  await expect.poll(async () => (await runs(page)).every((r) => r.read)).toBe(true);
+  expect((await runs(page)).slice(1).flatMap((r) => r.photo)).toEqual([]);
 });
 
 test("reduced motion: the page opens with no movement", async ({ page }) => {

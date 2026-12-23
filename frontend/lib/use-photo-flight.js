@@ -13,7 +13,7 @@
  *           (the end), app/globals.css «Card photo to business page»,
  *           e2e/flows/83-card-photo-to-page.spec.ts.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 
 /** The class both ends carry; app/globals.css styles it. */
 export const PHOTO_FLIGHT_CLASS = "business-photo";
@@ -27,20 +27,20 @@ let releaseLast = null;
 let tappedPhoto = null;
 
 /**
- * Where the gallery takes the photo over, read once as it mounts. On the
- * server and in the first page of a visit nobody has tapped a card, so the
- * answer there is always the same and the HTML matches.
+ * Where the gallery takes the photo over, read once as it mounts. The page can
+ * stay mounted and be shown again later, so `box` depends on the screen alone
+ * and not on how the visitor came. Neither value is in the server's HTML.
  *
  * box: on a desktop the large cell of the photo grid, else the whole gallery.
  * src: the card's own photo, already in the browser. It stands behind the
  *   large one until that arrives, or a slow network moves a photo into an
- *   empty box.
+ *   empty box. Null when the page was not opened from a card.
  * @param {string | number | null} producerId
  * @returns {{ box: "cell" | "gallery", src: string | null }}
  */
 export function photoLanding(producerId) {
   const src = tappedPhoto && tappedPhoto.producerId === producerId ? tappedPhoto.src : null;
-  const wide = Boolean(releaseLast) && window.matchMedia?.("(min-width: 768px)").matches;
+  const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 768px)").matches;
   return { box: wide ? "cell" : "gallery", src };
 }
 
@@ -52,6 +52,9 @@ export function photoLanding(producerId) {
  */
 export function usePhotoFlight(producerId) {
   const [tapped, setTapped] = useState(false);
+  // Next keeps the list mounted behind the page it opened. A name left on it
+  // would move the photo again on the way back by a link.
+  useLayoutEffect(() => () => setTapped(false), []);
   const onClickCapture = useCallback((/** @type {import("react").MouseEvent} */ event) => {
     // The heart and the badge pills are buttons: they open no page.
     if (/** @type {Element} */ (event.target).closest("button")) return;
