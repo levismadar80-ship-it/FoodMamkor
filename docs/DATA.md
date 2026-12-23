@@ -2300,8 +2300,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                delivers there; located ones ordered first, non-geo mode only)
                                                MEH-3219 (B17): lat/lng are rounded to 2 decimals (~1 km) on entry, here and in
                                                GET /rescue/offers, before any distance math; the client rounds before storing too
-                                               sort: newest (default) | rating (MEH-1483). "newest"/absent → created_at DESC
-                                               (byte-identical default). "rating" → unreviewed (NULL avg or reviews_count<1) LAST, then
+                                               sort: daily (default) | newest | rating (MEH-1483). "daily"/absent → an order
+                                               that changes each Israel day, same all day and across pages, so no business
+                                               stays last (Sapir 23/12/2026); a `created_before` cursor keeps the day it began.
+                                               "newest" → created_at DESC. "rating" → unreviewed (NULL avg or reviews_count<1) LAST, then
                                                MEH-2617 Bayesian score (avg*n + 4.0*5)/(n + 5) DESC, tiebreak
                                                reviews_count DESC, then created_at DESC. Any other value → 422 "ערך מיון לא חוקי".
                                                Non-geo only (geo results always order by distance). Drives the /producers sort select.

@@ -31,6 +31,9 @@ const PRODUCERS_MAX_PAGES = 20; // 2,000 businesses
  * silently missing from search. Do not port this loop to an endpoint whose
  * ordering you have not checked.
  *
+ * `sort=newest`: the default order changes at midnight, in the middle of a walk
+ * that starts just before it.
+ *
  * @returns {Promise<Array|null>} the businesses, or null when the API is
  *   unreachable — null is distinct from [] so the caller keeps today's
  *   fail-closed behaviour (emit no producer URLs) rather than publishing a
@@ -41,7 +44,7 @@ export async function fetchAllProducers() {
   for (let page = 0; page < PRODUCERS_MAX_PAGES; page++) {
     const offset = page * PRODUCERS_PAGE_SIZE;
     const res = await serverFetch(
-      `${API_URL}/producers?limit=${PRODUCERS_PAGE_SIZE}&offset=${offset}`,
+      `${API_URL}/producers?sort=newest&limit=${PRODUCERS_PAGE_SIZE}&offset=${offset}`,
     );
     if (!res.ok) {
       // A mid-walk failure returns what was collected (the sitemap and llms.txt

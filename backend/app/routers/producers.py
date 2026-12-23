@@ -79,6 +79,7 @@ from app.services.search_service import (  # MEH-4366
     search_result as search_businesses,  # MEH-4562: carries the correction
 )
 from app.services.producer_queries import (
+    SORT_DAILY,
     get_producer_or_404,
 )
 from app.services.kashrut_cert_proxy import (  # MEH-3559
@@ -320,7 +321,8 @@ def list_producers(
     # `in_season_until` is deliberately absent from ProducerUpdate (chunk A
     # guard), so a business cannot put itself here.
     in_season: bool | None = None,
-    # MEH-1483: sort axis for non-geo results. "newest" (default) or "rating".
+    # MEH-1483: sort axis for non-geo results. "daily" (default, a new order each
+    # Israel day, so no business is always last), "newest" or "rating".
     # MEH-1829: "distance" — nearest-location Haversine ASC, NULL coords LAST,
     # NO radius filter (sorting never hides a row). Needs lat+lng, no radius_km;
     # with radius_km the request is the geo path and the axis is ignored.
@@ -424,7 +426,7 @@ def list_producers(
         no_added_sugar=no_added_sugar,  # MEH-1934
         low_carb=low_carb,  # MEH-1934
         in_season=in_season,  # MEH-1287 chunk B
-        sort=sort,
+        sort=sort or SORT_DAILY,
         search_q=search_q,
         limit=limit,
         offset=offset,
