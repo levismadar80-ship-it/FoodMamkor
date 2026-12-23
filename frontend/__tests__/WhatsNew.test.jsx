@@ -280,9 +280,8 @@ describe("welcome card", () => {
   it.each([
     ["draft", 0, "כשכל הצעדים מסומנים, שולחים את העמוד לבדיקה. הבדיקה מסתיימת בדרך כלל תוך 3 ימי עסקים.", []],
     ["pending", 1, "העמוד אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהוא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותו.", [["תצוגה מקדימה של העמוד", "/producer/dashboard/preview"]]],
-    ["live", 2, "העמוד שלכם באוויר. עכשיו כדאי לשתף אותו עם הלקוחות שלכם.", [["שיתוף העמוד", "/producer/dashboard/share"], ["צפייה בעמוד", "/producer/7"]]],
   ])("stage %s: step %i is current, its next line and its links", (stage, current, next, links) => {
-    wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} pageHref="/producer/7" />);
+    wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} />);
     const steps = within(screen.getByRole("list", { name: "השלבים של העמוד" })).getAllByRole("listitem");
     expect(steps.map((s) => s.textContent)).toEqual(["מכינים את העמוד", "בבדיקה אצלנו", "באוויר"]);
     expect(steps.map((s) => s.getAttribute("aria-current"))).toEqual(
@@ -291,6 +290,20 @@ describe("welcome card", () => {
     expect(screen.getByTestId("owner-welcome-next")).toHaveTextContent(next);
     const got = screen.queryAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")]);
     expect(got).toEqual(links);
+  });
+
+  // MEH-4467 (23/12): a live page needs one thing said, so the card is that line.
+  it("stage live: one line, «שיתוף העמוד», «סגירה» and the checklist; no stages, no greeting, no question link", () => {
+    const onClose = vi.fn();
+    wrap(<OwnerWelcomeCard onClose={onClose} onSupport={() => {}} stage="live"><div data-testid="kid" /></OwnerWelcomeCard>);
+    const card = screen.getByRole("region", { name: "ברוכים הבאים למהמקור" });
+    expect(within(card).getByTestId("owner-welcome-next")).toHaveTextContent("העמוד שלכם באוויר. עכשיו כדאי לשתף אותו עם הלקוחות שלכם.");
+    expect(within(card).getByTestId("kid")).toBeInTheDocument();
+    expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
+    expect(within(card).queryByTestId("owner-welcome-support")).toBeNull();
+    expect(within(card).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([["שיתוף העמוד", "/producer/dashboard/share"]]);
+    fireEvent.click(within(card).getByRole("button", { name: "סגירה" }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("children (the checklist) render inside the card, between the stages and the next line", () => {

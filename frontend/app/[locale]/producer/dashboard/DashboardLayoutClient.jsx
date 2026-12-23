@@ -51,7 +51,6 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
-import DashboardSearch from "@/components/producer/DashboardSearch";
 import Pressable from "@/components/ui/Pressable";
 
 // Tab order is the source of truth for the persistent nav (locked design
@@ -371,11 +370,6 @@ export default function ProducerDashboardLayout({ children }) {
           )}
         </div>
       </nav>
-      {/* MEH-4037: «מה תרצו לעשות?» on the home only — where she lands, above
-          the overview. Not for staff (one screen) or an organizer (no tools). */}
-      {pathname === "/producer/dashboard" && !staff && !isOrganizer && (
-        <DashboardSearch canAsk={user.role === "producer" && Boolean(user.producer_id)} ordersTab={orders.visible} />
-      )}
       {children}
       {/* MEH-2490: below md the dashboard had no way out. The header avatar
           menu is md+ only (Header.jsx UserMenu `hidden md:block`), and the

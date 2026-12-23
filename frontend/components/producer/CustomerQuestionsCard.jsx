@@ -17,15 +17,19 @@
  * Does NOT: decide which questions are open (services/customer_questions.py)
  *           or show for a business still setting up (the checklist holds the
  *           questions then, ProfileCompletenessCard.jsx).
- * History:  MEH-4463, 15/12/2026.
+ * History:  MEH-4463, 15/12/2026. MEH-4467, 23/12: closed to one row (the
+ *           title and «X מתוך Y»); the questions open on tap. On a phone the
+ *           open card was 856px, taller than everything above it together.
  */
 
 import { useTranslations } from "next-intl";
-import CustomerQuestions, { QUESTION_HREF } from "@/components/CustomerQuestions";
+import CustomerQuestions, { QUESTION_HREF, questionsProgress } from "@/components/CustomerQuestions";
 import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
 
 const BOX = "bg-background border border-border rounded-lg p-6 md:p-8 mb-8";
 import DismissedHintsFooter from "@/components/DismissedHintsFooter";
+import FoldCard from "@/components/ui/FoldCard";
+import Heading from "@/components/ui/Heading";
 import useDismissedHints from "@/hooks/useDismissedHints";
 
 /** @param {{ producer: any }} props */
@@ -52,13 +56,23 @@ export default function CustomerQuestionsCard({ producer }) {
       </>
     );
   }
+  const progress = questionsProgress(dh);
   return (
-    <div
+    <FoldCard
       data-testid="customer-questions-card"
-      className={BOX}
+      summary={
+        <>
+          <Heading level={2} size={4} id="customer-questions-title">{tQ("title")}</Heading>
+          {progress && (
+            <span className="block text-sm text-fg-muted" data-testid="customer-questions-progress">
+              {tQ("progress", progress)}
+            </span>
+          )}
+        </>
+      }
     >
       <CustomerQuestions producer={producer} dh={dh} standalone />
       <DismissedHintsFooter dh={dh} />
-    </div>
+    </FoldCard>
   );
 }

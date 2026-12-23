@@ -7306,7 +7306,6 @@
         "sent_body": "Your details were sent — we'll update you after the Mehamakor team reviews them."
       },
       "greeting": "Hi {name}",
-      "welcome_subtitle": "Welcome to managing <business>{name}</business>",
       "welcome_subtitle_generic": "Welcome to managing your business",
       "attention": {
         "title": "Waiting for you",
@@ -9091,7 +9090,6 @@
       },
       "search": {
         "label": "What would you like to do?",
-        "placeholder": "For example: group buy, hours, reviews",
         "count": "{count, plural, =0 {No tools found} one {One tool found} other {# tools found}}",
         "none": "We didn't find a tool like that.",
         "ask": "Ask the assistant",
