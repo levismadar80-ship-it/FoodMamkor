@@ -66,7 +66,7 @@ class TestRejectStoresCode:
         assert row.rejection_reason_code == "missing_image"
         # The composed text is unchanged from MEH-226 — the code rides beside
         # it, it does not replace it.
-        assert row.rejection_reason == "תמונה ראשית חסרה — רק לוגו"
+        assert row.rejection_reason == "תמונה ראשית חסרה: רק לוגו"
 
     def test_unknown_preset_is_refused_before_mutating(self, client, db):
         producer = make_producer(db, status="pending")
@@ -190,7 +190,7 @@ class TestResubmitFromRejected:
         limiter._storage.reset()
         fourth = client.post(REVIEW, headers=headers)
         assert fourth.status_code == 409
-        assert detail_text(fourth.json()["detail"]) == "הגעתם למספר השליחות המקסימלי — צרו איתנו קשר"
+        assert detail_text(fourth.json()["detail"]) == "הגעתם למספר השליחות המקסימלי. צרו איתנו קשר"
         row = _fresh(db, producer)
         assert row.status == "rejected"
         assert row.resubmission_count == MAX_PRODUCER_RESUBMISSIONS
@@ -353,14 +353,14 @@ class TestRejectionEmailPointsAtTheLoop:
         assert sent["to"] == "rejected-owner@example.com"
         link = "/producer/dashboard"
         # Text part: the composed reason (label + free text) and the link line.
-        assert "הסיבה: תמונה ראשית חסרה — רק לוגו" in sent["body"]
+        assert "הסיבה: תמונה ראשית חסרה: רק לוגו" in sent["body"]
         assert "אפשר לתקן ולשלוח שוב מלוח הבקרה: " in sent["body"]
         assert link in sent["body"]
         # HTML part: RTL document, same reason, the link as an anchor.
         html = sent["html"]
         assert html is not None and html.startswith("<!DOCTYPE html>")
         assert '<html dir="rtl" lang="he">' in html
-        assert "תמונה ראשית חסרה — רק לוגו" in html
+        assert "תמונה ראשית חסרה: רק לוגו" in html
         assert 'href="' in html and link in html
 
     def test_reason_free_reject_has_no_dangling_reason_line_in_either_part(

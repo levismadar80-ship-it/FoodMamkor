@@ -11,15 +11,27 @@ Each rule below is checked against an independent oracle (plain arithmetic or a
 day-by-day count), never against the function's own formula.
 """
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
+from fractions import Fraction
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app import pricing
+from app.services.billing_statement import add_months, cancel_yearly
 from app.utils.clock import ISRAEL_TZ, business_days_between, business_days_waiting
 
-PRICE_LISTS = list(pricing.PRICE_LISTS.values())
+# The published lists, and one with fractional percents (MEH-3180): a future
+# price change may be 4.5%.
+PRICE_LISTS = [
+    *pricing.PRICE_LISTS.values(),
+    replace(
+        pricing.PRICE_LISTS[1],
+        paid_booking_percent=4.5,
+        subscriber_booking_percent=1.15,
+    ),
+]
 # Up to 1,000,000 ₪ in agorot — far beyond any real booking.
 AGOROT = st.integers(min_value=-10_000, max_value=100_000_000)
 QTY = st.integers(min_value=-50, max_value=10_000)
@@ -41,7 +53,7 @@ def test_booking_fee_is_the_percent_rounded_half_up(base, pl):
         if base <= 0:
             assert fee == 0
             continue
-        exact = base * pct  # the fee times 100, no rounding
+        exact = base * Fraction(str(pct))  # the fee times 100, no rounding
         # Rounded half up to a whole agora: within half an agora of exact, and
         # an exact half goes up.
         assert abs(fee * 100 - exact) <= 50
@@ -148,3 +160,31 @@ def test_the_current_billing_month_is_the_israel_month(monkeypatch):
     monkeypatch.setattr(billing_summary, "israel_today", lambda: date(2026, 12, 1))
     m = billing_summary.Month.current()
     assert (m.year, m.month) == (2026, 12)
+
+
+@FAST
+@given(start=DAYS, months=st.integers(min_value=0, max_value=60))
+def test_add_months_moves_the_month_and_keeps_the_day_when_it_exists(start, months):
+    # MEH-3180. Oracle: step one month at a time, by days.
+    first = start.replace(day=1)
+    for _ in range(months):
+        first = (first + timedelta(days=32)).replace(day=1)
+    last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    assert add_months(start, months) == min(last, first + timedelta(days=start.day - 1))
+
+
+@FAST
+@given(
+    start=DAYS,
+    after=st.integers(min_value=0, max_value=500),
+    paid=st.integers(min_value=0, max_value=1_000_000),
+)
+def test_a_yearly_refund_is_the_whole_months_left(start, after, paid):
+    # MEH-3180. Oracle: count the paid months that begin on or after the day.
+    cancelled = start + timedelta(days=after)
+    left = sum(add_months(start, m) >= cancelled for m in range(12))
+    ends_before, refund = cancel_yearly(start, cancelled, paid)
+    assert abs(refund - Fraction(paid * left, 12)) <= Fraction(1, 2)
+    assert 0 <= refund <= paid
+    # What is refunded and what is still covered make up the whole year.
+    assert ends_before == add_months(start, 12 - left)

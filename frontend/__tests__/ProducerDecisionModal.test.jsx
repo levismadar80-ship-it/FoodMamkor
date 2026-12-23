@@ -111,7 +111,7 @@ vi.mock("next-intl", () => {
     "admin.producers.reject.toast_rejected": "הבקשה נדחתה והמייל נשלח.",
     "admin.producers.request_changes.invalid_state": "ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה.",
     "admin.producers.request_changes.approve_blocked_info": "לא ניתן לאשר עדיין.",
-    "admin.producers.request_changes.chips.photo": "חסרה תמונה — יש להעלות לפחות תמונה אחת",
+    "admin.producers.request_changes.chips.photo": "חסרה תמונה. יש להעלות לפחות תמונה אחת",
     "admin.producers.request_changes.chips.license": "חסר מספר רישיון יצרן",
     "admin.common.cancel": "ביטול",
     "admin.common.sending": "שולחים…",
@@ -397,7 +397,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
 
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(radio(dialog, "changes:missing_image").checked).toBe(true));
-    expect(textbox(dialog)).toHaveValue("חסרה תמונה — יש להעלות לפחות תמונה אחת");
+    expect(textbox(dialog)).toHaveValue("חסרה תמונה. יש להעלות לפחות תמונה אחת");
     expect(submitBtn(dialog)).toHaveTextContent("שליחת בקשת השלמה");
     expect(submitBtn(dialog)).not.toBeDisabled();
     expect(toastMock.info).toHaveBeenCalledWith("לא ניתן לאשר עדיין.");
@@ -405,7 +405,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     fireEvent.click(submitBtn(dialog));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/7/request-changes", {
-        feedback: "«תמונה מהשרת»: חסרה תמונה — יש להעלות לפחות תמונה אחת",
+        feedback: "«תמונה מהשרת»: חסרה תמונה. יש להעלות לפחות תמונה אחת",
       }),
     );
   });
