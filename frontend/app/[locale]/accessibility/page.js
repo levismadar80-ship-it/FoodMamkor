@@ -42,7 +42,7 @@ const SECTIONS = [
         standard: (chunks) => <strong>{chunks}</strong>,
         wcag: (chunks) => (
           <ExternalLink
-            href="https://www.w3.org/WAI/WCAG21/quickref/"
+            href="https://www.w3.org/TR/WCAG20/"
             newTab
             className="text-primary underline"
             dir="ltr"

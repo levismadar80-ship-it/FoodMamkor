@@ -6024,7 +6024,7 @@
     "meta_title": "Accessibility Statement",
     "meta_description": "Mehamakor's accessibility statement: what we did so everyone, including people with disabilities, can use the site, and how to reach us.",
     "heading": "Accessibility Statement",
-    "date_label": "We tested the site in November 2026 with automated tools, at phone and desktop screen sizes. A formal audit by an external certified accessibility examiner has not yet been performed.",
+    "date_label": "We tested the site in December 2026 with automated tools and by going through the pages with a keyboard, at phone and desktop screen sizes. We have not yet tested it with a screen reader, and an external certified accessibility examiner has not yet reviewed it.",
     "statement_date": "Statement last updated: {date}",
     "sections": {
       "commitment": {
@@ -6033,12 +6033,12 @@
       },
       "standard": {
         "title": "Standard level",
-        "body": "We work to bring the site into conformance with the Israeli standard <standard>IS 5568</standard> at level AA, which is based on the <wcag>WCAG 2.1</wcag> guidelines."
+        "body": "We work to bring the site into conformance with the Israeli standard <standard>IS 5568</standard> at level AA, which is based on the <wcag>WCAG 2.0</wcag> guidelines. Beyond the standard, we also use the newer WCAG 2.2 guidelines."
       },
       "features": {
         "title": "Accessibility features in this site",
-        "item_rtl": "Full RTL and Hebrew screen-reader support.",
-        "item_contrast": "Reasonable color contrast between text and background.",
+        "item_rtl": "The Hebrew site is laid out from right to left, and the language of the text is marked so that screen readers read it in the right language.",
+        "item_contrast": "A contrast of at least 4.5:1 between regular text and its background, also in dark mode.",
         "item_alt": "Alternative text (alt) for meaningful images.",
         "item_keyboard": "Keyboard navigation for menus, forms and buttons.",
         "item_labels": "Clear labels for forms and buttons.",
@@ -6047,7 +6047,7 @@
       },
       "gaps": {
         "title": "Areas not yet fully accessible",
-        "body": "These are the parts we know are not yet fully accessible: the interactive map, where the list of businesses beside it gives the same information; images that businesses upload themselves, some of which still have no alternative text, while the business's details are also written as text on its page; a few color pairs that do not yet meet the AA contrast level, such as the inactive labels in the bottom menu; and third-party content such as the map tiles. If any of these stops you from using the site, contact the accessibility coordinator and we will help another way. We work continuously to improve and expand accessibility."
+        "body": "These are the parts we know are not yet fully accessible: the interactive map, where the list of businesses beside it gives the same information; images that businesses upload themselves, some of which still have no alternative text, while the business's details are also written as text on its page; videos that businesses link to, some of which may have no captions; and third-party content such as the map tiles. If any of these stops you from using the site, contact the accessibility coordinator and we will help another way. We work continuously to improve and expand accessibility."
       },
       "contact": {
         "title": "Contact the accessibility coordinator",
