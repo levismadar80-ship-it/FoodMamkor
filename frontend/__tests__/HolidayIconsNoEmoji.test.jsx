@@ -39,7 +39,7 @@ describe("MEH-1687 D — holiday icons are Phosphor, not emoji", () => {
     }
   });
 
-  it("every holiday names an icon that resolves (no silent Sparkle by typo)", () => {
+  it("every holiday names an icon that resolves (no silent fallback by typo)", () => {
     for (const [key, h] of Object.entries(HOLIDAYS)) {
       expect(HOLIDAY_ICONS[h.icon], `${key}.icon = ${h.icon}`).toBeTruthy();
     }
@@ -53,13 +53,13 @@ describe("MEH-1687 D — holiday icons are Phosphor, not emoji", () => {
     expect(en.group_buys.holiday_banner.eyebrow).not.toMatch(/\{emoji\}/);
   });
 
-  it("HolidayIcon renders a regular-weight svg in text-primary, Sparkle on an unknown name", () => {
+  it("HolidayIcon renders a regular-weight svg in text-primary, CalendarStar on an unknown name", () => {
     const { container, rerender } = render(<HolidayIcon name="Cheese" />);
     const svg = container.querySelector("svg");
     expect(svg).toBeTruthy();
     expect(svg.getAttribute("class")).toMatch(/\btext-primary\b/);
     expect(svg.dataset.holidayIcon).toBe("Cheese");
     rerender(<HolidayIcon name="NoSuchIcon" />);
-    expect(container.querySelector("svg").dataset.holidayIcon).toBe("Sparkle");
+    expect(container.querySelector("svg").dataset.holidayIcon).toBe("CalendarStar");
   });
 });

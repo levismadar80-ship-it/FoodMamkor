@@ -5,14 +5,14 @@
  * Module:   RescueFilterSheet
  * Purpose:  The /rescue filters as one «סינון» button and a panel, the way
  *           Too Good To Go and SpareEat do it (Sapir 04/12/2026): pickup day
- *           as one choice, kosher and vegan as switches, bag type as tiles,
+ *           as one choice, kosher, vegan and bag type as selection buttons,
  *           then «ניקוי הכל» and «הצגת N סלים». Results update as she taps;
  *           the button only closes the panel.
  * Does NOT: filter or count (lib/rescue-filters.js), or hold the choice
  *           (RescueList owns it). An option that would leave no bag is not
  *           shown (dropZeroChips, MEH-3128); a picked one always stays.
  * Related:  components/ui/Dialog.jsx (the modal contract) ·
- *           components/ui/PillChoice.jsx · components/ui/Switch.jsx.
+ *           components/ui/PillChoice.jsx · components/FilterOption.jsx.
  * History:  rescue-filters (creation, 04/12/2026; replaced the chip row).
  */
 
@@ -22,16 +22,17 @@ import {
   Bread,
   Carrot,
   Cheese,
+  Faders,
   ForkKnife,
-  Funnel,
   X,
 } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
+import FilterOption from "@/components/FilterOption";
+import FilterSheetSection from "@/components/FilterSheetSection";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import IconButton from "@/components/ui/IconButton";
 import PillChoice from "@/components/ui/PillChoice";
-import Switch from "@/components/ui/Switch";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
 
@@ -120,7 +121,7 @@ export default function RescueFilterSheet({
       {!mobile && <Button
         variant={active.size ? "secondary" : "outlined"}
         size="sm"
-        leadingIcon={<Funnel aria-hidden="true" size={16} />}
+        leadingIcon={<Faders aria-hidden="true" size={16} />}
         onClick={() => setOpen(true)}
         data-testid="rescue-filters"
         aria-haspopup="dialog"
@@ -158,98 +159,53 @@ export default function RescueFilterSheet({
           </IconButton>
         </div>
 
-        <div className={mobile ? "space-y-5 py-4" : "space-y-5 py-4 max-h-[60vh] overflow-y-auto"}>
+        <div className={mobile ? "pb-4" : "max-h-[60vh] overflow-y-auto pb-4"}>
           {mobile?.city}
           {mobile?.failed && <p role="status" className="text-sm text-error">{tList("failed")}</p>}
+          {mobile?.sort}
           {days.length > 0 && (
-            <PillChoice
-              label={t("group_day")}
-              value={day}
-              options={[
-                { value: "all", label: t("all") },
-                ...days.map((key) => ({ value: key, label: label(key) })),
-              ]}
-              onChange={(v) =>
-                onChange(
-                  setDay(active, /** @type {"all"|"today"|"tomorrow"} */ (v)),
-                )
-              }
-              testId="rescue-filters-day"
-            />
+            <FilterSheetSection title={t("group_day")}>
+              <PillChoice
+                hideLabel
+                label={t("group_day")}
+                value={day}
+                options={[
+                  { value: "all", label: t("all") },
+                  ...days.map((key) => ({ value: key, label: label(key) })),
+                ]}
+                onChange={(v) => onChange(setDay(active, /** @type {"all"|"today"|"tomorrow"} */ (v)))}
+                testId="rescue-filters-day"
+              />
+            </FilterSheetSection>
           )}
 
           {diets.length > 0 && (
-            <section>
-              <Heading
-                level={3}
-                variant="sans"
-                size={4}
-                className="text-sm mb-1"
-              >
-                {t("group_diet")}
-              </Heading>
-              {diets.map((key) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-0"
-                >
-                  <span className="text-base text-text">{label(key)}</span>
-                  <Switch
-                    checked={active.has(key)}
-                    onClick={() => toggle(key)}
-                    aria-label={label(key)}
-                    data-testid={`rescue-filters-${key}`}
-                  />
-                </div>
-              ))}
+            <FilterSheetSection title={t("group_diet")}>
+              <div className="grid grid-cols-2 gap-2">
+                {diets.map((key) => (
+                  <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
+                    testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
+                ))}
+              </div>
               {diets.includes("kosher") && (
-                <p className="text-xs text-fg-muted mt-1">{t("kosher_note")}</p>
+                <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
               )}
-            </section>
+            </FilterSheetSection>
           )}
 
           {types.length > 0 && (
-            <section>
-              <Heading
-                level={3}
-                variant="sans"
-                size={4}
-                className="text-sm mb-2"
-              >
-                {t("group_type")}
-              </Heading>
+            <FilterSheetSection title={t("group_type")}>
               <div className="grid grid-cols-2 gap-2">
                 {types.map((key) => {
-                  const Icon =
-                    TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
-                  const on = active.has(key);
+                  const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
                   return (
-                    <Button
-                      key={key}
-                      variant={on ? "secondary" : "ghost"}
-                      size="sm"
-                      aria-pressed={on}
-                      onClick={() => toggle(key)}
-                      leadingIcon={
-                        Icon ? (
-                          <Icon
-                            aria-hidden="true"
-                            size={20}
-                            weight={on ? "fill" : "regular"}
-                          />
-                        ) : undefined
-                      }
-                      className={`justify-start border ${on ? "border-primary" : "border-border"}`}
-                      data-testid={`rescue-filters-${key}`}
-                    >
-                      {label(key)}
-                    </Button>
+                    <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
+                      icon={Icon ? <Icon size={18} /> : null} testId={`rescue-filters-${key}`} />
                   );
                 })}
               </div>
-            </section>
+            </FilterSheetSection>
           )}
-          {mobile?.sort}
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
