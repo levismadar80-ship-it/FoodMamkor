@@ -4629,16 +4629,15 @@
       "location_public": "מקום ציבורי",
       "field_city": "עיר",
       "field_city_placeholder": "חפשו עיר…",
-      "field_address": "כתובת",
+      "field_address": "כתובת מדויקת",
       "field_address_placeholder": "רחוב, מספר",
       "field_price": "מחיר לאדם (₪)",
       "field_price_hint": "ריק = חינם",
       "field_price_placeholder": "150",
-      "field_max_participants": "מקסימום משתתפים",
       "field_max_participants_placeholder": "10",
       "field_min_participants": "מינימום נרשמים כדי שהחוויה תתקיים",
       "field_min_participants_placeholder": "למשל 4",
-      "field_min_participants_hint": "לא חובה. בדף החוויה יופיע כמה נרשמים צריך כדי שהסדנה תיפתח",
+      "field_min_participants_hint": "בדף החוויה יופיע כמה נרשמים צריך כדי שהיא תתקיים",
       "field_requirements": "מה להביא / דרישות מוקדמות",
       "field_requirements_placeholder": "סינר, נעליים סגורות, יכולת עמידה של שעתיים…",
       "is_recurring": "החוויה חוזרת (שבועי / חודשי)",
@@ -4688,7 +4687,7 @@
       "sections": {
         "what": "מה החוויה"
       },
-      "field_address_hint": "רק אתם וצוות מהמקור רואים אותה. מי שנרשם מקבל אותה במייל",
+      "field_address_hint": "לא מופיעה באתר. מי שנרשם מקבל אותה במייל",
       "more_toggle": "מה להביא ומינימום נרשמים (לא חובה)"
     }
   },
@@ -9238,7 +9237,6 @@
       "field_description_placeholder": "מה האירוע, מה יקרה, למי הוא מיועד…",
       "field_category_label": "קטגוריה",
       "field_date_label": "תאריך",
-      "field_time_label": "שעה",
       "field_end_time_label": "שעת סיום",
       "error_end_time_after_start": "שעת הסיום צריכה להיות אחרי שעת ההתחלה",
       "field_time_hint": "לא חובה. אם לא הוזן, יוצג רק תאריך",
@@ -9282,7 +9280,7 @@
       "field_category_placeholder": "בחרו קטגוריה",
       "error_city_required": "חובה לבחור עיר",
       "error_category_required": "חובה לבחור קטגוריה",
-      "intro": "משהו שקורה פעם אחת: יום פתוח, דוכן בשוק, קטיף או השקה. לסדנה או לסיור, <link>פרסמו חוויה</link>.",
+      "intro": "יום פתוח, דוכן בשוק, קטיף או השקה. לסדנה או לסיור, <link>פרסמו חוויה</link>.",
       "saved_location_placeholder": "בחירת מיקום",
       "error_place_required": "חובה לבחור מיקום"
     }

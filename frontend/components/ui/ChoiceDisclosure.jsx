@@ -27,7 +27,7 @@ import Pressable from "@/components/ui/Pressable";
  */
 
 /** @param {{ option: ChoiceOption, name: string, checked: boolean, onPick: () => void, onKeyDown: () => void }} props */
-function OptionRow({ option, name, checked, onPick, onKeyDown }) {
+function DisclosureOption({ option, name, checked, onPick, onKeyDown }) {
   const hintId = option.hint ? `${option.id}-hint` : undefined;
   return (
     <Checkbox
@@ -115,7 +115,7 @@ export default function ChoiceDisclosure(props) {
             <span className={`block text-sm ${summary ? "font-medium text-text" : "text-fg-muted"}`}>
               {summary ? summary.label : placeholder}
             </span>
-            {summary?.hint && <span className="block text-xs text-fg-muted mt-0.5">{summary.hint}</span>}
+            {summary?.hint && !open && <span className="block text-xs text-fg-muted mt-0.5">{summary.hint}</span>}
           </span>
           {summary && !open && <span className="shrink-0 text-sm font-medium text-primary underline underline-offset-4">{t("change")}</span>}
           {(!summary || open) && (
@@ -131,7 +131,7 @@ export default function ChoiceDisclosure(props) {
           className="border-t border-border divide-y divide-border"
         >
           {options.map((option) => (
-            <OptionRow
+            <DisclosureOption
               key={option.key}
               option={option}
               name={name}

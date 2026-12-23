@@ -113,7 +113,7 @@ describe("the event fields (MEH-3751)", () => {
       description: T.field_description_label,
       category: T.field_category_label,
       event_date: T.field_date_label,
-      event_time: T.field_time_label,
+      event_time: he.experiences.new.field_time,
       end_time: T.field_end_time_label,
       location: T.field_location_label,
       city: T.field_city_label,

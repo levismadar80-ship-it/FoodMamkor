@@ -314,6 +314,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const tAdmin = useTranslations("admin"); // MEH-3876
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tEvent = useTranslations("sweep_tail.event_new"); // MEH-4467: one label for the two forms
   // MEH-3876: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
   const [form, setForm] = useState(() => seed(initial));
@@ -930,7 +931,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </div>
           <Input
             id="experience-max-participants"
-            label={t("field_max_participants")}
+            label={tEvent("field_max_participants_label_full")}
             type="number"
             min="1"
             value={form.max_participants}
@@ -940,12 +941,12 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           />
         </div>
         <RegistrationMethodField
+          url={form.registration_url}
           value={form.registration_method}
           onChange={(m) => {
             setForm((f) => ({ ...f, registration_method: m }));
             setFieldErrors((errs) => (errs.registration_url ? { ...errs, registration_url: undefined } : errs));
           }}
-          url={form.registration_url}
           onUrlChange={(v) => setField("registration_url")({ target: { value: v } })}
           urlError={fieldErrors.registration_url}
           businessUrl={adminProducerId ? `/admin/producers/${adminProducerId}` : undefined}

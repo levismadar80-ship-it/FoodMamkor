@@ -204,6 +204,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
   const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה», one key for the two forms
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
   const [repeat, setRepeat] = useState(false);
   const [repeatUntil, setRepeatUntil] = useState("");
@@ -465,7 +466,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               invalid={Boolean(fieldErrors.event_date)}
             />
             <div className="grid grid-cols-2 gap-3 items-start">
-              <TimeOfDaySelect id="event_time" optional label={t("field_time_label")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
+              <TimeOfDaySelect id="event_time" optional label={tExp("field_time")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
               {/* MEH-2469: optional end time — shown as «09:30–15:00». */}
               <TimeOfDaySelect
                 id="end_time"

@@ -4634,11 +4634,10 @@
       "field_price": "Price per person (₪)",
       "field_price_hint": "Empty = free",
       "field_price_placeholder": "150",
-      "field_max_participants": "Max participants",
       "field_max_participants_placeholder": "10",
       "field_min_participants": "Minimum sign-ups to run",
       "field_min_participants_placeholder": "e.g. 4",
-      "field_min_participants_hint": "Optional. The experience page will show how many sign-ups it needs to go ahead",
+      "field_min_participants_hint": "The experience page will show how many sign-ups it needs to go ahead",
       "field_requirements": "What to bring / prerequisites",
       "field_requirements_placeholder": "Apron, closed shoes, ability to stand for two hours…",
       "is_recurring": "Recurring experience (weekly / monthly)",
@@ -4688,7 +4687,7 @@
       "sections": {
         "what": "About the experience"
       },
-      "field_address_hint": "Only you and the Mehamakor team see it. People who sign up get it by email",
+      "field_address_hint": "Not shown on the site. People who sign up get it by email",
       "more_toggle": "What to bring and minimum sign-ups (optional)"
     }
   },
@@ -9245,7 +9244,6 @@
       "field_description_placeholder": "What the event is, what will happen, who it's for…",
       "field_category_label": "Category",
       "field_date_label": "Date",
-      "field_time_label": "Time",
       "field_end_time_label": "End time",
       "error_end_time_after_start": "The end time must be after the start time",
       "field_time_hint": "Optional — if blank, only the date is shown",
@@ -9289,7 +9287,7 @@
       "field_category_placeholder": "Choose a category",
       "error_city_required": "A city is required",
       "error_category_required": "A category is required",
-      "intro": "Something that happens once: an open day, a market stall, a harvest or a launch. For a workshop or a tour, <link>submit an experience</link>.",
+      "intro": "An open day, a market stall, a harvest or a launch. For a workshop or a tour, <link>submit an experience</link>.",
       "saved_location_placeholder": "Choose a location",
       "error_place_required": "A location is required"
     }
