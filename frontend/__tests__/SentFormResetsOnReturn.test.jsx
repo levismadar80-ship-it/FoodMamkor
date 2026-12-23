@@ -7,7 +7,7 @@
  */
 import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import ForgotPasswordClient from "@/app/[locale]/forgot-password/ForgotPasswordClient";
 import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClient";
 import ContactClient from "@/app/[locale]/contact/ContactClient";
@@ -33,9 +33,7 @@ vi.mock("next-intl", () => ({
   },
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, prefetch, ...props }) => (
-    <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>
-  ),
+  Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push }),
   usePathname: () => "/",
 }));
@@ -55,14 +53,20 @@ vi.mock("@/components/PasswordInput", () => ({
 }));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ value, onChange }) => (
-    <input aria-label="city" value={value} onChange={(e) => onChange(e.target.value, { known: true })} />
+    <input aria-label="town" value={value} onChange={(e) => onChange(e.target.value, { known: true })} />
   ),
 }));
 vi.mock("@/app/[locale]/share/ShareClient", () => ({ default: () => null }));
 vi.mock("@/components/BusinessCtaLink", () => ({ default: () => null }));
 
 const type = (el, value) => fireEvent.change(el, { target: { value } });
-const submit = (el) => act(async () => { fireEvent.submit(el.closest("form")); });
+const messageField = () => screen.queryByLabelText(/contact\.field_message_label/);
+const submit = (el) => fireEvent.submit(el.form);
+/** Sends the form and waits until its «sent» message stands in its place. */
+const send = async (field) => {
+  submit(field());
+  await waitFor(() => expect(field()).toBeNull());
+};
 
 const FORMS = [
   {
@@ -77,15 +81,15 @@ const FORMS = [
     field: () => screen.queryByLabelText("new-password"),
     fill: () => {
       type(screen.getByLabelText("new-password"), "Abcdef12345!");
-      const confirm = [...document.querySelectorAll("input")].find((i) => i.getAttribute("aria-label") !== "new-password");
+      const confirm = screen.getByPlaceholderText(/confirm_placeholder/);
       type(confirm, "Abcdef12345!");
     },
   },
   {
     name: "/contact",
     Form: ContactClient,
-    field: () => document.getElementById("contact-message"),
-    fill: () => type(document.getElementById("contact-message"), "שלום"),
+    field: messageField,
+    fill: () => type(messageField(), "שלום"),
   },
   {
     name: "/recommend",
@@ -116,17 +120,20 @@ describe("a sent form is a form again after leaving the page", () => {
   afterEach(() => vi.useRealTimers());
 
   const page = (Form, mode) => <Activity mode={mode}><Form /></Activity>;
+  const hideAndShow = async (view, Form) => {
+    view.rerender(page(Form, "hidden"));
+    view.rerender(page(Form, "visible"));
+    await screen.findAllByRole("textbox");
+  };
 
   it.each(FORMS)("$name: sent, left, shown again", async ({ Form, field, fill }) => {
     const view = render(page(Form, "visible"));
     fill();
-    await submit(field());
+    // Control: the message replaces the form while she is there.
+    await send(field);
     expect(api.post).toHaveBeenCalledTimes(1);
-    // Control: the message replaced the form, and stays while she is there.
-    expect(field()).toBeNull();
 
-    await act(async () => view.rerender(page(Form, "hidden")));
-    await act(async () => view.rerender(page(Form, "visible")));
+    await hideAndShow(view, Form);
     expect(field()).not.toBeNull();
     expect(field()).toBeVisible();
     expect(field().value).toBe("");
@@ -137,9 +144,47 @@ describe("a sent form is a form again after leaving the page", () => {
     fill();
     const typed = field().value;
     expect(typed).not.toBe("");
-    await act(async () => view.rerender(page(Form, "hidden")));
-    await act(async () => view.rerender(page(Form, "visible")));
+    await hideAndShow(view, Form);
     expect(field().value).toBe(typed);
+  });
+
+  it("/contact: a second message that failed keeps its error after leaving", async () => {
+    const view = render(page(ContactClient, "visible"));
+    const write = () => type(messageField(), "שלום");
+    write();
+    await send(messageField);
+    fireEvent.click(screen.getByText("contact.success_send_another"));
+    write();
+    api.post.mockRejectedValueOnce(new Error("offline"));
+    submit(messageField());
+    expect(await screen.findByText("contact.error_default")).toBeVisible();
+    await hideAndShow(view, ContactClient);
+    expect(screen.getByText("contact.error_default")).toBeVisible();
+    expect(messageField().value).toBe("שלום");
+  });
+
+  it("/contact?topic=: the address's topic is picked again next time", async () => {
+    window.history.replaceState(null, "", "/contact?topic=business");
+    const view = render(page(ContactClient, "visible"));
+    expect(screen.getByTestId("contact-topic").value).toBe("business");
+    type(messageField(), "שלום");
+    await send(messageField);
+    await hideAndShow(view, ContactClient);
+    expect(screen.getByTestId("contact-topic").value).toBe("business");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("/reset-password: leaving inside the 2 seconds is not pulled to /login", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const view = render(page(ResetPasswordClient, "visible"));
+    const { fill, field } = FORMS[1];
+    fill();
+    await send(field);
+    await hideAndShow(view, ResetPasswordClient);
+    act(() => vi.advanceTimersByTime(3000));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("new-password").value).toBe("");
+    expect(screen.getByPlaceholderText(/confirm_placeholder/).value).toBe("");
   });
 
   it("a report closed without its button opens on an empty form next time", async () => {
@@ -147,8 +192,8 @@ describe("a sent form is a form again after leaving the page", () => {
     const open = () => fireEvent.click(screen.getByText("report.trigger"));
     open();
     type(screen.getByRole("textbox"), "מחיר שגוי");
-    await submit(screen.getByRole("textbox"));
-    expect(screen.getByText("report.success_title")).toBeVisible();
+    submit(screen.getByRole("textbox"));
+    expect(await screen.findByText("report.success_title")).toBeVisible();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByText("report.success_title")).toBeNull();
     open();

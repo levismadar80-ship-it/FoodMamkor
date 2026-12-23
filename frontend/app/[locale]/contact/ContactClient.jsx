@@ -65,8 +65,11 @@ export default function ContactClient() {
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
   // The page is kept alive on the way out: next visit opens on the form (its
-  // fields were already emptied by the send).
-  const sentRef = useResetAfterSend(() => setStatus("idle"));
+  // fields were already emptied by the send), on the address's own topic.
+  const sentRef = useResetAfterSend(() => {
+    setStatus("idle");
+    setSeededTopic(null);
+  });
   // MEH-3191: our own field errors instead of the browser's bubbles, which
   // speak the browser's language and set no aria-invalid. Strings reuse the
   // approved required / email-invalid copy (registration.signup.*).
@@ -100,6 +103,8 @@ export default function ContactClient() {
       document.getElementById(`contact-${first}`)?.focus();
       return;
     }
+    // A second message has its own outcome to keep.
+    sentRef.current = false;
     setStatus("loading");
     setErrorMsg("");
     try {

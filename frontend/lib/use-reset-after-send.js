@@ -6,8 +6,8 @@
  *           Activity) and shown again as it was: after an order was sent, the
  *           owner who opened «הוספת הזמנה» again found the last order's sheet
  *           open, its cart full and its button still spinning (MEH-4518).
- * Does NOT: clear anything while the page is on screen (the send navigates
- *           away; resetting first would flash an empty sheet), and does
+ * Does NOT: clear anything while the page is on screen (the thank-you stays;
+ *           a send that navigates away would flash an empty sheet), and does
  *           nothing when no send succeeded.
  * Related:  components/public/OrderSheet.jsx, and the forms that show a «sent»
  *           message in their place (/contact, /recommend, the password pages),
