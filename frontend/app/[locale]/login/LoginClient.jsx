@@ -18,6 +18,7 @@ import { validateEmail } from "@/lib/validators";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
 import { detailToMessage } from "@/lib/errors";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -147,6 +148,21 @@ function LoginPageBody() {
       showToast.success(t("reset_success"));
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // This page is kept alive after signing in. Without this, the email and the
+  // password were still filled in for whoever opened /login after a sign-out.
+  const signedInRef = useResetAfterSend(() => {
+    setEmail("");
+    setPassword("");
+    setError("");
+    setEmailTouched(false);
+    setPasswordTouched(false);
+    setSubmitAttempted(false);
+    setShowPassword(false);
+  });
+  useEffect(() => {
+    if (user) signedInRef.current = true;
+  }, [user, signedInRef]);
 
   // MEH-1489 chunk C: an already-authenticated visitor never needs the login
   // form — bounce to the clamped ?redirect= target (falls back to "/" via the
