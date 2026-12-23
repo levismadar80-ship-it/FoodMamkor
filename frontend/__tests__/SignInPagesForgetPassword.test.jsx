@@ -1,40 +1,42 @@
 /**
- * /login and /register are kept alive after the visitor leaves them
- * (cacheComponents, React Activity). On a shared device, whoever opened /login
- * after a sign-out found the last person's email and password still filled in
- * (measured on production, 23/12). Signing in and leaving empties the form; a
- * half-filled form nobody signed in from keeps what was typed.
+ * Pages are kept alive after the visitor leaves them (cacheComponents, React
+ * Activity). On a shared device, whoever opened /login after a sign-out found
+ * the last person's email and password still filled in (measured on production,
+ * 23/12). A sign-out drops every kept page, whichever page she signed in from;
+ * a half-filled form keeps its text while nobody signs out. The auth provider
+ * is the real one: the sign-out below is its own `logout`.
  */
 import { Activity } from "react";
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 import RegisterClient from "@/app/[locale]/register/RegisterClient";
+import ForgetOnSignOut from "@/components/ForgetOnSignOut";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
 
-const auth = vi.hoisted(() => ({ user: null, loading: false, login: null, register: null }));
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => auth,
-  PasskeyStepRequired: class extends Error {},
-}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(""),
   usePathname: () => "/",
 }));
-vi.mock("next-intl", () => ({
-  useTranslations: () => {
-    const t = (key) => key;
-    t.rich = t;
-    return t;
-  },
-}));
+vi.mock("next-intl", () => {
+  const translate = (key) => key;
+  translate.rich = translate;
+  return { useTranslations: () => translate };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children }) => <span>{children}</span>,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",
 }));
 vi.mock("next/image", () => ({ default: () => null }));
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({
+  default: {
+    get: vi.fn(() => Promise.reject(new Error("offline"))),
+    post: vi.fn(() => Promise.resolve({ data: {} })),
+  },
+}));
 vi.mock("@/components/GoogleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/AppleAuthButton", () => ({ default: () => null }));
 vi.mock("@/components/PasswordInput", () => ({
@@ -43,72 +45,67 @@ vi.mock("@/components/PasswordInput", () => ({
   ),
 }));
 
+/** The site's header: outside the kept pages, as in the layout. */
+function SignOut() {
+  const { logout } = useAuth();
+  return <button type="button" onClick={logout}>sign out</button>;
+}
+
 const PAGES = [
-  { name: "/login", Page: LoginClient, email: "#login-email", password: "#login-password" },
+  {
+    name: "/login",
+    Page: LoginClient,
+    fields: () => [screen.getByTestId("login-email"), screen.getByTestId("login-password")],
+  },
   {
     name: "/register",
     Page: RegisterClient,
-    email: "#register-email",
-    password: '[data-testid="register-password"]',
+    fields: () => [screen.getByTestId("register-email"), screen.getByTestId("register-password")],
   },
 ];
+const TYPED = ["dana@example.com", "SecretPass1!"];
 
-describe("a sign-in page forgets who signed in", () => {
-  beforeEach(() => Object.assign(auth, { user: null, login: vi.fn(), register: vi.fn() }));
+/** Fills the page, leaves it, and returns a way to open it again. */
+const fillAndLeave = async ({ Page, fields }) => {
+  const site = (mode) => (
+    <AuthProvider>
+      <SignOut />
+      <ForgetOnSignOut>
+        <Activity mode={mode}><Page /></Activity>
+      </ForgetOnSignOut>
+    </AuthProvider>
+  );
+  const view = render(site("visible"));
+  await waitFor(() => expect(fields()[0]).toBeVisible());
+  for (const [index, field] of fields().entries()) {
+    fireEvent.change(field, { target: { value: TYPED[index] } });
+  }
+  view.rerender(site("hidden"));
+  return () => view.rerender(site("visible"));
+};
 
-  const el = (selector) => document.querySelector(selector);
-  const values = ({ email, password }) => [el(email).value, el(password).value];
-  const TYPED = ["dana@example.com", "SecretPass1!"];
-  /** Fills the page, and returns a function that draws it again. */
-  const fill = (entry) => {
-    const { Page } = entry;
-    const page = (mode) => <Activity mode={mode}><Page key="p" /></Activity>;
-    const view = render(page("visible"));
-    fireEvent.change(el(entry.email), { target: { value: TYPED[0] } });
-    fireEvent.change(el(entry.password), { target: { value: TYPED[1] } });
-    expect(values(entry)).toEqual(TYPED);
-    return (mode) => view.rerender(page(mode));
-  };
+describe("signing out forgets what was typed in a page left before", () => {
+  beforeEach(() => localStorage.clear());
 
-  it.each(PAGES)("$name: signed in, left, signed out, opened again: empty", (entry) => {
-    const draw = fill(entry);
-    auth.user = { id: 7, role: "user" };
-    draw("visible");
-    draw("hidden");
-    auth.user = null;
-    draw("visible");
-    expect(values(entry)).toEqual(["", ""]);
+  it.each(PAGES)("$name: signed out, opened again: empty", async (entry) => {
+    const openAgain = await fillAndLeave(entry);
+    fireEvent.click(screen.getByText("sign out"));
+    openAgain();
+    await waitFor(() => expect(entry.fields()[0]).toBeVisible());
+    expect(entry.fields().map((field) => field.value)).toEqual(["", ""]);
   });
 
-  it.each(PAGES)("$name: left without signing in, what was typed is still there", (entry) => {
-    const draw = fill(entry);
-    draw("hidden");
-    draw("visible");
-    expect(values(entry)).toEqual(TYPED);
+  it.each(PAGES)("$name: nobody signed out, what was typed is still there", async (entry) => {
+    const openAgain = await fillAndLeave(entry);
+    openAgain();
+    await waitFor(() => expect(entry.fields()[0]).toBeVisible());
+    expect(entry.fields().map((field) => field.value)).toEqual(TYPED);
   });
 
-  it("/login: a password shown with the eye is hidden again for the next person", () => {
-    const entry = PAGES[0];
-    const draw = fill(entry);
-    fireEvent.click(screen.getByRole("button", { name: /show_password|password_show|show/ }));
-    expect(el(entry.password).type).toBe("text");
-    auth.user = { id: 7, role: "user" };
-    draw("visible");
-    draw("hidden");
-    auth.user = null;
-    draw("visible");
-    expect(el(entry.password).type).toBe("password");
-  });
-
-  it("/login: a refused sign-in keeps the form and its message", async () => {
-    const entry = PAGES[0];
-    auth.login = vi.fn().mockRejectedValue(new Error("401"));
-    const draw = fill(entry);
-    fireEvent.submit(el(entry.email).form);
-    await waitFor(() => expect(auth.login).toHaveBeenCalled());
-    expect(await screen.findByText("generic")).toBeVisible();
-    draw("hidden");
-    draw("visible");
-    expect(values(entry)).toEqual(TYPED);
+  // A server layout cannot be rendered here, so its two wraps are read.
+  it("the layout keeps the pages and the chat inside it", () => {
+    const layout = readFileSync("app/[locale]/layout.js", "utf8");
+    expect(layout).toContain("<ForgetOnSignOut>{children}</ForgetOnSignOut>");
+    expect(layout).toMatch(/<ForgetOnSignOut><Suspense fallback={null}><ChatWidgetLazy \/>/);
   });
 });

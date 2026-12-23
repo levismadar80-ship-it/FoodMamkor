@@ -29,7 +29,6 @@ import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
 import { detailToMessage } from "@/lib/errors";
-import { useResetAfterSend } from "@/lib/use-reset-after-send";
 
 /**
  * Module:   RegisterClient
@@ -116,21 +115,6 @@ function RegisterPageBody() {
   // and the OWASP ack copy is unconditional ("if the email is free, …").
   const [emailSent, setEmailSent] = useState(false);
 
-  // This page is kept alive after signing in with Google or Apple. Without
-  // this, what was typed here first (a password too) was still in the form for
-  // whoever opened /register after a sign-out.
-  const signedInRef = useResetAfterSend(() => {
-    setForm({ email: "", name: "", password: "" });
-    setAgreedToTerms(false);
-    setNameTouched(false);
-    setEmailTouched(false);
-    setSubmitAttempted(false);
-    setError("");
-  });
-  useEffect(() => {
-    if (user) signedInRef.current = true;
-  }, [user, signedInRef]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -190,7 +174,6 @@ function RegisterPageBody() {
       // MEH-3661: the verification link brings her back here, not to "/".
       rememberReturnPath(redirectTo);
       trackEvent("consumer_signup_submitted", { method: "email", has_redirect: isReturnablePath(redirectTo) });
-      setForm((prev) => ({ ...prev, password: "" })); // sent; the inbox screen has no use for it
       setEmailSent(true);
     } catch (err) {
       const status = err.response?.status;

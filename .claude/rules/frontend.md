@@ -281,6 +281,9 @@ component under `app/[locale]/**/page` must be right on that second run:
   screen, `globals.css` hides the site footer and every `[data-after-page]`,
   so nothing below a loading page is drawn and then pushed. A loader inside a
   hidden kept-alive page does not count (`51-footer-waits-for-page.spec.ts`).
+- **Signing out drops every kept page** (`components/ForgetOnSignOut.jsx`, 23/12:
+  /login still held the last person's password). A component in the layout that
+  holds something personal goes inside it too, as the chat does.
 - **A component in the layout** (BottomNav, ChatWidget, Header) is not hidden
   with the page, and must not read the next page's scroll or DOM as its own.
 - `frontend/e2e/flows/58-back-keeps-the-list.spec.ts` follows one card frame
