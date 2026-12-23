@@ -216,7 +216,7 @@ export default function PasswordInput({
             {breachOk ? (
               <Check size={14} weight="bold" aria-hidden="true" />
             ) : breachPending ? (
-              <ButtonSpinner size={14} />
+              <ButtonSpinner size={16} />
             ) : (
               <Circle size={14} aria-hidden="true" />
             )}

@@ -144,7 +144,7 @@ export default function Button({
     >
       {loading && loadingText ? (
         <>
-          <ButtonSpinner size={18} className="shrink-0" />
+          <ButtonSpinner size={22} className="shrink-0" />
           {loadingText}
         </>
       ) : covered || savedText ? (
@@ -156,7 +156,7 @@ export default function Button({
       )}
       {covered && (
         <span className="absolute inset-0 flex items-center justify-center">
-          <ButtonSpinner size={18} />
+          <ButtonSpinner size={22} />
         </span>
       )}
     </button>

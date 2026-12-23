@@ -693,6 +693,9 @@ separate file from SeedMark because it takes the Phosphor icon contract
   (the `ring` variant turns the whole bloom 150°) and play the seeds out of logo
   order. Rule 3 does not apply to it. It is decoration, `aria-hidden`, off under
   reduced motion, and the saved heart itself stays green (MEH-643).
+  Second exception, Sapir 23/12/2026: a button that works shows the bloom in the
+  button's own colour (`ButtonSpinner.jsx`), its seeds lighting up in turn. It
+  does not rotate, and it is all lit under reduced motion.
 - **Supergraphic:** the logo may be enlarged and cropped in a corner — no
   rotation, no mirroring, no tiling as a pattern, at least 3 seeds visible;
   text over it keeps valid contrast.
@@ -843,10 +846,11 @@ hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 
 **Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
 that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
-`globals.css`); under reduced motion it does not. While it works, a spinner
-covers the label, which keeps its place unseen, so the button does not change
+`globals.css`); under reduced motion it does not. While it works, the logo's
+five seeds light up in turn (`ButtonSpinner.jsx`), in the button's colour, and
+cover the label, which keeps its place unseen, so the button does not change
 width; a long job that has something to tell («קוראים את התפריט…») passes
-`loadingText`, seen beside the spinner. After a save, `saved` + `savedText`
+`loadingText`, seen beside the seeds. After a save, `saved` + `savedText`
 shows a check and «נשמר» in a width held from the start. A working or
 just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
 Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;

@@ -91,7 +91,12 @@ describe("ui/Button", () => {
       expect(held).not.toBeNull();
       expect(held).toContainElement(screen.getByTestId("lead"));
       expect(held).toContainElement(screen.getByTestId("trail"));
-      expect(held.querySelector(".animate-spin")).toBeNull();
+      expect(held.querySelector(".button-spinner")).toBeNull();
+      // the logo's five seeds, in the button's own colour (Sapir 23/12/2026)
+      const mark = document.querySelector("svg.button-spinner");
+      expect(mark.querySelectorAll("path")).toHaveLength(5);
+      expect(mark).toHaveAttribute("fill", "currentColor");
+      expect(mark).toHaveAttribute("aria-hidden", "true");
     });
 
     it("is not dimmed while it works; a disabled button is", () => {
