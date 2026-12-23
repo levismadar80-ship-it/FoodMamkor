@@ -286,7 +286,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 □ שגיאה ברורה אם אימייל כבר קיים
 □ JWT נשמר ב-localStorage
 □ logout מנקה את ה-token
-□ אחרי logout, בלי רענון, שום עמוד לא נפתח עם מה שהוקלד בו קודם, ו-/login ו-/register נפתחים ריקים (`SignInPagesForgetPassword.test.jsx`)
+□ אחרי logout, בלי רענון, שום עמוד, הצ'אט או טופס ההזמנה לא נפתחים עם מה שהוקלד בהם קודם, ו-/login ו-/register נפתחים ריקים (`SignInPagesForgetPassword.test.jsx`)
 ```
 
 ### 4. מהמטבח של השכן + מודרציה

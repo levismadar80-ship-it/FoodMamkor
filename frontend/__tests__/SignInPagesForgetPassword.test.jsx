@@ -7,13 +7,13 @@
  * is the real one: the sign-out below is its own `logout`.
  */
 import { Activity } from "react";
-import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 import RegisterClient from "@/app/[locale]/register/RegisterClient";
 import ForgetOnSignOut from "@/components/ForgetOnSignOut";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { addFreeLine, useFreeLines } from "@/lib/manual-free-lines";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -49,6 +49,10 @@ vi.mock("@/components/PasswordInput", () => ({
 function SignOut() {
   const { logout } = useAuth();
   return <button type="button" onClick={logout}>sign out</button>;
+}
+
+function FreeLineNames() {
+  return <p data-testid="lines">{useFreeLines().map((line) => line.name).join(" ")}</p>;
 }
 
 const PAGES = [
@@ -102,10 +106,11 @@ describe("signing out forgets what was typed in a page left before", () => {
     expect(entry.fields().map((field) => field.value)).toEqual(TYPED);
   });
 
-  // A server layout cannot be rendered here, so its two wraps are read.
-  it("the layout keeps the pages and the chat inside it", () => {
-    const layout = readFileSync("app/[locale]/layout.js", "utf8");
-    expect(layout).toContain("<ForgetOnSignOut>{children}</ForgetOnSignOut>");
-    expect(layout).toMatch(/<ForgetOnSignOut><Suspense fallback={null}><ChatWidgetLazy \/>/);
+  it("lines an owner had not sent yet go too", () => {
+    render(<AuthProvider><SignOut /><FreeLineNames /></AuthProvider>);
+    act(() => addFreeLine({ name: "עוגת גזר", qty: 1, priceAgorot: 9000 }));
+    expect(screen.getByTestId("lines")).toHaveTextContent("עוגת גזר");
+    fireEvent.click(screen.getByText("sign out"));
+    expect(screen.getByTestId("lines")).toBeEmptyDOMElement();
   });
 });

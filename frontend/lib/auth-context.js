@@ -37,6 +37,7 @@ import {
 } from "./use-user-city";
 import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
 import { clearOrderAgainHint } from "./order-again-hint";
+import { runSignOutCleanups } from "./sign-out-cleanup";
 
 const AuthContext = createContext(null);
 
@@ -324,6 +325,7 @@ export function AuthProvider({ children }) {
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
+    runSignOutCleanups();
     setUser(null);
     setSignOutCount((count) => count + 1);
     setAuthUnreachable(false);
