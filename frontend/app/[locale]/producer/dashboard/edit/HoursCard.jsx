@@ -41,6 +41,7 @@ import OrderWindowEditor from "./OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
 import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
+import { withSeen } from "@/lib/use-seen";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -54,6 +55,9 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
   const tKind = useTranslations("settings.locations.kind");
   const stored = loc.opening_hours || "";
   const [value, setValue] = useState(stored);
+  // MEH-3625: the stored hours this edit started from. They stay put while
+  // she is mid-edit, so newer hours saved elsewhere are not overwritten.
+  const [openedWith, setOpenedWith] = useState(stored);
   const [valid, setValid] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -70,7 +74,10 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
   const [seenStored, setSeenStored] = useState(stored);
   if (stored !== seenStored) {
     setSeenStored(stored);
-    if (!dirty) setValue(stored);
+    if (!dirty) {
+      setValue(stored);
+      setOpenedWith(stored);
+    }
   }
 
   useEffect(() => {
@@ -82,7 +89,8 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      await api.put(`${LOCATIONS_PATH}/${loc.id}`, { opening_hours: value.trim() || null });
+      const payload = { opening_hours: value.trim() || null };
+      await api.put(`${LOCATIONS_PATH}/${loc.id}`, withSeen(payload, { opening_hours: openedWith }));
       setSaved(true);
       onSaved();
     } catch (err) {

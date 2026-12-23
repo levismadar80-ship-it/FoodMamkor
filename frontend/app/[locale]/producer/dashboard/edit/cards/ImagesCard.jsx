@@ -24,6 +24,7 @@ import IconButton from "@/components/ui/IconButton";
 import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -49,6 +50,7 @@ const LAST_PHOTO_GUARDED_STATUSES = new Set(["approved", "inactive"]);
 // Exported for isolation tests (EditTabImagesCard.test.jsx) — see CategoriesCard.
 export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.images");
+  const seen = useSeen(profile); // MEH-3625
   const seed = profile?.images || [];
   const [images, setImages] = useState(seed);
   const [uploading, setUploading] = useState(false);
@@ -126,7 +128,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       // PUT) so the checklist reflects it with no manual save. Removals keep the
       // explicit Save intent below (a mis-click shouldn't wipe a photo silently).
       try {
-        await api.put("/producers/me", { images: next });
+        const payload = { images: next };
+        seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
         onSave({ images: next });
         // MEH-2926: no timeout here. The upload saved on its own, so the
         // button below is disabled (nothing dirty) and a 3 s «נשמר» inside a
@@ -189,7 +192,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setSaved(false);
     setErrorMsg(null);
     try {
-      await api.put("/producers/me", { images });
+      const payload = { images };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ images });
       setSaved(true); // MEH-2926: shown under the grid until the next change
     } catch (err) {

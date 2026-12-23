@@ -576,6 +576,18 @@
             ],
             "title": "Registration Url"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "title": {
             "anyOf": [
               {
@@ -1150,6 +1162,18 @@
               }
             ],
             "title": "Requirements"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "sessions": {
             "anyOf": [
@@ -7190,6 +7214,18 @@
             ],
             "title": "Registration Url"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "title": {
             "anyOf": [
               {
@@ -8503,6 +8539,18 @@
               }
             ],
             "title": "Requirements"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "sessions": {
             "anyOf": [
@@ -21575,6 +21623,18 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "sells_at_markets": {
             "anyOf": [
               {
@@ -24600,6 +24660,18 @@
               }
             ],
             "title": "Place Features"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "ProducerLocationUpdate",
@@ -28171,6 +28243,18 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "sells_at_markets": {
             "anyOf": [
               {
@@ -30260,6 +30344,18 @@
             ],
             "title": "Price Unit",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "storage_info": {
             "anyOf": [

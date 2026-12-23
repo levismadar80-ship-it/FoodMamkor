@@ -17,6 +17,7 @@ from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
+from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas.schemas import (
     _LETTER_REGEX,
     _image_url_validator,
@@ -316,7 +317,7 @@ class ExperienceCreate(BaseModel):
         return self
 
 
-class ExperienceUpdate(BaseModel):
+class ExperienceUpdate(SeenMixin):
     title: str | None = Field(None, min_length=4, max_length=300)
     description: str | None = Field(None, min_length=20)
     image_url: str | None = None

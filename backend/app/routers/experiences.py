@@ -60,6 +60,7 @@ from app.services.booking_cancellations import (  # MEH-3227
     is_test_item,
     item_state,
 )
+from app.services.edit_conflict import EXPERIENCE_LINKED, merge_row_edit  # MEH-3625
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.experience_moderation import validate_experience
@@ -854,6 +855,14 @@ def update_experience_row(
     # MEH-2852: read BEFORE the edit — a content edit resets an approved
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
+    data = merge_row_edit(  # MEH-3625
+        db,
+        ex,
+        data,
+        ExperienceDetailOut,
+        linked=EXPERIENCE_LINKED,
+        read=_serialize_detail,
+    )
     payload = data.model_dump(exclude_unset=True)
     price_on_request.reconcile(payload, "price_per_person", None)  # MEH-4423
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule

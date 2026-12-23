@@ -24,6 +24,8 @@ import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
 import Button from "@/components/ui/Button";
 import SHARED from "@/lib/server-constants.json";
+import { useSeen } from "@/lib/use-seen";
+import { detailToMessage } from "@/lib/errors";
 
 // ============================================================
 // MEH-210 Phase 2: custom WhatsApp question chips
@@ -79,6 +81,7 @@ export function CustomQuestionsCard({
   primaryMethod = "whatsapp",
 }) {
   const t = useTranslations("dashboard.producer.custom_questions");
+  const seen = useSeen(profile); // MEH-3625
   const tRoot = useTranslations("dashboard.producer");
   // Same namespace the public renderer reads, so the labels fed to the resolver
   // are the exact strings WhatsAppQuestionChips resolves — see
@@ -125,12 +128,13 @@ export function CustomQuestionsCard({
     setSaved(false);
     try {
       const payload = questions.filter((q) => q.trim());
-      await api.put("/producers/me", { custom_questions: payload });
+      const body = { custom_questions: payload };
+      seen.saved(body, await api.put("/producers/me", seen.add(body)));
       onSave(payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    } catch {
-      showToast.error(tRoot("error_questions_save"));
+    } catch (err) {
+      showToast.error(detailToMessage(err?.response?.data?.detail) || tRoot("error_questions_save"));
     } finally {
       setSaving(false);
     }

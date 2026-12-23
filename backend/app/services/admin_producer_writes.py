@@ -28,6 +28,7 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
     ProducerAdminCreate,
+    ProducerAdminOut,
     ProducerAdminUpdate,
 )
 from app.services import delivery_zones  # MEH-3484
@@ -46,6 +47,7 @@ from app.services.delivery_validation import (
     ensure_location_mode,
     ensure_nationwide_requires_delivery,
 )
+from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import _ensure_unique_slug, _guard_supplied_slug
 from app.services.producer_me_writes import (  # MEH-3475
@@ -357,7 +359,7 @@ def _write_fields(db: Session, producer: Producer, payload: dict[str, object]) -
     product_lead_days.order_settings_follow_page(db, producer)
 
 
-def admin_update_producer_row(
+def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge with a newer save; the length is the save's own steps
     db: Session,
     producer_id: UUID,
     data: ProducerAdminUpdate,
@@ -366,6 +368,7 @@ def admin_update_producer_row(
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
         raise business_not_found()
+    data = merge_business_edit(db, producer, data, ProducerAdminOut)  # MEH-3625
 
     payload = data.model_dump(exclude_unset=True)
     # MEH-2502: status moves only through approve / reject / toggle-status —

@@ -56,6 +56,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { withSeen } from "@/lib/use-seen";
 
 const DEFAULTS = {
   title: "",
@@ -356,10 +357,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       const adminBody = consentAtPublish ? payload : { ...payload, owner_consent: true };
       const r = adminProducerId
         ? isEdit
-          ? await api.put(`/admin/events/${initial.id}`, adminBody)
+          ? await api.put(`/admin/events/${initial.id}`, withSeen(adminBody, initial))
           : await api.post(`/admin/producers/${adminProducerId}/events`, adminBody)
         : isEdit
-          ? await api.put(`/events/${initial.id}`, payload)
+          ? await api.put(`/events/${initial.id}`, withSeen(payload, initial))
           : await api.post("/events", payload);
       // MEH-3213: awaited, so the button stays disabled while the page decides
       // where to land (events/new may still be asking for the business status).

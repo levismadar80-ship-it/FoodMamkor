@@ -76,6 +76,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import { useSeen } from "@/lib/use-seen";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -231,6 +232,7 @@ export default function LocationsEditor({
   const loadError = Boolean(list.error);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const seen = useSeen(null); // MEH-3625: the place as it was when its edit form opened
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   // MEH-1940: save errors render INSIDE the form, not as a bottom toast. The
@@ -395,7 +397,7 @@ export default function LocationsEditor({
       }
       setSaving(true);
       try {
-        await api.put(`${basePath}/${id}`, body);
+        await api.put(`${basePath}/${id}`, seen.add(body));
         setSaveError(null);
         setEditingId(null);
         reload();
@@ -406,7 +408,7 @@ export default function LocationsEditor({
         setSaving(false);
       }
     },
-    [validate, reload, saveErrorFrom, isSameCityError, basePath],
+    [validate, reload, saveErrorFrom, isSameCityError, basePath, seen],
   );
 
   const handleSetPrimary = useCallback(
@@ -512,6 +514,7 @@ export default function LocationsEditor({
                 onEdit={() => {
                   clearSaveError();
                   setAdding(false);
+                  seen.open(loc);
                   setEditingId(loc.id);
                 }}
                 onDelete={() => handleDelete(loc.id)}

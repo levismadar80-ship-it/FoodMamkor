@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app.services.producer_queries import business_not_found
 from app.models import Producer, ProducerOffer, User
 from app.schemas import delivery_time  # MEH-3511
-from app.schemas.schemas import ProducerUpdate
+from app.schemas.schemas import ProducerOwnerOut, ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
@@ -46,6 +46,7 @@ from app.services.delivery_validation import (
     ensure_location_mode,
     ensure_nationwide_requires_delivery,
 )
+from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.dietary_scope_conflict import conflict_keys  # MEH-3982
 from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
@@ -300,6 +301,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if not producer:
         raise business_not_found()
+    data = merge_business_edit(db, producer, data, ProducerOwnerOut)  # MEH-3625
 
     # MEH-1351: snapshot approvability BEFORE mutation — the review-ready ping
     # fires only on the false→true transition of a pending producer (below).

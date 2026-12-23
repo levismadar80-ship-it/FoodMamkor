@@ -26,6 +26,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -42,6 +43,7 @@ import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 // Exported for isolation tests (EditTabOwnerStoryCard.test.jsx) — see CategoriesCard.
 export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.owner_story");
+  const seen = useSeen(profile); // MEH-3625
   const bioId = useId(); // MEH-3351: ties the visible label to its textarea
   const [bio, setBio] = useState(profile.owner_bio || "");
   const [savedBio, setSavedBio] = useState(profile.owner_bio || "");
@@ -104,7 +106,8 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
     const established_year =
       String(year).trim() === "" ? null : Number(year);
     try {
-      await api.put("/producers/me", { owner_bio, contact_name, established_year });
+      const payload = { owner_bio, contact_name, established_year };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ owner_bio, contact_name, established_year });
       // Track (and show) the normalized value that was actually persisted —
       // storing the raw textarea value would leave a phantom-dirty gap when

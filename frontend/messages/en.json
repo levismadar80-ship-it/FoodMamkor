@@ -554,6 +554,7 @@
       }
     },
     "api": {
+      "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "group_buy_already_joined": "You have already joined this group buy",
       "group_buy_approved_business_only": "Only approved businesses can open a group buy",
       "group_buy_cancel_after_deadline": "You can't cancel after the deadline",
