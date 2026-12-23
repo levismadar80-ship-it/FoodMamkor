@@ -61,6 +61,10 @@ const loadingPaths = strings
   .filter(([k, v]) => /\.loading$/.test(k) || (v.length < 60 && LOADING_WORDS.test(v) && !/נכשל|שגיאה/.test(v)))
   .map(([k]) => k);
 const usedExempt = new Set();
+// Parsing every screen took 5.9 s on CI, past the 5 s test limit. A file with no
+// loading word and no loading key's last part cannot hold a hit, so it is not parsed.
+const loadingTails = [...new Set(loadingPaths.map((k) => k.slice(k.lastIndexOf(".") + 1)))];
+const mayHold = (src) => LOADING_WORDS.test(src) || loadingTails.some((tail) => src.includes(`${tail}"`) || src.includes(`${tail}'`));
 
 const tagOf = (el) => (ts.isJsxElement(el) ? el.openingElement : el).tagName.getText();
 const attrsOf = (el) => (ts.isJsxElement(el) ? el.openingElement : el).attributes.getText();
@@ -161,7 +165,8 @@ describe("LoadingTextGuard (MEH-3068)", () => {
   it("no screen shows a line of loading text", () => {
     const offenders = {};
     for (const p of files) {
-      const hits = findLoadingText(fs.readFileSync(p, "utf8"), p);
+      const src = fs.readFileSync(p, "utf8");
+      const hits = mayHold(src) ? findLoadingText(src, p) : [];
       if (hits.length) offenders[path.relative(ROOT, p).split(path.sep).join("/")] = hits;
     }
     expect(offenders).toEqual({});
