@@ -32,7 +32,7 @@ import { addressLine } from "@/lib/address-line";
 /** @param {any} loc */
 function placeName(loc) {
   const where = addressLine(loc.address, loc.city);
-  return [loc.label, where].filter(Boolean).join(" — ") || loc.city || "";
+  return [loc.label, where].filter(Boolean).join(", ") || loc.city || "";
 }
 
 export default function GroupBuySafetyFields({ idPrefix, allergens, onAllergens, locationId, onLocation, showPlace = true }) {

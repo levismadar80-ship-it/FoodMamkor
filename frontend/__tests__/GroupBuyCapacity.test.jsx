@@ -200,7 +200,7 @@ describe("owner settings", () => {
     );
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     const select = await screen.findByTestId("gb-gb-1-place");
-    expect(select.textContent).toContain("הסניף בכרמל — הרצל 5, חיפה");
+    expect(select.textContent).toContain("הסניף בכרמל, הרצל 5, חיפה");
     fireEvent.change(select, { target: { value: "loc-1" } });
     fireEvent.click(screen.getByTestId("group-buy-settings-save"));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { pickup_location_id: "loc-1" }));

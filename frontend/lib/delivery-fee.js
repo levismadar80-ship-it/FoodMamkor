@@ -66,6 +66,8 @@ function dropUnreadCardFields(row) {
  * resolveDeliveryFee above, whose answer depends only on the SET of per-area
  * fees. So the server page keeps the first row of each distinct fee: the card
  * shows exactly what it showed with the full list, at a fraction of the bytes.
+ * A row that is free from an order total is kept beside a same-fee row that is
+ * not: the «משלוח חינם» gate reads it (producer-filters.js, MEH-4074).
  * `delivery_count` comes from the server and is not touched. The business page
  * and every client-side fetch still get the full list.
  *
@@ -73,7 +75,7 @@ function dropUnreadCardFields(row) {
  * filter is rendered from client fetches, which keep their rows (the region
  * fallback reads delivery days per city, HomeProducersGrid.jsx).
  *
- * @template {{ delivery_areas?: Array<{delivery_fee?: number|null}|null>|null }} P
+ * @template {{ delivery_areas?: Array<{delivery_fee?: number|null, free_delivery_above?: number|null}|null>|null }} P
  * @param {P[]|null|undefined} list
  * @returns {P[]|null|undefined}
  */
@@ -88,7 +90,7 @@ export function slimCardList(list) {
       const seen = new Set();
       const kept = areas.filter((area) => {
         if (!area) return false;
-        const key = area.delivery_fee ?? null;
+        const key = `${area.delivery_fee ?? ""}|${area.free_delivery_above != null}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
