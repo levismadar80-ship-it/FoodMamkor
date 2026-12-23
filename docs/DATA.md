@@ -3938,10 +3938,12 @@ POST   /auth/logout              public, 30/min. No body. 204, clears the refres
 POST   /auth/logout-all-devices  any logged-in user, 5/hour. No body. Increments token_version, so every
                                  other session gets 401 on its next request. 200 → Token for this session.
 
-GET    /auth/verify-email?token= public, 10/min. Consumes the one-time token. 404 «קישור האימות לא תקין»
+POST   /auth/verify-email        public, 10/min. {token}. 403 when another site started the request
+                                 (app/middleware.py). Consumes the one-time token. 404 «קישור האימות לא תקין»
                                  unknown token; 410 «קישור האימות פג תוקף» expired (MEH-320). On success
                                  the response of `verify_email_session`, which may also sign the user in
-                                 (MEH-3087).
+                                 (MEH-3087). GET ?token= does the same until 28/02/2027, for pages
+                                 loaded before the POST existed; 403 when opened as a page.
 
 POST   /auth/resend-verify       any logged-in user. 3/hour per IP, plus 3/hour and 10/day per account
                                  (MEH-2906, `services/resend_verify_cap.py`). No body.

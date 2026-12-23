@@ -48,7 +48,10 @@ class TestEmailChangeNeedsANewVerification:
         # The link goes to the address that has to be proved, never the old one.
         assert send.call_count == 1
         assert send.call_args.args[0] == "new@test.com"
-        assert one_time_secret.token_hash(send.call_args.args[2]) == user.email_verify_token
+        assert (
+            one_time_secret.token_hash(send.call_args.args[2])
+            == user.email_verify_token
+        )
 
     def test_the_verified_only_gate_refuses_after_the_change(self, client, db):
         user = make_user(db, email="old2@test.com", email_verified=True)
@@ -69,7 +72,7 @@ class TestEmailChangeNeedsANewVerification:
             _patch_email(client, user, "new3@test.com")
         db.refresh(user)
         token = send.call_args.args[2]  # only the hash is stored
-        res = client.get(f"/auth/verify-email?token={token}")
+        res = client.post("/auth/verify-email", json={"token": token})
         assert res.status_code == 200
         # The link proves the address. It never signs anyone in: no browser
         # holds a signup marker for this token.
@@ -117,7 +120,9 @@ class TestEmailChangeNeedsANewVerification:
         db.commit()
         with patch(SEND):
             assert _patch_email(client, user, "new4@test.com").status_code == 200
-        res = client.get("/auth/verify-email?token=example-token-changeme")
+        res = client.post(
+            "/auth/verify-email", json={"token": "example-token-changeme"}
+        )
         assert res.status_code == 404
         assert db.query(User).filter(User.id == user.id).one().email_verified is False
 

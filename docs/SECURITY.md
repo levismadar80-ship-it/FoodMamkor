@@ -561,6 +561,14 @@ navigations, breaking email verification and password-reset UX.
 This deviation is intentional and documented here to prevent future
 "simplification" to Strict without understanding the breakage.
 
+**Requests another site starts (ASVS 5.0 V3.5, MEH-4467).** A write route
+takes a bearer token or a JSON body, and another site can send neither without
+a CORS preflight. `POST /auth/logout` and `/auth/verify-email` need no bearer
+token, so `app/middleware.py` answers 403 when the browser's
+`Sec-Fetch-Site` is `cross-site`. The verification page sends the token in a
+POST body; the old GET stays until 28/02/2027 and refuses to be opened as a
+page. A browser that does not send the header passes.
+
 **Backward compat (fail-open):** if `userFingerprint` is absent (pre-
 MEH-327 tokens; max 15-min TTL window), `get_current_user` logs info
 and passes. Mirrors the MEH-206 (`tv`) and MEH-326 (`scope`) patterns.

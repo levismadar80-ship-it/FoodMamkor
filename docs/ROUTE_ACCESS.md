@@ -14,8 +14,8 @@
 > handler, which this map cannot see.
 >
 > GETs are treated as reads. Known open GETs that do more, by hand:
-> `GET /auth/verify-email` (marks the address verified; the e-mailed token is
-> the credential) and `GET /internal/leads-sync` (a header secret checked in
+> `GET /auth/verify-email` (the POST of the same path, kept until 28/02/2027 for
+> pages already open; the e-mailed token is the credential) and `GET /internal/leads-sync` (a header secret checked in
 > the handler; shown as «anyone» here).
 >
 > Not shown: whether a signed-in route also checks the row is the caller's
@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+551 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 127
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -229,6 +229,7 @@
 | POST | `/auth/resend-verify` | signed in | 3 per 1 hour |
 | POST | `/auth/reset-password` | anyone | 10 per 15 minute |
 | GET | `/auth/verify-email` | anyone | 10 per 1 minute |
+| POST | `/auth/verify-email` | anyone | 10 per 1 minute |
 | POST | `/business-suggestions` | anyone (sign-in optional) | 5 per 1 hour |
 | GET | `/calendar/orders/{token}.ics` | anyone | 60 per 1 minute |
 | POST | `/cart-reminders/unsubscribe` | anyone | 20 per 1 hour |

@@ -1,6 +1,6 @@
 """
 Module:   verify_session
-Purpose:  Build the reply of GET /auth/verify-email: the Hebrew ack, plus a
+Purpose:  Build the reply of POST /auth/verify-email: the Hebrew ack, plus a
           session when the link is opened in the browser that registered.
           Also owns the "signup marker" cookie that proves that.
 Touches:  Response cookies (signup marker; refresh token + fingerprint
