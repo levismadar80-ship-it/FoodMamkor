@@ -2476,6 +2476,7 @@
       "load_error": "לא הצלחנו לטעון את האירועים. כדאי לרענן את העמוד."
     },
     "common": {
+      "range_total": "מתוך {total}",
       "loading": "בטעינה…",
       "loading_f": "בטעינה…",
       "saving": "בשמירה…",
@@ -4048,7 +4049,12 @@
         }
       },
       "liquidity_title": "פניות לבתי העסק השבוע",
-      "liquidity_hint": "צפיות בדף ולחיצות על יצירת קשר ב-7 הימים האחרונים. מתחת לכל מספר: כמה היו ב-7 הימים שלפני. בתי העסק עם הכי מעט לחיצות מופיעים למעלה.",
+      "liquidity_hint": "צפיות בדף ולחיצות על יצירת קשר ב-7 הימים האחרונים. מתחת לכל מספר: כמה היו ב-7 הימים שלפני. בתי העסק עם הכי הרבה פניות מופיעים למעלה.",
+      "liquidity_contacts": "{count, plural, one {פנייה אחת} other {# פניות}}",
+      "liquidity_views": "{count, plural, one {צפייה אחת} other {# צפיות}}",
+      "liquidity_no_owner": "בלי חשבון בעלים",
+      "liquidity_none_active": "לא היו צפיות או פניות בשבועיים האחרונים.",
+      "liquidity_quiet": "{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}} בלי צפיות ובלי פניות, השבוע ובשבוע שלפני",
       "liquidity_summary": "{contacts} פניות השבוע, {prev} בשבוע שלפני · {none} בתי עסק בלי אף פנייה · {noOwner} בלי חשבון בעלים",
       "liquidity_prev": "שבוע קודם: {count}",
       "liquidity_empty": "אין עדיין בתי עסק באוויר.",
@@ -4357,9 +4363,8 @@
       "every_screen": "בכל המסכים",
       "more_screens": "ועוד {count}",
       "no_screen": "לא נמצא מסך שמשתמש בקבוצה הזו",
-      "count": "{count, plural, one {טקסט אחד} two {שני טקסטים} other {{count} טקסטים}}",
-      "shown_of": "מוצגים {shown} מתוך {count}",
-      "more_rows": "{count, plural, one {ועוד טקסט אחד בקבוצה} two {ועוד שני טקסטים בקבוצה} other {ועוד {count} טקסטים בקבוצה}}. כדאי לצמצם את החיפוש.",
+      "count": "{count, plural, one {טקסט אחד} two {שני טקסטים} other {# טקסטים}}",
+      "groups": "קבוצות",
       "empty": "לא נמצא טקסט שמתאים לחיפוש"
     },
     "testimonials": {

@@ -27,6 +27,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillChoice from "@/components/ui/PillChoice";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -134,18 +135,22 @@ export default function AdminTestimonialsPage() {
         </div>
       )}
 
-      {rows?.map((r) => (
-        <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
-          <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
-            {r.producer_name}
-          </Link>
-          <ul className="flex gap-4 overflow-x-auto pb-2">
-            {r.items.map((s) => (
-              <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <AdminPagedList rows={rows ?? []} resetKey={view} className="space-y-6">
+        {(shown) =>
+          shown.map((r) => (
+            <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
+              <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
+                {r.producer_name}
+              </Link>
+              <ul className="flex gap-4 overflow-x-auto pb-2">
+                {r.items.map((s) => (
+                  <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </AdminPagedList>
     </div>
   );
 }

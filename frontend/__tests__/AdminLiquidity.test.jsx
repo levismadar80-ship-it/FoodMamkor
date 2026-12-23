@@ -1,7 +1,7 @@
 // MEH-4553: /admin/analytics «פניות לבתי העסק השבוע». States: 0 / 1 / many
-// businesses, and a failed fetch.
+// businesses, active / quiet / both, the quiet line closed / open, and a failed fetch.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -49,20 +49,53 @@ describe("AdminLiquidity", () => {
     const rows = await screen.findAllByTestId("liquidity-row");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("משק פנחס");
-    expect(rows[0]).toHaveTextContent("12 שבוע קודם: 5");
-    expect(rows[0]).toHaveTextContent("3 שבוע קודם: 1");
+    // The bare number is for the desktop column, the words for a phone.
+    expect(rows[0]).toHaveTextContent("12 צפיות שבוע קודם: 5");
+    expect(rows[0]).toHaveTextContent("3 פניות שבוע קודם: 1");
     expect(rows[0]).not.toHaveTextContent("(");
     expect(within(rows[0]).getByText(copy.liquidity_owner_no)).toBeInTheDocument();
+    expect(within(rows[0]).getByText(copy.liquidity_no_owner)).toBeInTheDocument();
+    expect(screen.queryByTestId("liquidity-quiet")).toBeNull();
     expect(screen.getByTestId("liquidity-summary")).toHaveTextContent("3 פניות השבוע, 1 בשבוע שלפני · 0 בתי עסק בלי אף פנייה · 1 בלי חשבון בעלים");
   });
 
-  it("many businesses keep the server's order and the table stacks on a phone", async () => {
-    serve([row({ name: "שקט" }), row({ name: "עמוס", contacts: 4 })]);
+  const openQuiet = () => {
+    const quiet = screen.getByTestId("liquidity-quiet");
+    quiet.open = true;
+    fireEvent(quiet, new Event("toggle"));
+  };
+
+  it("many: most contacts first, views break a tie, the quiet ones in one closed line", async () => {
+    serve([
+      row({ name: "שקט", city: "נהריה" }),
+      row({ name: "רק צפיות", views: 9 }),
+      row({ name: "רק בשבוע שעבר", contacts_prev: 1 }),
+      row({ name: "עמוס", contacts: 4, views: 5 }),
+      row({ name: "עמוס ונצפה", contacts: 4, views: 50 }),
+    ]);
     mount();
     const rows = await screen.findAllByTestId("liquidity-row");
-    expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["שקט", "עמוס"]);
+    expect(rows.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual([
+      "עמוס ונצפה", "עמוס", "רק צפיות", "רק בשבוע שעבר",
+    ]);
     // MEH-3531: stacking is the admin shell default; the table must not opt out.
     expect(screen.getByRole("table")).not.toHaveClass("table-keep");
+    expect(screen.getByText("בית עסק אחד בלי צפיות ובלי פניות, השבוע ובשבוע שלפני")).toBeInTheDocument();
+    expect(screen.queryByText("שקט")).toBeNull();
+    openQuiet();
+    expect(screen.getByTestId("liquidity-quiet-row")).toHaveTextContent("שקטנהריה");
+  });
+
+  it("all quiet: a sentence instead of the table, and 20 names a page inside", async () => {
+    serve(Array.from({ length: 33 }, (_, i) => row({ name: `עסק ${i + 1}` })));
+    mount();
+    expect(await screen.findByText(copy.liquidity_none_active)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText("33 בתי עסק בלי צפיות ובלי פניות, השבוע ובשבוע שלפני")).toBeInTheDocument();
+    openQuiet();
+    expect(screen.getAllByTestId("liquidity-quiet-row")).toHaveLength(20);
+    fireEvent.click(screen.getByRole("button", { name: "עמוד 2" }));
+    expect(screen.getAllByTestId("liquidity-quiet-row")).toHaveLength(13);
   });
 
   it("a failed fetch says so instead of loading forever", async () => {

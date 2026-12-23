@@ -11,6 +11,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 
@@ -90,11 +91,9 @@ export default function AdminReportsPage() {
             {t("reports.no_reports")}
           </p>
         ) : (
-          <div className="space-y-3">
-            {reports
-              .slice()
-              .sort((a, b) => b.report_count - a.report_count)
-              .map((r) => (
+          <AdminPagedList rows={reports.slice().sort((a, b) => b.report_count - a.report_count)} className="space-y-3">
+            {(shown) =>
+              shown.map((r) => (
                 <div
                   key={r.producer_id}
                   className={`bg-surface rounded-md p-5 border ${
@@ -165,8 +164,9 @@ export default function AdminReportsPage() {
                     ))}
                   </ul>
                 </div>
-              ))}
-          </div>
+              ))
+            }
+          </AdminPagedList>
         )}
       </section>
 
