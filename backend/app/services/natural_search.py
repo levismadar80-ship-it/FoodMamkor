@@ -34,6 +34,9 @@ The tokens are split into groups, and the groups are AND-ed:
   cities, read the same way as a city (app/data/regions.py), OR the text.
 * an ENGLISH word on a short list («honey», «olive oil»): its Hebrew reading
   OR the English text as typed.
+* an ENGLISH PLACE («Haifa», «Petach Tikva», «the Galilee»): read as the
+  Hebrew city or region above. A small locality that is not on the site's city
+  list is read as its Hebrew words, OR the English text. MEH-3637.
 * a DIET phrase («טבעוני», «צמחונית», «ללא גלוטן», «בלי לקטוז», «ללא תוספת
   סוכר», «vegan»): the business carries that diet tag (the same condition as
   the «טבעוני» chip, producer_listing.diet_axis_condition), OR the words'
@@ -73,6 +76,8 @@ from sqlalchemy import ColumnElement, and_, or_
 from sqlalchemy.orm import Session
 
 from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_key
+from app.data.english_places import MAX_WORDS as MAX_PLACE_WORDS
+from app.data.english_places import places_named
 from app.data.regions import region_cities
 from app.models import Producer, Product
 from app.utils.hebrew_search import MAX_TOKENS, layout_alternative, normalise
@@ -216,6 +221,10 @@ TAG_KINDS = ("diet", "allergen")
 # Each is a word nobody names a product or a business by.
 FILLER_WORDS = frozenset(
     {
+        # MEH-3637: «bread in Haifa», «cheese near Safed».
+        "in",
+        "near",
+        "around",
         "ליד",
         "קרוב",
         "קרובה",
@@ -330,6 +339,23 @@ def _english_at(tokens: list[str], i: int) -> tuple[int, tuple[str, ...]] | None
     return None
 
 
+def _english_place_at(tokens: list[str], i: int) -> tuple[int, Group] | None:
+    """MEH-3637 — a place typed in English: (length, how it is read)."""
+    for n in range(min(MAX_PLACE_WORDS, len(tokens) - i), 0, -1):
+        words = tuple(tokens[i : i + n])
+        names = places_named(" ".join(words))
+        for name in names:
+            if city_key(name) in _KNOWN_CITY_KEYS:
+                return n, Group("city", words, city=canonical_city(name) or name)
+        for name in names:
+            cities = region_cities(name)
+            if cities:
+                return n, Group("region", words, cities=tuple(cities))
+        if names:
+            return n, Group("text", words, alt=tuple(names[0].split()))
+    return None
+
+
 def _tag_at(tokens: list[str], i: int) -> tuple[int, str, str] | None:
     """A diet or allergen-free phrase at tokens[i]: (length, kind, code)."""
     for n in range(min(_MAX_TAG_WORDS, len(tokens) - i), 0, -1):
@@ -397,7 +423,14 @@ def parse_query(query: str) -> ParsedQuery:
             groups.append(Group("text", tuple(tokens[i : i + n]), alt=hebrew))
             i += n
             continue
-        if tokens[i] in FILLER_WORDS:
+        place = None if seen_city else _english_place_at(tokens, i)
+        if place:
+            n, group = place
+            groups.append(group)
+            seen_city = True
+            i += n
+            continue
+        if tokens[i].lower() in FILLER_WORDS:
             fillers.append(tokens[i])
         else:
             groups.append(Group("text", (tokens[i],)))

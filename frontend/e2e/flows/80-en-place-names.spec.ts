@@ -99,3 +99,29 @@ test("a business page and an event page show their town in English", async ({ pa
     await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
   }
 });
+
+// MEH-3637: a visitor types the town as the page shows it.
+test("a town typed in English is found in the search box and on the results page", async ({ page, request }) => {
+  const rows = stableCatalog<{ name: string; city?: string | null }>(await (await request.get("/api/producers?limit=50")).json());
+  const business = rows.find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
+  expect(business, "control: a business in a town on the list").toBeTruthy();
+  const town = names[foldPlace(business!.city!)];
+  await page.goto("/en/producers");
+  const sheet = await openSearch(page);
+  await sheet.getByRole("combobox").fill(town);
+  const row = sheet.getByRole("option").filter({ has: page.locator(`bdi:text-is("${business!.city}")`) });
+  await row.first().click();
+  await page.waitForURL((url) => url.searchParams.get("q") === town);
+  expect(new URL(page.url()).pathname).toBe("/en/producers");
+  await expect(page.locator("main").getByText(business!.name).first()).toBeVisible();
+});
+
+test("the town field offers a town by its English name and keeps the name shown", async ({ page, isMobile }) => {
+  await page.goto(isMobile ? "/en" : "/en/producers");
+  await page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first().click();
+  const field = page.locator('[role="dialog"] input[role="combobox"]:visible, input[role="combobox"]:visible').last();
+  await field.fill("Haif");
+  await page.getByRole("option", { name: /^Haifa/ }).click();
+  // The page is filtered by the stored town, and names it in English.
+  await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first()).toContainText("Haifa");
+});

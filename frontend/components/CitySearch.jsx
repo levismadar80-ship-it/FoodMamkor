@@ -86,6 +86,12 @@ function cityKey(name) {
     .trim()
     .toLowerCase();
 }
+// MEH-3637: a town typed in English, compared with the English name shown for
+// it. Spelling variants (Petach / Petah) are the server's job: /cities reads
+// them, and its answer joins the list below.
+const LATIN_QUERY = /^[^\u05D0-\u05EA]*[a-z][^\u05D0-\u05EA]*$/i;
+/** @param {string} name */
+const englishKey = (name) => cityKey(name.replace(/['’‘]/g, ""));
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
 
 /** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onClear?: () => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestSavedCity?: boolean, openOnFocus?: boolean, inlineSuggestions?: boolean }} props */
@@ -133,6 +139,14 @@ export default function CitySearch({
   // valid candidates while the user extends to "שדות", and a shorter/unrelated
   // value simply stops using them — no state write on every keystroke.
   const [backend, setBackend] = useState({ q: "", cities: [] });
+  // MEH-3637: what the person typed, and the value it stands for. On /en the
+  // field shows what they typed («Haifa») while the value handed out is the
+  // stored town («חיפה»). A value set from outside, or picked, has no draft and
+  // is shown by its name in the page's language. On /he text and value are the
+  // same string.
+  const [draft, setDraft] = useState({ text: "", value: "" });
+  const townLabel = useCityLabel();
+  const text = draft.value === (value || "") ? draft.text : townLabel(value) || "";
   const containerRef = useRef(null);
   const inputRef = useRef(null);
   // Monotonic request id: a response is applied only if no newer query was
@@ -145,7 +159,7 @@ export default function CitySearch({
 
   useEffect(() => {
     if (!useBackend) return;
-    const q = (value || "").trim();
+    const q = text.trim();
     if (q.length < MIN_QUERY_LENGTH) return;
     const seq = ++requestSeq.current;
     const timer = setTimeout(() => {
@@ -160,15 +174,15 @@ export default function CitySearch({
         });
     }, QUERY_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [value, useBackend]);
+  }, [text, useBackend]);
 
   // Which fetched results still apply to the current value. Returns the same
   // array reference while the prefix relation holds, so the merge below does
   // not re-run on every keystroke.
   const fetched = useMemo(() => {
-    const current = (value || "").trim();
+    const current = text.trim();
     return backend.q && current.startsWith(backend.q) ? backend.cities : NO_FETCHED;
-  }, [backend, value]);
+  }, [backend, text]);
 
   const allCities = useMemo(() => {
     if (fetched.length === 0) return STATIC_CITIES_SORTED;
@@ -198,6 +212,26 @@ export default function CitySearch({
     onChange(next, { known });
   };
 
+  /** The stored town for a fully typed English name, else the text itself. */
+  const storedTown = (typed) => {
+    if (!LATIN_QUERY.test(typed)) return typed;
+    const key = englishKey(typed);
+    return allCities.find((c) => townLabel(c) !== c && englishKey(townLabel(c)) === key) ?? typed;
+  };
+
+  const type = (next) => {
+    const stored = storedTown(next);
+    setDraft({ text: next, value: stored });
+    emit(stored);
+  };
+
+  const pick = (city) => {
+    setDraft({ text: townLabel(city), value: city });
+    emit(city, true);
+    setIsOpen(false);
+    onSubmit?.(city);
+  };
+
   // The async half: a fetch that resolves after the emit may change the answer
   // for the value the user still has in the field. Report that flip through
   // onKnownChange, never through a second onChange (see the prop doc above).
@@ -212,8 +246,8 @@ export default function CitySearch({
 
   const matches = useMemo(() => {
     // MEH-3857: offered only on a truly empty field; a space is her typing.
-    if (!value && suggestion) return [suggestion];
-    const q = (value || "").trim();
+    if (!text && suggestion) return [suggestion];
+    const q = text.trim();
     if (q.length < 2) return [];
     // MEH-2318: matched on the same key, so «תל אביב - יפו» or «תל אביב יפו»
     // typed by hand still finds «תל אביב-יפו».
@@ -223,13 +257,19 @@ export default function CitySearch({
     // (alphabetical, ע before ת), and the cap could cut real prefix hits.
     const starts = [];
     const contains = [];
+    // MEH-3637: a query in Latin letters is compared with the English names;
+    // what the server answered for it is a match whatever its spelling.
+    const latin = LATIN_QUERY.test(q);
+    const latinKey = englishKey(q);
+    const answered = latin ? new Set(fetched.map(cityKey)) : null;
     for (const c of allCities) {
-      const k = cityKey(c);
-      if (k.startsWith(qKey)) starts.push(c);
-      else if (k.includes(qKey)) contains.push(c);
+      const k = latin ? englishKey(townLabel(c)) : cityKey(c);
+      const wanted = latin ? latinKey : qKey;
+      if (k.startsWith(wanted)) starts.push(c);
+      else if (k.includes(wanted) || answered?.has(cityKey(c))) contains.push(c);
     }
     return [...starts, ...contains].slice(0, MAX_MATCHES);
-  }, [value, allCities, suggestion]);
+  }, [text, allCities, suggestion, fetched, townLabel]);
 
   // Close on outside click
   useEffect(() => {
@@ -266,9 +306,7 @@ export default function CitySearch({
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (matches[highlight]) {
-        emit(matches[highlight], true);
-        setIsOpen(false);
-        onSubmit?.(matches[highlight]);
+        pick(matches[highlight]);
       } else if (onSubmit) {
         onSubmit(value);
       }
@@ -280,6 +318,7 @@ export default function CitySearch({
   };
 
   const handleClear = () => {
+    setDraft({ text: "", value: "" });
     emit("", false);
     onClear?.();
     setHighlight(0);
@@ -320,10 +359,10 @@ export default function CitySearch({
           aria-required={required || undefined}
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
-          value={value || ""}
-          dir={typedDir(value)}
+          value={text}
+          dir={typedDir(text)}
           onChange={(e) => {
-            emit(e.target.value);
+            type(e.target.value);
             setIsOpen(true);
             setHighlight(0);
           }}
@@ -355,7 +394,7 @@ export default function CitySearch({
               : undefined
           }
         />
-        {value && (
+        {text && (
           <Pressable
             type="button"
             onClick={handleClear}
@@ -394,9 +433,7 @@ export default function CitySearch({
               aria-selected={idx === highlight}
               onMouseDown={(e) => {
                 e.preventDefault();
-                emit(city, true);
-                setIsOpen(false);
-                onSubmit?.(city);
+                pick(city);
               }}
               onMouseEnter={() => setHighlight(idx)}
               className={`px-3 py-2 cursor-pointer text-sm ${
@@ -416,7 +453,7 @@ export default function CitySearch({
 
 /**
  * One town in the list. On /en: the English name first, the Hebrew one beside
- * it, because the field itself is searched and filled in Hebrew (MEH-4467).
+ * it, because signs and the business's own page use the Hebrew (MEH-4467).
  * @param {{ city: string }} props
  */
 function TownOption({ city }) {

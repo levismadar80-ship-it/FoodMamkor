@@ -22,8 +22,11 @@ from typing import Any
 import structlog
 
 from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import ColumnElement, and_, func, or_
 from sqlalchemy.orm import Session
 
+from app.data.cities import city_variants
+from app.data.english_places import places_starting
 from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
@@ -163,6 +166,16 @@ def _is_empty(result: SearchOut) -> bool:
     )
 
 
+def _names_city(q_clean: str, tokens: list[str], column: Any) -> ColumnElement[bool]:
+    """The typed text is in the city's name, or is its English name or the
+    start of it («Haif» → «חיפה», MEH-3637)."""
+    typed = and_(*_token_conditions(tokens, [column]))
+    spellings = {v for name in places_starting(q_clean) for v in city_variants(name)}
+    if not spellings:
+        return typed
+    return or_(typed, func.lower(column).in_(spellings))
+
+
 def _search_once(
     db: Session, q_clean: str, limit: int, with_offers: bool = False
 ) -> SearchOut:
@@ -216,14 +229,14 @@ def _search_once(
     city_rows = (
         db.query(Producer.city)
         .filter(is_business())  # MEH-2459
-        .filter(*_token_conditions(tokens, [Producer.city]))
+        .filter(_names_city(q_clean, tokens, Producer.city))
         .distinct()
         .limit(limit)
         .all()
     )
     delivery_city_rows = (
         db.query(DeliveryArea.city)
-        .filter(*_token_conditions(tokens, [DeliveryArea.city]))
+        .filter(_names_city(q_clean, tokens, DeliveryArea.city))
         .distinct()
         .limit(limit)
         .all()

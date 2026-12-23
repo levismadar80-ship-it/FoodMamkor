@@ -5531,7 +5531,7 @@
       "provider_down_hint": "Address search is unavailable right now. You can continue with the town only — we'll place the business at the town centre and you can refine it later."
     },
     "en_notice": {
-      "body": "Business listings are in Hebrew — searching in English returns no results.",
+      "body": "Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread.",
       "cta": "Switch to Hebrew"
     }
   },

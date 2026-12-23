@@ -31,6 +31,7 @@ from app.data.cities import (
     canonical_city,
     city_key,
 )
+from app.data.english_places import places_starting
 from app.database import get_db
 from app.models import DeliveryArea, Producer
 from app.models.models import City
@@ -89,6 +90,8 @@ def _prefixes(clean: str) -> list[str]:
     # MEH-3867: and the stored old name of a city typed by its current one
     # («נוף הגליל» → the table's «נצרת עילית»).
     forms.update(_SEPARATOR_RUN.sub("%", a) for a in alias_sources(clean))
+    # MEH-3637: a town typed in English («Haif» → «חיפה»).
+    forms.update(_SEPARATOR_RUN.sub("%", p) for p in places_starting(clean))
     return sorted(f for f in forms if f)
 
 
@@ -155,7 +158,9 @@ def list_cities(
         # ISRAEL_CITIES, so they stay unreachable while the table is unseeded,
         # and a `%` in the query is a pattern there and a literal here. This
         # branch only runs before the official dataset is seeded.
-        static_prefixes = _direct_forms(clean) + alias_targets(clean)
+        static_prefixes = (
+            _direct_forms(clean) + alias_targets(clean) + places_starting(clean)
+        )
         static_cities = [
             # MEH-3867: compared on city_key, so a dash or a double space in
             # the query no longer misses (the same fold as the table path).
