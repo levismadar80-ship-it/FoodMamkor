@@ -145,7 +145,7 @@ function Gaps({ gaps }) {
           className="mt-2"
           expanded={open}
           onClick={() => setOpen(!open)}
-          label={open ? t("gaps_less", { count: FIRST_GAPS }) : t("gaps_more", { count: rest })}
+          label={open ? t("gaps_less") : t("gaps_more", { count: rest })}
           aria-controls="presence-gaps"
           data-testid="presence-gaps-more"
         />
