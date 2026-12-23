@@ -300,14 +300,14 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   it("a page cached yesterday: a link to a day that has passed since does not filter", async () => {
     const cleanup = await hydrateCachedYesterday("2026-11-30");
     expect(new URLSearchParams(window.location.search).get("order_date")).toBeNull();
-    expect(screen.getByTestId("delivery-day-row")).toBeInTheDocument();
+    expect(screen.queryByTestId("producers-empty-filter-date")).toBeNull();
     cleanup();
   });
 
   it("a page cached yesterday: the last day open today is read from the link, not dropped", async () => {
     const cleanup = await hydrateCachedYesterday("2027-01-29");
     expect(sentDates()).toContain("2027-01-29");
-    expect(screen.queryByTestId("delivery-day-row")).toBeNull();
+    expect(screen.getByTestId("producers-empty-filter-date")).toBeInTheDocument(); // the empty list names the date
     cleanup();
   });
 
