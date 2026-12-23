@@ -25,7 +25,6 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useAuth } from "@/lib/auth-context";
-import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
@@ -47,7 +46,8 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  * canonical docs/DESIGN.md §Footer spec.
  *
  * Structure (top → bottom):
- *   1. 3-column body — Brand / Navigation / Newsletter. The Navigation
+ *   1. Body — Brand / Navigation (three link groups) / Newsletter: five
+ *      columns from xl:, three rows from md:, stacked on a phone. The Navigation
  *      column carries the quiet producer nav-link → /register/producer
  *      (MEH-721). The dedicated "add business" pitch panel that used to
  *      sit above this body was removed in MEH-721 — the producer CTA now
@@ -74,12 +74,11 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» held the height of all seven links on desktop from the
- *     first paint, so the gated links no longer pushed the footer down when
- *     they arrived.
- *   - MEH-3847 follow-up (13/12): the hold covers only the gates the server did not answer
- *     «no» (discoverReserve), so a hub with nothing no longer leaves an
- *     empty band under «גלו».
+ *   - MEH-4467 (Sapir 23/12): from md: up the link groups sit side by side,
+ *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 7 links) is always
+ *     shorter than its neighbours (8 each), so a gated link that arrives late
+ *     no longer moves anything and MEH-3847's height hold (discoverReserve)
+ *     is gone.
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
  *     owners, opened the «לבתי עסק» group (nav.footer.brand_tagline).
@@ -87,48 +86,6 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     opened the folded «לבתי עסק» group as a paragraph before the links and
  *     she was not sure it belonged there. The group is links only now.
  */
-// MEH-3847: «גלו» gets up to four links (events, experiences, group buys,
-// rescue bags) only once their checks answer, after the first paint. On
-// desktop the groups are stacked, so a growing list pushed the rest of the
-// footer down (CLS 0.42 on /recommend, MEH-3809 guard). Its space is held for
-// all seven links from the first paint: 7 × 24px rows + 6 × 8px gaps = 216px
-// (each <li> measured 24px at 1280, 25/11; the seventh, AI ordering, was
-// added 11/12). On a phone the list is a closed
-// accordion row, so nothing is held there.
-// MEH-3847 follow-up (Sapir 13/12): since MEH-4060 the server answers each gate in the
-// first frame, so a gate it answered «no» never adds a row; holding a row for
-// it left an empty band of up to three rows under «גלו» on every page. Only a
-// gate the server shows or could not answer (null) keeps its row. Index =
-// such gates: 3 + n rows × 32px (design sweep 21/12, finding 14: each link is a
-// 32px row on desktop now, no gap between rows; was 24px rows + 8px gaps).
-const DISCOVER_RESERVE_BY_OPEN_GATES = Object.freeze([
-  "",
-  "md:min-h-[8rem]",
-  "md:min-h-[10rem]",
-  "md:min-h-[12rem]",
-  "md:min-h-[14rem]",
-]);
-
-/**
- * The «גלו» height hold for the gates the server did not rule out.
- * @param {{ events: boolean | null, experiences: boolean | null, groupBuys: boolean | null, rescue: boolean | null }} server
- * @returns {string}
- */
-export function discoverReserve({ events, experiences, groupBuys, rescue }) {
-  const open = [events, experiences, groupBuys, rescue].filter((answer) => answer !== false).length;
-  return DISCOVER_RESERVE_BY_OPEN_GATES.at(open) ?? "";
-}
-
-/** The server's four nav answers (MEH-4060), turned into the «גלו» hold. */
-function useDiscoverReserve() {
-  return discoverReserve({
-    events: useServerNavSupply("events"),
-    experiences: useServerNavSupply("experiences"),
-    groupBuys: useServerNavSupply("groupBuys"),
-    rescue: useServerNavSupply("rescue"),
-  });
-}
-
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
   const t = useTranslations();
@@ -187,10 +144,7 @@ export default function Footer({ year }) {
   // MEH-2858: no orphan lists — group buys and rescue bags join «גלו» the
   // same way, only while they have at least one public item.
   const showGroupBuys = useHubNavGate("groupBuys");
-  // MEH-3847 follow-up: «גלו» holds rows only for the gates the server did not
-  // answer «no» (one declaration: Footer sits at its max-statements budget).
-  const showRescue = useHubNavGate("rescue"),
-    reserve = useDiscoverReserve();
+  const showRescue = useHubNavGate("rescue");
 
   // MEH-1177 (ADR-024): the flat 8-link nav mixed two audiences (readers +
   // producers). NN/g "Footers 101" — group links by secondary audience rather
@@ -277,22 +231,23 @@ export default function Footer({ year }) {
 
   return (
     <footer data-site-footer className="mt-16 bg-primary-dark text-green-50">
-      <div className="max-w-7xl mx-auto px-4 py-12">
+      <div className="max-w-7xl mx-auto px-4 py-12 md:py-10">
         {/* MEH-721: the "add your business" pitch panel was removed from the
             global footer. The producer CTA stays reachable via the quiet
             footer nav-link below and the /about/for-businesses CTAs (MEH-923). */}
-        {/* ================= 3-column body ================= */}
-        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-8">
+        {/* ================= Body ================= */}
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
           {/* Column 1 — Brand. MEH-867: sr-only <h2> doubles as the footer
               section anchor AND the brand-column heading, so the nav/newsletter
-              <h3>s nest cleanly (no h2→h3 skip) and every column is titled. */}
-          <div>
+              <h3>s nest cleanly (no h2→h3 skip) and every column is titled.
+              From md: to xl: it is one row (MEH-4467). */}
+          <div className="md:max-xl:flex md:max-xl:items-center md:max-xl:justify-between md:max-xl:gap-6">
             <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
                 5-color petal mark to flat white. Use the purpose-built graded-cream
                 dark-surface mark (logo-on-warm-dark.svg — square mark, no lockup
                 asset exists) + wordmark text, per the P6 light-lockup treatment. */}
-            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
+            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3 md:max-xl:mb-0">
               <Image
                 src="/logo-on-warm-dark.svg"
                 alt=""
@@ -310,7 +265,7 @@ export default function Footer({ year }) {
                 sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
                 ADR-011 tagline speaks to business owners and moved to the
                 «לבתי עסק» group below, its own audience. */}
-            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50" data-testid="footer-brand-line">
+            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50 md:max-xl:mb-0" data-testid="footer-brand-line">
               {t("nav.footer.brand_line")}
             </p>
             {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
@@ -348,11 +303,14 @@ export default function Footer({ year }) {
               mobile; MEH-2397 replaced that with stacked, closed accordion
               rows — one per group, three since MEH-2858 (the open 2-col grid
               still cost ~340px on every page and the footer outgrew the
-              content on /login). Desktop (md:) is the original flex-col stack
-              with every list open. */}
+              content on /login). From md: every list is open and the three
+              groups are three equal columns between the brand and the
+              newsletter: a row of their own to xl:, then three equal tracks of
+              the five with the same gap (MEH-4467). The order on screen is the
+              order in the HTML at every width (VisualOrderGuard, MEH-2747). */}
           <nav
             aria-label={t("nav.footer.nav_aria")}
-            className="flex flex-col divide-y divide-white/10 border-y border-white/10 md:divide-y-0 md:border-0 md:gap-6"
+            className="flex flex-col divide-y divide-white/10 border-y border-white/10 md:grid md:grid-cols-3 md:gap-8 md:divide-y-0 md:border-0 xl:col-span-3"
           >
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
@@ -395,7 +353,7 @@ export default function Footer({ year }) {
                       holds the group's links, so they fold on a phone. */}
                   <div
                     id={group.id}
-                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? reserve : ""}`}
+                    className={`${open ? "flex" : "hidden"} md:flex flex-col`}
                   >
                     <ul className="flex flex-col pb-4 md:pb-0">
                       {group.links.map((link) => (
@@ -425,75 +383,77 @@ export default function Footer({ year }) {
               text box. The Footer renders site-wide, so `#newsletter` resolves
               from every page — which is what lets ProducersClient link to it
               in-page instead of navigating to /about. */}
-          <div id="newsletter">
+          <div id="newsletter" className="md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:gap-8">
             <h3
-              className="font-headline-md text-white mb-4"
+              className="font-headline-md text-white mb-4 md:max-xl:mb-0 md:max-xl:pt-2"
               style={{ fontSize: "16px" }}
             >
               {t("nav.footer.newsletter_heading")}
             </h3>
-            <form onSubmit={handleSubscribe} className="relative">
-              <label htmlFor="footer-newsletter-email" className="sr-only">
-                {t("nav.footer.newsletter_label")}
-              </label>
-              <input
-                id="footer-newsletter-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t("nav.footer.newsletter_placeholder")}
-                /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
-                className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
-                style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+            <div>
+              <form onSubmit={handleSubscribe} className="relative">
+                <label htmlFor="footer-newsletter-email" className="sr-only">
+                  {t("nav.footer.newsletter_label")}
+                </label>
+                <input
+                  id="footer-newsletter-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t("nav.footer.newsletter_placeholder")}
+                  /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
+                  className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
+                  style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+                />
+                <Pressable
+                  type="submit"
+                  disabled={status === "loading"}
+                  aria-label={t("nav.footer.newsletter_submit")}
+                  className="absolute end-0 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
+                >
+                  {status === "loading" ? (
+                    <ButtonSpinner />
+                  ) : (
+                    // MEH-867: bidi-correct submit affordance — ArrowRight points
+                    // forward in LTR/en; rtl:rotate-180 flips it leftward (forward
+                    // in RTL reading direction). Replaces a raw "→" glyph.
+                    <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
+                  )}
+                </Pressable>
+              </form>
+              {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
+                  purpose of the one field this form takes, with the /privacy
+                  link, directly under the field. `tone="on-dark"` because the
+                  component's default primary-green link is unreadable on
+                  bg-primary-dark. Copy derived from the five lines approved
+                  02/09 (rule 22). */}
+              <CollectionNotice
+                message={t("privacy.collection_notice.newsletter")}
+                linkLabel={t("auth.register.consumer.terms.privacy_link")}
+                testId="newsletter-collection-notice"
+                tone="on-dark"
               />
-              <Pressable
-                type="submit"
-                disabled={status === "loading"}
-                aria-label={t("nav.footer.newsletter_submit")}
-                className="absolute end-0 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
-              >
-                {status === "loading" ? (
-                  <ButtonSpinner />
-                ) : (
-                  // MEH-867: bidi-correct submit affordance — ArrowRight points
-                  // forward in LTR/en; rtl:rotate-180 flips it leftward (forward
-                  // in RTL reading direction). Replaces a raw "→" glyph.
-                  <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
-                )}
-              </Pressable>
-            </form>
-            {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
-                purpose of the one field this form takes, with the /privacy
-                link, directly under the field. `tone="on-dark"` because the
-                component's default primary-green link is unreadable on
-                bg-primary-dark. Copy derived from the five lines approved
-                02/09 (rule 22). */}
-            <CollectionNotice
-              message={t("privacy.collection_notice.newsletter")}
-              linkLabel={t("auth.register.consumer.terms.privacy_link")}
-              testId="newsletter-collection-notice"
-              tone="on-dark"
-            />
-            {message && (
-              <p
-                role="status"
-                aria-live="polite"
-                className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
-              >
-                {message}
-              </p>
-            )}
-            {/* MEH-2827 PR 5: right after joining is when a reader is most
-                likely to pass the site on. One «שתפו» (the phone's own share
-                sheet), on-dark colours; shares the site URL. */}
-            {status === "success" && (
-              <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
-                <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
-                <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
-              </div>
-            )}
+              {message && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
+                >
+                  {message}
+                </p>
+              )}
+              {/* MEH-2827 PR 5: right after joining is when a reader is most
+                  likely to pass the site on. One «שתפו» (the phone's own share
+                  sheet), on-dark colours; shares the site URL. */}
+              {status === "success" && (
+                <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
+                  <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
+                  <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
