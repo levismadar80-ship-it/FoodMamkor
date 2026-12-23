@@ -215,6 +215,41 @@ export function SkeletonRows({
   );
 }
 
+/** A heading and cards of rows: what a dashboard page looks like before its data. */
+export function SkeletonDashboardShape() {
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-10" aria-hidden="true">
+      <SkeletonBlock as="div" className="h-8 w-40 rounded-md mb-6" />
+      <div className="space-y-6">
+        {[0, 1].map((card) => (
+          <div key={card} className="skeleton-reveal bg-surface border border-border rounded-lg divide-y divide-border">
+            {["w-1/2", "w-1/3", "w-2/5"].map((bar) => (
+              <div key={bar} className="p-4 space-y-2.5">
+                <SkeletonBlock as="div" className={`h-[14px] rounded-lg ${bar}`} />
+                <SkeletonBlock as="div" className="h-[10px] w-3/4 rounded-lg" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A dashboard page while its data loads: the same shape the layout draws while
+ * sign-in resolves, so the two read as one placeholder.
+ *
+ * @param {{ label?: string, className?: string, testId?: string }} props
+ */
+export function SkeletonDashboardPage({ label, className = "", testId }) {
+  return (
+    <SkeletonStatus label={label} className={className} testId={testId}>
+      <SkeletonDashboardShape />
+    </SkeletonStatus>
+  );
+}
+
 /**
  * Admin data table. md and up: a header line + `rows` lines of `cols` cells.
  * Below md: one card per row, three label/value lines — the same shape the
