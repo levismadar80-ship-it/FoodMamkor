@@ -57,7 +57,6 @@ auth.register.producer.import.preview_note	22
 auth.register.producer.name_check.body	15
 auth.register.producer.preflight.after_body	26
 auth.register.producer.preflight.group_buy_note	19
-auth.register.producer.story_card.body	24
 auth.register.producer.submit_next_hint	18
 dashboard.producer.availability.intro	19
 dashboard.producer.contact_channels.subtitle	15
@@ -120,12 +119,14 @@ recipes.form.fill.intro	15
 rescue.dashboard.item.personal_text_note	19
 rescue.dashboard.item.regular_price_helper	17
 rescue.schedule.holiday_help	15
+rescue.schedule.holiday_help_many	17
 settings.locations.form.kind_helper	19
 settings.locations.form.pickup_cutoff_hint	19
 settings.locations.form.pickup_days_hint	15
 settings.locations.form.pickup_note_hint	19
 settings.locations.intro	18
 settings.products.catalog_sync.intro	22
+settings.products.empty.description	17
 settings.products.form.cost_help	19
 settings.products.form.stamp_help	25
 settings.products.menu_import.match_update_hint	17
@@ -133,3 +134,4 @@ settings.products.organize.group_hours_help	17
 settings.products.top_product_hint	18
 settings.profile.cart_reminder.body	29
 settings.security.connected_apps.body	23
+sweep_tail.alert_prefs.whatsapp_verify_description	23

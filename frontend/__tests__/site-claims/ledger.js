@@ -100,6 +100,20 @@ export const SITE_CLAIMS = {
       { says: "the «מאומת» badge drops when the recorded licence expiry has passed", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
     ],
   },
+  "guides.asking_for_reviews.body.s0.i0": {
+    sha: "ae49130cd701",
+    claims: [
+      {
+        says: "the card and its button carry the names the guide quotes",
+        check: () => {
+          const quoted = he.guides.asking_for_reviews.body.s0.i0;
+          const card = he.dashboard.producer.request_review;
+          return quoted.includes(`«${card.title}»`) && quoted.includes(`«${card.cta}»`);
+        },
+      },
+      { says: "the card is on the tools tab", check: "vitest:__tests__/RequestReviewCard.test.jsx::approved business → the card is on the tools tab" },
+    ],
+  },
   "shopper_faq.items.sold_out.a": {
     sha: "deaf5e1a9193",
     claims: [

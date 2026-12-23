@@ -540,7 +540,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                         list — both are per-city dimensions of the same row, so
                         a second list would ask the owner to match cities across
                         two tables. Each box has its own caption, and the row says
-                        what an empty box means. min/max mirror the server validators
+                        which general fee an empty fee box takes. min/max mirror the server validators
                         (DeliveryAreaCreate._validate_area_delivery_fee). */}
                     <DeliveryBulkDay
                       cities={form.cities}

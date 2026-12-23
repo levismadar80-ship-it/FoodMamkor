@@ -111,8 +111,9 @@ function repeats(counts: Record<string, number>): string[] {
 async function open(page: Page, route: string): Promise<void> {
   await page.goto(route);
   await expect(page).not.toHaveURL(/\/login(\/|$|\?)/);
-  // An edit group (?group=…) keeps the page's h1 in the DOM, hidden: wait for a heading she can see.
-  await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  // An edit group (?group=…) keeps the page's h1 in the DOM, hidden: wait for a heading she can see,
+  // inside <main>: the footer has headings of its own on a page that never loaded.
+  await expect(page.locator("main").locator("h1, h2").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
   await textStill(page);
 }
 

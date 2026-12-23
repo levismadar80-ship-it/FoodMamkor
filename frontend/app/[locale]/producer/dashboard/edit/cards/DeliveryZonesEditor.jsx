@@ -178,6 +178,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   return (
     <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border p-3" data-testid="delivery-zones">
       <FieldHelpLabel
+        as="h4"
         labelId="delivery-zones-title"
         label={t(nationwide ? "zones_label_nationwide" : "zones_label")}
         help={t(nationwide ? "zones_hint_nationwide" : "zones_hint")}

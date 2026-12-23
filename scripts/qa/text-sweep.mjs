@@ -76,10 +76,14 @@ const OPENABLE = /\/dashboard\/(edit|orders$)/;
 /** Opens each card (or tab) in turn and adds the lines it shows. */
 async function openInTurn(page, read) {
   const targets = page.locator("main").locator("[role=tab], [aria-expanded=false]:not([aria-haspopup])");
-  const names = await targets.evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e, i) => {
+  const names = await targets.evaluateAll((els) => {
+    // «?» and «מה זה?» stay closed: their text is what the screen does not show.
+    const isMark = (e) => e.textContent.trim() === "?" || /help|whats-this|-info$/.test(e.dataset.testid ?? "");
+    return els.filter((e) => e.checkVisibility() && !isMark(e)).map((e, i) => {
     e.dataset.sweep = String(i);
     return e.textContent.trim().slice(0, 40);
-  }));
+    });
+  });
   for (let i = 0; i < names.length; i += 1) {
     const target = page.locator(`[data-sweep="${i}"]`);
     if (!(await target.count())) continue;

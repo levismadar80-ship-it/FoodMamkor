@@ -96,8 +96,8 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           <div className="space-y-4 pb-2 pt-1">
             {!isItem && (
               <div>
-                <FieldHelpLabel htmlFor="rescue-publish-worth" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
-                <Input id="rescue-publish-worth" inline type="number" min={0} inputMode="numeric" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
+                <FieldHelpLabel htmlFor="rescue-publish-worth" helpId="rescue-publish-worth-about" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
+                <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline type="number" min={0} inputMode="numeric" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
               </div>
             )}
             {contents && <BagAllergensField contents={contents} />}
