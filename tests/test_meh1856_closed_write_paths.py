@@ -44,13 +44,14 @@ CLOSED_FIELDS = {
     "lactose_free_facility": "dedicated",
     "pickup_points": True,
     # MEH-1851 rows 1 · 19 · 39 (Sapir's ruling, 03/08). Rows 1 and 39 are
-    # declared on ProducerUpdate (grep `name` / `is_available_today` in
+    # declared on ProducerUpdate (grep `name` in
     # schemas.py), so they parse and are dropped by the handler's whitelist
     # loop — the same ignored-not-rejected shape as the four above. Row 19
     # (the price alias) is gone: MEH-1855 chunk 2 dropped its column, see
     # test_dropped_price_alias_is_absent_everywhere below.
     "name": "שם עסק אחר לגמרי",
-    "is_available_today": True,
+    # `is_available_today` left with its mapping (MEH-2273): the ORM no longer
+    # knows the column, so no request can write it.
     # MEH-2521: both are booleans, so the fixture seeds False and the attempt
     # is True — "unchanged" is then a real assertion, not falsy == falsy.
     "organic_certified": True,
@@ -80,7 +81,6 @@ def owner_and_producer(db):
     producer.lactose_free_facility = "unknown"
     producer.pickup_points = False
     producer.name = "השם המקורי של העסק"
-    producer.is_available_today = False
     producer.organic_certified = False
     producer.has_delivery = False
     db.commit()
@@ -154,16 +154,17 @@ def test_a_still_writable_field_does_change(client, db, owner_and_producer):
 def test_whitelist_does_not_contain_any_closed_field():
     """Absence assertion — every closed field appears 0 times in the whitelist.
 
-    Numeric form (removal spec, per_ticket_protocol.2): 8 fields checked,
+    Numeric form (removal spec, per_ticket_protocol.2): 7 fields checked,
     expected exactly 0 present, not 1. MEH-1856 closed 4; MEH-1851 rows
     1/19/39 closed 3 more, and MEH-1855 chunk 2 then dropped row 19's column
     (so it is no longer a "closed write path" — it is no column at all).
     MEH-2521 closed 2 more (organic_certified, has_delivery).
+    MEH-2273 took is_available_today out of the ORM mapping (8 -> 7).
     """
     whitelist = read_producer_writable_fields()
 
-    assert len(CLOSED_FIELDS) == 8, (
-        f"expected 8 closed fields, got {len(CLOSED_FIELDS)} — update this count "
+    assert len(CLOSED_FIELDS) == 7, (
+        f"expected 7 closed fields, got {len(CLOSED_FIELDS)} — update this count "
         f"deliberately when a disposition adds one, so the absence assertion "
         f"cannot silently shrink"
     )

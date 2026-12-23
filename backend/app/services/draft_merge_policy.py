@@ -89,8 +89,6 @@ OWNER_WINS = (
     # the kashrut WhatsApp last went: hers, like the weekly-summary switch.
     "email_opt_outs",
     "kashrut_reminder_sent_at",
-    "is_available_today",
-    "availability_status",
     "availability_state",
     "availability_confirmed_at",
     "vacation_until",
@@ -136,7 +134,6 @@ DELIVERY_COLUMNS = (
     "has_delivery",
     "offers_delivery",
     "delivery_nationwide",
-    "delivery_cities",
     "delivery_excluded_cities",
     "delivery_zones",
     "delivery_days_min",

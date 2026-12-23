@@ -105,7 +105,6 @@ class TestAvailabilityState:
     def test_auto_clear_past_vacation_normalizes_the_state(self, client, db):
         from datetime import timedelta
         producer = make_producer(db)
-        producer.availability_status = "vacation"
         producer.availability_state = "on_vacation"
         producer.vacation_until = israel_today() - timedelta(days=2)
         db.commit()
