@@ -49,8 +49,8 @@ describe("the saved city in the search bar", () => {
   });
 
   it("the server HTML holds both texts, for globals.css to choose from", () => {
-    const out = renderToString(bar(saved(null, false)));
-    expect(out).toContain("data-saved-city-off");
-    expect(out).toContain("data-saved-city-on");
+    const html = renderToString(bar(saved(null, false)));
+    expect(html).toContain("data-saved-city-off");
+    expect(html).toContain("data-saved-city-on");
   });
 });
