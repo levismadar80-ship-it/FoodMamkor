@@ -3,10 +3,11 @@ import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
-import { SCANNED, type ScanEntry } from "../axe-routes";
+import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
 
 /**
- * MEH-230 (4/7) — axe regression net: ZERO critical/serious on 6 routes
+ * MEH-230 (4/7) — axe regression net: ZERO critical/serious on every page
+ * of ../axe-routes.ts
  * (moderate/minor logged, not gated). Gate scope + ignore-rule rationale:
  * docs/audits/2026-06-13-a11y.md + docs/ACCESSIBILITY.md.
  */
@@ -61,8 +62,15 @@ function summarize(routeLabel: string, results: AxeResults) {
   }
 }
 
+const ownTests = new Set<string>();
+/** A page with its own readiness wait; see OWN_TEST in ../axe-routes.ts. */
+function ownTest(route: string, body: (args: { page: Page }) => Promise<void>) {
+  ownTests.add(route);
+  test(route, async ({ page }) => body({ page }));
+}
+
 test.describe("axe a11y net (critical/serious = 0)", () => {
-  test("/", async ({ page }) => {
+  ownTest("/", async ({ page }) => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -71,7 +79,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /").toEqual([]);
   });
 
-  test("/producers", async ({ page }) => {
+  ownTest("/producers", async ({ page }) => {
     await page.goto("/producers");
     await page.waitForLoadState("domcontentloaded");
     // Let client-fetched cards render so axe scans the loaded state, not an
@@ -86,7 +94,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /producers").toEqual([]);
   });
 
-  test("/producer/[id]", async ({ page }) => {
+  ownTest("/producer/[id]", async ({ page }) => {
     // MEH-1550: resolve the producer from the API, not from whichever card
     // renders first. The /producers feed is created_at DESC, so "first card"
     // moved onto a different business on every new approval (the MEH-1440
@@ -125,7 +133,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /producer/[id]").toEqual([]);
   });
 
-  test("/map", async ({ page }) => {
+  ownTest("/map", async ({ page }) => {
     await page.goto("/map");
     await page.waitForLoadState("domcontentloaded");
     // Leaflet builds the map container in a useEffect; wait for it so axe scans
@@ -140,7 +148,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /map").toEqual([]);
   });
 
-  test("/login", async ({ page }) => {
+  ownTest("/login", async ({ page }) => {
     await page.goto("/login");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -149,7 +157,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /login").toEqual([]);
   });
 
-  test("/register", async ({ page }) => {
+  ownTest("/register", async ({ page }) => {
     await page.goto("/register");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -158,6 +166,11 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /register").toEqual([]);
   });
 });
+
+// A page on OWN_TEST counts as scanned in AxeRouteCoverage.test.js, so losing
+// its test here must fail and not go quiet.
+const untested = OWN_TEST.filter((route) => !ownTests.has(route));
+if (untested.length > 0) throw new Error(`axe-routes OWN_TEST names pages with no test here: ${untested.join(", ")}`);
 
 // MEH-921 → MEH-4467: every other page. Which pages, and why a page is left
 // out, is one list (../axe-routes.ts); AxeRouteCoverage.test.js fails a PR
@@ -193,6 +206,8 @@ async function scan(page: Page, entry: ScanEntry, label: string) {
   // A page that moved or 404s would scan clean and prove nothing.
   expect(res?.status(), `${target} answers 200`).toBe(200);
   await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
+  // The title is up before the rows: scan the loaded page, not its skeleton.
+  await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
   expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
   const raw = await analyze(page);
   const results = entry.pinsMayOverlap ? withoutPins(raw) : raw;

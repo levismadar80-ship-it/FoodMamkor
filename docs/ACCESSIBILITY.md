@@ -102,7 +102,8 @@ pages; scanning the rest found real faults: a link and a button inside a
 reviews, a tab with no panel in `/admin/social-posts`, and day buttons whose name
 left out the letters on them.
 
-Each test fails when the page does not answer 200 or lands on another address, so
+Each test (the six pages of `OWN_TEST` wait in their own way) fails when the page
+does not answer 200, is still loading after 20 seconds, or lands on another address, so
 a removed page or a bounced sign-in cannot pass by scanning a different page.
 Signed-in pages (MEH-3539) use the storageState from `frontend/e2e/global-setup.ts`
 and must carry a JWT in `localStorage`. A role's block is skipped only when

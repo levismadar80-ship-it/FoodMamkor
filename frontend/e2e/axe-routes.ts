@@ -35,7 +35,7 @@ export type ScanEntry = {
 
 const at = (route: string): ScanEntry => ({ route });
 
-/** Scanned by a test of their own in the spec, with their own readiness wait. */
+/** Scanned by a test of their own in the spec, which fails to load when one of them has none. */
 export const OWN_TEST: string[] = ["/", "/producers", "/producer/[id]", "/map", "/login", "/register"];
 
 export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEntry[]> = {
@@ -141,6 +141,8 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/settings",
     ].map(at),
     { route: "/producer/dashboard/orders/preview", pinsMayOverlap: true },
+    // The demo owner's own business (backend/app/demo_seed), so the form opens.
+    { route: "/producer/dashboard/recipes/[id]/edit", api: "/api/producers/ruach-hasadeh/recipes", href: (r) => `/producer/dashboard/recipes/${r.id}/edit` },
   ],
   consumer: ["/favorites", "/settings", "/messages", "/my-orders"].map(at),
   admin: [
@@ -190,7 +192,7 @@ export const NOT_SCANNED: Record<string, string> = {
   "/my-group-buys": REDIRECT,
   "/p/[slug]": REDIRECT,
   "/producer/dashboard/followers": REDIRECT,
-  "/producer/dashboard/preview": REDIRECT,
+  "/producer/dashboard/preview": "shows only to an owner whose business is not approved yet; the demo owner's is, and is sent on",
   "/dev/components": DEV,
   "/dev/viewport": DEV,
   "/dev/viewport-home": DEV,
@@ -201,9 +203,8 @@ export const NOT_SCANNED: Record<string, string> = {
   "/owner-invite/[token]": TOKEN,
   "/registration/[token]": TOKEN,
   "/staff-invite/[token]": TOKEN,
-  "/order/[id]": "needs an order placed by the same browser",
+  "/order/[id]": "needs an order placed in the run, with its #t= token or its customer's login",
   "/producers/diet/[dietSlug]": "a 404 until enough seeded businesses carry the diet",
-  "/producer/dashboard/events/[id]/edit": "needs an id only the owner's session can list; /events/new scans the same EventForm, empty",
-  "/producer/dashboard/experiences/[id]/edit": "needs an id only the owner's session can list; /experiences/new scans the same ExperienceForm, empty",
-  "/producer/dashboard/recipes/[id]/edit": "needs an id only the owner's session can list",
+  "/producer/dashboard/events/[id]/edit": "needs an event of the demo owner, and the public feed holds every business's; /events/new scans the same EventForm, empty",
+  "/producer/dashboard/experiences/[id]/edit": "needs a workshop of the demo owner, and the public feed holds every business's; /experiences/new scans the same ExperienceForm, empty",
 };
