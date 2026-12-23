@@ -377,7 +377,9 @@ export default function HeroSearch({
     } else if (row.kind === "category") {
       submitRaw(row.data.name);
     } else if (row.kind === "city") {
-      submitRaw(row.data, true);
+      // On /en the search page is asked for the town by the name on the row;
+      // the server reads it as the stored one (MEH-3637).
+      submitRaw(cityLabel(row.data), true);
     }
   };
 

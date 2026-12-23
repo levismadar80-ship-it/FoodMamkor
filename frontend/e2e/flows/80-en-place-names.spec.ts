@@ -1,6 +1,8 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
+import { openSearch } from "./_open-search";
+import { hydrated } from "./_hydrated";
 import { foldPlace } from "../../lib/city-label.js";
 import placeNames from "../../data/place-names-en.json";
 import serverConstants from "../../lib/server-constants.json";
@@ -20,6 +22,13 @@ import serverConstants from "../../lib/server-constants.json";
  */
 const names: Record<string, string> = placeNames.places;
 const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
+
+/** Opens the town field. A tap before React owns the button is lost. */
+async function openTownField(page: Page, isMobile: boolean) {
+  const button = page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first();
+  await hydrated(button, "the town button");
+  await button.click();
+}
 
 const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
 
@@ -98,6 +107,51 @@ test("a business page and an event page show their town in English", async ({ pa
     expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
     await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
   }
+});
+
+// MEH-3637: a visitor types the town as the page shows it.
+test("a town typed in English is found in the search box and on the results page", async ({ page, request }) => {
+  const rows = stableCatalog<{ name: string; city?: string | null }>(await (await request.get("/api/producers?limit=50")).json());
+  const business = rows.find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
+  expect(business, "control: a business in a town on the list").toBeTruthy();
+  const town = names[foldPlace(business!.city!)];
+  await page.goto("/en/producers");
+  const sheet = await openSearch(page);
+  // The suggestions open with the field; the notice that says what English
+  // finds must not be under them.
+  await expect(sheet.getByRole("option").first()).toBeVisible();
+  const uncovered = await sheet.getByTestId("en-search-notice").evaluate((el) =>
+    [...el.children].every((child) => {
+      const box = child.getBoundingClientRect();
+      return child.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    }));
+  expect(uncovered, "the English notice is not covered").toBe(true);
+  await sheet.getByRole("combobox").fill(town);
+  const row = sheet.getByRole("option").filter({ has: page.locator(`bdi:text-is("${business!.city}")`) });
+  await row.first().click();
+  await page.waitForURL((url) => url.searchParams.get("q") === town);
+  expect(new URL(page.url()).pathname).toBe("/en/producers");
+  await expect(page.locator("main").getByText(business!.name).first()).toBeVisible();
+});
+
+test("the town field offers a town by its English name and keeps the name shown", async ({ page, isMobile }) => {
+  await page.goto(isMobile ? "/en" : "/en/producers");
+  await openTownField(page, isMobile);
+  const field = page.locator('[role="dialog"] input[role="combobox"]:visible, input[role="combobox"]:visible').last();
+  await field.fill("Haif");
+  await page.getByRole("option", { name: /^Haifa/ }).click();
+  // The page is filtered by the stored town, and names it in English.
+  await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first()).toContainText("Haifa");
+});
+
+test("a town typed another way becomes the town when the field is left", async ({ page, isMobile }) => {
+  await page.goto(isMobile ? "/en" : "/en/producers");
+  await openTownField(page, isMobile);
+  const field = page.locator('input[role="combobox"]:visible').last();
+  await field.fill("Petach Tikva");
+  await expect(page.getByRole("option", { name: /^Petah Tikva/ })).toBeVisible();
+  await field.blur();
+  await expect(field).toHaveValue("Petah Tikva");
 });
 
 // English names are longer than the Hebrew ones: «Pardes Hanna-Karkur» did not

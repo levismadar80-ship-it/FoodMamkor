@@ -6,8 +6,8 @@
  *           category-label.js (same idea for categories).
  * Does NOT: change what is sent, matched, filtered or linked by. The stored
  *           Hebrew town stays the value everywhere; this is for text a person
- *           reads. Does not translate what a business wrote, and does not make
- *           search answer an English name (MEH-3637).
+ *           reads. Does not translate what a business wrote. A town TYPED in
+ *           English is read by backend/app/data/english_places.py (MEH-3637).
  * Related:  data/place-names-en.json (the names), lib/place-names-context.js
  *           (client hook), lib/city-label-server.js (server), data/cities.js.
  * History:  MEH-4467 (creation, screen survey of 23/12 topic 7).

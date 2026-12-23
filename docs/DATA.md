@@ -3302,7 +3302,9 @@ GET  /cities                     public — canonical cities table (data.gov.il 
                                  in the query matches any separator in the row
                                  («תל-מונד» → «תל מונד»), and a city typed by its
                                  current name reaches a row stored under the old
-                                 one («נוף הגליל» → «נצרת עילית»)
+                                 one («נוף הגליל» → «נצרת עילית»). MEH-3637: a
+                                 town typed in English («Haif», from 3 letters)
+                                 reaches its Hebrew row (`data/english_places.py`)
 POST /cities/match               public, 30/min, read-only — MEH-3867.
                                  { names: [str ≤100] ≤300 } → { matched, unmatched }.
                                  matched = known localities in the chip spelling
@@ -3467,7 +3469,8 @@ word («נגב», «הגליל», «השרון», «מרכז», `data/regions.py
 the same way; «משלוח» / «עד הבית» = delivers (`_has_delivery_condition`); «איסוף
 עצמי» = a pickup point, in the named place when there is one; filler words («ליד»,
 «קרוב», «אליי», «איפה») are dropped; a short list of English words («honey», «olive
-oil») also reads as Hebrew. Each of those groups is OR-ed with its own text match, so
+oil») also reads as Hebrew, and so does a town or region typed in English («Haifa»,
+«Petach Tikva», «the Sharon», `data/english_places.py`, MEH-3637). Each of those groups is OR-ed with its own text match, so
 the reading only adds rows. `GET /search` product hits match the product words on the
 product row and the place / delivery words on its business.
 

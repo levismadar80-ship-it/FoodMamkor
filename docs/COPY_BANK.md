@@ -1075,7 +1075,8 @@ precedes the code rather than documenting it after the fact.
 
 | Field | Value |
 |---|---|
-| **Current** | `Business listings are in Hebrew — searching in English returns no results.` |
+| **Current** | `Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread.` |
+| **Until 23/12/2026** | `Business listings are in Hebrew — searching in English returns no results.` Changed with MEH-3637: a town typed in English («Haifa») is now found, and common food words were already read since MEH-4095, so the old sentence was no longer true. |
 | **i18n key** | `en.json` only — key assigned in Phase 2 |
 | **Status** | 🕐 Pending — watch MEH-1812 Phase 2 |
 | **Why** | States the gap instead of working around it. Renders **before** the visitor types, so it is a warning rather than a zero-result post-mortem. |
