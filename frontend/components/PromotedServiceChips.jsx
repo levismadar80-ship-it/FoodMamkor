@@ -7,7 +7,7 @@ import { chipIcon } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import Pressable from "@/components/ui/Pressable";
-import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
 
 /**
  * Module:   PromotedServiceChips
@@ -24,8 +24,8 @@ import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE } from "@/components/ui/discovery-c
  * deep-linked filter is never stranded. Order is SERVICE_CHIP_KEYS (one
  * constant: map-chips.js), not the incoming array's.
  *
- * Geometry REUSES ServiceChipRow (MEH-2046): rounded-md chip, Direction A
- * wash+ring when active, ✓ in place of the glyph (MEH-2500).
+ * Shape and colours are the shared discovery chip; ✓ in place of the glyph
+ * when active (MEH-2500).
  * snap-start, like the category chips: at the tail of the phone rail (a
  * snapping scroller) a chip with no snap position of its own was pulled back
  * to the last category's, and the last service chip stayed cut off at the
@@ -47,7 +47,7 @@ export default function PromotedServiceChips({ chips = [], chipState = {}, onTog
         data-testid={`${testIdPrefix}-${chip.key}`}
         className={`${DISCOVERY_CHIP} shrink-0 snap-start ${active ? activeElsewhereClass : ""} ${
           active
-            ? "bg-green-50 text-primary border-primary ring-1 ring-primary"
+            ? DISCOVERY_CHIP_SELECTED
             : DISCOVERY_CHIP_IDLE
         }`}
       >

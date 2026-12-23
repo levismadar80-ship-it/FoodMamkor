@@ -129,6 +129,13 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
+    page: /^\/$/,
+    side: "phone",
+    key: /^link \/cart$/,
+    reason: "On home the phone's header row is hidden and the cart closes the search row (HomeHero.jsx, Sapir 22/12); on desktop it is in the header (site chrome, out of this spec).",
+    card: "MEH-3080",
+  },
+  {
     page: /^\/(producers|map)$/,
     side: "phone",
     key: /^button (משלוח|איסוף עצמי)$/,
@@ -160,7 +167,7 @@ const KNOWN: readonly Known[] = [
     page: /^\/(map|producers)$/,
     side: "desktop",
     key: /^select מיון בתי עסק$/,
-    reason: "The same <select> on the phone, drawn as a «מיון» pill with the native control transparent on top of it (SortSelect.jsx), so the opacity check skips it.",
+    reason: "On the phone the same control (DiscoverySort) is the first line of the «סינון» sheet. 76-discovery-bar-parity opens the sheet and compares /producers with /map.",
     card: "MEH-3080",
   },
   {

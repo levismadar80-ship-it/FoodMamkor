@@ -44,6 +44,8 @@ psql -h localhost -U postgres -d mehamakor_dev -c "\d producers"
 3. **Phase 3 — Read cutover:** קריאות עוברות ל-new בכל ה-surfaces. old נשאר ל-rollback.
 4. **Phase 4 — Contract:** `DROP` של old. תנאי-קדם (כל ארבעה): 7-day soak ✓, R2 backup ≤24h ✓, ללא dual-write divergence ✓, traffic על ה-new endpoint מוודא כתיבות אמיתיות ✓.
 
+**לפני Phase 4, release אחד קודם: העמודה מסומנת `deferred(...)` במודל ויוצאת מתשובות ה-API (MEH-903).** המיגרציה רצה כשהשרת הקודם עוד עונה. אם ה-`SELECT` שלו מזכיר עמודה שנמחקה, כל דף עסק וכל רשימה נופלים עד שהוא מוחלף. דוגמה וטסט: `tests/test_meh903_old_columns_not_loaded.py`.
+
 דוגמה קנונית: MEH-291 (Phase 1-3) → **MEH-1854** (Phase 4) — availability-state consolidation.
 
 > **תוקן ב-MEH-1857 (02/08).** השורה הזו הפנתה ל-MEH-456 כטיקט ה-Phase 4. **הטיקט הזה אינו קיים ב-Linear** (נבדק 02/08 — `Could not find referenced Issue`). כלומר המדריך שמחייב Expand-Contract הצביע בעצמו על שלב contract שאף אחד לא פתח, וה-overlap של MEH-291 — שהוגדר ל-**7 ימים** — נמשך ~14 חודשים. זה המופע הרביעי של אותה מחלקה שנמצא באותו ציד, והוא הסיבה שהסקשן הבא קיים.
