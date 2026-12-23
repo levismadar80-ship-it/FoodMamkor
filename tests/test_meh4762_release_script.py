@@ -97,8 +97,6 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
             return "v1.5.49"
         if args == ("git", "rev-parse", "refs/tags/v1.5.49^{commit}"):
             return "b" * 40 if case == "wrong_tag" else sha
-        if args == ("git", "rev-parse", f"{sha}^1"):
-            return "c" * 40
         if args == ("git", "rev-list", "--count", "origin/staging..origin/main"):
             return "0"
         pytest.fail(f"unexpected command: {args}")
