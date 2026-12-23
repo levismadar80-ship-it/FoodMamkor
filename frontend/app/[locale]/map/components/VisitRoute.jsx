@@ -229,7 +229,7 @@ function RouteDialog({ stops, onClose }) {
                 label={t("move_up", { name: stop.name })}
                 aria-disabled={i === 0}
                 onClick={() => moveUp(stop, i)}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary hover:bg-green-50 focus-ring aria-disabled:opacity-30"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary hover:bg-green-50 focus-ring aria-disabled:opacity-50"
               >
                 <ArrowUp size={18} weight="bold" aria-hidden="true" />
               </IconButton>
