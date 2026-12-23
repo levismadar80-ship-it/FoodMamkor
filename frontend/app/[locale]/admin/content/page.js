@@ -5,6 +5,7 @@ import Dialog from "@/components/ui/Dialog";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
@@ -12,6 +13,7 @@ import { detailToMessage } from "@/lib/errors";
 // double-submit hook — create/update/delete/page-save all lacked an
 // in-flight lock (and create/update/page-save swallowed errors silently).
 import { useAdminAction } from "@/lib/use-admin-action";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
@@ -46,7 +48,7 @@ export default function AdminContentPage() {
       </div>
 
       {section === "categories" && <CategoriesEditor />}
-      {(section === "about" || section === "terms") && <PageEditor slug={section} />}
+      {(section === "about" || section === "terms") && <PageEditor key={section} slug={section} />}
     </div>
   );
 }
@@ -62,6 +64,7 @@ function CategoriesEditor() {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
   const [items, setItems] = useState([]);
+  const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
   // MEH-3911: the public slug (/producers/<slug>/<region>), typed in English.
   const [slug, setSlug] = useState("");
@@ -77,7 +80,14 @@ function CategoriesEditor() {
   // open on failure), plus a genuine synchronous double-fire lock.
   const deleting = confirmDelete ? isBusy(`category-delete-${confirmDelete.id}`) : false;
 
-  const load = () => api.get("/admin/categories").then((r) => setItems(r.data));
+  const load = () =>
+    api
+      .get("/admin/categories")
+      .then((r) => {
+        setItems(r.data);
+        setLoadError(false);
+      })
+      .catch(() => setLoadError(true));
   // MEH-4467: declared before use (react-hooks/immutability); mount-only read.
   useEffect(() => { load(); }, []);
 
@@ -200,8 +210,9 @@ function CategoriesEditor() {
         </fieldset>
       </form>
 
+      {loadError && <AdminLoadError onRetry={load} testId="admin-categories-load-error" />}
       <ul className="space-y-2">
-        {items.length === 0 ? (
+        {items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
           items.map((c) => (
@@ -339,10 +350,17 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
 // slug starts clean, with no effect copying the answer into state. Save
 // waits for the answer, so a save never remounts the form under its own
 // «saved» line. A read still in flight when the save lands is discarded by
-// SWR (a mutation wins over a request that started before it).
+// SWR (a mutation wins over a request that started before it). The parent
+// keys the editor by section: a save that lands after the tab changed must
+// write its own page, not the one now open.
 function PageEditor({ slug }) {
   const read = useUserApi(`/admin/pages/${slug}`, { dedupingInterval: 0 });
-  const answered = read.data !== undefined || Boolean(read.error);
+  const answered = read.data !== undefined;
+  // Save sends the title and the body, so a blank editor after a failed read
+  // would erase the page's text.
+  if (read.error && !answered && !read.isValidating) {
+    return <AdminLoadError onRetry={() => read.mutate()} testId="admin-page-load-error" />;
+  }
   return (
     <PageEditorForm
       key={`${slug}:${answered ? "answered" : "waiting"}`}
@@ -357,6 +375,7 @@ function PageEditor({ slug }) {
 function PageEditorForm({ slug, initial, ready, onSaved }) {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
+  const seen = useSeen(initial); // MEH-3625
   const [page, setPage] = useState({ title: initial?.title ?? "", body: initial?.body ?? "" });
   const [saved, setSaved] = useState(false);
   // MEH-1176 F4: hook-keyed busy state — the old try/finally had no catch,
@@ -365,7 +384,8 @@ function PageEditorForm({ slug, initial, ready, onSaved }) {
 
   const save = () =>
     run(`page-save-${slug}`, async () => {
-      await api.put(`/admin/pages/${slug}`, { title: page.title, body: page.body });
+      const payload = { title: page.title, body: page.body };
+      seen.saved(payload, await api.put(`/admin/pages/${slug}`, seen.add(payload)));
       onSaved({ ...initial, title: page.title, body: page.body });
       setSaved(true);
     });

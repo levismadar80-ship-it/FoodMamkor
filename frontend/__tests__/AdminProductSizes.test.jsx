@@ -120,6 +120,7 @@ describe("the admin panels carry the sizes button (MEH-4554)", () => {
       expect(within(row).getByTestId("admin-product-sizes").textContent).toBe(`${V.list_title} (2)`),
     );
     expect(api.put).toHaveBeenCalledWith(`/products/${PID}/variants`, {
+      seen: { variants: [] },
       variants: [
         { name: SMALL.name, price_agorot: 5000, in_stock: true },
         { name: BIG.name, price_agorot: 6000, in_stock: true },

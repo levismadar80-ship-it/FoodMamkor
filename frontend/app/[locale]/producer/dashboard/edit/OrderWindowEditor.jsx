@@ -18,6 +18,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -49,6 +50,7 @@ export default function OrderWindowEditor({
   const t = useTranslations("dashboard.producer.order_window");
   const tDays = useTranslations("opening_hours.weekdays");
   const seed = profile?.order_window ?? null;
+  const seen = useSeen(profile, seed); // MEH-3625
 
   const seedDays = useMemo(() => daysFromOrderWindow(seed), [seed]);
   // Compare serialized payloads, not row arrays — two different row models can
@@ -151,8 +153,7 @@ export default function OrderWindowEditor({
     setErrorMsg(null);
     try {
       const payload = { order_window: current };
-      await api.put(saveUrl, payload);
-      onSave(payload);
+      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
       // MEH-1270 pattern: keep the ✓ until the next edit.
       setSaved(true);
     } catch (err) {

@@ -52,7 +52,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authState }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock("@/lib/errors", () => ({ detailToMessage: (d) => (typeof d === "string" ? d : null) }));
+vi.mock("@/lib/errors", () => ({ errorMessage: () => "load failed", detailToMessage: (d) => (typeof d === "string" ? d : null) }));
 vi.mock("@/components/ui/EmptyState", () => ({ default: () => <div data-testid="empty-state" /> }));
 vi.mock("@/lib/contact-tracking", () => ({
   pingWhatsAppBeacon: vi.fn(),
@@ -426,7 +426,7 @@ describe("ReviewsSection — review-invite token (MEH-1428 chunk 2)", () => {
     render(<ReviewsSection producerId={PID} />);
     const [url, payload] = await submitReview();
     expect(url).toBe(`/producers/${PID}/reviews`);
-    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה", review_token: "tok-abc", photo_urls: [] }); // MEH-3034: the form always sends its photos
+    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה", review_token: "tok-abc" }); // MEH-3625: a first review sends no empty photo list
   });
 
   it("keeps the token per producer in sessionStorage, so it survives the login detour", async () => {
@@ -456,7 +456,73 @@ describe("ReviewsSection — review-invite token (MEH-1428 chunk 2)", () => {
     mockReviews([]);
     render(<ReviewsSection producerId={PID} />);
     const [, payload] = await submitReview();
-    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה", photo_urls: [] }); // MEH-3034
+    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה" });
+  });
+
+  it("a failed read shows an error with a retry, and a review sent then leaves the saved photos alone", async () => {
+    localStorage.setItem(`wa_clicked_${PID}`, "1");
+    apiMock.get.mockRejectedValue({ response: { status: 503 } });
+    render(<ReviewsSection producerId={PID} reviewCount={2} avgRating={5} />);
+    expect(await screen.findByTestId("reviews-load-error")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(screen.getByLabelText("body_label")).toBeInTheDocument();
+    expect(screen.queryByLabelText("photos_add")).toBeNull();
+    expect(screen.queryByTestId("review-photo-add")).toBeNull();
+    fireEvent.change(screen.getByLabelText("body_label"), { target: { value: "מוצרים טעימים מאוד, ממליצה" } });
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+    expect(apiMock.post.mock.calls[0][1]).not.toHaveProperty("photo_urls");
+  });
+
+  it("the photo picker waits until her own review is known: on page 1, or absent", async () => {
+    localStorage.setItem(`wa_clicked_${PID}`, "1");
+    apiMock.get.mockResolvedValue({ data: { reviews: [noReply], total: 30, page: 1, pages: 3 } });
+    const view = render(<ReviewsSection producerId={PID} reviewCount={30} />);
+    await screen.findByText("טעים");
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(screen.queryByTestId("review-photo-add")).toBeNull();
+    view.unmount();
+    apiMock.get.mockResolvedValue({ data: { reviews: [noReply], total: 30, page: 1, pages: 3, can_write_first: true } });
+    render(<ReviewsSection producerId={PID} reviewCount={30} />);
+    await screen.findByText("טעים");
+    fireEvent.click(screen.getByTestId("reviews-star-5"));
+    expect(await screen.findByTestId("review-photo-add")).toBeInTheDocument();
+  });
+
+  it("a failed «show more» says so and retries the same page", async () => {
+    const row = (i) => ({ ...noReply, id: `r${i}`, body: `ביקורת ${i}` });
+    apiMock.get.mockResolvedValueOnce({ data: { reviews: [1, 2, 3].map(row), total: 5, page: 1, pages: 2 } });
+    render(<ReviewsSection producerId={PID} reviewCount={5} />);
+    await screen.findByText("ביקורת 3");
+    apiMock.get.mockRejectedValueOnce({ response: { status: 503 } });
+    fireEvent.click(screen.getByText("show_more"));
+    const retry = await screen.findByTestId("reviews-more-error-retry");
+    expect(screen.getByText("ביקורת 1")).toBeInTheDocument();
+    apiMock.get.mockResolvedValueOnce({ data: { reviews: [4, 5].map(row), total: 5, page: 2, pages: 2 } });
+    fireEvent.click(retry);
+    expect(await screen.findByText("ביקורת 5")).toBeInTheDocument();
+    expect(screen.queryByTestId("reviews-more-error")).toBeNull();
+  });
+
+  it("the retry brings the reviews", async () => {
+    apiMock.get.mockRejectedValueOnce({ response: { status: 503 } });
+    render(<ReviewsSection producerId={PID} reviewCount={2} avgRating={5} />);
+    const retry = await screen.findByTestId("reviews-load-error-retry");
+    mockReviews([withReply, noReply]);
+    fireEvent.click(retry);
+    expect(await screen.findByText("מוצרים מעולים")).toBeInTheDocument();
+    expect(screen.queryByTestId("reviews-load-error")).toBeNull();
+  });
+
+  it("an opened review whose last photo is removed still sends the empty list", async () => {
+    localStorage.setItem(`wa_clicked_${PID}`, "1");
+    mockReviews([{ ...noReply, is_mine: true, body: "טעים מאוד ומומלץ", photos: ["https://res.cloudinary.com/demo/image/upload/v1/a.jpg"] }]);
+    render(<ReviewsSection producerId={PID} reviewCount={1} />);
+    fireEvent.click(await screen.findByTestId("reviews-star-4"));
+    fireEvent.click(await screen.findByTestId("review-photo-remove"));
+    fireEvent.click(screen.getByText("submit"));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+    expect(apiMock.post.mock.calls[0][1].photo_urls).toEqual([]);
   });
 
   it("the owner never gets the form, token or not", async () => {

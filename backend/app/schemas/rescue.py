@@ -37,6 +37,7 @@ from app.schemas.schemas import (
     _min_letters_validator,
     reject_emoji,
 )
+from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 
@@ -249,7 +250,7 @@ class RescueReviewOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class RescueTypicalItemsIn(BaseModel):
+class RescueTypicalItemsIn(SeenMixin):  # MEH-3625
     """«בדרך כלל: …» — the list a business edits once. Bounded so the line
     stays one line on a phone."""
 

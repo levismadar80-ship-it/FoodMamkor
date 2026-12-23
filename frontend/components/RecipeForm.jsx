@@ -33,6 +33,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { withSeen } from "@/lib/use-seen";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
@@ -166,7 +167,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       };
       const res =
         mode === "edit" && initial?.id
-          ? await api.patch(`/producers/me/recipes/${initial.id}`, payload)
+          ? await api.patch(`/producers/me/recipes/${initial.id}`, withSeen(payload, initial))
           : await api.post("/producers/me/recipes", payload);
       // MEH-4150: a recipe the AI approved is published at once.
       const createdToast =

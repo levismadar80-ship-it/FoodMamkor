@@ -308,7 +308,7 @@ describe("OffersCard — the three write states", () => {
     fireEvent.change(screen.getByTestId("offer-type-select"), { target: { value: "" } });
     fireEvent.click(screen.getByTestId("offer-save"));
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/producers/me", { active_offer: null }),
+      expect(api.put).toHaveBeenCalledWith("/producers/me", { active_offer: null, seen: { active_offer: { expires_at: "2099-12-31", headline: null, id: "o1", offer_type: "free_delivery_above", starts_at: null, threshold_unit: "liters", threshold_value: 10 } } }),
     );
   });
 

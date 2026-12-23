@@ -61,6 +61,48 @@ describe("useSeen, for a form that stays open after a save", () => {
     });
   });
 
+  it("a changed delivery card takes the whole group as stored: a zone's terms land on its cities", () => {
+    const { result } = renderHook(() => useSeen({ delivery_areas: [{ city: "עכו", delivery_fee: 20 }], delivery_zones: [] }));
+    const payload = { delivery_areas: [{ city: "עכו", delivery_fee: 20 }], delivery_zones: [{ name: "צפון", delivery_fee: 30 }] };
+    const data = { delivery_areas: [{ city: "עכו", delivery_fee: 30 }], delivery_zones: [{ name: "צפון", delivery_fee: 30 }] };
+    result.current.saved(payload, { data });
+    expect(result.current.add(payload).seen).toEqual(data);
+  });
+
+  it("stored rows carry more keys than the form sends, in another order; that is not a change", () => {
+    const opened = [{ id: "v1", position: 0, in_stock: true, name: "קטן", price_agorot: null }];
+    const { result } = renderHook(() => useSeen({ variants: opened }));
+    const payload = { variants: [{ id: "v1", name: "קטן", price_agorot: null, in_stock: true }] };
+    const newer = [{ ...opened[0], in_stock: false }];
+    result.current.saved(payload, { data: { variants: newer } });
+    expect(result.current.add(payload).seen).toEqual({ variants: opened });
+  });
+
+  it("the order of a selection, and an offer's own dates, are not a change", () => {
+    const opened = { delivery_excluded_cities: ["עכו", "חיפה"], active_offer: { id: "o1", offer_type: "gift", gift: "לחם", starts_at: "2026-01-01" } };
+    const { result } = renderHook(() => useSeen(opened));
+    const payload = { delivery_excluded_cities: ["חיפה", "עכו"], active_offer: { offer_type: "gift", gift: "לחם" } };
+    const newer = { delivery_excluded_cities: ["עכו", "חיפה", "צפת"], active_offer: { ...opened.active_offer, gift: "עוגה" } };
+    result.current.saved(payload, { data: newer });
+    expect(result.current.add(payload).seen).toEqual(opened);
+  });
+
+  it("saved gives the payload as stored, so the form shows a value somebody else wrote", () => {
+    const { result } = renderHook(() => useSeen({ phone: "1", website: null }));
+    const stored = result.current.saved({ phone: "2", website: "", extra: 1 }, { data: { phone: "2", website: "w", id: 9 } });
+    expect(stored).toEqual({ phone: "2", website: "w", extra: 1 });
+  });
+
+  it("a form that re-seeds itself moves on with its seed, and only then", () => {
+    const { result, rerender } = renderHook(({ record }) => useSeen(record, record.name), {
+      initialProps: { record: { name: "א", phone: "1" } },
+    });
+    rerender({ record: { name: "א", phone: "2" } });
+    expect(result.current.add({ phone: "3" }).seen).toEqual({ phone: "1" });
+    rerender({ record: { name: "ב", phone: "2" } });
+    expect(result.current.add({ phone: "3" }).seen).toEqual({ phone: "2" });
+  });
+
   it("the record of a later render is ignored until the form is opened again", () => {
     const { result, rerender } = renderHook(({ record }) => useSeen(record), {
       initialProps: { record: { name: "א" } },

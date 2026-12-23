@@ -222,6 +222,7 @@ test.describe("offer card — the custom type", () => {
     await expect.poll(() => writes.length, { message: "the PUT never left the browser" }).toBe(1);
     expect(writes[0].body).toEqual({
       active_offer: { offer_type: "custom", threshold_value: null, threshold_unit: null, headline: "קופון 10% על ההזמנה הבאה", expires_at: "2026-12-31" },
+      seen: { active_offer: null },
     });
   });
 });

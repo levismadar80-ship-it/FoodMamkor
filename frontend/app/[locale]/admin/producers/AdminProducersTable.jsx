@@ -593,6 +593,8 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
               items={checklist.items}
               itemsError={checklist.itemsError}
               onReloadItems={checklist.reloadItems}
+              checksRead={checklist.checksRead[p.id]}
+              onReloadChecks={() => checklist.loadChecks(p.id)}
               saving={!!checklist.saving[p.id]}
               /* MEH-1399 chunk 4: the evidence dossier reads this row's own
                  ProducerAdminOut fields — no extra fetch. */

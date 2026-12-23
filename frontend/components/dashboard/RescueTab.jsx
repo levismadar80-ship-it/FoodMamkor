@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import AllergenPicker from "@/components/AllergenPicker"; // MEH-3610
@@ -79,13 +80,15 @@ export default function RescueTab() {
   const tShare = useTranslations("share");
   const tCopied = useTranslations("dashboard.producer.vanity_link");
   const tError = useTranslations("error");
+  const typicalSeen = useSeen(null); // MEH-3625: the box list as the server sent it
   const tRows = useTranslations("registration.list");
   const tList = useTranslations("rescue.list");
   const tLocations = useTranslations("settings.locations");
+  const tErrors = useTranslations("dashboard.producer.section_errors");
   const [orders, setOrders] = useState(null);
   // Lists whose last read failed. A failed read keeps what was on screen: an
   // empty list here would send a customer at the till away.
-  const [failed, setFailed] = useState({ orders: false, offers: false, locations: false });
+  const [failed, setFailed] = useState({ orders: false, offers: false, locations: false, items: false });
   const [code, setCode] = useState("");
   const [busyId, setBusyId] = useState(null);
   // MEH-2730: { at, text } — `at` names the box the message belongs to, so it
@@ -116,6 +119,7 @@ export default function RescueTab() {
   // empty selection into null on the wire; see allergens.py for why [] must
   // never persist.
   const [allergens, setAllergens] = useState([]);
+  const [itemsLoaded, setItemsLoaded] = useState(false);
   const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
   const isItem = item.kind === "item";
   const tItem = useTranslations("rescue.dashboard.item");
@@ -186,6 +190,19 @@ export default function RescueTab() {
     return run;
   }, []);
 
+  // Saving sends the whole list, so a list that was not read is never saved.
+  const loadItems = useCallback(() => {
+    api
+      .get("/producers/me/rescue/typical-items")
+      .then((r) => {
+        typicalSeen.open(r.data);
+        setItems((r.data?.items || []).join(", "));
+        setAllergens(r.data?.allergens || []);
+        setItemsLoaded(true);
+      })
+      .catch(() => setFailed((f) => ({ ...f, items: true })));
+  }, [typicalSeen]);
+
   const loadLocations = useCallback(() => {
     api
       .get("/producers/me/locations")
@@ -201,6 +218,10 @@ export default function RescueTab() {
   const retryLists = () => {
     setFailed((f) => ({ ...f, orders: false, offers: false }));
     load();
+  };
+  const retryItems = () => {
+    setFailed((f) => ({ ...f, items: false }));
+    loadItems();
   };
   const retryLocations = () => {
     setFailed((f) => ({ ...f, locations: false }));
@@ -226,14 +247,8 @@ export default function RescueTab() {
       })
       // A failed read hides the WhatsApp button (no name). An unknown status falls back to the form; the server still guards.
       .catch(() => setProducerStatus("unknown"));
-    api
-      .get("/producers/me/rescue/typical-items")
-      .then((r) => {
-        setItems((r.data?.items || []).join(", "));
-        setAllergens(r.data?.allergens || []);
-      })
-      .catch(() => {});
-  }, [load, loadLocations]);
+    loadItems();
+  }, [load, loadLocations, loadItems]);
 
   // MEH-3702: the counter tool is today's; tomorrow's orders get their own list.
   const todayOrders = useMemo(() => (orders || []).filter((o) => bagDay(o.date, day) === "today"), [orders, day]);
@@ -363,13 +378,14 @@ export default function RescueTab() {
   async function saveItems() {
     clearNotice();
     try {
-      await api.put("/producers/me/rescue/typical-items", {
+      const payload = {
         items: items.split(",").map((s) => s.trim()).filter(Boolean),
         // Nothing ticked is sent as [] and the server stores NULL. It is not
         // sent as "no allergens": the owner ticking nothing is not a claim
         // that the bag contains none of them.
         allergens,
-      });
+      };
+      typicalSeen.saved(payload, await api.put("/producers/me/rescue/typical-items", typicalSeen.add(payload)));
       setNotice("items", t("items_saved"), false);
     } catch (err) {
       setNotice("items", reason(err));
@@ -556,8 +572,12 @@ export default function RescueTab() {
       <section className="border border-border rounded-md px-4 py-4 space-y-2" data-notice-scope="items" data-testid="rescue-items-section">
         <h3 className="font-headline-md text-base font-bold text-text">{t("items_title")}</h3>
         <p className="font-body-sm text-sm text-fg-muted">{t("items_help")}</p>
+        {failed.items ? (
+          <ListLoadError message={tErrors("tools")} onRetry={retryItems} testId="rescue-items-error" className="py-2" />
+        ) : (<>
         <Input inline size="sm"
           value={items}
+          disabled={!itemsLoaded}
           onChange={(e) => setItems(e.target.value)}
           aria-label={t("items_title")}
           data-testid="rescue-items-input"
@@ -588,11 +608,13 @@ export default function RescueTab() {
         <Button
           type="button"
           onClick={saveItems}
+          disabled={!itemsLoaded}
           data-testid="rescue-items-save"
           variant="outlined"
         >
           {t("items_save")}
         </Button>
+        </>)}
         {noticeAt(AT.items)}
         {/* MEH-3593: «הוראות איסוף» belong to the pickup point, so they are
             written with the address in the locations editor, not here. */}
