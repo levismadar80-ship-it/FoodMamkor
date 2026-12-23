@@ -47,8 +47,7 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *
  * Structure (top → bottom):
  *   1. Body — Brand / Navigation (three link groups) / Newsletter: five
- *      columns from xl:; from md: brand and newsletter share the first row and
- *      the groups the second; stacked on a phone. The Navigation
+ *      columns from xl:, three rows from md:, stacked on a phone. The Navigation
  *      column carries the quiet producer nav-link → /register/producer
  *      (MEH-721). The dedicated "add business" pitch panel that used to
  *      sit above this body was removed in MEH-721 — the producer CTA now
@@ -237,17 +236,18 @@ export default function Footer({ year }) {
             global footer. The producer CTA stays reachable via the quiet
             footer nav-link below and the /about/for-businesses CTAs (MEH-923). */}
         {/* ================= Body ================= */}
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1.3fr_1fr_1fr_1fr_1.3fr]">
           {/* Column 1 — Brand. MEH-867: sr-only <h2> doubles as the footer
               section anchor AND the brand-column heading, so the nav/newsletter
-              <h3>s nest cleanly (no h2→h3 skip) and every column is titled. */}
-          <div>
+              <h3>s nest cleanly (no h2→h3 skip) and every column is titled.
+              From md: to xl: it is one row (MEH-4467). */}
+          <div className="md:max-xl:flex md:max-xl:items-center md:max-xl:justify-between md:max-xl:gap-6">
             <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
                 5-color petal mark to flat white. Use the purpose-built graded-cream
                 dark-surface mark (logo-on-warm-dark.svg — square mark, no lockup
                 asset exists) + wordmark text, per the P6 light-lockup treatment. */}
-            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
+            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3 md:max-xl:mb-0">
               <Image
                 src="/logo-on-warm-dark.svg"
                 alt=""
@@ -265,7 +265,7 @@ export default function Footer({ year }) {
                 sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
                 ADR-011 tagline speaks to business owners and moved to the
                 «לבתי עסק» group below, its own audience. */}
-            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50" data-testid="footer-brand-line">
+            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50 md:max-xl:mb-0" data-testid="footer-brand-line">
               {t("nav.footer.brand_line")}
             </p>
             {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
@@ -304,12 +304,13 @@ export default function Footer({ year }) {
               rows — one per group, three since MEH-2858 (the open 2-col grid
               still cost ~340px on every page and the footer outgrew the
               content on /login). From md: every list is open and the three
-              groups are three equal columns: under the brand and the newsletter
-              (md:order-last), then between them from xl:, where the nav spans
-              three equal tracks with the same gap (MEH-4467). */}
+              groups are three equal columns between the brand and the
+              newsletter: a row of their own to xl:, then three equal tracks of
+              the five with the same gap (MEH-4467). The order on screen is the
+              order in the HTML at every width (VisualOrderGuard, MEH-2747). */}
           <nav
             aria-label={t("nav.footer.nav_aria")}
-            className="flex flex-col divide-y divide-white/10 border-y border-white/10 md:order-last md:col-span-2 md:grid md:grid-cols-3 md:gap-8 md:divide-y-0 md:border-0 xl:order-none xl:col-span-3"
+            className="flex flex-col divide-y divide-white/10 border-y border-white/10 md:grid md:grid-cols-3 md:gap-8 md:divide-y-0 md:border-0 xl:col-span-3"
           >
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
@@ -362,7 +363,7 @@ export default function Footer({ year }) {
                           <Link prefetch={false}
                             href={link.href}
                             {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                            className="flex w-fit min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8"
+                            className="flex w-fit min-h-touch items-center text-sm text-green-100 hover:text-white transition md:min-h-8 md:min-w-8"
                           >
                             {link.label}
                           </Link>
@@ -382,75 +383,77 @@ export default function Footer({ year }) {
               text box. The Footer renders site-wide, so `#newsletter` resolves
               from every page — which is what lets ProducersClient link to it
               in-page instead of navigating to /about. */}
-          <div id="newsletter">
+          <div id="newsletter" className="md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:gap-8">
             <h3
-              className="font-headline-md text-white mb-4"
+              className="font-headline-md text-white mb-4 md:max-xl:mb-0 md:max-xl:pt-2"
               style={{ fontSize: "16px" }}
             >
               {t("nav.footer.newsletter_heading")}
             </h3>
-            <form onSubmit={handleSubscribe} className="relative">
-              <label htmlFor="footer-newsletter-email" className="sr-only">
-                {t("nav.footer.newsletter_label")}
-              </label>
-              <input
-                id="footer-newsletter-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t("nav.footer.newsletter_placeholder")}
-                /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
-                className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
-                style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+            <div>
+              <form onSubmit={handleSubscribe} className="relative">
+                <label htmlFor="footer-newsletter-email" className="sr-only">
+                  {t("nav.footer.newsletter_label")}
+                </label>
+                <input
+                  id="footer-newsletter-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t("nav.footer.newsletter_placeholder")}
+                  /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
+                  className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
+                  style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+                />
+                <Pressable
+                  type="submit"
+                  disabled={status === "loading"}
+                  aria-label={t("nav.footer.newsletter_submit")}
+                  className="absolute end-0 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
+                >
+                  {status === "loading" ? (
+                    <ButtonSpinner />
+                  ) : (
+                    // MEH-867: bidi-correct submit affordance — ArrowRight points
+                    // forward in LTR/en; rtl:rotate-180 flips it leftward (forward
+                    // in RTL reading direction). Replaces a raw "→" glyph.
+                    <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
+                  )}
+                </Pressable>
+              </form>
+              {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
+                  purpose of the one field this form takes, with the /privacy
+                  link, directly under the field. `tone="on-dark"` because the
+                  component's default primary-green link is unreadable on
+                  bg-primary-dark. Copy derived from the five lines approved
+                  02/09 (rule 22). */}
+              <CollectionNotice
+                message={t("privacy.collection_notice.newsletter")}
+                linkLabel={t("auth.register.consumer.terms.privacy_link")}
+                testId="newsletter-collection-notice"
+                tone="on-dark"
               />
-              <Pressable
-                type="submit"
-                disabled={status === "loading"}
-                aria-label={t("nav.footer.newsletter_submit")}
-                className="absolute end-0 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
-              >
-                {status === "loading" ? (
-                  <ButtonSpinner />
-                ) : (
-                  // MEH-867: bidi-correct submit affordance — ArrowRight points
-                  // forward in LTR/en; rtl:rotate-180 flips it leftward (forward
-                  // in RTL reading direction). Replaces a raw "→" glyph.
-                  <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
-                )}
-              </Pressable>
-            </form>
-            {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
-                purpose of the one field this form takes, with the /privacy
-                link, directly under the field. `tone="on-dark"` because the
-                component's default primary-green link is unreadable on
-                bg-primary-dark. Copy derived from the five lines approved
-                02/09 (rule 22). */}
-            <CollectionNotice
-              message={t("privacy.collection_notice.newsletter")}
-              linkLabel={t("auth.register.consumer.terms.privacy_link")}
-              testId="newsletter-collection-notice"
-              tone="on-dark"
-            />
-            {message && (
-              <p
-                role="status"
-                aria-live="polite"
-                className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
-              >
-                {message}
-              </p>
-            )}
-            {/* MEH-2827 PR 5: right after joining is when a reader is most
-                likely to pass the site on. One «שתפו» (the phone's own share
-                sheet), on-dark colours; shares the site URL. */}
-            {status === "success" && (
-              <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
-                <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
-                <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
-              </div>
-            )}
+              {message && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
+                >
+                  {message}
+                </p>
+              )}
+              {/* MEH-2827 PR 5: right after joining is when a reader is most
+                  likely to pass the site on. One «שתפו» (the phone's own share
+                  sheet), on-dark colours; shares the site URL. */}
+              {status === "success" && (
+                <div className="mt-4 rounded-lg border border-background/15 bg-background/5 p-4" data-testid="newsletter-share">
+                  <p className="text-sm font-semibold text-background">{t("share_page.h1")}</p>
+                  <ShareSiteActions layout="compact" tone="dark" className="mt-3" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
