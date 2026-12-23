@@ -87,6 +87,7 @@ export function useFaqConflicts(active, any) {
 /** @param {{ subject: string | undefined, onClose: () => void }} props */
 export default function FaqConflict({ subject, onClose }) {
   const t = useTranslations("dashboard.producer.faq");
+  const tNew = useTranslations("dashboard.producer.whats_new"); // the shared «סגירה»
   // A subject this version has no words for (a newer server) is skipped.
   const anchor = subject ? SUBJECT_ANCHOR[subject] : undefined;
   if (!anchor) return null;
@@ -101,7 +102,7 @@ export default function FaqConflict({ subject, onClose }) {
             {t("conflict_link", { about })}
           </a>
           <Pressable tapArea onClick={onClose} className="text-fg-muted hover:text-text underline min-h-touch" data-testid="faq-conflict-close">
-            {t("conflict_close")}
+            {tNew("card_close")}
           </Pressable>
         </span>
       </span>
