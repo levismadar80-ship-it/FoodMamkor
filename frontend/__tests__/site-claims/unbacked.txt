@@ -1143,7 +1143,6 @@ presence_check.result.band.partial 3fb9405da60e
 presence_check.result.band.strong 1c2e75389d96
 presence_check.result.band.weak 05e5d58559c5
 presence_check.result.cta bdc6b5ffaccc
-presence_check.result.cta_orders 1642a0fcff49
 presence_check.result.fill.ai 8741fbe53047
 presence_check.result.fill.hours 57fbd0f068dd
 presence_check.result.fill.maps 4ce0a96e23ee

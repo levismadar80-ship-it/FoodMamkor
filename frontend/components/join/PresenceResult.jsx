@@ -3,16 +3,22 @@
 
 /**
  * Module:   PresenceResult
- * Purpose:  The result screen of the presence check (MEH-4407): the score in
- *           a ring, a bar per part, a card per gap («חסר» → what Mehamakor
- *           already has, free), what already works, and the way to signup.
+ * Purpose:  The result screen of the presence check (MEH-4407), in the order
+ *           an owner asks (Sapir 23/12: the parts looked thrown one after
+ *           another): how am I doing (ring), why (a bar per part, what
+ *           already works), what to fix first (the three gaps that cost most,
+ *           the rest behind one button), and one place to act.
+ *           A new part answers one of these four or replaces one; it is not
+ *           added at the end.
  * Does NOT: score (lib/presence-check.js) or promise numbers we do not have
  *           (no «you will earn X», no Google ranking claim — Sapir 7/12).
  * Related:  components/join/PresenceCheck.jsx (the quiz that renders this).
  * History:  MEH-4407 (creation); v2 13/12: a verdict line per part, two
- *           new gaps (details, replies), actions moved to PresenceActions.
+ *           new gaps (details, replies), actions moved to PresenceActions;
+ *           23/12: the order above, one signup button instead of two.
  */
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Camera,
@@ -30,17 +36,16 @@ import {
   Question as QuestionIcon,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { Link } from "@/i18n/navigation";
-import { buttonLook } from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import ShowMore from "@/components/ui/ShowMore";
 import { trackEvent } from "@/lib/analytics";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
-import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import PageTitle from "@/components/ui/PageTitle";
-import PresenceActions from "@/components/join/PresenceActions";
-import { DASHBOARD_GAPS } from "@/lib/presence-saved";
+import PresenceActions, { PresenceSignup } from "@/components/join/PresenceActions";
 
-const REGISTER = "/register/producer";
+// Eight equal cards say nothing about where to start. A list one longer than
+// this is shown whole: a button that reveals a single card is not worth a tap.
+const FIRST_GAPS = 3;
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
 const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, faq: QuestionIcon, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
@@ -49,7 +54,6 @@ const BAND_TONE = {
   partial: { stroke: "stroke-warning-600", text: "text-warning-700" },
   weak: { stroke: "stroke-danger-600", text: "text-danger-700" },
 };
-const CTA = `${buttonLook("primary", "lg")} w-full sm:w-auto`;
 
 /** @param {{ score: number, band: string }} props */
 function ScoreRing({ score, band }) {
@@ -123,6 +127,52 @@ function GapCard({ gap }) {
   );
 }
 
+/** What costs the most points first; the rest on request. @param {{ gaps: Parameters<typeof GapCard>[0]["gap"][] }} props */
+function Gaps({ gaps }) {
+  const t = useTranslations("presence_check.result");
+  const [open, setOpen] = useState(false);
+  const rest = gaps.length - FIRST_GAPS;
+  const folds = rest > 1;
+  return (
+    <section className="mt-12" aria-labelledby="presence-gaps-title">
+      <Heading level={2} id="presence-gaps-title" className="mb-4">{t(folds ? "gaps_heading_first" : "gaps_heading")}</Heading>
+      <ul id="presence-gaps" className="flex flex-col gap-4">
+        {(folds && !open ? gaps.slice(0, FIRST_GAPS) : gaps).map((g) => <GapCard key={g.question} gap={g} />)}
+      </ul>
+      {folds && (
+        <ShowMore
+          size="inline"
+          className="mt-2"
+          expanded={open}
+          onClick={() => setOpen(!open)}
+          label={open ? t("gaps_less") : t("gaps_more", { count: rest })}
+          aria-controls="presence-gaps"
+          data-testid="presence-gaps-more"
+        />
+      )}
+    </section>
+  );
+}
+
+/** Beside the bars, not at the end: what she already does is part of the score's explanation. @param {{ strengths: { question: string }[] }} props */
+function Strengths({ strengths }) {
+  const t = useTranslations("presence_check.result");
+  if (strengths.length === 0) return null;
+  return (
+    <section className="mx-auto mt-8 max-w-md" aria-labelledby="presence-strengths-title" data-testid="presence-strengths">
+      <Heading level={3} id="presence-strengths-title" className="mb-2">{t("strengths_heading")}</Heading>
+      <ul className="flex flex-col gap-1.5 text-sm">
+        {strengths.map((s) => (
+          <li key={s.question} className="flex items-center gap-2">
+            <Check size={16} weight="bold" className="shrink-0 text-primary" aria-hidden="true" />
+            {t(`works.${s.question}`)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * @param {{ answers: Record<string, string>, previous?: number | null, onRestart: () => void }} props
  *   `previous`: the last check's score on this device (MEH-4407, 23/12), or null.
@@ -130,7 +180,6 @@ function GapCard({ gap }) {
 export default function PresenceResult({ answers, previous = null, onRestart }) {
   const t = useTranslations("presence_check.result");
   const r = scorePresence(answers);
-  const onCta = () => trackEvent("presence_check_cta", { score: r.score, band: r.band });
 
   return (
     <div data-testid="presence-result">
@@ -149,48 +198,14 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
 
       <CategoryBars categories={r.categories} />
 
-      <p className="mt-8 text-center">
-        <Link href={REGISTER} className={CTA} onClick={onCta} data-testid="presence-cta-top">{t("cta")}</Link>
-      </p>
+      <Strengths strengths={r.strengths} />
 
-      {r.gaps.length > 0 ? (
-        <section className="mt-12" aria-labelledby="presence-gaps-title">
-          <Heading level={2} id="presence-gaps-title" className="mb-4">{t("gaps_heading")}</Heading>
-          <ul className="flex flex-col gap-4">
-            {r.gaps.map((g) => <GapCard key={g.question} gap={g} />)}
-          </ul>
-        </section>
-      ) : (
-        <p className="mt-10 rounded-lg bg-primary/5 p-4 text-center leading-relaxed" data-testid="presence-no-gaps">{t("no_gaps")}</p>
-      )}
+      {r.gaps.length > 0
+        ? <Gaps gaps={r.gaps} />
+        : <p className="mt-10 rounded-lg bg-primary/5 p-4 text-center leading-relaxed" data-testid="presence-no-gaps">{t("no_gaps")}</p>}
 
-      {r.strengths.length > 0 ? (
-        <section className="mt-10" aria-labelledby="presence-strengths-title" data-testid="presence-strengths">
-          <Heading level={2} id="presence-strengths-title" className="mb-3">{t("strengths_heading")}</Heading>
-          <ul className="flex flex-col gap-2">
-            {r.strengths.map((s) => (
-              <li key={s.question} className="flex items-center gap-2">
-                <Check size={18} weight="bold" className="shrink-0 text-primary" aria-hidden="true" />
-                {t(`works.${s.question}`)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section className="mt-12 rounded-lg bg-primary px-5 py-8 text-center text-white" data-testid="presence-cta-band">
-        <Heading level={2} className="mb-3 !text-white">{t(r.gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
-        <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
-        <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-surface-card sm:w-auto`} onClick={onCta} data-testid="presence-cta">
-          {t("cta")}
-        </Link>
-        {r.gaps.some((g) => DASHBOARD_GAPS.includes(g.question)) && <p className="mx-auto mt-3 max-w-md text-sm text-white/90" data-testid="presence-kept">{t("kept")}</p>}
-        <p className="mt-4">
-          <Link href={ORDERS_GUIDE_PATH} className="tap-area text-sm text-white underline underline-offset-4">{t("cta_orders")}</Link>
-        </p>
-      </section>
-
-      <PresenceActions score={r.score} band={r.band} onRestart={onRestart} />
+      <PresenceSignup score={r.score} band={r.band} gaps={r.gaps} />
+      <PresenceActions score={r.score} onRestart={onRestart} />
     </div>
   );
 }

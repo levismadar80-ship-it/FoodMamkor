@@ -52,6 +52,9 @@ test.describe("presence check (/join/check)", () => {
     await answerAll(page, "last", { maps: "unsure", details: "no", replies: "never", photos: "none" });
     await expect(page.getByTestId("presence-score-value")).toHaveText("3");
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
+    // The three that cost most, then the rest on request (Sapir 23/12).
+    await expect(page.getByTestId("presence-gap")).toHaveCount(3);
+    await page.getByTestId("presence-gaps-more").click();
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);
     await expect(page.getByTestId("presence-gap").first()).toHaveAttribute("data-fill", "orders");
     // «not sure» about the map is «not checked», after everything that is missing.
@@ -64,7 +67,6 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-help-request")).toHaveAttribute("href", /\/recommend\?mine=1$/);
     await expect(page.getByTestId("presence-strengths")).toHaveCount(0);
     await expect(page.getByTestId("presence-cta")).toHaveAttribute("href", /\/register\/producer$/);
-    await expect(page.getByTestId("presence-cta-top")).toHaveAttribute("href", /\/register\/producer$/);
   });
 
   test("one gap: only WhatsApp ordering is missing", async ({ page }) => {

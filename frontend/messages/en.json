@@ -12615,6 +12615,9 @@
         }
       },
       "gaps_heading": "What is missing, and what Mehamakor fills in",
+      "gaps_heading_first": "What to complete first",
+      "gaps_more": "{count, plural, one {Show one more} two {Show 2 more} other {Show # more}}",
+      "gaps_less": "Show less",
       "missing_label": "Missing",
       "unchecked_label": "Not checked yet",
       "fill_label": "On Mehamakor",
@@ -12704,7 +12707,6 @@
       "cta_heading_full": "Want a page on Mehamakor too?",
       "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
       "cta": "Open a free page",
-      "cta_orders": "How orders work",
       "share": "Send the result to myself on WhatsApp",
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "og": {
