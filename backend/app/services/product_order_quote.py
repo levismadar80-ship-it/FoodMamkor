@@ -46,6 +46,24 @@ def _conflict(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
+def _delivery_fee(
+    db: Session, producer: Producer, delivery_city: str | None, subtotal: int
+) -> int:
+    """The fee to that city, or the refusal the order route gives."""
+    city = canonical_city(delivery_city) or ""
+    try:
+        return delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
+    except delivery.DeliveryRefused as refused:
+        # MEH-4231: a city the business does not serve carries a code, so
+        # the sheet can list the cities it does serve and offer pickup.
+        if refused.detail == delivery.CITY_NOT_SERVED_DETAIL:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=CITY_NOT_SERVED_API,
+            ) from refused
+        raise _conflict(refused.detail) from refused
+
+
 def quote_order(
     db: Session,
     body: OrderQuoteIn,
@@ -81,18 +99,7 @@ def quote_order(
         shipping.refuse_unshippable(db, [line.product_id for line in lines])
         fee = shipping.fee(row, subtotal)
     if body.fulfilment == "delivery":
-        city = canonical_city(body.delivery_city) or ""
-        try:
-            fee = delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
-        except delivery.DeliveryRefused as refused:
-            # MEH-4231: a city the business does not serve carries a code, so
-            # the sheet can list the cities it does serve and offer pickup.
-            if refused.detail == delivery.CITY_NOT_SERVED_DETAIL:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=CITY_NOT_SERVED_API,
-                ) from refused
-            raise _conflict(refused.detail) from refused
+        fee = _delivery_fee(db, producer, body.delivery_city, subtotal)
     return OrderQuoteOut(
         subtotal_agorot=subtotal,
         delivery_fee_agorot=fee,
