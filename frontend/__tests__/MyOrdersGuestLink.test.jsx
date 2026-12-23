@@ -121,18 +121,23 @@ describe("guest orders on «ההזמנות שלי»", () => {
     expect(api.get.mock.calls.length).toBeGreaterThan(reads);
   });
 
-  it("no phone: a field, its button off until the number is valid, then saved", async () => {
+  it("no phone: a field; its button says what is missing, and saves a valid number", async () => {
     const auth = signIn();
     serve();
     mount();
     const card = await screen.findByTestId("my-orders-guest-link");
     expect(within(card).getByText(copy.add_phone_description)).toBeInTheDocument();
     const save = within(card).getByTestId("my-orders-guest-phone-save");
-    expect(save).toBeDisabled();
-    fireEvent.change(within(card).getByTestId("my-orders-guest-phone"), { target: { value: "123" } });
-    expect(save).toBeDisabled();
-    fireEvent.change(within(card).getByTestId("my-orders-guest-phone"), { target: { value: " 050-123-4567 " } });
-    expect(save).toBeEnabled();
+    const field = within(card).getByTestId("my-orders-guest-phone");
+    for (const typed of ["", "123"]) {
+      fireEvent.change(field, { target: { value: typed } });
+      fireEvent.click(save);
+      expect(within(card).getByText(he.forms.missing.phone)).toBeInTheDocument();
+      expect(field).toHaveFocus();
+    }
+    expect(auth.updateProfile).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: " 050-123-4567 " } });
+    expect(within(card).queryByText(he.forms.missing.phone)).toBeNull();
     fireEvent.click(save);
     await waitFor(() => expect(auth.updateProfile).toHaveBeenCalledWith({ phone: "050-123-4567" }));
     // The account now has a phone: the field gives way to the code card.

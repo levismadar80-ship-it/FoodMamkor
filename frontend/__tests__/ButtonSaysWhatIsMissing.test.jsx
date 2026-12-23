@@ -65,7 +65,7 @@ describe("useMissingFields", () => {
     press("send");
     expect(screen.getByText("need a")).toBeTruthy();
     expect(screen.getByText("need b")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByTestId("a"));
+    expect(screen.getByTestId("a")).toHaveFocus();
     expect(onSend).not.toHaveBeenCalled();
   });
 
@@ -77,7 +77,7 @@ describe("useMissingFields", () => {
     expect(screen.queryByText("need a")).toBeNull();
     expect(screen.getByText("need b")).toBeTruthy();
     press("send");
-    expect(document.activeElement).toBe(screen.getByTestId("b"));
+    expect(screen.getByTestId("b")).toHaveFocus();
     fireEvent.change(screen.getByTestId("b"), { target: { value: "2" } });
     press("send");
     expect(onSend).toHaveBeenCalledWith("1", "2");
@@ -92,7 +92,7 @@ describe("the forms", () => {
     press(he.settings.profile.email_change.save);
     expect(screen.getByText(M.email)).toBeTruthy();
     expect(screen.getByText(M.password)).toBeTruthy();
-    fireEvent.change(document.getElementById("email-change-new"), { target: { value: "dana" } });
+    fireEvent.change(screen.getByLabelText(he.settings.profile.email_change.new_label, { exact: false }), { target: { value: "dana" } });
     expect(screen.getByText(M.email_invalid)).toBeTruthy();
     expect(updateProfile).not.toHaveBeenCalled();
     window.history.replaceState(null, "", "/");
@@ -110,7 +110,7 @@ describe("the forms", () => {
 
   it("report a detail: an empty report and a broken reply address are both named", () => {
     wrap(<ReportInfoModal open onClose={() => {}} producerSlug="x" />);
-    fireEvent.change(document.getElementById("report-info-email"), { target: { value: "dana" } });
+    fireEvent.change(screen.getByLabelText(he.modals.report_info.email_label, { exact: false }), { target: { value: "dana" } });
     press(he.modals.report_info.submit);
     expect(screen.getByText(M.report)).toBeTruthy();
     expect(screen.getByText(M.email_invalid)).toBeTruthy();
@@ -133,19 +133,20 @@ describe("the forms", () => {
 
   it("the line is already the field's description when the focus arrives", () => {
     wrap(<CategoryRequestModal open onClose={() => {}} />);
-    const field = document.getElementById("cat-req-name");
+    const field = screen.getAllByRole("textbox")[0];
     field.blur();
-    let described = "";
+    let described = false;
     field.addEventListener("focus", () => {
-      described = document.getElementById(field.getAttribute("aria-describedby") ?? "")?.textContent ?? "";
+      const line = screen.queryByText(M.category);
+      described = !!line?.id && (field.getAttribute("aria-describedby") ?? "").split(" ").includes(line.id);
     });
     press(he.modals.category_request.submit);
-    expect(described).toContain(M.category);
+    expect(described).toBe(true);
   });
 
   it("a missing category: two letters are not enough, and it says how many", () => {
     wrap(<CategoryRequestModal open onClose={() => {}} />);
-    fireEvent.change(document.getElementById("cat-req-name"), { target: { value: "אב" } });
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "אב" } });
     press(he.modals.category_request.submit);
     expect(screen.getByText(M.category)).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
@@ -156,7 +157,7 @@ describe("the forms", () => {
     fireEvent.click(screen.getByTestId("page-fill-open"));
     fireEvent.click(screen.getByTestId("page-fill-read"));
     expect(screen.getByText(M.text.replace("{min}", "20"))).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByTestId("page-fill-text"));
+    expect(screen.getByTestId("page-fill-text")).toHaveFocus();
     expect(api.post).not.toHaveBeenCalled();
   });
 });

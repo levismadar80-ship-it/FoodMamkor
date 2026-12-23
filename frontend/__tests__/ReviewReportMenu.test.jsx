@@ -131,7 +131,7 @@ describe("MEH-3260 review report menu", () => {
     fireEvent.change(details, { target: { value: "   " } });
     fireEvent.click(submit(d));
     expect(within(d).getByText("כתבו בכמה מילים מה הבעיה")).toBeTruthy();
-    expect(document.activeElement).toBe(details);
+    expect(details).toHaveFocus();
     fireEvent.change(details, { target: { value: "זו לא לקוחה" } });
     expect(within(d).queryByText("כתבו בכמה מילים מה הבעיה")).toBeNull();
   });

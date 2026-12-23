@@ -186,7 +186,7 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     const select = screen.getByTestId("kashrut-badge-select");
     fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
     expect(screen.getByRole("alert")).toHaveTextContent(K.select_placeholder);
-    expect(document.activeElement).toBe(select);
+    expect(select).toHaveFocus();
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.change(select, { target: { value: "shmitta" } });
     expect(screen.queryByRole("alert")).toBeNull();
