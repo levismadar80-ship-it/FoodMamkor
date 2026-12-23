@@ -297,7 +297,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "about_business.faq.cost.a": {
-    sha: "97ce59c944ff",
+    sha: "0060f23475fc",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
@@ -532,14 +532,14 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.early_body": {
-    sha: "fb29f03ec10d",
+    sha: "d53358748a91",
     claims: [
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
     ],
   },
   "pricing.page.early_body_no_rescue": {
-    sha: "020f71275a90",
+    sha: "e36991966b3b",
     claims: [
       { says: "the subscriber's lower commission", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_subscriber_fee_is_rounded_per_booking" },
       { says: "{noticeDays} and {earlyMonths} are the price list's numbers", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && Number(pricingCopyValues().earlyMonths) > 0 },
@@ -565,7 +565,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.step3_body": {
-    sha: "8eb211df8dc4",
+    sha: "23e51245ed34",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
@@ -658,12 +658,12 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.stay_note": {
-    sha: "99e6ba0078b6",
+    sha: "e57a63d83054",
     claims: [
       { says: "product orders go on, with the commission of a business without a subscription", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
       { says: "only a month that reaches the threshold is billed", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
-      { says: "the owner can turn ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "the owner can turn product ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
     ],
   },
 
@@ -1025,7 +1025,7 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "d6145fea06fc",
+    sha: "6a39631a4fc9",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
       { says: "a business that picks no plan keeps its page, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },

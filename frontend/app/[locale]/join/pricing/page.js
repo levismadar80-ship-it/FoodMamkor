@@ -116,7 +116,7 @@ function OptionCard({ label, price, children, testId }) {
 function MoreInCard({ label, children, testId }) {
   return (
     <details className="group" data-testid={testId}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {label}
         <CaretDown
           aria-hidden="true"
@@ -209,7 +209,7 @@ export default async function PricingPage({ params }) {
             <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">
               <p className="leading-relaxed text-text/85">{t("sub_note", v)}</p>
               <p className="leading-relaxed text-text">{t(pricingCopyKey("sub_fee", bags), v)}</p>
-              <div className="mt-auto border-t border-border pt-3">
+              <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("sub_fit", v)}</p>
                 <MoreInCard label={t("sub_more")} testId="pricing-subscription-more">
                   <p className="text-sm leading-relaxed text-text/85" data-testid="pricing-subscription-example">
@@ -223,7 +223,7 @@ export default async function PricingPage({ params }) {
             </p>
             <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
               <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
-              <div className="mt-auto border-t border-border pt-3">
+              <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("fee_fit")}</p>
                 <MoreInCard label={t("fee_more")} testId="pricing-commission-more">
                   <CheckList items={feeItems.map((key) => t(key, v))} />

@@ -5991,7 +5991,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost — and what happens when you start charging?",
-        "a": "Your page is free. A fee applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the page, for free. All the amounts are on the pricing page."
+        "a": "Your page is free. A fee applies only to paid orders through Mehamakor, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If the page is free, how does Mehamakor make money?",
@@ -11457,10 +11457,10 @@
       "counted_body": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed, a product order that was handed over and a surprise bag that was collected. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
       "counted_body_no_rescue": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed and a product order that was handed over. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
       "notice_title": "Before the first charge",
-      "notice_body": "We will tell you {noticeDays} days ahead, in writing, and you choose how to continue. Did not choose? You move to “Just the page”: your page and product orders go on, and you cannot open a new paid sign-up or group buy.",
+      "notice_body": "We will tell you {noticeDays} days ahead, in writing. Whoever joined during the launch gets the gift subscription and does not need to choose. Everyone else chooses how to continue, and whoever does not choose moves to “Just the page”: the page and product orders go on, and you cannot open a new paid sign-up or group buy.",
       "early_title": "If you join during the launch period",
-      "early_body": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
-      "early_body_no_rescue": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body_no_rescue": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "dispute_title": "If a booking that did not happen was counted",
       "dispute_body": "Before each charge we send a summary of the bookings. You have {disputeDays} days from receiving it to write to us, and we do not charge for that booking until we have checked.",
       "change_title": "If the price list changes",
@@ -11492,11 +11492,11 @@
       "step2_title": "Orders on our site: only if you want them",
       "step2_body": "You can take paid orders and sign-ups through Mehamakor, or keep just the page. Your choice.",
       "step3_title": "A commission only after written notice",
-      "step3_body": "A commission applies only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days ahead, and you choose how to continue.",
+      "step3_body": "A commission applies only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days ahead.",
       "stay_title": "Just the page",
       "stay_price": "No fixed payment",
       "stay_body": "Your page stays on the site for free, and customers keep ordering products on it and contacting you directly. You cannot open a new paid sign-up or group buy. Orders already placed go ahead as usual.",
-      "stay_note": "There is a commission here too, the same as without a subscription, in a month when your paid orders through Mehamakor add up to ₪{threshold} or more. Prefer no commission? You can turn off orders at any time, and your page stays.",
+      "stay_note": "There is a commission here too, the same as without a subscription, in a month when your paid orders through Mehamakor add up to ₪{threshold} or more. Prefer no commission on product orders? You can turn them off at any time, and your page stays.",
       "sub_more": "When the subscription pays off",
       "fee_more": "What the commission applies to",
       "stay_more": "What continues and what closes",
