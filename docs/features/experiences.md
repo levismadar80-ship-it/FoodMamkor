@@ -28,6 +28,7 @@
 * `frontend/lib/registrations-export.js` — «ייצוא CSV» ברשימת הנרשמות (MEH-3576): מוריד את הרשימה כפי שהיא על המסך, כולל מי שביטלו, רשימת ההמתנה ומי שעוד בלי מועד. בסדנה עם מועדים יש גם עמודות תאריך ושעה. בלי שורות אין כפתור. שומר: `frontend/__tests__/RegistrationsExport.test.jsx`.
 * `frontend/lib/use-duplicate-source.js` — «שכפול» ברשימת החוויות פותח את `new?from=<id>` עם כל השדות מלאים חוץ מהתאריך. השורה נמצאת ב-`/experiences/mine` (MEH-3438). הטסט `frontend/__tests__/NewExperienceDashboardPage.test.jsx`.
 * `frontend/components/dashboard/ManageRowActions.jsx` — שורת הפעולות של כל כרטיס ברשימה של העסק: «עריכה» ו«שכפול» גלויים, ו«ביטול» / «הפעלה» ו«מחיקה» בתפריט ⋮ (MEH-4467). הטסטים `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts`, `frontend/__tests__/ManageEventsPage.test.jsx` ו-`frontend/__tests__/OwnerDashboardStaleStates.test.jsx`.
+* `frontend/lib/use-owner-list.js` (משותף לרשימת האירועים ולרשימת החוויות של בעלת העסק) — רשימה שלא נטענה מציגה הודעה עם «נסו שוב», לא «עוד אין» (MEH-3625).
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף החוויות באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על החוויה» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
 * `backend/app/services/price_on_request.py` — «מחיר בפנייה» (MEH-4423): תיבה ליד המחיר בטופס החוויה (`frontend/components/ExperienceForm.jsx`). כשהיא מסומנת לא נשמר מחיר, והדף, השורה ברשימה, הכרטיס בעמוד הבית וה-JSON-LD אומרים «מחיר בפנייה» (הנוסח של המוצרים, `product_price.varies`) ולא «כניסה חופשית». ב-JSON-LD אין `price`. הרשמה לפריט כזה נרשמת ביומן החיוב בסכום 0 ועמלה 0, כי האתר לא יודע את הסכום. אבל הרשמה דרך הטופס של האתר לפריט כזה היא כלי בתשלום לכל דבר: עסק שהכלים בתשלום סגורים לו (`page_only` / `unpaid`) לא יכול לפתוח אותה, אחרת הסתרת המחיר הייתה עוקפת את הסגירה (`is_paid_site_signup` ב-`backend/app/services/capabilities.py`, השומר `tests/test_meh3180_billing_state.py`).
@@ -35,6 +36,7 @@
 **Flags.** אין.
 
 **טסטים**
+* `frontend/__tests__/FailedListIsNotEmpty.test.jsx` — רשימה שלא נטענה אינה רשימה ריקה.
 * `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_experiences.py` · `tests/test_experience_moderation_unit.py` · `tests/test_meh4150_auto_publish.py`
 * `tests/test_meh3441_session_signups.py` — **השומר** של המועדים: מועד מלא לצד מועד פנוי, אותה כתובת בשני מועדים, הסרת מועד מבטלת את ההרשמות שלו.

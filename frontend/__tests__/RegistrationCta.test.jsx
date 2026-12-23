@@ -426,7 +426,7 @@ describe("MEH-3043 — sticky phone bar", () => {
   let fire;
   beforeEach(() => {
     window.IntersectionObserver = class {
-      constructor(cb) { fire = (isIntersecting) => act(() => cb([{ isIntersecting }])); }
+      constructor(cb) { fire = (isIntersecting) => act(() => cb([{ isIntersecting: !isIntersecting }, { isIntersecting }])); }
       observe() {}
       disconnect() {}
     };
@@ -487,7 +487,8 @@ describe("MEH-3109 — the bar is a floating pill that steps aside at the footer
   // One callback per observed node: the inline action and the site footer.
   let observers;
   let footer;
-  const fireFor = (node, isIntersecting) => act(() => observers.get(node)([{ isIntersecting }]));
+  // A fast scroll queues two entries in one call; only the last is current (MEH-4711).
+  const fireFor = (node, isIntersecting) => act(() => observers.get(node)([{ isIntersecting: !isIntersecting }, { isIntersecting }]));
   beforeEach(() => {
     observers = new Map();
     window.IntersectionObserver = class {

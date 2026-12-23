@@ -23,7 +23,7 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }) => <a href={typeof href === "string" ? href : "#"}>{children}</a>,
+  Link: ({ children }) => <span>{children}</span>,
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
 }));
@@ -31,8 +31,8 @@ vi.mock("@/components/CitySearch", () => ({
   default: ({ id, value, onChange }) => <input data-testid={id} value={value} onChange={(e) => onChange(e.target.value, { known: true })} />,
 }));
 
-const type = (id, value) => fireEvent.change(document.getElementById(id), { target: { value } });
-const submitFormOf = (id) => fireEvent.submit(document.getElementById(id).closest("form"));
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } });
+const press = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
 const FORMS = {
   contact: {
@@ -40,10 +40,10 @@ const FORMS = {
     name: "contact",
     send: () => {
       render(<ContactClient />);
-      type("contact-name", "דנה");
-      type("contact-email", "dana@example.com");
-      type("contact-message", "שאלה");
-      submitFormOf("contact-message");
+      type("field_name_label", "דנה");
+      type("field_email_label", "dana@example.com");
+      type("field_message_label", "שאלה");
+      press("submit");
     },
   },
   newsletter: {
@@ -51,8 +51,8 @@ const FORMS = {
     name: "newsletter",
     send: () => {
       render(<Footer year={2026} />);
-      type("footer-newsletter-email", "dana@example.com");
-      submitFormOf("footer-newsletter-email");
+      type("nav.footer.newsletter_label", "dana@example.com");
+      press("nav.footer.newsletter_submit");
     },
   },
   "a business someone recommends": {
@@ -60,8 +60,8 @@ const FORMS = {
     name: "business_suggestion",
     send: () => {
       render(<RecommendClient />);
-      type("recommend-name", "מאפיית השדה");
-      type("recommend-instagram", "field");
+      type("field_name_label", "מאפיית השדה");
+      type("field_instagram_label", "field");
       fireEvent.submit(screen.getByTestId("recommend-form"));
     },
   },
@@ -70,7 +70,7 @@ const FORMS = {
     name: "business_suggestion",
     send: () => {
       render(<OwnBusinessRequestClient />);
-      type("own-name", "מאפיית השדה");
+      type("field_name_label", "מאפיית השדה");
       fireEvent.submit(screen.getByTestId("own-request-form"));
     },
   },

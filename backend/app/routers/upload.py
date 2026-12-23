@@ -204,7 +204,7 @@ async def _upload_to_own_folder(contents: bytes, user: User) -> str:
     except Exception as e:
         log.error("Cloudinary upload failed: %s", e)
         raise HTTPException(
-            status_code=500, detail="שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+            status_code=500, detail="שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
         )
 
 
@@ -263,7 +263,7 @@ async def upload_avatar(
     except Exception as e:
         log.error("Cloudinary upload failed: %s", e)
         raise HTTPException(
-            status_code=500, detail="שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+            status_code=500, detail="שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
         )
 
 
@@ -370,7 +370,7 @@ async def _store_owner_photo(
     except Exception as e:
         log.error("Cloudinary upload failed: %s", e)
         raise HTTPException(
-            status_code=500, detail="שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+            status_code=500, detail="שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
         )
 
 
@@ -424,7 +424,7 @@ async def upload_kashrut_cert(
     except Exception as e:
         log.error("Cloudinary kashrut cert upload failed: %s", e)
         raise HTTPException(
-            status_code=500, detail="שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+            status_code=500, detail="שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
         )
 
 
@@ -498,7 +498,7 @@ _REVIEW_FORMAT_DETAIL = api_error_detail(
     "upload_image_format", "רק תמונות JPG/PNG/WebP/GIF/HEIC מותרות"
 )
 _REVIEW_UPLOAD_FAILED_DETAIL = api_error_detail(
-    "upload_failed", "שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+    "upload_failed", "שגיאה בהעלאת התמונה. נסו שוב בעוד רגע"
 )
 
 

@@ -127,11 +127,11 @@ describe("humanCheck", () => {
     vi.useFakeTimers();
     window.turnstile = fakeTurnstile((o) => o["before-interactive-callback"]());
     const sheet = document.body.appendChild(document.createElement("form"));
-    const answer = expect(humanCheck("contact", sheet)).rejects.toThrow("closed");
+    const ended = humanCheck("contact", sheet).catch((error) => error);
     await vi.advanceTimersByTimeAsync(1000);
     sheet.remove();
     await vi.advanceTimersByTimeAsync(600);
-    await answer;
+    expect((await ended).message).toContain("closed");
     expect(window.turnstile.remove).toHaveBeenCalledTimes(1);
     await expect(humanCheck("contact", null)).rejects.toThrow("closed");
   });
