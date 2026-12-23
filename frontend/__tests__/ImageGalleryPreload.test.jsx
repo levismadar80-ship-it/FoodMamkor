@@ -35,10 +35,11 @@ const carousel = () => screen.getByTestId("gallery-carousel");
 const slides = () => within(carousel()).getAllByTestId("slide");
 const visible = () => slides().filter((el) => !el.className.includes("opacity-0"));
 
-function swipe(fromX, toX) {
+function swipe(fromX, toX, { dy = 0, secondFinger = false } = {}) {
   const el = carousel();
-  fireEvent.touchStart(el, { touches: [{ clientX: fromX }] });
-  fireEvent.touchMove(el, { touches: [{ clientX: toX }] });
+  fireEvent.touchStart(el, { touches: [{ clientX: fromX, clientY: 0 }] });
+  if (secondFinger) fireEvent.touchStart(el, { touches: [{ clientX: fromX, clientY: 0 }, { clientX: 0, clientY: 0 }] });
+  fireEvent.touchMove(el, { touches: [{ clientX: toX, clientY: dy }] });
   fireEvent.touchEnd(el);
 }
 
@@ -96,6 +97,15 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     } finally {
       document.documentElement.removeAttribute("dir");
     }
+  });
+
+  it.each([
+    ["a scroll that drifted sideways", { dy: 260 }],
+    ["two fingers", { secondFinger: true }],
+  ])("%s does not change the photo", (_what, gesture) => {
+    render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+    swipe(100, 300, gesture);
+    expect(visible()[0].dataset.src).toBe(OUR(0));
   });
 
   it("one photo: one slide, visible", () => {
