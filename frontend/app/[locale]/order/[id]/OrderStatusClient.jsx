@@ -220,6 +220,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const locale = useLocale();
   const router = useRouter();
   const view = statusView(order);
+  const canReview = order.status === "handed" && Boolean(order.review_url);
   const [state, setState] = useState(
     /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean }} */ ({}),
   );
@@ -378,12 +379,16 @@ export function OrderStatusView({ order, onChange, refOf }) {
       )}
       {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
       {/* MEH-3620: the business's verified-review link, sent only once handed. */}
-      {order.status === "handed" && order.review_url && (
-        <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
-          {t("write_review")}
-        </Button>
+      {(canReview || canOrderAgain(order)) && (
+        <div className="flex flex-wrap gap-3" data-testid="order-next">
+          {canReview && (
+            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+              {t("write_review")}
+            </Button>
+          )}
+          {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
+        </div>
       )}
-      {canOrderAgain(order) && <OrderAgain order={order} primary={!(order.status === "handed" && order.review_url)} />}
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
       <OrderAccountOffer producerId={order.producer_id} />
       {state.changing && (

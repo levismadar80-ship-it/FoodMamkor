@@ -120,6 +120,20 @@ describe("what each status shows", () => {
     expect(screen.queryByTestId("order-actions")).toBeNull();
   });
 
+  // Same bug, same page: after the order is handed over, the review button and
+  // «להזמין שוב» are both on show.
+  it("the review and order-again buttons sit in one spaced row, and no row is left when neither shows", () => {
+    const items = [{ ...order().items[0], product_id: "0b000000-0000-4000-8000-00000000000b" }];
+    const { unmount } = show(order({ status: "handed", can_cancel: false, review_url: "/review/x", items }));
+    const row = screen.getByTestId("order-next");
+    expect(row.contains(screen.getByTestId("order-write-review"))).toBe(true);
+    expect(row.contains(screen.getByTestId("order-again"))).toBe(true);
+    expect(row.className).toMatch(/\bgap-\d/);
+    unmount();
+    show(order());
+    expect(screen.queryByTestId("order-next")).toBeNull();
+  });
+
   // MEH-3960: while she waits, the time she asked for is on the page — no
   // address and no «הוספה ליומן», since the business has not agreed to it yet.
   it("pending pickup: the time she asked for, with no address and no calendar button", () => {

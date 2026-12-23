@@ -57,6 +57,11 @@ sys.exit(1 if bad else 0)
 PY
 }
 
+list_sources() { # dirs… → NUL-separated files to scan; .js too: the app's page.js files hold JSX
+  find "$@" \( -name node_modules -o -name __tests__ \) -prune \
+    -o \( -name '*.js' -o -name '*.jsx' -o -name '*.tsx' \) -print0
+}
+
 self_test() {
   local tmp; tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
@@ -82,8 +87,12 @@ self_test() {
   if scan "$tmp/missing.jsx" >/dev/null 2>&1; then
     echo "SELF-TEST FAIL: missing source was treated as clean"; fails=$((fails + 1))
   fi
+  # 23/12: page.js files were not scanned, and the reviews page's date bug got by.
+  mkdir "$tmp/src"; touch "$tmp/src/page.js" "$tmp/src/b.jsx" "$tmp/src/c.tsx" "$tmp/src/d.css"
+  local listed; listed="$(list_sources "$tmp/src" | tr '\0' '\n' | grep -c .)"
+  if [ "$listed" != 3 ]; then echo "SELF-TEST FAIL: page.js, jsx and tsx are scanned (listed $listed of 3)"; fails=$((fails + 1)); fi
   if [ "$fails" -ne 0 ]; then echo "ltr-placement-guard self-test: $fails failure(s)"; return 1; fi
-  echo "ltr-placement-guard self-test: 11 cases passed"
+  echo "ltr-placement-guard self-test: 12 cases passed"
 }
 
 if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
@@ -91,7 +100,6 @@ if [ "${1:-}" = "--self-test" ]; then self_test; exit $?; fi
 self_test >/dev/null || { echo "ltr-placement-guard: self-test failed, run is void"; self_test; exit 1; }
 paths="$(mktemp)"
 trap 'rm -f "$paths"' EXIT
-find "$ROOT/frontend/app" "$ROOT/frontend/components" \
-  \( -name node_modules -o -name __tests__ \) -prune -o \( -name '*.js' -o -name '*.jsx' -o -name '*.tsx' \) -print0 > "$paths"
+list_sources "$ROOT/frontend/app" "$ROOT/frontend/components" > "$paths"
 mapfile -d '' -t FILES < "$paths"
 scan "${FILES[@]}"
