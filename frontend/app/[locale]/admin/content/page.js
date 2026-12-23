@@ -37,7 +37,7 @@ export default function AdminContentPage() {
           <Pressable type="submit"
             key={s.id}
             onClick={() => setSection(s.id)}
-            className={`px-3 py-1.5 rounded-md text-sm transition ${
+            className={`min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-sm transition ${
               section === s.id ? "bg-primary text-white" : "bg-surface border border-border hover:bg-accent"
             }`}
           >
@@ -333,7 +333,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
           <Pressable type="submit"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
-            className="text-xs text-danger-600"
+            className="tap-area text-xs text-danger-600"
           >
             {t("content.categories.delete")}
           </Pressable>
