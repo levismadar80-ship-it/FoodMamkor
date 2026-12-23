@@ -24,7 +24,7 @@ import BadgeRequestForm, { BadgeRequestRow, hasNewerRequest, useBadgeRequests } 
 /** The badge is live through its expiry day, Israel time (cert_badges.py).
  * @param {BadgeRequest} r
  * @param {string} today */
-const isLive = (r, today) => r.status === "approved" && Boolean(r.expires_on) && String(r.expires_on) >= today;
+const isLiveRequest = (r, today) => r.status === "approved" && Boolean(r.expires_on) && String(r.expires_on) >= today;
 
 /**
  * The rows worth showing: every waiting request (the server refuses a second
@@ -35,7 +35,7 @@ const isLive = (r, today) => r.status === "approved" && Boolean(r.expires_on) &&
  * @param {string} today
  */
 function currentRows(requests, today) {
-  const live = requests.filter((r) => isLive(r, today));
+  const live = requests.filter((r) => isLiveRequest(r, today));
   /** @param {BadgeRequest} r */
   const endsLast = (r) => {
     const sameBadge = live.filter((o) => o.badge_code === r.badge_code);
@@ -43,7 +43,7 @@ function currentRows(requests, today) {
   };
   return requests.filter((r) => {
     if (r.status === "pending") return true;
-    return isLive(r, today) ? endsLast(r) : !hasNewerRequest(requests, r);
+    return isLiveRequest(r, today) ? endsLast(r) : !hasNewerRequest(requests, r);
   });
 }
 
@@ -60,7 +60,7 @@ export function CertBadgesCard({ reportDirty = () => {} }) {
 
   /** @param {BadgeRequest} r @returns {{ status: string, tone: "good" | "bad" }} */
   const statusOf = (r) => {
-    if (isLive(r, today)) return { status: t("status_live", { date: formatDate(r.expires_on, locale) }), tone: "good" };
+    if (isLiveRequest(r, today)) return { status: t("status_live", { date: formatDate(r.expires_on, locale) }), tone: "good" };
     if (r.status === "approved") return { status: t("status_expired", { date: formatDate(r.expires_on, locale) }), tone: "bad" };
     if (r.status === "revoked") return { status: tShared("status_revoked"), tone: "bad" };
     if (r.status === "rejected") return { status: tShared("status_rejected"), tone: "bad" };
@@ -69,11 +69,11 @@ export function CertBadgesCard({ reportDirty = () => {} }) {
 
   const rows = currentRows(requests, today);
   // The page shows one olive-oil badge, the lab test when both are live.
-  const labLive = rows.some((r) => r.badge_code === "olive-oil-lab" && isLive(r, today));
+  const labLive = rows.some((r) => r.badge_code === "olive-oil-lab" && isLiveRequest(r, today));
   /** @param {BadgeRequest} r */
   const noteOf = (r) => {
     if (r.status === "rejected" || r.status === "revoked") return r.notes;
-    return labLive && r.badge_code === "olive-oil-board" && isLive(r, today) ? t("board_covered") : null;
+    return labLive && r.badge_code === "olive-oil-board" && isLiveRequest(r, today) ? t("board_covered") : null;
   };
   return (
     <div className="space-y-4">
