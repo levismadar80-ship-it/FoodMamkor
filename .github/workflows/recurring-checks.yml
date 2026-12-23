@@ -3,7 +3,7 @@ name: Recurring checks
 # Sapir, 16/12/2026 (workflow rule 49, docs/ops/recurring-checks.md «הצעה»):
 # recurring checks run as code on a free clock, never as Claude scheduled
 # tasks. Each job opens a GitHub issue only when it finds something (or, for
-# the reminders, once a month / quarter); a clean run sends nothing. One open
+# the reminders, once a week / month / quarter); a clean run sends nothing. One open
 # issue per title: a repeat finding adds a comment instead of a new issue.
 #
 # The job's `if:` conditions match these cron strings verbatim
@@ -11,7 +11,7 @@ name: Recurring checks
 
 on:
   schedule:
-    - cron: "40 4 * * 1"       # weekly maintenance, Monday 06:40 Israel (winter)
+    - cron: "40 4 * * 1"       # weekly maintenance + traffic report reminder, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | monthly | quarterly | ai_golden | mutation | ready_not_queued"
+        description: "weekly | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
         required: true
         default: weekly
 
@@ -128,6 +128,31 @@ jobs:
               if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
               else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
             }
+
+  # MEH-4733: the report needs judgement, so the clock only reminds. One open
+  # issue: an unanswered week adds a comment. No figures here, the repo is public.
+  traffic_report:
+    permissions:
+      issues: write
+    name: Weekly traffic report reminder
+    if: github.event.schedule == '40 4 * * 1' || inputs.job == 'traffic_report'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const title = 'תזכורת: דוח כניסות שבועי';
+            const body = [
+              'הגיע הזמן לדוח הכניסות של השבוע שהסתיים בשבת.',
+              'כדי לקבל אותו, כותבים לפרויקט ב-Claude: «דוח כניסות שבועי». ההוראות ב-`docs/ops/weekly-traffic-report.md`.',
+              'אחרי שהדוח מוכן, סוגרים את ה-issue.',
+            ].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
 
   monthly:
     permissions:
