@@ -152,14 +152,17 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     ]);
     const rows = (/** @type {PromiseSettledResult<any>} */ r) => (r.status === "fulfilled" && Array.isArray(r.value.data) ? r.value.data : null);
     const routines = SchedulesOut.safeParse(rows(schedules)); // rule 19
-    setLists({
+    // A staff member reads the orders and is refused the rest: not a failure.
+    const refused = (/** @type {PromiseSettledResult<any>} */ r) => r.status === "rejected" && r.reason?.response?.status === FORBIDDEN;
+    // A list that failed keeps what was read before it: a bag or an order
+    // never disappears because one request did.
+    setLists((before) => ({
       loaded: true,
-      // A staff member reads the orders and is refused the bags: not a failure.
-      failed: rows(orders) === null || (offers.status === "rejected" && /** @type {any} */ (offers.reason)?.response?.status !== FORBIDDEN),
-      orders: rows(orders),
-      offers: rows(offers),
-      schedules: routines.success ? routines.data : null,
-    });
+      failed: rows(orders) === null || (rows(offers) === null && !refused(offers)) || (!routines.success && !refused(schedules)),
+      orders: rows(orders) ?? before.orders,
+      offers: rows(offers) ?? before.offers,
+      schedules: routines.success ? routines.data : before.schedules,
+    }));
   }, []);
 
   useEffect(() => {
@@ -209,11 +212,12 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
 
   // The server counts what was not collected only once a window is over, so
   // the lists are read again when one ends while the screen is open.
-  const endedSeen = useRef(day.endedToday);
+  const endedSeen = useRef(/** @type {number | null} */ (null)); // null until the first lists arrive
   useEffect(() => {
-    const more = day.endedToday > endedSeen.current;
+    if (!lists.loaded) return;
+    const more = endedSeen.current !== null && day.endedToday > endedSeen.current;
     endedSeen.current = day.endedToday;
-    if (more && lists.loaded) load();
+    if (more) load();
   }, [day.endedToday, lists.loaded, load]);
 
   async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders) {
@@ -259,6 +263,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     });
     setSavedContents(contentsKey(items, allergens));
   }
+  // The weekly bags show the same contents, so what was typed on this screen is
+  // kept when a link leaves it. Best effort: there is no screen left to say it failed on.
+  const keepContents = () => { if (contentsChanged) putContents().catch(() => {}); };
   async function saveItems() {
     clearNotice();
     try {
@@ -307,7 +314,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     try {
       // What the buyers will read is saved first, so no bag goes out with the
       // old list.
-      if (contentsChanged) await putContents();
+      if (contentsChanged && !isItem) await putContents();
       await api.post("/rescue/offers", {
         producer_location_id: location.id,
         date, // Israel calendar day, not UTC (MEH-2678)
@@ -442,8 +449,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           setPointId={setPickedLocationId}
           busy={publishing}
           onPublish={publish}
-          // The weekly bags show the same contents, so what was typed here is kept.
-          onLeave={() => { if (contentsChanged) putContents().catch(() => {}); }}
+          onLeave={keepContents}
           emailNotice={emailUnverified || unverifiedHits > 0}
           unverifiedHits={unverifiedHits}
           notice={published ? null : notice}
@@ -474,8 +480,6 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         ))}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
         <div className="space-y-5 min-w-0" data-testid="rescue-today">
-          {/* data-route-loader: the site footer waits while this shows (MEH-3878). */}
-          {!settled && !lists.loaded && <p className="text-sm text-fg-muted" data-route-loader="">{t("loading")}</p>}
           {lists.failed && (
             <div className="space-y-2">
               <InlineMessage data-testid="rescue-load-failed">{t("load_failed")}</InlineMessage>
@@ -516,7 +520,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
               <RescueNotice notice={notice} at={AT.code} />
             </form>
           )}
-          {day.cards.length > 0 && (
+          {day.cards.length > 0 && day.ordersRead && (
             <p className="!mt-2 text-sm text-text" data-testid="rescue-counters">
               {/* Whole keys, so the unused-key scan can read them. */}
               {[["reserved", "counter.reserved"], ["handed", "counter.handed"], ["no_show", "counter.no_show"]].map(([k, key], i) => (
@@ -544,6 +548,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {day.cards.map((card) => (
             <RescueTodayCard key={card.id} card={card} place={pointName(card.offer?.producer_location_id)} actions={actions} cancel={cancel} notice={notice} />
           ))}
+          {/* After today's cards, so nothing moves when it goes.
+              data-route-loader: the site footer waits while this shows (MEH-3878). */}
+          {!settled && <p className="text-sm text-fg-muted" data-route-loader="">{t("loading")}</p>}
           {nothingToday && tomorrowBlock}
           {nothingToday && publishBlock}
         </div>
@@ -553,7 +560,9 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           {settled && (
             <RescueSettings
               contents={contentsInForm ? null : contents}
+              savedItems={savedContents === null ? "" : JSON.parse(savedContents)[0]}
               onSave={saveItems}
+              onLeave={keepContents}
               schedules={lists.schedules}
               scheduleLabel={scheduleLabel}
               guideLabel={guideLabel}

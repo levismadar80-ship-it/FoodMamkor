@@ -10517,7 +10517,7 @@
       "schedule_none": "עוד לא קבעתם",
       "more_title": "עוד פרטים, לא חובה",
       "more_sub": "שווי הסל, אלרגנים, ביטול חינם עד {cancel}",
-      "more_sub_item": "אלרגנים, ביטול חינם עד {cancel}"
+      "more_sub_item": "ביטול חינם עד {cancel}"
     },
     "counter_card": {
       "title": "סל הפתעה של מהמקור",
@@ -10626,6 +10626,7 @@
       "day_skipped": "מדלגים",
       "strip_on": "בלוח של מחר: {qty, plural, one {סל אחד} two {שני סלים} other {{qty} סלים}} ב-{price}, {from}–{to}",
       "strip_skipped": "מחר מדלגים, אין סל",
+      "strip_none": "אין סלים למחר",
       "skip_tomorrow": "לדלג על מחר",
       "unskip_tomorrow": "לבטל את הדילוג",
       "skip_has_orders": "כבר יש שריונים למחר. הדילוג יבטל את הסל וישלח לקונים מייל.",

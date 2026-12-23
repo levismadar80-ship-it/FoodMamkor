@@ -52,7 +52,7 @@ export default function RescueTodayCard({ card, place, actions, cancel, notice }
   const { offer, orders } = card;
   return (
     <section className={RESCUE_CARD} data-testid="rescue-today-card">
-      <Heading level={3} size={4}>
+      <Heading level={2} size={4}>
         {offer?.item_name || place || tShared("rescue.section.title")}
       </Heading>
       <p className="mt-0.5 text-sm text-fg-muted" data-testid="rescue-today-line">
@@ -60,7 +60,7 @@ export default function RescueTodayCard({ card, place, actions, cancel, notice }
         {bagLine(t, card, offer?.item_name && place)}
       </p>
       <div className="mt-3 border-t border-border pt-2 space-y-2">
-        {orders.length === 0 ? (
+        {orders.length === 0 ? card.ordersRead && (
           <p className="py-1 text-sm text-fg-muted" data-testid="rescue-orders-empty">{t("orders_empty")}</p>
         ) : (
           <ul className="space-y-1">

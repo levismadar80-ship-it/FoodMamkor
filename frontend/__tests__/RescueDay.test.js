@@ -15,7 +15,7 @@ const NIGHT = Date.parse(at(TODAY, "21:00"));
 
 const offer = (id, over = {}) => {
   const date = over.date ?? TODAY;
-  return { id, producer_location_id: "a", date, qty_total: 4, qty_left: 4, status: "active", leftover: 0, qty_donated: 0, item_name: null, pickup_start: at(date, "18:00"), pickup_end: at(date, "20:00"), ...over };
+  return { id, producer_location_id: "a", date, qty_total: 4, qty_left: 4, status: "active", price_agorot: 1500, leftover: 0, qty_donated: 0, item_name: null, pickup_start: at(date, "18:00"), pickup_end: at(date, "20:00"), ...over };
 };
 const order = (id, offerId, over = {}) => {
   const date = over.date ?? TODAY;
@@ -85,6 +85,15 @@ describe("the code box", () => {
 });
 
 describe("tomorrow", () => {
+  it.each([
+    ["the routine's own bag", {}, false],
+    ["another price", { price_agorot: 2000 }, true],
+    ["another quantity", { qty_total: 9 }, true],
+    ["another hour", { pickup_end: at(TOMORROW, "21:00") }, true],
+  ])("tells the routine's bag from one published by hand: %s", (_name, over, byHand) => {
+    const day = read({ schedules: [routine("a")], offers: [offer("1", { date: TOMORROW, qty_total: 3, ...over })] });
+    expect(day.tomorrow.points[0].byHand).toBe(byHand);
+  });
   it("counts a routine point once, by the bag that is already up", () => {
     const day = read({ schedules: [routine("a")], offers: [offer("1", { date: TOMORROW, qty_total: 5 })], orders: [order("x", "1", { date: TOMORROW, qty: 2 })] });
     expect(day.tomorrow).toMatchObject({ open: 1, bags: 5, reserved: 2 });
@@ -104,5 +113,14 @@ describe("tomorrow", () => {
   it("uses the weekday's own quantity when it has one", () => {
     const own = [{ weekday: WEDNESDAY, qty: 7, pickup_start: "13:00", pickup_end: "14:00" }];
     expect(read({ schedules: [routine("a", {}, { day_hours: own })] }).tomorrow.bags).toBe(7);
+  });
+});
+
+describe("orders that were not read", () => {
+  it("no card says it has none, and none can be cancelled", () => {
+    const day = read({ orders: null, offers: [offer("1"), offer("2", { date: TOMORROW })] });
+    expect(day.cards[0]).toMatchObject({ ordersRead: false, cancellable: false });
+    expect(day.tomorrow.points[0].cards[0].cancellable).toBe(false);
+    expect(day).toMatchObject({ ordersRead: false, handingOver: false, quiet: false });
   });
 });

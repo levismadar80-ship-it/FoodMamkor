@@ -13,7 +13,7 @@
  *           RescueScheduleStrip.jsx (MEH-3703), which this screen replaced.
  */
 import { israelToday } from "@/lib/israel-date";
-import { bagDay, DAY_MS, routinePlan } from "@/lib/rescue";
+import { bagDay, DAY_MS, israelTime, routinePlan } from "@/lib/rescue";
 
 /** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
 export function tomorrowOf(today) {
@@ -60,10 +60,13 @@ const ended = (row, now) => new Date(row.pickup_end).getTime() <= now;
 
 /**
  * One card per bag. An order whose bag is not in the list still gets a card:
- * a staff member reads the orders and is refused the bags.
- * @param {any[]} offers @param {any[]} orders @param {number} now
+ * a staff member reads the orders and is refused the bags. When the orders
+ * were not read, no card says it has none (`ordersRead`) and none can be
+ * cancelled: the question could not say who is affected.
+ * @param {any[]} offers @param {any[] | null} read @param {number} now
  */
-function cardsOf(offers, orders, now) {
+function cardsOf(offers, read, now) {
+  const orders = read ?? [];
   const cards = offers.map((offer) => ({ id: String(offer.id), offer, orders: orders.filter((o) => String(o.offer_id) === String(offer.id)) }));
   const known = new Set(cards.map((c) => c.id));
   for (const order of orders) {
@@ -86,7 +89,8 @@ function cardsOf(offers, orders, now) {
         closed,
         // The server refuses a cancel after pickup_end: by then every bag was
         // collected or not.
-        cancellable: c.offer?.status === "active" && !closed,
+        cancellable: read !== null && c.offer?.status === "active" && !closed,
+        ordersRead: read !== null,
       };
     });
 }
@@ -95,10 +99,22 @@ function cardsOf(offers, orders, now) {
 const isBag = (offer) => !offer.item_name;
 
 /**
+ * A bag the routine would have put up. One published by hand with other
+ * hours, price or quantity is the business's own: cancelling it is «לבטל את
+ * הסל», not skipping the routine's day.
+ * @param {any} offer @param {any} point
+ */
+const isRoutineBag = (offer, point) =>
+  offer.qty_total === point.plan.qty &&
+  offer.price_agorot === point.routine.schedule.price_agorot &&
+  israelTime(offer.pickup_start) === point.plan.pickup_start &&
+  israelTime(offer.pickup_end) === point.plan.pickup_end;
+
+/**
  * Tomorrow by pickup point: the bags already up, and the routine's own when it
  * is still to come. The server puts none up beside an existing bag, so a point
  * is never counted twice.
- * @param {{ offers: any[], orders: any[], schedules: any[], now: number, today: string }} input
+ * @param {{ offers: any[], orders: any[] | null, schedules: any[], now: number, today: string }} input
  */
 function tomorrowPoints({ offers, orders, schedules, now, today }) {
   const { bit } = tomorrowOf(today);
@@ -120,6 +136,8 @@ function tomorrowPoints({ offers, orders, schedules, now, today }) {
     return {
       ...p,
       planned,
+      // «לדלג על מחר» is offered only where it is the routine's day it skips.
+      byHand: p.routine !== null && bags.some((/** @type {any} */ o) => !isRoutineBag(o, p)),
       bags: planned ? p.plan.qty : sum(bags, (o) => Number(o.qty_total) || 0),
       items: live.length - bags.length,
       reserved: sum(p.cards.flatMap((/** @type {any} */ c) => c.orders).filter((/** @type {any} */ o) => o.status === "reserved"), (o) => Number(o.qty) || 0),
@@ -134,12 +152,14 @@ function tomorrowPoints({ offers, orders, schedules, now, today }) {
 export function rescueDay({ offers, orders, schedules, now, today }) {
   const on = (/** @type {any[] | null} */ rows, /** @type {string} */ day) => (rows ?? []).filter((r) => bagDay(r.date, today) === day);
   const todayOrders = on(orders, "today");
-  const cards = cardsOf(on(offers, "today"), todayOrders, now);
-  const points = tomorrowPoints({ offers: on(offers, "tomorrow"), orders: on(orders, "tomorrow"), schedules: schedules ?? [], now, today });
+  const ifRead = (/** @type {any[]} */ rows) => (orders === null ? null : rows);
+  const cards = cardsOf(on(offers, "today"), ifRead(todayOrders), now);
+  const points = tomorrowPoints({ offers: on(offers, "tomorrow"), orders: ifRead(on(orders, "tomorrow")), schedules: schedules ?? [], now, today });
   const out = points.filter((p) => p.bags > 0 || p.items > 0);
   const leftovers = (offers ?? []).filter((o) => Number(o.leftover) > 0);
   return {
     cards,
+    ordersRead: orders !== null,
     counters: { reserved: countOf(todayOrders, "reserved"), handed: countOf(todayOrders, "handed"), no_show: countOf(todayOrders, "no_show") },
     // Someone may still come with a code: an open order, or a window that is
     // not over.
@@ -152,6 +172,7 @@ export function rescueDay({ offers, orders, schedules, now, today }) {
     endedToday: on(offers, "today").filter((o) => ended(o, now)).length,
     tomorrow: {
       points,
+      ordersRead: orders !== null,
       open: out.length,
       bags: sum(points, (p) => p.bags),
       items: sum(points, (p) => p.items),

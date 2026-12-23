@@ -63,7 +63,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
   if (points.length === 0) return null;
   const { day } = tomorrowOf(today);
   const many = points.length > 1;
-  const skippable = points.filter((p) => p.routine && !p.skipped);
+  const skippable = points.filter((p) => p.routine && !p.skipped && !p.byHand);
 
   /** @param {any} point @param {boolean} [confirmed] the business said yes to cancelling reservations */
   async function skip(point, confirmed = false) {
@@ -117,7 +117,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
     many && tDash("points_count", { count: tomorrow.open }),
     tomorrow.bags > 0 && tDash("qty", { qty: tomorrow.bags }),
     tomorrow.items > 0 && tDash("items_count", { count: tomorrow.items }),
-    tDash("reserved_count", { count: tomorrow.reserved }),
+    tomorrow.ordersRead && tDash("reserved_count", { count: tomorrow.reserved }),
   ].filter(Boolean).join(" · ");
 
   const rows = (
@@ -129,7 +129,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
           {point.cards.map((/** @type {any} */ card) => (
             <TomorrowBag key={card.id} card={card} point={point} actions={actions} cancel={cancel} notice={notice} />
           ))}
-          {point.routine && (asking.includes(point.id) ? (
+          {point.routine && (point.skipped || !point.byHand) && (asking.includes(point.id) ? (
             <div className="space-y-2" data-testid="rescue-schedule-ask">
               <p className="text-sm text-text">{t("skip_has_orders")}</p>
               <ActionRow>
@@ -158,7 +158,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
         {many ? (
           <>
             <p className="text-sm font-medium text-text" data-testid="rescue-tomorrow-summary">
-              {tomorrow.open > 0 ? summary : t("strip_skipped")}
+              {tomorrow.open > 0 ? summary : t(points.every((p) => p.skipped) ? "strip_skipped" : "strip_none")}
             </p>
             {skippable.length > 1 && (
               <Button variant="outlined" size="sm" disabled={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
@@ -203,8 +203,8 @@ function TomorrowBag({ card, point, actions, cancel, notice }) {
   const { offer, orders } = card;
   const reserved = orders.filter((/** @type {any} */ o) => o.status === "reserved");
   // «לדלג על מחר» cancels the routine's one bag; a second link beside it would
-  // be the same action twice.
-  const bySkip = point.routine && !point.skipped && !offer?.item_name && point.cards.filter((/** @type {any} */ c) => c.cancellable && !c.offer?.item_name).length === 1;
+  // be the same action twice. A bag published by hand keeps its own link.
+  const bySkip = point.routine && !point.skipped && !point.byHand && !offer?.item_name && point.cards.filter((/** @type {any} */ c) => c.cancellable && !c.offer?.item_name).length === 1;
   return (
     <div className="space-y-1" data-testid="rescue-tomorrow-bag">
       <p className="text-sm text-text" data-testid="rescue-tomorrow-line">

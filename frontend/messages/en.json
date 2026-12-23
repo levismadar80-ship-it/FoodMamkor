@@ -10524,7 +10524,7 @@
       "schedule_none": "Not set yet",
       "more_title": "More details, optional",
       "more_sub": "Bag worth, allergens, free cancellation until {cancel}",
-      "more_sub_item": "Allergens, free cancellation until {cancel}"
+      "more_sub_item": "Free cancellation until {cancel}"
     },
     "counter_card": {
       "title": "Mehamakor rescue bag",
@@ -10633,6 +10633,7 @@
       "day_skipped": "Skipped",
       "strip_on": "Tomorrow's schedule: {qty, plural, one {# bag} other {# bags}} at {price}, {from}–{to}",
       "strip_skipped": "Tomorrow is skipped, no bag",
+      "strip_none": "No bags for tomorrow",
       "skip_tomorrow": "Skip tomorrow",
       "unskip_tomorrow": "Undo skip",
       "skip_has_orders": "Tomorrow already has reservations. Skipping cancels the bag and emails the buyers.",

@@ -100,7 +100,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
                 <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline type="number" min={0} inputMode="numeric" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
               </div>
             )}
-            {contents && <BagAllergensField contents={contents} />}
+            {contents && !isItem && <BagAllergensField contents={contents} />}
             <Select label={t("field.cancel")} size="md" value={form.cancelMin} onChange={(/** @type {any} */ e) => set({ cancelMin: Number(e.target.value) })} data-testid="rescue-publish-cancel">
               {RESCUE_CANCEL_CUTOFFS.map(([minutes, key]) => (
                 <option key={minutes} value={minutes}>{t(`field.cancel_${key}`)}</option>

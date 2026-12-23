@@ -22,11 +22,11 @@ import Heading from "@/components/ui/Heading";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 
-/** @param {{ href: string, title: string, sub?: string, testId: string }} props */
-function LinkRow({ href, title, sub, testId }) {
+/** @param {{ href: string, title: string, sub?: string, testId: string, onLeave: () => void }} props */
+function LinkRow({ href, title, sub, testId, onLeave }) {
   return (
     <li>
-      <LocaleLink href={href} data-testid={testId} className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 focus-ring rounded-sm">
+      <LocaleLink href={href} onClick={onLeave} data-testid={testId} className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 focus-ring rounded-sm">
         <span className="min-w-0">
           <span className="block text-sm font-medium text-text">{title}</span>
           {sub && <span className="block text-sm text-fg-muted">{sub}</span>}
@@ -40,14 +40,16 @@ function LinkRow({ href, title, sub, testId }) {
 /**
  * @param {{
  *   contents: import("./RescueBagContents").BagContents | null,
+ *   savedItems: string,
  *   onSave: () => void,
+ *   onLeave: () => void,
  *   schedules: any[] | null,
  *   scheduleLabel: string,
  *   guideLabel: string,
  *   notice: import("./RescueNotice").Notice,
- * }} props contents: null hides the first row (the publish form shows it, or it was not read)
+ * }} props contents: null hides the first row (the publish form shows it, or it was not read); savedItems: what buyers read now; onLeave: a link here leaves the screen
  */
-export default function RescueSettings({ contents, onSave, schedules, scheduleLabel, guideLabel, notice }) {
+export default function RescueSettings({ contents, savedItems, onSave, onLeave, schedules, scheduleLabel, guideLabel, notice }) {
   const t = useTranslations("rescue.dashboard");
   const tShared = useTranslations();
   const [open, setOpen] = useState(false);
@@ -59,7 +61,7 @@ export default function RescueSettings({ contents, onSave, schedules, scheduleLa
       <ul className="bg-surface-card border border-border rounded-md divide-y divide-border">
         {contents && (
           <li>
-            <RescueDisclosure title={t("items_title")} sub={contents.items || undefined} open={open} onToggle={() => setOpen((v) => !v)} testId="rescue-items-toggle" className="px-4 py-2">
+            <RescueDisclosure title={t("items_title")} sub={savedItems || undefined} open={open} onToggle={() => setOpen((v) => !v)} testId="rescue-items-toggle" className="px-4 py-2">
               <div className="px-4 pb-4 pt-1 space-y-4" data-notice-scope="items">
                 <BagItemsField contents={contents} />
                 <BagAllergensField contents={contents} />
@@ -70,9 +72,9 @@ export default function RescueSettings({ contents, onSave, schedules, scheduleLa
             </RescueDisclosure>
           </li>
         )}
-        <LinkRow href="/producer/dashboard/rescue/schedule" title={scheduleLabel} sub={scheduleSub} testId="rescue-schedule-edit-link" />
-        <LinkRow href="/producer/dashboard/rescue/counter-card" title={t("counter_card_link")} testId="rescue-counter-card-link" />
-        <LinkRow href={RESCUE_GUIDE_PATH} title={guideLabel} testId="rescue-guide-link" />
+        <LinkRow href="/producer/dashboard/rescue/schedule" title={scheduleLabel} sub={scheduleSub} testId="rescue-schedule-edit-link" onLeave={onLeave} />
+        <LinkRow href="/producer/dashboard/rescue/counter-card" title={t("counter_card_link")} testId="rescue-counter-card-link" onLeave={onLeave} />
+        <LinkRow href={RESCUE_GUIDE_PATH} title={guideLabel} testId="rescue-guide-link" onLeave={onLeave} />
       </ul>
     </section>
   );
