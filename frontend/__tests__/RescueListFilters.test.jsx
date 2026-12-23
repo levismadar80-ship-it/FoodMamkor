@@ -240,6 +240,19 @@ describe("shared mobile Rescue toolbar", () => {
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
     expect(trigger.textContent).toBe(he.home.location.choose_locality);
   });
+  // MEH-3080 (Sapir 23/12): the header's city button offers the saved city, as on the other lists.
+  it("hands the header the saved city, and one tap filters by it", async () => {
+    localStorage.setItem("user_city", "חיפה");
+    fetchOffers.mockResolvedValue(MANY);
+    function Offer() {
+      const saved = useHeaderDiscoveryToolbar("/rescue")?.savedCity;
+      return saved?.ready && <Pressable onClick={() => saved.onPick(saved.city)}>{`${saved.city}?`}</Pressable>;
+    }
+    render(<><Offer /><RescueList /></>);
+    fireEvent.click(await screen.findByRole("button", { name: "חיפה?" }));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
+    localStorage.removeItem("user_city");
+  });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
     render(<><RescueHeaderProbe /><RescueList /></>);

@@ -128,7 +128,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
-                "admin_business_not_submitted", "העסק עדיין בטיוטה — טרם נשלח לבדיקה"
+                "admin_business_not_submitted", "העסק עדיין בטיוטה ולא נשלח לבדיקה"
             ),
         )
     overrides = ApprovalOverrides(
@@ -232,7 +232,7 @@ def _compose_rejection_reason(preset_key: str | None, reason: str) -> str:
     if preset_key is None or preset_key == "other":
         return reason
     label = PRODUCER_REJECTION_PRESETS[preset_key]
-    return f"{label} — {reason}" if reason else label
+    return f"{label}: {reason}" if reason else label
 
 
 @router.get("/producers/rejection-presets", response_model=list[RejectionPresetOut])
@@ -425,7 +425,7 @@ def request_producer_changes(
             db,
             "producer_changes_requested",
             producer_user.email,  # type: ignore[arg-type]
-            f'מהמקור — נשאר פרט אחד לפני האישור של "{p_name}"',
+            f'מהמקור: נשאר פרט אחד לפני האישור של "{p_name}"',
             _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
             test_cause=p_test,
         )
