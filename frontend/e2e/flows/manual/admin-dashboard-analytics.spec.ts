@@ -303,7 +303,7 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
     const rows = queuesPanel(page).getByRole("link");
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toHaveAttribute("href", /\/admin\/kashrut$/);
-    await expect(rows.nth(0)).toContainText("כשרות");
+    await expect(rows.nth(0)).toContainText("תעודות");
     await expect(rows.nth(0).locator("span.bg-warning-400")).toHaveText("2");
     await expect(rows.nth(1)).toHaveAttribute("href", /\/admin\/whatsapp-failures$/);
     await expect(rows.nth(1).locator("span.bg-warning-400")).toHaveText("5");
@@ -506,7 +506,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     await expect(navLink(page, "דיווחים")).toBeVisible();
     await expect(navLink(page, "מתכונים")).toBeVisible();
     await expect(pill(page, 4).locator("xpath=ancestor::a[1]")).toHaveAttribute("href", /\/admin\/recipes$/);
-    for (const label of ["כשרות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
+    for (const label of ["תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות"]) {
       await expect(navLink(page, label), `«${label}» is hidden at 0`).toHaveCount(0);
     }
   });
@@ -518,7 +518,7 @@ test.describe("admin nav — the pending-businesses pill, the queue filter, «ע
     const unknown = page.locator('[aria-label="שגיאה בטעינת המידע"]:visible');
     await expect(unknown).toHaveCount(2);
     await expect(unknown.first()).toHaveText("!");
-    for (const label of ["דיווחים", "כשרות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
+    for (const label of ["דיווחים", "תעודות", "בקשות קטגוריה", "בקשות שינוי שם", "הודעות שלא נמסרו", "חוויות", "מתכונים"]) {
       await expect(navLink(page, label), `«${label}» stays listed`).toBeVisible();
     }
     await expect(page.locator('[aria-label$="לאישור"]'), "no numeric pill while the count is unknown").toHaveCount(0);

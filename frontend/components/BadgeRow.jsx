@@ -457,7 +457,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
           // pill in inner span keeps byte-identical bg/border/padding.
           <Pressable
             type="button"
-            aria-label={`${badge.label} — ${badge.tooltip}`}
+            aria-label={`${badge.label}: ${badge.tooltip}`}
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
