@@ -36,6 +36,7 @@ const PAGES = [
 
 for (const { path, end } of PAGES) {
   const budget = BUDGET_SCREENS[path];
+
   test(`${path} on a phone is at most ${budget} screens long`, async ({ page }) => {
     await page.goto(`/he${path}`);
     const last = page.getByTestId(end);
