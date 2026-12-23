@@ -65,6 +65,13 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-strengths")).toHaveCount(0);
     await expect(page.getByTestId("presence-cta")).toHaveAttribute("href", /\/register\/producer$/);
     await expect(page.getByTestId("presence-cta-top")).toHaveAttribute("href", /\/register\/producer$/);
+    await expect(page.getByTestId("presence-tools-link")).toHaveAttribute("href", /\/join\/tools$/);
+    // Under the mouse the button stays opaque: its look's 20% green hover vanished on the green band (23/12).
+    await page.getByTestId("presence-cta").hover();
+    await expect.poll(() => page.getByTestId("presence-cta").evaluate((el) => {
+      const probe = el.getAnimations().length ? "moving" : getComputedStyle(el).backgroundColor;
+      return probe;
+    })).toMatch(/^rgb\(/);
   });
 
   test("one gap: only WhatsApp ordering is missing", async ({ page }) => {
@@ -115,6 +122,11 @@ test.describe("presence check (/join/check)", () => {
     // no details can differ: neither is asked.
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "ai");
     await expect(page.getByTestId("presence-progress")).toContainText("מתוך 10");
+    // ChatGPT is asked about the town she types, not the one it guesses.
+    await page.getByTestId("presence-ask-ai-city").fill("צפת");
+    const ask = page.getByTestId("presence-ask-ai-open");
+    await expect(ask).toHaveAttribute("target", "_blank");
+    await expect(ask).toHaveAttribute("href", `https://chatgpt.com/?q=${encodeURIComponent("מי מכין אוכל מוכן לשבת בצפת?")}`);
     await page.goto("/he/join/check");
     const go = page.getByTestId("presence-resume-go");
     await hydrated(go, "the continue button");

@@ -30,6 +30,7 @@ import { trackEvent } from "@/lib/analytics";
 import { QUESTIONS, scorePresence } from "@/lib/presence-check";
 import PageTitle from "@/components/ui/PageTitle";
 import InlineMessage from "@/components/ui/InlineMessage";
+import PresenceAskChatGpt from "@/components/join/PresenceAskChatGpt";
 import PresenceMapsSearch from "@/components/join/PresenceMapsSearch";
 import PresenceOpening from "@/components/join/PresenceOpening";
 import { firstUnanswered, settledAnswers, stepFrom, stepPosition } from "@/lib/presence-flow";
@@ -86,7 +87,7 @@ function Intro({ last, canResume, onStart, onResume, onForget }) {
 function Question({ index, answers, settled, suggested, name, onName, note, notice, onAnswer, onBack }) {
   const t = useTranslations("presence_check");
   const q = QUESTIONS[index];
-  const example = t(`q.ai.example.${answers.type || "other"}`);
+  const example = t(`q.ai.example.${answers.type || "other"}`, { area: t("q.ai.area.mine") });
   const { current, total } = stepPosition(index, settled);
   const percent = Math.round(((current - 1) / total) * 100);
   // MEH-4407 prefill: her own answer wins; a suggestion is only pre-selected
@@ -111,6 +112,7 @@ function Question({ index, answers, settled, suggested, name, onName, note, noti
         <p className="mb-6 text-sm text-fg-muted" data-testid="presence-suggested">{note}</p>
       )}
       {MAPS_QUESTIONS.includes(q.id) && <PresenceMapsSearch name={name} onName={onName} />}
+      {q.id === "ai" && <PresenceAskChatGpt type={answers.type || "other"} />}
       <ul className="flex flex-col gap-3">
         {q.answers.map((a) => (
           <li key={a.id}>

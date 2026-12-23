@@ -39,12 +39,36 @@ function sharePath(locale, score) {
 }
 
 /**
- * @param {{ score: number, band: string, onRestart: () => void }} props
+ * The /join draft card, word for word: one way to ask for a page, one form.
+ * Right after the gaps (23/12): a page we prepare is what most businesses in the
+ * leads sheet said yes to, so it comes before the signup band, not after it.
+ * @param {{ score: number, band: string }} props
  */
-export default function PresenceActions({ score, band, onRestart }) {
+export function PresenceDraftOffer({ score, band }) {
+  const tj = useTranslations("join.draft");
+  return (
+    <section className="mt-8 rounded-lg border border-border bg-surface-card px-5 py-6 text-center" data-testid="presence-help">
+      <PencilSimple size={32} className="mx-auto mb-2 text-primary" aria-hidden="true" />
+      <Heading level={2} className="mb-2">{tj("title")}</Heading>
+      <p className="mx-auto mb-5 max-w-md leading-relaxed text-fg-muted">{tj("body")}</p>
+      <Link
+        href={DRAFT_REQUEST}
+        className={`${buttonLook("outlined", "lg")} w-full sm:w-auto`}
+        onClick={() => trackEvent("presence_check_help", { score, band })}
+        data-testid="presence-help-request"
+      >
+        {tj("cta_own")}
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * @param {{ score: number, onRestart: () => void }} props
+ */
+export default function PresenceActions({ score, onRestart }) {
   const t = useTranslations("presence_check.result");
   const tc = useTranslations("presence_check");
-  const tj = useTranslations("join.draft");
   const locale = useLocale();
 
   // REUSES: components/ShareMessageActions.jsx:38 — wa.me in a new window, no prefilled number.
@@ -54,31 +78,14 @@ export default function PresenceActions({ score, band, onRestart }) {
   };
 
   return (
-    <>
-      {/* The /join draft card, word for word: one way to ask for a page, one form. */}
-      <section className="mt-8 rounded-lg border border-border bg-surface-card px-5 py-6 text-center" data-testid="presence-help">
-        <PencilSimple size={32} className="mx-auto mb-2 text-primary" aria-hidden="true" />
-        <Heading level={2} className="mb-2">{tj("title")}</Heading>
-        <p className="mx-auto mb-5 max-w-md leading-relaxed text-fg-muted">{tj("body")}</p>
-        <Link
-          href={DRAFT_REQUEST}
-          className={`${buttonLook("outlined", "lg")} w-full sm:w-auto`}
-          onClick={() => trackEvent("presence_check_help", { score, band })}
-          data-testid="presence-help-request"
-        >
-          {tj("cta_own")}
-        </Link>
-      </section>
-
-      <div className="mt-8 flex flex-col items-center gap-2">
-        <Button variant="ghost" onClick={share} leadingIcon={<WhatsappLogo size={20} aria-hidden="true" />} data-testid="presence-share">
-          {t("share")}
-        </Button>
-        <Button variant="text" onClick={onRestart} leadingIcon={<ArrowCounterClockwise size={18} aria-hidden="true" />} data-testid="presence-restart">
-          {tc("restart")}
-        </Button>
-        <p className="mt-4 max-w-md text-center text-xs text-fg-muted">{t("note")}</p>
-      </div>
-    </>
+    <div className="mt-8 flex flex-col items-center gap-2">
+      <Button variant="ghost" onClick={share} leadingIcon={<WhatsappLogo size={20} aria-hidden="true" />} data-testid="presence-share">
+        {t("share")}
+      </Button>
+      <Button variant="text" onClick={onRestart} leadingIcon={<ArrowCounterClockwise size={18} aria-hidden="true" />} data-testid="presence-restart">
+        {tc("restart")}
+      </Button>
+      <p className="mt-4 max-w-md text-center text-xs text-fg-muted">{t("note")}</p>
+    </div>
   );
 }

@@ -731,6 +731,20 @@ export const SITE_CLAIMS = {
       { says: "opens a search on Google Maps", check: "vitest:__tests__/PresenceCheckLink.test.jsx::the Google Maps question opens a search for the name she typed, and sends nothing" },
     ],
   },
+  "presence_check.ask_ai.label": { sha: "5ffe6ac545f5", noClaim: "a field label" },
+  "presence_check.ask_ai.cta": {
+    sha: "a203c8c3f092",
+    claims: [
+      { says: "opens ChatGPT with the question", check: "vitest:__tests__/PresenceCheckLink.test.jsx::the ChatGPT question opens there with her town in it, and sends us nothing" },
+    ],
+  },
+  "presence_check.q.ai.example.bakery": { sha: "13dba6d9552a", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.dairy": { sha: "db74b94f7de9", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.cooking": { sha: "69da7cf72b69", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.produce": { sha: "220fd155279c", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.example.other": { sha: "faa0d3529335", noClaim: "an example question to ask ChatGPT" },
+  "presence_check.q.ai.area.mine": { sha: "5751588b2094", noClaim: "part of an example question to ask ChatGPT" },
+  "presence_check.q.ai.area.city": { sha: "162153448ee2", noClaim: "part of an example question to ask ChatGPT" },
   "presence_check.resume.title": {
     sha: "85e4a1e77146",
     claims: [

@@ -229,6 +229,21 @@ it("the Google Maps question opens a search for the name she typed, and sends no
   expect(api.post).not.toHaveBeenCalled();
 });
 
+it("the ChatGPT question opens there with her town in it, and sends us nothing", () => {
+  renderHe(<PresenceCheck />);
+  place("social");
+  start();
+  answer("bakery");
+  answer("no");
+  expect(question().dataset.question).toBe("ai");
+  const link = () => new URL(screen.getByTestId("presence-ask-ai-open").getAttribute("href"));
+  expect(link().origin).toBe("https://chatgpt.com");
+  expect(link().searchParams.get("q")).toBe("איפה יש מאפייה טובה באזור שלי?");
+  fireEvent.change(screen.getByTestId("presence-ask-ai-city"), { target: { value: " צפת " } });
+  expect(link().searchParams.get("q")).toBe("איפה יש מאפייה טובה בצפת?");
+  expect(api.post).not.toHaveBeenCalled();
+});
+
 it("a website that is hard to read on a phone: the result says that, not that there is no page", () => {
   renderHe(<PresenceCheck />);
   place("site");

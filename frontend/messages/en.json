@@ -12366,6 +12366,10 @@
       "label": "Business name and city",
       "cta": "Search on Google Maps"
     },
+    "ask_ai": {
+      "label": "City or town",
+      "cta": "Ask ChatGPT"
+    },
     "resume": {
       "title": "You started the check and didn't finish",
       "go": "Continue where you stopped",
@@ -12422,12 +12426,16 @@
           "unknown": "I don't know, never checked",
           "no": "No"
         },
+        "area": {
+          "mine": "near me",
+          "city": "in {city}"
+        },
         "example": {
-          "bakery": "where is a good bakery near me",
-          "dairy": "where can I buy farm cheese near me",
-          "cooking": "who makes ready Shabbat meals near me",
-          "produce": "where can I buy vegetables straight from the farmer near me",
-          "other": "where can I buy local food near me"
+          "bakery": "where is a good bakery {area}",
+          "dairy": "where can I buy farm cheese {area}",
+          "cooking": "who makes ready Shabbat meals {area}",
+          "produce": "where can I buy vegetables straight from the farmer {area}",
+          "other": "where can I buy local food {area}"
         }
       },
       "products": {

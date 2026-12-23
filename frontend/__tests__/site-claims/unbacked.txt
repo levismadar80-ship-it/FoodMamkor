@@ -1104,11 +1104,6 @@ presence_check.progress 03358bdaadd7
 presence_check.q.ai.a.no 795bc8ac7b3a
 presence_check.q.ai.a.unknown 527bb1541a66
 presence_check.q.ai.a.yes 895f26d5aef7
-presence_check.q.ai.example.bakery b01b2ff606bc
-presence_check.q.ai.example.cooking 1fc3f6396195
-presence_check.q.ai.example.dairy 5f1b2338ba60
-presence_check.q.ai.example.other ec8766e89532
-presence_check.q.ai.example.produce ea7f9330ea6e
 presence_check.q.ai.title 7a6c291a3f72
 presence_check.q.hours.a.no 795bc8ac7b3a
 presence_check.q.hours.a.partly 5649f676ddfd

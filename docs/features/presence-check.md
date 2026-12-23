@@ -12,6 +12,8 @@
 
 **בדיקה מול גוגל.** בשאלות המפות והתמונות יש שדה «שם העסק והעיר» וכפתור שפותח חיפוש במפות גוגל בלשונית חדשה. קישור רגיל, בלי מפתח ובלי עלות. השם לא נשמר ולא נשלח אלינו.
 
+**בדיקה מול ChatGPT (ספיר 23/12).** בשאלה על ChatGPT יש שדה «עיר או יישוב» וכפתור «לשאול את ChatGPT». הכפתור פותח לשונית חדשה עם השאלה מהמסך, ובמקום «באזור שלי» היישוב שנכתב. ChatGPT שולח אותה לבד (`?q=`, פרמטר ש-OpenAI לא מתעדת; נבדק 23/12 במחשב, בלי התחברות). בלי יישוב הוא מנחש אזור. שם העסק לא נמצא בקישור, והיישוב לא נשמר ולא נשלח אלינו.
+
 **מה נשמר במכשיר.** בדיקה שלא הסתיימה (תשובות, השאלה, מה שנבחר במסך הפתיחה והקישור) נשמרת 14 יום ב-localStorage, ובכניסה הבאה מוצע להמשיך או להתחיל מחדש. בסיום היא נמחקת ונשאר רק הציון, שנה, כדי להציג «בפעם הקודמת קיבלתם X, ועכשיו Y».
 
 שלב 2 (חיפוש בגוגל לפי שם, MEH-4409) לא נבנה: לא ברור אם תנאי גוגל מפות מתירים ציון שמחושב מהמידע שלהם.
@@ -31,7 +33,9 @@
 * `frontend/lib/presence-saved.js` — מה נשמר במכשיר.
 * `frontend/components/join/PresenceOpening.jsx` — השאלה הפותחת ושדה הקישור.
 * `frontend/components/join/PresenceMapsSearch.jsx` — החיפוש במפות גוגל.
-* `frontend/components/join/PresenceResult.jsx` — מסך התוצאה: עיגול הציון, פס ושורת הסבר לכל חלק, כרטיסי הפערים, מה עובד, הכפתורים (אירוע `presence_check_cta`).
+* `frontend/components/join/PresenceLookup.jsx` — התיבה המשותפת לשתי הבדיקות: שדה וכפתור.
+* `frontend/components/join/PresenceAskChatGpt.jsx` — הכפתור שפותח את השאלה ב-ChatGPT.
+* `frontend/components/join/PresenceResult.jsx` — מסך התוצאה: עיגול הציון, פס ושורת הסבר לכל חלק, כרטיסי הפערים, הצעת הטיוטה, מה עובד, הכפתורים וקישור לעמוד הכלים `/join/tools` (אירוע `presence_check_cta`).
 * `frontend/components/join/PresenceActions.jsx` — כרטיס הטיוטה של `/join` (קישור ל-`/recommend?mine=1`), שיתוף, «לבדוק שוב».
 * `frontend/lib/og-presence-card.js` — הפריסה של תמונת הציון.
 * הקופי: `presence_check` ו-`seo.presence_check` ב-`frontend/messages/he.json`.

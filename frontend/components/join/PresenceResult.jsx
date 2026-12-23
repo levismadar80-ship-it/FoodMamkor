@@ -37,7 +37,7 @@ import { trackEvent } from "@/lib/analytics";
 import { CATEGORIES, partBand, scorePresence } from "@/lib/presence-check";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import PageTitle from "@/components/ui/PageTitle";
-import PresenceActions from "@/components/join/PresenceActions";
+import PresenceActions, { PresenceDraftOffer } from "@/components/join/PresenceActions";
 
 const REGISTER = "/register/producer";
 const RING_R = 52;
@@ -128,6 +128,7 @@ function GapCard({ gap }) {
  */
 export default function PresenceResult({ answers, previous = null, onRestart }) {
   const t = useTranslations("presence_check.result");
+  const tf = useTranslations("nav.footer");
   const r = scorePresence(answers);
   const onCta = () => trackEvent("presence_check_cta", { score: r.score, band: r.band });
 
@@ -163,6 +164,8 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
         <p className="mt-10 rounded-lg bg-primary/5 p-4 text-center leading-relaxed" data-testid="presence-no-gaps">{t("no_gaps")}</p>
       )}
 
+      <PresenceDraftOffer score={r.score} band={r.band} />
+
       {r.strengths.length > 0 ? (
         <section className="mt-10" aria-labelledby="presence-strengths-title" data-testid="presence-strengths">
           <Heading level={2} id="presence-strengths-title" className="mb-3">{t("strengths_heading")}</Heading>
@@ -180,15 +183,16 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
       <section className="mt-12 rounded-lg bg-primary px-5 py-8 text-center text-white" data-testid="presence-cta-band">
         <Heading level={2} className="mb-3 !text-white">{t("cta_heading")}</Heading>
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
-        <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-surface-card sm:w-auto`} onClick={onCta} data-testid="presence-cta">
+        <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-surface-card hover:!bg-background active:!bg-background-alt sm:w-auto`} onClick={onCta} data-testid="presence-cta">
           {t("cta")}
         </Link>
-        <p className="mt-4">
+        <p className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-3">
+          <Link href="/join/tools" className="tap-area text-sm text-white underline underline-offset-4" data-testid="presence-tools-link">{tf("tools")}</Link>
           <Link href={ORDERS_GUIDE_PATH} className="tap-area text-sm text-white underline underline-offset-4">{t("cta_orders")}</Link>
         </p>
       </section>
 
-      <PresenceActions score={r.score} band={r.band} onRestart={onRestart} />
+      <PresenceActions score={r.score} onRestart={onRestart} />
     </div>
   );
 }
