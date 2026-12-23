@@ -20,6 +20,15 @@ A Cloudflare cron does not queue.
   `uptime`), with the workflow's two-ticks rule: the first failing tick creates
   it closed and marked `first-failure-pending`, the second reopens it, a green
   tick closes it. Each comment lists the failing checks.
+- **Status page:** `status.mehamakor.co.il` (Hebrew) and `/en`, served by the
+  same Worker, so it still answers when the site, Vercel or Railway do not.
+  It shows six parts in plain words, when they were last checked, and the
+  problems of the last 90 days. One failing tick reads «בודקים שוב», two read
+  «תקלה», and a result older than 75 minutes reads «לא ידוע», never «בסדר».
+  The error text itself is not shown. State: one KV key.
+- **Cost:** nothing on the free plan. 48 KV writes a day of 1,000, one KV read
+  a view of 100,000. The 100,000 requests a day are shared by every Worker in
+  the account, `image-cache` included.
 - **Not here:** the user journey (`scripts/checks/smoke_production.py`) stays
   in the workflow, under the workflow's own issue title, so a green tick of one
   never closes the other's outage.
@@ -36,16 +45,22 @@ A Cloudflare cron does not queue.
 4. Settings → Trigger events → Cron: `15,45 * * * *`.
 5. Settings → Observability: turn Workers Logs on (the dashboard does not
    read `wrangler.jsonc`, and the check below reads these logs).
-6. Settings → Domains & Routes: turn the `workers.dev` route off (the Worker
-   has no `fetch` handler, so it answers nothing anyway).
+6. Storage & Databases → KV → Create namespace `uptime-status`. Then the
+   Worker → Settings → Bindings → Add → KV namespace: variable `STATUS`,
+   namespace `uptime-status`.
+7. Settings → Domains & Routes: turn the `workers.dev` route off, then Add →
+   Custom domain → `status.mehamakor.co.il` (Cloudflare adds the DNS record).
 
-Or, with wrangler and an API token: `npx wrangler deploy` from this folder,
-then `npx wrangler secret put GITHUB_TOKEN`.
+Or, with wrangler and an API token: `npx wrangler kv namespace create
+uptime-status`, put its id in `wrangler.jsonc`, `npx wrangler deploy` from this
+folder, then `npx wrangler secret put GITHUB_TOKEN`.
 
 ## Check after a deploy
 
 Workers & Pages → `uptime-probe` → Logs, after the next :15 or :45: one line
-`{"outcome":"ok","failures":[]}`. Settings → Trigger events shows the cron
+`{"outcome":"ok","failures":[],"page":"saved"}`; `"page":"no-kv"` means step 6
+is missing. Until that first tick `status.mehamakor.co.il` says «אין כרגע מידע
+עדכני». Settings → Trigger events shows the cron
 with its last run. A wrong or expired token shows as `GitHub GET … -> 401`
 in the same log. The tick then stops, and no issue is written: nothing alerts
 on a dead token, so its expiry is in `docs/ACCESS.md` (expiry register), and

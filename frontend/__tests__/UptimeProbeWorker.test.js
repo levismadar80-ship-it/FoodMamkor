@@ -2,7 +2,7 @@
 // worker.js) run against a fake fetch: the probes' pass/fail rules, and the
 // two-ticks issue rule it shares with .github/workflows/uptime.yml.
 import { describe, expect, it } from "vitest";
-import { CHECKS, LABEL, PENDING, TITLE, probe, tick } from "../../infra/cloudflare/uptime-probe/worker.js";
+import { CHECKS, LABEL, PENDING, TEXT, TITLE, handle, partState, probe, renderStatus, tick } from "../../infra/cloudflare/uptime-probe/worker.js";
 
 const ENV = { GITHUB_REPO: "o/r", GITHUB_TOKEN: "t" };
 const NOW = new Date("2026-12-15T08:15:00.123Z");
@@ -151,5 +151,145 @@ describe("issue: two failing ticks in a row open it", () => {
     const w = fakeWorld({ bad: { [url("home")]: 500 }, ghFail: true });
     await expect(tick(ENV, w.fetchFn, noSleep, NOW)).rejects.toThrow(/GitHub GET/);
     expect(writes(w.calls)).toEqual([]);
+  });
+});
+
+// The public page (Refs MEH-4467). KV is faked with JSON text, as the real one
+// stores it.
+function fakeKv(initial = null, { failGet = false, failPut = false } = {}) {
+  const kv = { value: initial && JSON.stringify(initial), puts: 0 };
+  kv.get = async () => {
+    if (failGet) throw new Error("kv down");
+    return kv.value ? JSON.parse(kv.value) : null;
+  };
+  kv.put = async (_key, v) => {
+    if (failPut) throw new Error("kv full");
+    kv.puts += 1;
+    kv.value = v;
+  };
+  return kv;
+}
+const HALF_HOUR = 30 * 60 * 1000;
+const at = (n) => new Date(NOW.getTime() + n * HALF_HOUR);
+const run = async (kv, bads) => {
+  for (const [i, names] of bads.entries()) {
+    const w = fakeWorld({ bad: Object.fromEntries(names.map((n) => [url(n), 500])) });
+    await tick({ ...ENV, STATUS: kv }, w.fetchFn, noSleep, at(i));
+  }
+  return JSON.parse(kv.value);
+};
+const page = async (kv, path = "/", now = NOW, method = "GET") =>
+  handle(new Request(`https://status.mehamakor.co.il${path}`, { method }), { STATUS: kv }, now);
+
+describe("status page: what is kept", () => {
+  it("one failing tick is «checking again» and leaves no history", async () => {
+    const kv = fakeKv();
+    let s = await run(kv, [["email"]]);
+    expect(partState(s, "email", NOW.getTime())).toBe("maybe");
+    expect(partState(s, "home", NOW.getTime())).toBe("ok");
+    s = await run(kv, [[]]);
+    expect(s.history).toEqual([]);
+  });
+
+  it("two failing ticks are a problem, kept from the first failure to the recovery", async () => {
+    const kv = fakeKv();
+    const down = await run(kv, [["email"], ["email"]]);
+    expect(partState(down, "email", at(1).getTime())).toBe("down");
+    const up = await run(fakeKv(down), [[]]);
+    expect(up.parts).toEqual({});
+    expect(up.history).toEqual([{ name: "email", start: at(0).toISOString(), end: at(0).toISOString() }]);
+  });
+
+  it("history older than 90 days is dropped, and at most 50 entries stay", async () => {
+    const day = (n) => new Date(NOW.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+    const row = (n) => ({ name: "home", start: day(n), end: day(n) });
+    const s = await run(fakeKv({ at: day(1), first: day(200), parts: {}, history: [...Array(60).fill(row(5)), row(91)] }), [[]]);
+    expect(s.history).toHaveLength(50);
+    const t = await run(fakeKv({ at: day(1), first: day(200), parts: {}, history: [row(5), row(91)] }), [[]]);
+    expect(t.history).toEqual([row(5)]);
+    expect(t.first).toBe(day(200));
+  });
+
+  it("a dead GitHub token still updates the page", async () => {
+    const kv = fakeKv();
+    const w = fakeWorld({ bad: { [url("home")]: 500 }, ghFail: true });
+    await expect(tick({ ...ENV, STATUS: kv }, w.fetchFn, noSleep, NOW)).rejects.toThrow(/GitHub/);
+    expect(JSON.parse(kv.value).parts.home.ticks).toBe(1);
+  });
+
+  it.each([["read", { failGet: true }], ["write", { failPut: true }]])("a failed KV %s never overwrites and never stops the alert", async (_n, opts) => {
+    const kv = fakeKv({ at: NOW.toISOString(), parts: {}, history: [] }, opts);
+    const before = kv.value;
+    const w = fakeWorld({ bad: { [url("home")]: 500 } });
+    expect((await tick({ ...ENV, STATUS: kv }, w.fetchFn, noSleep, NOW)).outcome).toBe("first-failure");
+    expect(kv.value).toBe(before);
+  });
+});
+
+describe("status page: what is shown", () => {
+  const healthy = { at: NOW.toISOString(), first: NOW.toISOString(), parts: {}, history: [] };
+
+  it("all healthy, in Hebrew and in English, and the day the watching began", async () => {
+    const he = await (await page(fakeKv(healthy))).text();
+    expect(he).toContain('<html lang="he" dir="rtl">');
+    expect(he).toContain("הכול עובד");
+    expect(he).toContain("לא היו תקלות קודמות מאז 15.12.2026.");
+    const en = await (await page(fakeKv(healthy), "/en/")).text();
+    expect(en).toContain('<html lang="en" dir="ltr">');
+    expect(en).toContain("Everything works");
+  });
+
+  it("a problem names the part and since when, and never the internal error", async () => {
+    const kv = fakeKv();
+    await run(kv, [["home", "ai"], ["home", "ai"]]);
+    const html = await (await page(kv, "/", at(1))).text();
+    expect(html).toContain("יש תקלה");
+    expect(html.match(/class="s-down">תקלה מאז/g)).toHaveLength(2);
+    expect(html).toMatch(/15\.12\.2026, 10:15/); // Israel clock, 08:15 UTC
+    expect(html).not.toMatch(/HTTP 500|api\/health/);
+  });
+
+  it("a past problem shows one date, or both when it ran past midnight", async () => {
+    const history = [
+      { name: "email", start: "2026-12-10T11:15:00.000Z", end: "2026-12-10T13:45:00.000Z" },
+      { name: "ai", start: "2026-12-08T21:15:00.000Z", end: "2026-12-08T23:15:00.000Z" },
+    ];
+    const he = await (await page(fakeKv({ ...healthy, history }))).text();
+    expect(he).toContain("10.12.2026, מ-13:15 עד 15:45");
+    expect(he).toContain("8.12.2026, 23:15 עד 9.12.2026, 01:15");
+    expect(he).not.toContain("לא היו תקלות");
+    expect(await (await page(fakeKv({ ...healthy, history }), "/en")).text()).toContain("10/12/2026, 13:15 to 15:45");
+  });
+
+  it.each([
+    ["nothing stored", () => fakeKv()],
+    ["KV down", () => fakeKv(healthy, { failGet: true })],
+    ["no binding", () => undefined],
+    ["the last tick is 76 minutes old", () => fakeKv({ ...healthy, at: new Date(NOW.getTime() - 76 * 60 * 1000).toISOString() })],
+  ])("%s: says it does not know, never that all is well", async (_n, kv) => {
+    const res = await page(kv());
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("אין כרגע מידע עדכני");
+    expect(html).not.toContain("הכול עובד");
+    expect(html).not.toContain('class="s-ok"');
+  });
+
+  it("every check has a name in both languages, and no other check is shown", () => {
+    for (const lang of ["he", "en"]) {
+      expect(Object.keys(TEXT[lang].parts).sort()).toEqual(CHECKS.map(([n]) => n).sort());
+      const html = renderStatus(healthy, lang, NOW);
+      for (const name of Object.values(TEXT[lang].parts)) expect(html).toContain(`<span>${name}</span>`);
+    }
+  });
+
+  it("other paths are 404, a write is 405, and nothing is stored by a visit", async () => {
+    const kv = fakeKv(healthy);
+    expect((await page(kv, "/admin")).status).toBe(404);
+    expect((await page(kv, "/", NOW, "POST")).status).toBe(405);
+    const head = await page(kv, "/", NOW, "HEAD");
+    expect([head.status, await head.text()]).toEqual([200, ""]);
+    expect(head.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
+    expect(kv.puts).toBe(0);
   });
 });
