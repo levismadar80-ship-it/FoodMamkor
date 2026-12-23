@@ -12617,6 +12617,7 @@
       "gaps_heading": "What is missing, and what Mehamakor fills in",
       "gaps_heading_first": "What to complete first",
       "gaps_more": "{count, plural, one {Show one more} two {Show 2 more} other {Show # more}}",
+      "gaps_less": "Show only the first {count}",
       "missing_label": "Missing",
       "unchecked_label": "Not checked yet",
       "fill_label": "On Mehamakor",

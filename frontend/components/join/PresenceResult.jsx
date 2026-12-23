@@ -130,7 +130,6 @@ function GapCard({ gap }) {
 /** What costs the most points first; the rest on request. @param {{ gaps: Parameters<typeof GapCard>[0]["gap"][] }} props */
 function Gaps({ gaps }) {
   const t = useTranslations("presence_check.result");
-  const tc = useTranslations("forms.category_selector"); // «הצגת פחות», one copy
   const [open, setOpen] = useState(false);
   const rest = gaps.length - FIRST_GAPS;
   const folds = rest > 1;
@@ -146,7 +145,7 @@ function Gaps({ gaps }) {
           className="mt-2"
           expanded={open}
           onClick={() => setOpen(!open)}
-          label={open ? tc("show_less") : t("gaps_more", { count: rest })}
+          label={open ? t("gaps_less", { count: FIRST_GAPS }) : t("gaps_more", { count: rest })}
           aria-controls="presence-gaps"
           data-testid="presence-gaps-more"
         />
