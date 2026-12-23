@@ -268,7 +268,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           appeared above the field and vanished, which read as a jump. The
           words stay for screen readers (role="status" permits aria-label). */}
       {offers === null && (
-        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className="border-t border-border">
+        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className="skeleton-reveal border-t border-border">
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 py-4 border-b border-border">
               <SkeletonBlock className="w-16 h-16 rounded-lg shrink-0" />

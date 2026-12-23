@@ -40,11 +40,7 @@ import Pressable from "@/components/ui/Pressable";
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-12 text-fg-muted">
-      {tCommon("loading")}
-    </div>
-  );
+  return <SettingsSkeleton label={tCommon("loading")} />;
 }
 
 /**
@@ -54,13 +50,13 @@ function SettingsLoadingFallback() {
  * Shape-only, no text — mirrors the final geometry (heading mb-6 → pill tab
  * bar mb-8 → content card) so the real page swaps in without a shift.
  */
-function SettingsSkeleton({ label }) {
+function SettingsSkeleton({ label, className = "" }) {
   return (
     <div
       data-testid="settings-skeleton"
       role="status"
       aria-busy="true"
-      className="max-w-3xl mx-auto px-4 py-10"
+      className={`max-w-3xl mx-auto px-4 py-10 ${className}`}
     >
       <span className="sr-only">{label}</span>
       {/* h1: text-3xl line ≈ h-9, mb-6 — same slot as the real heading */}
@@ -125,7 +121,8 @@ function SettingsPageBody() {
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  if (authLoading) return <SettingsSkeleton label={tA11y("loading")} />;
+  // loader-instant: it takes over from the same shape in the Suspense fallback.
+  if (authLoading) return <SettingsSkeleton label={tA11y("loading")} className="loader-instant" />;
   if (!user) return null;
 
   return (

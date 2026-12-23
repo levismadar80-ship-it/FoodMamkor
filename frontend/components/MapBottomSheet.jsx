@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
-import { SkeletonStyles } from "@/components/Skeleton";
+import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -43,8 +43,7 @@ function closest(value) {
 }
 
 // MEH-1054 (MAP-16): static list-row geometry shown while the feed's first
-// fetch is in flight — reuses the global `skeleton-box` pulse util (CARD-26
-// spec, globals.css), no new animation. Row height ≈ MobileSheetCard so the
+// fetch is in flight. Row height ≈ MobileSheetCard so the
 // swap to real cards doesn't jump the sheet content.
 function SheetListSkeleton({ label }) {
   return (
@@ -53,11 +52,8 @@ function SheetListSkeleton({ label }) {
     // (bars themselves stay aria-hidden).
     <div data-testid="sheet-list-skeleton" role="status" aria-label={label}>
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="skeleton-box rounded-lg h-20 mb-3" aria-hidden="true" />
+        <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
       ))}
-      {/* skeleton-box styles are NOT global CSS — they ship via styled-jsx
-          from Skeleton.jsx; without this mount the bars render invisible. */}
-      <SkeletonStyles />
     </div>
   );
 }
@@ -308,9 +304,9 @@ export default function MapBottomSheet({
           // rendering "0 בתי עסק" before the first response would read as a
           // (false) empty result. Count string itself unchanged (MAP-16
           // constraint: geometry only, no copy change).
-          <span
+          <SkeletonBlock
             data-testid="sheet-count-skeleton"
-            className="skeleton-box rounded-lg inline-block"
+            className="rounded-lg inline-block"
             style={{ width: "120px", height: "14px" }}
             aria-hidden="true"
           />

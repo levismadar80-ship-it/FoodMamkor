@@ -38,6 +38,7 @@ import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";
 import BackLink from "@/components/ui/BackLink";
+import { SkeletonDetail } from "@/components/Skeleton";
 
 // MEH-3216 stage 5c: loaded only when a buyer opens it, so a business page
 // that takes no orders carries none of the form's code.
@@ -184,8 +185,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // node is an insertion, which CLS does not count.
   if (loading || (producer && !painted)) {
     return (
-      <div key="loading" className="max-w-4xl mx-auto px-4 py-12 text-center text-fg-muted">
-        {t("producer.detail.loading_fresh")}
+      // data-route-loader: the footer waits (globals.css), so the page's
+      // arrival does not push it down in view.
+      <div key="loading" data-route-loader="">
+        <SkeletonDetail width="max-w-6xl" label={t("producer.detail.loading_fresh")} />
       </div>
     );
   }

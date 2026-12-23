@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
-import { SkeletonList, SkeletonTable, SkeletonForm, SkeletonTiles } from "@/components/Skeleton";
+import { SkeletonList, SkeletonRows, SkeletonTable, SkeletonForm, SkeletonTiles } from "@/components/Skeleton";
 
 /**
  * MEH-2601 — the four shape skeletons share one contract: a role="status"
@@ -16,9 +16,8 @@ const LABEL = "בטעינה…";
 
 function noVisibleText(status) {
   const sr = status.querySelector(".sr-only");
-  // The styled-jsx <style> block is text in jsdom, never on screen.
   return Array.from(status.childNodes)
-    .filter((n) => n !== sr && n.nodeName !== "STYLE")
+    .filter((n) => n !== sr)
     .map((n) => n.textContent)
     .join("");
 }
@@ -67,5 +66,17 @@ describe("shape skeletons", () => {
   it("SkeletonTiles draws `count` tiles and passes a test id through", () => {
     render(<SkeletonTiles count={4} label={LABEL} testId="admin-home-skeleton" />);
     expect(screen.getByTestId("admin-home-skeleton").querySelectorAll('[aria-hidden="true"]')).toHaveLength(4);
+  });
+
+  it("SkeletonRows draws `count` rows of `lines` bars, a thumbnail only when asked", () => {
+    const { container, unmount } = render(<SkeletonRows count={2} lines={3} label={LABEL} />);
+    const status = screen.getByRole("status");
+    expect(status.querySelector(".sr-only")).toHaveTextContent(LABEL);
+    expect(status.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".skeleton-box")).toHaveLength(6);
+    expect(noVisibleText(status)).toBe("");
+    unmount();
+    render(<SkeletonRows count={1} thumb="w-10 h-10 rounded-full" label={LABEL} />);
+    expect(screen.getByRole("status").querySelectorAll(".skeleton-box")).toHaveLength(2);
   });
 });

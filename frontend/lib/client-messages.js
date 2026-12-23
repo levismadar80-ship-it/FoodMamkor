@@ -426,7 +426,8 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
-  common: ["aria.close", "breadcrumb"],
+  // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.
+  common: ["aria.close", "breadcrumb", "skeleton"],
   // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
   // discovery routes list all of `filters` for the panel itself.
   filters: ["button"],

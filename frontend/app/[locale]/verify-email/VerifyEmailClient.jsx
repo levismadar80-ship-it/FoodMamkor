@@ -11,6 +11,7 @@ import { detailToMessage } from "@/lib/errors";
 import StatusPage from "@/components/StatusPage";
 import { clearReturnPath, peekReturnPath } from "@/lib/post-auth-return";
 import { takeClaimLanding } from "@/lib/claim-return";
+import BrandLoader from "@/components/BrandLoader";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
 // and the link is often opened in another browser or the mail app.
@@ -183,9 +184,7 @@ export default function VerifyEmailClient() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100svh-200px)] flex items-center justify-center">
-          <p className="text-fg-muted">{t("auth.verifyEmail.fallback_loading")}</p>
-        </div>
+        <BrandLoader label={t("auth.verifyEmail.fallback_loading")} className="min-h-[calc(100svh-200px)]" />
       }
     >
       <VerifyEmailContent />

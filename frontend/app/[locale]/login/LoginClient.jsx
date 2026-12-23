@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import BrandLoader from "@/components/BrandLoader";
 
 /**
  * Module:   LoginClient
@@ -57,11 +58,7 @@ export default function LoginClient() {
 
 function LoginPageFallback() {
   const t = useTranslations("auth.login");
-  return (
-    <div className="max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
-      {t("loading")}
-    </div>
-  );
+  return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-180px)]" />;
 }
 
 // MEH-2233: useSearchParams on a static page renders everything inside its
@@ -250,10 +247,9 @@ function LoginPageBody() {
     // 25/11), and the form screen's height, so the footer stays where it was.
     return (
       <div key="signed-in" className="min-h-[calc(100svh-180px)]">
-        <div className="max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
-          {queryReader}
-          {t("loading")}
-        </div>
+        {queryReader}
+        {/* The same mark was on the screen while sign-in was being checked. */}
+        <BrandLoader label={t("loading")} className="loader-instant" />
       </div>
     );
   }
@@ -268,9 +264,9 @@ function LoginPageBody() {
       {/* Shown only to a stored session while auth decides (the form above is
           hidden for her then): app/globals.css, html[data-has-token]. */}
       {authLoading && (
-        <p data-auth-pending-note className="hidden max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
-          {t("loading")}
-        </p>
+        <div data-auth-pending-note className="hidden">
+          <BrandLoader label={t("loading")} />
+        </div>
       )}
       {queryReader}
 
