@@ -92,6 +92,13 @@ describe("CitySearch passthrough (unit)", () => {
     const input = document.getElementById("cs");
     expect(input.hasAttribute("aria-describedby")).toBe(false);
     expect(input.hasAttribute("aria-invalid")).toBe(false);
+    expect(input.parentElement).toHaveClass("border-border");
+  });
+
+  it("a marked town is red on the screen too, not only announced (MEH-4467)", () => {
+    withIntl(<CitySearch id="cs" label="עיר" value="" onChange={() => {}} useBackend={false} aria-invalid />);
+    expect(document.getElementById("cs").parentElement).toHaveClass("border-error");
+    expect(document.getElementById("cs").parentElement).not.toHaveClass("border-border");
   });
 });
 

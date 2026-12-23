@@ -114,7 +114,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
       {/* The line keeps its height while empty: the message appears on leaving
           the field, often by pressing «הבא», and a button that moved under the
           finger would miss that press. */}
-      <p id="register-email-error" className="mt-1.5 min-h-4 text-xs text-error text-start">{emailError}</p>
+      <p id="register-email-error" aria-live="polite" className="mt-1.5 min-h-4 text-xs text-error text-start">{emailError}</p>
       </div>
       <EmailTypoHint fieldId="producer-account-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       {/* MEH-328 Chunk C: emailExistsWarning render block removed
@@ -146,9 +146,10 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         />
         <PasswordStrength password={form.password} />
       </div>
-      {stepError && <InlineMessage>{stepError}</InlineMessage>}
       {/* Only after «הבא»: on leaving the email it would push the button down. */}
-      <MissingCount count={attempted ? Object.keys(problems).length : 0} t={t} />
+      {stepError
+        ? <InlineMessage>{stepError}</InlineMessage>
+        : <MissingCount count={attempted ? Object.keys(problems).length : 0} t={t} />}
       <Button
         data-testid="register-account-next"
         onClick={() => {

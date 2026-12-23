@@ -108,11 +108,11 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
     await expectBlocked(page);
     await page.getByTestId("register-market-stand-label-0").fill("שוק");
     await expectBlocked(page);
-    await expect(page.getByTestId("register-market-stand-label-0")).toHaveAttribute("aria-invalid", "true");
-    await expect(page.getByTestId("register-market-stand-label-0")).toHaveAttribute(
-      "aria-describedby",
-      "register-fulfilment-error",
-    );
+    // The name is fine; only the missing town is marked.
+    await expect(page.getByTestId("register-market-stand-label-0")).not.toHaveAttribute("aria-invalid");
+    const town = page.locator("#register-market-stand-city-0");
+    await expect(town).toHaveAttribute("aria-invalid", "true");
+    await expect(town).toHaveAttribute("aria-describedby", "register-fulfilment-error");
   });
 
   test("stand-only with two markets reaches the POST body", async ({ page }) => {

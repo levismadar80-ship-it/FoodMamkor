@@ -31,8 +31,11 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ value, onChange, id, "aria-invalid": ariaInvalid }) => (
-    <input data-testid="city" id={id} aria-invalid={ariaInvalid} value={value || ""} onChange={(e) => onChange(e.target.value, { known: true })} />
+    <input data-testid={id === "producer-city" ? "city" : id} id={id} aria-invalid={ariaInvalid} value={value || ""} onChange={(e) => onChange(e.target.value, { known: e.target.value !== "עירשלאקיימת" })} />
   ),
+}));
+vi.mock("@/components/ProducerOAuthButtons", () => ({
+  default: ({ onError }) => <button type="button" data-testid="oauth-fail" onClick={() => onError("oauth failed")}>oauth</button>,
 }));
 vi.mock("@/components/CategorySelector", () => ({
   default: ({ onChange, categories }) => (
@@ -150,6 +153,99 @@ describe("step 1, account", () => {
   });
 });
 
+describe("step 1, a failed Google sign-in after the click", () => {
+  it("shows one alert, the sign-in's, and the count is back on the next click", async () => {
+    await open();
+    click("register-account-next");
+    click("oauth-fail");
+    expect(frame("account").getAllByRole("alert")).toHaveLength(1);
+    expect(frame("account").getByRole("alert")).toHaveTextContent("oauth failed");
+    click("register-account-next");
+    expect(frame("account").getByRole("alert")).toHaveTextContent(many(3));
+  });
+});
+
+describe("step 2, marks follow the form", () => {
+  const UNKNOWN = "עירשלאקיימת";
+  const label = (row) => `register-market-stand-label-${row}`;
+  const town = (row) => `register-market-stand-city-${row}`;
+  /** Name, phone and town filled; the market box ticked. */
+  async function toStands() {
+    await open();
+    passAccount();
+    fillDetails();
+    click("register-fulfilment-market");
+  }
+
+  it("a field filled and emptied again is marked and counted again", async () => {
+    await open();
+    passAccount();
+    click("register-details-next");
+    type("register-details-name", "העסק שלי");
+    type("city", UNKNOWN);
+    expect(byId("city")).toHaveAttribute("aria-invalid", "true");
+    expect(frame("details").getByText(V.city_pick_from_list)).toBeInTheDocument();
+    expect(frame("details").getByRole("alert")).toHaveTextContent(many(3));
+    type("register-details-name", "");
+    expect(frame("details").getByRole("alert")).toHaveTextContent(many(4));
+    click("register-fulfilment-delivery");
+    expect(frame("details").getByRole("alert")).toHaveTextContent(many(3));
+    click("register-fulfilment-delivery");
+    expect(byId("register-fulfilment-error")).toBeInTheDocument();
+    expect(frame("details").getByRole("alert")).toHaveTextContent(many(4));
+  });
+
+  it("going back a step and returning keeps the marks and the count together", async () => {
+    await open();
+    passAccount();
+    click("register-details-next");
+    click("register-details-back");
+    click("register-account-next");
+    expect(byId("register-details-name")).toHaveAttribute("aria-invalid", "true");
+    expect(byId("register-fulfilment-error")).toBeInTheDocument();
+    expect(frame("details").getByRole("alert")).toHaveTextContent(many(4));
+  });
+
+  it("market rows: every short field of every row is marked, counted, and the first is focused", async () => {
+    await toStands();
+    type(label(0), "שוק האיכרים");
+    type(town(0), UNKNOWN);
+    click("register-market-stand-add");
+    type(label(1), "שוק הנמל");
+    click("register-details-next");
+    expect(byId(town(0))).toHaveAttribute("aria-invalid", "true");
+    expect(byId(town(1))).toHaveAttribute("aria-invalid", "true");
+    expect(byId(label(0))).not.toHaveAttribute("aria-invalid");
+    expect(byId(label(1))).not.toHaveAttribute("aria-invalid");
+    expect(byId("register-fulfilment-error")).toHaveTextContent(V.city_pick_from_list);
+    expect(byId("register-fulfilment-error")).toHaveTextContent(he.market_stands.required_row);
+    expect(frame("details").getByRole("alert")).toHaveTextContent(TWO);
+    expect(byId(town(0))).toHaveFocus();
+    type(town(0), "חיפה");
+    expect(frame("details").getByRole("alert")).toHaveTextContent(ONE);
+    type(town(1), "תל אביב");
+    expect(frame("details").queryByRole("alert")).toBeNull();
+    click("register-details-next");
+    expect(byId("register-frame-category")).toBeInTheDocument();
+  });
+});
+
+describe("a market with a town and no name", () => {
+  it("the name is red, tied to its message, and alone in the count", async () => {
+    await open();
+    passAccount();
+    fillDetails();
+    click("register-fulfilment-market");
+    type("register-market-stand-city-0", "חיפה");
+    click("register-details-next");
+    const name = byId("register-market-stand-label-0");
+    expect(name).toHaveClass("border-error");
+    expect(name).toHaveAccessibleDescription(he.market_stands.required_row);
+    expect(name).toHaveFocus();
+    expect(frame("details").getByRole("alert")).toHaveTextContent(ONE);
+  });
+});
+
 describe("step 2, business", () => {
   it("marks the delivery question in the same click as the fields", async () => {
     await open();
@@ -242,7 +338,8 @@ describe("the line by the phone", () => {
     type("register-details-phone", "0501234567");
     await settle();
     expect(byId("register-phone-existing")).toHaveTextContent("נראה שכבר יש עמוד לעסק הזה. מה עושים?");
-    expect(screen.queryByText(he.auth.register.producer.fields.phone_hint)).toBeNull();
+    // Still there for its height, hidden from everyone: the fields do not move.
+    expect(screen.getByText(he.auth.register.producer.fields.phone_hint)).toHaveAttribute("aria-hidden", "true");
     fireEvent.click(byId("register-phone-existing-link"));
     expect(byId("register-identity-check")).toHaveFocus();
     // One lookup serves the line and the card.
@@ -264,5 +361,39 @@ describe("organizer", () => {
     click("register-story-submit");
     expect(frame("story").getByRole("alert")).toHaveTextContent(TWO);
     expect(byId("register-consent-terms")).toHaveFocus();
+  });
+});
+
+describe("a saved draft brought back mid-way", () => {
+  const seed = (form) => localStorage.setItem("producer_registration_draft", JSON.stringify(form));
+
+  it("fills the marked fields: their marks leave and the count follows", async () => {
+    seed({ city: "חיפה" });
+    await open();
+    passAccount();
+    click("register-details-next");
+    expect(frame("details").getByRole("alert")).toHaveTextContent(many(4));
+    seed({ producer_name: "העסק שלי", city: "חיפה", city_known: true });
+    click("register-draft-continue");
+    expect(byId("register-details-name")).not.toHaveAttribute("aria-invalid");
+    expect(byId("city")).not.toHaveAttribute("aria-invalid");
+    expect(frame("details").getByRole("alert")).toHaveTextContent(TWO);
+  });
+
+  it("sent back from the last step: one alert, the one that says why she moved", async () => {
+    seed({ city: "חיפה" });
+    await open();
+    passAccount();
+    passDetails();
+    seed({ producer_name: "", city: "חיפה" });
+    click("register-draft-continue");
+    click("pick-1");
+    screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
+    fireEvent.click(screen.getByText(he.auth.register.producer.actions.submit));
+    await screen.findByTestId("register-frame-details");
+    expect(byId("register-details-name")).toHaveFocus();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(byId("register-submit-gate-notice")).toBeInTheDocument();
+    expect(registerPosts(api.post)).toHaveLength(0);
   });
 });

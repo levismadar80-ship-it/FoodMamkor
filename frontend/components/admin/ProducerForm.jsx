@@ -1155,7 +1155,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 />
                 {standsProblem && (
                   <p id="admin-market-stands-error" className="text-xs text-danger-600" data-testid="admin-market-stands-error">
-                    {tRoot(standsProblem.messageKey)}
+                    {standsProblem.messageKeys.map((key) => <span key={key} className="block">{tRoot(key)}</span>)}
                   </p>
                 )}
               </>
