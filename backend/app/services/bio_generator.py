@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.config import ai_fast_request_kwargs, settings
 from app.models import Producer, Product
-from app.services import ai_budget
+from app.services import ai_budget, ai_text
 
 
 logger = logging.getLogger(__name__)
@@ -133,7 +133,7 @@ _SYSTEM = (
     "או «הטוב ביותר».\n"
     "3. בלי מחירים, מבצעים, שעות פתיחה, טלפון, קישורים ותנאי משלוח: יש להם "
     "מקום משלהם בדף.\n"
-    "4. בלי אימוג'י, בלי האשטגים ובלי סימני קריאה.\n"
+    "4. בלי אימוג'י, בלי האשטגים, בלי סימני קריאה ובלי קו מפריד ארוך.\n"
     "5. פתח במה בית העסק עושה. ציין מקום רק אם הוא חלק מהסיפור.\n"
     "6. הזכר לכל היותר 3 מוצרים כדוגמה, אל תמנה את כולם.\n"
     "7. אל תעתיק את משפט התדמית, הוא מוצג בנפרד.\n"
@@ -248,7 +248,7 @@ def generate_bio(
         bio = next(
             (b.text for b in msg.content if getattr(b, "type", None) == "text"), ""
         ).strip()
-        return _cut(_drop_claims(bio))
+        return _cut(_drop_claims(ai_text.clean_for_reader(bio)))
     except Exception as e:
         logger.warning("[BIO] Haiku call failed: %s", e)
         return ""

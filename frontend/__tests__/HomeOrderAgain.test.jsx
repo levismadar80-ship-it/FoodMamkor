@@ -145,10 +145,11 @@ describe("HomeActiveOrderBar", () => {
     try {
       render(<HomeActiveOrderBar orders={[order({ status: "confirmed" })]} />);
       expect(screen.getByTestId("home-active-order-bar")).toBeTruthy();
-      act(() => fire?.([{ isIntersecting: true }]));
+      // A fast scroll queues two entries in one call; only the last is current (MEH-4711).
+      act(() => fire?.([{ isIntersecting: false }, { isIntersecting: true }]));
       expect(screen.queryByTestId("home-active-order-bar")).toBeNull();
       expect(document.documentElement.style.getPropertyValue(BAR_CLEARANCE_VAR)).toBe("");
-      act(() => fire?.([{ isIntersecting: false }]));
+      act(() => fire?.([{ isIntersecting: true }, { isIntersecting: false }]));
       expect(screen.getByTestId("home-active-order-bar")).toBeTruthy();
     } finally {
       footer.remove();

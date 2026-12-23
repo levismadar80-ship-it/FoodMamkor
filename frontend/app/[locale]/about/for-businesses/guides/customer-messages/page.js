@@ -19,11 +19,6 @@ import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // 9/12/2026: one source for the reading time, the guide list (it fed the
 // dashboard 2 while this page said 6).
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "customer-messages")?.readMinutes;

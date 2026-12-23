@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminOutreachPage from "@/app/[locale]/admin/outreach/page";
+// MEH-4467: the page is open on the admin address, but the link goes to a
+// business, so it must carry the public site's origin.
+vi.mock("@/lib/admin-host", () => ({ publicOrigin: () => "https://public.example" }));
 import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("@/lib/auth-context", () => ({
@@ -243,6 +246,22 @@ describe("AdminOutreachPage", () => {
     });
   });
 
+  it("both template buttons send the public site's link (MEH-4467)", async () => {
+    const link = "https://public.example/register/producer?prefill=tok-abc";
+    api.post.mockResolvedValue({ data: { ...sampleLead, prefill_token: "tok-abc" } });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
+    fireEvent.click(await screen.findByText("וואטסאפ"));
+    fireEvent.click((await screen.findAllByText("העתק"))[0]);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining(link)));
+    fireEvent.click(screen.getAllByText("פתח בוואטסאפ")[0]);
+    await waitFor(() => expect(decodeURIComponent(opened.mock.calls[0]?.[0] ?? "")).toContain(link));
+    opened.mockRestore();
+    api.post.mockResolvedValue({ data: {} });
+  });
+
   // MEH-3103: «הכן פרופיל» used to toast «הקישור הועתק» even when the copy
   // had failed (the rejection was swallowed). The toast now follows the copy.
   describe("«הכן פרופיל» copy feedback", () => {
@@ -265,7 +284,7 @@ describe("AdminOutreachPage", () => {
       setClipboard({ writeText });
       await mint();
       await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("admin.outreach.toasts.link_copied"));
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining("/register/producer?prefill="));
+      expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/public\.example\/register\/producer\?prefill=/));
       expect(showToast.error).not.toHaveBeenCalled();
     });
 

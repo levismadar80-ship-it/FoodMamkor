@@ -194,7 +194,7 @@ export default function LocationHoursField({
                         {day.ranges.length > 1 && (
                           <IconButton
                             onClick={() => removeRange(i, rangeIdx)}
-                            label={`${tDays(key)} — ${t("remove_range")}`}
+                            label={`${tDays(key)}: ${t("remove_range")}`}
                             data-testid={`location-hours-remove-${i}-${rangeIdx}`}
                             className="grid min-h-touch min-w-touch place-items-center text-fg-muted transition hover:text-text"
                           >
