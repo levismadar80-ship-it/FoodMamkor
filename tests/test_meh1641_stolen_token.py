@@ -20,7 +20,8 @@ PASSWORD = secrets.token_urlsafe(12)
 def _cookie(response, name):
     for raw in response.headers.get_list("set-cookie"):
         if raw.startswith(f"{name}="):
-            return raw.split(";")[0].split("=", 1)[1], raw.lower()
+            first, *attributes = raw.split(";")
+            return first.split("=", 1)[1], {a.strip().lower() for a in attributes}
     raise AssertionError(f"no {name} cookie on the response")
 
 
@@ -28,8 +29,8 @@ def test_a_stolen_token_is_refused_without_the_cookie(client, db):
     user = make_user(db, password=PASSWORD)
     login = client.post("/auth/login", json={"email": user.email, "password": PASSWORD})
     fingerprint, attributes = _cookie(login, "__Secure-Fgp")
-    assert "httponly" in attributes and "secure" in attributes
-    assert "httponly" in _cookie(login, "refresh_token")[1]
+    assert {"httponly", "secure"} <= attributes
+    assert {"httponly", "secure"} <= _cookie(login, "refresh_token")[1]
     stolen = {"Authorization": f"Bearer {login.json()['access_token']}"}
 
     def me(cookies=None):
