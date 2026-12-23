@@ -5873,7 +5873,8 @@
     "video": {
       "eyebrow": "A short video",
       "heading": "A business page, on a phone",
-      "aria": "Video: what a business page on Mehamakor looks like"
+      "aria": "Video: what a business page on Mehamakor looks like",
+      "real_pages_link": "See real business pages"
     },
     "features": {
       "eyebrow": "What you get",
