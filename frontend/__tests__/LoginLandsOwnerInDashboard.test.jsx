@@ -29,6 +29,10 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/lib/env", () => ({
   env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: "", NEXT_PUBLIC_APPLE_CLIENT_ID: "" },
 }));
+// MEH-4467: which address the page is open on; the host check itself is held in
+// AdminHostBrowser.test.js.
+const adminHost = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/admin-host", () => ({ onAdminHost: () => adminHost.on }));
 vi.mock("next/image", () => ({ default: () => null }));
 // The /login terms notice (MEH-2080) links through the locale-aware Link.
 vi.mock("@/i18n/navigation", () => ({
@@ -68,6 +72,7 @@ async function submitAs(me) {
 }
 
 beforeEach(() => {
+  adminHost.on = false;
   paramsRef.current = new URLSearchParams("");
   push.mockClear();
   replace.mockClear();
@@ -90,5 +95,16 @@ describe("/login landing after a password login (MEH-2481)", () => {
     expect(await submitAs({ id: "u1", role: "producer", producer_id: "p1" })).toBe(
       "/meshek?rt=tok#reviews",
     );
+  });
+
+  it("on the admin address the landing is /admin, for an admin who also owns a business too (MEH-4467)", async () => {
+    adminHost.on = true;
+    expect(await submitAs({ id: "u3", role: "admin", producer_id: "p1" })).toBe("/admin");
+  });
+
+  it("on the admin address ?redirect= still wins (MEH-4467)", async () => {
+    adminHost.on = true;
+    paramsRef.current = new URLSearchParams({ redirect: "/admin/producers" });
+    expect(await submitAs({ id: "u3", role: "admin", producer_id: null })).toBe("/admin/producers");
   });
 });

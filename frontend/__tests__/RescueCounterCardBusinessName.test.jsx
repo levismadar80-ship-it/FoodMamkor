@@ -9,6 +9,7 @@ const meRead = vi.fn();
 vi.mock("@/lib/use-api", () => ({ useUserApi: (path) => meRead(path) }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => {},
   getTranslations: async (scope) => (key) => `${scope}.${key}`,
 }));
 vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: () => true }));
@@ -23,7 +24,7 @@ describe("MEH-4314 counter card business name", () => {
 
   it("prints the owner's business name, read from /producers/me", async () => {
     meRead.mockReturnValue({ data: { name: "  מאפיית הגבעה " } });
-    render(await CounterCardPage());
+    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     expect(meRead).toHaveBeenCalledWith("/producers/me");
     expect(screen.getByTestId("counter-card-business-name").textContent).toBe("מאפיית הגבעה");
   });
@@ -33,7 +34,7 @@ describe("MEH-4314 counter card business name", () => {
     ["the read failed", { data: undefined, error: new Error("x") }],
   ])("leaves the slot empty while %s", async (_label, result) => {
     meRead.mockReturnValue(result);
-    render(await CounterCardPage());
+    render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     expect(screen.getByTestId("counter-card-business-name").textContent).toBe("");
   });
 });
