@@ -2,35 +2,99 @@
 /**
  * Module:   lib/whats-new
  * Purpose:  The «מה חדש» release list for business owners (MEH-3200): which
- *           versions have news for businesses, how many lines each has, and
- *           whether the owner has already seen the newest one.
+ *           versions have news for businesses, how many lines each has, which
+ *           area and tool each line belongs to, and whether the owner has
+ *           already seen the newest one.
  * Touches:  nothing — pure data and helpers. The seen key is read and written
  *           in hooks/useWhatsNew.js.
  * Does NOT: hold the text. Each line lives in messages/{he,en}.json under
  *           dashboard.producer.whats_new.releases.<key>.i0…iN, so the i18n
  *           tooling sees it and he/en stay in step (WhatsNew.test.jsx).
  * Related:  components/producer/WhatsNewCard.jsx (top of the dashboard home),
+ *           components/producer/WhatsNewUpdates.jsx (one update, one month),
  *           components/producer/WhatsNewRow.jsx (fixed row above «צריכים עזרה?»),
  *           app/[locale]/producer/dashboard/whats-new/page.js (the archive),
  *           scripts/checks/whats-new-release-guard.sh (a release PR to main
  *           needs an entry newer than the last tag), docs/release/whats-new.md.
- * History:  MEH-3200 (creation, placement א׳+ג׳ and copy approved by Sapir 14/11).
+ * History:  MEH-3200 (creation, placement א׳+ג׳ and copy approved by Sapir 14/11) ·
+ *           MEH-4467 (areas, links and titles; the archive was a 6,900 px wall
+ *           of text on a phone. Mockup approved by Sapir 23/12).
  *
  * HOW AN ENTRY IS ADDED — at release time Claude lists the PRs merged since the
  * last tag whose body declares Launch tier א׳ or ב׳ (workflow.md «Launch tier»),
  * drafts 2–3 lines, Sapir approves them word for word, and they land here plus
- * in both message files. A release with nothing for businesses still gets an
+ * in both message files, with an area per line and a title for the lines that
+ * stand open (docs/release/whats-new.md step 4). A release with nothing for businesses still gets an
  * entry, with `items: 0`: the guard then passes and nothing is shown.
  */
 
 import { israelToday } from "@/lib/israel-date";
 
+/** Where an update link goes. Its label: labelKey("links", id). */
+export const UPDATE_LINKS = {
+  orders: "/producer/dashboard/orders",
+  products: "/producer/dashboard/edit#products",
+  delivery: "/producer/dashboard/edit#delivery",
+  events: "/producer/dashboard/events",
+  experiences: "/producer/dashboard/experiences",
+  rescue: "/producer/dashboard/rescue",
+  group_buys: "/producer/dashboard/group-buys",
+  page: "/producer/dashboard/edit",
+  reviews: "/producer/dashboard/reviews",
+  insights: "/producer/dashboard/insights",
+  dashboard: "/producer/dashboard",
+  payment: "/producer/dashboard/edit#payment-info",
+  staff: "/producer/dashboard/tools#staff",
+};
+
 /**
- * @typedef {{ version: string, key: string, date: string, items: number, tools?: string[] }} WhatsNewRelease
+ * The areas an update can belong to, in the order a month shows them, each
+ * with its links. The name: labelKey("areas", id).
+ */
+export const WHATS_NEW_AREAS = {
+  orders: ["orders"],
+  products: ["products"],
+  delivery: ["delivery"],
+  events: ["events", "experiences"],
+  deals: ["rescue", "group_buys"],
+  page: ["page"],
+  reviews: ["reviews"],
+  insights: ["insights"],
+  dashboard: ["dashboard"],
+};
+
+/**
+ * Names the dashboard already shows elsewhere: the message key under
+ * dashboard.producer, so a menu item and its update never drift apart.
+ * @type {{ areas: Record<string, string>, links: Record<string, string> }}
+ */
+const SHARED_LABELS = {
+  areas: { orders: "nav.orders", delivery: "delivery.heading", reviews: "quick_links.reviews.title" },
+  links: { orders: "closed_day_orders.action", page: "analytics.suggestions.search_few_clicks.action" },
+};
+
+/**
+ * The message key of an area or a link, under dashboard.producer.
+ * @param {"areas" | "links"} kind
+ * @param {string} id
+ */
+export const labelKey = (kind, id) => SHARED_LABELS[kind][id] ?? `whats_new.${kind}.${id}`;
+
+/** How many updates stand open with a title; the rest fold under their month. */
+export const TOP_UPDATES = 3;
+
+/** @typedef {keyof typeof WHATS_NEW_AREAS} WhatsNewArea */
+
+/**
+ * @typedef {{ version: string, key: string, date: string, items: number, areas?: WhatsNewArea[], links?: Record<number, string[]>, tools?: string[] }} WhatsNewRelease
  *   version — the release tag without the «v» ("1.5.1").
  *   key     — the messages key under whats_new.releases ("v1_5_1").
  *   date    — release day, YYYY-MM-DD (shown as month + year).
  *   items   — how many lines (i0…) the release has; 0 = nothing for businesses.
+ *   areas   — one area per line, in line order (WHATS_NEW_AREAS). The archive
+ *             groups the older lines by it and links each group to its tools.
+ *   links   — optional: line index → link ids (UPDATE_LINKS), when a line's
+ *             tool is more specific than its area's links.
  *   tools   — optional: dashboard hrefs of tools this release ADDS. Each gets a
  *             «חדש» pill on its «כלים» tile, and the tab a dot, for
  *             NEW_TOOL_DAYS after `date` (MEH-3200 part 2).
@@ -41,7 +105,7 @@ export const WHATS_NEW_RELEASES = [
   // 1.5.50 (23/12): merge trains 26 to 31. i0 experiences: the line of
   // docs/release/whats-new-pending.md, moved here verbatim. The English line
   // is the release thread's translation.
-  { version: "1.5.50", key: "v1_5_50", date: "2026-12-23", items: 1 },
+  { version: "1.5.50", key: "v1_5_50", date: "2026-12-23", items: 1, areas: ["events"] },
   // 1.5.49 (21/12): the nine lines held from 1.5.48 (docs/release/whats-new-held.md,
   // now deleted), shipped under Sapir's 21/12 06:54 approval («מאשרת את מה
   // שתחליט»): i0 prepay_deposit, i1 staff_accounts, i2 partner_stores,
@@ -50,7 +114,7 @@ export const WHATS_NEW_RELEASES = [
   // i9 product_details: Wolt import wording approved by Sapir on 21/12.
   // i10 delivery_areas, i11 products, i12 product_orders: the lines of
   // docs/release/whats-new-pending.md, moved here verbatim on 22/12.
-  { version: "1.5.49", key: "v1_5_49", date: "2026-12-22", items: 13 },
+  { version: "1.5.49", key: "v1_5_49", date: "2026-12-22", items: 13, areas: ["page", "orders", "page", "orders", "products", "insights", "orders", "orders", "delivery", "products", "page", "products", "delivery"], links: { 0: ["payment"], 1: ["staff"] } },
   // 1.5.48 (21/12): everything merged to staging between 12/12 and 21/12
   // (the Mergify queue). The eight pending lines were not approved in time
   // for the 10:00 release, so they moved to docs/release/whats-new-held.md
@@ -64,7 +128,7 @@ export const WHATS_NEW_RELEASES = [
   // 18:24 approval of all wording for this release («מאשרת גם את כל
   // הניסוחים וכל מה שצריך כדי שהיא תעלה»). The English lines are the
   // release thread's translation.
-  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 6 },
+  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 6, areas: ["products", "orders", "products", "page", "products", "orders"] },
   // 1.5.46 (12/12): focused patch release with #6372, which avoids repeating
   // the «משלוח» category when a city is selected. No new business tool or
   // owner-facing workflow; the pending list is empty, so items: 0.
@@ -83,7 +147,7 @@ export const WHATS_NEW_RELEASES = [
   // vacation_mode, i2 testimonial_screenshots), checked with
   // hebrew-content-writer and clarify. Release branch
   // feature/meh-3200-release-1-5-44.
-  { version: "1.5.44", key: "v1_5_44", date: "2026-12-11", items: 3 },
+  { version: "1.5.44", key: "v1_5_44", date: "2026-12-11", items: 3, areas: ["page", "page", "reviews"] },
   // 1.5.43 (11/12): merge train 7: the dashboard «שיתוף» tab (link and QR,
   // ready posts, reviews), one hours table and an «עוד» row on the business
   // page, menu sizes as variants and Hebrew number words in AI fill
@@ -110,7 +174,7 @@ export const WHATS_NEW_RELEASES = [
   // questions customers ask per category (MEH-4463), the agent discovery
   // page (MEH-2109), staged migrations, flake fixes, and more. The group-buy
   // tiers line left in the pending list already shipped as 1.5.38 i0.
-  { version: "1.5.40", key: "v1_5_40", date: "2026-12-10", items: 1 },
+  { version: "1.5.40", key: "v1_5_40", date: "2026-12-10", items: 1, areas: ["deals"] },
   // 1.5.39 (09/12): hotfix — /join/pricing leads with the free page and says
   // orders through the site are optional (MEH-4505, copy of #6196). Nothing
   // new for businesses to learn, so no lines.
@@ -120,14 +184,14 @@ export const WHATS_NEW_RELEASES = [
   // custom requests reach the business on WhatsApp, the Sentry bundle diet,
   // and more. Lines reviewed by Fable with hebrew-content-writer + clarify and
   // an owner cold read, under Sapir's night rule 09/12 00:39.
-  { version: "1.5.38", key: "v1_5_38", date: "2026-12-09", items: 2 },
+  { version: "1.5.38", key: "v1_5_38", date: "2026-12-09", items: 2, areas: ["deals", "products"] },
   // 1.5.37 (07/12): merge train 9: custom order requests (MEH-4389/4390, one
   // line, approved by Sapir word for word 07/12 21:28 UTC), «סגנון מטבח»
   // (MEH-4368), home category tiles and sticky bar (MEH-3080), agent discovery
   // files and MCP Apps cards (MEH-2109), the monthly email comparison
   // (MEH-4404), and more. Line i1 (night train 8/12): group-buy joins in
   // «תובנות» (MEH-4413), written under Sapir's night rule 8/12 00:45.
-  { version: "1.5.37", key: "v1_5_37", date: "2026-12-08", items: 2 },
+  { version: "1.5.37", key: "v1_5_37", date: "2026-12-08", items: 2, areas: ["orders", "insights"] },
   // 1.5.36 (06/12): merge train 7 (#5944): the owner orders page in four tabs
   // (MEH-4375), the «התאמה אישית» quiz and allergen-free filter (MEH-4360),
   // the appearance picker (MEH-4358), a misspelt search word corrected
@@ -160,7 +224,7 @@ export const WHATS_NEW_RELEASES = [
   // dashboard.producer.orders.prep.day_link / prep.title,
   // orders.windows.title and orders.manual_add. i3 owner_assistant photo
   // (#5777), i4 the business video (#5815), both folded in train 3.
-  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5 },
+  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5, areas: ["orders", "delivery", "orders", "products", "page"] },
   // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
   // market stall as a pickup place, hours that reach the buyer's city, behind
   // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the
@@ -194,7 +258,7 @@ export const WHATS_NEW_RELEASES = [
   // («מאשרת את הניסוח שתבחר»). Quoted labels are the live values of
   // producer.detail.order_sheet.line_note, registration.form.none and
   // events.form.repeat.label.
-  { version: "1.5.27", key: "v1_5_27", date: "2026-12-01", items: 3 },
+  { version: "1.5.27", key: "v1_5_27", date: "2026-12-01", items: 3, areas: ["orders", "events", "events"] },
   // 1.5.26 (30/11): the 30/11c train (#5572: the «הוספה למהמקור» extension
   // import, filling the delivery card from a sentence, the Google-rating daily
   // cap, server-side nav links, the holiday shelf) plus test fixes. Released
@@ -211,14 +275,14 @@ export const WHATS_NEW_RELEASES = [
   // experiences.new.when_by_arrangement and dashboard.producer.orders.{paid.paid,
   // history.title, owner_note.order_title, quick_replies.title,
   // customer_messages.title}, dashboard.producer.search.label.
-  { version: "1.5.25", key: "v1_5_25", date: "2026-11-30", items: 5 },
+  { version: "1.5.25", key: "v1_5_25", date: "2026-11-30", items: 5, areas: ["events", "orders", "orders", "orders", "dashboard"] },
   // 1.5.24 (30/11): four lines for businesses from the tier ב׳ PRs of 29-30/11:
   // the shorter product form (#5507), order settings in view vs «הגדרות
   // מתקדמות» (#5524), «להזמנה» + the «הזמנה במהמקור» filter (#5504, #5503,
   // #5522), rescue free-cancel at 3, 6 or 12 hours (#5513). Pending list empty.
   // Copy checked by the release thread and a fresh reviewer under Sapir's
   // standing approval for this release (29/11 19:10Z, «מאשרת כל מה שתחליט»).
-  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4 },
+  { version: "1.5.24", key: "v1_5_24", date: "2026-11-30", items: 4, areas: ["products", "orders", "orders", "deals"] },
   // 1.5.23 (28/11): the «אמיתי» copy pass after the /about release (#5491),
   // plus delivery-unset (#5468), product without a price (#5473) and «נמכר
   // דרך חנויות אחרות» (#5475). docs/release/whats-new-pending.md is empty, so
@@ -236,7 +300,7 @@ export const WHATS_NEW_RELEASES = [
   // (#5427, MEH-3933). The pending line for daily stock shipped in 1.5.18
   // already. Copy checked by the release thread under Sapir's standing
   // approval (26/11 23:15) and her go for this version (27/11 16:38Z).
-  { version: "1.5.21", key: "v1_5_21", date: "2026-11-27", items: 3 },
+  { version: "1.5.21", key: "v1_5_21", date: "2026-11-27", items: 3, areas: ["orders", "products", "orders"] },
   // 1.5.20 (27/11): hotfix to main, #5436 cherry-picked (MEH-3942) — admin
   // route to set or clear a product's price on any business. Admin-only, so
   // nothing new for businesses: items: 0. Sapir chose the hotfix 27/11 14:16Z.
@@ -250,14 +314,14 @@ export const WHATS_NEW_RELEASES = [
   // and «מה להכין» (#5420, MEH-3930). The rest of 1.5.18 is layout fixes,
   // emails, admin and tests. Copy checked by the release thread under Sapir's
   // standing approval of new UI copy (20/11) and her go for 1.5.18 (27/11).
-  { version: "1.5.18", key: "v1_5_18", date: "2026-11-27", items: 1 },
+  { version: "1.5.18", key: "v1_5_18", date: "2026-11-27", items: 1, areas: ["products"] },
   // 1.5.17 (27/11): four lines for businesses. Two moved here from
   // docs/release/whats-new-pending.md (experiences course #5383, owner
   // assistant #5387); «בתיאום מראש» as the owner's own answer (#5412,
   // MEH-2447); the business's own prepay link and «סמן כשולם» on surprise
   // bags and group buys (#5379, #5385). Copy checked by the release thread
   // under Sapir's standing approval of 26/11 23:15 («מאשרת מה שתחליט»).
-  { version: "1.5.17", key: "v1_5_17", date: "2026-11-27", items: 4 },
+  { version: "1.5.17", key: "v1_5_17", date: "2026-11-27", items: 4, areas: ["events", "dashboard", "delivery", "deals"] },
   // 1.5.16 (26/11): pasting a list of delivery cities (#5353) improves an
   // existing field; the admin events panel (#5356) is for the team, not for
   // businesses; the rest is tests and docs. Nothing new for businesses, so
@@ -267,14 +331,14 @@ export const WHATS_NEW_RELEASES = [
   // (#5317, MEH-3526), approved word for word by Sapir on the release
   // thread's decision card on 25/11. The rest is the map, the home page, the
   // email events, refactors and tests.
-  { version: "1.5.15", key: "v1_5_15", date: "2026-11-25", items: 1 },
+  { version: "1.5.15", key: "v1_5_15", date: "2026-11-25", items: 1, areas: ["orders"] },
   // 1.5.14 (24/11): seven lines approved word for word by Sapir in the
   // release thread («מאשרת», 24/11 21:29): order-form preview, AI drafts from
   // text, tomorrow's surprise bags, the closed-day warning, review requests,
   // «שיתוף», and the «בישול לפי הזמנה» category. i7, the weekly surprise-bag
   // schedule (MEH-3703), moved here from docs/release/whats-new-pending.md and
   // approved word for word by Sapir on 25/11.
-  { version: "1.5.14", key: "v1_5_14", date: "2026-11-24", items: 8 },
+  { version: "1.5.14", key: "v1_5_14", date: "2026-11-24", items: 8, areas: ["orders", "dashboard", "deals", "orders", "reviews", "page", "page", "deals"] },
   // 1.5.13 (23/11): the self-purchase block (#5164, MEH-3691) fixes an
   // existing tool rather than adding one; the rest is tests, CI and
   // dependency bumps. Nothing for businesses, so items: 0.
@@ -291,24 +355,24 @@ export const WHATS_NEW_RELEASES = [
   // home (MEH-3194). Copy under Sapir's standing approval (20/11 13:54Z).
   // i5: the Google profile tool (google_profile, from whats-new-pending.md),
   // approved by Sapir 22/11 «מאשרת הכל».
-  { version: "1.5.11", key: "v1_5_11", date: "2026-11-21", items: 6, tools: ["/producer/dashboard/google-profile"] },
+  { version: "1.5.11", key: "v1_5_11", date: "2026-11-21", items: 6, areas: ["delivery", "delivery", "delivery", "page", "insights", "page"], tools: ["/producer/dashboard/google-profile"] },
   // 1.5.10 (20/11): delivery zones (MEH-3484), next delivery date (MEH-3485),
   // business-page chat (MEH-3489), free-text page draft (MEH-3483), product
   // groups and description suggestion, AI review reply (MEH-3480), «מארז»
   // price unit. Lines shown to Sapir 20/11 17:18Z; she approved («מאשרת»).
-  { version: "1.5.10", key: "v1_5_10", date: "2026-11-20", items: 7 },
+  { version: "1.5.10", key: "v1_5_10", date: "2026-11-20", items: 7, areas: ["delivery", "delivery", "page", "page", "products", "reviews", "products"] },
   // 1.5.9 (20/11): weekly summary email with an owner on/off switch (MEH-3212);
   // allergens emphasised in the ingredients list (MEH-3443); shorter business
   // page FAQ, closed by default (MEH-3460). Lines approved by Sapir word for word.
-  { version: "1.5.9", key: "v1_5_9", date: "2026-11-20", items: 3 },
+  { version: "1.5.9", key: "v1_5_9", date: "2026-11-20", items: 3, areas: ["insights", "products", "page"] },
   // 1.5.8 (19/11): product price unit, optional price, allergens, storage
   // (MEH-2936, MEH-2924, MEH-3439/3442/3444/3445, tier ב׳); recurring workshop
   // dates (MEH-3441/3447); duplicate event/experience, group buy from a product
   // (MEH-3438). Lines approved by Sapir word for word.
-  { version: "1.5.8", key: "v1_5_8", date: "2026-11-19", items: 3 },
+  { version: "1.5.8", key: "v1_5_8", date: "2026-11-19", items: 3, areas: ["products", "events", "events"] },
   // 1.5.7 (19/11): AI menu import in the products card (MEH-3430, #4833,
   // Launch tier ב׳). Line approved by Sapir word for word.
-  { version: "1.5.7", key: "v1_5_7", date: "2026-11-19", items: 1 },
+  { version: "1.5.7", key: "v1_5_7", date: "2026-11-19", items: 1, areas: ["products"] },
   // 1.5.6 (18/11): admin draft preview link + publish with consent (MEH-3377),
   // security and stability fixes. The owner-facing pieces (monthly freshness
   // email, surprise-bag email) sit behind flags that default to off, so
@@ -326,7 +390,7 @@ export const WHATS_NEW_RELEASES = [
   // 1.5.2 (15/11): card badges off the photo + admin main-photo control.
   // Nothing new for businesses to learn, so no lines (items: 0).
   { version: "1.5.2", key: "v1_5_2", date: "2026-11-15", items: 0 },
-  { version: "1.5.1", key: "v1_5_1", date: "2026-11-15", items: 3 },
+  { version: "1.5.1", key: "v1_5_1", date: "2026-11-15", items: 3, areas: ["dashboard", "products", "page"] },
 ];
 
 export const WHATS_NEW_SEEN_KEY = "mehamakor.whats_new.seen";
@@ -399,4 +463,46 @@ export function unseenRelease(seen, releases = WHATS_NEW_RELEASES) {
   if (!latest) return null;
   if (seen && compareVersions(seen, latest.version) >= 0) return null;
   return latest;
+}
+
+/**
+ * @typedef {{ id: string, date: string, area: WhatsNewArea, links: string[] }} WhatsNewUpdate
+ *   id — "<release key>.i<index>": the message key under `releases` and `titles`.
+ */
+
+/**
+ * Every line of the given releases as one flat list, newest first.
+ * @param {WhatsNewRelease[]} releases
+ * @returns {WhatsNewUpdate[]}
+ */
+export function updatesOf(releases) {
+  return releases.flatMap((r) =>
+    Array.from({ length: r.items }, (_, i) => {
+      const area = r.areas?.[i] ?? "dashboard";
+      return { id: `${r.key}.i${i}`, date: r.date, area, links: r.links?.[i] ?? WHATS_NEW_AREAS[area] };
+    }),
+  );
+}
+
+/**
+ * Updates → one entry per calendar month (order kept), its lines grouped by
+ * area in WHATS_NEW_AREAS order. Areas with no line are left out.
+ * @param {WhatsNewUpdate[]} updates
+ */
+export function groupByMonth(updates) {
+  /** @type {Map<string, WhatsNewUpdate[]>} */
+  const months = new Map();
+  for (const u of updates) {
+    const month = u.date.slice(0, 7);
+    months.set(month, [...(months.get(month) ?? []), u]);
+  }
+  const areaIds = /** @type {WhatsNewArea[]} */ (Object.keys(WHATS_NEW_AREAS));
+  return [...months].map(([month, list]) => ({
+    month,
+    date: list[0].date,
+    count: list.length,
+    areas: areaIds
+      .map((area) => ({ area, updates: list.filter((u) => u.area === area) }))
+      .filter((g) => g.updates.length > 0),
+  }));
 }

@@ -6,7 +6,8 @@
  *   card: unseen → open; × → closed and remembered; seen → absent
  *   row: dot while unseen, no dot once seen, gone with 0 releases
  *   card: «לכל העדכונים» also marks seen; storage that throws never breaks it
- *   archive page: many (newest flagged «חדש») / 0 (empty line)
+ *   archive page: 0 (empty line) / 1 / many × months closed / open; every line
+ *   once, word for word; card cut at three lines
  *   welcome: new business → shown; dismissed / old / no date → not shown
  * Plus the data contract: every release line exists in he AND en, nothing extra.
  * Rendered with the real message files so copy is read, not keys.
@@ -32,11 +33,17 @@ vi.mock("@/lib/whats-new", async (importOriginal) => {
 });
 
 import {
+  TOP_UPDATES,
+  UPDATE_LINKS,
+  labelKey,
+  WHATS_NEW_AREAS,
   WHATS_NEW_RELEASES,
   WHATS_NEW_SEEN_KEY,
   compareVersions,
+  groupByMonth,
   latestRelease,
   unseenRelease,
+  updatesOf,
   visibleReleases,
 } from "@/lib/whats-new";
 import { WELCOME_DISMISSED_KEY, isNewBusiness, useOwnerWelcome } from "@/hooks/useWhatsNew";
@@ -48,7 +55,9 @@ import WhatsNewPage from "@/app/[locale]/producer/dashboard/whats-new/page";
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 // The newest release WITH lines: a patch with items: 0 (1.5.2) is never shown.
 const newest = visibleReleases()[0];
-const lines = (key) => Object.values(he.dashboard.producer.whats_new.releases[key]);
+const news = he.dashboard.producer.whats_new;
+const lines = (key) => Object.values(news.releases[key]);
+const at = (bag, id) => id.split(".").reduce((o, k) => o?.[k], bag);
 
 const R = (version, items) => ({ version, key: `v${version.replaceAll(".", "_")}`, date: "2026-11-15", items });
 
@@ -108,16 +117,69 @@ describe("release data contract", () => {
   });
 });
 
+describe("areas, links and titles contract", () => {
+  it("every line has a known area, every link a target and a label in he and en", () => {
+    for (const rel of visibleReleases()) {
+      expect(rel.areas, rel.version).toHaveLength(rel.items);
+      for (const a of rel.areas) expect(Object.keys(WHATS_NEW_AREAS)).toContain(a);
+      for (const i of Object.keys(rel.links ?? {})) expect(Number(i)).toBeLessThan(rel.items);
+    }
+    for (const u of updatesOf(visibleReleases())) for (const l of u.links) expect(UPDATE_LINKS[l], `${u.id} → ${l}`).toBeTruthy();
+    for (const msgs of [he, en]) {
+      const p = msgs.dashboard.producer;
+      for (const [kind, ids] of /** @type {const} */ ([["links", Object.keys(UPDATE_LINKS)], ["areas", Object.keys(WHATS_NEW_AREAS)]])) {
+        for (const id of ids) expect(at(p, labelKey(kind, id)), `${kind}.${id}`).toEqual(expect.any(String));
+        // A label nothing shows is a leftover: every own key has its id.
+        for (const id of Object.keys(p.whats_new[kind])) expect(labelKey(kind, id)).toBe(`whats_new.${kind}.${id}`);
+        expect(ids).toEqual(expect.arrayContaining(Object.keys(p.whats_new[kind])));
+      }
+    }
+  });
+
+  it("the lines that stand open have a title in he and en, and no title is left without its line", () => {
+    const ids = updatesOf(visibleReleases()).map((u) => u.id);
+    for (const msgs of [he, en]) {
+      const { titles } = msgs.dashboard.producer.whats_new;
+      for (const id of ids.slice(0, TOP_UPDATES)) {
+        expect(at(titles, id), `title for ${id}`).toBeTruthy();
+      }
+      for (const [k, bag] of Object.entries(titles)) for (const i of Object.keys(bag)) expect(ids).toContain(`${k}.${i}`);
+    }
+  });
+
+  it("groupByMonth: months in order, areas in the fixed order, nothing lost; [] → []", () => {
+    expect(groupByMonth([])).toEqual([]);
+    const got = groupByMonth(updatesOf([
+      { ...R("1.7.0", 2), date: "2026-12-02", areas: ["page", "orders"] },
+      { ...R("1.6.0", 1), date: "2026-12-01", areas: ["orders"] },
+      { ...R("1.5.1", 1), date: "2026-11-15", areas: ["reviews"] },
+    ]));
+    expect(got.map((m) => [m.month, m.count, m.areas.map((a) => [a.area, a.updates.map((u) => u.id)])])).toEqual([
+      ["2026-12", 3, [["orders", ["v1_7_0.i1", "v1_6_0.i0"]], ["page", ["v1_7_0.i0"]]]],
+      ["2026-11", 1, [["reviews", ["v1_5_1.i0"]]]],
+    ]);
+  });
+});
+
 describe("WhatsNewCard (placement א׳)", () => {
-  it("unseen: shows the approved title and every line of the newest release", () => {
+  it("many: three titled updates across releases, though the newest release has one line", () => {
     wrap(<WhatsNewCard />);
     const card = screen.getByTestId("whats-new-card");
-    expect(within(card).getByRole("heading")).toHaveTextContent("חדש במהמקור");
-    expect(within(card).getAllByRole("listitem").map((li) => li.textContent)).toEqual(lines(newest.key));
-    expect(within(card).getByRole("link", { name: "לכל העדכונים" })).toHaveAttribute(
-      "href",
-      "/producer/dashboard/whats-new",
-    );
+    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent("חדש במהמקור");
+    const items = within(card).getAllByRole("listitem");
+    const top = updatesOf(visibleReleases()).slice(0, TOP_UPDATES);
+    expect(items).toHaveLength(3);
+    items.forEach((li, i) => {
+      expect(li).toHaveTextContent(at(news.titles, top[i].id));
+      expect(li).toHaveTextContent(at(news.releases, top[i].id));
+    });
+    expect(within(card).getByRole("link", { name: "לכל העדכונים" })).toHaveAttribute("href", "/producer/dashboard/whats-new");
+  });
+
+  it("1: a single update in all shows one", () => {
+    releasesMock.list = [{ ...newest, items: 1 }];
+    wrap(<WhatsNewCard />);
+    expect(within(screen.getByTestId("whats-new-card")).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("× closes it and remembers the version", () => {
@@ -178,35 +240,60 @@ describe("WhatsNewRow (placement ג׳)", () => {
 });
 
 describe("archive page", () => {
-  it("1: lists the release with month + year, labelled «חדש», and marks it seen", () => {
+  const all = updatesOf(visibleReleases());
+
+  it("many: three titled updates, the newest marked «חדש», and marks it seen", () => {
     wrap(<WhatsNewPage />);
-    const items = screen.getAllByTestId("whats-new-release");
-    expect(items).toHaveLength(visibleReleases().length);
+    const items = screen.getAllByTestId("whats-new-update");
+    expect(items).toHaveLength(TOP_UPDATES);
+    items.forEach((li, i) => {
+      expect(within(li).getByRole("heading", { level: 2 })).toHaveTextContent(at(news.titles, all[i].id));
+      expect(li).toHaveTextContent(at(news.releases, all[i].id));
+      expect(within(li).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(all[i].links.map((l) => UPDATE_LINKS[l]));
+    });
+    expect(screen.getAllByTestId("whats-new-latest")).toHaveLength(1);
     expect(within(items[0]).getByTestId("whats-new-latest")).toHaveTextContent("חדש");
-    // The month of the newest release with lines, derived so a new release
-    // does not break the test (it read a hard-coded «נובמבר» until 1.5.27).
-    const [y, m] = newest.date.split("-").map(Number);
-    const HE_MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
-    expect(items[0]).toHaveTextContent(`${HE_MONTHS[m - 1]} ${y}`);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("מה חדש במהמקור");
     expect(window.localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(newest.version);
   });
 
-  it("many: only the newest carries the «חדש» label, each with its own month", () => {
-    releasesMock.list = [newest, { ...newest, version: "1.5.0", date: "2026-10-01" }];
+  it("many: every line is on the page exactly once, word for word", () => {
+    const { container } = wrap(<WhatsNewPage />);
+    const shown = [
+      ...[...container.querySelectorAll('[data-testid="whats-new-update"] p:last-of-type')],
+      ...[...container.querySelectorAll('[data-testid="whats-new-month"] li')],
+    ].map((e) => e.textContent);
+    expect(shown.sort()).toEqual(Object.values(news.releases).flatMap((r) => Object.values(r)).sort());
+  });
+
+  it("many: months start closed with a count, and open on a click", () => {
+    releasesMock.list = [
+      { ...newest, key: "v1_5_49", items: 6, date: "2026-12-22", areas: ["page", "orders", "page", "orders", "products", "insights"] },
+      { ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["products"] },
+    ];
     wrap(<WhatsNewPage />);
-    const items = screen.getAllByTestId("whats-new-release");
-    expect(items).toHaveLength(2);
-    expect(within(items[0]).getByTestId("whats-new-latest")).toBeInTheDocument();
-    expect(within(items[1]).queryByTestId("whats-new-latest")).toBeNull();
-    expect(items[1]).toHaveTextContent("אוקטובר 2026");
+    const [dec, nov] = screen.getAllByTestId("whats-new-month");
+    expect(dec.open).toBe(false);
+    expect(dec.querySelector("summary")).toHaveTextContent("דצמבר 2026");
+    expect(dec.querySelector("summary")).toHaveTextContent("3 עדכונים: הזמנות, מוצרים ותפריט ועוד");
+    expect(nov.querySelector("summary")).toHaveTextContent("עדכון אחד: מוצרים ותפריט");
+    fireEvent.click(dec.querySelector("summary"));
+    expect(dec.open).toBe(true);
+    expect(within(within(dec).getByTestId("whats-new-area-orders")).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/orders");
+  });
+
+  it("1: one update and no «עדכונים קודמים»", () => {
+    releasesMock.list = [{ ...newest, items: 1 }];
+    wrap(<WhatsNewPage />);
+    expect(screen.getAllByTestId("whats-new-update")).toHaveLength(1);
+    expect(screen.queryByTestId("whats-new-earlier")).toBeNull();
   });
 
   it("0: shows the empty line instead of a list", () => {
     releasesMock.list = [];
     wrap(<WhatsNewPage />);
     expect(screen.getByTestId("whats-new-empty")).toHaveTextContent("עוד אין עדכונים. כשמשהו ישתנה, הוא יופיע כאן.");
-    expect(screen.queryByTestId("whats-new-release")).toBeNull();
+    expect(screen.queryByTestId("whats-new-update")).toBeNull();
   });
 });
 
