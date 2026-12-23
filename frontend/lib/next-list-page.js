@@ -20,3 +20,15 @@ export function nextListPage({ page, got, pageSize, shown, total, rereading }) {
   if (got === pageSize) return { page: page + 1, rereading };
   return !rereading && shown < total ? { page: 1, rereading: true } : null;
 }
+
+/**
+ * The pages of a list as one list, each business once (the first place wins).
+ * Back after midnight joins today's first page to the pages of yesterday.
+ *
+ * @template {{ id: string }} T
+ * @param {T[]} first @param {T[]} more @returns {T[]}
+ */
+export function joinPages(first, more) {
+  const ids = new Set(first.map((item) => item.id));
+  return [...first, ...more.filter((item) => !ids.has(item.id))];
+}

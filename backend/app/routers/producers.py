@@ -71,7 +71,6 @@ from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     is_business,
     is_business_row,
-    SORT_DAILY,
 )
 from app.services.search_service import (  # MEH-4366
     facet_counts,
@@ -79,6 +78,7 @@ from app.services.search_service import (  # MEH-4366
     search_result as search_businesses,  # MEH-4562: carries the correction
 )
 from app.services.producer_queries import (
+    SORT_DAILY,
     get_producer_or_404,
 )
 from app.services.kashrut_cert_proxy import (  # MEH-3559

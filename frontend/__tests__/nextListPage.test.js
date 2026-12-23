@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { nextListPage } from "@/lib/next-list-page";
+import { joinPages, nextListPage } from "@/lib/next-list-page";
 
 const ORDER = (day) => Array.from({ length: 60 }, (_, i) => `b${(i * 7 + day * 13) % 60}`);
 
@@ -36,5 +36,15 @@ describe("nextListPage — the infinite scroll under an order that changes each 
 
   it("no count (0) never reads again", () => {
     expect(nextListPage({ page: 2, got: 3, pageSize: 24, shown: 27, total: 0, rereading: false })).toBeNull();
+  });
+});
+
+describe("joinPages", () => {
+  it("Back after midnight: a business of today's page 1 that was on yesterday's page 2 shows once", () => {
+    const names = joinPages([{ id: "a" }, { id: "b" }], [{ id: "b" }, { id: "c" }]).map((item) => item.id);
+    expect(names).toEqual(["a", "b", "c"]);
+  });
+  it("no more pages yet: the first page as it is", () => {
+    expect(joinPages([{ id: "a" }], [])).toEqual([{ id: "a" }]);
   });
 });

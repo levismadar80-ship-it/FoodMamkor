@@ -57,7 +57,7 @@ import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
-import { nextListPage } from "@/lib/next-list-page";
+import { joinPages, nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
@@ -289,7 +289,7 @@ export default function ProducersClient({
   const listFailed = !listLoading && (hasActiveChips ? filterFailed : sortedPage.status === "failed");
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
-    : [...baseItems, ...appendItems];
+    : joinPages(baseItems, appendItems);
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
   // MEH-4360 (Sapir 7/12): the quiz waits for a large enough catalogue. The
   // server's whole-catalogue total, so the chip never appears after load.

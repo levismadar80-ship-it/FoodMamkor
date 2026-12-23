@@ -141,7 +141,7 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
     "sort": {
         "type": "string",
         "enum": list(SORTS),
-        "description": "newest (default) or rating (highest first).",
+        "description": "newest or rating (highest first). Default: an order that changes daily.",
     },
 }
 
