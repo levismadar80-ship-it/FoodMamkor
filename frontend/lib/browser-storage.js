@@ -102,7 +102,7 @@ export const STAYS_ON_THE_DEVICE = [
 ];
 
 /** @param {string} key @param {readonly string[]} names */
-export function isListed(key, names) {
+export function keyIsIn(key, names) {
   return names.some((name) => (name.endsWith("*") ? key.startsWith(name.slice(0, -1)) : key === name));
 }
 
@@ -111,7 +111,7 @@ function forgetIn(open) {
   try {
     const storage = open();
     const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
-    for (const key of keys) if (key && isListed(key, GOES_ON_SIGN_OUT)) storage.removeItem(key);
+    for (const key of keys) if (key && keyIsIn(key, GOES_ON_SIGN_OUT)) storage.removeItem(key);
   } catch {
     // Storage blocked: nothing was kept in it.
   }

@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   forgetPersonalStorage,
   GOES_ON_SIGN_OUT,
-  isListed,
+  keyIsIn,
   STAYS_ON_THE_DEVICE,
 } from "@/lib/browser-storage";
 
@@ -38,7 +38,7 @@ const sources = FOLDERS.flatMap((folder) =>
 function keyOf(expression, text) {
   const literal = expression.match(/^["'`](.*)["'`]$/)?.[1];
   if (literal !== undefined) {
-    return literal.replace(/\$\{(\w+)[^}]*\}/g, (_, name) =>
+    return literal.replaceAll(/\$\{([^}]*)\}/g, (_, name) =>
       (/^[A-Z_]+$/.test(name) && constant(name, text)) || "ID");
   }
   if (/^PREFIX \+ /.test(expression)) return `${constant("PREFIX", text)}ID`;
@@ -58,7 +58,7 @@ function constant(name, text) {
 }
 
 const writes = sources.flatMap(({ name, text }) =>
-  [...text.matchAll(/(?:[sS]torage|store)\s*\??\.setItem\(\s*([^,]+),/g)].flatMap(([, expression]) =>
+  [...text.matchAll(/(?:[sS]torage|store)\s*\??\.setItem\(([^,]+),/g)].flatMap(([, expression]) =>
     (KEYS_FROM_THE_CALLER[name] ?? [keyOf(expression.trim(), text)]).map((key) => ({
       where: `${name}: ${expression.trim()}`,
       key,
@@ -75,7 +75,7 @@ describe("the list of what the site keeps in the browser", () => {
   it("every key the code writes is in exactly one list", () => {
     const wrong = writes.filter(
       ({ key }) =>
-        !key || isListed(key, GOES_ON_SIGN_OUT) === isListed(key, STAYS_ON_THE_DEVICE),
+        !key || keyIsIn(key, GOES_ON_SIGN_OUT) === keyIsIn(key, STAYS_ON_THE_DEVICE),
     );
     expect(wrong, "add the key to GOES_ON_SIGN_OUT or STAYS_ON_THE_DEVICE in lib/browser-storage.js").toEqual([]);
   });
@@ -83,7 +83,7 @@ describe("the list of what the site keeps in the browser", () => {
   it("no list names a key nobody writes", () => {
     const written = writes.map(({ key }) => key).filter(Boolean);
     const unused = [...GOES_ON_SIGN_OUT, ...STAYS_ON_THE_DEVICE].filter(
-      (name) => !written.some((key) => isListed(key, [name])),
+      (name) => !written.some((key) => keyIsIn(key, [name])),
     );
     // Written by releases before this one; still removed from old browsers.
     expect(unused).toEqual(["user"]);
