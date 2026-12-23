@@ -19,6 +19,7 @@ the badge / favorites attachment all preserved.
 # previously covered this complexity in producers.py cannot be migrated here
 # because pyproject.toml is protected by MEH-442 protect-lint-config hook.
 
+from datetime import date, datetime, timezone
 from typing import Any
 
 import structlog
@@ -57,7 +58,7 @@ from app.services.listing_extra_filters import apply_extra_filters
 from app.services.list_changes import apply_time_window
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
-from app.utils.clock import israel_now, israel_today, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, token_patterns
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -298,6 +299,30 @@ def diet_axis_condition(key: str) -> ColumnElement[bool]:
     return cond
 
 
+# The order of the public list when the visitor picked none (Sapir 23/12/2026):
+# newest-first kept the businesses that joined first on page 2 for good.
+SORT_DAILY = "daily"
+
+
+def daily_order_key(day: date) -> ColumnElement[Any]:
+    """A shuffle of the businesses that holds for one Israel day.
+
+    Hashing the id with the day gives every business a new place each day, and
+    the same place to every visitor and every page of that day, so paging
+    neither repeats a business nor skips one.
+    """
+    return func.md5(cast(Producer.id, String) + day.isoformat())
+
+
+def _order_day(as_of: datetime | None) -> date | None:
+    """A cursor walk keeps the order of the day it began (its `as_of`), also
+    when it goes on after midnight. No cursor: today."""
+    if as_of is None:
+        return None
+    aware = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone.utc)
+    return aware.astimezone(ISRAEL_TZ).date()
+
+
 def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 added near_city
     db: Session,
     *,
@@ -307,6 +332,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     sort_origin: tuple[float, float] | None = None,
     near_city: str | None = None,
     first: tuple[Any, ...] = (),
+    order_day: date | None = None,
 ) -> tuple["Query[Any]", "Query[Any]"]:
     """Initial q + count_q.
 
@@ -450,6 +476,8 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
             distance_expr.asc(),
             Producer.created_at.desc(),
         )
+    elif sort == SORT_DAILY:
+        order = (daily_order_key(order_day or israel_today()),)  # type: ignore[assignment]
     else:
         order = (Producer.created_at.desc(),)  # type: ignore[assignment]
     if near_city:
@@ -1444,6 +1472,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             sort_origin=sort_origin,
             near_city=(filters.get("near_city") or "").strip() or None,
             first=days.first,
+            order_day=_order_day(filters.get("created_before")),
         )
         q, count_q = _apply_scalar_filters(q, count_q, **filters)
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.

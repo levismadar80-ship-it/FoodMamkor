@@ -168,7 +168,7 @@ describe("ProducersClient: a failed list request", () => {
     render(<ProducersClient {...PROPS} />);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
     await screen.findByTestId("producers-load-error");
-    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "daily" } });
     expect(screen.queryByTestId("producers-load-error")).toBeNull();
     expect(cards()).toBe(24);
   });
@@ -194,7 +194,7 @@ describe("ProducersClient: a failed list request", () => {
   // The error unmounts the list, so the list that returns has a new sentinel.
   it.each([
     ["the retry", () => fireEvent.click(screen.getByTestId("producers-load-error-retry"))],
-    ["the default order", () => fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } })],
+    ["the default order", () => fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "daily" } })],
   ])("after a failed sort, %s brings back a list that keeps loading", async (_name, recover) => {
     answer = tooMany;
     render(<ProducersClient {...PROPS} />);
@@ -244,7 +244,7 @@ describe("ProducersClient: a failed list request", () => {
     answer = () => page(rows(24), 48);
     fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
     await act(async () => { await Promise.resolve(); });
-    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "daily" } });
     await act(async () => answerLate(await page(rows(24, 72), 96)));
     expect(cards()).toBe(24);
   });

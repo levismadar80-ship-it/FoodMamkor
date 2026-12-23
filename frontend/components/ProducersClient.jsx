@@ -57,6 +57,7 @@ import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
+import { nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
@@ -313,6 +314,7 @@ export default function ProducersClient({
   }), []);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
+  const rereadingPages = useRef(false); // lib/next-list-page.js
   const orderChanges = useRef(0); // which order a request in flight was sent for
   useListReturn({ key: "producers",
     enabled: !listFailed && (!loading || displayItems.length > 0),
@@ -494,17 +496,25 @@ export default function ProducersClient({
         if (!isCurrent()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         // MEH-3810: by id, so a page that lands twice (an observer from before a
-        // Back restore) is not drawn twice.
-        setAppendItems((prev) => [...prev, ...items.filter((it) => !prev.some((p) => p.id === it.id))]);
+        // Back restore, or a day's order that changed under the list) is not drawn twice.
+        const shownIds = new Set([...baseItems, ...appendItems].map((p) => p.id));
+        const fresh = items.filter((it) => !shownIds.has(it.id));
+        setAppendItems((prev) => [...prev, ...fresh.filter((it) => !prev.some((p) => p.id === it.id))]);
         // MEH-159: sync total from fresh header on every page load.
         const freshTotal = Number(r.headers["x-total-count"]);
         if (!Number.isNaN(freshTotal) && freshTotal >= 0) setLiveTotal(freshTotal);
-        if (items.length < PAGE_SIZE) setHasMore(false);
-        else setNextPage((p) => p + 1);
+        const next = nextListPage({
+          page: nextPage, got: items.length, pageSize: PAGE_SIZE, shown: shownIds.size + fresh.length,
+          // A list opened at ?page=2 is short of page 1 on purpose.
+          total: initialPage === 1 ? freshTotal || 0 : 0, rereading: rereadingPages.current,
+        });
+        rereadingPages.current = Boolean(next?.rereading);
+        if (next) setNextPage(next.page);
+        else setHasMore(false);
       })
       .catch(() => { if (isCurrent()) setMoreFailed(true); }) // there are more; asking again is the visitor's tap
       .finally(() => setLoadingMore(false));
-  }, [loadingMore, hasMore, nextPage]);
+  }, [loadingMore, hasMore, nextPage, baseItems, appendItems, initialPage]);
 
   // Paging before the new order's first page lands would skip businesses.
   const awaitingFirstPage = sortedPage.status === "waiting";
@@ -570,6 +580,7 @@ export default function ProducersClient({
     if (changed) {
       restoredOnReturn.current = false; // the restored pages went with the old order
       orderChanges.current += 1;
+      rereadingPages.current = false;
     }
     const keepPages = restoredOnReturn.current;
     if (changed) refetchActiveFilters();

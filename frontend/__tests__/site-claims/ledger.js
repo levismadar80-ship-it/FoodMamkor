@@ -33,6 +33,7 @@ import { BUSINESS_FEATURES } from "@/lib/business-features";
 import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 import { currentPriceList, pricingCopyValues, PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_NUMBERS } from "@/lib/orders-guide";
+import { sortValuesFor } from "@/lib/producers-sort";
 import { numberFormat } from "@/lib/intl-cache";
 import { QUESTIONS as PRESENCE_QUESTIONS, CATEGORY_MAX as PRESENCE_CATEGORY_MAX } from "@/lib/presence-check";
 import he from "@/messages/he.json";
@@ -98,6 +99,18 @@ export const SITE_CLAIMS = {
     claims: [
       { says: "a business is public only after approval", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "the «מאומת» badge drops when the recorded licence expiry has passed", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+    ],
+  },
+  "shopper_faq.items.order.q": { sha: "966cbec17e62", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.order.a": {
+    sha: "a57b55f8a648",
+    claims: [
+      { says: "the order changes every day and every business is sometimes near the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
+      { says: "within a day the order holds still, also across pages", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_same_order_all_day_and_across_pages" },
+      {
+        says: "nobody pays for a place: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
     ],
   },
   "shopper_faq.items.sold_out.a": {
@@ -972,8 +985,20 @@ export const SITE_CLAIMS = {
     sha: "1637df92b785",
     claims: [
       { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
-      { says: "no algorithm picks who is seen: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
+      { says: "no algorithm picks who is seen: the default order changes every day and every business reaches the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
       { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
+    ],
+  },
+  "about_business.faq.visibility.a": {
+    sha: "44247a12bcf4",
+    claims: [
+      { says: "the order of the list changes every day and every business is sometimes near the top", check: "pytest:tests/test_producers_sort.py::TestDailyOrder::test_every_business_reaches_the_top_half" },
+      {
+        says: "nobody pays for a place: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
+      { says: "there is a story example and a tool that helps write the story", check: () => hasFeature("gallery_story") },
+      { says: "the page is open to Google: it is in the sitemap", check: "vitest:__tests__/sitemap.test.js::asks for pages with limit+offset, and stops on a short page" },
     ],
   },
   "about_business.faq.revenue_model.q": { sha: "59af146e0c3c", noClaim: "a question; its answer carries the claims" },

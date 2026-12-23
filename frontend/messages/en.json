@@ -5180,6 +5180,7 @@
       "label": "Sort:",
       "short_label": "Sort",
       "aria_label": "Sort businesses",
+      "daily": "Daily mix",
       "newest": "Newest",
       "top_rated": "Top rated",
       "distance": "Distance"
@@ -6017,7 +6018,7 @@
       },
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
-        "a": "There is no paid promotion. No business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
+        "a": "Right now there is no paid promotion, and no business buys a place above you. The order of the list changes every day, so every business is sometimes near the top. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
@@ -12754,6 +12755,10 @@
       "who": {
         "q": "Who am I buying from?",
         "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means someone on the team checked a licence or exemption document the business showed. When the expiry date we recorded from that document passes, the badge comes off by itself."
+      },
+      "order": {
+        "q": "How is the order of businesses in the list decided?",
+        "a": "The order changes every day, so every business is sometimes near the top. Right now there is no paid promotion. If there ever is, we will write «Sponsored» next to whoever paid."
       },
       "sold_out": {
         "q": "What if a product has sold out?",

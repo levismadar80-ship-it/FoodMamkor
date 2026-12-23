@@ -131,7 +131,7 @@ export default function MapPage({ initialChipGate = null }) {
   const [gpsLoading, setGpsLoading] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
   // (until this batch the select wrote state nothing read). `null` = "auto":
-  // nearest when the visitor has a GPS fix, newest otherwise. GPS comes from
+  // nearest when the visitor has a GPS fix, the daily order otherwise. GPS comes from
   // useUserLocation (localStorage since MEH-2014) — the same source the cards
   // use for their distance labels, so "מרחק" orders by exactly what the user
   // sees.
@@ -163,7 +163,7 @@ export default function MapPage({ initialChipGate = null }) {
   const [nearMeFlyHome, setNearMeFlyHome] = useState(0);
   // MEH-1864: the auto default is now read from two places (here and the
   // rating-data fallback below), so it is named once instead of spelled twice.
-  const autoSort = userLoc ? "nearest" : "newest";
+  const autoSort = userLoc ? "nearest" : "daily";
   // The requested axis, before the rating-data gate below (the gate needs
   // `feed`, which is established further down).
   const requestedSort = sortBy ?? autoSort;
@@ -538,7 +538,7 @@ export default function MapPage({ initialChipGate = null }) {
     // Drop an explicit "nearest" too. Leaving it would sort by a location that
     // no longer exists, which sortProducers renders as the unchanged input
     // order — a list that silently stops meaning what its label says. `null`
-    // returns the select to auto, which is "newest" once the fix is gone.
+    // returns the select to auto, which is "daily" once the fix is gone.
     setSortBy((prev) => (prev === "nearest" ? null : prev));
   }, []);
 
