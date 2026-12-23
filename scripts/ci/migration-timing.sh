@@ -105,7 +105,7 @@ error_lines() {
 schema() {
   q "WITH ns AS (SELECT oid FROM pg_namespace WHERE nspname = 'public')
      SELECT 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
-            || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END || ' ' || a.attidentity || a.attgenerated
+            || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END || ' ' || a.attidentity::text || a.attgenerated::text
             || COALESCE(' default ' || pg_get_expr(d.adbin, d.adrelid), '')
        FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
        LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
@@ -214,6 +214,8 @@ run_timing() {
     steps=$((steps + 1))
     if [ "$steps" -gt 200 ]; then echo "::error::more than 200 steps; stopping"; failed=1; break; fi
     before=$(tables); schema_before=$(schema)
+    # Two failed readings are both empty and would compare as equal.
+    if [ -z "$schema_before" ]; then echo "::error::could not read the schema of the copy"; failed=1; break; fi
     t0=$(date +%s.%N)
     local label="" ok=1
     if ! alembic_cmd upgrade +1 >"$log" 2>&1; then
