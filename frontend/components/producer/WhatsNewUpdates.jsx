@@ -39,7 +39,7 @@ export function UpdateBody({ id, level }) {
 export function UpdateLinks({ links }) {
   const t = useTranslations("dashboard.producer");
   return (
-    <div className="flex flex-wrap gap-x-5">
+    <div className="flex flex-wrap gap-x-8">
       {links.map((id) => (
         <Link
           key={id}
