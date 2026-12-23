@@ -27,10 +27,6 @@ vi.mock("next-intl", async () => {
 });
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, prefetch: vi.fn() }),
-}));
-
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push, prefetch: vi.fn() }),
   Link: ({ href, children, ...rest }) => (

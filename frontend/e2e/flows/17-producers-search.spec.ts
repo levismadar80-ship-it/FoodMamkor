@@ -160,7 +160,8 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
 test.describe("Search on the English site stays in English", () => {
   test("a business picked from the results opens under /en", async ({ page, request }) => {
     const rows = stableCatalog<{ slug?: string | null; name: string }>(await (await request.get("/api/producers?limit=20")).json());
-    const business = rows.find((r) => r.slug);
+    // Its name is part of no other name, so the first matching row is this one.
+    const business = rows.find((r) => r.slug && !rows.some((o) => o !== r && o.name.includes(r.name)));
     expect(business, "control: a business with an address of its own").toBeTruthy();
     await page.goto("/en/producers");
     const sheet = await openSearch(page);
