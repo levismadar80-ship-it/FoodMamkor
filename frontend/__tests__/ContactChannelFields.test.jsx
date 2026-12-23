@@ -28,7 +28,7 @@ describe("ContactChannelFields", () => {
     for (const [name, channel] of [[/טיקטוק/, "tiktok"], [/אינסטגרם/, "instagram"], [/פייסבוק/, "facebook"]]) {
       const Icon = CHANNEL_ICONS[channel];
       const { container } = render(<Icon />);
-      // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container -- a decorative logo has no role
+      // eslint-disable-next-line testing-library/no-node-access -- a decorative logo has no role
       expect(drawn(screen.getByRole("textbox", { name }).parentElement)).toBe(drawn(container));
     }
   });
