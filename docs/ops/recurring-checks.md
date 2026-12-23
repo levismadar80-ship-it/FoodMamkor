@@ -17,7 +17,7 @@
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
 | זמינות האתר | שהאתר והשרת עונים | `.github/workflows/uptime.yml` | GitHub | פעילה | issue ב-GitHub כשנופל |
-| זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | ממתינה להעלאה | issue ב-GitHub כשנופל |
+| זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub, ומהן נבנה גם עמוד המצב הציבורי `status.mehamakor.co.il`. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | ממתינה להעלאה | issue ב-GitHub כשנופל |
 
 ## כל יום
 

@@ -4,6 +4,10 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-03",
   "workers_dev": false,
+  // The public status page (Refs MEH-4467). Cloudflare makes its DNS record.
+  "routes": [{ "pattern": "status.mehamakor.co.il", "custom_domain": true }],
+  // Fill the id after: npx wrangler kv namespace create uptime-status
+  "kv_namespaces": [{ "binding": "STATUS", "id": "FILL_AFTER_CREATE" }],
   // :15 and :45, between the GitHub workflow's :00 and :30 ticks.
   "triggers": { "crons": ["15,45 * * * *"] },
   "vars": { "GITHUB_REPO": "levismadar80-ship-it/FoodMamkor" },
