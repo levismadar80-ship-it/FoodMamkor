@@ -20,7 +20,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from app.models import Product
+from app.models import DeliveryArea, Product
 from conftest import make_producer
 
 CONTRACT = (
@@ -41,6 +41,7 @@ AXES = {
     "lactose_free": "lactose_free=true",
     "no_added_sugar": "no_added_sugar=true",
     "grass_fed": "grass_fed=true",
+    "free_delivery": "free_delivery=true",
 }
 
 # What the site may read off a row to count it. A rule that reads another field
@@ -59,7 +60,14 @@ FIELDS = (
     "has_lactose_free_products",
     "has_no_added_sugar_products",
     "grass_fed",
+    "offers_delivery",
+    "delivery_nationwide",
+    "delivery_fee",
+    "free_delivery_above",
+    "delivery_areas",
 )
+# A city row also carries a fresh id and dates: only its terms are compared.
+AREA_FIELDS = ("city", "delivery_fee", "free_delivery_above")
 
 BUSINESSES = {
     "plain": {},
@@ -88,6 +96,34 @@ BUSINESSES = {
     "all vegetarian": {"vegetarian_scope": "all"},
     "some vegetarian": {"vegetarian_scope": "some"},
     "grass fed": {"grass_fed": True},
+    "nationwide, fee 0": {
+        "offers_delivery": True,
+        "delivery_nationwide": True,
+        "delivery_fee": 0,
+    },
+    "nationwide, free from a total": {
+        "offers_delivery": True,
+        "delivery_nationwide": True,
+        "delivery_fee": 30,
+        "free_delivery_above": 300,
+    },
+    "nationwide, paid": {
+        "offers_delivery": True,
+        "delivery_nationwide": True,
+        "delivery_fee": 30,
+    },
+    "nationwide, no fee stated": {"offers_delivery": True, "delivery_nationwide": True},
+    "fee 0, no city": {"offers_delivery": True, "delivery_fee": 0},
+}
+# (the business's terms, its one city row's terms)
+CITY_DELIVERY = {
+    "city, fee 0": ({"delivery_fee": 30}, {"delivery_fee": 0}),
+    "city, free from a total": ({}, {"delivery_fee": 20, "free_delivery_above": 200}),
+    "city, paid over a free business": ({"delivery_fee": 0}, {"delivery_fee": 20}),
+    "city, the business's fee 0": ({"delivery_fee": 0}, {}),
+    "city, the business's total": ({"free_delivery_above": 300}, {"delivery_fee": 20}),
+    "city, no fee stated": ({}, {}),
+    "city, fee 0, delivery off": ({"offers_delivery": False}, {"delivery_fee": 0}),
 }
 PRODUCTS = (
     "is_vegan",
@@ -103,6 +139,11 @@ def _seed(db) -> None:
         p = make_producer(db, name=name)
         for field, value in fields.items():
             setattr(p, field, value)
+    for name, (own, area) in CITY_DELIVERY.items():
+        p = make_producer(db, name=name)
+        for field, value in {"offers_delivery": True, **own}.items():
+            setattr(p, field, value)
+        db.add(DeliveryArea(producer_id=p.id, city="חיפה", **area))
     for flag in PRODUCTS:
         p = make_producer(db, name=f"product {flag}")
         db.add(Product(producer_id=p.id, name="לחם", **{flag: True}))
@@ -115,10 +156,15 @@ def _rows(client, query: str = "") -> list[dict]:
     return res.json()
 
 
+def _contract_row(row: dict) -> dict:
+    areas = [{f: a[f] for f in AREA_FIELDS} for a in row["delivery_areas"]]
+    return {f: row[f] for f in FIELDS} | {"delivery_areas": areas}
+
+
 def test_the_server_half_of_the_filter_gate_contract(client, db):
     _seed(db)
     rows = sorted(_rows(client), key=lambda r: r["name"])
-    assert len(rows) == len(BUSINESSES) + len(PRODUCTS)
+    assert len(rows) == len(BUSINESSES) + len(CITY_DELIVERY) + len(PRODUCTS)
     matches = {
         axis: sorted(r["name"] for r in _rows(client, query))
         for axis, query in AXES.items()
@@ -126,7 +172,7 @@ def test_the_server_half_of_the_filter_gate_contract(client, db):
     # A filter that matched nobody, or everybody, would compare nothing.
     assert all(0 < len(names) < len(rows) for names in matches.values()), matches
     actual = {
-        "rows": [{f: r[f] for f in FIELDS} for r in rows],
+        "rows": [_contract_row(r) for r in rows],
         "matches": matches,
     }
     if os.environ.get("UPDATE_FILTER_GATE_CONTRACT"):

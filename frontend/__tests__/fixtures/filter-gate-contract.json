@@ -13,7 +13,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "all vegetarian",
@@ -28,7 +33,194 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
+  },
+  {
+   "name": "city, fee 0",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": 30,
+   "free_delivery_above": null,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": 0,
+     "free_delivery_above": null
+    }
+   ]
+  },
+  {
+   "name": "city, fee 0, delivery off",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": 0,
+     "free_delivery_above": null
+    }
+   ]
+  },
+  {
+   "name": "city, free from a total",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": 20,
+     "free_delivery_above": 200
+    }
+   ]
+  },
+  {
+   "name": "city, no fee stated",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": null,
+     "free_delivery_above": null
+    }
+   ]
+  },
+  {
+   "name": "city, paid over a free business",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": 0,
+   "free_delivery_above": null,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": 20,
+     "free_delivery_above": null
+    }
+   ]
+  },
+  {
+   "name": "city, the business's fee 0",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": 0,
+   "free_delivery_above": null,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": null,
+     "free_delivery_above": null
+    }
+   ]
+  },
+  {
+   "name": "city, the business's total",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": 300,
+   "delivery_areas": [
+    {
+     "city": "חיפה",
+     "delivery_fee": 20,
+     "free_delivery_above": null
+    }
+   ]
   },
   {
    "name": "declared only",
@@ -43,7 +235,32 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
+  },
+  {
+   "name": "fee 0, no city",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": false,
+   "delivery_fee": 0,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "grass fed",
@@ -58,7 +275,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": true
+   "grass_fed": true,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "kashrut lapsed",
@@ -73,7 +295,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "kashrut typed, never verified",
@@ -88,7 +315,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "kashrut valid",
@@ -103,7 +335,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "kashrut without a date",
@@ -118,7 +355,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "licence date, never verified",
@@ -133,7 +375,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "licence lapsed",
@@ -148,7 +395,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "licence valid",
@@ -163,7 +415,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "licence without a date",
@@ -178,7 +435,92 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
+  },
+  {
+   "name": "nationwide, fee 0",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": true,
+   "delivery_fee": 0,
+   "free_delivery_above": null,
+   "delivery_areas": []
+  },
+  {
+   "name": "nationwide, free from a total",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": true,
+   "delivery_fee": 30,
+   "free_delivery_above": 300,
+   "delivery_areas": []
+  },
+  {
+   "name": "nationwide, no fee stated",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": true,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
+  },
+  {
+   "name": "nationwide, paid",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": true,
+   "delivery_nationwide": true,
+   "delivery_fee": 30,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "no certificate",
@@ -193,7 +535,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "no certificate, then verified",
@@ -208,7 +555,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "no certificate, verified and lapsed",
@@ -223,7 +575,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "plain",
@@ -238,7 +595,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "product is_gluten_free",
@@ -253,7 +615,12 @@
    "has_gluten_free_products": true,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "product is_lactose_free",
@@ -268,7 +635,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": true,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "product is_no_added_sugar",
@@ -283,7 +655,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": true,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "product is_vegan",
@@ -298,7 +675,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "product is_vegetarian",
@@ -313,7 +695,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "some vegan",
@@ -328,7 +715,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   },
   {
    "name": "some vegetarian",
@@ -343,7 +735,12 @@
    "has_gluten_free_products": false,
    "has_lactose_free_products": false,
    "has_no_added_sugar_products": false,
-   "grass_fed": false
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": []
   }
  ],
  "matches": {
@@ -381,6 +778,14 @@
   ],
   "grass_fed": [
    "grass fed"
+  ],
+  "free_delivery": [
+   "city, fee 0",
+   "city, free from a total",
+   "city, the business's fee 0",
+   "city, the business's total",
+   "nationwide, fee 0",
+   "nationwide, free from a total"
   ]
  }
 }
