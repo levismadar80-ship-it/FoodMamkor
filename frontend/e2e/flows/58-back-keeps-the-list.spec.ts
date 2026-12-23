@@ -483,14 +483,13 @@ test("mobile card keeps its intact description and place across home, business a
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
-  const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-mobile-tagline") }).first();
+  const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-description") }).first();
   // The demo seed writes a description for every business: no tagged card is a failure.
   await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");
-  const description = context.getByTestId("card-mobile-tagline");
+  const description = tagged.getByTestId("card-description");
   await expect(description).toBeVisible();
   await expect(context.getByTestId("location-line")).toBeHidden();
-  await expect(tagged.getByTestId("card-description")).toBeHidden();
   const published = (await description.innerText()).trim();
   const dimensions = await context.evaluate(el => {
     const row = el.getBoundingClientRect();

@@ -188,8 +188,8 @@ describe("MEH-2010 — the c_fill call sites deliver an explicitly-sized image",
 
     expect(src).toContain("c_fill");
     expect(src).toContain(`w_${EXPECTED.producerCard}`);
-    // The ratio is load-bearing (MEH-1229) and must survive the width.
-    expect(src).toContain("ar_4:3");
+    // The ratio is load-bearing (MEH-1229; 1:1 since 23/12, the taller photo) and must survive the width.
+    expect(src).toContain("ar_1:1");
     expect(src).toContain("g_auto");
     // c_limit must NOT appear — that would mean the crop silently changed.
     expect(src).not.toContain("c_limit");
