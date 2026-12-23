@@ -89,7 +89,7 @@ function cityKey(name) {
 // MEH-3637: a town typed in English, compared with the English name shown for
 // it. Spelling variants (Petach / Petah) are the server's job: /cities reads
 // them, and its answer joins the list below.
-const LATIN_QUERY = /^[^\u05D0-\u05EA]*[a-z][^\u05D0-\u05EA]*$/i;
+const isLatinQuery = (/** @type {string} */ typed) => /[a-z]/i.test(typed) && !/[\u05D0-\u05EA]/.test(typed);
 /** @param {string} name */
 const englishKey = (name) => cityKey(name.replace(/['’‘]/g, ""));
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
@@ -214,7 +214,7 @@ export default function CitySearch({
 
   /** The stored town for a fully typed English name, else the text itself. */
   const storedTown = (typed) => {
-    if (!LATIN_QUERY.test(typed)) return typed;
+    if (!isLatinQuery(typed)) return typed;
     const key = englishKey(typed);
     return allCities.find((c) => townLabel(c) !== c && englishKey(townLabel(c)) === key) ?? typed;
   };
@@ -232,27 +232,6 @@ export default function CitySearch({
     onSubmit?.(city);
   };
 
-  // «Tel Aviv», «Petach Tikva», «Akko»: the server knows the spelling, so the
-  // list shows one town, but the text is not that town's shown name. Leaving
-  // the field takes the one town offered, so English never stays as the value.
-  const settleEnglish = () => {
-    if (!LATIN_QUERY.test(text) || isKnown(value) || matches.length !== 1) return;
-    setDraft({ text: townLabel(matches[0]), value: matches[0] });
-    emit(matches[0], true);
-  };
-
-  // The async half: a fetch that resolves after the emit may change the answer
-  // for the value the user still has in the field. Report that flip through
-  // onKnownChange, never through a second onChange (see the prop doc above).
-  useEffect(() => {
-    if (!onKnownChange) return;
-    if (lastKnown.current.value !== value) return;
-    const known = knownKeys.has(cityKey((value || "").trim()));
-    if (known === lastKnown.current.known) return;
-    lastKnown.current = { value, known };
-    onKnownChange(known);
-  }, [knownKeys, value, onKnownChange]);
-
   const matches = useMemo(() => {
     // MEH-3857: offered only on a truly empty field; a space is her typing.
     if (!text && suggestion) return [suggestion];
@@ -268,7 +247,7 @@ export default function CitySearch({
     const contains = [];
     // MEH-3637: a query in Latin letters is compared with the English names;
     // what the server answered for it is a match whatever its spelling.
-    const latin = LATIN_QUERY.test(q);
+    const latin = isLatinQuery(q);
     const latinKey = englishKey(q);
     const answered = latin ? new Set(fetched.map(cityKey)) : null;
     for (const c of allCities) {
@@ -279,6 +258,27 @@ export default function CitySearch({
     }
     return [...starts, ...contains].slice(0, MAX_MATCHES);
   }, [text, allCities, suggestion, fetched, townLabel]);
+
+  // «Tel Aviv», «Petach Tikva», «Akko»: the server knows the spelling, so the
+  // list shows one town, but the text is not that town's shown name. Leaving
+  // the field takes the one town offered, so English never stays as the value.
+  const settleEnglish = () => {
+    if (!isLatinQuery(text) || isKnown(value) || matches.length !== 1) return;
+    setDraft({ text: townLabel(matches[0]), value: matches[0] });
+    emit(matches[0], true);
+  };
+
+  // The async half: a fetch that resolves after the emit may change the answer
+  // for the value the user still has in the field. Report that flip through
+  // onKnownChange, never through a second onChange (see the prop doc above).
+  useEffect(() => {
+    if (!onKnownChange) return;
+    if (lastKnown.current.value !== value) return;
+    const known = knownKeys.has(cityKey((value || "").trim()));
+    if (known === lastKnown.current.known) return;
+    lastKnown.current = { value, known };
+    onKnownChange(known);
+  }, [knownKeys, value, onKnownChange]);
 
   // Close on outside click
   useEffect(() => {

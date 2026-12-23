@@ -8,6 +8,7 @@ import { expect, it, vi } from "vitest";
 
 const path = vi.hoisted(() => ({ now: "" }));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => path.now }));
+// eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
 vi.mock("next/dynamic", () => ({ default: () => () => <button type="button">chat</button> }));
 
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";

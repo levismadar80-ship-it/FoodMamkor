@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({ me: /** @type {any} */ (null), users: /** @typ
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: state.users })) } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: state.me }) }));
 vi.mock("@/components/admin/AdminRowMenu", () => ({
+  // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
   default: ({ items = [] }) => items.map((it) => <button key={it.key} type="button">{it.label}</button>),
 }));
 
