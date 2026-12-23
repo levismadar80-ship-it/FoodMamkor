@@ -999,7 +999,7 @@ export default function MapComponent({
     // Every dependency is a ref object with a fixed identity (useLatestRef's,
     // and the caller's useRef from useMapSync, or undefined when none is
     // passed), so the map is still built once.
-  }, [onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
+  }, [localeRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
 
   // Re-render markers when producers change
   useEffect(() => {
