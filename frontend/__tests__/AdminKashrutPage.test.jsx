@@ -33,7 +33,7 @@ const REQUEST = {
 
 const ROWS = [
   REQUEST,
-  { ...REQUEST, id: "k2", producer_name: "מאפיית השכונה", badge_code: "organic-kosher", cert_url: null },
+  { ...REQUEST, id: "k2", producer_name: "מאפיית השכונה", badge_code: "organic-certified", cert_url: null },
   { ...REQUEST, id: "k3", producer_name: "יקב ההר", badge_code: "not-a-known-code", notes: "נשלח שוב" },
 ];
 
@@ -67,6 +67,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 
 const K = he.admin.kashrut;
+const VALID_UNTIL = he.admin.producers.claim.expires;
 const COMMON = he.admin.common;
 const BADGES = he.kashrut.badges;
 
@@ -149,7 +150,7 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     const [, second, third] = bodyRows();
     expect(within(second).getByText(K.no_cert)).toBeInTheDocument();
     expect(within(second).queryByRole("link", { name: K.cert_view })).toBeNull();
-    expect(within(second).getByText(BADGES.organic_kosher.label)).toBeInTheDocument();
+    expect(within(second).getByText(he.badges.cert_organic.label)).toBeInTheDocument();
     expect(within(third).getByText("not-a-known-code")).toBeInTheDocument();
     expect(within(third).getByText("נשלח שוב")).toBeInTheDocument();
   });
@@ -178,6 +179,39 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(screen.queryByRole("columnheader", { name: K.columns.actions })).toBeNull();
     expect(screen.queryByRole("button", { name: K.actions.revoke })).toBeNull();
+  });
+
+  // MEH-4159: a certificate badge keeps its own expiry; a kashrut row has none.
+  it("an approved certificate says until when it is valid; a kashrut row does not", async () => {
+    await renderWith([
+      { ...REQUEST, id: "c1", badge_code: "olive-oil-lab", status: "approved", expires_on: "2027-10-31" },
+      { ...REQUEST, id: "c2", status: "approved", expires_on: null },
+    ]);
+    const [cert, kashrut] = bodyRows();
+    expect(within(cert).getByText(VALID_UNTIL.replace("{date}", "31.10.2027"))).toBeInTheDocument();
+    expect(kashrut).not.toHaveTextContent(VALID_UNTIL.split("{")[0].trim());
+  });
+
+  it("a certificate past its date reads as expired, not as valid", async () => {
+    await renderWith([
+      { ...REQUEST, id: "c1", badge_code: "olive-oil-lab", status: "approved", expires_on: "2020-10-31" },
+    ]);
+    const [cert] = bodyRows();
+    expect(cert).toHaveTextContent(K.expired_on.replace("{date}", "31.10.2020"));
+    expect(cert).not.toHaveTextContent(VALID_UNTIL.split("{")[0].trim());
+  });
+
+  it("the approve dialog explains a missing date for a lab test only", async () => {
+    await renderWith([
+      { ...REQUEST, id: "c1", badge_code: "olive-oil-lab", cert_url: null },
+      { ...REQUEST, id: "c2", badge_code: "organic-certified", cert_url: null },
+    ]);
+    const [lab, organic] = screen.getAllByRole("button", { name: K.actions.approve });
+    fireEvent.click(organic);
+    expect(await screen.findByRole("dialog")).not.toHaveTextContent(K.approve_modal.lab_hint);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: he.admin.common.cancel }));
+    fireEvent.click(lab);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(K.approve_modal.lab_hint);
   });
 
   it("a load failure toasts the load error and leaves the queue empty", async () => {
