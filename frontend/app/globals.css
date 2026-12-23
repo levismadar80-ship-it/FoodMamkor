@@ -1832,3 +1832,27 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
   visibility: hidden;
   pointer-events: none;
 }
+
+/* Windows high contrast (WCAG 2.4.7, MEH-4467). The system drops box-shadow and
+   backgrounds, and with them our focus rings and the look of a chosen chip,
+   tab or radio. An outline in a system colour is what stays. `!important`
+   because the components remove the outline with their own utilities. */
+@media (forced-colors: active) {
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-checked="true"],
+  [aria-current]:not([aria-current="false"]) {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px !important;
+  }
+  /* An icon over a photo: black on a dark picture without its own ground. */
+  [data-business-actions="photo"] .business-action,
+  [data-card-action-surface][data-card-photo] > .business-action[data-card-heart] {
+    background-color: Canvas;
+    border: 1px solid ButtonText;
+  }
+  :focus-visible {
+    outline: 3px solid CanvasText !important;
+    outline-offset: 2px !important;
+  }
+}
