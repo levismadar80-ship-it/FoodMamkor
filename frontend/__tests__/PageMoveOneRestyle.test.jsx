@@ -42,6 +42,14 @@ function AtCommit({ name, onCommit }) {
   return null;
 }
 
+/** @param {string[]} seen */
+const bottomNavTree = (seen) => (
+  <>
+    <BottomNav />
+    <AtCommit name="--bottom-nav-clearance" onCommit={(value) => seen.push(value)} />
+  </>
+);
+
 let observers;
 beforeEach(() => {
   pathname.current = "/";
@@ -71,12 +79,7 @@ afterEach(() => {
 describe("moving from a list to a business page restyles once", () => {
   it("the bottom bar's height goes in the same commit as the bar", () => {
     const seen = [];
-    const tree = () => (
-      <>
-        <BottomNav />
-        <AtCommit name="--bottom-nav-clearance" onCommit={(value) => seen.push(value)} />
-      </>
-    );
+    const tree = () => bottomNavTree(seen);
     const { rerender } = render(tree());
     expect(read("--bottom-nav-clearance")).toBe("56px");
     seen.length = 0;
@@ -88,12 +91,7 @@ describe("moving from a list to a business page restyles once", () => {
 
   it("the bar's height stays while the bar stays", () => {
     const seen = [];
-    const tree = () => (
-      <>
-        <BottomNav />
-        <AtCommit name="--bottom-nav-clearance" onCommit={(value) => seen.push(value)} />
-      </>
-    );
+    const tree = () => bottomNavTree(seen);
     const { rerender } = render(tree());
     seen.length = 0;
     pathname.current = "/about";
