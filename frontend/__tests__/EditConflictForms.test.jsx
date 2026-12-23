@@ -69,9 +69,9 @@ describe("product edit form", () => {
     api.post.mockResolvedValue({ data: { url: "https://cdn.example/new.png" } });
     // Another tab changed the description before the photo went up.
     api.put.mockResolvedValue({ data: { ...PRODUCT, image_url: "https://cdn.example/new.png", description: "חדש" } });
-    const { container } = wrap(<ProductsSection />);
+    wrap(<ProductsSection />);
     fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", "לחם") }));
-    fireEvent.change(container.querySelector('input[type="file"]'), {
+    fireEvent.change(screen.getByLabelText(P.form.image_upload_cta), {
       target: { files: [new File(["x"], "p.png", { type: "image/png" })] },
     });
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
