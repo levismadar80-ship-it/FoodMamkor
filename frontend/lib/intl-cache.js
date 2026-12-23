@@ -44,6 +44,10 @@ function validLocale(locale) {
   }
 }
 
+// The locale can come from a visitor's URL, so the store is capped: past this
+// it starts over. The site itself uses a few dozen keys.
+const MAX_FORMATTERS = 500;
+
 /** @type {Map<string, unknown>} */
 const formatters = new Map();
 
@@ -60,6 +64,7 @@ function cached(kind, build, locale, options) {
   let formatter = /** @type {T | undefined} */ (formatters.get(key));
   if (!formatter) {
     formatter = build();
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
     formatters.set(key, formatter);
   }
   return formatter;

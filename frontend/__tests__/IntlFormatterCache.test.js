@@ -117,6 +117,13 @@ describe("intl-cache: a first URL segment that is not a language (MEH-4467, 23/1
     expect(collator(segment, { numeric: true }).compare("א2", "א10")).toBeLessThan(0);
   });
 
+  it("hundreds of made-up segments do not grow the store without end", () => {
+    const first = dateTimeFormat("en-GB");
+    for (let i = 0; i < 600; i++) dateTimeFormat(`.scan${i}`);
+    // the store started over on the way, so the early formatter was let go
+    expect(dateTimeFormat("en-GB")).not.toBe(first);
+  });
+
   it("a real locale is passed through unchanged", async () => {
     const { pageUpdated } = await import("@/lib/page-dates");
     expect(pageUpdated("about", "en")).toMatch(/^[A-Z][a-z]+ \d{4}$/);
