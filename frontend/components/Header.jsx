@@ -31,7 +31,9 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Sparkle } from "@phosphor-icons/react";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { SEARCH_SCOPES } from "@/lib/offer-search";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
+import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
@@ -196,7 +198,10 @@ export default function Header() {
   const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
-  const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
+  // What the page's own search covers, from the one list the page reads too.
+  // A page that registered without a search of its own (nothing on it yet)
+  // gets the whole site's search and its words.
+  const offerSearchKey = !mobileToolbar || mobileToolbar.scopedSearch ? SEARCH_SCOPES[pathname]?.label ?? null : null;
   const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
   // The header action stays short while the search sheet names its business scope.
   const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;

@@ -1,6 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import ImportOpener from "@/app/[locale]/register/producer/steps/ImportOpener";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { Activity, useState } from "react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import Pressable from "@/components/ui/Pressable";
+import { useHistoryStep } from "@/lib/use-history-step";
+import Opener, { NOTHING_TYPED } from "@/app/[locale]/register/producer/steps/ImportOpener";
 import api from "@/lib/api";
 import {
   PENDING_KEY, savePendingImport, readPendingImport, clearPendingImport, formFromScan, scanFoundSomething,
@@ -36,6 +39,19 @@ const SCAN = {
   instagram: null, facebook: null, opening_hours: [],
   products: [{ name: "חלה", price: "22.00", description: null, sizes: [], uncertain: [] }],
 };
+
+// The page owns which screen shows and what was read (RegisterProducerClient).
+function ImportOpener({ onApply, onSkip, start = "choose" }) {
+  const [at, setAt] = useState(start);
+  const [read, setRead] = useState(null);
+  const [typed, setTyped] = useState(NOTHING_TYPED);
+  const goTo = useHistoryStep({ key: "way", step: at, setStep: setAt, parse: (raw) => raw });
+  if (at === "form") return <Pressable data-testid="the-form" onClick={() => goTo("choose")}>form</Pressable>;
+  return <Opener screen={at} goTo={goTo} typed={typed} setTyped={setTyped} read={read} setRead={setRead} onApply={(r) => { onApply(r); goTo("form"); }} onSkip={() => { onSkip(); goTo("form"); }} />;
+}
+const HOME = "/he/register/producer";
+beforeEach(() => window.history.replaceState(null, "", HOME));
+afterEach(() => window.history.replaceState(null, "", HOME));
 
 // ui/Checkbox puts the test id on the native input itself.
 const tickOwner = () => fireEvent.click(screen.getByTestId("import-owner-confirm"));
@@ -172,6 +188,97 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
     pick(shots(2));
     expect((await screen.findByTestId("import-error")).textContent).toBe("x");
   });
+});
+
+// Sapir 22/12: the phone's own Back returns one screen here too.
+describe("ImportOpener — the phone's Back", () => {
+  beforeEach(() => { api.post.mockReset(); localStorage.clear(); });
+  const phoneBack = async (testId) => {
+    window.history.back();
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
+  };
+  const toPreview = async () => {
+    api.post.mockResolvedValue({ data: SCAN });
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    tickOwner();
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    await screen.findByTestId("import-preview-name");
+  };
+
+  it.each([["link", "import-link"], ["menu", "import-menu"], ["wolt", "import-wolt"]])(
+    "%s → the four ways → the form",
+    async (way, testId) => {
+      render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} start="form" />);
+      fireEvent.click(screen.getByTestId("the-form"));
+      fireEvent.click(screen.getByTestId(`import-way-${way}`));
+      expect(screen.getByTestId(testId)).toBeInTheDocument();
+      await phoneBack("import-opener");
+      await phoneBack("the-form");
+    },
+  );
+
+  it("from the filled form: the preview with what was read, then the link with its address, then the ways", async () => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} start="form" />);
+    fireEvent.click(screen.getByTestId("the-form"));
+    await toPreview();
+    fireEvent.click(screen.getByTestId("import-continue"));
+    expect(screen.getByTestId("the-form")).toBeInTheDocument();
+    await phoneBack("import-preview-name");
+    expect(screen.getByTestId("import-preview-products").textContent).toContain("חלה");
+    await phoneBack("import-link");
+    expect(screen.getByTestId("import-url").value).toBe("bakery.example.com");
+    expect(screen.getByTestId("import-owner-confirm")).toBeChecked();
+    await phoneBack("import-opener");
+  });
+
+  it("a header link in the middle of a read, then Back: the button is not left spinning", async () => {
+    let answer;
+    api.post.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    const page = (mode) => <Activity mode={mode}><ImportOpener onApply={vi.fn()} onSkip={vi.fn()} /></Activity>;
+    const { rerender } = render(page("visible"));
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    tickOwner();
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    expect(screen.getByTestId("import-scan")).toBeDisabled();
+    rerender(page("hidden"));
+    answer({ data: SCAN });
+    await new Promise((r) => { setTimeout(r, 20); });
+    rerender(page("visible"));
+    await waitFor(() => expect(screen.getByTestId("import-scan")).not.toBeDisabled());
+  });
+
+  it("the preview's own «חזרה» returns to the link with the address still typed", async () => {
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+    await toPreview();
+    fireEvent.click(screen.getByRole("button", { name: "auth.register.producer.import.back" }));
+    expect(screen.getByTestId("import-url").value).toBe("bakery.example.com");
+  });
+
+  it.each([["link", "import-scan"], ["menu", null], ["wolt", null]])(
+    "Back in the middle of a %s read: the late answer opens nothing, and the button is free again",
+    async (way, submit) => {
+      let answer;
+      api.post.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+      render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+      fireEvent.click(screen.getByTestId(`import-way-${way}`));
+      tickOwner();
+      if (submit) {
+        fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+        fireEvent.click(screen.getByTestId(submit));
+      } else {
+        fireEvent.change(screen.getByTestId(way === "wolt" ? "import-wolt-file" : "import-file"), { target: { files: [new File(["x"], "m.png", { type: "image/png" })] } });
+      }
+      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+      await phoneBack("import-opener");
+      answer({ data: submit ? SCAN : { rows: [{ name: "חלה", price_min: "22.00" }] } });
+      await new Promise((r) => { setTimeout(r, 20); });
+      expect(screen.getByTestId("import-opener")).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId("import-way-menu"));
+      expect(screen.getByTestId("import-pick")).not.toBeDisabled();
+    },
+  );
 });
 
 describe("lib/signup-import", () => {

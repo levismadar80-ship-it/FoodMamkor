@@ -30,7 +30,7 @@ import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 
@@ -68,25 +68,25 @@ export default function ProducerRecipesPage() {
   if (authLoading || !user || user.role !== "producer") return null;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <DashboardPage
+      template="list"
+      back={{ href: "/producer/dashboard/tools", label: t("back") }}
+      title={t("heading")}
+      action={
+        /* MEH-1097 F14: hide the top toggle in the empty state — the
+           EmptyState CTA is the single "publish" button there. It returns
+           once recipes exist, or while the create form is open (rendering
+           as "close"). MEH-1655: also hidden while loading. */
+        items !== null && !(items.length === 0 && !showForm) ? (
+          <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+            {showForm ? t("btn_close_form") : t("btn_open_form")}
+          </Button>
+        ) : null
+      }
+    >
       {/* MEH-1655: PageHeader keeps the title row at CTA height when the
           button unmounts. */}
       {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
-      <PageHeader
-        back={{ href: "/producer/dashboard/tools", label: t("back") }}
-        title={t("heading")}
-        action={
-          /* MEH-1097 F14: hide the top toggle in the empty state — the
-             EmptyState CTA is the single "publish" button there. It returns
-             once recipes exist, or while the create form is open (rendering
-             as "close"). MEH-1655: also hidden while loading. */
-          items !== null && !(items.length === 0 && !showForm) ? (
-            <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
-              {showForm ? t("btn_close_form") : t("btn_open_form")}
-            </Button>
-          ) : null
-        }
-      />
 
       {showForm && (
         <div className="mb-8">
@@ -139,7 +139,7 @@ export default function ProducerRecipesPage() {
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-text truncate">
+                  <h2 className="font-semibold text-text break-words">
                     {r.title}
                   </h2>
                   {r.description && (
@@ -176,16 +176,16 @@ export default function ProducerRecipesPage() {
                 <span>·</span>
                 <Link
                   href={`/producer/dashboard/recipes/${r.id}/edit`}
-                  className="inline-flex items-center min-h-touch md:min-h-0 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                 >
                   {t("edit")}
                 </Link>
                 <span>·</span>
-                {/* Height only, no .tap-area: its 44px-wide ::before overlapped
+                {/* A real 44px box on a phone, no .tap-area: its ::before overlapped
                     «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
                 <Pressable
                   onClick={() => handleDelete(r.id)}
-                  className="inline-flex items-center min-h-touch md:min-h-0 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
+                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
                 </Pressable>
@@ -194,6 +194,6 @@ export default function ProducerRecipesPage() {
           ))}
         </div>
       )}
-    </div>
+    </DashboardPage>
   );
 }

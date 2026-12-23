@@ -8,32 +8,33 @@ import { hydrated } from "./_hydrated";
  * Purpose:  The free presence check on /join/check (MEH-4407) from the intro
  *           to the result, for the three gap counts of the 5-state rule:
  *           many gaps (worst answers), one gap, none (best answers), and the
- *           back button between questions.
+ *           back button between questions, and the phone's own Back.
  * Does NOT: re-check the score arithmetic (__tests__/presence-check.test.js
  *           does) or call any API: the quiz runs in the browser.
  * Related:  components/join/PresenceCheck.jsx · components/join/PresenceResult.jsx.
  * History:  MEH-4407 (creation); v2 13/12: ten questions, a verdict line per
  *           part, the /join draft card's request link, the share page
  *           and its preview image. 21/12: the photos question, and with
- *           #6988 the mentions question (twelve, train 19).
+ *           #6988 the mentions question (twelve, train 19). 23/12: the opening
+ *           question; without a Google profile the photos are not asked.
  */
 
-const QUESTION_COUNT = 12;
+const ALL = ["type", "maps", "website", "details", "ai", "products", "ordering", "hours", "photos", "reviews", "replies", "mentions"];
 const GAP_COUNT_ALL = 11;
 const STRENGTH_COUNT_ALL = 11;
 const PARTS = ["found", "order", "trust"];
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
-async function answerAll(page: Page, pick: "first" | "last", override: Record<string, string> = {}) {
+async function answerAll(page: Page, pick: "first" | "last", override: Record<string, string> = {}, asked: string[] = ALL) {
   const start = page.getByTestId("presence-start");
   await hydrated(start, "presence start button");
   await start.click();
-  for (let i = 1; i <= QUESTION_COUNT; i += 1) {
+  for (const [i, id] of asked.entries()) {
     const question = page.getByTestId("presence-question");
-    await expect(page.getByTestId("presence-progress")).toHaveAttribute("data-current", String(i));
-    const id = await question.getAttribute("data-question");
+    await expect(question).toHaveAttribute("data-question", id);
+    await expect(page.getByTestId("presence-progress")).toHaveAttribute("data-current", String(i + 1));
     const answers = question.locator('[data-testid^="presence-answer-"]');
-    const target = id && override[id]
+    const target = override[id]
       ? question.getByTestId(`presence-answer-${override[id]}`)
       : pick === "first" ? answers.first() : answers.last();
     await target.click();
@@ -42,12 +43,13 @@ async function answerAll(page: Page, pick: "first" | "last", override: Record<st
 }
 
 test.describe("presence check (/join/check)", () => {
-  test("worst answers: score 0, every gap with its free fill, signup CTA", async ({ page }) => {
+  test("worst answers: score 3, every gap with its free fill, signup CTA", async ({ page }) => {
     await page.goto("/he/join/check");
+    // «unsure» on the map keeps the photos question (a «no» there skips it).
     // «never» / «none», not the last answers: «no reviews yet» and «no Google
     // profile» are neither a gap nor a strength.
-    await answerAll(page, "last", { replies: "never", photos: "none" });
-    await expect(page.getByTestId("presence-score-value")).toHaveText("0");
+    await answerAll(page, "last", { maps: "unsure", replies: "never", photos: "none" });
+    await expect(page.getByTestId("presence-score-value")).toHaveText("3");
     await expect(page.getByTestId("presence-score")).toHaveAttribute("data-band", "weak");
     await expect(page.getByTestId("presence-gap")).toHaveCount(GAP_COUNT_ALL);
     await expect(page.getByTestId("presence-gap").first()).toHaveAttribute("data-fill", "orders");
@@ -94,6 +96,29 @@ test.describe("presence check (/join/check)", () => {
     expect(shared).not.toContain("/he/");
   });
 
+  test("no website and no Google: fewer questions, marked answers, and the check continues after a reload", async ({ page }) => {
+    await page.goto("/he/join/check");
+    const social = page.getByTestId("presence-place-social");
+    await hydrated(social, "the opening question");
+    await social.click();
+    await expect(social).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("presence-url")).toHaveCount(0);
+    await page.getByTestId("presence-start").click();
+    await page.getByTestId("presence-answer-cooking").click();
+    await expect(page.getByTestId("presence-maps-open")).toHaveAttribute("target", "_blank");
+    await page.getByTestId("presence-answer-no").click();
+    // The website is marked from the opening question; «continue» keeps it.
+    await expect(page.getByTestId("presence-answer-social_only")).toHaveAttribute("aria-pressed", "true");
+    await page.getByTestId("presence-next").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "details");
+    await expect(page.getByTestId("presence-progress")).toContainText("מתוך 11");
+    await page.goto("/he/join/check");
+    const go = page.getByTestId("presence-resume-go");
+    await hydrated(go, "the continue button");
+    await go.click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "details");
+  });
+
   test("the shared link: the check itself, noindex, a preview image of the score", async ({ page, request }) => {
     await page.goto("/he/join/check/s/62");
     await expectSeen(page.getByTestId("presence-start"), "presence start on the shared link");
@@ -121,9 +146,31 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");
   });
 
+  // Sapir 22/12: the phone's own Back (browser button, iPhone swipe) returns
+  // a question instead of leaving the check; the in-app «חזרה» adds no entry.
+  test("the phone's Back returns to the previous question, then to the intro, without leaving", async ({ page }) => {
+    await page.goto("/he/join/check");
+    const start = page.getByTestId("presence-start");
+    await hydrated(start, "presence start button");
+    await start.click();
+    await page.getByTestId("presence-answer-dairy").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
+    await page.goBack();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");
+    // Answering again after the phone's Back moves on (it was ignored once).
+    await page.getByTestId("presence-answer-dairy").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
+    await page.goBack();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    await page.goBack();
+    await expect(page.getByTestId("presence-intro")).toBeVisible();
+    expect(new URL(page.url()).pathname).toMatch(/\/join\/check$/);
+  });
+
   test("restart from the result goes back to the first question with nothing marked", async ({ page }) => {
     await page.goto("/he/join/check");
-    await answerAll(page, "last");
+    await answerAll(page, "last", {}, ALL.filter((id) => id !== "photos"));
     await page.getByTestId("presence-restart").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await expect(page.locator('[data-testid^="presence-answer-"][aria-pressed="true"]')).toHaveCount(0);

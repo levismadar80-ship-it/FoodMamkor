@@ -14,13 +14,15 @@ Related:  app/models/models.py (Producer.delivery_*, DeliveryArea),
           app/services/product_order_create.py (the caller)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3970 (the fee
           before the minimum; can_price_some_city for the menu); MEH-3971
-          (the minimum refusal names the amounts)
+          (the minimum refusal names the amounts); MEH-903 (the served
+          cities come from delivery_areas only, not the old
+          producers.delivery_cities)
 """
 
 from dataclasses import dataclass
 from typing import Any, cast
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.market import MARKET  # MEH-4443
@@ -62,7 +64,6 @@ class DeliveryFacts:
 
     offers_delivery: bool
     nationwide: bool
-    cities: frozenset[str]
     excluded_cities: frozenset[str]
     fee: int | None
     free_above: int | None
@@ -103,11 +104,7 @@ def refuse_unserved(facts: DeliveryFacts, city: str) -> None:
     the business, needs only this half."""
     if not facts.offers_delivery:
         raise DeliveryRefused(NO_DELIVERY_DETAIL)
-    served = (
-        facts.has_area
-        or city in facts.cities
-        or (facts.nationwide and city not in facts.excluded_cities)
-    )
+    served = facts.has_area or (facts.nationwide and city not in facts.excluded_cities)
     if not served:
         raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
 
@@ -132,7 +129,7 @@ def can_price_some_city(
         return True
     if producer.delivery_fee is None:
         return False
-    return bool(areas or producer.delivery_nationwide or producer.delivery_cities)
+    return bool(areas or producer.delivery_nationwide)
 
 
 def can_price_some_city_clause(producer_id: Any) -> ColumnElement[bool]:
@@ -162,7 +159,6 @@ def can_price_some_city_clause(producer_id: Any) -> ColumnElement[bool]:
                     or_(
                         area(),
                         seller.delivery_nationwide.is_(True),
-                        func.cardinality(seller.delivery_cities) > 0,
                     ),
                 ),
             ),
@@ -205,7 +201,6 @@ def facts_for(db: Session, producer: Producer, city: str) -> DeliveryFacts:
     return DeliveryFacts(
         offers_delivery=bool(producer.offers_delivery),
         nationwide=bool(producer.delivery_nationwide),
-        cities=_canonical_set(producer.delivery_cities),
         excluded_cities=_canonical_set(producer.delivery_excluded_cities),
         fee=producer.delivery_fee,  # type: ignore[arg-type]
         free_above=_free_above(area, producer),

@@ -75,7 +75,7 @@ const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q
 const FORCED = { sukkot: SUKKOT };
 const CHANUKA = { key: "chanuka", icon: "Flame", upcoming: true, searchParams: { q: "שמן זית" }, categorySlug: "oil" };
 // A holiday with no category (pesach's «כשר לפסח») keeps the free-text search.
-const PESACH = { key: "pesach", icon: "Sparkle", upcoming: false, searchParams: { q: "כשר לפסח" } };
+const PESACH = { key: "pesach", icon: "Wine", upcoming: false, searchParams: { q: "כשר לפסח" } };
 // Ids differ per environment, so the shelf resolves them by slug.
 const CATEGORIES = [{ id: 19, slug: "oil" }, { id: 7, slug: "fruit" }, { id: 4, slug: "bread" }];
 const producer = (i, extra = {}) =>

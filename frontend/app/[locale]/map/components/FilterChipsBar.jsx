@@ -12,6 +12,7 @@ import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
@@ -52,7 +53,7 @@ function RegisteredMobileBar(allProps) {
     scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: props.sheetOpen,
     onOpen: openSheet,
-    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)),
+    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
   });
   const { closeSheet, sheetOpen } = props;
   // FilterSheet is portaled on phone; don't leave it open on a resize to the
@@ -102,9 +103,14 @@ function FilterChipsBarLayout({
   // gone and the phone layout stays (the desktop shell starts at lg).
   tabletCity = null,
   scopeDetails = null,
+  // «מתי?» (MEH-4074): the panel's first topic.
+  whenFilter = null,
+  whenOn = false,
   // The phone shell's sort, first in the sheet as on /producers.
   sortControl = null,
   matchingListLink = null,
+  // MEH-4239: the params of the list on screen; null = no numbers.
+  listParams = null,
   sheetOpen,
   toggleSheet,
   closeSheet,
@@ -146,7 +152,7 @@ function FilterChipsBarLayout({
       variant="category"
       data-chip-gate="visibleCategoryChips" chips={categoryChipsWithIcons}
       // MEH-1465: multi-select — pass the selected keys as a Set (ChipScrollRow
-      // renders a Direction A ring per selected chip; "כל" ghosts when ≥1 active).
+      // marks each selected chip, and "כל" only when none is).
       activeKeys={new Set(chipState.categoryKeys)}
       onChipClick={onCategoryChipClick}
       className={className}
@@ -160,7 +166,7 @@ function FilterChipsBarLayout({
   const activeTags = singleRow
     ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
     : [...deskSheetServices, ...activeFilterTags];
-  const sheetCount = activeFilterTags.length + deskSheetServices.length;
+  const sheetCount = activeFilterTags.length + deskSheetServices.length + Number(whenOn);
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
@@ -218,6 +224,7 @@ function FilterChipsBarLayout({
       )}
     </Pressable>
   );
+  const optionCounts = useFacetCounts(sheetOpen, listParams);
   const filterSheet = (
     <FilterSheet
       open={sheetOpen}
@@ -226,6 +233,7 @@ function FilterChipsBarLayout({
       data-chip-gate="visibleToggleChips" chips={visibleToggleChips}
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
+      optionCounts={optionCounts}
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
@@ -233,6 +241,7 @@ function FilterChipsBarLayout({
       railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
       leading={typeof sortControl === "function" ? sortControl(closeSheet) : sortControl}
+      whenExtra={whenFilter}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.

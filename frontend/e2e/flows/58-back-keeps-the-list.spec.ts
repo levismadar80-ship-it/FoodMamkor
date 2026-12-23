@@ -36,7 +36,7 @@
  *           after Back grew the held page height by 1085px, WebKit).
  */
 import { test, expect } from "./_cloudinary-stub";
-import { openDrawn } from "./_drawn-page";
+import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
 import { stableCatalog } from "./_stable-catalog";
 import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
@@ -643,17 +643,27 @@ test("group-buy hero never renders a translation key when home shelf copy change
 test("a cached home hero cannot hide the mobile header after browser Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  await page.goto("/");
   const grid = page.getByTestId("home-producers-grid");
   const cards = grid.getByTestId("producer-card");
   const compact = page.locator("[data-home-category-overlay]");
-  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  await expect(cards.first()).toBeVisible();
-  // The demo seed lists more than five businesses, and the phone home has the rail.
-  expect(await cards.count(), "the home list must hold at least five cards").toBeGreaterThanOrEqual(5);
-  expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
   const card = cards.nth(4);
-  await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  // The rail shows itself from a frame after the scroll, so a page the browser
+  // stopped drawing never shows it. Such a page is opened again; one that draws
+  // and still has no rail fails below.
+  await onDrawnPage(async () => {
+    await openDrawn(page, "/");
+    await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+    await expect(cards.first()).toBeVisible();
+    // The demo seed lists more than five businesses, and the phone home has the rail.
+    expect(await cards.count(), "the home list must hold at least five cards").toBeGreaterThanOrEqual(5);
+    expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
+    await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await installFrame(page);
+    await page.evaluate(async () => {
+      const frame = (window as unknown as { __drawnFrame: () => Promise<void> }).__drawnFrame;
+      for (let f = 0; f < 3; f++) await frame();
+    });
+  });
   // Home's one search docks into the header row (Sapir 15/12).
   const search = page.getByTestId("home-search-entry").filter({ visible: true });
   await expect(search).toBeVisible();
@@ -698,7 +708,7 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   if (frame) expect(JSON.parse(frame)).toEqual({ route: "/", width });
 });
 
-test("Back and Forward between list and map keep filters, not transient sheets", async ({ page }) => {
+test("Back closes an open sheet first, then Back and Forward between list and map keep filters", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/producers?has_delivery=1&pickup_points=1");
@@ -721,6 +731,11 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   await expect(page.getByTestId("header-search-mobile")).toBeInViewport();
   await page.getByTestId("header-search-mobile").click();
   await expect(page.getByTestId("header-search-sheet")).toBeVisible();
+  // Sapir 22/12: an open sheet owns one history entry, so the phone's Back
+  // closes it first and stays on the map; the next Back leaves the map.
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.getByTestId("header-search-sheet")).toBeHidden();
+  await expect(chrome("/map")).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
   await expect(chrome("/producers")).toBeAttached();
   await expect(page.getByTestId("header-search-sheet")).toBeHidden();
@@ -736,6 +751,9 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   await page.getByTestId("header-discovery-filters").click();
   const apply = page.getByTestId("filter-sheet-apply-footer").filter({ visible: true });
   await expect(apply).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(apply).toBeHidden();
+  await expect(chrome("/map")).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
   await expect(chrome("/producers")).toBeAttached();
   await expect(apply).toBeHidden();
@@ -1126,6 +1144,10 @@ test("public route headers share one usable search control at phone widths", asy
       const sheet = page.getByTestId("header-search-sheet");
       await expect(sheet).toHaveCount(1);
       await expect(sheet).toBeVisible();
+      // The sheet starts listening for Escape in the effect that moves focus
+      // into it, a moment after it is visible (WebKit lost the key in run
+      // 51167499749).
+      await expect(sheet.locator("[data-autofocus]")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(sheet).toHaveCount(0);
     });
@@ -1141,7 +1163,7 @@ test("the mobile Area dialog asks only for the city on the list and map, with ca
   const params = () => new URL(page.url()).searchParams;
   const area = page.getByTestId("header-discovery-location");
   const picker = page.getByTestId("home-dialog-fulfillment");
-  const dialog = page.getByRole("dialog", { name: "מאיפה נתחיל?" });
+  const dialog = page.getByRole("dialog", { name: "בחירת עיר" });
   const advanced = page.getByTestId("header-discovery-filters");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
   await hydrated(category, "category chip");
