@@ -1,7 +1,11 @@
 # Accessibility (a11y) — מהמקור
 
 Distilled accessibility rules for the מהמקור frontend (Next.js, RTL Hebrew) +
-how to run the axe regression net. Standard: **WCAG 2.1 AA**. RTL-first.
+how to run the axe regression net. RTL-first.
+
+Target: **WCAG 2.2 AA**. The legal floor is ת״י 5568 at level AA, whose 2023
+edition is based on WCAG 2.0. What each criterion asks, what was found and what
+nobody has checked yet: [`docs/audits/2026-12-wcag22-si5568.md`](./audits/2026-12-wcag22-si5568.md).
 
 First full audit: [`docs/audits/2026-06-13-a11y.md`](./audits/2026-06-13-a11y.md)
 (MEH-230). That file is the evidence log (file:line per finding); this file is
