@@ -1,0 +1,153 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   producer/dashboard/billing/page
+ * Purpose:  «המסלול שלכם»: where the business stands in billing. While a
+ *           written notice runs it chooses how to go on; before one it reads
+ *           that everything is free; after one it reads the track that runs
+ *           (MEH-3180 stage 3, terms §11).
+ * Touches:  GET /producers/me/billing/account.
+ * Does NOT: hold the options or save one (components/producer/
+ *           BillingTrackChoice.jsx), charge, or show monthly statements
+ *           (stage 4).
+ * Related:  components/producer/OwnerAttentionCard.jsx (the row on the home
+ *           that opens it); backend/app/services/billing_notice.py (the
+ *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
+ * History:  MEH-3180 (creation, 2026-12-23).
+ *
+ * States: loading · error with a retry · no notice · must choose · launch
+ * joiner (nothing to do) · chosen, can still change · a track that runs.
+ */
+
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import api from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { formatDate } from "@/lib/format-date";
+import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } from "@/lib/generated/api.zod";
+import { formatAgorot } from "@/lib/money";
+import { addDays } from "@/lib/order-date";
+import { useKeyedRead } from "@/lib/use-keyed-read";
+import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
+import Button from "@/components/ui/Button";
+import DashboardPage from "@/components/ui/DashboardPage";
+import Link from "@/components/ui/Link";
+
+/** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
+
+/** When a month carries no commission at all. @param {{ account: BillingAccount }} props */
+function Threshold({ account }) {
+  const t = useTranslations("dashboard.producer.billing");
+  return (
+    <p className="mb-6 text-text" data-testid="billing-threshold">
+      {t("threshold", { amount: formatAgorot(account.prices.threshold_paid_bookings_agorot) })}
+    </p>
+  );
+}
+
+/** @param {{ account: BillingAccount, onSaved: (account: BillingAccount) => void }} props */
+function NoticeState({ account, onSaved }) {
+  const t = useTranslations("dashboard.producer.billing");
+  const locale = useLocale();
+  const until = /** @type {string} */ (account.choose_until);
+  const startsOn = addDays(until, 1);
+  const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale) };
+  return (
+    <>
+      <p className="mb-3 text-text" data-testid="billing-notice-lead">
+        {t(account.must_choose ? "notice_lead" : "notice_lead_joiner", dates)}
+      </p>
+      <Threshold account={account} />
+      <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
+    </>
+  );
+}
+
+/** @param {{ account: BillingAccount, track: import("@/components/producer/BillingTrackChoice").Track, startsOn: string | null }} props */
+function TrackCard({ account, track, startsOn }) {
+  const t = useTranslations("dashboard.producer.billing");
+  const locale = useLocale();
+  return (
+    <section className="rounded-lg border border-border bg-surface p-4" data-testid="billing-running">
+      <p className="text-sm text-fg-muted">
+        {t("running_since", { start: formatDate(startsOn, locale) })}
+      </p>
+      <h2 className="mt-1 text-lg font-semibold text-text">
+        <TrackLabel account={account} track={track} />
+      </h2>
+      <p className="mt-1 text-sm text-text">
+        <TrackHint account={account} track={track} />
+      </p>
+    </section>
+  );
+}
+
+/** @param {{ account: BillingAccount, onSaved: (account: BillingAccount) => void }} props */
+function AccountState({ account, onSaved }) {
+  const t = useTranslations("dashboard.producer.billing");
+  const charged = account.state !== "launch";
+  let body = (
+    <p className="text-text" data-testid="billing-free">
+      {t("free")}
+    </p>
+  );
+  if (account.choose_until) body = <NoticeState account={account} onSaved={onSaved} />;
+  else if (charged && account.track)
+    body = (
+      <>
+        <Threshold account={account} />
+        <TrackCard account={account} track={account.track} startsOn={account.track_starts_on} />
+      </>
+    );
+  return (
+    <div data-testid="billing-content">
+      {body}
+      <p className="mt-6 text-sm">
+        <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
+      </p>
+    </div>
+  );
+}
+
+export default function ProducerDashboardBillingPage() {
+  const router = useRouter();
+  const t = useTranslations("dashboard.producer");
+  const tQr = useTranslations("qr_card");
+  const { user, loading: authLoading } = useAuth();
+  const [attempt, setAttempt] = useState(0);
+  const allowed = !authLoading && user?.role === "producer";
+  const read = useKeyedRead(allowed ? `${user.id}|${attempt}` : null, () =>
+    api.get("/producers/me/billing/account").then((r) => AccountOut.parse(r.data)),
+  );
+
+  useEffect(() => {
+    if (!authLoading && !allowed) router.push("/login");
+  }, [authLoading, allowed, router]);
+  if (!allowed) return null;
+
+  return (
+    <DashboardPage
+      template="form"
+      data-testid="billing-page"
+      back={{ href: "/producer/dashboard", label: tQr("back") }}
+      title={t("billing.title")}
+    >
+      {read.error ? (
+        <div
+          role="alert"
+          data-testid="billing-error"
+          className="rounded-lg border border-border bg-surface p-5 text-center"
+        >
+          <p className="mb-3 text-fg-muted">{t("billing.load_error")}</p>
+          <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            {t("section_errors.retry_cta")}
+          </Button>
+        </div>
+      ) : null}
+      {read.loading && <p className="py-6 text-center text-fg-muted">{t("loading_data")}</p>}
+      {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}
+    </DashboardPage>
+  );
+}

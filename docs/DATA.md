@@ -756,7 +756,9 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   history[{month, businesses, businesses_over_threshold, value_agorot,
   would_pay_total_agorot}],
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
-  months_over_in_a_row, would_pay_agorot}]}`. `year` (MEH-3189) sums the same
+  months_over_in_a_row, would_pay_agorot, billing_state, notice_ends_on}],
+  notices_open, notice_days}` (the last two and the two row fields: MEH-3180, the
+  notice button and what already happened). `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
   `app/pricing.py` for that year (`EXEMPT_DEALER_CEILINGS_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at
@@ -765,6 +767,29 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   until billing is switched on. `history` is the month and the five before it,
   newest first, each as it would have been billed (shadow billing; computed on
   read, nothing stored). Read by `/admin/billing` (MEH-3182).
+
+**Notice and track (MEH-3180 stage 3, `services/billing_notice.py`,
+`services/billing_track.py`).** Terms §11: nobody is charged before a written
+notice, `notice_days` ahead.
+- 🔒 `POST /admin/producers/{producer_id}/billing/notice` (60/hour) → `{ sent_on,
+  ends_on }`. Emails the notice to the owner's verified address, once per
+  business; the day is recorded only when the mail service took the email. 409
+  while `pricing.BILLING_NOTICES_OPEN` is False (today), when it was already
+  sent, for a business that is not live, or with no verified owner email; 502
+  when the email did not leave.
+- 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
+  offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
+  `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
+  first notice has `must_choose: false`. After the last day,
+  before the daily run, `track` is already the track that applies. Read by
+  `/producer/dashboard/billing`.
+- 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
+  (20/hour, verified email) → the same shape. Only while a notice runs, and only
+  on the prices of that notice (409 otherwise). May be changed until the last
+  day; each change is confirmed by email.
+- The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
+  festival) ends the notices whose last day passed and queues reminders 14 and
+  3 days before the end.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
@@ -808,7 +833,9 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 )
 ```
 
-**Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`), no writer yet.**
+**Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
+and state changes are written by the notice and track routes below; statements
+and adjustments have no writer yet.
 All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
 same id, kept), so they outlive the business like the ledger. No card, bank
 account, email address or provider id.
@@ -853,8 +880,7 @@ open. Once it is `billing`, a business in `page_only` or `unpaid` gets **403**
 | product orders (MEH-3216) | none yet — the route that turns ordering on joins the list with that work |
 
 Never closed: the page, WhatsApp / link / free sign-ups, editing or running an
-item that already exists. Nothing moves a business between states yet (the
-billing stage). `tests/test_meh3180_billing_state.py` fails when a route listed
+item that already exists. `tests/test_meh3180_billing_state.py` fails when a route listed
 in `capabilities.PAID_TOOL_ROUTES` stops asking.
 
 ### Experiences (community workshops — **admin-moderated**)
@@ -2586,7 +2612,7 @@ PUT    /admin/test-businesses/{producer_id}       admin       («עסק בדיק
                                                               so turning it off restores the page as it was. IndexNow: hiding pings
                                                               the URL read BEFORE the flip, showing pings it after; a non-public row
                                                               (draft, pending) is never pinged; a no-op flip pings nothing. Unknown → 404.
-GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
+GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended), billing_notice {choose_until, waiting} (MEH-3180: null unless a billing notice runs)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
 GET    /producers/me/analytics                    producer  — feature/producer-analytics (April 2026)
                                                               profile_views / search_appearances / whatsapp_clicks
                                                               as {last_7d, last_30d, total}; follower_count +

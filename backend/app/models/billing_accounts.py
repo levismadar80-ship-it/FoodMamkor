@@ -6,9 +6,10 @@ Purpose:  What billing a business has to remember (MEH-3180 stage 2): the
           corrections to one, and every change of its billing state.
 Touches:  billing_notices, billing_tracks, billing_statements,
           billing_adjustments, billing_state_changes.
-Does NOT: charge, and nothing writes these tables yet. Does NOT hold a card, a
-          bank account or a payment provider's id (stage 5 adds what the
-          chosen provider needs), an email address or the text of a message.
+Does NOT: charge. Statements and adjustments have no writer yet; the other
+          three are written by services/billing_track.py and billing_notice.py.
+          Does NOT hold a card, a bank account or a payment provider's id
+          (stage 5 adds what the chosen provider needs), an email address or the text of a message.
 Related:  app/models/billing.py (the ledger and the current state) ·
           app/services/billing_statement.py (computes a statement) · terms §11.
 History:  MEH-3180 (creation, 2026-12-23).

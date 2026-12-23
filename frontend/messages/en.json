@@ -852,7 +852,15 @@
       "email_log_not_resendable": "This email can't be sent again.",
       "email_log_just_resent": "This email was sent less than ten minutes ago.",
       "email_log_unreadable": "The email couldn't be read from the email service, so it wasn't sent.",
-      "email_log_resend_failed": "Sending failed. You can try again in a few minutes."
+      "email_log_resend_failed": "Sending failed. You can try again in a few minutes.",
+      "billing_no_open_notice": "There is nothing to choose right now, or the deadline has passed.",
+      "billing_track_not_offered": "This option isn't available to you right now.",
+      "billing_prices_changed": "The prices changed since you opened this page. Refresh it and choose again.",
+      "billing_notices_closed": "Sending notices about the start of billing is still closed.",
+      "billing_notice_not_eligible": "You can send this only to a business that is live on the site and hasn't started billing.",
+      "billing_notice_no_owner": "This business has no account with a verified email, so there is no one to send to.",
+      "billing_notice_already_sent": "The notice was already sent to this business, or is being sent right now.",
+      "billing_notice_not_delivered": "The email didn't go out, and the notice wasn't recorded. Please try again."
     }
   },
   "home": {
@@ -4210,6 +4218,19 @@
         "no": "No",
         "phase_on": "Billing is on",
         "phase_off": "Billing is off, nothing charged"
+      },
+      "notice": {
+        "button": "Billing notice",
+        "confirm_title": "Send {name} the notice that billing starts?",
+        "confirm_body": "The email goes to the business right away, and it can't be taken back or sent again. The business's commission starts after {days, plural, one {# day} other {# days}}.",
+        "confirm": "Send the notice",
+        "sent": "The billing notice was sent. Until {until}, inclusive, the business pays no commission.",
+        "error": "The notice wasn't sent. Please try again.",
+        "state": {
+          "active": "Billing has started for this business.",
+          "page_only": "This business is on the “Just the page” plan.",
+          "unpaid": "There is an unpaid charge."
+        }
       }
     },
     "analytics": {
@@ -6420,6 +6441,10 @@
             "label": "Connecting an AI assistant:",
             "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
+          "business_billing": {
+            "label": "Billing a business:",
+            "value": "When businesses start being charged, we will keep the notices we sent the business about it, the plan that was chosen, who chose it and when."
+          },
           "payments": {
             "label": "Payments:",
             "value": "We do not receive or store customers' credit card or bank details. Payment goes directly to the business, through a link it sent (for example Bit or PayBox) or in person."
@@ -7614,7 +7639,10 @@
         "allergens_cta": "Mark them",
         "allergens_hidden": "We hid this row. It comes back if more products are left without allergens marked.",
         "rescue": "{count, plural, one {Surprise bags open today} other {# surprise-bag offers open today}}",
-        "rescue_cta": "Manage"
+        "rescue_cta": "Manage",
+        "billing": "Choose by {until} how to continue when the commission starts",
+        "billing_info": "From {start} there will be a commission on paid bookings",
+        "billing_cta": "Choose"
       },
       "status": {
         "pending": {
@@ -9565,7 +9593,38 @@
         "remove_confirm": "The link waiting for approval will be deleted.",
         "remove_yes": "Remove the video",
         "remove_cancel": "Cancel",
-        "help": "A YouTube video plays inside the page; one from Instagram or Facebook opens there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here."
+        "help": "A YouTube video plays inside the page; one from Instagram or Facebook opens there. Only have a file? Upload it to YouTube as «Unlisted» and paste the link here.",
+        "remove_cancel": "Cancel"
+      },
+      "billing": {
+        "title": "Your plan",
+        "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and here you'll see when it starts and what you'll pay.",
+        "notice_lead": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
+        "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through the site. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
+        "legend": "How would you like to continue?",
+        "track": {
+          "monthly": "Monthly subscription",
+          "yearly": "Yearly subscription",
+          "commission_reduced": "Reduced commission"
+        },
+        "hint": {
+          "monthly": "{price} a month, plus a commission of {commission}. The subscription fee is also paid in a month with no bookings.",
+          "yearly": "{price} a year, plus a commission of {commission}.",
+          "commission": "{commission}, with no subscription fee.",
+          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
+          "page_only": "The page itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open, and product orders, carry a commission: {commission}."
+        },
+        "no_choice": "If you don't choose by {until}, you'll move to the “Just the page” plan, with a {percent}% commission on paid bookings.",
+        "pick_first": "Choose one of the options.",
+        "save": "Save my choice",
+        "saved": "Your choice is saved and starts on {start}. You can change it until {until}, inclusive. We've emailed you a confirmation.",
+        "save_error": "Your choice wasn't saved. Please try again.",
+        "running_since": "From {start}",
+        "threshold": "In a month in which paid bookings through the site did not reach {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
+        "all_prices": "All prices",
+        "load_error": "We couldn't load your plan.",
+        "no_choice_joiner": "There is nothing you need to choose or do. Without a choice you'll go on with the reduced commission.",
+        "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}"
       }
     },
     "page_preview": {
