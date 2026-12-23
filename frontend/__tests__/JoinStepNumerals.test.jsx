@@ -155,4 +155,16 @@ describe("MEH-2799 · /join v2 structure", () => {
     }
     expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
   });
+
+  // MEH-4619: the video shows a sample business, so the link under it opens
+  // the list of real ones, never one fixed business (a fixed link goes stale).
+  it("under the video, one link opens the list of real business pages", async () => {
+    render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
+    const section = within(screen.getByTestId("join-video"));
+    const links = section.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/producers"]);
+    expect(links[0].textContent).toBe("video.real_pages_link");
+    const video = section.getByTestId("join-page-video");
+    expect(video.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
