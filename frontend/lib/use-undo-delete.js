@@ -82,7 +82,7 @@ export function useUndoDelete() {
     });
     // The toast is last in the page, far from the row: without this a keyboard
     // could not reach it in time. A mouse shows no ring (focus-visible).
-    setTimeout(() => document.querySelector(ACTION)?.focus({ preventScroll: true }), 0);
+    setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector(ACTION))?.focus({ preventScroll: true }), 0);
   }, [flush, take]);
 
   useEffect(() => {

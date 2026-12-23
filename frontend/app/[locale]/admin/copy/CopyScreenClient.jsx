@@ -122,7 +122,7 @@ export default function CopyScreenClient({ messages, index }) {
   );
   // One pager for the screen: matching strings while filtering, else groups.
   const paging = usePaged(
-    filtering ? groups.flatMap((g) => g.rows) : groups,
+    /** @type {any[]} */ (filtering ? groups.flatMap((g) => g.rows) : groups),
     `${screen}|${query.trim()}`,
   );
   const count = t("count", { count: total });

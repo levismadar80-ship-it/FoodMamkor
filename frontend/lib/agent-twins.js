@@ -81,6 +81,7 @@ const OWN_STEPS = { Claude: ["item_claude"], ChatGPT: ["item_chatgpt_settings", 
  */
 function connectLines(section, otherApp) {
   const custom = AI_ASSISTANTS.filter((name) => !(name in OWN_STEPS));
+  /** @type {[string, string[]][]} */
   const steps = [...Object.entries(OWN_STEPS), [custom.join(", "), ["item_custom"]], [otherApp, ["item_other"]]];
   return [
     `${plain(section.copy)} ${SITE_URL}/api/mcp`,
