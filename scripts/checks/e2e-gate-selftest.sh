@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Prove that the two required aggregators still refuse a job that
+#           did not run, against the text of the real workflow files
+#           (MEH-1742).
+#
 # e2e-gate-selftest.sh — MEH-1742 item 6
 #
 # Asserts that the two required aggregators still REFUSE a job that did not

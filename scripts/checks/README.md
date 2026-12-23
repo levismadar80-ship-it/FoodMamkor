@@ -3,10 +3,8 @@
 **To add a guard: drop an executable `*.sh` here that exits non-zero on violation
 and prints `file:line`. No workflow edit required.**
 
-That sentence is the whole point of this directory. `.github/workflows/**` is
-**CC-deny (MEH-671)**, so before this existed every new guard cost Sapir a
-workflow edit and guards were bottlenecked on one person. Now a single generic
-job runs [`run-all.sh`](./run-all.sh), which discovers and runs everything in
+That sentence is the whole point of this directory. Before it existed, every
+new guard needed its own workflow edit (MEH-671). Now a single generic job runs [`run-all.sh`](./run-all.sh), which discovers and runs everything in
 here — thin YAML, fat script.
 
 Checks that depend on a **date or a folder's age** do not belong here (they
@@ -42,6 +40,9 @@ strict mode and cannot affect its siblings.
   reports `PASS`. `shellcheck` flags this as SC2164.
 - **Stay fast.** The whole dispatcher run should stay ~1s. These are grep-level
   shape checks; no `npm install`, no full-history checkout, no network.
+- **Start with a `Purpose:` header line** (within the first 40 lines). Its first
+  sentence is the guard's row in the full list; `ci-catalog-guard.sh` fails
+  without it.
 - **Carry a file header** per the exec §14 contract
   (`.claude/rules/code-execution.md`) — `Purpose` / `Does NOT` / `History` earn
   their keep most on a guard, where the *scope* of a rule is the thing future
@@ -97,6 +98,12 @@ Zero guards found is a `NOTICE` and exit **0**, not a failure.
 ---
 
 ## Current guards
+
+**The full list is [`docs/CI_CATALOG.md`](../../docs/CI_CATALOG.md) «כל שומרי
+הקוד»**, generated from each script's own `Purpose:` header. The table below is
+longer notes on some of the guards, not a list of all of them. A new guard needs
+the header and `python scripts/ci/ci_catalog.py` (`scripts/merge-staging.sh` runs it
+too), not a row here.
 
 | Guard | Guards against | Ticket |
 |---|---|---|
@@ -211,8 +218,7 @@ patterns above rather than a considered decision. **Decide them the first time
 one actually blocks a PR** — don't pre-emptively widen the taxonomy:
 
 - **`.github/**/*.md`** (PR / issue templates) — currently **code**. Arguably
-  documentation, but `.github/**` is CC-deny territory anyway, so a PR touching
-  it is unusual and rarely also a docs backfill.
+  documentation, but a PR touching it is unusual and rarely also a docs backfill.
 - **A root-level doc with no `.md` extension** (`LICENSE`, `CODEOWNERS`) —
   currently **code**. No such PR has needed a CHANGELOG entry yet.
 - **`qa-artifacts/**`** (screenshots) — currently **code**, which is deliberate

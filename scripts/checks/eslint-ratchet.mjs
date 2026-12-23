@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * Purpose:  Fail when a gated ESLint rule has more findings than its frozen
+ *           baseline; the counts may only go down (MEH-3160).
+ *
  * eslint-ratchet — ESLint warnings that can only go down (MEH-3160).
  *
  * WHY THIS EXISTS
