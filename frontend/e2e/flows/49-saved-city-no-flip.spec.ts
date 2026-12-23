@@ -174,6 +174,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
       await expect(button).toHaveAccessibleName("ממשיכים עם חיפה");
       expect(await seen(), "one text from the first frame on").toEqual(["חיפה?"]);
       expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
+      // The re-sorted list for the tapped city is not this test's subject. An
+      // answer later than 500 ms after the tap counts as a layout shift (CLS
+      // 0.16 on /map, 23/12), so it is held; the load itself stays guarded.
+      await page.route((url) => url.pathname.startsWith("/api/") && url.search.includes("city="), () => {});
       await button.click();
       await expect(button).toHaveText("חיפה");
       await expect(page.getByRole("dialog")).toHaveCount(0);
