@@ -109,7 +109,7 @@ export default function EmptyPageBusinesses({
  * Render it only after hydration: the views live in this browser.
  * @param {{ cols?: 3 | 4, className?: string }} props
  */
-export function RecentBusinesses({ cols = 3, className = "" }) {
+export function RecentlyViewedStrip({ cols = 3, className = "" }) {
   const t = useTranslations("home.recent");
   const [ids] = useState(() => {
     const stored = getRecentlyViewedIds();

@@ -17,7 +17,7 @@
 import { ShoppingBag } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
-import EmptyPageBusinesses, { RecentBusinesses } from "@/components/EmptyPageBusinesses";
+import EmptyPageBusinesses, { RecentlyViewedStrip } from "@/components/EmptyPageBusinesses";
 import EmptyState from "@/components/ui/EmptyState";
 import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -38,7 +38,7 @@ export default function CartClient() {
       // Sapir 23/12/2026: businesses to go on with, not only a message.
       <div data-testid="cart-empty">
         <EmptyState icon={ShoppingBag} circle title={t("empty_title")} description={t("empty_body")} />
-        <RecentBusinesses className="mb-9" />
+        <RecentlyViewedStrip className="mb-9" />
         <EmptyPageBusinesses kind="order" cols={3} button="outlined" />
       </div>
     );

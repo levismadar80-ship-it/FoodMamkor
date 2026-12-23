@@ -20,7 +20,7 @@ vi.mock("next/image", () => ({
 }));
 
 import api from "@/lib/api";
-import EmptyPageBusinesses, { RecentBusinesses } from "@/components/EmptyPageBusinesses";
+import EmptyPageBusinesses, { RecentlyViewedStrip } from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import { emptyPagePath, parseStripBusinesses, qualifyingBusinesses } from "@/lib/empty-page-businesses";
 import { STORAGE_KEY } from "@/lib/recently-viewed";
@@ -149,7 +149,7 @@ describe("«צפית לאחרונה» on the empty cart", () => {
 
   it("two views: nothing, and nothing is fetched", () => {
     view(2);
-    show(<RecentBusinesses />);
+    show(<RecentlyViewedStrip />);
     expect(screen.queryByText("צפית לאחרונה")).toBeNull();
     expect(get).not.toHaveBeenCalled();
   });
@@ -157,7 +157,7 @@ describe("«צפית לאחרונה» on the empty cart", () => {
   it("three views, one business gone: the row leaves", async () => {
     view(3);
     get.mockRejectedValue({ response: { status: 404 } });
-    show(<RecentBusinesses />);
+    show(<RecentlyViewedStrip />);
     expect(screen.getByTestId("recent-strip-loading")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("צפית לאחרונה")).toBeNull());
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([]);
