@@ -1126,6 +1126,25 @@ primary is the contact card's CTA; the sticky bar mirrors it (never co-visible);
 the delivery section's WhatsApp order button is tertiary; follow + share are
 tertiary. Verified per-viewport, not just per-section.
 
+### Screen order: a new part is placed on the whole screen, not at its end
+
+A screen built one PR at a time collects parts in the order they were built
+(the `/join/check` result, 23/12/2026: two signup buttons, eight equal cards,
+the good news under them; Sapir: «נראה שהוא נזרק אחד אחרי השני ואין חשיבות
+למיקום»). Before a PR adds a part to an existing screen:
+
+1. List every part of the screen, the new one included, by what the person
+   needs first, at phone width (a [priority
+   guide](https://alistapart.com/article/priority-guides-a-content-first-alternative-to-wireframes/)).
+2. Next to each part, write the question it answers. Two parts that answer one
+   question become one. A part that answers none is not added, or goes.
+3. Build in that order, and put it in the PR body on one line:
+   `Screen order: 1 <part>: <question>; 2 …; removed: <part or none>`.
+
+The CI `Visual review` reads the line and the whole screen (item 15 of
+`scripts/ci/visual-review.py`). It fails a PR for a repeated main action, a
+part in the wrong place, or two parts that do one job.
+
 **Contact CTA colour per channel (MEH-2813).** One map,
 `components/ContactCtaVariants.jsx`, read by both the contact-card CTA and the
 sticky bar, so the two cannot drift. WhatsApp = its own darkened green fill
