@@ -3318,6 +3318,13 @@ GET  /cities                     public — canonical cities table (data.gov.il 
                                  one («נוף הגליל» → «נצרת עילית»). MEH-3637: a
                                  town typed in English («Haif», from 3 letters)
                                  reaches its Hebrew row (`data/english_places.py`)
+GET  /cities/center?name=        public, 60/min, read-only — MEH-2944.
+                                 → { center: { lat, lng } | null }: the town's
+                                 centre from `city_centroid`, the same point a
+                                 location saved with no coordinates gets. null
+                                 for an unknown town. The owner's location form
+                                 opens its map there when the typed address was
+                                 not found
 POST /cities/match               public, 30/min, read-only — MEH-3867.
                                  { names: [str ≤100] ≤300 } → { matched, unmatched }.
                                  matched = known localities in the chip spelling

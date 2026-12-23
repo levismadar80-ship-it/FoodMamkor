@@ -324,6 +324,39 @@ function CanvasClickToExpand({ onExpand }) {
   return null;
 }
 
+// MEH-2944: brings a dropped pin back into the frame. Without it a pin let go
+// at the edge stays half cut, and one moved on the full-screen map can end up
+// outside the inline map, which cannot be panned. Leaflet's own `panInside`
+// moves nothing when the pin is already in view.
+/** @type {import("leaflet").PanInsideOptions} */
+const PIN_ROOM = { paddingTopLeft: [24, 48], paddingBottomRight: [24, 24] };
+
+function KeepPinInView({ lat, lng }) {
+  const map = useMap();
+  useEffect(() => {
+    map.panInside([Number(lat), Number(lng)], PIN_ROOM);
+  }, [map, lat, lng]);
+  return null;
+}
+
+// MEH-2944: the pin an owner drags. The drawing stays Leaflet's 25x41 marker
+// with its tip on the same point; transparent padding widens what a finger can
+// grab to 45x51 (docs/DESIGN.md «Interactive sizing minimums»: 44 on a phone).
+// `!` because leaflet.css sets `padding: 0` on every marker image. Built on
+// demand, so a map nobody drags on keeps the default icon.
+function grabbablePin() {
+  return L.icon({
+    iconUrl: "/leaflet/marker-icon.png",
+    iconRetinaUrl: "/leaflet/marker-icon-2x.png",
+    shadowUrl: "/leaflet/marker-shadow.png",
+    iconSize: [45, 51],
+    iconAnchor: [22, 46],
+    shadowSize: [41, 41],
+    shadowAnchor: [12, 41],
+    className: "box-border !px-2.5 !py-[5px]",
+  });
+}
+
 // MEH-2182: which Leaflet events the single-point marker binds. Drag and
 // tap-to-expand are mutually exclusive by design — see the comment on the
 // Marker below for why the click is dropped rather than kept alongside.
@@ -359,6 +392,8 @@ function singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand }) {
 // soon as a pan or zoom put tiles under it — the overlay lost its only exit.
 /** @param {{ box?: { top: number, left: number, width: number, height: number } | null, interactive?: boolean, onExpand?: () => void, mapKey?: string, center: { lat: number | string, lng: number | string }, points?: object[], lat?: number | string, lng?: number | string, name?: string, fallbackLabel?: string, producer?: import("@/types/entities").ProducerSummary, zoom?: number, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props */
 function MapSurface({ box = null, interactive, onExpand, mapKey, center, points, lat, lng, name, fallbackLabel, producer, zoom, draggableMarker, onMarkerDragEnd }) {
+  // Memoised: a new icon object makes react-leaflet swap the pin's element.
+  const pinIcon = useMemo(() => (draggableMarker ? grabbablePin() : undefined), [draggableMarker]);
   return (
     // MEH-3987: a fresh map each time the page it sits on is shown again.
     <RemountWhenShown>
@@ -421,9 +456,17 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           // that follows a real drag, but a slightly-imprecise tap is exactly
           // what this seller is doing, so we do not rely on that.
           draggable={draggableMarker || undefined}
+          {...(pinIcon ? { icon: pinIcon } : {})}
+          // MEH-2944: a drag that reaches the frame's edge moves the map along,
+          // so a point outside the first view is reachable in one drag even on
+          // the inline map, whose own panning is off. Half of Leaflet's default
+          // speed (10): at the default it crossed 11 km in about a second.
+          autoPan={draggableMarker || undefined}
+          autoPanSpeed={draggableMarker ? 5 : undefined}
           eventHandlers={singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand })}
         />
       )}
+      {draggableMarker && points.length === 0 && <KeepPinInView lat={lat} lng={lng} />}
       {/* MEH-3509: before FitToPoints, so a re-fit reads the new size. */}
       <InvalidateOnBox box={box} />
       <FitToPoints points={points} zoom={zoom} refitKey={boxKey(box)} />
@@ -446,7 +489,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
  * opens a fullscreen overlay where every gesture works. All three consumers
  * (producer / events / experiences) get this through the unchanged props API.
  *
- * @param {{ lat?: number|string, lng?: number|string, name?: string, locations?: object[], producer?: import("@/types/entities").ProducerSummary, zoom?: number, showNavigation?: boolean, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props
+ * @param {{ lat?: number|string, lng?: number|string, name?: string, locations?: object[], producer?: import("@/types/entities").ProducerSummary, zoom?: number, showNavigation?: boolean, draggableMarker?: boolean, compact?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props
  */
 export default function MiniMap({
   lat,
@@ -466,6 +509,9 @@ export default function MiniMap({
   // MEH-2182: opt-in, and off by default. Absent → this component behaves
   // exactly as it did for every existing consumer.
   draggableMarker = false,
+  // MEH-2944: a shorter frame on a phone, so a form's buttons stay near its map.
+  // The classes are repeated in MiniMapLazy.jsx (Tailwind does not scan lib/).
+  compact = false,
   onMarkerDragEnd,
 }) {
   const t = useTranslations("map.mini");
@@ -609,8 +655,8 @@ export default function MiniMap({
           button competing at page scale — MEH-2148. The fullscreen overlay below
           is a SIBLING of this div, not a child, so it is not trapped by this. */}
       <div
-        className="relative isolate rounded-lg overflow-hidden border border-border"
-        style={{ height: MINI_MAP_HEIGHT }}
+        className={`relative isolate rounded-lg overflow-hidden border border-border ${compact ? "h-52 sm:h-[300px]" : ""}`}
+        style={compact ? undefined : { height: MINI_MAP_HEIGHT }}
       >
         <MapSurface
           {...surfaceProps}

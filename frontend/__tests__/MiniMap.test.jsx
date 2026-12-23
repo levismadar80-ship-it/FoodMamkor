@@ -80,6 +80,7 @@ vi.mock("react-leaflet", async () => {
     invalidateSize() {
       this.invalidateSizeCalls += 1;
     },
+    panInside: vi.fn(), // MEH-2944
     dragging: makeHandler(),
     touchZoom: makeHandler(),
     doubleClickZoom: makeHandler(),
@@ -137,6 +138,7 @@ vi.mock("react-leaflet", async () => {
         data-icon-class={icon?.options?.className ?? ""}
         data-icon-anchor={String(icon?.options?.iconAnchor)}
         data-tooltip-anchor={String(icon?.options?.tooltipAnchor)}
+        data-icon-size={icon?.options?.iconSize?.join("x") ?? ""}
         data-has-click={String(Boolean(eventHandlers?.click))}
         data-draggable={String(draggable)}
         data-has-dragend={String(Boolean(eventHandlers?.dragend))}
@@ -182,6 +184,7 @@ vi.mock("leaflet", () => ({
     // MEH-1611: real L.divIcon exposes the options it was built with; the
     // location pins are identified through `icon.options.className`.
     divIcon: (o) => ({ options: o }),
+    icon: (o) => ({ options: o }), // MEH-2944: the pin an owner drags
   },
 }));
 
@@ -694,6 +697,14 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
     expect(marker.dataset.hasClick).toBe("true");
   });
 
+  // MEH-2944: a pin she has to grab is at least 44px each way.
+  it("only a pin that can be dragged gets the finger-sized icon", () => {
+    const { rerender } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
+    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "45x51");
+    rerender(<MiniMap lat={32.5} lng={34.9} name="א" />);
+    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "");
+  });
+
   it("draggableMarker binds dragend and hands the caller the dropped point", () => {
     const onMarkerDragEnd = vi.fn();
     render(
@@ -772,6 +783,20 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
     const overlayMarker = within(dialog).getByTestId("marker");
     expect(overlayMarker.dataset.draggable).toBe("undefined");
     expect(overlayMarker.dataset.hasDragend).toBe("false");
+  });
+
+  // MEH-2944: a pin dropped at the edge, or moved on the full-screen map, must
+  // not end up outside the inline map, which cannot be panned.
+  it("a moved pin is brought back into view, only on a draggable map", () => {
+    const { rerender, unmount } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
+    rerender(<MiniMap lat={31.7} lng={35.2} name="א" draggableMarker />);
+    expect(leafletStubs.maps.at(-1).panInside).toHaveBeenLastCalledWith([31.7, 35.2], expect.anything());
+    unmount();
+
+    leafletStubs.maps.length = 0;
+    render(<MiniMap lat={32.5} lng={34.9} name="א" />);
+    expect(leafletStubs.maps).toHaveLength(1);
+    expect(leafletStubs.maps[0].panInside).not.toHaveBeenCalled();
   });
 
   it("the container survives a coordinate change while draggable, and is rebuilt without it", () => {

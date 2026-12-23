@@ -119,6 +119,7 @@ graph TD
     Home --> GStats[GET /stats<br/>🌐 producers_count, categories_count]
     Home --> GCities[GET /cities<br/>🌐 deduped sorted list]
     GCities -.same fold.-> PCitiesMatch[POST /cities/match<br/>🌐 MEH-3867 pasted list → matched / unmatched<br/>read-only, 30/min, ≤300 names]
+    GCities -.same towns.-> GCityCenter[GET /cities/center<br/>🌐 MEH-2944 a town's centre or null, 60/min<br/>opens the owner's «drag the pin» map]
     Home --> GPartnerStores[GET /partner-stores<br/>🌐 MEH-4272 known store names for the<br/>«שמות החנויות» chips, seed + live, 60/min]
     Home --> GSeasonRecipes[GET /recipes/in-season<br/>🌐 MEH-4447 «מתכונים מהעונה»: published + approved recipes<br/>of live businesses with in_season_until ≥ Israel today, newest 6, 120/min]
     Home --> GProducerRandom[GET /producers/random<br/>🌐 MEH-1288: random approved producer<br/>ORDER BY random LIMIT 1, 404 if empty<br/>homepage הפתיעו אותי button]

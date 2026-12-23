@@ -41,7 +41,10 @@ CHECKLIST = """\
    If the changed screen or state is not in any shot, that is a finding of kind
    "not-captured": the PR must add a `Screenshot pages:` line with a URL that
    shows it, or a `Screenshot state: <route> click <selector>` line that opens
-   it (a step can also be `type "<text>" into <selector>`).
+   it. A step can also be `fill <selector> with "<text>"`; `<route> hold <api
+   path>` shows a loading state (that shot is meant to show placeholders), and
+   `<route> as phone_verified=false click ...` a state only another kind of
+   customer sees.
 2. Layout: anything cut off, overlapping, squeezed, on two lines where it
    should be one, a row that looks out of place next to its neighbours, a
    control far from what it acts on, empty space held for nothing, a sticky bar
@@ -166,6 +169,9 @@ def brief(folder, body, out_path):
         lines.append(f"- `{os.path.join(folder, s['file'])}` — route `{s.get('route')}`, "
                      f"{s.get('browser')} {vp.get('width')}×{vp.get('height')}"
                      + (f", after `{s['state']}`" if s.get("state") else ""))
+        if str(s.get("state") or "").startswith("as "):
+            lines.append("  - the browser was told this about the signed-in user; the account and every other "
+                         "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")

@@ -14,33 +14,95 @@ const generator = fileURLToPath(new URL("../pr-screenshots.mjs", import.meta.url
 const verdict = fileURLToPath(new URL("../pr-screenshots-verdict.py", import.meta.url));
 
 const stub = `
-const { writeFileSync } = require("node:fs");
+const { appendFileSync, writeFileSync } = require("node:fs");
+const ORIGIN = "http://127.0.0.1:3000";
 const browser = (name) => ({
   name: () => name,
   async launch() {
     return {
       async close() {},
       async newContext({ viewport }) {
-        return { async addInitScript() {}, async newPage() {
-          let url;
-          const done = [];
+        const env = process.env;
+        let handler, opened = 0;
+        return { async route(_, h) { handler = h; }, async addInitScript() {}, async addCookies() {},
+          async cookies() { return [{ name: "__Secure-Fgp", value: "x", path: "/" }]; },
+          request: { async post() { return { status: () => 200, ok: () => true, json: async () => ({ access_token: "t" }) }; } },
+          async newPage() {
+          let url, me = "", other = "", clicked = "", text = "", routes = [];
+          const log = (line) => env.STEP_LOG && appendFileSync(env.STEP_LOG, name + " " + line + "\\n");
+          const steps = (selector) => ({
+            async click() { clicked += ":" + selector; log("click " + selector); },
+            async fill(value) { log("fill " + selector + "=" + value); },
+            async waitFor() {},
+            async evaluate() { log("show " + selector); },
+            async boundingBox() { return { x: 10, y: 20, width: 20, height: 40 }; },
+          });
           return {
+            async route(matches, h) {
+              routes.push([matches, h]);
+              // An answer step registers one path. Call it as a GET would, once per server answer.
+              if (env.STUB_ANSWER && typeof matches === "function" && matches(new URL(ORIGIN + "/api/new"))) {
+                for (const status of [404, 200]) {
+                  await h({
+                    request: () => ({ method: () => "GET" }),
+                    fetch: async () => ({ status: () => status }),
+                    fulfill: async ({ response, body }) => log("server " + status + " -> " + (response ? "its own answer" : body)),
+                  });
+                }
+              }
+              // A state that types registers a filter on everything.
+              if (matches === "**/*") {
+                for (const [method, to] of [["GET", ORIGIN + "/api/x"], ["POST", ORIGIN + "/api/x"], ["POST", "https://places.googleapis.com/v1/x"]]) {
+                  const say = (verdict) => () => log("net " + method + " " + new URL(to).host + " " + verdict);
+                  await h({ request: () => ({ method: () => method, url: () => to }), fallback: say("goes out"), abort: say("stopped") });
+                }
+              }
+            },
+            async unroute(matches) { routes = routes.filter(([m]) => m !== matches); },
             async goto(destination) {
+              if (destination === "about:blank") return null;
               url = new URL(destination);
-              if (url.origin !== "http://127.0.0.1:3000") throw new Error("not a fixture URL");
+              if (url.origin !== ORIGIN) throw new Error("not a fixture URL");
+              me = clicked = "";
+              // STUB_ONCE: the page reads the user on its first opening only.
+              const skip = env.STUB_NO_ME || (env.STUB_ONCE && opened++ > 0);
+              // Another answer with the same field, which must reach the page as it is.
+              if (handler && !skip) await handler({
+                request: () => ({ url: () => url.origin + "/api/producers/me", allHeaders: async () => ({ cookie: "" }) }),
+                async continue() {},
+                async fetch() { return { ok: () => true, json: async () => ({ phone_verified: true }) }; },
+                async fulfill({ json }) { if (json) other = ":EDITED"; },
+              });
+              if (handler && !skip) await handler({
+                request: () => ({ url: () => url.origin + "/api/auth/me", allHeaders: async () => ({ cookie: name === "chromium" ? "__Secure-Fgp=x" : "" }) }),
+                async continue() { me = ":served"; },
+                async fetch() { return { ok: () => !env.STUB_STATUS, json: async () => { if (env.STUB_STATUS === "html") throw new Error("not JSON"); return { role: "consumer", phone_verified: true }; } }; },
+                async fulfill({ json }) { me = json ? ":" + JSON.stringify(json) : ":served"; },
+              });
+              // The page asks for its data: an answer turns "loading" into "loaded".
+              text = "loading";
+              const answer = async () => { text = "loaded"; };
+              const held = routes.find(([m]) => typeof m === "function" && m(new URL("/api/list", url)));
+              if (held) held[1]({ request: () => ({ resourceType: () => "fetch" }), fallback: answer });
+              else await answer();
               return { status: () => 200 };
             },
             async waitForLoadState() {},
-            async evaluate() {},
+            async waitForFunction(fn) { if (String(fn).includes("document.images")) log("photos"); },
             async waitForTimeout() {},
-            async waitForFunction() { done.push(["photos"]); },
-            locator: (sel) => ({ first: () => ({
-              async click() { done.push(["click", sel]); },
-              async fill(text) { done.push(["fill", sel, text]); },
-            }) }),
+            async evaluate() {},
+            locator: (selector) => ({ first: () => steps(selector) }),
+            mouse: {
+              async move(x, y) { log("move " + x + "," + y); },
+              async down() { log("down"); },
+              async up() { log("up"); },
+            },
             url: () => url.href,
             viewportSize: () => viewport,
-            async screenshot({ path }) { writeFileSync(path, name + ":" + url.pathname); if (done.length) writeFileSync(path + ".steps", JSON.stringify(done)); },
+            async screenshot({ path, fullPage }) {
+              if (clicked || env.STEP_LOG) log("shot " + (fullPage ? "whole page" : "one screen"));
+              writeFileSync(path, name + ":" + url.pathname + (env.STUB_ME ? me + other + clicked : "") + (env.STUB_TEXT ? ":" + text : ""));
+            },
           };
         } };
       },
@@ -89,27 +151,132 @@ test("nested routes and literal punctuation keep distinct screenshot files", (t)
   assertCaptures(t, ["/", "/home", "/_root", "/food/a-b", "/food/a/b", "/food/a__b"]);
 });
 
-test("a state line clicks and types in order, then waits for the photos on screen", (t) => {
+function capture(t, body, extra = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "pr-screenshots-test-"));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
   const adapter = path.join(dir, "node_modules/@playwright/test");
   mkdirSync(adapter, { recursive: true });
   writeFileSync(path.join(adapter, "index.js"), stub);
-  const state = 'click [data-testid="a"]:visible, [data-testid="b"]:visible type "זכרון יעקב" into [role="dialog"] input click button:has-text("תל אביב")';
+  const log = path.join(dir, "steps.log");
+  writeFileSync(log, "");
   execFileSync(process.execPath, [generator], { env: {
-    ...process.env, CHANGED_FILES: "", PR_BODY: `Screenshot pages: /\nScreenshot state: / ${state}`,
-    BASE_URL: "http://127.0.0.1:3000", OUT_DIR: dir, FRONTEND_DIR: dir, PR_SCREENSHOTS_DRY_RUN: "",
+    ...process.env, CHANGED_FILES: "", PR_BODY: body, BASE_URL: "http://127.0.0.1:3000", OUT_DIR: dir,
+    FRONTEND_DIR: dir, PR_SCREENSHOTS_DRY_RUN: "", STEP_LOG: log, ...extra,
   } });
-  const shots = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8")).filter((s) => s.state);
+  const shots = JSON.parse(readFileSync(path.join(dir, "manifest.json"), "utf8"))
+    .map((m) => ({ ...m, shot: readFileSync(path.join(dir, m.file), "utf8") }));
+  // One browser's steps, up to the shot of the state.
+  const lines = readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("webkit ")).map((l) => l.slice(7));
+  return { shots, steps: lines.slice(0, lines.findIndex((l) => l.startsWith("shot ")) + 1) };
+}
+const captureStates = (t, body, extra = {}) =>
+  capture(t, body, { DEMO_CONSUMER_PASSWORD: "stub", STUB_ME: "1", ...extra }).shots;
+
+const runState = (t, line, extra) => {
+  const { shots, steps } = capture(t, `Screenshot pages: /map\nScreenshot state: ${line}`, extra);
+  return { shots: shots.filter((s) => s.state), steps };
+};
+const NET = ["net GET 127.0.0.1:3000 goes out", "net POST 127.0.0.1:3000 stopped", "net POST places.googleapis.com goes out"];
+
+test("a state line clicks, types, drags and scrolls, in the order written", (t) => {
+  const line = '/map click [data-testid="add"], a:has-text("עוד") fill #city input with "תל אביב" drag .pin by -60,40 show .hint';
+  const { shots, steps } = runState(t, line);
+  assert.deepEqual(steps, [
+    ...NET, 'click [data-testid="add"], a:has-text("עוד")', "fill #city input=תל אביב",
+    "move 20,40", "down", "move -40,80", "up", "show .hint", "photos", "shot one screen",
+  ]);
   assert.equal(shots.length, 2);
-  for (const shot of shots) {
-    assert.equal(shot.error, null);
-    assert.equal(shot.state, state);
-    assert.deepEqual(JSON.parse(readFileSync(path.join(dir, `${shot.file}.steps`), "utf8")), [
-      ["click", '[data-testid="a"]:visible, [data-testid="b"]:visible'],
-      ["fill", '[role="dialog"] input', "זכרון יעקב"],
-      ["click", 'button:has-text("תל אביב")'],
-      ["photos"],
-    ]);
+  assert.equal(shots[0].error, null);
+  assert.equal(`/map ${shots[0].state}`, line);
+});
+
+test("`type … into` keeps the shot to one screen, `fill` alone shoots the whole form", (t) => {
+  const typed = '/map click .a:visible, .b:visible type "זכרון יעקב" into [role="dialog"] input click button:has-text("תל אביב")';
+  const one = runState(t, typed);
+  assert.equal(`/map ${one.shots[0].state}`, typed);
+  assert.deepEqual(one.steps, [
+    ...NET, "click .a:visible, .b:visible", 'fill [role="dialog"] input=זכרון יעקב',
+    'click button:has-text("תל אביב")', "photos", "shot one screen",
+  ]);
+  assert.equal(runState(t, '/map fill #name with "רותי" click #next').steps.at(-1), "shot whole page");
+});
+
+test("a state that only clicks sends its requests as they are", (t) => {
+  assert.deepEqual(runState(t, "/map click #a").steps, ["click #a", "photos", "shot one screen"]);
+});
+
+for (const [bad, unread] of [["fill #city", "fill #city"], ["click #a fill #n with 'x' click #next", "fill #n with 'x' click #next"], ["drag .pin", "drag .pin"], ["press Enter", "press Enter"]]) {
+  test(`«${bad}» is reported as a failed state, and no step of it runs`, (t) => {
+    const { shots, steps } = runState(t, `/map ${bad}`);
+    assert.equal(shots.length, 2);
+    assert.ok(shots[0].error.endsWith(`Screenshot state line: ${unread}`));
+    assert.deepEqual(steps, ["shot one screen"]);
+  });
+}
+
+test("an answer step fills in only for a route the server does not have", (t) => {
+  const { shots, steps } = runState(t, '/map answer /api/new with {"center":{"lat":32.9,"lng":35}} click #go', { STUB_ANSWER: "1" });
+  assert.equal(shots[0].error, null);
+  assert.deepEqual(steps.slice(0, 3), ['server 404 -> {"center":{"lat":32.9,"lng":35}}', "server 200 -> its own answer", "click #go"]);
+});
+
+test("an answer step with broken JSON is reported", (t) => {
+  const { shots } = runState(t, "/map answer /api/new with {nope} click #go");
+  assert.ok(shots[0].error);
+});
+
+test("a `hold` state is shot while its request waits, and the page after it is loaded", (t) => {
+  const run = (state) => capture(t, `Screenshot pages: /food\nScreenshot state: ${state}`, { STUB_TEXT: "1" })
+    .shots.filter((s) => s.browser === "webkit");
+  const [held, page] = run("/food hold /list");
+  assert.deepEqual([held.state, held.error], ["hold /list", null]);
+  assert.equal(held.shot, "webkit:/food:loading");
+  assert.equal(page.shot, "webkit:/food:loaded");
+  const [clicked] = run("/food hold /list click #tab");
+  assert.deepEqual([clicked.state, clicked.error, clicked.shot], ["hold /list click #tab", null, "webkit:/food:loading"]);
+  const [missed] = run("/food hold /other");
+  assert.match(missed.error, /no request to \/other/);
+});
+
+const PAGE = "Screenshot pages: /my-orders\n";
+
+test("`as` edits the signed-in user for its own shot only, in both browsers", (t) => {
+  const shots = captureStates(t, PAGE + "Screenshot state: /my-orders as phone_verified=false\nScreenshot state: /my-orders as phone_verified=false click #open");
+  assert.equal(shots.length, 6);
+  for (const b of ["webkit", "chromium"]) {
+    const [closed, open, page] = shots.filter((m) => m.browser === b);
+    const user = ':{"role":"consumer","phone_verified":false}';
+    assert.deepEqual([closed.state, closed.error, closed.shot], ["as phone_verified=false", null, b + ":/my-orders" + user]);
+    assert.deepEqual([open.state, open.shot], ["as phone_verified=false click #open", b + ":/my-orders" + user + ":#open"]);
+    assert.equal(page.shot, b + ":/my-orders:served");
   }
+});
+
+for (const as of ["as role=true", "as phone_verified=False", "As phone_verified=false", "as phone_verified = false",
+  "as phone_verified=false,", "as phone_verified=false as email_verified=false", "as"]) {
+  test(`\`${as}\` is an error on its shot, never a shot of the unchanged user`, (t) => {
+    for (const steps of ["", " click #open"]) {
+      const shots = captureStates(t, PAGE + "Screenshot state: /my-orders " + as + steps).filter((m) => m.state);
+      assert.equal(shots.length, 2);
+      for (const m of shots) {
+        assert.equal(m.state, as + steps);
+        assert.match(m.error, /`as` takes one of phone_verified, email_verified/);
+        assert.ok(!m.shot.includes("#open"));
+      }
+    }
+  });
+}
+
+for (const [why, extra] of [["was never read", { STUB_NO_ME: "1" }], ["came back as an error", { STUB_STATUS: "401" }], ["was not JSON", { STUB_STATUS: "html" }]]) {
+  test(`a state whose user ${why} is reported, not passed`, (t) => {
+    const shots = captureStates(t, PAGE + "Screenshot state: /my-orders as phone_verified=false", extra).filter((m) => m.state);
+    assert.equal(shots.length, 2);
+    assert.ok(shots.every((m) => /never read/.test(m.error)));
+  });
+}
+
+test("a user read for one state does not vouch for the next", (t) => {
+  const line = "Screenshot state: /my-orders as phone_verified=false\n";
+  const shots = captureStates(t, PAGE + line + line, { STUB_ONCE: "1" }).filter((m) => m.state && m.browser === "chromium");
+  assert.deepEqual(shots.map((m) => /never read/.test(m.error || "")), [false, true]);
 });
