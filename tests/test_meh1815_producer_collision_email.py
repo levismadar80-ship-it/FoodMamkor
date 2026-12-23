@@ -34,7 +34,7 @@ class TestProducerVariant:
             "dana@example.com", "דנה", "password", flow="producer"
         )
         assert sent["to"] == "dana@example.com"
-        assert sent["subject"] == "ניסיון רישום עסק במהמקור — כבר יש חשבון"
+        assert sent["subject"] == "ניסיון רישום עסק במהמקור: כבר יש חשבון"
         body = sent["body"]
         # The whole point of the ticket: say the details were NOT saved.
         assert "פרטי העסק שמולאו בטופס לא נשמרו" in body
@@ -82,7 +82,7 @@ class TestConsumerVariantUnchanged:
         auth_emails.send_duplicate_attempt_email(
             "noa@example.com", "נועה", "password"
         )
-        assert sent["subject"] == "ניסיון רישום במהמקור — כבר יש חשבון"
+        assert sent["subject"] == "ניסיון רישום במהמקור: כבר יש חשבון"
         body = sent["body"]
         assert "מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת" in body
         assert "כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס כאן" in body

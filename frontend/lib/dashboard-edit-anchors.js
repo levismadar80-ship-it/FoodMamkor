@@ -40,6 +40,8 @@ export const ANCHOR_TO_KEY = {
   license: "license",
   // MEH-1167: kashrut-request card (badge request + cert photo + status).
   kashrut: "kashrut",
+  // MEH-4159: organic and olive-oil certificates, under the kashrut request.
+  certificates: "certificates",
   images: "images",
   // MEH-2058: LocationsEditor's own anchorId — was unregistered while the
   // now-deleted LocationCard (anchor "location", singular) sat beside it as
@@ -108,6 +110,7 @@ export const KEY_TO_ANCHOR = {
   categories: "categories",
   license: "license",
   kashrut: "kashrut",
+  certificates: "certificates",
   images: "images",
   locations: "locations",
   products: "products",
@@ -151,6 +154,9 @@ export const KEY_TO_GROUP = {
   businessName: "profile",
   license: "trust",
   kashrut: "trust",
+  // MEH-4159: not a GROUP_MEMBERS entry: a certificate is an extra, so its
+  // absence never counts against the group's "{done}/{total}".
+  certificates: "trust",
   // MEH-2058: not a GROUP_MEMBERS entry (LocationsEditor was never part of
   // the hub's "{done}/{total}" count, before or after this chunk) — only
   // registered here so a #locations deep link resolves to the right group.
@@ -181,7 +187,7 @@ export const KEY_TO_GROUP = {
 // order window and special hours are sections of the one «שעות» card, the
 // same shape.
 export const OPEN_KEY_FOR = (key) => {
-  if (key === "license" || key === "kashrut") return "trust";
+  if (key === "license" || key === "kashrut" || key === "certificates") return "trust";
   if (key === "orderWindow" || key === "specialHours") return "hours";
   return key;
 };

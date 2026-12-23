@@ -38,7 +38,7 @@ const REQUEST = {
 
 const ROWS = [
   REQUEST,
-  { ...REQUEST, id: "k2", producer_name: "מאפיית השכונה", badge_code: "organic-kosher", cert_url: null },
+  { ...REQUEST, id: "k2", producer_name: "מאפיית השכונה", badge_code: "organic-certified", cert_url: null },
   { ...REQUEST, id: "k3", producer_name: "יקב ההר", badge_code: "not-a-known-code", notes: "נשלח שוב" },
 ];
 
