@@ -1,6 +1,6 @@
 # ADR-048: The access token stays in localStorage, bound to an HttpOnly cookie
 
-**Status:** Proposed · on acceptance supersedes ADR-017
+**Status:** Accepted · Supersedes ADR-017
 **Date:** 2026-12-23
 **Deciders:** Sapir Levi
 **Source:** MEH-1641

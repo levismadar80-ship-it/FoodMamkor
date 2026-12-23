@@ -64,7 +64,7 @@ Re-check: 03/2027
 | [014](./ADR-014-voice-rules-hebrew-hybrid.md) | Voice rules — Hebrew Hybrid (UI gerund / brand feminine) | Accepted | 2026-05-23 | MEH-686 |
 | [015](./ADR-015-strategic-cancellations-pattern.md) | Strategic-framework cancellation pattern (2026-05-14 cohort) | Accepted | 2026-05-23 | MEH-686 |
 | [016](./ADR-016-risk-tier-nomenclature.md) | Risk-tier nomenclature — GREEN/YELLOW/RED (3-tier) | Accepted | 2026-05-23 | MEH-686 |
-| [017](./ADR-017-jwt-access-token-localStorage.md) | JWT access token in localStorage (refresh in HttpOnly cookie) | Accepted | 2026-05-23 | MEH-686 |
+| [017](./ADR-017-jwt-access-token-localStorage.md) | JWT access token in localStorage (refresh in HttpOnly cookie) | Superseded by ADR-048 | 2026-05-23 | MEH-686 |
 | [018](./ADR-018-hero-direction-hierarchy.md) | Hero direction hierarchy — Direction A canonical, Direction B secondary | Accepted | 2026-05-23 | MEH-686 |
 | [019](./ADR-019-component-state-tokens.md) | Component state tokens — opacity-on-cream + --fg-muted only | Accepted | 2026-05-23 | MEH-686 |
 | [020](./ADR-020-templates-in-repo.md) | Prompt templates promoted to repo (docs/templates/) | Accepted | 2026-05-24 | MEH-689 |
@@ -93,7 +93,7 @@ Re-check: 03/2027
 | [045](./ADR-045-order-delivery-routes.md) | A new order reaches the business on every route it works with (destinations per business: WhatsApp, email; later push, webhook, SMS), with a fallback ladder; the dashboard stays the one place an order is answered | Proposed | 2026-12-08 | MEH-4424 |
 | [046](./ADR-046-home-section-order.md) | The home page section order, one visitor question per section, each place with its reason; `HomeSectionOrderAdr.test.js` holds the code to the table | Accepted | 2026-12-12 | MEH-3080 |
 | [047](./ADR-047-site-today-marketplace-goal.md) | Mehamakor is a site for finding local food today; a marketplace is the goal, with a stated condition for using the word | Accepted | 2026-12-22 | MEH-4777 |
-| [048](./ADR-048-access-token-bound-to-cookie.md) | The access token stays in localStorage because it is useless without an HttpOnly cookie; the session does not move to a cookie | Proposed | 2026-12-23 | MEH-1641 |
+| [048](./ADR-048-access-token-bound-to-cookie.md) | The access token stays in localStorage because it is useless without an HttpOnly cookie; the session does not move to a cookie | Accepted | 2026-12-23 | MEH-1641 |
 
 ## Rulings logs
 - [`rulings-2026-11-17.md`](./rulings-2026-11-17.md) — every decision that was waiting on Sapir on 17/11 (reports + 58 Linear cards), ruled by CC on her instruction; execution still goes through the RED / Alembic / `.github` gates.
