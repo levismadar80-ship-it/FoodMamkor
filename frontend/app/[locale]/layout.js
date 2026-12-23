@@ -24,6 +24,7 @@ import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
+import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
@@ -289,6 +290,9 @@ export default async function LocaleLayout({ children, params }) {
             byte. Must run before any chunk, so it is inline and first in
             <head>; PrehydrationInputReplay (end of <body>) replays it. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_CAPTURE_SCRIPT }} />
+        {/* MEH-4300: a tap on a phone number while the page is still arriving
+            waits for its end; the browser would drop the rest of the page. */}
+        <script dangerouslySetInnerHTML={{ __html: CALL_LINK_WHILE_LOADING_SCRIPT }} />
         {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
             once this has set data-reveal; no JS = every block visible. */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
