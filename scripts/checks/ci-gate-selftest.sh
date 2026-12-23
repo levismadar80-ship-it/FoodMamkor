@@ -59,6 +59,15 @@ if ! grep -q "needs.changes.outputs.full != 'false'" "$WF" || ! grep -q "needs.c
   APPLIED=0
 fi
 
+# MEH-4782: the batch and a release PR run every stack, whatever paths
+# changed (the path lists are kept by hand and tests read files outside them).
+for f in "$WF" "$REPO_ROOT/.github/workflows/deploy.yml"; do
+  if ! grep -q 'frontend: ${{ steps.stacks.outputs.frontend }}' "$f" || ! grep -q 'backend: ${{ steps.stacks.outputs.backend }}' "$f" || ! grep -q 'mergify/merge-queue/\* \]\]; then' "$f"; then
+    echo "  MISSING   — $(basename "$f"): the batch / release PR no longer runs every stack (step 'stacks', MEH-4782)."
+    APPLIED=0
+  fi
+done
+
 DRAFT_GATED=$(grep -c "github.event.pull_request.draft == false" "$WF")
 echo "  draft-gated jobs currently in the file: $DRAFT_GATED (expected 6)"
 

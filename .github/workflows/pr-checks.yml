@@ -255,8 +255,8 @@ jobs:
     # to 35 minutes for the code run of the same commit (see that step).
     timeout-minutes: 45
     outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.stacks.outputs.frontend }}
+      backend: ${{ steps.stacks.outputs.backend }}
       workflows: ${{ steps.filter.outputs.workflows }}
       deps: ${{ steps.filter.outputs.deps }}
       npm_deps: ${{ steps.filter.outputs.npm_deps }}
@@ -341,6 +341,30 @@ jobs:
           fi
           echo "Tier: full=$full (event=$EVENT_NAME base=$BASE_REF head=$HEAD_REF labels=$LABELS)"
           echo "full=$full" >> "$GITHUB_OUTPUT"
+      # MEH-4782: the batch and a release PR run every stack, whatever paths
+      # changed. The path lists above are kept by hand, and the tests read
+      # files outside them: pytest reads frontend/messages, docs/ and
+      # scripts/, vitest reads e2e/ and scripts/. A list that misses one
+      # skips a test that should have run, and CI gate (which reads the same
+      # list) calls it «not touched». Before anything lands on staging or
+      # main, nothing is decided by the list: build, pytest, vitest and the
+      # rest run, and CI gate enforces them.
+      - name: Which stacks run (all of them on the batch and a release PR)
+        id: stacks
+        env:
+          FE: ${{ steps.filter.outputs.frontend }}
+          BE: ${{ steps.filter.outputs.backend }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -uo pipefail
+          if [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            FE=true; BE=true
+            echo "Batch or release PR: every stack runs, whatever paths changed."
+          fi
+          echo "Stacks: frontend=$FE backend=$BE"
+          echo "frontend=$FE" >> "$GITHUB_OUTPUT"
+          echo "backend=$BE" >> "$GITHUB_OUTPUT"
       # MEH-4173: a label, unlabel or body edit does not change the code. If an
       # earlier run of this workflow on the same head commit already measured
       # the heavy legs against the same base tip, reuse its results: the heavy
@@ -354,8 +378,8 @@ jobs:
       - name: Reuse the code run of this commit (label / body events)
         id: reuse
         env:
-          FE: ${{ steps.filter.outputs.frontend }}
-          BE: ${{ steps.filter.outputs.backend }}
+          FE: ${{ steps.stacks.outputs.frontend }}
+          BE: ${{ steps.stacks.outputs.backend }}
           WF: ${{ steps.filter.outputs.workflows }}
           DEPS: ${{ steps.filter.outputs.deps }}
           NPM_DEPS: ${{ steps.filter.outputs.npm_deps }}
