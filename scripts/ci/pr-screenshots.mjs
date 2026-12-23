@@ -299,7 +299,7 @@ async function holdRequests(page, path) {
   };
   await page.route(isHeld, handler);
   return {
-    asked: () => Promise.race([asked, new Promise((r) => setTimeout(() => r(false), 10000))]),
+    asked: () => Promise.race([asked, page.waitForTimeout(10000).then(() => false)]),
     async release() {
       await page.unroute(isHeld, handler);
       await Promise.all(waiting.map((route) => route.fallback().catch(() => {})));
