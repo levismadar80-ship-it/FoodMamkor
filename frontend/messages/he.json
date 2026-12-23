@@ -5260,6 +5260,20 @@
     }
   },
   "forms": {
+    "missing": {
+      "email": "כתבו את כתובת המייל",
+      "email_invalid": "כתבו כתובת מייל מלאה. למשל: name@example.com",
+      "password": "כתבו את הסיסמה",
+      "phone": "כתבו מספר טלפון תקין. למשל: 050-1234567",
+      "video_link": "הדביקו קישור לסרטון",
+      "site_link": "הדביקו קישור לאתר שלכם",
+      "business_name": "כתבו שם של שני תווים לפחות",
+      "category": "כתבו שם קטגוריה של שלוש אותיות לפחות",
+      "report": "כתבו מה לא מדויק",
+      "reason": "בחרו סיבה",
+      "details": "כתבו בכמה מילים מה הבעיה",
+      "text": "כתבו קצת יותר, לפחות {min} תווים"
+    },
     "email_typo": "אולי התכוונו ל־<fix>{email}</fix>?",
     "password": {
       "placeholder_default": "סיסמה",
@@ -12041,6 +12055,7 @@
     "sending": "בשליחה…",
     "resend_in": "אפשר לשלוח קוד נוסף בעוד {seconds} שניות",
     "code_label": "קוד אימות",
+    "code_missing": "כתבו את 6 הספרות של הקוד",
     "code_placeholder": "קוד בן 6 ספרות",
     "confirm_cta": "אמתו",
     "confirming": "באימות…",

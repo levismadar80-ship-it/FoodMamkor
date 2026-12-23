@@ -90,6 +90,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("owner_invite");
   const tReg = useTranslations("auth.register.producer");
   const tErr = useTranslations("error");
+  const tMissing = useTranslations("forms.missing");
   const tOauth = useTranslations("auth.oauth");
   // MEH-628's scoped translator for password-policy failure copy — the same
   // one ResetPasswordClient hands to `firstFailureMessage`. Separate from
@@ -230,10 +231,17 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // the code is RIGHT — only the server knows that — just that she has one.
   const codeComplete = codeIsLive && /^\d{6}$/.test(code.trim());
 
+  // The form's one line says what is missing, and the focus goes to that field.
+  /** @param {string} id @param {string} line */
+  const askFor = (id, line) => {
+    setValidation(line);
+    document.getElementById(id)?.focus();
+  };
+
   const sendCode = async () => {
     setSubmitError(null);
     setValidation(null);
-    if (!trimmedEmail) return setValidation(t("email_required"));
+    if (!trimmedEmail) return askFor("owner-invite-email", t("email_required"));
     setSendingCode(true);
     try {
       await api.post("/auth/owner-invite/email-code", {
@@ -267,9 +275,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
     // the address field lands here. Treat it as «שליחת קוד אימות».
     if (!codeIsLive) return sendCode();
     setSubmitError(null);
-    if (!trimmedEmail) return setValidation(t("email_required"));
-    if (!codeIsLive) return setValidation(t("code_required"));
-    if (!code.trim()) return setValidation(t("code_required"));
+    if (!trimmedEmail) return askFor("owner-invite-email", t("email_required"));
+    if (!code.trim()) return askFor("owner-invite-code", t("code_required"));
+    if (!password) return askFor("pw-password", tMissing("password"));
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));
     setValidation(null);
@@ -463,7 +471,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
             variant="secondary"
             size="md"
             onClick={sendCode}
-            disabled={sendingCode || !trimmedEmail}
+            disabled={sendingCode}
             data-testid="owner-invite-send-code"
             className="w-full"
           >
@@ -532,7 +540,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
           <Button
             type="submit"
             data-testid="owner-invite-submit"
-            disabled={submitting || !password || !code.trim() || !codeIsLive}
+            disabled={submitting}
             variant="primary"
             size="lg"
             className="w-full"

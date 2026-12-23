@@ -47,6 +47,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 const MAX_MENU_FILES = 5;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
@@ -129,6 +130,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const ts = useTranslations("screenshot_import");
   const { url, consentedAt } = typed;
   const owner = consentedAt !== "";
+  const tMissing = useTranslations("forms.missing");
+  const missing = useMissingFields([{ id: "import-url", problem: !url.trim() && tMissing("site_link") }]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // MEH-4590: leaving during a read (the phone's Back too): the answer that
@@ -160,7 +163,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   };
 
   const readSite = async () => {
-    if (needOwner() || !url.trim()) return;
+    if (missing.stop() || needOwner()) return;
     const gen = ++readGen.current;
     setBusy(true);
     setError("");
@@ -255,13 +258,13 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       <form data-testid="import-link" className="space-y-4" noValidate
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
-        <Input type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
+        <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
           placeholder="www.example.co.il" value={url} onChange={(e) => setTyped({ url: e.target.value, consentedAt })}
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy || !url.trim()} data-testid="import-scan">
+          <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
           <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>

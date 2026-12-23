@@ -180,14 +180,16 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
-  it("disables submit until a badge type is chosen", async () => {
+  it("submit with no badge type says to choose one, focuses the select, sends nothing", async () => {
     renderCard();
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    expect(screen.getByRole("button", { name: K.submit_cta })).toBeDisabled();
-    fireEvent.change(screen.getByTestId("kashrut-badge-select"), {
-      target: { value: "shmitta" },
-    });
-    expect(screen.getByRole("button", { name: K.submit_cta })).toBeEnabled();
+    const select = screen.getByTestId("kashrut-badge-select");
+    fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
+    expect(screen.getByRole("alert")).toHaveTextContent(K.select_placeholder);
+    expect(select).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: "shmitta" } });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   // MEH-1439: free-text kosher that isn't verified earns no public "כשר" filter

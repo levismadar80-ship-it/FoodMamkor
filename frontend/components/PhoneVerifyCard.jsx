@@ -150,7 +150,12 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   };
 
   const handleConfirm = async (value = code) => {
-    if (confirming || value.length !== OTP_LENGTH) return;
+    if (confirming) return;
+    if (value.length !== OTP_LENGTH) {
+      setError(t("code_missing"));
+      document.getElementById("otp-code")?.focus();
+      return;
+    }
     setConfirming(true);
     setError("");
     try {
@@ -180,6 +185,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const handleCodeChange = (e) => {
     const next = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setCode(next);
+    setError("");
     if (next.length === OTP_LENGTH && next !== lastAutoRef.current && !confirming) {
       lastAutoRef.current = next;
       handleConfirm(next);
@@ -265,7 +271,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
             <Button
               type="button"
               onClick={() => handleConfirm()}
-              disabled={confirming || code.length !== OTP_LENGTH}
+              disabled={confirming}
               variant="primary" size="sm"
             >
               {confirming ? t("confirming") : t("confirm_cta")}
