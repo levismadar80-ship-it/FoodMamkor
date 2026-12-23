@@ -706,7 +706,7 @@ export default function DeliveryBlock({
     return hasPickupRows ? <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} /> : null;
   }
   return (
-    <div data-testid="delivery-details">
+    <div data-testid="delivery-details" className="[&>*:last-child]:mb-0">
       {/* MEH-1536: "מגיעים אלייך?" checker — ADDITIVE, at the top of the block.
           Self-gates (offers_delivery, and hides when the answer is trivially
           yes or uniformly no — see DeliveryChecker.jsx:70-83). Everything
