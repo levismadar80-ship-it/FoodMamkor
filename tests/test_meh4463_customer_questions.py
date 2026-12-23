@@ -476,6 +476,19 @@ def test_her_own_answer_counts_where_words_are_the_answer():
         assert len(left) == len(missing_questions(_with_faqs(**bare))) - 1, question
 
 
+def test_a_question_about_something_else_answers_none_of_the_three():
+    bare = dict(products=[product(ingredients="", storage_info="")])
+    for question in (
+        "יש תשלום על ביטול?",
+        "יש תוספת תשלום על אריזת מתנה?",
+        "הכשרות נשמרת?",
+        "ההזמנה נשמרת לי?",
+    ):
+        assert missing_questions(_with_faqs(question, **bare)) == missing_questions(
+            _with_faqs(**bare)
+        ), question
+
+
 def test_her_own_answer_does_not_replace_a_field_a_filter_reads():
     b = _with_faqs(
         "זה כשר?",

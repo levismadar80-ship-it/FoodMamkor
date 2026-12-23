@@ -393,9 +393,19 @@ def asked_questions(producer: Any) -> list[str]:
 # which read the field and never a sentence, so for them the field stays asked.
 # Matched on the question alone; a wording missed here only keeps the tip shown.
 _WRITTEN: dict[str, re.Pattern[str]] = {
-    "payment": re.compile(r"משלמ|לשלם|תשלום|אשראי|מזומן|פייבוקס|בביט(?!\w)"),
+    "payment": re.compile(
+        # A fee, a cancellation or a refund is another question.
+        r"^(?!.*(?:ביטול|לבטל|תוספת|החזר)).*"
+        r"(?:משלמ|לשלם|תשלום|אשראי|מזומן|פייבוקס|בביט(?!\w))",
+        re.DOTALL,
+    ),
     "ingredients": re.compile(r"רכיבים|ממה (?:\w+ ){0,2}עשוי"),
-    "storage": re.compile(r"לאחסן|מאחסנ|אחסון|נשמר|כמה זמן (?:\w+ )?מחזיק"),
+    "storage": re.compile(
+        # «הכשרות נשמרת?», «ההזמנה נשמרת לי?»: kept, but not on a shelf.
+        r"^(?!.*(?:כשרות|הזמנ)).*"
+        r"(?:לאחסן|מאחסנ|אחסון|נשמר|כמה זמן (?:\w+ )?מחזיק)",
+        re.DOTALL,
+    ),
 }
 
 
