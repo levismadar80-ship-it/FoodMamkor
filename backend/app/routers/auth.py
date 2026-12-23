@@ -76,6 +76,7 @@ from app.constants import TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
 from app.database import get_db
+from app.middleware import refuse_other_sites, refuse_page_opens  # MEH-4467
 from app.models import Producer, User
 from app.rate_limit import (
     email_from_body,
@@ -96,6 +97,7 @@ from app.schemas.schemas import (
     Token,
     UserOut,
     UserRegister,
+    VerifyEmailRequest,
 )
 from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_for_session
@@ -231,7 +233,11 @@ def refresh_token(
     )
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(refuse_other_sites)],
+)
 @limiter.limit("30/minute")
 def logout(request: Request, response: Response) -> None:
     """MEH-326: clear the HttpOnly refresh-token cookie.
@@ -927,10 +933,35 @@ async def _commit_and_refresh(db: Session, user: User) -> None:
     await run_db_worker_for_session(db, db.refresh, user)
 
 
-@router.get("/verify-email", response_model=None)
+@router.post(
+    "/verify-email", response_model=None, dependencies=[Depends(refuse_other_sites)]
+)
 @limiter.limit("10/minute")
 def verify_email(
+    request: Request,
+    response: Response,
+    data: VerifyEmailRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Confirm the address with the token of the e-mailed link."""
+    return _use_verify_token(request, response, data.token, db)
+
+
+# LEGACY(2027-02-28, MEH-4467): the site called this before the POST above.
+# Kept for pages already open in a browser when the new site version ships.
+@router.get(
+    "/verify-email", response_model=None, dependencies=[Depends(refuse_page_opens)]
+)
+@limiter.limit("10/minute")
+def verify_email_by_get(
     request: Request, response: Response, token: str, db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """The POST above, for a page loaded before it existed."""
+    return _use_verify_token(request, response, token, db)
+
+
+def _use_verify_token(
+    request: Request, response: Response, token: str, db: Session
 ) -> dict[str, Any]:
     """Consume the one-time token (MEH-320: 404 unknown / 410 expired).
     MEH-3087: after the token is consumed, verify_email_session may sign in."""

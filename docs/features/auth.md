@@ -45,6 +45,7 @@
 * `tests/test_meh3975_claim_after_verify.py` · `frontend/__tests__/VerifyEmailReturnsToClaim.test.jsx` — הרשמה במייל מקישור השיוך חוזרת לשיוך אחרי האימות (MEH-3975).
 * `tests/test_meh3883_oauth_signup_race.py` — כניסה ראשונה עם Google / Apple (גם בהרשמת עסק) שמפסידה במרוץ על אותו מייל: אותו חשבון Google / Apple נכנס, כל השאר 409, אף פעם לא 500 (MEH-4227).
 * `tests/test_meh3690_google_code_exchange.py` — החלפת הקוד: טוקן של אפליקציה אחרת נדחה, מייל לא מאומת נדחה, בלי הסוד 503 (MEH-3690).
+* `tests/test_meh4467_request_origin.py` — אתר אחר לא יכול לנתק אותה או לאמת מייל בשמה, ואימות המייל נשלח ב-POST (MEH-4467).
 * `frontend/e2e/flows/_google-code-stub.ts` — תחליף ל-Google בבדיקות הדפדפן: החלון מחזיר קוד שהבדיקה בוחרת (MEH-3690).
 * `frontend/__tests__/use-google-sign-in.test.jsx` — טעינת הסקריפט של Google פעם אחת, וטעינה חוזרת אחרי כישלון (MEH-3690).
 * `frontend/__tests__/GoogleCodeSignIn.test.jsx` — הכפתור שלנו מופיע לפני שהסקריפט נטען, לחיצה פותחת את החלון, הקוד מוחלף, וסגירת החלון אינה שגיאה (MEH-3690).

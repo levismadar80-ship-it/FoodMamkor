@@ -486,7 +486,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/user_phone_verify.py` | the send / confirm logic behind POST /users/me/verify-phone and /verify-phone/confirm, plus the two state changes the decision names: a phone change clears … |
 | `services/vacation_state.py` | Single source of truth for the AdminSetting-backed vacation mode state. Returns a 'tuple[bool, date \| None]' that both the admin-facing typed wrapper and the … |
 | `services/verification_status.py` | MEH-2520 — is a business's public verification signal still true today? |
-| `services/verify_session.py` | Build the reply of GET /auth/verify-email: the Hebrew ack, plus a session when the link is opened in the browser that registered. … |
+| `services/verify_session.py` | Build the reply of /auth/verify-email: the Hebrew ack, plus a session when the link is opened in the browser that registered. … |
 | `services/weekly_owner_summary.py` | Once a week, each live business owner gets a short email with the last 7 days of her page: views, WhatsApp clicks, other contact clicks and new saves to … |
 | `services/whatsapp.py` | WhatsApp Cloud API client (MEH-508). |
 | `services/whatsapp_template_bodies.py` | The exact body text of each WhatsApp template as submitted to Meta, one entry per template name. … |

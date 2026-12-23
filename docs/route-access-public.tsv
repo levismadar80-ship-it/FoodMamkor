@@ -17,6 +17,7 @@ POST /auth/register	account creation happens before there is an account	bots che
 POST /auth/register/producer	business signup creates the account	bots checked
 POST /auth/register/producer/oauth	business signup with Google; provider token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/reset-password	the e-mailed reset token is the credential	bots no: the caller must already hold a token, a cookie or a signature
+POST /auth/verify-email	the one-time token from the verification e-mail is the credential; 10/minute per IP; refused when another site starts it	bots no: the caller must already hold a token, a cookie or a signature
 POST /business-suggestions	writes to or merges into the private outreach lead queue (never shown publicly); honeypot field; 5/hour per IP	bots checked
 POST /category-requests	a business asks for a category during signup, before it has an account; admin reviews	bots checked
 POST /chat	the site assistant answers visitors; rate limited, AI fail-open	bots checked
