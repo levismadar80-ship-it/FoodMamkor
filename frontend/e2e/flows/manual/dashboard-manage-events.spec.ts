@@ -235,7 +235,7 @@ test.describe("my events", () => {
     await expect(page.getByLabel(/^כותרת/)).toHaveValue("יום פתוח במאפייה");
     await expect(page.getByLabel(/^תיאור/)).toHaveValue("בואו לראות איך נאפה הלחם, עם טעימות לכל המשפחה.");
     await expectDate(page.getByLabel(/^תאריך/), A().event_date as string);
-    await expectTime(timeField(page, /^שעה/), "18:00");
+    await expectTime(timeField(page, /^שעת התחלה/), "18:00");
     await expect(page.getByLabel("מיקום ספציפי", { exact: true })).toHaveValue("בחווה שלנו");
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");
     // The category field shows the Hebrew label, not the key (events.categories.market).
