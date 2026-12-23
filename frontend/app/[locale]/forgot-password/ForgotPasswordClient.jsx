@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import Input from "@/components/ui/Input";
 import EmailAddress from "@/components/ui/EmailAddress";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -22,6 +23,12 @@ export default function ForgotPasswordClient() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // The page is kept alive on the way out: coming back after a typo in the
+  // address must find the field, not the old «sent» box.
+  const sentRef = useResetAfterSend(() => {
+    setSubmitted(false);
+    setEmail("");
+  });
 
   const missing = useMissingFields([
     { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },
@@ -34,6 +41,7 @@ export default function ForgotPasswordClient() {
     setLoading(true);
     try {
       await api.post("/auth/forgot-password", { email });
+      sentRef.current = true;
       setSubmitted(true);
     } catch {
       setError(t("auth.passwordRecovery.forgot.errors.send_failed"));

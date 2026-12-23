@@ -268,6 +268,11 @@ component under `app/[locale]/**/page` must be right on that second run:
   builds a map imports `lib/leaflet-zoom-teardown.js`: Leaflet 1.9.4 ends a
   zoom from a 250 ms timer that reads the removed pane after the map is gone
   («e._leaflet_pos», MEH-4300; its test fails a file that does not).
+- **A form that shows a «sent» message in its place uses
+  `useResetAfterSend`** (`lib/use-reset-after-send.js`): without it the next
+  visit opens on the old message, with no field. Kept on purpose: a step she
+  comes back to (a code, «check your inbox») and a standing status (on a
+  delivery waitlist, registered to an event).
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
   component that reads the clock while a page is prerendered is left out of
