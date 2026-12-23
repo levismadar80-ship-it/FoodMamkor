@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Error budget and before/after check of a release (MEH-4448, docs/SLO.md).
 
-  python scripts/release/reliability.py queries --new <sha> --old <sha>
+  python scripts/release/reliability.py queries [--new <sha> --old <sha>]
       The Sentry searches to run. CI has no Sentry token, so the thread that
       releases runs them through the Sentry connector.
 
@@ -111,6 +111,8 @@ def parse_vitals(text: str) -> Vitals:
         raise argparse.ArgumentTypeError(f"impossible values: {text}")
     if v.cls > 10:  # CLS is a small fraction; a value like 1943 means swapped columns
         raise argparse.ArgumentTypeError(f"CLS {v.cls} is impossible, check the order: LOADS,LCP,CLS,TAPS,INP")
+    if v.lcp < 50 or (v.taps and v.inp < 1):  # no page paints in under 50 ms: these are seconds
+        raise argparse.ArgumentTypeError(f"LCP and INP are in milliseconds: {text}")
     return v
 
 
@@ -228,7 +230,8 @@ def self_test() -> int:
             bad.append(f"FAIL parse accepted {text!r}")
         except argparse.ArgumentTypeError:
             pass
-    for text in ("null,1,0,1,1", "1,2,3", "3911,0.025,1943,1320,120", "1,nan,0,1,1", "1,1,0,1,-5"):
+    for text in ("null,1,0,1,1", "1,2,3", "3911,0.025,1943,1320,120", "1,nan,0,1,1", "1,100,0,1,-5",
+                 "3911,9.0,0.025,1320,120", "3911,1943,0.025,1320,0.476"):
         try:
             parse_vitals(text)
             bad.append(f"FAIL parse_vitals accepted {text!r}")
@@ -236,7 +239,7 @@ def self_test() -> int:
             pass
     if parse("5190, null, null") != Counts(5190, 0, 0):
         bad.append("FAIL null counts are not read as 0")
-    print("\n".join(bad) or f"self-test OK ({len(cases) + 12} cases)")
+    print("\n".join(bad) or f"self-test OK ({len(cases) + 14} cases)")
     return 1 if bad else 0
 
 
@@ -246,8 +249,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n", maxsplit=1)[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     q = sub.add_parser("queries")
-    q.add_argument("--new", required=True)
-    q.add_argument("--old", required=True)
+    q.add_argument("--new", default="<new sha>")
+    q.add_argument("--old", default="<old sha>")
     a = sub.add_parser("after")
     a.add_argument("--before", type=parse, required=True)
     a.add_argument("--after", type=parse, required=True)
