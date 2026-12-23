@@ -53,7 +53,7 @@ from app.utils.clock import israel_today, utc_now
 from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
 
 
-def _false_flag() -> Any:
+def _false_flag() -> "Column[bool]":
     """A NOT NULL boolean that starts False, in Python and in the DB (MEH-4443 C2)."""
     return Column(Boolean, nullable=False, default=False, server_default="false")
 
