@@ -576,12 +576,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     <p className="text-xs text-fg-muted mb-2 mt-3">
                       {t("area_min_hint")}
                     </p>
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-5 md:space-y-1.5">
                       {form.cities.map((c) => zoneOf[c] ? (
                         // MEH-3484: a zoned city takes the zone's values, so
                         // its own boxes would be overwritten on save.
                         <li key={c} className="flex items-center justify-between gap-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
-                          <span className="min-w-0 flex-1 truncate">{c}</span>
+                          <span data-testid="delivery-city-name" className="min-w-0 flex-1 break-words">{c}</span>
                           <span className="text-xs text-fg-muted">{t("city_in_zone", { zone: zoneOf[c] })}</span>
                         </li>
                       ) : (
@@ -589,7 +589,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                           key={c}
                           className="flex flex-wrap items-center justify-between gap-2 text-sm"
                         >
-                          <span className="min-w-0 flex-1 truncate">{c}</span>
+                          {/* MEH-4778: the name has its own line on a phone. Beside
+                              the boxes it kept 28px and showed «חד…». */}
+                          <span data-testid="delivery-city-name" className="w-full font-medium md:w-auto md:min-w-0 md:flex-1 md:font-normal break-words">{c}</span>
                           {/* MEH-3475: each box carries its own visible caption —
                               two bare number boxes side by side read alike. */}
                           <label className="flex flex-col gap-0.5 text-xs text-muted">

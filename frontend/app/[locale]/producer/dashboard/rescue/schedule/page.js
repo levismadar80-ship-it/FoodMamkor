@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import RescueScheduleForm from "@/components/dashboard/RescueScheduleForm";
 import { rescueBagsEnabled } from "@/lib/rescue";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 /**
  * Route:    /producer/dashboard/rescue/schedule
@@ -24,13 +24,14 @@ export default async function RescueSchedulePage({ params }) {
   const tBack = await getTranslations("rescue.counter_card");
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10" data-testid="rescue-schedule-page">
-      <PageHeader
-        back={{ href: "/producer/dashboard/rescue", label: tBack("back") }}
-        title={tTool("label")}
-        description={t("lead")}
-      />
+    <DashboardPage
+      template="settings"
+      data-testid="rescue-schedule-page"
+      back={{ href: "/producer/dashboard/rescue", label: tBack("back") }}
+      title={tTool("label")}
+      description={t("lead")}
+    >
       <RescueScheduleForm />
-    </div>
+    </DashboardPage>
   );
 }

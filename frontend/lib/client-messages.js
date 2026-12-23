@@ -75,6 +75,7 @@ export const CORE_NAMESPACES = [
   "error",
   "errors",
   "filter_axes",
+  "filters", // MEH-3080: only its button (CORE_SUBTREES)
   "footer",
   "home",
   "join",
@@ -426,13 +427,16 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   common: ["aria.close", "breadcrumb"],
+  // MEH-3080: the word on the header's «סינון» button at the wide sizes. The
+  // discovery routes list all of `filters` for the panel itself.
+  filters: ["button"],
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location",
-    // The same delivery-day control is used in home, list and map. Keep its
-    // few labels available without shipping the whole home catalog to map.
-    "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",
-    "producers.day_chip_clear_aria", "producers.day_panel_hint", "producers.day_option_aria",
+    // The day words are read by the home, list and map filter rows. Keep the
+    // one label available without shipping the whole home catalog to map.
+    "producers.days_chip_more",
+    "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],

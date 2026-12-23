@@ -4,8 +4,8 @@ import {
   ChatCircleSlash,
   Quotes,
   Seal,
-  Sparkle,
   Tag,
+  Ticket,
   TextAa,
   VideoCamera,
   Warning,
@@ -38,7 +38,7 @@ export const QUEUES = [
   // Admin's-turn counts only (status == "pending"): `pending_experiences` /
   // `pending_recipes` also count the owner's turn (changes_requested /
   // needs_revision), which is work in the queue but not a decision to make.
-  { href: "/admin/experiences", key: "experiences", Icon: Sparkle, stat: "experiences_awaiting_review" },
+  { href: "/admin/experiences", key: "experiences", Icon: Ticket, stat: "experiences_awaiting_review" },
   { href: "/admin/recipes", key: "recipes", Icon: Bread, stat: "recipes_awaiting_review" },
 ];
 

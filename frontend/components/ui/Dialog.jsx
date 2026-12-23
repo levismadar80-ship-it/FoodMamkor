@@ -4,6 +4,7 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef } from "react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * Dialog — the one centred modal of the site (MEH-3096).
@@ -66,6 +67,8 @@ export default function Dialog({
   const ref = useRef(null);
   useDialogFocus(ref, open, fallbackFocus);
   useDialogEscape(open && dismissible, onClose);
+  // Sapir 22/12: the phone's own Back closes the dialog, not the page.
+  useBackCloses(open && dismissible, onClose);
   // The page behind a modal does not scroll (same as Radix / Headless UI).
   useEffect(() => {
     if (!open) return undefined;

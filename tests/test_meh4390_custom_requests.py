@@ -26,6 +26,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.models.models import DeliveryArea
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
@@ -448,7 +449,7 @@ def test_a_delivery_request_needs_a_city_the_business_delivers_to(
 ):
     shop = _shop(db)
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = ["חיפה"]
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה"))
     shop.producer.delivery_fee = 30
     db.commit()
     where = {"fulfilment": "delivery", "delivery_address": "הרצל 1"}

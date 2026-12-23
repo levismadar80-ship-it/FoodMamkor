@@ -24,6 +24,7 @@ import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import PageTitle from "@/components/ui/PageTitle";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 /**
  * Module:   join/pricing/page
@@ -140,7 +141,7 @@ export default async function PricingPage({ params }) {
               href="/register/producer"
               trackPlacement="join-pricing"
               data-testid="pricing-hero-cta"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-8 py-3.5 font-medium text-white transition hover:bg-primary-dark"
+              className={JOIN_CTA}
             >
               {t("cta")}
             </BusinessCtaLink>

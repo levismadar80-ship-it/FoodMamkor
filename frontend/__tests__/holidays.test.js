@@ -71,7 +71,7 @@ describe("holidays.js — computed dates (MEH-2263, MEH-3017)", () => {
 
   it("every icon and search term survives the computation", () => {
     const t = holidaysOn("2026-11-14");
-    expect(t.pesach).toMatchObject({ icon: "Sparkle", searchParams: { q: "כשר לפסח" } });
+    expect(t.pesach).toMatchObject({ icon: "Wine", searchParams: { q: "כשר לפסח" } });
     expect(t.chanuka).toMatchObject({ icon: "Flame" });
   });
 

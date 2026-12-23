@@ -6,9 +6,8 @@ import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
-import { COLOR } from "@/lib/color-tokens";
 import Pressable from "@/components/ui/Pressable";
-import { DISCOVERY_CHIP } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -28,12 +27,6 @@ function scrollRowBy(el, delta) {
   if (typeof el.scrollBy === "function") el.scrollBy({ left: delta });
   else el.scrollLeft += delta;
 }
-
-// MEH-1465: fallback --cat-ring for a SELECTED category chip whose descriptor
-// carries no iconColor (an admin category with no CATEGORY_STYLES entry). The
-// DEFAULT category green (= primary / DEFAULT_CATEGORY_STYLE.color) — never a
-// new palette colour (MEH-763 lock).
-const DEFAULT_CAT_RING = COLOR.primary;
 
 // MEH-1545/MEH-1572: the row's trailing NON-CONTENT scroll extent while the
 // end spacer is mounted — the w-12 spacer (48px, fade clearance) + its gap-2
@@ -87,9 +80,8 @@ function chipPastEndEdge(chip) {
  * variant="category" — MULTI-select (MEH-1465). Callers pass EITHER the
  *   legacy single-key `activeKey` string (length-1 selection — /events + the
  *   pre-1465 rows) OR an `activeKeys` Set of the selected category keys. Both
- *   normalise to one Set internally, so a selection of any size renders the
- *   MEH-1181-A "Direction A" language (category-colour ring + faint wash +
- *   neutral label) on each selected chip. "כל" is the reset sentinel.
+ *   normalise to one Set internally. A selected chip is solid brand green
+ *   with a ✓ in place of its glyph. "כל" is the reset sentinel.
  *
  * variant="toggle" — boolean; any combination can be active.
  *   activeKeys: object { chipKey: boolean }.
@@ -442,7 +434,7 @@ export default function ChipScrollRow({
         // on an active chip stops clear of the fade zone (no JS offset math).
         // MEH-3911: snap-proximity can re-snap a chip past the END edge back
         // under the fade, so that case scrolls to "start" (chipPastEndEdge).
-        className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide min-w-0 ps-0 snap-x snap-proximity scroll-ps-0 scroll-pe-12 chip-scroll-fade-mask"
+        className="flex gap-2 overflow-x-auto py-[3px] scrollbar-hide min-w-0 ps-0 snap-x snap-proximity scroll-ps-0 scroll-pe-12 chip-scroll-fade-mask"
         // MEH-1572: the two mask stop depths (the gradient is in globals.css).
         style={fadeVars}
         // MEH-1465: category is now MULTI-select (a toolbar of toggle buttons),
@@ -456,44 +448,10 @@ export default function ChipScrollRow({
         {leading}
         {chips.map(withChipCopy).map((chip) => {
           const active = isActive(chip);
-          // MEH-1465 + MEH-1181-A "Direction A": a SELECTED category chip carries
-          // its category colour as a ring + 12% wash with a neutral dark label
-          // (the ring/glyph carry the colour, the label stays ≥4.5:1) — NOT the
-          // solid state-selected fill. The solid fill is kept for toggle chips
-          // and the "כל" reset baseline; "כל" drops to a ghost once ≥1 category
-          // is selected, so the coloured selection reads as the active state and
-          // "כל" reads as the escape. Spec: docs/DESIGN.md:478-506.
-          const isReset = variant === "category" && chip.key === "all";
-          const isCategorySelected = variant === "category" && !isReset && active;
-          // --cat-ring = the category's registry tint (textColor ?? color) — the
-          // exact value declared as the chip's `iconColor` (map-chips.js /
-          // ProducersClient). Fallback to the DEFAULT category green for an admin
-          // category with no registry style.
-          const catRing = chip.iconColor || DEFAULT_CAT_RING;
-          let stateClass;
-          let stateStyle;
-          if (isCategorySelected) {
-            stateClass = "text-text"; // neutral dark label (token = #1c1a17)
-            stateStyle = {
-              background: `color-mix(in srgb, ${catRing} 12%, #fff)`,
-              border: `1.5px solid ${catRing}`,
-              fontWeight: 600,
-            };
-          } else if (isReset && !active) {
-            // "כל" ghost — ≥1 category selected → it is the escape, not the state.
-            stateClass = "bg-surface text-muted border-border";
-          } else if (active) {
-            // solid fill: toggle-active chips + the "כל" baseline.
-            stateClass = "bg-state-selected text-white border-state-selected";
-          } else {
-            stateClass =
-              "bg-surface text-text border-border hover:border-primary hover:text-primary";
-          }
-          // Glyph tint: keep the category colour on the glyph UNLESS the chip is a
-          // solid white-fill state (toggle-active / "כל" baseline), where the
-          // glyph inherits the button's white currentColor. A SELECTED category
-          // chip (Direction A) KEEPS the tint — the glyph carries the colour.
-          const glyphSolidWhite = active && !isCategorySelected;
+          // Sapir 22/12/2026: one selected look, the brand green, for «כל»,
+          // for a category and for a service. It was dark green here, the
+          // category's own colour there. docs/DESIGN.md «Discovery chips».
+          const isCategorySelected = variant === "category" && chip.key !== "all" && active;
           return (
             <Pressable
               key={chip.key}
@@ -507,20 +465,12 @@ export default function ChipScrollRow({
               aria-pressed={active}
               // MEH-2199 chunk 1: roving tabindex — the row is ONE tab stop.
               tabIndex={chip.key === tabStopKey ? 0 : -1}
-              // MEH-764: chips are rounded-md on ALL surfaces (/home, /producers,
-              // /map) per DESIGN §Shapes / BRAND §3 (no pill on rectangles).
-              className={`${DISCOVERY_CHIP} shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${stateClass}`}
-              style={stateStyle}
+              className={`${DISCOVERY_CHIP} shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${active ? DISCOVERY_CHIP_SELECTED : DISCOVERY_CHIP_IDLE}`}
             >
-              {/* MEH-2500: a SELECTED category chip swaps its glyph for a ✓.
-                  Direction A carries the selection in the category's own tint,
-                  and every category has a different one, so on /map a selected
-                  «בשר ודגים» (red) and «ירקות» (green) read as decoration, not
-                  as a choice (Sapir 28/10). Colour can't be the only cue (WCAG
-                  1.4.1); the check is the Material filter-chip pattern. It
-                  keeps the tint, so the chip still says which category. */}
+              {/* MEH-2500: a SELECTED category chip swaps its glyph for a ✓:
+                  colour can't be the only cue (WCAG 1.4.1). */}
               {isCategorySelected ? (
-                <span className="shrink-0" aria-hidden="true" style={{ color: catRing }}>
+                <span className="shrink-0" aria-hidden="true">
                   <Check size={16} weight="bold" />
                 </span>
               ) : (
@@ -528,7 +478,7 @@ export default function ChipScrollRow({
                   <span
                     className="shrink-0"
                     aria-hidden="true"
-                    style={!glyphSolidWhite && chip.iconColor ? { color: chip.iconColor } : undefined}
+                    style={!active && chip.iconColor ? { color: chip.iconColor } : undefined}
                   >
                     {chip.icon}
                   </span>
