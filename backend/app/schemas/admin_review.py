@@ -244,7 +244,7 @@ class KashrutApproveIn(BaseModel):
         if v <= today:
             raise ValueError("תאריך התוקף של התעודה חייב להיות אחרי היום")
         if v > today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS):
-            raise ValueError("תאריך התוקף רחוק מדי — בדקי את התאריך שמודפס על התעודה")
+            raise ValueError("תאריך התוקף רחוק מדי. בדקי את התאריך שמודפס על התעודה")
         return v
 
 

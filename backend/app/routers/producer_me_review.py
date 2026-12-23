@@ -537,7 +537,7 @@ def request_producer_review(
     if resubmitting and producer.resubmission_count >= MAX_PRODUCER_RESUBMISSIONS:
         raise HTTPException(
             status_code=409,
-            detail="הגעתם למספר השליחות המקסימלי — צרו איתנו קשר",
+            detail="הגעתם למספר השליחות המקסימלי. צרו איתנו קשר",
         )
 
     # MEH-2120: ordered AFTER the status check, matching submit_for_review — an
@@ -549,7 +549,7 @@ def request_producer_review(
             status_code=422,
             detail={
                 "code": "submit_gate_incomplete",
-                "message": "עוד לא הכול מוכן — יש להשלים את פריטי החובה לפני שליחה לבדיקה",
+                "message": "עוד לא הכול מוכן. יש להשלים את פריטי החובה לפני שליחה לבדיקה",
                 "params": {"missing": missing},
             },
         )
@@ -659,7 +659,7 @@ def submit_for_review(
             status_code=422,
             detail={
                 "code": "submit_gate_incomplete",
-                "message": "עוד לא הכול מוכן — יש להשלים את פריטי החובה לפני שליחה לבדיקה",
+                "message": "עוד לא הכול מוכן. יש להשלים את פריטי החובה לפני שליחה לבדיקה",
                 "params": {"missing": missing},
             },
         )
