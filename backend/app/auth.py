@@ -690,7 +690,8 @@ def end_presented_session(request: Request, db: Session) -> None:
     """End the session whose refresh cookie this request carries, if any.
 
     The row outlives every token of the session: a copy may have been rotated
-    after the presented one, so the count starts now, not at its own `exp`.
+    after the presented one, so the count starts now, not at its own `exp`, and
+    a day is added for a refresh that is running at this moment.
 
     A failure is reported and swallowed: she still gets signed out of her
     browser (logout), or signed in (login). Call it when the request's own
@@ -707,7 +708,7 @@ def end_presented_session(request: Request, db: Session) -> None:
             insert(EndedSession)
             .values(
                 id=sid,
-                expires_at=now + timedelta(days=settings.refresh_token_expire_days),
+                expires_at=now + timedelta(days=settings.refresh_token_expire_days + 1),
                 created_at=now,
                 updated_at=now,
             )

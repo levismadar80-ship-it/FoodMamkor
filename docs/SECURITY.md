@@ -583,8 +583,7 @@ old one, record it in `ended_sessions`, and every token of that session gets
 401 from then on (`app/auth.py`,
 `tests/test_meh4467_logout_ends_session.py`). Other devices keep their own
 session. A failed write is reported to Sentry and the browser is still signed
-out. The one sign-in that does not end the session before it is accepting an
-owner invite as a new account: the refresh cookie is not sent to that route.
+out.
 
 **Code locations:**
 - `backend/app/auth.py` — `generate_fingerprint`, `hash_fingerprint`,

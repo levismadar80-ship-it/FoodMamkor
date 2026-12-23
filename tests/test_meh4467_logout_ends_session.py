@@ -20,6 +20,13 @@ from app.auth import REFRESH_COOKIE
 from app.models.oauth import EndedSession
 from app.services.retention_purge import run_purge
 from app.utils.clock import utc_now
+from tests._test_producer_owner_invite__common import (
+    _ACCEPT_URL,
+    approved,
+    arm_code,
+    invite,
+    valid_accept_payload,
+)
 from tests.conftest import make_user
 
 APP = Path(__file__).resolve().parents[1] / "backend" / "app"
@@ -114,6 +121,18 @@ def test_signing_in_again_ends_the_session_before_it(web, user):
     assert web.me(new) == 200
 
 
+def test_accepting_an_owner_invite_ends_the_session_before_it(web, user, db, client):
+    old = Session(web.login(user))
+    _, token = invite(client, db, approved(db))
+    code = arm_code(client, token)
+    client.cookies.clear()
+    body = valid_accept_payload(token, code)
+    new = Session(client.post(_ACCEPT_URL, json=body, cookies=old.cookies))
+    assert web.refresh(old).status_code == 401
+    assert web.me(old) == 401
+    assert web.me(new) == 200
+
+
 def test_a_failed_sign_in_ends_nothing(web, user, client):
     old = Session(web.login(user))
     client.cookies.clear()
@@ -196,6 +215,44 @@ def test_every_token_the_app_mints_names_its_session():
     unnamed = [
         where
         for where, node in calls
-        if "session_id" not in {k.arg for k in node.keywords}
+        if not any(
+            k.arg == "session_id"
+            and not (isinstance(k.value, ast.Constant) and k.value.value is None)
+            for k in node.keywords
+        )
     ]
     assert unnamed == []
+
+
+# Routes that hand out a refresh cookie without ending the presented session,
+# each with what makes that right.
+KEEPS_THE_SESSION_BEFORE = {
+    "refresh_token": "the same session goes on",
+    "logout_all_devices": "token_version ends every session",
+    "change_password": "token_version ends every session",
+    "update_profile": "an email change: token_version ends every session",
+    "accept_owner_invite_existing": "token_version ends every session",
+    "verify_email": "signs in only a browser that holds no session",
+}
+
+
+def test_every_sign_in_ends_the_session_before_it():
+    # Reads source for the same reason: a new sign-in route must decide.
+    undecided = []
+    for path in sorted((APP / "routers").rglob("*.py")):
+        functions = {
+            node.name: {
+                getattr(n, "id", getattr(n, "attr", None)) for n in ast.walk(node)
+            }
+            for node in ast.parse(path.read_text(encoding="utf-8")).body
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        }
+        for name, used in functions.items():
+            if "_set_refresh_cookie" not in used or name == "_set_refresh_cookie":
+                continue
+            # The cookie may be set in a helper that the route runs.
+            routes = {name} | {f for f, names in functions.items() if name in names}
+            ends = any("end_presented_session" in functions[f] for f in routes)
+            if not ends and name not in KEEPS_THE_SESSION_BEFORE:
+                undecided.append(f"{path.name}:{name}")
+    assert undecided == []

@@ -84,6 +84,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import (
     create_access_token,
+    end_presented_session,
     generate_fingerprint,
     hash_fingerprint,
     hash_password,
@@ -903,7 +904,7 @@ async def accept_owner_invite(
     # before its own existence lookup too (auth.py), for the neighbouring
     # reason that the two branches must take the same time.
     pwd_hash = await asyncio.to_thread(hash_password, body.password)
-    return await run_db_worker_for_session(
+    token = await run_db_worker_for_session(
         db,
         _claim_and_create,
         db,
@@ -911,6 +912,9 @@ async def accept_owner_invite(
         (producer, farmer_stamp, invited_name, pwd_hash),
         (response, background_tasks),
     )
+    # MEH-4467: the reply carries a new session; the one she came with ends.
+    await run_db_worker_for_session(db, end_presented_session, request, db)
+    return token
 
 
 def _checks_before_password(
