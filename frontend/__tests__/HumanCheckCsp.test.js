@@ -11,7 +11,9 @@ import { describe, expect, it } from "vitest";
 
 const config = fs
   .readFileSync(path.join(process.cwd(), "next.config.js"), "utf-8")
-  .replace(/^\s*\/\/.*$/gm, "");
+  .split("\n")
+  .filter((line) => !line.trimStart().startsWith("//"))
+  .join("\n");
 
 const sources = (name) => {
   const m = config.match(new RegExp("`" + name + " ([^`]*)`"));
