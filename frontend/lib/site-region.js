@@ -79,7 +79,7 @@ export const REGIONS = {
     // Friday and Saturday. Business days, «this weekend» and the no-send days follow it.
     weekend: [5, 6],
     // MEH-932 producer band for /map; the home page's mini map keeps its own Tel Aviv frame (MEH-939).
-    map: { center: [32.4, 34.95], zoom: 8, homeCenter: [32.0853, 34.7818] },
+    map: { center: [32.28, 35.02], zoom: 8, homeCenter: [32.0853, 34.7818] },
     siteDomain: "mehamakor.co.il",
   },
 };

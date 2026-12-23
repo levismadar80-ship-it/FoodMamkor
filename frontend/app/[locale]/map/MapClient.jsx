@@ -55,10 +55,10 @@ const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
 // no backend radius param, no extra fetch (staging is sparse — a handful of
 // producers, trivial to scan). Empty-near-me fallback view = the MEH-932
-// producer-band default ([32.4, 34.95] zoom 8, MapComponent.jsx:297-306) so
+// producer-band default ([32.28, 35.02] zoom 8, MapComponent.jsx:297-306) so
 // a "no businesses near you" result still shows ALL producers, never a blank.
 const NEAR_ME_RADIUS_KM = 25;
-// MEH-4443: the market table's /map default (Israel: [32.4, 34.95], zoom 8).
+// MEH-4443: the market table's /map default (Israel: [32.28, 35.02], zoom 8).
 const NEAR_ME_DEFAULT_CENTER = MARKET.map.center;
 const NEAR_ME_DEFAULT_ZOOM = MARKET.map.zoom;
 // MEH-2843: wait for the bottom sheet (and, since MEH-3119, the picked card
@@ -379,7 +379,7 @@ export default function MapPage({ initialChipGate = null }) {
   // one into the search box — and that is already the stated reason the pick
   // becomes a sort origin (MEH-2014 PR 2, below). Panning is the same answer
   // to the same intent, so the two paths stop disagreeing.
-  // The MEH-932 producer-band default ([32.4, 34.95] zoom 8,
+  // The MEH-932 producer-band default ([32.28, 35.02] zoom 8,
   // MapComponent.jsx:297-305) still governs the INITIAL view; it is only
   // displaced once the visitor has said where she is.
   // A GPS origin is NOT touched here: handleGpsClick and goToMyLocation

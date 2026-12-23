@@ -4,13 +4,15 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
+import BasemapTiles from "@/components/BasemapTiles";
 import { useTranslations } from "next-intl";
 import { ArrowsOut, X } from "@phosphor-icons/react";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { styleForProducer } from "@/lib/category-registry";
+import { PIN_SHADOW } from "@/lib/basemap";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
@@ -128,7 +130,7 @@ function locationIcon(location, producer) {
       width:${size}px;height:${size}px;border-radius:50%;
       background:${secondary ? "#fff" : color};
       border:2px solid ${secondary ? color : "#fff"};
-      box-shadow:0 1px 5px rgba(0,0,0,0.2);
+      box-shadow:${PIN_SHADOW};
       display:flex;align-items:center;justify-content:center;
     ">${inner}</div>`;
   return L.divIcon({
@@ -344,16 +346,9 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           MEH-1659: `zoomControl` is now absent for the same reason and by
           the same mechanism — its default is true, and the +/− buttons are
           the inline preview's only zoom affordance.
-          The string below is byte-identical to HomepageMiniMap.jsx:236 —
-          legal text, never translated.
-          REUSES: frontend/components/HomepageMiniMap.jsx:233,236 */}
-      {/* MEH-3077: per-tile referrerPolicy — OSM 403s a tile with no Referer;
-          set on the <img>, it wins over any page-level policy. */}
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+          The credit itself comes from lib/basemap.js, one text for every map:
+          legal text, never translated. */}
+      <BasemapTiles />
       {/* MEH-1611: one pin per point of THIS business — branch → filled
           category pin, pickup / market_stand → hollow outline. When the
           business has no locations[] rows we keep the original single

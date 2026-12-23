@@ -233,7 +233,7 @@ export const MEAT_LEGEND_GROUP = "meat";
 
 // Six businesses, every pair > 31 km apart (60 px at zoom 8 ≈ 31 km at this
 // latitude — leaflet.markercluster's wide radius, MapComponent.jsx), so the
-// default camera ([32.4, 34.95] z8, MEH-932) shows SEVEN individual pins and no
+// default camera ([32.28, 35.02] z8, MEH-932) shows SEVEN individual pins and no
 // cluster: P1's branch (Haifa) + its pickup point (Tiberias, 51 km east) + five
 // single-point businesses. Exactly FIVE carry a review (RATING_SORT_THRESHOLD,
 // lib/rating-gate.js) so the «הכי מדורגות» option is offered; all six carry the
@@ -308,6 +308,13 @@ export function distanceLabel(p: Producer, fix: { latitude: number; longitude: n
 export type Catalog = { seen: URL[] };
 export type TileLog = Array<{ z: number; t: number }>;
 
+/** One of our map tiles; group 1 is the tile's z (lib/basemap.js). */
+export const OWN_TILE = /img\.mehamakor\.co\.il\/tiles\/v\d+\/\w+\/(\d+)\/\d+\/\d+\.webp/;
+export const TILE_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4+uEFAAWrAs6boVdzAAAAAElFTkSuQmCC",
+  "base64",
+);
+
 /** Stub the two incidental external hosts; record which zoom each tile request asked for. */
 export async function stubExternal(page: Page): Promise<TileLog> {
   const tiles: TileLog = [];
@@ -315,10 +322,13 @@ export async function stubExternal(page: Page): Promise<TileLog> {
   // single host since MEH-3077), which
   // a `**/tile.openstreetmap.org/**` glob does not match (measured — it recorded
   // nothing, and a null log is also the reassuring answer, testing.md).
-  await page.route(/tile\.openstreetmap\.org\//, (route: Route) => {
-    const m = /\/(\d+)\/\d+\/\d+\.png/.exec(route.request().url());
-    if (m) tiles.push({ z: Number(m[1]), t: Date.now() });
-    return route.fulfill({ status: 204, body: "" });
+  // MEH-953: the maps ask for our own tiles; one is 512px, so its z is one
+  // less than the map's zoom. An empty answer would make the page switch to
+  // OpenStreetMap, so the stub is a real 1x1 image.
+  await page.route(OWN_TILE, (route: Route) => {
+    const m = OWN_TILE.exec(route.request().url());
+    if (m) tiles.push({ z: Number(m[1]) + 1, t: Date.now() });
+    return route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG });
   });
   await page.route("**/nominatim.openstreetmap.org/**", (route: Route) => route.fulfill({ json: [] }));
   return tiles;
@@ -436,7 +446,10 @@ export function currentTileZooms(shell: Locator): Promise<string> {
       null,
     );
     const zs = [...(top?.querySelectorAll<HTMLImageElement>("img.leaflet-tile") ?? [])].map(
-      (e) => /\/(\d+)\/\d+\/\d+\.png/.exec(e.src)?.[1] ?? "?",
+      (e) => {
+        const z = /\/tiles\/v\d+\/\w+\/(\d+)\//.exec(e.src)?.[1];
+        return z ? String(Number(z) + 1) : "?";
+      },
     );
     return [...new Set(zs)].sort().join(",") || "no tiles";
   });

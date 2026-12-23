@@ -1,11 +1,14 @@
 /**
  * Module:   image-cache worker (img.mehamakor.co.il)
  * Purpose:  Serve Mehamakor's images from our own copies in Cloudflare R2
- *           (bucket mehamakor-images), so Cloudinary stops serving each view.
+ *           (bucket mehamakor-images), so Cloudinary stops serving each view,
+ *           and the map's background tiles from the packs beside them.
  * Touches:  R2 binding IMAGES (read only). No edge cache: every view is one
  *           R2 read (class B, 10M a month free), so a copy deleted with its
  *           original (backend/app/cloudinary_utils.py destroy_image) stops
- *           being served at once. Browsers still cache for a year.
+ *           being served at once. Browsers still cache for a year. Map tiles
+ *           do go through the edge cache: nobody deletes one, and a new drawing
+ *           gets a new version in its address.
  * Does NOT: fetch from Cloudinary or cache Cloudinary's responses. Cloudinary's
  *           AUP §4.2 forbids a cache in front of it on the Free plan (MEH-4190),
  *           so a copy that is not in R2 yet is a 302 to Cloudinary, and the
@@ -14,8 +17,11 @@
  * Key:      /<crop>/w<width>/<path after /upload/>  →  same R2 key, where crop is
  *           o | 4x3 | 16x10 | 1x1 | 16x9, or og (the 1200x630 JPEG link
  *           preview, w1200 only). frontend/lib/cloudinary.js builds it.
+ *           /tiles/<version>/<he|en>/<z>/<x>/<y>.webp  →  one entry inside
+ *           tiles/<version>/<he|en>/<z>/<x>>6>_<y>>6>.bin, written by
+ *           scripts/map-tiles/pack.mjs. frontend/lib/basemap.js builds it.
  * History:  MEH-4190 (02/12 a Cloudinary proxy, never used by the site; 03/12
- *           replaced by this R2 reader; 14/12 the og crop).
+ *           replaced by this R2 reader; 14/12 the og crop); MEH-953 (map tiles).
  */
 const CLOUD = "dfzpscjks";
 const CLOUDINARY = `https://res.cloudinary.com/${CLOUD}/image/upload`;
@@ -60,12 +66,65 @@ function fallback(k) {
   });
 }
 
+// A pack holds 64x64 tiles: 4096 entries of offset + length (u32, little
+// endian), then the images. Length 0 = nothing drawn there.
+const TILE = /^\/tiles\/(v\d+)\/(he|en)\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.webp$/;
+const PACK = 64;
+const ENTRY = 8;
+// A 1x1 WebP in the map's land colour (#f5f0e8): past the drawn area the map
+// stays plain, where a 404 would make the site switch to its other map.
+const BLANK = "UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAdQ+NYXvf+BiOh/AAA=";
+
+async function tile([, version, lang, z, x, y], env) {
+  const folder = `tiles/${version}`;
+  const pack = `${folder}/${lang}/${Number(z)}/${x >> 6}_${y >> 6}.bin`;
+  const slot = (y % PACK) * PACK + (x % PACK);
+  const head = await env.IMAGES.get(pack, { range: { offset: slot * ENTRY, length: ENTRY } });
+  if (head) {
+    const entry = new DataView(await head.arrayBuffer());
+    const length = entry.getUint32(4, true);
+    if (length) {
+      const body = await env.IMAGES.get(pack, { range: { offset: entry.getUint32(0, true), length } });
+      if (body) return body.arrayBuffer();
+      return null;
+    }
+  } else if (!(await env.IMAGES.head(`${folder}/ready.txt`))) {
+    return null; // this version is not uploaded (yet)
+  }
+  return Uint8Array.from(atob(BLANK), (c) => c.charCodeAt(0));
+}
+
+async function serveTile(request, key, env, ctx) {
+  const cache = globalThis.caches?.default;
+  const url = new URL(request.url);
+  const id = new Request(url.origin + url.pathname);
+  const hit = await cache?.match(id);
+  if (hit) return request.method === "HEAD" ? new Response(null, hit) : hit;
+  let bytes;
+  try {
+    bytes = await tile(key, env);
+  } catch {
+    return new Response("Storage error", { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!bytes) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  const headers = {
+    "Content-Type": "image/webp",
+    "Cache-Control": `public, max-age=${ONE_YEAR}, immutable`,
+    "Access-Control-Allow-Origin": "*",
+  };
+  if (cache) ctx?.waitUntil(cache.put(id, new Response(bytes, { headers })));
+  return new Response(request.method === "HEAD" ? null : bytes, { headers });
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    const k = parse(new URL(request.url).pathname);
+    const { pathname } = new URL(request.url);
+    const asTile = TILE.exec(pathname);
+    if (asTile) return serveTile(request, asTile, env, ctx);
+    const k = parse(pathname);
     if (!k) {
       return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     }

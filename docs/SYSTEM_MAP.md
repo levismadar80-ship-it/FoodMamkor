@@ -18,7 +18,7 @@ This page links to those and does not repeat their numbers.
    │  images               ▼
    ├──────────▶ img.mehamakor.co.il (Worker → R2 copy; none yet → 302 Cloudinary, MEH-4190)
    ├──────────▶ Cloudinary        Railway (FastAPI, one process, us-west2)
-   │  map tiles                    │            │
+   │  map tiles: the same Worker; OpenStreetMap only when ours do not load (MEH-953)
    ├──────────▶ OpenStreetMap      │            ├─▶ Anthropic   (moderation, chat, menus, groups, product text)
    │  sign-in                      ▼            ├─▶ Resend      (email)
    └──────────▶ Google / Apple   Postgres       ├─▶ WhatsApp Cloud API (Meta)
@@ -49,7 +49,8 @@ This page links to those and does not repeat their numbers.
 | Vercel (server components) | Backend | page data (`lib/server-fetch.js`) | 404 only for "not found"; anything else is a 5xx page, never a de-indexing 404 |
 | Browser | Cloudinary | images, through `next/image` | broken images, page still renders |
 | Browser | `img.mehamakor.co.il` (Cloudflare Worker `image-cache`, reads R2) | our images in the stored shapes and widths up to 1200 (plus w1920 of 16:9 and uncropped site photos wider than 1920, the home and hub heroes, `wide` in `optimizeCloudinary`), through `next/image` (`lib/cloudinary.js`, MEH-4190), also the admin and dashboard thumbnails and the MCP result card (`image_mirror.r2_image_url`), and the image URLs in JSON-LD, which crawlers fetch (`structuredImageUrl` in `lib/seo.js`, 14/12); no copy yet → 302 to Cloudinary | an R2 error also falls back to Cloudinary; the Worker down = broken images |
-| Browser | OpenStreetMap | map tiles (needs a Referer) | grey map |
+| Browser | `img.mehamakor.co.il/tiles/` (the same Worker, packs in R2 written by `scripts/map-tiles/`) | the map background, Hebrew or English names (MEH-953, `lib/basemap.js`) | the map switches to OpenStreetMap's tiles |
+| Browser | OpenStreetMap | map tiles when ours do not load (needs a Referer) | plain ground under the pins |
 | Browser | Google Identity / Apple | sign-in tokens | password login still works |
 | Browser | Google Places or Nominatim | address autocomplete (`lib/places.js`) | falls back to settlement only |
 | Browser | Nominatim (reverse) | the city of the device location, rounded point only (`lib/locate-city.js`: the home city picker and «המיקום שלי» in the delivery checker) | the visitor types the city |

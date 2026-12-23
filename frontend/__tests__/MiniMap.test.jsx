@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 // Google). Leaflet + react-leaflet are stubbed — jsdom has no real map.
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key) => {
     const map = {
       default_label: "מיקום",

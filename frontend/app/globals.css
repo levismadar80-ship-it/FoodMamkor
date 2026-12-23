@@ -662,13 +662,33 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   width: 100%;
   border-radius: 16px;
 }
-/* Warm map tiles — reduces the cold blue of OpenStreetMap to match the
-   site's cream/forest palette. Matches design system v2 specification.
-   saturate(0.85): gentle desaturation so tiles look warm without bleeding
-   into marker colors. Sepia removed — it was desaturating the overall
-   viewport enough to make colored category markers look gray/muted. */
-.leaflet-tile-pane {
+/* MEH-953: the ground before the tiles arrive is the land of our own tiles
+   (lib/basemap.js), so the map fills in without a grey flash. */
+:root .leaflet-container {
+  background: #f5f0e8;
+}
+/* OpenStreetMap's tiles show only when ours do not load: softened to sit
+   closer to the site's palette. */
+.basemap-osm {
   filter: saturate(0.85) brightness(1.02);
+}
+/* Dark mode: the same images turned dark (invert, then the hues back), so no
+   second set of tiles is kept. The ground is the land colour after the filter. */
+:root[data-theme="dark"] .leaflet-container {
+  background: #1d1a15;
+}
+:root[data-theme="dark"] .basemap-own,
+:root[data-theme="dark"] .basemap-osm {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.86) saturate(0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .leaflet-container {
+    background: #1d1a15;
+  }
+  :root[data-theme="system"] .basemap-own,
+  :root[data-theme="system"] .basemap-osm {
+    filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.86) saturate(0.7);
+  }
 }
 /* Defensive: ensure no filter ever reaches the marker pane (e.g. if a
    future Tailwind utility accidentally cascades into Leaflet's DOM). */
