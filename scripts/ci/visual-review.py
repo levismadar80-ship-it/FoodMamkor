@@ -97,13 +97,14 @@ Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
    one PR at a time «looked thrown one after the other»). When this PR adds a
    part to a screen that was already there (a section, card, banner, row of
    buttons), read that screen from top to bottom and name what each part gives
-   the person. It is a `bug` only when you can name the two parts: the same
+   the person. It is a `bug` only when you can name the two parts, at
+   least one of them added by this PR: the same
    action or message is offered twice as a main thing; what she must know or do
    first sits below something she needs less, because the new part was put at
    the top or added at the end; or two parts do one job and belong together.
    An author's `Screen order:` line says which order was meant: check the shots
-   against it. A missing line is not a finding. This is the one place where
-   item 13 allows a finding about order.
+   against it. The line never settles or drops a finding (only an answer line
+   can), and a missing line is not a finding. When unsure, it is not a finding.
 """
 
 
