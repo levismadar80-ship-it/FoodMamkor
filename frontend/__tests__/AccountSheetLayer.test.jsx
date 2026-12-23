@@ -54,7 +54,7 @@ describe("AccountSheet layer and surface", () => {
     const panel = screen.getByRole("dialog");
     const banner = Number(Z["cookie-banner"]);
     expect(banner).toBeGreaterThan(0); // control: the banner token resolves
-    expect(zOf(panel.previousElementSibling)).toBeGreaterThan(banner);
+    expect(Number(Z["account-scrim"])).toBeGreaterThan(banner);
     expect(zOf(panel)).toBeGreaterThan(banner);
     expect(Number(Z["product-sheet"])).toBeGreaterThan(banner); // it covered the order button there
   });

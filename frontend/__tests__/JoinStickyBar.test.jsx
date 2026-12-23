@@ -141,8 +141,8 @@ describe("content", () => {
 
   it("rides above the BottomNav pill on phones and is flush from md (pill hidden)", () => {
     renderPage();
-    expect(bar().className).toContain("bottom-[var(--bottom-nav-clearance,");
-    expect(bar().className).toContain("md:bottom-0");
+    expect(bar().className).toContain("bottom-[calc(var(--bottom-nav-clearance,");
+    expect(bar().className).toContain("md:bottom-[var(--cookie-banner-h,0px)]");
     // No blur / glass (BRAND §3) and a bare z class, not a new arbitrary token.
     expect(bar().className).not.toMatch(/backdrop-blur/);
     expect(bar().className).not.toMatch(/z-\[/);
