@@ -808,7 +808,7 @@ export const SITE_CLAIMS = {
   "presence_check.q.faq.a.partly": { sha: "a20fb4da6266", noClaim: "an answer to the question" },
   "presence_check.q.faq.a.no": { sha: "795bc8ac7b3a", noClaim: "an answer to the question" },
   "presence_check.result.gaps_heading_first": { sha: "2b996ebba23e", noClaim: "a heading over her own gaps; it says nothing about the site" },
-  "presence_check.result.gaps_more": { sha: "a45520ab8a04", noClaim: "a button label" },
+  "presence_check.result.gaps_more": { sha: "88559a004ddc", noClaim: "a button label" },
   "presence_check.result.gaps_less": { sha: "fdb52dc2c276", noClaim: "a button label" },
   "presence_check.result.gap.maps.yes_no_reviews": { sha: "3344f773f7cc", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },
   "presence_check.result.gap.maps.unsure": { sha: "adc4affd3994", noClaim: "her own answer, and what it means for her customers; it says nothing about the site" },

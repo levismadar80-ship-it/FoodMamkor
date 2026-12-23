@@ -12605,7 +12605,7 @@
       },
       "gaps_heading": "מה חסר, ומה מהמקור משלימה",
       "gaps_heading_first": "מה הכי כדאי להשלים קודם",
-      "gaps_more": "{count, plural, one {הצגת דבר נוסף} two {הצגת עוד שני דברים} other {הצגת עוד # דברים}}",
+      "gaps_more": "{count, plural, one {הצגת דבר נוסף לשיפור} two {הצגת עוד שני דברים לשיפור} other {הצגת עוד # דברים לשיפור}}",
       "gaps_less": "הצגת פחות",
       "missing_label": "חסר",
       "unchecked_label": "לא נבדק",

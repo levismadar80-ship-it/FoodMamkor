@@ -51,7 +51,7 @@ describe("the order of the presence result", () => {
     const all = scorePresence(answers).gaps.map((g) => g.fill);
     expect(fills()).toEqual(all.slice(0, 3));
     const more = screen.getByTestId("presence-gaps-more");
-    expect(more).toHaveTextContent("הצגת עוד 3 דברים");
+    expect(more).toHaveTextContent("הצגת עוד 3 דברים לשיפור");
     fireEvent.click(more);
     expect(fills()).toEqual(all);
     fireEvent.click(more);
