@@ -17,6 +17,7 @@ import Avatar from "@/components/ui/Avatar";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   AccountSheet
@@ -109,10 +110,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement;
-    const items = () =>
-      panelRef.current
-        ? panelRef.current.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')
-        : [];
+    const items = () => tabStops(panelRef.current);
     items()[0]?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") return onClose();

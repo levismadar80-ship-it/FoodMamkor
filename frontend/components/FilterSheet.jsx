@@ -19,6 +19,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   FilterSheet
@@ -236,10 +237,7 @@ export default function FilterSheet({
   const dragStartY = useRef(null);
 
   const focusables = () => {
-    if (!panelRef.current) return [];
-    const all = [
-      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'),
-    ];
+    const all = tabStops(panelRef.current);
     // MEH-3271: the ✕ is phone-only (lg:hidden). On desktop it is
     // display:none, so as the first focusable it swallowed the initial focus
     // and broke the Tab trap's first stop. Found by the fresh reviewer.

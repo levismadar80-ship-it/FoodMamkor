@@ -2,6 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
@@ -125,10 +126,8 @@ export default function LoginPromptModal({
       if (e.key === "Escape") { onClose(); return; }
       if (e.key !== "Tab") return;
 
-      const focusables = modalRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      if (!focusables?.length) return;
+      const focusables = tabStops(modalRef.current);
+      if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
 

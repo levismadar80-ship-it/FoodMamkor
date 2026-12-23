@@ -3,6 +3,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
@@ -475,10 +476,8 @@ export default function MiniMap({
       if (event.key !== "Tab") return;
       // Leaflet's own +/− links and the OSM attribution link are focusable and
       // live inside the overlay, so they are part of the loop by construction.
-      const focusables = overlayRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusables?.length) return;
+      const focusables = tabStops(overlayRef.current);
+      if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       // MEH-3271: focus that has left the overlay is pulled back in.
