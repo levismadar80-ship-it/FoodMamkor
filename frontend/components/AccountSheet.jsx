@@ -302,8 +302,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               carrying rowCls — geometrically identical to the SignOut row (same
               min-h-[48px], gap-3, start line, muted tier) and a single
               full-row tap target (≥44px). "עב / EN" moves inside as the visible
-              affordance label (aria-hidden — the button's aria-label already
-              names the switch action). */}
+              label, which is also the button's name (WCAG 2.5.3). */}
           {row("language") && (
             <li className={liCls}>
               <LanguageToggle

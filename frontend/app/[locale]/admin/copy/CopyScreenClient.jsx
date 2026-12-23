@@ -67,7 +67,7 @@ function GroupBlock({ group, all, open }) {
     >
       <summary className="cursor-pointer px-4 py-3 flex flex-col gap-1">
         <span className="flex flex-wrap items-baseline gap-2">
-          <span dir="ltr" className="inline-block font-mono font-semibold">
+          <span dir="ltr" className="inline-block font-mono font-semibold [overflow-wrap:anywhere]">
             {group.name}
           </span>
           <span className="text-sm text-muted">

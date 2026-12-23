@@ -37,6 +37,7 @@ import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
@@ -308,7 +309,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
         // read as a second review card.
         <div className="mt-3 border-s-2 border-primary/40 ps-3" data-testid="review-reply">
           <p className="text-sm font-semibold text-primary-dark">{t("reply_heading")}</p>
-          <p className="text-sm text-text/85 leading-relaxed whitespace-pre-line mt-0.5">
+          <p className="text-sm text-text/85 leading-relaxed whitespace-pre-line mt-0.5" lang={hebrewLang(reply)}>
             {reply}
           </p>
           {review.reply_at && formatReviewDate(review.reply_at, locale) && (
@@ -824,7 +825,7 @@ export default function ReviewsSection({
                   </div>
                 </div>
                 {review.body && (
-                  <p className="text-base text-text/85 leading-relaxed whitespace-pre-line">
+                  <p className="text-base text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(review.body)}>
                     {review.body}
                   </p>
                 )}

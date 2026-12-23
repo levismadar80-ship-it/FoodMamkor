@@ -46,6 +46,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -239,7 +240,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               {event.category}
             </span>
           ))}
-          <PageTitle kind="page" className="mb-3">
+          <PageTitle kind="page" className="mb-3" lang={hebrewLang(event.title)}>
             {event.title}
           </PageTitle>
           {/* MEH-2548: who runs it, right under the title (Eventbrite / Luma
@@ -371,7 +372,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         <div className="lg:col-start-1 mt-8 lg:mt-8 space-y-8">
           {/* MEH-2989: «about» before the map, as on Luma / Eventbrite / Meetup. */}
           {event.description && (
-            <div data-testid="event-description" className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90">
+            <div data-testid="event-description" className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
               {event.description}
             </div>
           )}

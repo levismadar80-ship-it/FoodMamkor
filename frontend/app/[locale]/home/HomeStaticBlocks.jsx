@@ -22,6 +22,7 @@ import { buttonLook } from "@/components/ui/Button";
 import HomeFeaturedProducts from "./HomeFeaturedProducts";
 import { getRecentlyViewedIds, recentLayout, recentPrepaintScript, COMPACT_MAX, MAX_ENTRIES } from "@/lib/recently-viewed";
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -371,10 +372,10 @@ export function HomeFeaturedProducer({ featured }) {
             )}
             <FeaturedHandover handover={featured.handover} />
             {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
-            <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
+            <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]" lang={hebrewLang(featured.name)}>
               {featured.name}
             </h3>
-            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">
+            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4" lang={hebrewLang(featured.quote)}>
               {featured.quote}
             </p>
             {featured.attribution && (

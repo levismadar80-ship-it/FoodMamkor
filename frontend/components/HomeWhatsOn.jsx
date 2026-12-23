@@ -73,6 +73,7 @@ import Avatar from "@/components/ui/Avatar";
 import useNearViewport from "@/hooks/useNearViewport";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -563,7 +564,7 @@ function WhatsOnCard({ entry, labels }) {
                 )}
               </span>
             )}
-            <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary">
+            <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary" lang={hebrewLang(entry.title)}>
               {entry.title}
             </span>
             {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}

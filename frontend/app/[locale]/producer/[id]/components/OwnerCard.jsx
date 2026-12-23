@@ -5,6 +5,7 @@ import ImageWithFallback from "@/components/ImageWithFallback";
 import { IMAGE_RATIOS } from "@/lib/cloudinary";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   OwnerCard
@@ -90,7 +91,7 @@ export default function OwnerCard({ producer, heading, nested = false }) {
             </div>
           </div>
         )}
-        {bio && <p className="mt-3 text-text/85 leading-relaxed whitespace-pre-line">{bio}</p>}
+        {bio && <p className="mt-3 text-text/85 leading-relaxed whitespace-pre-line" lang={hebrewLang(bio)}>{bio}</p>}
       </div>
     );
   }
@@ -133,7 +134,7 @@ export default function OwnerCard({ producer, heading, nested = false }) {
           </div>
         </div>
         )}
-        {bio && <p className="text-sm leading-relaxed text-text">{bio}</p>}
+        {bio && <p className="text-sm leading-relaxed text-text" lang={hebrewLang(bio)}>{bio}</p>}
       </div>
     </section>
   );

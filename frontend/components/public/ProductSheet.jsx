@@ -42,6 +42,7 @@ import {
 } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
@@ -598,7 +599,7 @@ export default function ProductSheet({
           </div>
 
           <div className="flex flex-col gap-3 p-4">
-            <h2 className="font-headline-md text-xl font-bold text-text">
+            <h2 className="font-headline-md text-xl font-bold text-text" lang={hebrewLang(product.name)}>
               {product.name}
             </h2>
             <ProductWeekdaysLine product={product} className="-mt-2 text-sm text-fg-muted" />
@@ -639,6 +640,7 @@ export default function ProductSheet({
               <p
                 className="whitespace-pre-line text-sm leading-relaxed text-text"
                 data-testid="product-sheet-description"
+                lang={hebrewLang(product.description)}
               >
                 {product.description}
               </p>

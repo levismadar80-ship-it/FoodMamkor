@@ -204,7 +204,8 @@ export default function ProducerDashboardLayout({ children }) {
     staff,
   });
   const titleTab = tabsFor(user, orders.visible).find((tab) => tabIsActive(tab, pathname));
-  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending);
+  // MEH-4467: a screen opened from a tab is named by its own heading.
+  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending, titleTab?.href !== pathname);
 
   // MEH-1599: 401 and 403 are DIFFERENT outcomes and must not share a branch.
   //   - unauthenticated (401) → /login, now carrying ?redirect= so she lands

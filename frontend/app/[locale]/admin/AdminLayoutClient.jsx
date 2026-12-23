@@ -29,7 +29,8 @@ import {
   Lock,
   SignOut,
 } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useDashboardTitle } from "@/lib/use-dashboard-title";
 import { useAuth } from "@/lib/auth-context";
 import { publicHome } from "@/lib/admin-host";
 import EmptyState from "@/components/ui/EmptyState";
@@ -129,6 +130,9 @@ function AdminShell({ children }) {
   const { user, loading, logout, authUnreachable } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // MEH-4467 (WCAG 2.4.2): every admin screen is named by its own heading; they
+  // all carried the home page's title.
+  useDashboardTitle(null, useLocale(), pathname, 0, true);
   // Per-queue counts for the sidebar badges + the queue filter. MEH-2359: the
   // whole `stats` object is kept — one number per queue (admin/queues.js), not
   // the old aggregate that summed six queues (incl. home_products, MEH-796)

@@ -25,6 +25,7 @@ import useRescueReservation from "@/lib/use-rescue-reservation";
 import RescueOfferAction from "./RescueOfferAction";
 import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   RescueOfferPage
@@ -166,7 +167,7 @@ export default function RescueOfferPage({ offerId }) {
             <span className="block font-semibold">{t("offer_page.business_link", { name: producer.name })}</span>
             {/* The business's own one-liner (Wolt's «about the venue» line): who packs the bag. */}
             {producer.short_description && (
-              <span className="block text-sm text-text line-clamp-2" data-testid="rescue-offer-business-about">
+              <span className="block text-sm text-text line-clamp-2" data-testid="rescue-offer-business-about" lang={hebrewLang(producer.short_description)}>
                 {producer.short_description}
               </span>
             )}
