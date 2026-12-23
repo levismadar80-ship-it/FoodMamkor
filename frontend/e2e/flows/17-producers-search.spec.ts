@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { stableCatalog } from "./_stable-catalog";
 
 // The listing uses the same header search as the homepage. This suite
 // checks the public route with no fixtures; no particular business is needed.
@@ -150,5 +151,32 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
     await page.locator("#producers-search-input:visible").first().press("Enter");
     await page.waitForURL(/[?&]q=/, { timeout: 10_000 });
     expect(new URL(page.url()).searchParams.get("q")).toBe(TERM);
+  });
+});
+
+// MEH-4467 (survey of 23/12): on /en a business picked from the search results
+// opened its Hebrew page, and so did the full results page, because the search
+// box used a router that does not know the page's language.
+test.describe("Search on the English site stays in English", () => {
+  test("a business picked from the results opens under /en", async ({ page, request }) => {
+    const rows = stableCatalog<{ slug?: string | null; name: string }>(await (await request.get("/api/producers?limit=20")).json());
+    // Its name is part of no other name, so the first matching row is this one.
+    const business = rows.find((r) => r.slug && !rows.some((o) => o !== r && o.name.includes(r.name)));
+    expect(business, "control: a business with an address of its own").toBeTruthy();
+    await page.goto("/en/producers");
+    const sheet = await openSearch(page);
+    await sheet.getByRole("combobox").fill(business!.name);
+    await sheet.getByRole("option").filter({ hasText: business!.name }).first().click();
+    await page.waitForURL((url) => decodeURI(url.pathname) === `/en/${business!.slug}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
+  test("the full results page opens under /en", async ({ page }) => {
+    await page.goto("/en/about");
+    const sheet = await openSearch(page);
+    await sheet.getByRole("combobox").fill("לחם");
+    await sheet.getByRole("combobox").press("Enter");
+    await page.waitForURL((url) => url.searchParams.get("q") === "לחם");
+    expect(new URL(page.url()).pathname).toBe("/en/producers");
   });
 });
