@@ -10,7 +10,7 @@
  *           trigger is lib/use-focus-return.js.
  * History:  MEH-3506 (creation).
  */
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 /**
  * @param {import("react").RefObject<HTMLElement | null>} box holds the targets
@@ -19,7 +19,8 @@ import { useCallback, useEffect, useRef } from "react";
 export function useFocusWhenLost(box) {
   const wanted = useRef(/** @type {string[]} */ ([]));
   // No dependency list: the change can arrive a render later (after a request).
-  useEffect(() => {
+  // A layout effect: focus moves with the change itself, never a frame after it.
+  useLayoutEffect(() => {
     if (wanted.current.length === 0) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     for (const name of wanted.current) {
