@@ -17,6 +17,7 @@ vi.mock("@/lib/api", () => ({ default: { get: getMock } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authRef.current }));
 
 import { useApi, useUserApi, invalidateApi, apiKey } from "@/lib/use-api";
+import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
 
 // A fresh cache per test; deduping left at the layer's own default so the
 // dedup case measures the real setting.
@@ -159,6 +160,24 @@ describe("useUserApi (MEH-3536)", () => {
     expect(screen.getByTestId("out").textContent).toBe("…");
     await act(async () => resolve({ data: { owner: 2 } }));
     expect(screen.getByTestId("out").textContent).toBe('{"owner":2}');
+  });
+
+  it("a sign-out drops what was read for the account and keeps public answers", async () => {
+    getMock.mockImplementation((path) => Promise.resolve({ data: path }));
+    const both = (
+      <>
+        <Reader path="/mine" user testId="mine" />
+        <Reader path="/public" testId="public" />
+      </>
+    );
+    const { unmount } = render(both); // the tab's own cache, as on the site
+    await screen.findByText('"/mine"');
+    unmount();
+    await act(async () => runSignOutCleanups());
+    getMock.mockReturnValue(new Promise(() => {}));
+    render(both);
+    expect(screen.getByTestId("mine").textContent).toBe("…");
+    expect(screen.getByTestId("public").textContent).toBe('"/public"');
   });
 
   it("the key carries the user id", () => {

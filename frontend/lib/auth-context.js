@@ -29,13 +29,12 @@ export class PasskeyStepRequired extends Error {
     this.name = "PasskeyStepRequired";
   }
 }
-import { CONTACT_SESSION_KEY, DRAFT_KEY } from "./register-draft"; // MEH-2915
 import {
   USER_CITY_CHANGED_EVENT,
   readUserCity,
   seedCityFromProfile,
 } from "./use-user-city";
-import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
+import { forgetPersonalStorage } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
 
@@ -292,12 +291,10 @@ export function AuthProvider({ children }) {
     await api.post("/auth/me/delete", body);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    clearOrderAgainHint();
     // MEH-2915: same reasoning as logout below, and more plainly so — an
     // account that has just been deleted must not leave an unfinished
     // registration draft behind on the device.
-    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
-    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    forgetPersonalStorage();
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
@@ -309,7 +306,6 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    clearOrderAgainHint();
     // MEH-2915: an unfinished registration draft belongs to the session that
     // was signing out, not to whoever uses the device next — the resume
     // banner would otherwise offer one person's fill back to another.
@@ -320,8 +316,7 @@ export function AuthProvider({ children }) {
     // sitting in front of the wizard — a token that lapsed mid-fill would eat
     // her work, which is the opposite of what the draft is for. Signing out is
     // a deliberate "I am done here"; an expiry is not.
-    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
-    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    forgetPersonalStorage();
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
