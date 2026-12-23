@@ -37586,7 +37586,7 @@
     },
     "/admin/emails/{log_id}/resend": {
       "post": {
-        "description": "MEH-3404: send this email again to the address it went to. 404 gone,\n409 not a kind that may be sent again or sent again in the last 10\nminutes, 502 when Resend did not give the email back or did not take it.",
+        "description": "MEH-3404: send this email again to the address it went to. 404 gone,\n409 with the reason otherwise: not a kind that may be sent again, sent in\nthe last 10 minutes, or Resend did not give the email back or take it (not\na 502: the screen hides the reason of every 5xx).",
         "operationId": "resend_email_admin_emails__log_id__resend_post",
         "parameters": [
           {
