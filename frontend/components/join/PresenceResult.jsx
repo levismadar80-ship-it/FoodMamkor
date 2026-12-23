@@ -180,6 +180,7 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
         <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-surface-card sm:w-auto`} onClick={onCta} data-testid="presence-cta">
           {t("cta")}
         </Link>
+        {r.gaps.length > 0 && <p className="mx-auto mt-3 max-w-md text-sm text-white/90" data-testid="presence-kept">{t("kept")}</p>}
         <p className="mt-4">
           <Link href={ORDERS_GUIDE_PATH} className="tap-area text-sm text-white underline underline-offset-4">{t("cta_orders")}</Link>
         </p>

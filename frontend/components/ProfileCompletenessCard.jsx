@@ -27,6 +27,7 @@ import {
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import Pressable from "@/components/ui/Pressable";
+import { useSavedGaps } from "@/lib/presence-saved";
 
 /**
  * ProfileCompletenessCard — MEH-288.
@@ -57,6 +58,8 @@ import Pressable from "@/components/ui/Pressable";
  *           MEH-1895 (hours as the 5th step; the ring's divisor became
  *           steps.length, closing the gap MEH-1884 left — the card mounted for
  *           missing hours while showing 4/4 green).
+ *           MEH-4407 (a row the owner's presence check on this device also
+ *           found missing says so).
  *           MEH-3659 (one checklist: ring, chips, next-step box and bottom CTA
  *           removed; draft mode lists only what blocks «שליחה לבדיקה»).
  *
@@ -321,18 +324,24 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
  * a plain label link. One open row at a time is the Shopify setup-guide shape; the
  * WhatsApp code row is the exception and stays open while undone (MEH-3886).
  */
+/** Checklist row → the presence-check question that found it missing (MEH-4407). */
+const CHECK_QUESTION = { image: "photos", products: "products", product: "products", hours: "hours" };
+
 /** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
 function DismissRow({ row, onDismiss, text }) {
   if (!onDismiss || !row.dismissKey || row.done) return null;
   return <DismissHintMenu item={text} onDismiss={() => onDismiss(row.dismissKey)} testId={`completeness-dismiss-${row.key}`} />;
 }
 
-function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined }) {
+function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined, checkGaps = [] }) {
   const openKey = rows.find((r) => !r.done)?.key;
   return (
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
       {rows.map((r) => {
         const text = labelOf(r);
+        const note = !r.done && checkGaps.includes(CHECK_QUESTION[r.key]) && (
+          <span className="block text-xs font-normal text-fg-muted" data-testid={`completeness-check-${r.key}`}>{t("from_check")}</span>
+        );
         const status = <span className="sr-only">{r.done ? t("checklist_done") : t("checklist_todo")}</span>;
         // MEH-3886: the WhatsApp code row is always open while undone. It
         // depends on no other step, and as a grey line behind «מוצר» it left an
@@ -352,7 +361,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               <div className="flex items-start gap-2">
                 <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
                   <RowMark done={false} />
-                  {text}
+                  <span>{text}{note}</span>
                   {status}
                 </p>
                 <DismissRow row={r} onDismiss={onDismiss} text={text} />
@@ -379,7 +388,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
             ) : (
               <Link href={r.href} className={ROW_LINK}>
                 <RowMark done={r.done} />
-                <span className={r.done ? "text-text" : "text-primary font-medium"}>{text}</span>
+                <span className={r.done ? "text-text" : "text-primary font-medium"}>{text}{note}</span>
                 {status}
                 {/* MEH-3745: hover is the only cue a row is a link, and a phone has no hover. */}
                 <CaretLeft
@@ -435,6 +444,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   const tQ = useTranslations("dashboard.producer.questions");
   // MEH-4463: tips she marked «לא רלוונטי לעסק שלנו», kept on the server.
   const dh = useDismissedHints(producer);
+  const checkGaps = useSavedGaps();
   if (!producer) return null;
 
   if (producer.status === "draft") {
@@ -463,6 +473,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
               : SHARED_GATE_LABELS.has(row.key) ? tMissing(row.key)
                 : t(`draft_steps.${row.key}`)}
           t={t}
+          checkGaps={checkGaps}
           openContent={(r) =>
             r.key === "phone_verified" ? (
               <div data-testid="draft-phone-verify">
@@ -545,6 +556,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         labelOf={(row) => t(`steps.${row.key}`)}
         t={t}
         onDismiss={dh.hide}
+        checkGaps={checkGaps}
       />
       {extras}
       {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}

@@ -7747,6 +7747,15 @@
           "open_check": "See the full comparison"
         }
       },
+      "presence_gaps": {
+        "heading": "From the check you did, also worth doing",
+        "rows": {
+          "orders": "Turn on orders on the site",
+          "google": "Connect your Google profile and check that the details match",
+          "reviews": "Ask customers for reviews"
+        },
+        "hide": "Hide this list"
+      },
       "completeness": {
         "red_headline": "A few key details left before you're live",
         "red_sub": "Location and contact details help customers find and reach you",
@@ -7781,6 +7790,7 @@
         "draft_headline": "{count, plural, one {One more step before review} other {# more steps before review}}",
         "draft_ready": "All set",
         "counter": "{done} of {total}",
+        "from_check": "Also missing in the check you did",
         "improve_headline": "Improve your page",
         "open_cta": "Complete",
         "license_note": "Without a licence number the page goes live without the “Verified” badge",
@@ -12583,7 +12593,8 @@
       "og": {
         "title": "My presence check score: {score} out of 100"
       },
-      "note": "The score comes only from your answers. We keep the score on this device only, to compare with your next check.",
+      "kept": "If you sign up on this device, we mark in your dashboard what the check found missing.",
+      "note": "The score is based only on your answers. The score and what is missing are kept only on this device.",
       "previous": "Last time you got {previous}, and now {score}.",
       "previous_same": "You got {score} last time too."
     }
