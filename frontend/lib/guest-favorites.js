@@ -73,6 +73,11 @@ export function forgetGuestFavorites(gone) {
   if (after.length !== before.length) writeIds(after);
 }
 
+/** Sign-out and account deletion (not an expired session). */
+export function clearGuestFavorites() {
+  writeIds([]);
+}
+
 /** True once per browser, on the save that reaches SIGN_IN_HINT_FROM. */
 export function takeSignInHint() {
   if (getGuestFavoriteIds().length < SIGN_IN_HINT_FROM) return false;

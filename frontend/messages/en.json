@@ -91,6 +91,7 @@
     },
     "toasts": {
       "favoritesMoved": "Your favorites were added to your account",
+      "favoritesNotAllMoved": "Some favorites haven't reached your account yet. They're saved in this browser, and we'll try again next time you open the site.",
       "sessionExpired": "Your session expired. Please sign in again",
       "loginAgainCta": "Sign in"
     },

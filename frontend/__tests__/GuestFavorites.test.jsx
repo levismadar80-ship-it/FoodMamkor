@@ -44,6 +44,7 @@ import {
   GUEST_FAVORITES_KEY,
   GUEST_FAVORITES_MAX,
   addGuestFavorite,
+  forgetGuestFavorites,
   getGuestFavoriteIds,
 } from "@/lib/guest-favorites";
 import { mergeGuestFavorites } from "@/lib/guest-favorites-merge";
@@ -137,7 +138,7 @@ describe.each([
 describe("moving to the account", () => {
   it("sends every save, oldest first, and empties the browser", async () => {
     ["a", "b", "c"].forEach(addGuestFavorite);
-    expect(await mergeGuestFavorites(ME)).toBe(3);
+    expect(await mergeGuestFavorites(ME)).toEqual({ moved: 3, kept: 0 });
     expect(posted()).toEqual(["a", "b", "c"]);
     expect(getGuestFavoriteIds()).toEqual([]);
   });
@@ -146,9 +147,24 @@ describe("moving to the account", () => {
     ["ok", "lost", "busy", "left"].forEach(addGuestFavorite);
     api.post.mockImplementation((url) =>
       url.endsWith("lost") ? fail() : url.endsWith("busy") ? fail(429) : url.endsWith("left") ? fail(404) : Promise.resolve({ data: {} }));
-    expect(await mergeGuestFavorites(ME)).toBe(1);
+    expect(await mergeGuestFavorites(ME)).toEqual({ moved: 1, kept: 2 });
     expect(getGuestFavoriteIds()).toEqual(["busy", "lost"]);
     expect(isFavorited("lost")).toBe(false);
+  });
+
+  it("a failed save leaves the heart full when the account already had the business", async () => {
+    addGuestFavorite("had");
+    api.get.mockResolvedValue({ data: [{ producer_id: "had" }] });
+    api.post.mockImplementation(() => fail(429));
+    await mergeGuestFavorites(ME);
+    expect(isFavorited("had")).toBe(true);
+  });
+
+  it("un-hearted while its save is on the way: the removal is sent again after it", async () => {
+    addGuestFavorite("a");
+    api.post.mockImplementation(async () => { forgetGuestFavorites(["a"]); return { data: {} }; });
+    expect(await mergeGuestFavorites(ME)).toEqual({ moved: 0, kept: 0 });
+    expect(api.delete).toHaveBeenCalledWith("/users/me/favorites/a");
   });
 
   it("a save made in another tab during the move survives", async () => {
@@ -185,9 +201,9 @@ describe("moving to the account", () => {
   it("signing out mid-way stops it: the rest never reaches the next account", async () => {
     ["1", "2", "3", "4", "5", "6"].forEach(addGuestFavorite);
     api.post.mockImplementation(async () => { resetFavoritesCache(); return { data: {} }; });
-    await mergeGuestFavorites(ME);
+    expect(await mergeGuestFavorites(ME)).toEqual({ moved: 0, kept: 0 });
     expect(posted()).toEqual(["1", "2", "3", "4"]);
-    expect(getGuestFavoriteIds()).toEqual(["6", "5"]);
+    expect(api.delete).not.toHaveBeenCalled();
   });
 
   it("an owner's own business is not saved to her account", async () => {
@@ -198,7 +214,7 @@ describe("moving to the account", () => {
 
   it("signed out, nothing moves", async () => {
     addGuestFavorite("a");
-    expect(await mergeGuestFavorites(null)).toBe(0);
+    expect(await mergeGuestFavorites(null)).toEqual({ moved: 0, kept: 0 });
     expect(api.post).not.toHaveBeenCalled();
   });
 });

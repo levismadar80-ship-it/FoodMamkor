@@ -208,6 +208,11 @@ export async function refreshFavorites() {
   if (gen === generation && loaded) await refreshRows();
 }
 
+/** MEH-4785: the account's own list, as last read, holds this business. @param {string} producerId */
+export function isInLoadedList(producerId) {
+  return seenIds.has(producerId);
+}
+
 /** Changes when the signed-in session ends (sign-out, expiry). */
 export function favoritesSession() {
   return generation;

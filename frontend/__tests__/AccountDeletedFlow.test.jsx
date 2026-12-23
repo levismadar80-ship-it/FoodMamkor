@@ -70,6 +70,7 @@ async function runDelete() {
     </NextIntlClientProvider>,
   );
   const btn = await screen.findByTestId("del");
+  localStorage.setItem("guest_favorites", '["left-behind"]');
   await act(async () => {
     btn.click();
   });
@@ -88,6 +89,7 @@ describe("deleteAccount leaves for the confirmation page", () => {
     await runDelete();
     expect(apiPost).toHaveBeenCalledWith("/auth/me/delete", { password: "example-pw-123" });
     expect(localStorage.getItem("token")).toBeNull();
+    expect(localStorage.getItem("guest_favorites")).toBeNull(); // MEH-4785
     expect(replace).toHaveBeenCalledWith("/account-deleted");
   });
 

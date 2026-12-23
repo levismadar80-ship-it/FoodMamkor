@@ -11,6 +11,7 @@ import {
   ensureFavoritesLoaded,
   resetFavoritesCache,
 } from "./favorites-cache";
+import { clearGuestFavorites } from "./guest-favorites"; // MEH-4785
 import { mergeGuestFavorites } from "./guest-favorites-merge"; // MEH-4785
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
@@ -177,7 +178,11 @@ export function AuthProvider({ children }) {
   const userId = user?.id;
   useEffect(() => {
     if (!userId) return;
-    mergeGuestFavorites(user).then((moved) => {
+    mergeGuestFavorites(user).then(({ moved, kept }) => {
+      if (kept) {
+        showToast.error(t("favoritesNotAllMoved"), { id: "favorites-moved" });
+        return;
+      }
       if (!moved) return;
       showToast.success(t("favoritesMoved"), {
         id: "favorites-moved",
@@ -281,6 +286,7 @@ export function AuthProvider({ children }) {
     // registration draft behind on the device.
     try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
     forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
@@ -305,6 +311,7 @@ export function AuthProvider({ children }) {
     // a deliberate "I am done here"; an expiry is not.
     try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
     forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();

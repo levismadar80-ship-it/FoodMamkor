@@ -189,9 +189,12 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
   it("flag true → logout(): flag cleared, token removed", async () => {
     await bootUnreachable();
     localStorage.setItem(ORDER_AGAIN_HINT_KEY, "1");
+    localStorage.setItem("guest_favorites", '["left-behind"]');
     const removeItem = vi.spyOn(Storage.prototype, "removeItem");
     try {
       fireEvent.click(screen.getByText("logout"));
+      // MEH-4785: a save that never reached this account must not reach the next.
+      expect(localStorage.getItem("guest_favorites")).toBeNull();
       expect(screen.getByTestId("state").textContent).toBe("null|false");
       expect(localStorage.getItem("token")).toBeNull();
       const removedLocalHint = removeItem.mock.calls.some(
@@ -205,7 +208,9 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
 
   it("flag true → auth:expired event: flag cleared", async () => {
     await bootUnreachable();
+    localStorage.setItem("guest_favorites", '["still-hers"]');
     act(() => { window.dispatchEvent(new Event("auth:expired")); });
     expect(screen.getByTestId("state").textContent).toBe("null|false");
+    expect(localStorage.getItem("guest_favorites")).toBe('["still-hers"]');
   });
 });
