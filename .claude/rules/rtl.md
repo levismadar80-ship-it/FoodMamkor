@@ -125,6 +125,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `map-attribution` | 1001 | 1 | `app/globals.css` `.leaflet-control-attribution` | Leaflet attribution — see the MEH-1365 note below; do not touch |
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome. MapPane's top-centre stack (MEH-2148: ONE stack for the search-area pill and notices), its empty-state card and desktop GPS button; MapKey's "?" control and its panel (MEH-2424, same token on purpose, rendered last so DOM order lifts it). MiniMap's buttons are NOT here: MEH-2148 close-out took them off the page scale (local `z-10` inside an `isolate` wrapper) after they were measured painting over the producer page's sticky contact bar |
 | `save-bloom` | 1040 | 1 | `lib/save-bloom.js` (inline style) | the seeds that open from a heart on save: a fixed clipping layer over the cards and the BottomNav pill, under the header (Sapir 07/12/2026) |
+| `cart-fly` | 1054 | 1 | `lib/fly-to-cart.js` (inline style) | the product photo on its way to the bag in the header: over the header it lands on, under the account sheet, the product sheet and every other sheet or modal, and a sheet that covers the bag stops it (Sapir 23/12/2026) |
 | `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
 | `hero-suggestions` | 1000 | 2 | `components/HeroSearch.jsx` | home hero search dropdowns |

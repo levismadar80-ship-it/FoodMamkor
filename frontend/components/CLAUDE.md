@@ -89,6 +89,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A row of small business cards (rail on phones, `layout="grid"` from md) | `ProducerStrip.jsx` | — |
 | A list whose request failed: the message and «נסו שוב» where the list would be (never an empty state) | `ui/ListLoadError.jsx` (admin: `admin/AdminLoadError.jsx`) | `ProducersClientLoadError`, `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
+| A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `__tests__/RollingAmount.test.jsx` |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms, MEH-3740) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |

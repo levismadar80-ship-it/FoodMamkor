@@ -1742,6 +1742,16 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   article ends. CSS scroll-driven animation on the article's view timeline; a
   browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
+- **Adding to the cart is seen** (Sapir 23/12/2026). On a product row of a
+  business page and on a product card in search, the product's photo flies to
+  the bag in the header (520 ms) and the bag's number gives a small jump; with
+  no photo only the number jumps. One photo in the air at a time. A row opts in
+  with `data-cart-fly`, so no photo flies on `/cart`, in the order sheet or on
+  the owner's screens. The sum on the order bar (the owner's «הוספת הזמנה» too)
+  and on `/cart` rolls digit by digit to the new one (420 ms). `frontend/lib/fly-to-cart.js`,
+  `frontend/components/ui/RollingAmount.jsx`; both off under reduced motion,
+  and the text a screen reader reads never changes. Guards:
+  `__tests__/CartFly.test.jsx`, `__tests__/RollingAmount.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under

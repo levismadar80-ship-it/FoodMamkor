@@ -30,6 +30,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Button from "@/components/ui/Button";
+import RollingAmount from "@/components/ui/RollingAmount";
 
 /**
  * @param {{
@@ -45,6 +46,7 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
   // contact button beside the bar is no use there.
   const manual = useManualOrder();
   if (count < 1) return null;
+  const total = shekelsText(totalAgorot);
   return (
     <div
       // From md the cookie banner sits on the same edge, so the bar stands on it.
@@ -60,7 +62,7 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
         data-testid="order-bar-open"
         className="pointer-events-auto w-full max-w-md shadow-lg"
       >
-        {t("producer.detail.order_cart.bar", { count, total: shekelsText(totalAgorot) })}
+        <RollingAmount text={t("producer.detail.order_cart.bar", { count, total })} amount={total} />
       </Button>
     </div>
   );
