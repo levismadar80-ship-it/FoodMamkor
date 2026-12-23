@@ -6,7 +6,7 @@
  * Purpose:  One line above the admin producers table — how many businesses are
  *           waiting for review, and how long the oldest has waited. The row
  *           badges answer "how old is THIS one"; nothing on the page answered
- *           "am I meeting the «עד 3 ימי עסקים» promise at all".
+ *           "am I meeting the 3-business-day promise at all".
  * Does NOT: compute business days. That is server-side
  *           (`routers/admin.py` → `utils/clock.business_days_waiting`), the
  *           same field `WaitingBadge` renders, so the summary and the badges

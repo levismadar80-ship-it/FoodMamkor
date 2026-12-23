@@ -384,7 +384,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "c8800e1ebdff147f69a55916b369c635b1679af02a6c9fc672805481d78d896d"
+      "computedHash": "ffb688d0235c7b847d201bf1cf0fd66e42c228c5b7a687876161fb77691e4577"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -399,7 +399,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "dfe976cdd248ff9d84490c723b0b7bee9523d17dbead6888e00265e5679b6092"
+      "computedHash": "a013bb3bf51ce087c47fb58d2138d42f6f923c1436dda61cd76a6f15eb6b2032"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",

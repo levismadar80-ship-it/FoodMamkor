@@ -6,15 +6,17 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
-import OfferScopedSearch from "@/components/OfferScopedSearch";
-import { offersMatching, rescueSearchFields } from "@/lib/offer-search";
+import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
+import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
 import BagRow from "@/components/rescue/BagRow";
 import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import Select from "@/components/ui/Select";
+import FilterSheetSection from "@/components/FilterSheetSection";
+import PillChoice from "@/components/ui/PillChoice";
+import SortSelect from "@/components/ui/SortSelect";
 import Button from "@/components/ui/Button";
 import RescueFilterSheet, { useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { filterBags, filterCounts } from "@/lib/rescue-filters";
@@ -24,6 +26,8 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
+// eslint-disable-next-line structural/saved-city-render -- painted only inside the city window, which a tap opens
+import { useUserCityInRender } from "@/lib/use-user-city";
 
 /**
  * Module:   RescueList
@@ -42,10 +46,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   const tSearch = useTranslations("search.offer_scope");
-  const [searchQuery, setSearchQuery] = useState("");
+  const tSort = useTranslations("producers.sort");
+  const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/rescue");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
   const tSheet = useTranslations("filters.sheet");
+  const savedCity = useUserCityInRender();
   const [city, setCity] = useState(initialCity || "");
   const [committedCity, setCommittedCity] = useState(initialCity || "");
   const [offers, setOffers] = useState(null); // null = not loaded yet
@@ -125,7 +131,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const withFilters = !limit && offers && offers.length > 1;
   const counts = withFilters ? filterCounts(offers, filters, dayOf) : null;
   const shown = limit && offers ? offers.slice(0, limit)
-    : offers && offersMatching(filterBags(offers, filters, dayOf), searchQuery, rescueSearchFields);
+    : offers && searchRows(filterBags(offers, filters, dayOf));
   // Before the filters on the full page: narrowing to one bag keeps «מיון».
   const sortable = (limit ? shown : offers)?.length > 1;
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
@@ -154,10 +160,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   // dismisses the phone sheet (as on /group-buys).
   const { connected: unified, open: mobileOpen, onClose: closeMobile } = useMobileDiscoveryPanel({
     route: "/rescue",
-    searchLabel: tSearch("bags_label"),
-    scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
-      label={tSearch("bags_label")} placeholder={tSearch("bags_placeholder")}
-      searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
+    ...searchPanelFor(offers === null || offers.length > 0),
     enabled: !limit,
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
@@ -182,22 +185,27 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       label={tHub("filter_city_label")}
       placeholder={tHub("filter_city_placeholder")}
       id="rescue-city"
+      suggestSavedCity
       className="md:max-w-xs"
     />
   );
-  const sortField = (panel = false) => (
-    <Select
-      label={t("list.sort_label")}
-      id={panel ? "rescue-sort-mobile" : "rescue-sort"}
-      value={order}
-      onChange={(e) => setSort(e.target.value)}
-      data-testid={panel ? "rescue-mobile-sort" : "rescue-list-sort"}
-    >
-      <option value="time">{t("list.sort_time")}</option>
-      {hasDistance && <option value="near">{t("list.sort_near")}</option>}
-      <option value="cheap">{t("list.sort_cheap")}</option>
-      <option value="rating">{t("list.sort_rating")}</option>
-    </Select>
+  // The same «מיון» face and words as the business lists (MEH-3080); the two
+  // orders only bags have (pickup hour, price) keep their own words.
+  const sortLabels = { time: t("list.sort_time"), near: tSort("distance"), cheap: t("list.sort_cheap"), rating: tSort("top_rated") };
+  const sortKeys = ["time", ...(hasDistance ? ["near"] : []), "cheap", "rating"];
+  const sortField = () => (
+    <SortSelect label={tSort("label")} aria-label={t("list.sort_label")} value={order}
+      onChange={(e) => setSort(e.target.value)} data-testid="rescue-list-sort">
+      {sortKeys.map((key) => <option key={key} value={key}>{sortLabels[key]}</option>)}
+    </SortSelect>
+  );
+  // In the panel the orders stand in the open, as on the business lists.
+  const sortChoice = () => (
+    <FilterSheetSection title={tSort("short_label")}>
+      <PillChoice hideLabel label={t("list.sort_label")} value={order} testId="rescue-mobile-sort"
+        options={sortKeys.map((key) => ({ value: key, label: sortLabels[key] }))}
+        onChange={(next) => setSort(/** @type {import("@/lib/rescue-sort").RescueSort} */ (next))} />
+    </FilterSheetSection>
   );
 
   return (
@@ -210,7 +218,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         onClose={closeLocation}
         onSelectCity={commitCity}
         onNearMe={undefined}
-        savedCity={initialCity}
+        savedCity={savedCity}
         currentCity={committedCity}
         onClearLocation={committedCity ? () => commitCity("") : undefined}
       />}
@@ -227,7 +235,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             open: mobileOpen,
             onClose: closeMobile,
             city: null, // The route's shared Area picker owns mobile city selection.
-            sort: sortable ? sortField(true) : null,
+            sort: sortable ? sortChoice() : null,
             dirty: selectedCount > 0,
             loading: offers === null,
             failed,
@@ -252,7 +260,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
               return next;
             })} testId={`rescue-active-${key}`} />
           ))}
-          {order !== "time" && <AppliedFilterPill label={t(`list.sort_${order}`)} onRemove={() => setSort("time")} testId="rescue-active-sort" />}
+          {order !== "time" && <AppliedFilterPill label={sortLabels[order]} onRemove={() => setSort("time")} testId="rescue-active-sort" />}
         </div>
       )}
 
@@ -302,12 +310,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         // The «סינון» button beside «מיון» (Sapir 04/12/2026, like Too Good To
         // Go): the list's two controls on one line. Drawn from the loaded
         // list, not the filtered one, so a choice that empties it keeps both.
-        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-end gap-2`}>
+        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-center gap-2`}>
           {/* MEH-3704: one bag has nothing to sort, so the control appears
               from two. The same «מיון» a buyer knows from Too Good To Go and
               Wolt: a short list, the server's order first. */}
           {sortable && (
-            <div className="flex-1 md:flex-none md:w-56">
+            <div className="flex-1 md:flex-none">
               {sortField()}
             </div>
           )}
@@ -320,12 +328,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {/* A choice can match nothing once the data moves under it (midnight
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}
       {offers && offers.length > 0 && shown && shown.length === 0 && (
-        <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
-          <p className="font-body-sm text-sm text-fg-muted">{searchQuery ? tSearch("no_match", { query: searchQuery }) : t("list.filters.no_match")}</p>
-          <Button variant="outlined" size="sm" onClick={() => searchQuery ? setSearchQuery("") : setFilters(new Set())}>
-            {searchQuery ? tSearch("clear") : tSheet("clear")}
-          </Button>
-        </div>
+        searchQuery
+          ? <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="rescue-list-no-match" />
+          : <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
+              <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
+              <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>{tSheet("clear")}</Button>
+            </div>
       )}
 
       {shown && shown.length > 0 && (

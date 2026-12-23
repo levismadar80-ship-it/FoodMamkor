@@ -48,7 +48,6 @@ frontend/app/[locale]/home/HomeProducersGrid.jsx
 frontend/app/[locale]/home/HomeStaticBlocks.jsx
 frontend/app/[locale]/login/LoginClient.jsx
 frontend/app/[locale]/map/MapClient.jsx
-frontend/app/[locale]/map/components/CityPickerModal.jsx
 frontend/app/[locale]/map/components/DeliveryContextBanner.jsx
 frontend/app/[locale]/map/components/FilterChipsBar.jsx
 frontend/app/[locale]/map/components/MapCardList.jsx
@@ -117,7 +116,6 @@ frontend/components/CoverageRequestCta.jsx
 frontend/components/CustomCursor.jsx
 frontend/components/DeliveryBlock.jsx
 frontend/components/DeliveryChecker.jsx
-frontend/components/DeliveryDayRow.jsx
 frontend/components/DeliveryWaitlistForm.jsx
 frontend/components/EditorialPhoto.jsx
 frontend/components/EmailLinkUnsubscribe.jsx

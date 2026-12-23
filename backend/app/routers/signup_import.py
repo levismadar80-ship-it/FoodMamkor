@@ -14,18 +14,22 @@ Does NOT: save anything: no producer, no product, no file. The details fill
           the signup form she still submits, and the rows wait in her
           browser until she publishes them from the dashboard
           (routers/menu_import.py publish). Read Instagram, Facebook or Wolt
-          (MEH-297 decision 3, Wolt terms 12.3), copy images (MEH-1184), or
-          call the AI on a website's text.
+          (MEH-297 decision 3, Wolt terms 12.3: a Wolt store comes in only as
+          the owner's own screenshots, `source="wolt"`, MEH-4590), copy
+          images (MEH-1184), or call the AI on a website's text.
 Related:  routers/menu_import.py (read_uploads, the owner's own read) ·
           frontend/app/[locale]/register/producer/steps/ImportOpener.jsx ·
           frontend/lib/signup-import.js.
-History:  MEH-297 + MEH-3457 (creation, 21/12/2026).
+History:  MEH-297 + MEH-3457 (creation, 21/12/2026); MEH-4590 (Wolt
+          screenshots, 22/12/2026: up to 4 reads of 5 for one store).
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+
+from typing import Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
@@ -85,6 +89,8 @@ def _scan_site_for_signup(url: str) -> SignupScanOut:
         facebook=scan.value("facebook"),
         opening_hours=[str(h) for h in hours][:14],
         products=products_for(scan),
+        store=scan.value("platform") or None,
+        whatsapp_link=bool(scan.value("whatsapp")),
     )
 
 
@@ -106,19 +112,29 @@ async def scan_for_signup(
     return out
 
 
+# MEH-4590: a Wolt store is up to 20 screenshots, read 5 at a time
+# (frontend/lib/menu-batches.js), so one store is up to 4 reads. The hourly
+# limit lets one whole store through; the daily share above still caps cost.
 @router.post("/read", response_model=MenuReadOut)
-@limiter.limit("4/hour;8/day")  # each read is one paid AI call, before any account
+@limiter.limit("8/hour;12/day")  # each read is one paid AI call, before any account
 async def read_for_signup(
     request: Request,  # required by slowapi
     files: list[UploadFile] = File(...),
     owner_confirmed: bool = Form(False),
+    # MEH-4590: a closed list, never a URL — the screenshots are the only input.
+    source: Literal["wolt"] | None = Form(None),
 ) -> MenuReadOut:
-    _require_consent(owner_confirmed, "menu", f"{len(files)} files")
+    _require_consent(owner_confirmed, source or "menu", f"{len(files)} files")
     payload = await read_uploads(files, _TOO_BIG)
     if not ai_budget.allow_share("signup-menu", SIGNUP_MENU_READS_PER_DAY):
         raise HTTPException(status_code=503, detail=_UNAVAILABLE)
-    rows = await asyncio.to_thread(read_menu, payload)
+    rows = await asyncio.to_thread(read_menu, payload, source)
     if rows is None:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE)
-    logger.info("signup menu read: files=%s rows=%s", len(payload), len(rows))
+    logger.info(
+        "signup menu read: source=%s files=%s rows=%s",
+        source or "menu",
+        len(payload),
+        len(rows),
+    )
     return MenuReadOut(rows=rows)

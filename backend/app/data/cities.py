@@ -178,6 +178,14 @@ ISRAEL_CITIES = [
     "שעל",
     "פטיש",
     "שדה משה",
+    # MEH-4735: towns of live businesses that no region listed
+    "הזורעים",
+    "כפר קיש",
+    "עין חרוד (מאוחד)",
+    "כפר נטר",
+    "אליכין",
+    "קדרון",
+    "עין הבשור",
 ]
 
 
@@ -227,7 +235,7 @@ def city_key(value: str | None) -> str:
 
 
 # The site's own filters and chips spell a city the way this list does
-# (LocationModal / CityPickerModal «תל אביב-יפו»), so /cities answers in this
+# (LocationModal «תל אביב-יפו»), so /cities answers in this
 # spelling whenever a table or live name has the same key.
 STATIC_SPELLING_BY_KEY: dict[str, str] = {city_key(c): c for c in ISRAEL_CITIES}
 
@@ -250,6 +258,9 @@ CITY_ALIASES: dict[str, str] = {
     # MEH-4158: a live row is stored with a space («סנדרה פירות»), so the
     # sharon region missed it.
     "פרדס חנה כרכור": "פרדס חנה-כרכור",
+    # MEH-4735: a live row is stored without the parentheses, so the north
+    # region would miss it.
+    "עין חרוד מאוחד": "עין חרוד (מאוחד)",
     "נצרת עילית": "נוף הגליל",
     "פתח תקוה": "פתח תקווה",
     "קרית שמונה": "קריית שמונה",

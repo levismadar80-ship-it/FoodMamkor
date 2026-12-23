@@ -725,7 +725,6 @@ def seed_demo_business(db, refresh: bool = False) -> Producer | None:
         availability_state="accepting_orders",
         has_physical_location=True,
         offers_delivery=True,
-        delivery_cities=[a["city"] for a in DEMO_DELIVERY_AREAS],
         has_delivery=True,
         avg_rating=round(sum(r["stars"] for r in DEMO_REVIEWS) / len(DEMO_REVIEWS), 1),
         reviews_count=len(DEMO_REVIEWS),

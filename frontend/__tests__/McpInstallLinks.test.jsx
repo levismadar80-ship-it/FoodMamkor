@@ -116,6 +116,35 @@ describe("InstallLinks", () => {
     expect(shown.length).toBeGreaterThan(0);
   });
 
+  // Sapir 22/12 (screenshot of /mcp): «הוספה ל-  Cursor» showed a gap. The
+  // page passes rich labels (text + <bdi>), and each run became its own item of
+  // the inline-flex button, with gap-2 between them. The visible label must be
+  // ONE child of the link; the only other child is the sr-only new-tab hint.
+  it("keeps a rich label (text + bdi) as one child of the button", () => {
+    const rich = (text, name) => (
+      <>
+        {text}
+        <bdi dir="ltr">{name}</bdi>
+      </>
+    );
+    render(
+      <InstallLinks
+        url={URL_}
+        labels={{
+          ...labels(he.mcp_docs.install),
+          cursor: rich("הוספה ל-", "Cursor"),
+          vscode: rich("הוספה ל-", "VS Code"),
+          open: Object.fromEntries(assistantsWithScreen().map((a) => [a.name, rich("פתיחה ב-", a.name)])),
+        }}
+      />,
+    );
+    const links = [screen.getByTestId("mcp-install-cursor"), screen.getByTestId("mcp-install-vscode"), ...screen.getAllByTestId(/^mcp-open-/)];
+    for (const link of links) {
+      const visible = [...link.childNodes].filter((n) => !(n instanceof Element && n.classList.contains("sr-only")));
+      expect(visible).toHaveLength(1);
+    }
+  });
+
   it("every connectors screen belongs to a name in the list", () => {
     for (const name of Object.keys(CONNECTORS_SCREEN)) expect(AI_ASSISTANTS).toContain(name);
   });

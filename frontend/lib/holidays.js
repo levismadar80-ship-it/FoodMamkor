@@ -55,7 +55,7 @@ const IL_META = {
   // MEH-4283: mishloach manot — sweets and chocolate first, then businesses
   // that write «משלוח מנות» word for word.
   purim: { icon: "Gift", searchParams: { q: "משלוח מנות" }, categorySlug: "chocolate" },
-  pesach: { icon: "Sparkle", searchParams: { q: "כשר לפסח" } },
+  pesach: { icon: "Wine", searchParams: { q: "כשר לפסח" } },
   shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, categorySlug: "dairy" },
 };
 
@@ -144,8 +144,9 @@ export function holidayEveDays(key, region = SITE_REGION) {
 // that, so a business can add its holiday products before customers look.
 // Windows never overlap in practice except Rosh Hashana → Sukkot, where the
 // key order (calendar order) shows Rosh Hashana until it ends.
-const BANNER_ADVANCE_DAYS = 21;
-const DASHBOARD_ADVANCE_DAYS = 28;
+// Exported for TextFactsMatchCode.test.js: the seasonal guide states both.
+export const BANNER_ADVANCE_DAYS = 21;
+export const DASHBOARD_ADVANCE_DAYS = 28;
 
 function parseLocalDate(dateStr) {
   const [y, m, d] = dateStr.split("-").map(Number);

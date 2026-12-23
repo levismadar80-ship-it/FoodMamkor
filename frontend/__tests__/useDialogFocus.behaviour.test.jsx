@@ -4,7 +4,7 @@
  * to the opener, and `open` with nothing mounted installs no Tab trap.
  */
 import { describe, it, expect } from "vitest";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 
@@ -42,6 +42,24 @@ describe("useDialogFocus + useDialogEscape", () => {
     act(() => { fireEvent.keyDown(window, { key: "Escape" }); });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("hears an Escape pressed the moment the dialog is on screen", () => {
+    // A layout effect is the first code after the panel is in the page; the
+    // passive effects have not run yet. Escape here used to be lost.
+    let closed = 0;
+    function OnScreen() {
+      useDialogEscape(true, () => { closed += 1; });
+      return <div role="dialog" aria-modal="true" aria-label="d" />;
+    }
+    function Page() {
+      useLayoutEffect(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      }, []);
+      return <OnScreen />;
+    }
+    render(<Page />);
+    expect(closed).toBe(1);
   });
 
   it("open with no panel mounted traps nothing", () => {

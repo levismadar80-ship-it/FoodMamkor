@@ -44,8 +44,8 @@ What it measures, and how to read it:
 |---|---|---|
 | `Horizontal overflow` | the page scrolls sideways | Always a finding at phone width. |
 | `Clipped by overflow:hidden` / `Modal exceeds viewport` / `Nav/tab bar cut off` / `Header/footer overlaps body` | something is cut or covered | A finding unless the clip is intended (Leaflet panes are already excluded). |
-| `Tap target < 44px` / `< 32px` | a control smaller than the floor of docs/DESIGN.md «Interactive sizing minimums»: 44 on a phone, 32 from 768px up | A finding. Already skipped: a link inside running text, the Leaflet attribution, and a hit area widened by `::before`/`::after`. The three 34px sites DESIGN.md names (MEH-1687) are known: name them, don't re-report them. |
-| `Still loading` | a «טוען…» message was on screen | Not a finding: you measured too early. Wait for the loaded state and measure again. |
+| `Tap target < 44px` / `< 32px` | a control smaller than the floor of docs/DESIGN.md «Interactive sizing minimums»: 44 on a phone, 32 from 768px up | A finding. Already skipped: a link inside running text, the Leaflet attribution, a hit area widened by `::before`/`::after`, and the badge pills on a business card, which are held to 24px (DESIGN.md «Documented exceptions», MEH-4162). The three 34px sites DESIGN.md names (MEH-1687) are known: name them, don't re-report them. |
+| `Still loading` | a «טוען…» message was on screen | Not a finding: you measured too early. Call `await waitForLoadedState(page)` (same file) before the screenshot; «network idle» is not enough (MEH-4778). Still there after 10 s: the screen is stuck, and that is a finding. |
 | `Unintentional truncation` | text ends in a literal "..." | A finding unless the text really ends that way. |
 | `Broken image` / `Image without alt` | an image did not load, or has no alt | A finding. In the sandbox, check first that the host was reachable. |
 | `Search shown twice` | two search fields visible on one page | Always a finding (the 15/12 home page). |

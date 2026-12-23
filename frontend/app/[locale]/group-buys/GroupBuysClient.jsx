@@ -5,7 +5,7 @@ import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, Info } from "@phosphor-icons/react";
+import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
@@ -18,8 +18,8 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
-import OfferScopedSearch from "@/components/OfferScopedSearch";
-import { groupBuySearchFields, offersMatching } from "@/lib/offer-search";
+import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
+import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheet from "@/components/FilterSheet";
 import FilterSheetSection from "@/components/FilterSheetSection";
@@ -32,6 +32,8 @@ import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } f
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import HubAlertHint from "@/components/HubAlertHint";
+import HostAddCta from "@/components/HostAddCta";
+import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -240,18 +242,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // paint (staging, iPhone, 25/11).
   const savedCity = useUserCityInRender();
   const [statusFilter, setStatusFilter] = useState("open");
-  const [searchQuery, setSearchQuery] = useState("");
-  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
-    route: "/group-buys",
-    searchLabel: tSearch("groups_label"),
-    scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
-      label={tSearch("groups_label")} placeholder={tSearch("groups_placeholder")}
-      searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
-    scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true),
-    filterLabel: tFilters("button"),
-    count: Number(statusFilter !== "open"),
-  });
+  const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch("/group-buys");
   const statusKeys = useMemo(() => ({ [statusFilter]: true }), [statusFilter]);
   // MEH-3128: rows per status tab for this city — a tab with 0 is not drawn.
   // null = unknown (loading or failed) → every tab, as before.
@@ -315,7 +306,15 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const loading = list.data === undefined && (!list.error || list.isValidating);
   const load = () => list.mutate();
   // After `items`: the scoped search filters the rows this read returned.
-  const searchResults = useMemo(() => offersMatching(items, searchQuery, groupBuySearchFields), [items, searchQuery]);
+  const searchResults = useMemo(() => searchRows(items), [items, searchRows]);
+  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
+    route: "/group-buys",
+    ...searchPanelFor(loading || error || items.length > 0),
+    scopeLabel: city || undefined,
+    locationLabel: city || null, onLocation: () => setLocationOpen(true),
+    filterLabel: tFilters("button"),
+    count: Number(statusFilter !== "open"),
+  });
 
   return (
     <div>
@@ -371,7 +370,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           onClose={dismissFilters}
           chipState={statusKeys}
           data-chip-gate="none: the group status is gated separately and there are no business facets" chips={NO_BUSINESS_FACETS}
-          resultCount={null}
+          resultCount={loading || error ? null : searchResults.length} resultKind="group_buys"
           onToggleChip={setStatusFilter}
           onClearAll={() => setStatusFilter("open")}
           beforeGroups={<>
@@ -413,9 +412,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             <HubAlertHint kind="group_buys" className="-mt-6 pb-12" />
           </div>
         ) : searchResults.length === 0 ? (
-          <div className="py-8 text-sm text-fg-muted" role="status" data-testid="group-buys-search-empty">
-            {tSearch("no_match", { query: searchQuery })}
-          </div>
+          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {searchResults.map((gb) => (
@@ -432,6 +429,28 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           </div>
         )}
       </div>
+
+      {/* 22/12/2026 (Sapir chose it, word for word): the same end-of-list
+          line as «הוסיפו אירוע» on /events (EventsClient), for a business
+          that reads the list. Owner → the dashboard form; anyone else → the
+          «how it works» guide; admin → nothing (HostAddCta). Not drawn while
+          the list loads or failed, for the same layout-shift reason as on
+          /events (MEH-3809): drawn with the rows, it is inserted, not moved. */}
+      {!loading && !error && (
+        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="group-buys-add-footer">
+          <HostAddCta
+            href="/producer/dashboard/group-buys"
+            guestHref={GROUP_BUYS_GUIDE_PATH}
+            variant="text"
+            size="sm"
+            testId="group-buys-add-cta"
+            className="min-w-0 hover:underline"
+            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
+          >
+            {t("add_cta")}
+          </HostAddCta>
+        </div>
+      )}
     </div>
   );
 }
