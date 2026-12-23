@@ -36,6 +36,12 @@
  *           e2e-sticky/visible-before-click -- <reason>` (the ratchet counts a
  *           disable with no reason).
  *
+ *           `no-bare-wheel` — a spec scrolls the page with `scrollPage(page, dy)`
+ *           (e2e/flows/_scroll-page.ts), not `mouse.wheel`: on the nightly
+ *           iPhone project Playwright throws «Mouse wheel is not supported in
+ *           mobile WebKit» (MEH-4781). A test that runs in Chromium only, or
+ *           is about the wheel itself, says so in a disable with a reason.
+ *
  * Does NOT: know which elements are sticky by itself. STICKY_TESTIDS is a
  *           hand list, found 18/12 by grepping frontend/components and
  *           frontend/app for `sticky` / `fixed` elements that carry a
@@ -112,7 +118,7 @@ export const STICKY_PREFIXES = ["section-nav-pill-"];
 const CLICKS = new Set(["click", "tap", "dblclick"]);
 const VISIBLE = new Set(["toBeInViewport"]);
 const VISIBLE_HELPERS = new Set(["expectSeen"]);
-const SCROLL_RE = /\bmouse\s*\.\s*wheel\b|\bscroll(?:To|By|IntoView\w*)?\s*\(|\bscrollIntoView\w*\b|\bscroll(?:Top|Left)\s*[-+]?=(?!=)|\bpress\(\s*["'`](?:(?:Control|Meta|Shift|Alt)\+)*(?:End|PageDown|PageUp|Home|Space)\b/;
+const SCROLL_RE = /\bmouse\s*\.\s*wheel\b|\bscroll(?:To|By|Page|IntoView\w*)?\s*\(|\bscrollIntoView\w*\b|\bscroll(?:Top|Left)\s*[-+]?=(?!=)|\bpress\(\s*["'`](?:(?:Control|Meta|Shift|Alt)\+)*(?:End|PageDown|PageUp|Home|Space)\b/;
 
 export function isStickyTestId(value, isPrefixOnly = false) {
   if (typeof value !== "string") return false;
@@ -286,7 +292,27 @@ const visibleBeforeClick = {
   },
 };
 
+const noBareWheel = {
+  meta: {
+    type: "problem",
+    docs: { description: "Specs scroll with scrollPage(), which also works in mobile WebKit, not mouse.wheel (MEH-4781)." },
+    messages: {
+      wheel:
+        "`mouse.wheel` throws in mobile WebKit, so this test fails on the nightly iPhone run. Use `await scrollPage(page, dy)` from e2e/flows/_scroll-page.ts, " +
+        "or, for a Chromium-only test, `// eslint-disable-next-line e2e-sticky/no-bare-wheel -- <reason>`.",
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      'CallExpression[callee.property.name="wheel"][callee.object.property.name="mouse"]'(node) {
+        context.report({ node, messageId: "wheel" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "e2e-sticky" },
-  rules: { "visible-before-click": visibleBeforeClick },
+  rules: { "visible-before-click": visibleBeforeClick, "no-bare-wheel": noBareWheel },
 };
