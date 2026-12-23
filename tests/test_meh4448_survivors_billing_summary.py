@@ -154,7 +154,7 @@ def test_year_to_date_for_december_reads_twelve_months(db):
 def test_the_percent_and_the_highest_alert_reached(db, monkeypatch):
     # Kills `* 100 → / 100` and `* 101`, `>= p → > p`, `passed = None`,
     # `passed[-1] → [+1] / [-2]` and `if passed and False`.
-    monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILING_AGOROT", 10_000)
+    monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 10_000})
     # Three levels, so the last one passed differs from [+1] and [-2].
     monkeypatch.setattr(pricing, "EXEMPT_DEALER_ALERT_PERCENTS", (50, 70, 90))
     producer = make_producer(db)

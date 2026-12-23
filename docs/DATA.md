@@ -745,7 +745,7 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
   months_over_in_a_row, would_pay_agorot}]}`. `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
-  `app/pricing.py` (`EXEMPT_DEALER_CEILING_AGOROT`); `alert_percent` is 0, 70 or 90.
+  `app/pricing.py` for that year (`EXEMPT_DEALER_CEILINGS_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at
   most 6 months. `would_pay_agorot` is the month's stored fees for a business at
   or over the threshold and 0 under it; nothing is charged. `phase` is `launch`

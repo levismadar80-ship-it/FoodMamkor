@@ -13,21 +13,26 @@ import { EXEMPT_DEALER_CEILING_ILS, EXEMPT_DEALER_CEILING_YEAR } from "@/lib/pri
 
 const PRICING_PY = path.resolve(__dirname, "../../backend/app/pricing.py");
 
-/** @param {string} src @param {string} name */
-function pyInt(src, name) {
-  const m = src.match(new RegExp(`^${name}: Final = ([0-9_]+)$`, "m"));
-  expect(m, `${name} not found in backend/app/pricing.py`).not.toBeNull();
-  return Number(/** @type {RegExpMatchArray} */ (m)[1].replaceAll("_", ""));
+/** The newest `year: agorot` row of the backend table. @param {string} src */
+function newestRow(src) {
+  const table = src.match(/^EXEMPT_DEALER_CEILINGS_AGOROT: [^=]+= \{([^}]*)\}/m);
+  expect(table, "EXEMPT_DEALER_CEILINGS_AGOROT not found in backend/app/pricing.py").not.toBeNull();
+  const rows = [.../** @type {RegExpMatchArray} */ (table)[1].matchAll(/(\d{4}): ([\d_]+)/g)].map((m) => ({
+    year: Number(m[1]),
+    agorot: Number(m[2].replaceAll("_", "")),
+  }));
+  expect(rows.length).toBeGreaterThan(0);
+  return rows.reduce((a, b) => (b.year > a.year ? b : a));
 }
 
 describe("exempt-dealer ceiling: frontend and backend agree", () => {
-  const src = fs.readFileSync(PRICING_PY, "utf8");
+  const newest = newestRow(fs.readFileSync(PRICING_PY, "utf8"));
 
   it("same amount", () => {
-    expect(EXEMPT_DEALER_CEILING_ILS * 100).toBe(pyInt(src, "EXEMPT_DEALER_CEILING_AGOROT"));
+    expect(EXEMPT_DEALER_CEILING_ILS * 100).toBe(newest.agorot);
   });
 
   it("same year", () => {
-    expect(EXEMPT_DEALER_CEILING_YEAR).toBe(pyInt(src, "EXEMPT_DEALER_CEILING_YEAR"));
+    expect(EXEMPT_DEALER_CEILING_YEAR).toBe(newest.year);
   });
 });
