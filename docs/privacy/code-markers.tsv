@@ -179,6 +179,7 @@ host:www.indexnow.org	none	a source link in the self-check guide; the visitor op
 host:www.instagram.com	none	links
 host:www.kolzchut.org.il	none	source links (exempt dealer, distance selling) in owner guides; the visitor opens them, nothing is sent
 host:www.linkedin.com	none	our own profile link (sameAs)
+host:www.openmaptiles.org	none	the map's credit link (attribution text); the visitor opens it, nothing is sent
 host:www.openstreetmap.org	none	attribution link
 host:www.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
 host:www.pinterest.com	none	our own profile link (sameAs)
