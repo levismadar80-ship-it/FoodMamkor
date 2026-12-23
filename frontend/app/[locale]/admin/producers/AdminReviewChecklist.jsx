@@ -27,6 +27,7 @@ import GooglePlaceLink from "./GooglePlaceLink";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonRows } from "@/components/Skeleton";
 
 const CARET_SIZE = 16;
 const HEADER_ICON_SIZE = 18;
@@ -86,7 +87,7 @@ export default function AdminReviewChecklist({
 
       {open && (
         <>
-          {loading && <p className="mt-2 text-xs text-muted">{t("loading")}</p>}
+          {loading && <SkeletonRows rowClassName="py-1" className="mt-2" label={t("loading")} />}
 
           {itemsError && (
             <p className="mt-2 text-xs text-error">

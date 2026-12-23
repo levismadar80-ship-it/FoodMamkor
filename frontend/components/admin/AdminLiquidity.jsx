@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import Heading from "@/components/ui/Heading";
+import { SkeletonTable } from "@/components/Skeleton";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -72,7 +73,7 @@ function LiquidityTable({ rows }) {
 function LiquidityBody({ data, failed }) {
   const t = useTranslations("admin");
   if (failed) return <p className="text-sm text-muted">{t("common.error_loading")}</p>;
-  if (!data) return <p className="text-sm text-muted">{t("common.loading")}</p>;
+  if (!data) return <SkeletonTable rows={5} cols={5} label={t("common.loading")} />;
   const rows = /** @type {Row[]} */ (data.rows || []);
   if (rows.length === 0) return <p className="text-sm text-muted">{t("analytics.liquidity_empty")}</p>;
   const tot = data.totals;
