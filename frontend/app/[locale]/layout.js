@@ -25,6 +25,8 @@ import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
+import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
+import OldBrowserNotice from "@/components/OldBrowserNotice";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
 import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
@@ -292,6 +294,10 @@ export default async function LocaleLayout({ children, params }) {
         {/* MEH-4135: FadeInSection blocks are hidden for their reveal only
             once this has set data-reveal; no JS = every block visible. */}
         <script dangerouslySetInnerHTML={{ __html: REVEAL_GATE_SCRIPT }} />
+        {/* A phone too old to read our scripts keeps the flag and sees
+            OldBrowserNotice. Two scripts on purpose: see the lib's header. */}
+        <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_MARK_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_CLEAR_SCRIPT }} />
         {/* MEH-3861: when the server rendered this HTML. A component that
             draws by the Israel day (lib/use-israel-today.js) hydrates with
             this moment, so a page cached before midnight and opened after it
@@ -330,6 +336,7 @@ export default async function LocaleLayout({ children, params }) {
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-skip-link focus:bg-primary focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           {tSweep("skip_to_main")}
         </a>
+        <OldBrowserNotice title={tSweep("old_browser_title")} body={tSweep("old_browser_body")} />
         {/* MEH-2233: not the whole catalog — admin/dashboard/server-only
             namespaces stay out of every page's payload (lib/client-messages.js). */}
         <NextIntlClientProvider messages={rootClientMessages(messages)}>
