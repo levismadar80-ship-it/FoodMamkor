@@ -34,7 +34,7 @@
  * render that opened the dialog: a caller must close and reopen, not swap
  * what the dialog is about while it stays open.
  */
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -99,7 +99,9 @@ const escapeStack = [];
 
 export function useDialogEscape(open, onClose) {
   const close = useEffectEvent(onClose);
-  useEffect(() => {
+  // Layout, not passive: a dialog that loads on demand is on screen a moment
+  // before passive effects run, and an Escape in that gap was lost for good.
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const token = Symbol("dialog");
     escapeStack.push(token);

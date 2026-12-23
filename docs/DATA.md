@@ -215,6 +215,8 @@
 > **MEH-4360 (2026-12-06) — `?allergen_free=`, for the «התאמה אישית» quiz:** `GET /producers?allergen_free=peanuts&allergen_free=sesame` keeps the businesses with at least ONE published product declared free of EVERY listed code: a filled allergen list (or «אין אלרגנים»), the code in neither `allergens` nor `may_contain` (`producer_listing.allergen_free_condition`, reading `natural_search.allergen_free_product`, MEH-4342). One product for all codes: a sesame-free bread and a peanut-free cake do not make a business safe for someone allergic to both. A product with no list never counts. Codes are `backend/app/allergens.py`; an unknown code or more than 15 is a 422 (`קוד אלרגן לא מוכר`). AND-ed with every other filter. The quiz itself (`frontend/lib/personal-match.js`) keeps its answers in `localStorage` `personal_match_v1` and only re-orders the list. No migration.
 
 > **MEH-4074 (2026-11-30) — «למתי?», order date filter:** `GET /producers?order_date=YYYY-MM-DD` (an Israel date) keeps the businesses that take site orders (`site_orders_condition`) and have at least one slot a buyer can pick that day: `services/order_date_filter.producer_ids_open_on` runs the slot engine (`product_order_slots.compute_slots`, the same rules as the order menu: windows, lead time, Shabbat, the owner's closed days, the longest product lead) for every candidate in a fixed number of queries (the delivery-price check reads every business's `delivery_areas` in one query), drops delivery slots no city can be priced for (MEH-3970) and slots at their auto-confirm cap. `tests/test_meh4074_order_date_filter.py` checks it agrees with each business's own `offered_slots` on every day of the next two weeks. A delivery filter (`has_delivery`, `delivery_city`, `delivery_cities`) asks for a delivery slot, `pickup_points` for a pickup slot, both or neither for any slot. 422 (Hebrew) for a date before today or 60 days ahead or later (the engine offers days 0..59, `SLOT_HORIZON_MAX_DAYS`). AND-ed with every other filter. Not `?delivery_days=` (weekday of the delivery areas). No migration.
+>
+> **MEH-4074 (2026-12-22) — «מתי?», every way to receive:** `GET /producers?available_on=YYYY-MM-DD` keeps the businesses a customer can receive from on that Israel date: a delivery day (for the city, on the same `delivery_areas` row), a pickup day, opening hours that weekday, or an open site-order slot (`services/available_on.py`). Each row carries `date_match`: `"day"`, or `"arrangement"` for a business that stated no day, which comes last under every sort and across pages. A business whose stated days all miss is left out, and so is one that is closed, on vacation or not open yet on that date. A business that takes site orders answers from its slots (and its store hours), not from its delivery areas. On a date past how far ahead it takes orders, it is `"arrangement"` when it hands over on that weekday. A vacation is read against the asked date, so a business that is back by then is listed. The cutoff and festival rule is `next_handover.offered_on`. A delivery filter asks about delivery only, `pickup_points` about pickup and stores only; `near_city`, `delivery_city` and `delivery_cities` scope the places. Same 422 range as `order_date`, whose own meaning (site orders only, used by the MCP tool) is unchanged. No migration.
 
 > **MEH-1645 (2026-07-27):** consumer delivery-day filter. `GET /producers?delivery_day=` accepts ONE canonical Hebrew day (`schemas.DELIVERY_DAYS` — the MEH-1644 vocabulary; anything else 422 `יום משלוח לא מוכר`). **v1 semantics:** only EXPLICIT `delivery_areas` rows with a matching day count — nationwide producers and day-less rows ("בתיאום מראש") are excluded from day filtering (integrity of "משלוח ביום X" over recall). With `delivery_city` the city+day must match on the SAME row — a single EXISTS (`producer_listing._delivery_day_condition`), which REPLACES the `_delivery_city_condition` (its nationwide OR-branch is deliberately dropped when a day is present; the MEH-1487 shared helper is untouched). Home UI: progressive-disclosure day-pill row beside the ActiveFilterChip (renders only while a city filter is active — never a primary chip), chip label "משלוח ל{city} · יום {day}", `?day=` deep-link (city-guarded: a day-only URL drops the day — invisible-filter guard), and a zero-result "הסרת סינון היום" suggestion above the region fallback.
 
@@ -3077,7 +3079,7 @@ DELETE /admin/producers/{producer_id}/posts/{post_id}  admin  — a post of anot
 ### Reviews (`app/routers/reviews.py`)
 
 ```
-GET    /producers/{id}/reviews   public (optional auth) — MEH-3221: items carry NO `user_id`; `user_name` is already shortened by the server («שם פרטי + אות», `reviews.public_reviewer_name`); `is_mine` = the caller wrote it (False anonymous). MEH-4127: `ordered_here` = the author has a `handed` product order or (MEH-4242) a handed rescue bag from this business (read-time, `services/review_ordered_here.py`, two queries per page; shown as «הזמנה דרך מהמקור»; also on POST/PUT review responses). Items do NOT carry `source` (admin-only on GET /admin/reviews via AdminReviewOut; dropped from the public payload on #3368 review — whether a reviewer was invited is moderation signal, not consumer data). MEH-1337: the page also carries `rating_counts` {"1".."5": int}, visible reviews per star over EVERY page (same visibility filter as `total`; always all five keys) — the business page draws its distribution bars from it at ≥5 reviews
+GET    /producers/{id}/reviews   public (optional auth) — MEH-3221: items carry NO `user_id`; `user_name` is already shortened by the server («שם פרטי + אות», `reviews.public_reviewer_name`); `is_mine` = the caller wrote it (False anonymous). MEH-4127: `ordered_here` = the author has a `handed` product order or (MEH-4242) a handed rescue bag from this business (read-time, `services/review_ordered_here.py`, two queries per page; shown as «הזמנה דרך מהמקור»; also on POST/PUT review responses). Items do NOT carry `source` (admin-only on GET /admin/reviews via AdminReviewOut; dropped from the public payload on #3368 review — whether a reviewer was invited is moderation signal, not consumer data). MEH-1337: the page also carries `rating_counts` {"1".."5": int}, visible reviews per star over EVERY page (same visibility filter as `total`; always all five keys) — the business page draws its distribution bars from it at ≥5 reviews. MEH-4242: `can_write_first` (bool, page 1 only, always False signed out) = the POST below would accept a first review from this caller without a `review_token`: the same guards, so a handed rescue bag or product order, or a contact click from any device; the business page opens its form from it
 POST   /producers/{id}/reviews   auth  — upsert (1 per user per producer), 20/day. Body {stars, body, review_token?, photo_urls?}. MEH-3034: `photo_urls` (≤3, each ≤500) = the review's visible photos in order; omitted = unchanged, [] = none. A new URL must be the author's own upload in her `reviews` sub-folder (POST /upload/review-photo), else 403 before the text is written; a photo the admin hid stays hidden and is never re-added by an edit. ReviewOut and AdminReviewOut carry `photos` (public: visible URLs only; admin: {id,url,is_hidden} for all). First review needs proof of contact: a WA/contact click row from the last 90 days (older WhatsApp rows are purged and older contact rows lose `user_id`, MEH-3244) OR (MEH-1428) a valid `review_token` for THIS producer (the `rt` of GET /producers/me/review-link) OR (MEH-4242) a handed order from THIS producer (product order or rescue bag, `services/review_ordered_here.py` `received_an_order`, source="order") — any bad/other-producer token → the same 403 «אפשר לכתוב ביקורת עד 90 יום אחרי הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר בעמוד, ואז תוכלו לכתוב.». Response is the public ReviewOut — no `source` field (admin-only)
 DELETE /reviews/{id}             auth  — owner or admin (stranger → 404; owner of an admin-hidden review → 404, MEH-2348)
 PUT    /admin/review-photos/{photo_id}/hide    admin — MEH-3034: hide one photo (and the same asset on her other reviews); the review stays up. 404 «התמונה לא נמצאה»
@@ -3339,13 +3341,23 @@ GET  /admin/outreach/metrics/summary
 ```
 GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
-                                 returns { producers, products, cities, categories, corrected_query }
+                                 offers (bool, default false — also fill `offers`)
+                                 returns { producers, products, offers, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
 GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
                                  returns [ProductCardOut]: id, name, image_url, price_min, price_max,
                                  price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
                                  rate-limited 60/minute per IP
 ```
+
+**Offers in the general search (22/12/2026, `services/offer_search.py`).** With `offers=true`, `offers` is
+`[OfferHit]`: `kind` (`event` | `experience` | `group_buy` | `rescue`), `id`, `title` (null for a
+bag with no named item), `producer_name`, `city`, `date` (null when there is no one day to show). Each
+kind starts from the query its own public list runs (bags only while the rescue pilot is on), so the
+search never shows an offer that list hides; `tests/test_offer_search.py` pins it. Every word of the
+query matches the title, the business or organizer name, the town or the category (the word forms of
+`token_variants`), or names the kind itself («סל הפתעה», `KIND_WORDS`). Up to 3 of a kind, taken in turns, `limit` in all. When they are asked for, a query that
+finds only offers is not «nothing found»: it runs no spelling correction and drops no word.
 
 **Product cards on the results page (14/12/2026, `services/product_search.py`).**
 `GET /search/products` reads the same product match as the `products` group of
@@ -4029,15 +4041,18 @@ POST   /register/producer/import/scan   public, 6/hour + 20/day per IP (MEH-297 
                                  `scan_site` (no Instagram, Wolt or Facebook) and, for a Shopify or
                                  WooCommerce store, its public product list (`services/store_products.py`,
                                  text and price only, ≤ 100 rows). 200 → {ok, reason, url, name, phone,
-                                 city, address, description, instagram, facebook, opening_hours[], products[]}
-                                 (rows in the MenuImport shape). Nothing is saved. owner_confirmed false →
+                                 city, address, description, instagram, facebook, opening_hours[], products[],
+                                 store, whatsapp_link} (rows in the MenuImport shape; `store` is the store
+                                 builder, shopify / woocommerce / quickfood, or null; `whatsapp_link` is true when the
+                                 page links to a WhatsApp chat — both read by the /join/check prefill,
+                                 MEH-4407). Nothing is saved. Also called from /join/check. owner_confirmed false →
                                  422 `signup_import_not_confirmed`; the tick is logged (kind + link, no IP).
 
 POST   /register/producer/import/read   public, 8/hour + 12/day per IP (MEH-4590: one Wolt store is up to 4 reads), and 40 reads a day for the whole
                                  site (`ai_budget` share «signup-menu») → 503 `signup_import_unavailable`
                                  when spent. Multipart `files` (the MenuImport rules: 1–5, magic bytes,
                                  size caps → 413/415) + `owner_confirmed` + optional `source` ("wolt" only,
-                                 else 422: screenshots of the owner's own Wolt store, MEH-4590). 200 → MenuReadOut {rows}.
+                                 else 422: screenshots of the owner's own Wolt store, MEH-4590). Also called from /join/check. 200 → MenuReadOut {rows}.
                                  Nothing is saved, the files are not kept. The rows wait in the browser
                                  (`mehamakor.signup_import`) for the owner's review on the dashboard.
 

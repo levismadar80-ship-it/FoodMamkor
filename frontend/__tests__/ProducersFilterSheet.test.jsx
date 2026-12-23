@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
+import { israelToday } from "@/lib/israel-date";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
 
 /**
@@ -53,6 +54,7 @@ vi.mock("next/navigation", () => ({
 }));
 // The empty-results chips (no search needed since PR 6984) call t.has via categoryLabel.
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
@@ -64,6 +66,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producers",
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
   ShoppingBag: (p) => <span {...p} />, // MEH-4000: site_orders chip icon
@@ -75,7 +78,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap
@@ -151,6 +154,8 @@ vi.mock("@/lib/use-user-city", () => ({
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+let historyReturn = false;
+vi.mock("@/lib/route-memory", async (actual) => ({ ...(await actual()), consumeHistoryReturn: () => historyReturn }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn(() => Promise.resolve({ data: [], headers: { "x-total-count": "0" } })),
@@ -189,7 +194,30 @@ const openSheet = () => {
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   params = {};
+  historyReturn = false;
+  window.sessionStorage.clear();
   router.replace.mockClear();
+});
+
+// MEH-4239: Back brings the rows from this tab's memory without asking the
+// server, so the panel must learn the list's filters from the restore itself.
+describe("the panel's numbers after Back to a filtered list", () => {
+  it("are counted over the restored list, not over every business", async () => {
+    const { default: api } = await import("@/lib/api");
+    api.get.mockClear();
+    params = { kosher: "1" };
+    window.history.replaceState(null, "", "/?kosher=1");
+    historyReturn = true;
+    window.sessionStorage.setItem("list-return:producers", JSON.stringify({
+      // guard-ok: "just now" compared with the same clock a moment later, true at any hour
+      href: "/?kosher=1", y: 0, at: Date.now(), pages: { items: items(1), nextPage: 2, hasMore: false, total: 1 },
+    }));
+    render(<ProducersClient {...props(items(3))} />);
+    openSheet();
+    await waitFor(() => expect(api.get.mock.calls.some(([, o]) => o?.params?.facets)).toBe(true));
+    const [, { params: asked }] = api.get.mock.calls.find(([, o]) => o?.params?.facets);
+    expect(asked).toMatchObject({ kosher: true });
+  });
 });
 
 describe("MEH-1862 — attribute axes move into the sheet", () => {
@@ -211,7 +239,7 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     expect(screen.getByTestId("row-chip-city")).toBeTruthy();
   });
 
-  it("reuses the location controls and does not require a delivery day", () => {
+  it("the panel holds «מתי?» first and the city, and asks no weekday", () => {
     render(<ProducersClient {...props(items(3))} />);
     openSheet();
     const location = within(screen.getByTestId("producers-location-filters"));
@@ -221,13 +249,10 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     fireEvent.keyDown(city, { key: "Enter" });
     expect(new URLSearchParams(window.location.search).get("city")).toBe("חיפה");
     expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
-    expect(location.getByTestId("delivery-day-chip")).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(location.getByTestId("delivery-day-chip"));
-    fireEvent.click(location.getByTestId("delivery-day-pill-שישי"));
-    expect(new URLSearchParams(window.location.search).getAll("delivery_days")).toEqual(["שישי"]);
+    const dates = within(screen.getByRole("dialog")).getByTestId("order-date");
+    expect(dates.compareDocumentPosition(screen.getByTestId("chip-kosher")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(location.getByRole("button", { name: "search.city_search.clear_aria" }));
     expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
-    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
   });
 
   it("offers every gated-open attribute inside the sheet", () => {
@@ -324,9 +349,8 @@ describe("MEH-1862 — intra-group order", () => {
         a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
       .map((r) => r.key);
-    // MEH-4222: «איך מקבלים» → «איך מזמינים» (open-now last there) → «מקור
-    // ואיכות», where `verified` moved.
-    expect(domOrder).toEqual(["has_delivery", "open_for_orders_now", "verified"]);
+    // MEH-3080 (22/12): «מתי?» (open now) → «איך מזמינים ומקבלים» → «מקור ואיכות».
+    expect(domOrder).toEqual(["open_for_orders_now", "has_delivery", "verified"]);
   });
 });
 
@@ -382,23 +406,16 @@ describe("MEH-4088 — the map link loads /map on intent, not on render", () => 
 });
 
 describe("MEH-2569 — one filter row on /producers", () => {
-  it("puts the trigger, the city chip and the day chip in ONE row, trigger first", () => {
+  it("puts the trigger and the city chip in ONE row, trigger first; the date is in the panel", () => {
     render(<ProducersClient {...props(items(3))} />);
     const row = screen.getByTestId("producers-filter-row");
     const trigger = TRIGGER();
     const city = screen.getByTestId("row-chip-city");
-    const day = screen.getByTestId("delivery-day-chip");
-    for (const el of [trigger, city, day]) expect(row.contains(el)).toBe(true);
+    for (const el of [trigger, city]) expect(row.contains(el)).toBe(true);
     const follows = (a, b) =>
       !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(trigger, city)).toBe(true);
-    expect(follows(city, day)).toBe(true);
-  });
-
-  it("mounts the day-panel host OUTSIDE the rail, so the rail cannot clip the panel", () => {
-    render(<ProducersClient {...props(items(3))} />);
-    const host = screen.getByTestId("producers-day-panel-host");
-    expect(screen.getByTestId("producers-filter-row").contains(host)).toBe(false);
+    expect(screen.queryByTestId("order-date")).toBeNull();
   });
 
   it("the row is a sideways rail that does not rubber-band (MEH-2574)", () => {
@@ -515,7 +532,6 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     render(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
-    expect(bar.contains(screen.getByTestId("producers-day-panel-host"))).toBe(true);
     const cls = bar.className.split(/\s+/);
     expect(cls).toEqual(expect.arrayContaining(["md:max-lg:sticky", "md:max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
     // Plain flow at lg+: no unprefixed sticky.
@@ -567,5 +583,22 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1).toHaveTextContent("producers.title.search_results");
     expect(h1).not.toHaveTextContent("גבינה");
+  });
+});
+
+// MEH-4074: the date is one of the panel's own choices and is counted on its
+// button, so the panel's «ניקוי הכל» clears it, as on home and the map.
+describe("«ניקוי הכל» in the panel and the date", () => {
+  it("clears the date and keeps the city", () => {
+    // eslint-disable-next-line no-restricted-syntax -- the test's own date, on the clock the hook reads; nothing is hydrated here
+    const today = israelToday(); // guard-ok: the page's own clock, a valid date at any hour
+    params = { city: "חיפה", available_on: today, kosher: "1" };
+    render(<ProducersClient {...props(items(3))} />);
+    openSheet();
+    for (const button of screen.getAllByRole("button", { name: "filters.sheet.clear" })) fireEvent.click(button);
+    const url = new URLSearchParams(window.location.search);
+    expect(url.has("available_on")).toBe(false);
+    expect(url.has("kosher")).toBe(false);
+    expect(url.get("city")).toBe("חיפה");
   });
 });

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { openDrawn } from "../_drawn-page";
 
 /**
  * MEH-3810 — every list, on a slow phone: scroll, open a card, come back.
@@ -283,7 +284,9 @@ test.describe("navigation on a slow phone (MEH-3810)", () => {
       await throttle(page);
       const prefetched = recordPrefetches(page);
 
-      await page.goto(list.path);
+      // A page the browser stopped drawing never asks for its next page, and the
+      // scroll below then waits out its 60 s (run 51167499749).
+      await openDrawn(page, list.path);
       const cards = page.locator(list.cards);
       await expect(cards.first(), `${list.name}: no card on ${list.path} — the seeded list is empty`).toBeVisible({
         timeout: 60_000,

@@ -17,23 +17,14 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
  * Clicking the chip fires onClear, which drops the active location filter and
  * reloads the grid. Self-hides when neither filter is active.
  *
- * MEH-2186 — the DAY slot is gone from here. It used to render a third form,
- * "משלוח ל{city} · יום {days}", off a combined city+day key that is now
- * deleted from both locales, while
- * DeliveryDayRow showed the same days as pressed pills two lines below — one
- * value on screen twice, with one ✕ that dropped BOTH axes at once. One axis
- * per chip now: the day value and its own ✕ live on the day chip
- * (components/DeliveryDayRow.jsx), which clears days without touching the
- * city; this chip clears the location. `sortByWeek`, DAYS_CHIP_INLINE_MAX and
- * the days_chip_more collapse moved there with the value — they are not in a
- * shared lib because after the move exactly one component needs them.
+ * MEH-2186 — the DAY slot is gone from here: one axis per chip. The date has
+ * its own field and its own ✕ (components/OrderDateRow.jsx, «מתי?», MEH-4074),
+ * so this chip clears the location only.
  *
  * ADR-024: functional UI copy → ungendered. Tokens only (bg-green-50 /
  * text-primary), Phosphor icons, RTL logical props (ps-/pe-).
  *
  * Does NOT: own filter state or fetching (useHomePage) — purely presentational.
- * The day chip that renders beside it is DeliveryDayRow, which MEH-1825 moved
- * to components/DeliveryDayRow.jsx so /producers mounts the same one.
  */
 export function ActiveFilterChip({ geoActive, cityActive, cityIntent = "delivery", onClear }) {
   const t = useTranslations();
