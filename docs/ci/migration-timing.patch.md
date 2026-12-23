@@ -1,6 +1,6 @@
 # Patch — new workflow `migration-timing.yml`: a PR's migrations run on a copy of staging (MEH-4458)
 
-> **Status: pending.** Prepared 08/12/2026. Sapir asked for it on 08/12 in the thread
+> **Status: applied 23/12/2026** by an ordinary PR (MEH-4766). Prepared 08/12/2026. Sapir asked for it on 08/12 in the thread
 > «Prepare the site to run in another country» («ואת הדבר ששווה להעתיק בהמשך תוסיף»,
 > then «אז תתקן את זה גם עכשיו»). The file to paste is
 > [`migration-timing.yml`](./migration-timing.yml), byte for byte, as
