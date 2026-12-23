@@ -37,8 +37,8 @@ describe("OwnerLoginLink", () => {
 
   it.each(["producer", "consumer", "admin"])("signed in as %s: no link, the box stays", (role) => {
     auth.value = { user: { role }, loading: false };
-    const { container } = show();
+    show();
     expect(screen.queryByRole("link")).toBeNull();
-    expect(container.firstChild).toHaveClass("invisible", "min-h-touch");
+    expect(screen.getByText("כבר רשומים? התחברו")).toHaveClass("invisible", "min-h-touch");
   });
 });
