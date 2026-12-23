@@ -285,9 +285,11 @@ export default function ProductsSection({
   useEffect(() => {
     let alive = true;
     // A delete still waiting for «ביטול» goes first, or the list brings it back.
-    const load = () => api.get("/producers/me/products");
-    const sent = undoDelete.flush();
-    (sent ? sent.then(load) : load())
+    const load = async () => {
+      await undoDelete.flush();
+      return await api.get("/producers/me/products");
+    };
+    load()
       .then((r) => {
         if (!alive) return;
         setProducts(orderProducts(r.data || [])); // MEH-3055: owner order

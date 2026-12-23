@@ -119,7 +119,7 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
  * no-JS for free. REUSES: app/[locale]/about/for-businesses/page.js:183
  * @param {{ title: string, testId: string, open?: boolean, children: import("react").ReactNode }} props
  */
-function FaqRow({ title, testId, open = false, children }) {
+function JoinFaqRow({ title, testId, open = false, children }) {
   return (
     <details data-testid={testId} open={open || undefined} className="group rounded-lg border border-border bg-surface-card">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -295,20 +295,20 @@ export default async function JoinPage({ params }) {
           </SectionHeading>
           <div className="flex flex-col gap-3">
             {/* MEH-4574: «I already have Instagram», what a page here adds, row by row. */}
-            <FaqRow title={t("compare.eyebrow")} testId="join-compare-toggle">
+            <JoinFaqRow title={t("compare.eyebrow")} testId="join-compare-toggle">
               <JoinCompare rows={SHORT_ROWS} embedded />
-            </FaqRow>
+            </JoinFaqRow>
             {/* "No time for forms?" Sapir 07/12: the request lands in the admin
                 outreach list as «ביקשו עמוד», not on the general contact page. */}
-            <FaqRow title={t("draft.title")} testId="join-draft">
+            <JoinFaqRow title={t("draft.title")} testId="join-draft">
               <p className="text-text/85 leading-relaxed mb-3">{t("draft.body")}</p>
               <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
                 {t("draft.cta_own")}
                 <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
               </Link>
-            </FaqRow>
+            </JoinFaqRow>
             {FAQ_KEYS.map((key) => (
-              <FaqRow key={key} title={faqQ(key)} testId="join-faq-item" open={FAQ_OPEN.has(key)}>
+              <JoinFaqRow key={key} title={faqQ(key)} testId="join-faq-item" open={FAQ_OPEN.has(key)}>
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
                 <p className="relative leading-relaxed text-text/85 whitespace-pre-line">
@@ -322,7 +322,7 @@ export default async function JoinPage({ params }) {
                     </>
                   )}
                 </p>
-              </FaqRow>
+              </JoinFaqRow>
             ))}
           </div>
           <p className="mt-8 text-center">

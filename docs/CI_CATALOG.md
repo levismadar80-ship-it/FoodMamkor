@@ -122,14 +122,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1797 (58%) · L1 1053 (34%) · L2 238 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1819 (58%) · L1 1058 (34%) · L2 238 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 118 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 119 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1679 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1053 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1700 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1058 | `Backend tests (pytest)` | PR שנוגע ב-backend |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 167 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
@@ -209,6 +209,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`handoff-retention-guard.sh`](../scripts/checks/handoff-retention-guard.sh) | HANDOFF.md keeps ~7 days (ADR-035, CONTEXT §3); warn when a dated section is older than 14 days or the file passes 1500 lines. | Repo guards |
 | [`heavy-media-guard.sh`](../scripts/checks/heavy-media-guard.sh) | Fail when the tree tracks an image or video outside the few folders that ship or test it, so screenshots and recordings stop piling up in git (MEH-3534). | Repo guards |
 | [`hebrew-copy-skills-guard.sh`](../scripts/checks/hebrew-copy-skills-guard.sh) | A pull request that adds or changes Hebrew text in frontend/messages/he.json must name both Hebrew-copy skills in its `Skills:` line: hebrew-content-writer and clarify (workflow rule 43). | Repo guards |
+| [`help-length-guard.sh`](../scripts/checks/help-length-guard.sh) | A NEW explanation longer than 14 words printed on a working screen (owner dashboard, admin, forms) instead of behind a «?». | Repo guards |
 | [`hooks-wiring-guard.sh`](../scripts/checks/hooks-wiring-guard.sh) | Make a hook's WIRING state visible. Fails when a hook script exists on disk but nothing in .claude/settings.json references it, and when settings.json references a hook path that is not on disk. | Repo guards |
 | [`identity-check-guard.sh`](../scripts/checks/identity-check-guard.sh) | Every place in backend/app that builds a new business (`Producer(`) is covered by the one duplicate-business check (services/business_identity.py). | Repo guards |
 | [`israel-clock-guard.sh`](../scripts/checks/israel-clock-guard.sh) | Fail when frontend code works out «what day is it in Israel» on its own instead of using the shared helper (MEH-1988). | Repo guards |
