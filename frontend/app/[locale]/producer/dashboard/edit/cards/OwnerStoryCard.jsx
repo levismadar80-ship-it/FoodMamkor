@@ -19,7 +19,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
+import SaveButton from "./SaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -223,15 +223,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <Button
-        onClick={save}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <SaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

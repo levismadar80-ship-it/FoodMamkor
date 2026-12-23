@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 
 // ui/Button is a presentational atom (MEH-602). Its one next-intl read is the
 // loading aria-label, a11y.button_loading (MEH-3158); the mock serves the real
@@ -78,19 +78,76 @@ describe("ui/Button", () => {
       expect(btn).toBeDisabled();
     });
 
-    it("still renders its children alongside the spinner", () => {
-      render(<Button loading>שמירה</Button>);
-      expect(screen.getByText("שמירה")).toBeInTheDocument();
-    });
-
-    it("hides the trailing icon while loading", () => {
+    // Sapir 23/12/2026: the label keeps its place unseen under the spinner, so
+    // the button does not change width. (The width itself is measured in a real
+    // browser: jsdom has no layout.)
+    it("keeps the label and both icons in place, unseen", () => {
       render(
-        <Button loading trailingIcon={<span data-testid="trail">→</span>}>
+        <Button loading leadingIcon={<i data-testid="lead" />} trailingIcon={<i data-testid="trail" />}>
           המשך
         </Button>,
       );
-      expect(screen.queryByTestId("trail")).not.toBeInTheDocument();
+      const held = screen.getByText("המשך").closest(".invisible");
+      expect(held).not.toBeNull();
+      expect(held).toContainElement(screen.getByTestId("lead"));
+      expect(held).toContainElement(screen.getByTestId("trail"));
+      expect(held.querySelector(".animate-spin")).toBeNull();
     });
+
+    it("is not dimmed while it works; a disabled button is", () => {
+      const { rerender } = render(<Button loading>שמירה</Button>);
+      expect(screen.getByRole("button").className).not.toContain("opacity-50");
+      rerender(<Button disabled>שמירה</Button>);
+      expect(screen.getByRole("button").className).toContain("disabled:opacity-50");
+    });
+
+    it("loadingLabel names the button in place of the generic label", () => {
+      render(<Button loading loadingLabel="בשמירה…">שמירה</Button>);
+      expect(screen.getByRole("button", { name: "בשמירה…" })).toHaveAttribute("aria-busy", "true");
+    });
+
+    it("loadingText is seen, replaces the label and is the button's name", () => {
+      render(<Button loading loadingText="קוראים את התפריט…">בחירת קובץ</Button>);
+      const btn = screen.getByRole("button", { name: "קוראים את התפריט…" });
+      expect(btn).toHaveTextContent("קוראים את התפריט…");
+      expect(btn).not.toHaveAttribute("aria-label");
+      expect(screen.queryByText("בחירת קובץ")).toBeNull();
+      expect(btn.querySelector(".invisible")).toBeNull();
+    });
+
+    it("never adds the `relative` utility, which would beat a caller's `absolute`", () => {
+      render(<Button loading className="absolute top-0">שמירה</Button>);
+      expect(screen.getByRole("button").className.split(" ")).not.toContain("relative");
+    });
+  });
+
+  describe("saved state", () => {
+    it("shows the saved text, undimmed even when the form is clean again", () => {
+      render(<Button saved savedText="נשמר" disabled>שמירה</Button>);
+      const btn = screen.getByRole("button", { name: "נשמר" });
+      expect(btn).toHaveTextContent(/^נשמר$/);
+      expect(btn.className).not.toContain("opacity-50");
+      expect(screen.getByRole("status")).toHaveTextContent("נשמר");
+    });
+
+    it("before and while saving, the saved text is in no text and no name", () => {
+      const { rerender } = render(<Button saved={false} savedText="נשמר">שמירה</Button>);
+      expect(screen.getByRole("button", { name: "שמירה" })).toHaveTextContent(/^שמירה$/);
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      rerender(<Button loading loadingLabel="בשמירה…" saved savedText="נשמר">שמירה</Button>);
+      expect(screen.getByRole("button", { name: "בשמירה…" })).toHaveTextContent(/^שמירה$/);
+    });
+
+    it("a button with no savedText gets no status line", () => {
+      render(<Button>שמירה</Button>);
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+  });
+
+  it("carries the press class, also through buttonLook for a link", () => {
+    render(<Button>שמירה</Button>);
+    expect(screen.getByRole("button").className.split(" ")).toContain("press");
+    expect(buttonLook("outlined", "sm").split(" ")).toContain("press");
   });
 
   it("renders leading and trailing icon slots when not loading", () => {

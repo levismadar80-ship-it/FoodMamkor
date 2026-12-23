@@ -838,6 +838,20 @@ primary, destructive or outlined action is `components/ui/Button.jsx`
 hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 `className`. `ButtonPrimitiveGuard.test.js` ratchets the hand-styled remainder.
 
+**Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
+that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
+`globals.css`); under reduced motion it does not. While it works, a spinner
+covers the label, which keeps its place unseen, so the button does not change
+width; a long job that has something to tell («קוראים את התפריט…») passes
+`loadingText`, seen beside the spinner. After a save, `saved` + `savedText`
+shows a check and «נשמר» in a width held from the start. A working or
+just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
+An owner's edit card saves with `edit/cards/SaveButton.jsx`.
+
+**Selects carry the site's arrow (Sapir 23/12/2026).** `ui/Select` draws a green
+chevron at the logical end (`.select-caret`, one drawing per theme) in place of
+the browser's, which differs between iPhone, Android and desktop.
+
 **Every action is a pill, on every element (MEH-3058, 13/11/2026).** A `<Link>` or
 `<a>` that looks like an action (green fill + white text, or green outline + green
 text) is `rounded-full` too (`<Button>` has no `href` yet). Secondary actions

@@ -7,7 +7,7 @@ import { Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import Button from "@/components/ui/Button";
+import SaveButton from "./cards/SaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
@@ -219,15 +219,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? tChrome("saving") : saved ? tChrome("saved") : tChrome("save_cta")}
-        </span>
-      </Button>
+      <SaveButton t={tChrome} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} />
     </div>
   );
 }

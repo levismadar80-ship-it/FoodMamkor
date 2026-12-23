@@ -179,17 +179,17 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1}
               aria-hidden="true" data-testid={`form-fill-${form}-photo-input`}
               onChange={(e) => onPhoto(e.target.files?.[0])} />
-            <Button type="button" variant="secondary" size="sm" loading={photoReading} disabled={photoReading || reading}
+            <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("photo_reading")} disabled={photoReading || reading}
               leadingIcon={<Camera size={16} aria-hidden="true" />}
               onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`}>
-              {photoReading ? t("photo_reading") : t("photo")}
+              {t("photo")}
             </Button>
           </div>
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => read()} loading={reading} disabled={text.trim().length < TEXT_MIN} data-testid={`form-fill-${form}-read`}>
-            {reading ? t("reading") : t("read")}
+          <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={text.trim().length < TEXT_MIN} data-testid={`form-fill-${form}-read`}>
+            {t("read")}
           </Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
         </div>

@@ -23,7 +23,7 @@ import { resolveStoreHours } from "@/lib/hours";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import Button from "@/components/ui/Button";
+import SaveButton from "./SaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import DeliveryBulkDay from "./DeliveryBulkDay";
 import DeliveryZonesEditor, {
@@ -729,15 +729,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty || blocked}
-        variant="primary" size="sm" className="mt-4"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <SaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} className="mt-4" />
     </div>
   );
 }

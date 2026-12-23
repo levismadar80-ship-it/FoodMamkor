@@ -63,9 +63,9 @@ export function ScreenshotEntries({ busy, onFiles }) {
         <div id={panelId} data-testid={`${open}-panel`} className="basis-full rounded-lg bg-primary/5 p-3">
           <p className="text-sm font-semibold text-text">{t(`${open}_title`)}</p>
           <p className="text-sm text-fg-muted mt-1 mb-3">{ts(`${open}_how`)}</p>
-          <Button type="button" variant="outlined" size="sm" loading={busy} disabled={busy}
+          <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={t("reading")} disabled={busy}
             onClick={() => inputRef.current?.click()}>
-            {busy ? t("reading") : ts("pick")}
+            {ts("pick")}
           </Button>
           <input ref={inputRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only"
             tabIndex={-1} aria-hidden="true" data-testid={`${open}-file-input`}

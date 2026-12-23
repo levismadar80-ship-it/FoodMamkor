@@ -251,12 +251,10 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const strip = productCount <= STRIP_UNTIL;
   const entry = (
     <>
-      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"}
+      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={t("reading")}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}
-        // the shared loading label is generic; this one says what is happening
-        aria-label={phase === "reading" ? t("reading") : undefined}>
-        {phase === "reading" ? t("reading") : t("button")}
+        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
+        {t("button")}
       </Button>
       <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}

@@ -694,18 +694,18 @@ export default function RescueTab() {
             </div>
             <label className="font-body-sm text-sm col-span-2">
               {t("field.cancel")}
-              <select
+              <Select inline size="xs"
                 value={form.cancelMin}
                 onChange={(e) => setForm({ ...form, cancelMin: Number(e.target.value) })}
                 data-testid="rescue-publish-cancel"
-                className="w-full border border-border rounded-sm px-2 py-1 mt-1 bg-surface-card text-text focus-ring"
+                className="w-full mt-1"
               >
                 {RESCUE_CANCEL_CUTOFFS.map(([minutes, key]) => (
                   <option key={minutes} value={minutes}>
                     {t(`field.cancel_${key}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <Button
@@ -967,19 +967,18 @@ export default function RescueTab() {
                 <label htmlFor="rescue-leftover-qty" className="font-body-sm text-sm text-text">
                   {t("leftover_qty_label")}
                 </label>
-                <select
+                <Select inline size="xs"
                   id="rescue-leftover-qty"
                   value={chosenQty}
                   onChange={(e) => setDonateQty(Number(e.target.value))}
                   data-testid="rescue-leftover-qty"
-                  className="border border-border rounded-sm px-2 py-1 bg-surface text-text focus-ring"
                 >
                   {Array.from({ length: leftoverTotal }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <Button
                 type="button"

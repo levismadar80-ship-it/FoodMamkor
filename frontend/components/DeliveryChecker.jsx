@@ -234,12 +234,12 @@ export default function DeliveryChecker({
             variant="text"
             size="sm"
             onClick={locateMe}
-            loading={locating}
+            loading={locating} loadingText={tGeo("geo_loading")}
             leadingIcon={<LocateMeIcon size={16} weight="bold" />}
             className="mt-1 -ms-3"
             data-testid="delivery-checker-locate"
           >
-            {locating ? tGeo("geo_loading") : t("checker.my_location")}
+            {t("checker.my_location")}
           </Button>
         ) : (
           <div className="invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="delivery-checker-locate-slot">

@@ -54,6 +54,23 @@ function Swatch({ label, children }) {
   );
 }
 
+const SAVE_STEPS = ["idle", "working", "saved"];
+
+function DevSave() {
+  const [step, setStep] = useState(0);
+  const next = () => setStep((step + 1) % SAVE_STEPS.length);
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="dev-save" data-step={SAVE_STEPS[step]}>
+      <Button variant="ghost" size="sm" onClick={next}>next</Button>
+      {["Save", "Save contact details"].map((label) => (
+        <Button key={label} size="sm" loading={step === 1} saved={step === 2} savedText="Saved">{label}</Button>
+      ))}
+      <Button variant="outlined" loading={step === 1} leadingIcon={<MagnifyingGlass size={16} />}>Find</Button>
+      <Button variant="outlined" size="sm" loading={step === 1} loadingText="Reading the menu…">Choose a file</Button>
+    </div>
+  );
+}
+
 export default function DevComponentsPage() {
   const t = useTranslations();
   if (process.env.NODE_ENV === "production") notFound();
@@ -102,6 +119,10 @@ export default function DevComponentsPage() {
               </Button>
             </div>
           </Swatch>
+          {/* Sapir 23/12/2026: one width through idle, working and saved. Click to run it. */}
+          <Swatch label="save: idle → working → saved">
+            <DevSave />
+          </Swatch>
         </div>
       </Section>
 
@@ -141,6 +162,15 @@ export default function DevComponentsPage() {
             <option value="north">North</option>
             <option value="center">Centre</option>
           </Select>
+          <div className="flex items-center gap-2">
+            <Select inline size="xs" aria-label="Quantity" defaultValue="3">
+              <option value="3">3</option>
+              <option value="12">12</option>
+            </Select>
+            <Select inline size="xs" aria-label="English field" dir="ltr" defaultValue="a">
+              <option value="a">English</option>
+            </Select>
+          </div>
           {/* MEH-3141: current / repeat password with the eye toggle. */}
           <PasswordField label="Current password" required showLabel="Show password" hideLabel="Hide password" />
           <PasswordField label="Repeat password" defaultValue="abc" error="Passwords do not match" showLabel="Show password" hideLabel="Hide password" />
