@@ -11,7 +11,10 @@
  *           does. `t` is the card's own translator and must hold `save_cta`
  *           and `saving`; `savedText` stands in where it has no `saved`.
  * Related:  components/ui/Button.jsx (`loading`, `saved`, `savedText`).
- *
+ */
+import Button from "@/components/ui/Button";
+
+/**
  * @param {{
  *   t: (key: string) => string,
  *   saving: boolean,
@@ -20,8 +23,6 @@
  *   [key: string]: any,
  * }} props
  */
-import Button from "@/components/ui/Button";
-
 export default function CardSaveButton({ t, saving, saved, savedText, ...rest }) {
   return (
     <Button

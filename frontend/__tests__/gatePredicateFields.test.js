@@ -51,6 +51,7 @@ const TRUTHY = {
   vegetarian_scope: "all",
   verification_tier: "verified",
   has_current_kashrut: true,
+  kashrut_verified_at: "2026-11-25T17:00:00Z",
   // MEH-4074: «משלוח חינם» reads the delivery terms, not one flag.
   delivery_fee: 0,
   free_delivery_above: 300,
