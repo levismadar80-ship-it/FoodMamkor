@@ -16,12 +16,12 @@ The opposing axes:
 | Marketplace | Mehamakor |
 |---|---|
 | Optimize for transaction | Optimize for discovery + trust |
-| Ranking bought or driven by sales / GMV / conversion | Ranking never for sale; story, craft, origin |
+| Ranking bought unseen, or driven by sales / GMV / conversion | Ranking not for sale today; a paid place, if ever, is marked «ממומן»; story, craft, origin |
 | Auto-onboard for scale | Manual approval, every business |
 | Consumer = wallet | Consumer = reader |
 | Producer = supply | Producer = subject of editorial |
 
-**A commission does not make it a marketplace (MEH-3470, 20/11/2026).** Since ADR-042 a booking or order made through the site may carry a commission, billed to the business. The line between the two models is not *whether money changes hands*, it is *who decides what is shown and why*: a person approves every business, and money never buys ranking, exposure, a badge or verification (ADR-042 §7). Editorial guides that also take bookings (the Michelin Guide, The Infatuation) stay guides; the booking is a tool inside the guide. The test below applies to that line, not to the presence of a fee.
+**A commission does not make it a marketplace (MEH-3470, 20/11/2026).** Since ADR-042 a booking or order made through the site may carry a commission, billed to the business. The line between the two models is not *whether money changes hands*, it is *who decides what is shown and why*: a person approves every business, and money never buys approval, editorial choice, a badge or verification; a place in the list is not sold today, and a paid one, if it ever comes, is marked «ממומן» (ADR-030 Amendment, 23/12/2026). Editorial guides that also take bookings (the Michelin Guide, The Infatuation) stay guides; the booking is a tool inside the guide. The test below applies to that line, not to the presence of a fee.
 
 This is the DNA, and it holds at every stage. The left column is the kind of marketplace we do not become. A product decision that lets money or sales volume decide what is shown → STOP and ask. Ordering and payment on the site are the goal, not a violation (ADR-047).
 
@@ -61,7 +61,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 ### Strategic LOCKs (full set in `docs/CONTEXT.md` §2)
 
 - Editorial choice, never bought. A marketplace is the goal, not the description of today (ADR-047)
-- הדף הבסיסי חינם. מחירון גלוי מהיום הראשון, גבייה מבית עסק רק אחרי סף תוצאות; מותרת עמלה על הזמנות (אירוע בתשלום, שקית הצלה, רכישה). כסף לעולם לא משפיע על דירוג/חשיפה/תגים/אימות, גם עם סימון — see docs/decisions/ADR-042-revenue-model-v3.md + docs/PRICING.md
+- הדף הבסיסי חינם. מחירון גלוי מהיום הראשון, גבייה מבית עסק רק אחרי סף תוצאות; מותרת עמלה על הזמנות (אירוע בתשלום, שקית הצלה, רכישה). כסף לעולם לא משפיע על אישור, בחירה עריכתית, תגים ואימות. כרגע גם אין קידום בתשלום; אם יהיה, מסומן «ממומן» (ספיר 23/12/2026, ADR-030 Amendment) — see docs/decisions/ADR-042-revenue-model-v3.md + docs/PRICING.md
 - Manual approval for every business
 - Two-tier licensing (ADR-022) — מאומת / מוצהר. Badge free forever. A business without a license, cooked food included, is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743)
 - No `"שכנות מבשלות מהבית"` / `"מהמטבח של השכן"` in marketing. `"אוכל ביתי"` is allowed again (Sapir 27/11/2026, MEH-3951)

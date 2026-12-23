@@ -6261,7 +6261,7 @@
       },
       "revenue_model": {
         "q": "If the page is free, how does Mehamakor make money?",
-        "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business the site already brings results to. Not from selling a spot at the top of the list. That way the site earns only if it works for you."
+        "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business the site already brings results to. That way the site earns only if it works for you. Right now there is no paid promotion. If there ever is, we will write “Sponsored” next to whoever paid."
       },
       "customer_ownership": {
         "q": "Who gets the customers, you or me?",
@@ -11962,7 +11962,7 @@
       "money_title": "Your customers' money",
       "money_body": "Goes straight to you. Mehamakor does not charge your customers and does not hold your money.",
       "never_title": "What is not for sale",
-      "never_body": "A place at the top of the list, badges, verification and ads. Money does not change who appears first.",
+      "never_body": "Badges and verification. Right now we do not sell ads or a place at the top of the list either. If that changes, we will write “Sponsored” next to whoever paid.",
       "closing_heading": "Want a page of your own?",
       "closing_line": "Signing up takes a few minutes, and your page is free.",
       "back_link": "Back to the join page",

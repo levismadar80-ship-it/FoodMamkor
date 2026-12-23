@@ -1,6 +1,6 @@
 # ADR-030 — Premium sells tools, not exposure (refines ADR-027)
 
-**Status:** Accepted (Sapir ✓ 20/07/2026) · §3 trigger and §5 superseded by ADR-042 (14/11/2026); §1, §2, §4 stand
+**Status:** Accepted (Sapir ✓ 20/07/2026) · §3 trigger and §5 superseded by ADR-042 (14/11/2026); §1 amended 23/12/2026 (below); §2, §4 stand
 **Refines:** ADR-027 (revenue model). **Related:** MEH-617, MEH-1159, MEH-1381, MEH-1382, MEH-1003.
 
 ## Context
@@ -20,3 +20,12 @@
 - chat.py:92 "אין דמי מנוי" סותר את שכבת הפרימיום של 027 — טיקט קופי נפרד (copy-gated).
 - Drive/01-Strategy/02-pricing-model.md מעודכן מחוץ לריפו (אורקסטרטור).
 - ADR-027 נשאר בתוקף לכל מה שלא עודכן כאן.
+
+## Amendment — 2026-12-23 — paid promotion is not sold today, and is not ruled out for good
+
+ספיר, 23/12/2026: «לא לתמיד אין קידום בתשלום יכול להיות בעתיד ואפשר לאמץ את כל מה שהאתרים הגדולים עושים», ואז «כן, לכתוב «כרגע»».
+
+- **Today:** no place, ad or promotion is sold. The site says so with «כרגע», never as a promise for good.
+- **Later:** a paid place may be added. It needs a new decision by Sapir first, and whoever paid is marked «ממומן» next to the business. This replaces «גם עם סימון שקוף» in §1.
+- **Never for money, unchanged:** approving a business, the «מאומת» badge and other badges, editorial choice (§1, §4).
+- **The unpaid order** changes every day, so no business stays last (`SORT_DAILY`, docs/features/discovery.md).
