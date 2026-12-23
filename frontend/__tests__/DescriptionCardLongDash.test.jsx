@@ -11,9 +11,7 @@ import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { hasLongDash, replaceLongDashes } from "@/lib/long-dash";
 import { DescriptionCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</span> }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
 }));
