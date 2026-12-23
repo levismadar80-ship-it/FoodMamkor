@@ -493,6 +493,20 @@ erDiagram
         timestamp created_at "deleted after 30 days"
     }
 
+    email_log {
+        uuid id PK
+        string kind "services/email_log.py EMAIL_KINDS (MEH-3404)"
+        string outcome "sent | redirected | failed (CHECK)"
+        uuid user_id FK "nullable, SET NULL"
+        string recipient_hash "keyed fingerprint, never the address"
+        string recipient_domain
+        string resend_email_id "joins email_events for the delivery status"
+        string error "exception class of a failed send"
+        timestamp resent_at "last «send again»"
+        timestamp created_at "deleted after 30 days"
+        timestamp updated_at
+    }
+
     oauth_grants {
         uuid id PK
         uuid user_id FK "CASCADE"

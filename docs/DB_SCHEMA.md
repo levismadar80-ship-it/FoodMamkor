@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-98 tables, 1202 columns.
+99 tables, 1213 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -41,6 +41,7 @@
 | `delivery_areas` | 13 | producers |
 | `delivery_waitlist` | 11 | producers, users |
 | `email_events` | 9 | users |
+| `email_log` | 11 | users |
 | `email_outbox` | 13 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
@@ -533,6 +534,32 @@
 - `ix_email_events_created_at` (created_at)
 - `ix_email_events_kind_created_at` (kind, created_at)
 - `ix_email_events_user_id` (user_id)
+
+### `email_log`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | messages |
+| `kind` | `VARCHAR(40)` | NOT NULL |  |  | messages |
+| `outcome` | `VARCHAR(12)` | NOT NULL |  |  | messages |
+| `user_id` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | messages |
+| `recipient_hash` | `VARCHAR(64)` | NOT NULL |  |  | messages |
+| `recipient_domain` | `VARCHAR(255)` | yes |  |  | messages |
+| `resend_email_id` | `VARCHAR(64)` | yes |  |  | messages |
+| `error` | `VARCHAR(80)` | yes |  |  | messages |
+| `resent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | messages |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | messages |
+
+**CHECK**
+
+- `ck_email_log_outcome`: `outcome IN ('sent', 'redirected', 'failed')`
+
+**Indexes**
+
+- `ix_email_log_created_at_id` (created_at, id)
+- `ix_email_log_recipient_hash` (recipient_hash)
+- `ix_email_log_user_id` (user_id)
 
 ### `email_outbox`
 

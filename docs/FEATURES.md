@@ -180,6 +180,7 @@ left in v1" vs "what's planned for v2".
 | `/admin` | Admin dashboard: pending queue counts, stats, health |
 | `/admin/billing` | Billing: per-business results against the ADR-042 threshold (MEH-3180) |
 | `/admin/audit-log` | Admin audit log: who changed what in the admin area (MEH-3306, #4771) |
+| `/admin/emails` | Sent emails of the last 30 days: what, to whom, when, whether each arrived, and send again (MEH-3404) |
 | `/admin/copy` | Site copy: every string in `he.json` by group, with the screens that read it, search and a screen filter; read only (MEH-3672) |
 | `/admin/ai-visibility` | AI-visibility test: start a run of customer questions in Gemini and Claude for up to 10 businesses, follow its status and the month's calls against the hard limits |
 | `/admin/producers` | Businesses: search, approve, request changes, edit |

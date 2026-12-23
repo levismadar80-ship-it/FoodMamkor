@@ -32,11 +32,12 @@ from __future__ import annotations
 import logging
 import re
 from html import escape
-from typing import Any
+from typing import Any, Literal
 
 from app.config import settings
 from app.sentry import capture_background_exception
 from app.services.email_layout import text_to_html
+from app.services.email_log import record_send
 from app.services.outbound_guard import (
     REDIRECT_BODY_PREFIX,
     route_email,
@@ -376,7 +377,13 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     routed = _route_outside_production(to, subject, reply_to, body, html)
     if routed is None:
         return "skipped"
+    # MEH-3404: the log names whom the email was for, not the redirect target.
+    meant_for = to
+    sent_outcome: Literal["sent", "redirected"] = (
+        "sent" if routed[0] == to else "redirected"
+    )
     to, subject, reply_to, body, html = routed
+    tags = _kind_tag(kind)
     try:
         # MEH-2886 chunk 4: key + 10 s HTTP timeout (the SDK default is 30 s).
         resend = configure_resend(settings.resend_api_key)
@@ -385,7 +392,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
             "to": to,
             "subject": subject,
             "text": body,
-            "tags": _kind_tag(kind),
+            "tags": tags,
         }
         # MEH-2112: omitted entirely when unset, rather than sent as None —
         # the key's absence is what keeps every pre-existing caller's payload
@@ -406,15 +413,18 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # MEH-3212: caller headers merge on top; absent → payload unchanged.
         if headers:
             params["headers"] = {**params.get("headers", {}), **headers}
-        resend.Emails.send(params)
+        response = resend.Emails.send(params)
         # MEH-1613: was `to.split("@")[0] + "***"` — that masks the DOMAIN and
         # prints the local part, the wrong half. _mask does the inverse.
         logger.info("[EMAIL] Sent to %s", _mask(to))
-        return "sent"
     except Exception as e:  # noqa: BLE001 — fail-open by design
         # MEH-1613 swallow point 3/3 — the real delivery failure (expired key,
         # Resend 5xx, network). Was logger.warning WITH THE FULL ADDRESS and no
         # Sentry event. Reported every time: it fires only on actual failures,
         # so there is no flood to latch against.
         _report(e, to=to, subject=subject, stage="send-failed")
+        record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"
+    # Outside the try: the email has left, so nothing here may read as a failure.
+    record_send(meant_for, tags[0]["value"], sent_outcome, response=response)
+    return "sent"

@@ -1245,6 +1245,7 @@ from app.schemas.site import (  # noqa: E402
     NewsletterIn as NewsletterIn,
     NewsletterConfirmIn as NewsletterConfirmIn,
     NewsletterUnsubscribeIn as NewsletterUnsubscribeIn,
+    EmailLogListOut as EmailLogListOut,
     OutboundMessageAdminOut as OutboundMessageAdminOut,
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,

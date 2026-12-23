@@ -296,7 +296,13 @@ def notify_admin_claim_link_requested(
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
     try:
         if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+            send_email(
+                settings.admin_email,
+                subject,
+                message,
+                test_cause=test_cause,
+                kind="admin_claim_link_request",
+            )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(f"[NOTIFY] Claim-link request email FAILED for '{safe_name}': {e}")
 
@@ -394,7 +400,13 @@ def notify_admin_producer_resubmit(
 
     try:
         if settings.admin_email:
-            send_email(settings.admin_email, subject, message, test_cause=test_cause)
+            send_email(
+                settings.admin_email,
+                subject,
+                message,
+                test_cause=test_cause,
+                kind="admin_business_resubmitted",
+            )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             f"[NOTIFY] Admin producer-resubmit email FAILED for '{safe_name}': {e}"
@@ -456,6 +468,7 @@ def notify_admin_producer_review_ready(
                 f"מהמקור - {safe_name} מוכן לאישור",
                 message,
                 test_cause=test_cause,
+                kind="admin_business_ready",
             )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(f"[NOTIFY] Admin review-ready email FAILED for '{safe_name}': {e}")
@@ -529,6 +542,7 @@ def notify_admin_producer_sensitive_edit(
                 f"מהמקור - {safe_name} עדכן פרטים רגישים",
                 message,
                 test_cause=test_cause,
+                kind="admin_sensitive_edit",
             )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
@@ -664,6 +678,7 @@ def notify_admin_new_producer(
             f"מהמקור - בית עסק חדש: {name}",
             message,
             test_cause=test_cause,
+            kind="admin_new_business",
         )
 
 

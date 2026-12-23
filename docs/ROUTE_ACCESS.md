@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-550 routes. admin: 173 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+552 routes. admin: 175 · verified business owner: 11 · business owner: 109 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -49,6 +49,8 @@
 | GET | `/admin/checklist-items` | admin | 60 per 1 minute |
 | PUT | `/admin/checklist-items` | admin | 30 per 1 minute |
 | GET | `/admin/dashboard` | admin | — |
+| GET | `/admin/emails` | admin | — |
+| POST | `/admin/emails/{log_id}/resend` | admin | 30 per 1 hour |
 | PUT | `/admin/events/{event_id}` | admin | 120 per 1 hour |
 | GET | `/admin/experiences` | admin | — |
 | PUT | `/admin/experiences/{experience_id}` | admin | 120 per 1 hour |

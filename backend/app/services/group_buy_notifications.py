@@ -130,7 +130,13 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
         f"לצפייה בקבוצה ובפרטי ההזמנה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(participant_email, subject, body, test_cause=test_cause)
+    _send_email(
+        participant_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_goal_reached",
+    )
 
 
 # noqa below: a BackgroundTasks entry point takes plain data only (no DB access,
@@ -235,7 +241,13 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
             f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
             f"בברכה,\nצוות מהמקור"
         )
-        _send_email(participant_email, subject, body, test_cause=test_cause)
+        _send_email(
+            participant_email,
+            subject,
+            body,
+            test_cause=test_cause,
+            kind="group_buy_join_confirmed",
+        )
     except Exception:
         logger.exception(
             "[GROUP_BUY] join confirmation failed group_buy_id=%s", group_buy_id
@@ -258,7 +270,13 @@ def notify_participant_cancelled(
         f"לשאלות צרו קשר עם {producer_name}.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(participant_email, subject, body, test_cause=test_cause)
+    _send_email(
+        participant_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_cancelled",
+    )
 
 
 def notify_participant_cancelled_delisted(
@@ -280,7 +298,13 @@ def notify_participant_cancelled_delisted(
         f"אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(participant_email, subject, body, test_cause=test_cause)
+    _send_email(
+        participant_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_cancelled",
+    )
 
 
 def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
@@ -339,7 +363,13 @@ def notify_participant_expired(
         f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(participant_email, subject, body, test_cause=test_cause)
+    _send_email(
+        participant_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_expired",
+    )
 
 
 def notify_participant_final_price(  # noqa: PLR0913 — plain data from the daily job
@@ -368,7 +398,13 @@ def notify_participant_final_price(  # noqa: PLR0913 — plain data from the dai
         f"לפרטי התשלום וההזמנה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(participant_email, subject, body, test_cause=test_cause)
+    _send_email(
+        participant_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_final_price",
+    )
 
 
 # --- MEH-3592: a late joiner (to the business) and a freed place (waitlist) ---
@@ -412,7 +448,9 @@ def notify_waitlist_place(
         f"להצטרפות: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(email, subject, body, test_cause=test_cause)
+    _send_email(
+        email, subject, body, test_cause=test_cause, kind="group_buy_waitlist_place"
+    )
 
 
 def send_late_joiner_to_producer(  # noqa: PLR0913 — BackgroundTasks entry, plain data
@@ -471,7 +509,9 @@ def notify_pickup_changed(  # noqa: PLR0913 — plain data for a BackgroundTasks
         + f"\nלדף הקבוצה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(email, subject, body, test_cause=test_cause)
+    _send_email(
+        email, subject, body, test_cause=test_cause, kind="group_buy_pickup_changed"
+    )
 
 
 def send_pickup_changed(  # noqa: PLR0913 — BackgroundTasks entry, plain data
@@ -511,7 +551,9 @@ def notify_allergens_changed(
         f"כדאי לבדוק אותה בדף הקבוצה לפני האיסוף: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(email, subject, body, test_cause=test_cause)
+    _send_email(
+        email, subject, body, test_cause=test_cause, kind="group_buy_allergens_changed"
+    )
 
 
 def send_allergens_changed(
@@ -544,4 +586,6 @@ def notify_pickup_reminder(  # noqa: PLR0913 — plain data from the daily job
         + f"לדף הקבוצה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    _send_email(email, subject, body, test_cause=test_cause)
+    _send_email(
+        email, subject, body, test_cause=test_cause, kind="group_buy_pickup_reminder"
+    )

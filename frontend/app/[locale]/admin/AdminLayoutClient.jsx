@@ -14,6 +14,7 @@ import {
   CaretDown,
   ChatsCircle,
   ClockCounterClockwise,
+  EnvelopeSimple,
   Gauge,
   Question,
   Storefront,
@@ -94,6 +95,8 @@ const NAV_SECTIONS = [
       { href: "/admin/billing", key: "billing", Icon: Receipt },
       // MEH-3306: read-only audit log of admin changes.
       { href: "/admin/audit-log", key: "audit_log", Icon: ClockCounterClockwise },
+      // MEH-3404: the emails the site sent, and sending one again.
+      { href: "/admin/emails", key: "emails", Icon: EnvelopeSimple },
       // MEH-3327: posts queued for Mehamakor's Instagram and Facebook.
       { href: "/admin/social-posts", key: "social_posts", Icon: InstagramLogo },
       { href: "/admin/settings", key: "settings", Icon: GearSix },

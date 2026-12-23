@@ -40,7 +40,6 @@ duplicate	2	אין הזמנות בחודש הזה.
 duplicate	2	אין תוצאות עבור
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
-duplicate	2	איפוס סיסמה
 duplicate	2	אירוע חדש
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים — ימים פתוחים, דוכנים בשוק וקטיף
@@ -70,7 +69,6 @@ duplicate	2	במחיקה…
 duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
-duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
@@ -254,6 +252,7 @@ duplicate	2	מחקי
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
+duplicate	2	מיילים שנשלחו
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
 duplicate	2	ממתינים
@@ -389,9 +388,11 @@ duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
+duplicate	3	איפוס סיסמה
 duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
+duplicate	3	ברוכים הבאים למהמקור
 duplicate	3	גלו בתי עסק במפה
 duplicate	3	דירוג
 duplicate	3	הגדרות
@@ -518,7 +519,6 @@ duplicate	4	נשמר ✓
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
-duplicate	4	שליחה
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
@@ -539,6 +539,7 @@ duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שאלות נפוצות
 duplicate	5	שולחים…
+duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
@@ -562,13 +563,13 @@ duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
 duplicate	8	סגירה
-duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
 duplicate	9	סגור
+duplicate	9	פעולות
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct

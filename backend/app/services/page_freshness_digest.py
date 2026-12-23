@@ -142,6 +142,6 @@ def send_stale_digest(db: Session, now: datetime | None = None) -> int:
         logger.warning("[PAGE-FRESHNESS] ADMIN_EMAIL not set — stale digest skipped")
         return 0
     subject, body = build_email(pages)
-    send_email(settings.admin_email, subject, body)
+    send_email(settings.admin_email, subject, body, kind="admin_stale_pages")
     logger.info("[PAGE-FRESHNESS] stale digest sent, %d page(s) listed", len(pages))
     return len(pages)
