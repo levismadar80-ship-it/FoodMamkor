@@ -26,7 +26,7 @@
 | State-machine rows (audit, every non-exempt section) | 45 | 36 | 3 | 6 | 0 |
 | Mandatory extra rows (§B.3) | 25 | 23 | 1 | 1 | 0 |
 
-Pages opened by a CI-run Playwright spec: **54 / 153** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
+Pages opened by a CI-run Playwright spec: **55 / 153** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
 **GAP cells in total: 200** (route positive 19 · route negative 146 · tools 1 · pages 27 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
@@ -742,7 +742,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/categories` | GAP | GAP | GAP |
 | `/claim/[token]` | GAP | GAP | GAP |
 | `/claim` | GAP | `frontend/__tests__/title-pattern.test.js:180` | covered |
-| `/contact` | GAP | `frontend/__tests__/NoindexPageMetadata.test.js:47` | covered |
+| `/contact` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:90` | `frontend/__tests__/NoindexPageMetadata.test.js:47` | covered |
 | `/delivery-waitlist/host-confirm` | GAP | `frontend/__tests__/title-pattern.test.js:188` | covered |
 | `/delivery-waitlist/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:184` | covered |
 | `/dev/components` | GAP | GAP | GAP |
