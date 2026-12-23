@@ -2,6 +2,8 @@
 Module:   utc_datetime
 Purpose:  One column type for every instant the app stores: Python sees a
           timezone-aware UTC datetime, whatever the database column is.
+          Also `false_flag()`, the NOT NULL boolean that Producer and User
+          repeat (here because models.py is at its 1,500-line cap).
 Touches:  SQLAlchemy type layer only (no I/O of its own).
 Does NOT: change the database. Revision 7c3e9a1d5b20 (MEH-4443 C3) made
           every column that uses it `timestamptz`; before it they were
@@ -18,7 +20,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime, cast, func
+from sqlalchemy import Boolean, Column, DateTime, cast, func
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
@@ -64,6 +66,11 @@ class UtcDateTime(TypeDecorator[datetime]):
         if value is None or not isinstance(value, datetime):
             return value
         return as_utc(value)
+
+
+def false_flag() -> Column[bool]:
+    """A NOT NULL boolean that starts False, in Python and in the DB (MEH-4443 C2)."""
+    return Column(Boolean, nullable=False, default=False, server_default="false")
 
 
 def as_utc(value: datetime) -> datetime:
