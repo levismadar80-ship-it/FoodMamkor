@@ -75,7 +75,8 @@
       "newsletter_submit": "Join",
       "newsletter_success": "We sent you a confirmation email. Your signup is complete once you click the link in it.",
       "cookie_settings": "Cookie settings",
-      "faq_shoppers": "FAQ"
+      "faq_shoppers": "FAQ",
+      "help": "Help"
     },
     "opportunities": "Finds",
     "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}"
@@ -1262,6 +1263,10 @@
         "title": "An order page for cooked food and catering trays",
         "description": "A Mehamakor page for cooking to order: a menu with prices and allergens, an order cut-off, a daily prep sheet and delivery areas."
       }
+    },
+    "help": {
+      "title": "Help and FAQ",
+      "description": "Answers for customers and businesses on Mehamakor: orders, payment, delivery and pickup, group buys, joining and prices. With search and guides."
     }
   },
   "producer": {
@@ -5424,7 +5429,8 @@
     "mailto_subject": "Inquiry via the website",
     "mailto_body_prefix": "Name:",
     "mailto_body_email": "Email:",
-    "privacy_notice": "By submitting the form you confirm you have read the <link>privacy policy</link>."
+    "privacy_notice": "By submitting the form you confirm you have read the <link>privacy policy</link>.",
+    "help_line": "Your answer may already be here: <link>Help and FAQ</link>"
   },
   "recommend": {
     "title": "Know a business that belongs here?",
@@ -12865,5 +12871,46 @@
     "dead_title": "The link to this list no longer works",
     "dead_body": "Ask the business to send you a new one.",
     "failed": "The list did not load. Try again in a moment."
+  },
+  "help": {
+    "title": "How can we help?",
+    "search_label": "Search questions and guides",
+    "search_placeholder": "For example: delivery, cancel, orders",
+    "parts_aria": "Parts of this page",
+    "customers": "For customers",
+    "general": "General questions",
+    "groups": {
+      "money_value": "Prices",
+      "control": "Your customers and your page",
+      "trust": "Reviews and licence",
+      "time_effort": "Day-to-day work and orders",
+      "difference": "About Mehamakor"
+    },
+    "count": "{count, plural, =0 {No results} one {One result} other {{count} results}}",
+    "empty_title": "No answer found",
+    "empty_body": "Try another word, or write to us and we will answer.",
+    "ask": "Didn't find an answer? <link>Write to us</link>",
+    "words": {
+      "shoppers": {
+        "pay": "payment credit card money",
+        "pickup": "delivery pickup",
+        "who": "trust safe badge",
+        "my_area": "city"
+      },
+      "groupBuys": {
+        "cancel": "cancellation cancel"
+      },
+      "rescue": {
+        "cancel": "cancellation cancel"
+      },
+      "business": {
+        "cost": "price subscription fees payment",
+        "leave": "cancel delete remove leave",
+        "orders": "order",
+        "home": "private address",
+        "integrations": "import catalog integration sync",
+        "reviews": "reviews"
+      }
+    }
   }
 }

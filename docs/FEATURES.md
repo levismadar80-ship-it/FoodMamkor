@@ -172,6 +172,7 @@ left in v1" vs "what's planned for v2".
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
 | `/mcp` | How to connect an AI assistant (Claude, ChatGPT, any MCP client) to the public MCP server, plus sections for the customer and business-owner servers (linked from the footer); the documentation URL the connector directories link to (MEH-2109) |
+| `/help` | Help: questions of customers and of businesses in one place, with a search that also covers the owner guides |
 
 ### Admin (`/admin`, admin role only)
 

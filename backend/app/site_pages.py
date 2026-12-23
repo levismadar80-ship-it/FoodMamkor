@@ -80,6 +80,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/for-businesses/guides/self-check": _ABOUT,
     "/about/process": _ABOUT,
     "/about/why-local": _ABOUT,
+    "/help": "questions and answers the assistant gives itself, linked from the footer",
     "/account-deleted": _FLOW,
     "/business-gone": _FLOW,
     # MEH-4232: the handover list, opened only from the owner's private link.

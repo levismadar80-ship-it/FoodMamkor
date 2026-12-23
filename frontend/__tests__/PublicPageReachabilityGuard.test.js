@@ -70,6 +70,7 @@ const ROUTES = {
   "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/producers/[category]/page.js", "href: CATEGORIES_PAGE_PATH"] },
   "": { kind: "home" },
   "/about": { kind: "indexed" },
+  "/help": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },
   "/about/for-businesses": { kind: "indexed" },
   "/about/for-businesses/guides": { kind: "indexed" },

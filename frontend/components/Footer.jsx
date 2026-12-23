@@ -539,6 +539,9 @@ export default function Footer({ year }) {
               // MEH-867: IL IS 5568 — accessibility statement must be reachable
               // from the global footer.
               { href: "/accessibility", label: t("nav.footer.accessibility") },
+              // The help page, next to «צרו קשר»: a question often has an
+              // answer there already (Sapir 23/12/2026, Refs MEH-4467).
+              { href: "/help", label: t("nav.footer.help") },
               // MEH-1312: "צרו קשר" — Sapir-approved ADR-024 exception (18/07),
               // contact is a top-3 expected footer utility link. MEH-2832: the
               // target is /contact, the site's one contact form (was /about#contact).
