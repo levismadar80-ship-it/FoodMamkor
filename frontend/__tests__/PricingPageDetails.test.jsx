@@ -16,7 +16,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async ({ locale, namespace }) =>
     createTranslator({ locale, namespace, messages: MESSAGES[locale] }),
 }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => children }));
 vi.mock("@/components/BusinessCtaLink", () => ({ default: () => null }));
 vi.mock("@/components/ClosingCtaBand", () => ({ default: () => null }));
 vi.mock("@/components/ui/BackLink", () => ({ default: () => null }));
@@ -34,13 +34,13 @@ describe.each(["he", "en"])("price list, closed rows (%s)", (locale) => {
   };
 
   it("keeps every price in view with all rows closed", async () => {
-    const root = await render();
-    const rows = [...root.querySelectorAll("details")];
+    const view = await render();
+    const rows = [...view.querySelectorAll("details")];
     expect(rows).toHaveLength(11);
     expect(rows.every((row) => !row.hasAttribute("open"))).toBe(true);
     rows.forEach((row) => row.remove());
     for (const key of ["results_lead", "sub_price", "sub_note", "sub_fee_no_rescue", "fee_price", "fee_note", "stay_price", "stay_note", "early_body_no_rescue"]) {
-      expect(root.textContent, key).toContain(t(key, v));
+      expect(view.textContent, key).toContain(t(key, v));
     }
   });
 
