@@ -709,7 +709,7 @@ function LocationForm({
   }, [error]);
 
   // MEH-1936: ids for the two composed comboboxes. `useId` rather than a
-  // literal, because <label htmlFor> must resolve to exactly one input and this
+  // literal, because a label's htmlFor must resolve to exactly one input and this
   // form is remounted per row — a hardcoded id would collide the moment a
   // second LocationForm is ever rendered at the same time.
   const fieldId = useId();
