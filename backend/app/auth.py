@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import math
 import secrets
@@ -31,6 +32,12 @@ BCRYPT_ROUNDS = 12
 # DO NOT drop the [:72] or reject >72 bytes — breaks existing long-password
 # logins (MEH-2220 ruling, option א).
 BCRYPT_MAX_BYTES = 72
+# MEH-4467 (ASVS 5.0 V6.2.8): a NEW hash of a password over 72 bytes (37 Hebrew
+# letters) covers all of it. It is bcrypt over a digest, stored with this
+# prefix; a stored hash without the prefix keeps the 72-byte rule above.
+# DO NOT rehash an old row at login: only its first 72 bytes were checked, so a
+# mistyped ending would become the password.
+LONG_PASSWORD_PREFIX = "long-v1:"
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 logger = structlog.get_logger(__name__)
@@ -45,9 +52,21 @@ def _bcrypt_secret(password: str) -> bytes:
     return secret[:BCRYPT_MAX_BYTES]
 
 
+def _long_secret(password: str) -> bytes:
+    """44 ASCII bytes that depend on every byte of the password. Base64, since
+    a raw digest can hold a NUL. Our own prefix is inside the digest, so a list
+    of plain SHA-256 password digests leaked elsewhere cannot be tried."""
+    digest = hashlib.sha256(b"mehamakor-long-password:" + password.encode("utf-8"))
+    return base64.b64encode(digest.digest())
+
+
 def hash_password(password: str) -> str:
     salt = bcrypt.gensalt(rounds=BCRYPT_ROUNDS)
-    return bcrypt.hashpw(_bcrypt_secret(password), salt).decode("ascii")
+    secret = _bcrypt_secret(password)  # refuses a NUL byte, long or short
+    if len(password.encode("utf-8")) > BCRYPT_MAX_BYTES:
+        hashed = bcrypt.hashpw(_long_secret(password), salt)
+        return LONG_PASSWORD_PREFIX + hashed.decode("ascii")
+    return bcrypt.hashpw(secret, salt).decode("ascii")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
@@ -57,6 +76,9 @@ def verify_password(plain: str, hashed: str) -> bool:
     # No account-specific timing: the answer is the same for every account.
     if "\x00" in plain:
         return False
+    if hashed.startswith(LONG_PASSWORD_PREFIX):
+        stored = hashed.removeprefix(LONG_PASSWORD_PREFIX)
+        return bcrypt.checkpw(_long_secret(plain), stored.encode("ascii"))
     return bcrypt.checkpw(_bcrypt_secret(plain), hashed.encode("ascii"))
 
 

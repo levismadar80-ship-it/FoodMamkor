@@ -952,8 +952,19 @@ bytes. passlib + bcrypt 4 dropped the rest silently, so every stored hash
 of a longer password (≈ 36+ Hebrew letters) is a hash of its first 72
 bytes. bcrypt 5 raises `ValueError` for >72 bytes instead. Truncating
 explicitly in both `hash_password` and `verify_password` keeps those rows
-verifying and keeps behaviour identical. Rejecting >72-byte passwords was
-considered and declined (it needs new user-facing copy). NUL bytes are
+verifying. Rejecting >72-byte passwords was considered and declined (it needs
+new user-facing copy).
+
+**A new long password counts whole (ASVS 5.0 V6.2.8, MEH-4467).** A hash
+written since then for a password over 72 bytes is bcrypt over a base64
+SHA-256 of all of it, stored with the prefix `long-v1:`. Stored rows without
+the prefix keep the rule above and are never rehashed at login: only their
+first 72 bytes were checked, so a mistyped ending would become the password.
+The password is also stored exactly as typed, spaces around it included; those
+spaces do not count toward the 12 characters
+(`tests/test_meh4467_password_as_typed.py`).
+
+NUL bytes are
 still refused: `hash_password` raises `ValueError`, as passlib did, and
 `PasswordField` rejects one with a 422 before it gets there. `verify_password`
 answers "no match" for a candidate that has one, so a NUL in a login password
