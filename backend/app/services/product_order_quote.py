@@ -46,7 +46,7 @@ def _conflict(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
-def _delivery_fee(
+def _quoted_delivery_fee(
     db: Session, producer: Producer, delivery_city: str | None, subtotal: int
 ) -> int:
     """The fee to that city, or the refusal the order route gives."""
@@ -99,7 +99,7 @@ def quote_order(
         shipping.refuse_unshippable(db, [line.product_id for line in lines])
         fee = shipping.fee(row, subtotal)
     if body.fulfilment == "delivery":
-        fee = _delivery_fee(db, producer, body.delivery_city, subtotal)
+        fee = _quoted_delivery_fee(db, producer, body.delivery_city, subtotal)
     return OrderQuoteOut(
         subtotal_agorot=subtotal,
         delivery_fee_agorot=fee,
