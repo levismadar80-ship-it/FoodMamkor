@@ -196,7 +196,8 @@ export default function ProducerSections({
   const t = useTranslations();
   const locale = useLocale();
   const route = usePathname();
-  const finderEnabled = !usePreviewMode() && producer.status === "approved";
+  const inPreview = usePreviewMode();
+  const finderEnabled = !inPreview && producer.status === "approved";
   // MEH-1938 chunk 5a: the one point that stands for "where the business is"
   // (the is_primary row or null) — gates the location section and centres the
   // MiniMap. Computed once so both read the same answer.
@@ -676,7 +677,7 @@ export default function ProducerSections({
                 // inline end (pe-32 keeps the text clear of it), because a
                 // control inside a <button> cannot be reached.
                 return (
-                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative`}>
+                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative`} {...(inPreview ? {} : { "data-cart-fly": "" })}>
                     {row}
                     <div className="absolute end-0 top-1/2 -translate-y-1/2">
                       <RowOrderControl

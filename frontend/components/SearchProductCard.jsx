@@ -96,7 +96,7 @@ export default function SearchProductCard({ card, demo = false }) {
     }
   };
   return (
-    <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card">
+    <article className="flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
       {demo ? (
         <div className="flex flex-1 flex-col">
           <CardBody card={card} />
