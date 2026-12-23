@@ -13,6 +13,7 @@ import he from "../messages/he.json";
 import { QUESTIONS, scorePresence } from "../lib/presence-check";
 
 vi.mock("next-intl", async (original) => await original());
+// eslint-disable-next-line design-system/no-html-anchor -- the stand-in for ui/Link itself
 vi.mock("@/i18n/navigation", () => ({ getPathname: () => "/", Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : href.pathname} {...rest}>{children}</a> }));
 const { default: PresenceResult } = await import("../components/join/PresenceResult");
 
