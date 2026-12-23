@@ -3086,6 +3086,10 @@ POST   /producers/me/faqs                        producer  — require_verified_
                                                              the cap is checked again under a row lock; organizer → 403
 PUT    /producers/me/faqs/{faq_id}               producer  — require_verified_producer — 60/hr — same body and check; unchanged → no write, no AI call; own only, else 404
 DELETE /producers/me/faqs/{faq_id}               producer  — own only, else 404
+POST   /producers/me/faqs/check                  producer  — require_verified_producer — 20/hr per IP, 30 a day per business — no body → [{id, subject}]:
+                                                             saved answers that say the opposite of the page (delivery, pickup, hours,
+                                                             ordering, payment, prices, ingredients, kashrut); one Haiku call for all of
+                                                             them; AI down or no answers → []; nothing is stored (services/faq_page_check.py)
 GET    /admin/producers/{producer_id}/faqs       admin     — the business's questions (admin edit page)
 DELETE /admin/producers/{producer_id}/faqs/{faq_id}  admin — a question of another business under the path → 404
 ```

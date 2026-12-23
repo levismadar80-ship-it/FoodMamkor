@@ -58,6 +58,14 @@ class UnansweredTopicOut(BaseModel):
     asked: int
 
 
+class FaqConflictOut(BaseModel):
+    """An answer that contradicts the page, and what about
+    (services/faq_page_check.py SUBJECTS)."""
+
+    id: UUID
+    subject: str
+
+
 class ProducerFaqOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

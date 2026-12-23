@@ -6,14 +6,16 @@
  * Purpose:  «שאלות ותשובות» — the owner writes up to 10 questions with her own
  *           answers, edits and deletes them. They show on her page under
  *           «שאלות נפוצות», and the site's assistant answers from them.
- * Touches:  POST /producers/me/faqs, PUT and DELETE /producers/me/faqs/{id}.
+ * Touches:  POST /producers/me/faqs, PUT and DELETE /producers/me/faqs/{id};
+ *           POST /producers/me/faqs/check (FaqConflict.jsx).
  * Does NOT: load the list (it comes with /producers/me, held by the page),
  *           moderate (the server does; a rejected text comes back as a 422
  *           message shown here), or hold the WhatsApp questions, which have no
  *           answer on the page (CustomQuestionsCard.jsx, the card around it).
  * Related:  ./CustomQuestionsCard.jsx (renders this as its child) · lib/resolved-questions.js
  *           ownerFaqs · backend/app/routers/producer_faqs.py · backend/app/limits.py MAX_FAQS.
- * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx).
+ * History:  MEH-3506 (creation) · ready topics above a new question (ReadyQuestions.jsx)
+ *           · a line under an answer that contradicts the page (FaqConflict.jsx).
  *
  * States: 0 questions (the form is open, there is nothing to cancel) · 1 / many
  * (the list, the form behind «הוספת שאלה») · 10 (the full note replaces the
@@ -38,6 +40,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import FaqConflict, { useFaqConflicts } from "./FaqConflict";
 import ReadyQuestions from "./ReadyQuestions";
 import UnansweredTopics from "./UnansweredTopics";
 
@@ -155,9 +158,9 @@ function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty })
  * `locked`: another form here holds unsaved text, and opening this one would
  * close it and lose what she wrote.
  *
- * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void }} props
+ * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void, children?: import("react").ReactNode }} props
  */
-function FaqRow({ faq, locked, onEdit, onDeleted }) {
+function FaqRow({ faq, locked, onEdit, onDeleted, children = null }) {
   const t = useTranslations("dashboard.producer.faq");
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
@@ -191,6 +194,7 @@ function FaqRow({ faq, locked, onEdit, onDeleted }) {
     <div ref={boxRef}>
       <p className="text-sm font-medium break-words">{faq.question}</p>
       <p className="text-sm text-fg-muted whitespace-pre-line break-words mt-0.5">{faq.answer}</p>
+      {children}
       {error && <InlineMessage size="xs" className="mt-1">{error}</InlineMessage>}
       {asking ? (
         <ActionRow className="mt-2">
@@ -236,11 +240,14 @@ function FaqRow({ faq, locked, onEdit, onDeleted }) {
  *   onChange: (update: (faqs: Faq[]) => Faq[]) => void,
  *   onTopicAnswered?: (topic: string) => void,
  *   reportDirty?: (key: string, dirty: boolean) => void,
+ *   active?: boolean,
  * }} props
+ *   active — the accordion card around it is open.
  */
-export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportDirty = () => {} }) {
+export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportDirty = () => {}, active = false }) {
   const t = useTranslations("dashboard.producer.faq");
   const faqs = ownerFaqs(profile);
+  const conflicts = useFaqConflicts(active, faqs.length > 0);
   // null = no form asked for; NEW = a new question; else the id being edited.
   const [editing, setEditing] = useState(/** @type {string | null} */ (null));
   // The topic a new question answers, when it was opened from one.
@@ -280,6 +287,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
     close();
     focusNext(`edit-${row.id}`);
     setSaved(true);
+    conflicts.saved(row.id);
   };
 
   return (
@@ -313,7 +321,9 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
                     onChange((now) => now.filter((f) => f.id !== faq.id));
                     focusNext("add", "question");
                   }}
-                />
+                >
+                  <FaqConflict subject={conflicts.subjectOf(faq.id)} onClose={() => conflicts.close(faq.id)} />
+                </FaqRow>
               )}
             </li>
           ))}

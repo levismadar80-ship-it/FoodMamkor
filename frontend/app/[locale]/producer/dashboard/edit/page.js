@@ -1227,6 +1227,7 @@ function EditPageInner() {
                 onChange={(update) => setProfile((p) => (p ? { ...p, faqs: update(p.faqs || []) } : p))}
                 onTopicAnswered={(topic) => setProfile((p) => (p ? { ...p, unanswered_topics: (p.unanswered_topics || []).filter((row) => row.topic !== topic) } : p))}
                 reportDirty={reportDirty}
+                active={openKey === "questions"}
               />
             )}
           </CustomQuestionsCard>

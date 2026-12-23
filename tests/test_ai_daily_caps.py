@@ -57,6 +57,7 @@ GENERATION = {
     "app.services.owner_assistant_turn",
     "app.services.bio_generator",
     "app.services.description_writer",
+    "app.services.faq_page_check",
     "app.services.form_filler",
     "app.services.group_suggester",
     "app.services.menu_reader",

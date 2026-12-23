@@ -8665,6 +8665,26 @@
         "title": "ExperienceValidateResult",
         "type": "object"
       },
+      "FaqConflictOut": {
+        "description": "An answer that contradicts the page, and what about\n(services/faq_page_check.py SUBJECTS).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subject"
+        ],
+        "title": "FaqConflictOut",
+        "type": "object"
+      },
       "FavoriteOut": {
         "properties": {
           "created_at": {
@@ -52496,6 +52516,37 @@
           }
         ],
         "summary": "Create My Faq",
+        "tags": [
+          "producer-faqs"
+        ]
+      }
+    },
+    "/producers/me/faqs/check": {
+      "post": {
+        "description": "Her own answers that contradict her page. Reads only; an AI that is off\nor failing answers an empty list.",
+        "operationId": "check_my_faqs_producers_me_faqs_check_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FaqConflictOut"
+                  },
+                  "title": "Response Check My Faqs Producers Me Faqs Check Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Check My Faqs",
         "tags": [
           "producer-faqs"
         ]

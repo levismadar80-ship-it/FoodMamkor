@@ -3,9 +3,10 @@
 Module:   producer_faqs (router)
 Purpose:  A business writes, edits and deletes the questions and answers on
           its page (MEH-3506); the admin lists and deletes them for any
-          business.
+          business. Also tells the owner which answer contradicts her page.
 Touches:  DB table producer_faqs; Claude Haiku through
-          services/approved_edit_moderation (ITEM_CHECKS["faq"]).
+          services/approved_edit_moderation (ITEM_CHECKS["faq"]) and
+          services/faq_page_check.
 Does NOT: serve them: they ride on the business payload and the owner profile
           (`faqs`, services/producer_faqs.py), and on the chat's facts.
 Related:  app/routers/producer_posts.py (the same contract: cap → AI check →
@@ -26,14 +27,21 @@ from app.database import get_db
 from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_faqs import ProducerFaq
-from app.rate_limit import limiter
+from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.producer_faqs import (
+    FaqConflictOut,
     ProducerFaqIn,
     ProducerFaqNewIn,
     ProducerFaqOut,
 )
-from app.services import unanswered_topics
-from app.services.producer_faqs import faqs_query
+from app.services import (
+    chat_business_context,
+    faq_page_check,
+    order_places,
+    product_order_menu,
+    unanswered_topics,
+)
+from app.services.producer_faqs import faqs_of, faqs_query
 from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
 
 router = APIRouter(tags=["producer-faqs"])
@@ -142,6 +150,49 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     db.commit()
     db.refresh(row)
     return row
+
+
+def _business_key(request: Request) -> str:
+    key = getattr(request.state, "ai_key", None)
+    return key or get_real_client_ip(request)
+
+
+def _mark_owner(
+    request: Request, user: User = Depends(require_verified_producer)
+) -> User:
+    # REUSES: routers/product_describe.py — a paid AI call is capped per
+    # business, not only per address (tests/test_ai_daily_caps.py).
+    request.state.ai_key = f"faq-check:{user.producer_id or user.id}"
+    return user
+
+
+@router.post("/producers/me/faqs/check", response_model=list[FaqConflictOut])
+@limiter.limit("20/hour")
+@limiter.limit("30/day", key_func=_business_key)
+def check_my_faqs(
+    request: Request,  # required by slowapi
+    user: User = Depends(_mark_owner),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Her own answers that contradict her page. Reads only; an AI that is off
+    or failing answers an empty list."""
+    producer = _faq_business(db, user)
+    faqs = faqs_of(db, producer.id)
+    if not faqs:
+        return []
+    takes = product_order_menu.takes_site_orders(db, producer)
+    page = faq_page_check.page_facts(
+        chat_business_context.facts(
+            producer,
+            "",
+            takes_site_orders=takes,
+            point_days=order_places.point_days(db, producer.id) if takes else None,
+        ),
+        producer,
+    )
+    # MEH-3481: no pooled connection is held through the model call.
+    db.rollback()
+    return faq_page_check.conflicts(faqs, page)
 
 
 @router.delete("/producers/me/faqs/{faq_id}", response_model=None)
