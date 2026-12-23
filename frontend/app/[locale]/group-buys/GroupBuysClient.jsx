@@ -31,6 +31,7 @@ import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
@@ -218,7 +219,7 @@ export function showFewGroupBuysHint({ status, query, count }) {
   return status === "open" && !query.trim() && count > 0 && count < 3;
 }
 
-export default function GroupBuysClient({ initialItems = null, initialCounts = null, serverSupply = null }) {
+export default function GroupBuysClient({ initialItems = null, initialCounts = null, initialBusinesses = null, serverSupply = null }) {
   const t = useTranslations("group_buys.list");
   const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
@@ -409,7 +410,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <div data-testid="group-buys-empty">
             <EmptyState icon={ShoppingCart} circle size="md" title={t("empty_title")} description={t("empty_subtitle")} headingLevel={2} />
             {/* MEH-3117: the way out — the group-buy alert (MEH-2828). */}
-            <HubAlertHint kind="group_buys" className="-mt-6 pb-12" />
+            <HubAlertHint kind="group_buys" cta={false} className="-mt-6 pb-10" />
+            <EmptyPageBusinesses kind="season" initial={initialBusinesses} />
           </div>
         ) : searchResults.length === 0 ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />

@@ -124,6 +124,13 @@ vi.mock("@/components/CitySearch", () => ({
 // do not land in this file's api.get expectations. The four-tab row has
 // its own file: __tests__/ListingHubTabs.test.jsx.
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
+// Sapir 23/12/2026: the places-to-visit block has its own file
+// (EmptyPageBusinesses.test.jsx); here it only shows when it is mounted, and how.
+vi.mock("@/components/EmptyPageBusinesses", () => ({
+  default: ({ kind, more = false, exclude = [], button = "primary" }) => (
+    <a href="/producers" data-testid="places-to-visit" data-kind={kind} data-more={String(more)} data-exclude={exclude.join()} data-button={button} />
+  ),
+}));
 vi.mock("@/components/ChipScrollRow", () => ({
   // MEH-2847: EventsClient passes the selection as an `activeKeys` Set (the
   // real ChipScrollRow's multi-select prop); «הכל» is active while it is empty.
@@ -202,7 +209,8 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(disc.className).toContain("bg-green-50");
       expect(disc.className).toContain("w-20");
       expect(filterControlCount()).toBe(0);
-      expect(screen.getByTestId("events-browse-producers")).toHaveAttribute("href", "/producers");
+      const places = screen.getByTestId("places-to-visit");
+      expect([places.dataset.kind, places.dataset.more, places.dataset.button]).toEqual(["visit", "false", "primary"]);
       // absence: a "clear filters" affordance here would be a no-op button and
       // a filter control on the one state that has nothing to filter.
       expect(screen.queryByTestId("events-clear-filters")).toBeNull();
@@ -215,7 +223,8 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
 
       expect(screen.getByTestId("events-empty-dataset")).toBeInTheDocument();
       expect(filterControlCount()).toBe(0);
-      expect(screen.getByTestId("events-browse-producers")).toHaveAttribute("href", "/producers");
+      // one filled button: the owner's; the way to the list is outlined
+      expect(screen.getByTestId("places-to-visit").dataset.button).toBe("outlined");
       // the experiences tab keeps its own forward action — it is not a filter
       expect(screen.getByText("events.list.empty_experiences_cta")).toBeInTheDocument();
       expect(screen.queryByTestId("events-clear-filters")).toBeNull();
@@ -236,6 +245,35 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
     });
   });
 
+  describe("a short list is followed by places to visit (Sapir 23/12/2026)", () => {
+    it.each([1, 2])("%i row(s): after them, without the businesses already in the list", async (n) => {
+      unfilteredRows = Array.from({ length: n }, (_, i) => ({ ...row(i + 1), producer_id: `b${i + 1}` }));
+      await mount();
+      const places = await screen.findByTestId("places-to-visit");
+      expect(places.dataset.more).toBe("true");
+      expect(places.dataset.exclude).toBe(n === 1 ? "b1" : "b1,b2");
+      expect(screen.getByText("event 1").compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
+    });
+
+    it("3 rows: the list fills the page by itself", async () => {
+      unfilteredRows = [row(1), row(2), row(3)];
+      await mount();
+      expect(screen.getByText("event 3")).toBeInTheDocument();
+      expect(screen.queryByTestId("places-to-visit")).toBeNull();
+    });
+
+    it("1 row left by a filter: not a short list, so nothing after it", async () => {
+      unfilteredRows = [row(1), row(2), row(3)];
+      filteredRows = [row(1)];
+      params = { city: CITY };
+      setUrl(`/events?city=${CITY}`);
+      await mount();
+      expect(screen.getByText("event 1")).toBeInTheDocument();
+      expect(screen.queryByTestId("places-to-visit")).toBeNull();
+    });
+  });
+
   describe("filtered to zero (rows exist, filters matched none)", () => {
     it("keeps its filter controls and offers the undo (city filter, seeded from the URL)", async () => {
       unfilteredRows = [row(1), row(2)];
@@ -251,7 +289,7 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(screen.getByTestId("city-input")).toHaveValue(CITY);
       // absence: this is not the editorial empty state
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
-      expect(screen.queryByTestId("events-browse-producers")).toBeNull();
+      expect(screen.queryByTestId("places-to-visit")).toBeNull();
     });
 
     it("'clear filters' clears the tab's filters and the results come back", async () => {

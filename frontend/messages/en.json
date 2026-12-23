@@ -1953,7 +1953,7 @@
       "status_hint_fulfilled": "The orders were delivered to the participants.",
       "empty_title": "No active group-buys yet",
       "add_cta": "Start a group buy",
-      "empty_subtitle": "When businesses open group-buys, you'll find them here"
+      "empty_subtitle": "When businesses open group buys, you'll find them here."
     },
     "card": {
       "funded_banner": "Price unlocked!",
@@ -4456,8 +4456,8 @@
       "filter_city_placeholder": "City or town name",
       "loading_events": "Loading events…",
       "loading_experiences": "Loading experiences…",
-      "empty_events_title": "No events match this filter — yet",
-      "empty_events_body": "Try widening the area or clearing the category. Worth checking back soon",
+      "empty_events_title": "No upcoming events right now",
+      "empty_events_body": "When a business publishes an event, it will appear here.",
       "empty_experiences_title": "New experiences on the way",
       "empty_experiences_body": "We're still gathering businesses that host workshops in your area",
       "empty_experiences_cta": "Hosting an experience? Add it",
@@ -4467,7 +4467,6 @@
         "body": "Register your business on Mehamakor, and once it is approved you add experiences and events from your dashboard.",
         "login": "Already registered? Sign in"
       },
-      "empty_browse_producers": "Meanwhile, explore the businesses",
       "no_results_title": "No results found",
       "no_results_cta": "Clear filters",
       "free": "Free entry",
@@ -11419,6 +11418,14 @@
     "rescue": "Want to know when there are bags? Save a business and turn on surprise-bag alerts.",
     "group_buys": "Want to know when a group opens? Save a business and turn on group-buy alerts.",
     "cta": "Browse businesses"
+  },
+  "empty_pages": {
+    "order_heading": "Order right here on the site",
+    "visit_heading": "Places to visit in the meantime",
+    "visit_more_heading": "More places to visit",
+    "visit_note": "You can buy on the spot. Check opening hours before you go.",
+    "all": "All businesses",
+    "all_order": "All businesses that take orders on the site"
   },
   "pricing": {
     "link_full": "See the full price list",

@@ -47,13 +47,13 @@ left in v1" vs "what's planned for v2".
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
 | `/p/[slug]` | Redirect stub to `/[slug]`, noindex |
 | `/business-gone` | Shown (via middleware rewrite) for a deleted business URL |
-| `/events` | Events hub tab: markets, farm days, workshops; date chips |
+| `/events` | Events hub tab: markets, farm days, workshops; date chips With no events, or one or two and no filter, businesses to buy from on the spot follow (from 3 up) |
 | `/events/[id]` | Event page: details, add to calendar (ICS), registration |
-| `/experiences` | Community experiences / workshops hub tab |
+| `/experiences` | Community experiences / workshops hub tab Empty: the owner's add button, then businesses to visit |
 | `/experiences/[id]` | Experience page |
-| `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window |
+| `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window No bags: the alert line, then businesses to visit |
 | `/rescue/[offerId]` | One surprise bag: price vs worth, pickup window, map, what is usually inside, allergens, how pickup works, cancellation, reserve (MEH-3586) |
-| `/group-buys` | Group buys hub tab: join a group, progress to target |
+| `/group-buys` | Group buys hub tab: join a group, progress to target No groups: the alert line, then «עכשיו בעונה» businesses |
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
 | `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |
@@ -70,7 +70,7 @@ left in v1" vs "what's planned for v2".
 | `/verify-email` | Email verification landing |
 | `/account-deleted` | Landing after an account is deleted (MEH-3248) |
 | `/favorites` | Saved businesses and items, with alert preferences (new events, group buys, rescue bags) |
-| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page; 22/12/2026 design pass). Reached from the shopping-bag icon in the header (count badge), and on the phone home page from the same icon beside the docked search bar (22/12); noindex |
+| `/cart` | MEH-4069 follow-up (14/12/2026): «העגלות שלי», every business cart saved in this browser, one card per business (the business's logo and name linking to its page, a bin that asks «לרוקן את העגלה של …?» before emptying it, each line's photo, price with its unit and an outlined − n + stepper, a «סה״כ» row, how much is missing to the business's minimum, a full-width «להמשך ההזמנה» to the business page; 22/12/2026 design pass). Reached from the shopping-bag icon in the header (count badge), and on the phone home page from the same icon beside the docked search bar (22/12); noindex With no cart: «צפית לאחרונה» (from 3 views in this browser) and the businesses that take orders on the site (23/12/2026) |
 | `/my-group-buys` | MEH-3609 page; since MEH-3698 a redirect to `/my-orders`, where group buys are listed. Not in the menus |
 | `/my-orders` | MEH-3525 · MEH-3698: one list of the signed-in buyer's product orders, group buys and surprise bags, «פעילות» then «קודמות»; each row shows the business's photo, what was ordered, business and date, a kind tag and a status pill (MEH-4066); each row opens that item's page. In the account menus only for someone with at least one |
 | `/messages` | Messages between visitors and businesses |

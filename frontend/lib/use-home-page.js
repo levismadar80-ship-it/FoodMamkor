@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
-import { forgetRecentlyViewed, getRecentlyViewedIds, recentLayout } from "@/lib/recently-viewed";
+import { fetchRecentBusinesses } from "@/lib/recent-businesses";
+import { getRecentlyViewedIds, recentLayout } from "@/lib/recently-viewed";
 // eslint-disable-next-line structural/saved-city-render -- home paints it below the first screen only: the Friday strip keeps the height the server drew, the bags block comes after the businesses; the chip label does not read it
 import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { israelToday } from "@/lib/israel-date";
@@ -44,7 +45,7 @@ import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
 import { consumeHistoryReturn, isListDepartureClick, useShownAgain } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
-import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
+import { ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
@@ -419,28 +420,8 @@ export function useHomePage({
     const ids = getRecentlyViewedIds();
     // One or two views show nothing, so nothing is fetched for them.
     if (recentLayout(ids.length) === "shelf") {
-      // MEH-3080: ids the server answers 404 for are forgotten, so the
-      // strip reserves room for them once at most. Use the public UUID
-      // view even in an admin/owner session: previews are not discovery.
-      const gone = [];
-      Promise.all(
-        ids.map((id) =>
-          api
-            .get(`/producers/${id}`, /** @type {any} */ ({ _noAuth: true, skipAuthRefresh: true }))
-            // Rule-19: a malformed producer is dropped (null), then
-            // filtered out by `.filter(Boolean)` below — never rendered.
-            .then((r) => {
-              const parsed = ProducerDetailSchema.safeParse(r.data);
-              return parsed.success ? parsed.data : null;
-            })
-            .catch((err) => {
-              if (err?.response?.status === 404) gone.push(id);
-              return null;
-            }),
-        ),
-      ).then((results) => {
-        forgetRecentlyViewed(gone);
-        setRecentlyViewed(results.filter(Boolean));
+      fetchRecentBusinesses(ids).then((results) => {
+        setRecentlyViewed(results);
         setRecentlyViewedSettled(true);
       });
     } else {

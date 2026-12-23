@@ -427,7 +427,6 @@ duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
 duplicate	3	לא חובה
 duplicate	3	לחמים ואפייה
-duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
 duplicate	3	למה מקומי?
 duplicate	3	לנסות שוב
@@ -506,6 +505,7 @@ duplicate	4	כניסה
 duplicate	4	כניסה חופשית
 duplicate	4	כתבו לנו
 duplicate	4	לא הצלחנו לשמור. נסו שוב.
+duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף

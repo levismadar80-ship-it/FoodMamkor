@@ -11,6 +11,7 @@ import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
 import BagRow from "@/components/rescue/BagRow";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -266,9 +267,11 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
 
       {/* MEH-3626: a skeleton, as on the other hub tabs — the loading line
           appeared above the field and vanished, which read as a jump. The
-          words stay for screen readers (role="status" permits aria-label). */}
+          words stay for screen readers (role="status" permits aria-label).
+          The full page holds the room of the longer empty state, so the
+          questions under the list do not jump down when it arrives (23/12). */}
       {offers === null && (
-        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className="border-t border-border">
+        <div role="status" aria-busy="true" aria-label={t("list.loading")} data-testid="rescue-list-loading" className={`border-t border-border ${limit ? "" : "min-h-[32rem]"}`}>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex gap-3 py-4 border-b border-border">
               <SkeletonBlock className="w-16 h-16 rounded-lg shrink-0" />
@@ -302,7 +305,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             headingLevel={heading ? 3 : 2}
           />
           {/* MEH-3117: the way out of «no bags» — the follower alert. */}
-          <HubAlertHint kind="rescue" className="-mt-6 pb-12" />
+          <HubAlertHint kind="rescue" cta={Boolean(limit)} className="-mt-6 pb-10" />
+          {!limit && <EmptyPageBusinesses kind="visit" />}
         </div>
       )}
 
