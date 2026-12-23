@@ -36,7 +36,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-31 workflows · 29 פעילים · 2 כבויים ב-GitHub · 13 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
+32 workflows · 30 פעילים · 2 כבויים ב-GitHub · 14 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -58,6 +58,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `e2e.yml` | E2E Tests | כל בדיקות Playwright בדפדפן: ב-PR רק בבאץ׳ של תור המיזוג (Mergify) או עם תווית run-e2e (מ-21/12; עם התווית רצות רק הבדיקות שהשינוי נוגע בהן, לפי מפת הדפים מריצות staging, MEH-4467; הבאץ׳ תמיד מלא), בכל push ל-staging שנוגע ב-frontend, ובלילה (Chromium + WebKit). ב-PR גם תקציב Lighthouse על הבנייה של ה-PR, אזהרה בלבד. | PR → staging/main (opened, synchronize, reopened, labeled, ready_for_review)<br>push → staging<br>ידני<br>תזמון `30 1 * * *`, `30 2 * * 0` UTC | 7 | רק ב-PR | לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health | ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות | פעיל |
 | `i18n-icu-parity.yml` | ICU plural parity (he ↔ en) | צורות רבים זהות בעברית ובאנגלית בקבצי התרגום. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
 | `skills-audit.yml` | Skills Supply Chain Audit | שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
+| `squawk.yml` | squawk on new migrations | ב-PR שמוסיף מיגרציה: squawk קורא את ה-SQL ומסמן פעולה שנועלת טבלה בזמן שהאתר עובד (scripts/ci/squawk-new-revisions.sh). | PR רק כשקבצים מסוימים השתנו | 1 | כן | לא | ה-thread שפתח את ה-PR | פעיל |
 | `vrt-update.yml` | VRT baseline update | מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית. | ידני<br>PR (labeled) | 1 | כן | לא | ה-thread שביקש | פעיל |
 
 ### אחרי מיזוג
@@ -122,15 +123,15 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1691 (57%) · L1 1018 (35%) · L2 224 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1736 (58%) · L1 1028 (34%) · L2 230 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 113 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 115 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1578 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1018 | `Backend tests (pytest)` | PR שנוגע ב-backend |
-| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 153 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1621 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1028 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 159 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
 | L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
