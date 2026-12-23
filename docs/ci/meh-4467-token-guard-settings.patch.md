@@ -1,8 +1,11 @@
 # MEH-4467 — token guard + subagent default in `.claude/settings.json`
 
-State: **pending** (Sapir approved the change on her decision card «1+2+3»,
+State: **applied** 23/12/2026 (item 1 has been in the file since 11/12; items 2-4
+were added on 23/12 with a file rebuilt from staging `666483fcd`, sha256
+`13e7e90a5291f41b370c7a12c0555a84506c50e439d9cd5daf099914b6865487`, so the diff and the hash below are
+the 09/12 version). Sapir approved the change on her decision card «1+2+3»,
 09/12/2026 09:51 Israel; `.claude/settings.json` is hard-denied to agents, so
-she or Claude in Chrome commits it, workflow rule 32).
+she or Claude in Chrome commits it, workflow rule 32.
 
 **Apply only after the PR that adds `scripts/hooks/token_guard.py` is on
 staging.** The hook commands skip when the file is missing (`[ -f "$G" ] ||

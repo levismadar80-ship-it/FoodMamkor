@@ -117,7 +117,7 @@ meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: t
 migration-timing	decision	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	waits for Sapir: a thread tried to add it on 23/12 and its permission check refused, because the job copies the staging database into CI. Approve it, or paste docs/ci/migration-timing.yml by hand
 deploy-pr-concurrency	applied	.github/workflows/deploy.yml	deploy-pr-{0}	2026-12-09	superseded PR runs cancel themselves; web-editor commit (Claude in Chrome), sha256 matched
 squawk	applied	.github/workflows/squawk.yml	name: squawk on new migrations	-	-
-meh-4467-token-guard-settings	decision	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-09	waits for Sapir: approved 09/12, but settings.json is hers to edit (web editor)
+meh-4467-token-guard-settings	applied	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-23	approved by Sapir 09/12, applied on her word 23/12 (web editor, Claude in Chrome); sha256 13e7e90a…5487
 ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
 golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
 meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
