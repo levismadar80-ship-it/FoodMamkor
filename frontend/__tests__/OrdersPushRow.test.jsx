@@ -9,7 +9,7 @@
  */
 import { createHash, webcrypto } from "node:crypto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -147,7 +147,7 @@ describe("OrdersPushRow", () => {
     try {
       render(intl(<OrdersPushRow />));
       const steps = screen.getByTestId("orders-push-ios-steps");
-      expect(steps.querySelector("svg[role='img']").getAttribute("aria-label")).toBe("שיתוף");
+      expect(within(steps).getByRole("img", { name: "שיתוף" })).toBeTruthy();
       expect(steps.textContent).toContain("הוסף למסך הבית");
     } finally {
       delete navigator.userAgent;

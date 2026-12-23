@@ -1,7 +1,7 @@
 // Sapir 23/12: on iPhone the instruction shows the share glyph, not the word
 // «שיתוף», and stays one short line. The word remains the icon's name.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import { InstallMenuAction } from "@/components/InstallPrompt";
@@ -17,7 +17,7 @@ describe("iPhone install instructions", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: he.modals.install_prompt.title }));
     const status = screen.getByRole("status");
-    expect(status.querySelector("svg[role='img'][aria-label='שיתוף']")).not.toBeNull();
+    expect(within(status).getByRole("img", { name: "שיתוף" })).toBeTruthy();
     expect(status.textContent).not.toContain("שיתוף");
     expect(status.textContent).toContain("הוסף למסך הבית");
   });
