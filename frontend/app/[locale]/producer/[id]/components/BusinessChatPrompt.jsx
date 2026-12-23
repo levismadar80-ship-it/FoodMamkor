@@ -122,7 +122,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           setDraft("");
           open(question || undefined);
         }}
-        className="mt-3 flex min-h-touch items-center gap-1 rounded-full border border-border bg-surface-card ps-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+        className="mt-3 flex min-h-touch items-center gap-1 rounded-full border border-control bg-surface-card ps-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
       >
         <input
           type="text"

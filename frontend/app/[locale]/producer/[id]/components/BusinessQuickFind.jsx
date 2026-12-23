@@ -62,7 +62,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           {scopedLabel}
         </p>
       )}
-      <div className="flex min-h-touch items-center gap-2 rounded-sm border border-border bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+      <div className="flex min-h-touch items-center gap-2 rounded-sm border border-control bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
         <MagnifyingGlass size={18} className="shrink-0 text-primary" aria-hidden="true" />
         <input type="search" aria-label={searchSite ? scopedLabel : label} placeholder={searchSite ? tRoot("nav.search_label") : label} data-autofocus={searchSite ? "" : undefined}
           data-testid="business-find-input" value={query} maxLength={500} autoComplete="off" enterKeyHint="search"

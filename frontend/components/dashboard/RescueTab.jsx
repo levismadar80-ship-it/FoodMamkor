@@ -740,7 +740,7 @@ export default function RescueTab() {
                 value={form.cancelMin}
                 onChange={(e) => setForm({ ...form, cancelMin: Number(e.target.value) })}
                 data-testid="rescue-publish-cancel"
-                className="w-full border border-border rounded-sm px-2 py-1 mt-1 bg-surface-card text-text focus-ring"
+                className="w-full border border-control rounded-sm px-2 py-1 mt-1 bg-surface-card text-text focus-ring"
               >
                 {RESCUE_CANCEL_CUTOFFS.map(([minutes, key]) => (
                   <option key={minutes} value={minutes}>
@@ -1021,7 +1021,7 @@ export default function RescueTab() {
                   value={chosenQty}
                   onChange={(e) => setDonateQty(Number(e.target.value))}
                   data-testid="rescue-leftover-qty"
-                  className="border border-border rounded-sm px-2 py-1 bg-surface text-text focus-ring"
+                  className="border border-control rounded-sm px-2 py-1 bg-surface text-text focus-ring"
                 >
                   {Array.from({ length: leftoverTotal }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
