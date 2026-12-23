@@ -77,10 +77,13 @@ alembic_cmd() {
 # (`invalid input syntax for type integer: "…"`). The log is public; the copy
 # holds real staging rows. So a quoted string is shown only when a word before it
 # says it is a name (table "x"), and a message the revision itself wrote
-# (RAISE EXCEPTION, RuntimeError) is hidden: only its kind is shown.
+# (RAISE EXCEPTION, RuntimeError, a log line) or a Python error while binding a
+# row is hidden: only its kind is shown. Alembic's own errors about the chain stay.
 error_lines() {
   grep -E '^(sqlalchemy|psycopg|FAILED|ERROR|alembic\.util|[A-Za-z_]+(Error|Exception):)' "$1" \
     | sed -E 's/DETAIL:.*//; s/\[parameters:.*//; s/Key \(.*//; s/Failing row contains.*//
+        /^(FAILED|ERROR|alembic\.util)/{/Can.t locate revision|[Mm]ultiple head|Ambiguous walk|not up to date/!s/^(FAILED|ERROR( \[[A-Za-z_.]+\])?|alembic\.util[A-Za-z_.]*).*/\1: (message hidden)/}
+        s/(\(builtins\.[A-Za-z]+\)).*/\1 (message hidden)/
         s/(RaiseException\)?:?) .*/\1 (message written by the revision, hidden)/
         s/^([A-Za-z_]+(Error|Exception)):.*/\1: (message written by the revision, hidden)/
         s/\b(relation|table|column|constraint|index|type|schema|function|sequence|extension) "([A-Za-z0-9_.]+)"/\1 <\2>/g
@@ -249,9 +252,13 @@ PY
     'psycopg.errors.Y: "zzzzzzz" is not a valid binary digit' \
     'sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) bad phone zzzzzzz' \
     'RuntimeError: row zzzzzzz is bad' \
+    "sqlalchemy.exc.StatementError: (builtins.ValueError) invalid literal for int() with base 10: 'zzzzzzz'" \
+    'FAILED: cannot convert phone zzzzzzz' \
+    'ERROR [alembic.runtime.migration] bad phone zzzzzzz' \
+    "FAILED: Can't locate revision identified by 'abc123'" \
     'psycopg.errors.NotNullViolation: null value in column "note" of relation "t"' > "$dir/messages.log"
   out=$(error_lines "$dir/messages.log")
-  if [ "$(echo "$out" | wc -l)" -eq 5 ] && echo "$out" | grep -q 'column <note> of relation <t>' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL"; fails=1; fi
+  if [ "$(echo "$out" | wc -l)" -eq 9 ] && echo "$out" | grep -q "identified by .abc123" && echo "$out" | grep -q 'column <note> of relation <t>' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL"; fails=1; fi
 
   if [ $fails -eq 0 ]; then echo "self-test: all 7 cases behave (2 green, 4 red, 1 log text)"; else echo "self-test FAILED"; fi
   return $fails
