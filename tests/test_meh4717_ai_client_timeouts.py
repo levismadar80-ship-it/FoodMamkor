@@ -141,7 +141,7 @@ def test_chat_capped_without_a_complete_sentence_reuses_completion_fallback(
 ):
     client = _OptionsClient(text=fragment, stop_reason="max_tokens")
     reply = _chat(monkeypatch, client, [{"role": "user", "content": "מאפייה?"}])
-    assert reply == "משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך — דווחו לנו דרך טופס יצירת הקשר."
+    assert reply == "משהו השתבש בצד שלי. נסו שוב בעוד רגע. אם זה נמשך, דווחו לנו דרך טופס יצירת הקשר."
 
 
 def test_whole_sentences_does_not_end_inside_a_number_or_a_link():
