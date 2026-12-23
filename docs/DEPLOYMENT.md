@@ -2103,6 +2103,10 @@ python scripts/restore_from_backup.py mehamakor_production_20260507T230000Z.dump
     postgresql://localhost/mehamakor_dr_test
 ```
 
+The script restores to this computer only, because it drops what is in the
+target. Another host has to be typed again in `--allow-host <host>`, and the
+production database is refused even then (MEH-4467).
+
 Full DR drill checklist (run end-to-end at least once before MEH-408 closes):
 [docs/runbooks/dr-drill.md](./runbooks/dr-drill.md).
 

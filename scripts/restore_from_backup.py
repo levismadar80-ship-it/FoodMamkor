@@ -41,8 +41,10 @@ Personal details (MEH-3406):
   never the default, and logged as a warning.
 
 Safety guard:
-  Refuses if target_database_url contains 'production' (case-insensitive)
-  OR matches $DATABASE_URL_PRODUCTION when that env var is defined.
+  Restores to this computer only (localhost), because the restore drops
+  what is in the target. Any other host is refused unless it is typed a
+  second time in `--allow-host`. A URL that contains 'production', or that
+  is the database in DATABASE_URL_PRODUCTION, is refused even then.
   Production restore is a manual operation, not a script invocation.
 
 Skeptic flags:
@@ -63,12 +65,15 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 EXIT_OK = 0
 EXIT_RESTORE_FAILED = 1
 EXIT_DOWNLOAD_FAILED = 2
 EXIT_CONFIG_ERROR = 3
 EXIT_ANONYMIZE_FAILED = 4
+
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 # MEH-3406: the SQL lives next to this script; tests/test_restore_anonymize.py
 # guards that it covers every PII-shaped column in the models.
@@ -137,10 +142,44 @@ def is_production_target(target_url: str) -> bool:
     """Best-effort check: would this URL hit the production DB?"""
     if "production" in target_url.lower():
         return True
-    prod_url = os.environ.get("DATABASE_URL_PRODUCTION")
-    if prod_url and target_url.strip() == prod_url.strip():
-        return True
-    return False
+    prod_url = os.environ.get("DATABASE_URL_PRODUCTION", "").strip()
+    if not prod_url:
+        return False
+    # Host, port and name, not the whole string: another user or a trailing
+    # ?sslmode= is still the same database.
+    target, prod = urlsplit(target_url.strip()), urlsplit(prod_url)
+    return (target.hostname, target.port or 5432, target.path) == (
+        prod.hostname,
+        prod.port or 5432,
+        prod.path,
+    )
+
+
+def target_refusal(target_url: str, allow_host: str | None = None) -> str | None:
+    """Why this target must not be restored over, or None when it may.
+
+    MEH-4467: with DATABASE_URL_PRODUCTION missing, the check above knows
+    production only by the word in the URL, and Railway's address does not have
+    it. So an address that is not local is refused until its host is typed.
+    """
+    try:
+        if is_production_target(target_url):
+            return "it looks like production"
+        parts = urlsplit(target_url.strip())
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return "the address cannot be read"
+    if "," in parts.netloc:
+        return "the address names more than one host"
+    # libpq lets these win over the host in the URL.
+    if {"host", "hostaddr", "service"} & parse_qs(parts.query).keys():
+        return "the address carries a host override"
+    for name in ("PGHOSTADDR", "PGSERVICE"):
+        if os.environ.get(name):
+            return f"{name} is set and can point somewhere else"
+    if host in LOCAL_HOSTS or (host and host == (allow_host or "").strip().lower()):
+        return None
+    return f"host '{host}' is not this computer; type it in --allow-host to go on"
 
 
 def find_latest_backup(cfg: dict[str, str]) -> str | None:
@@ -416,14 +455,19 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--keep-pii", action="store_true",
         help="Skip anonymization and keep real personal details (explicit only)",
     )
+    p.add_argument(
+        "--allow-host",
+        help="Host of a target that is not this computer, typed again on purpose",
+    )
     return p.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv if argv is not None else sys.argv[1:])
 
-    if is_production_target(args.target_database_url):
-        log.error("Refusing to restore to a production-like URL — manual operation only")
+    refusal = target_refusal(args.target_database_url, args.allow_host)
+    if refusal:
+        log.error("Refusing to restore: %s", refusal)
         return EXIT_CONFIG_ERROR
 
     cfg = load_config()
