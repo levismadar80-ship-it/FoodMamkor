@@ -20,12 +20,12 @@ import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 
 const T = he.dashboard.producer.orders.search;
 
-const wrap = (ui) =>
-  render(
-    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      {ui}
-    </NextIntlClientProvider>,
-  );
+const inPage = (ui) => (
+  <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+    {ui}
+  </NextIntlClientProvider>
+);
+const wrap = (ui) => render(inPage(ui));
 
 let seq = 0;
 function order(over = {}) {
@@ -76,7 +76,7 @@ describe("order search", () => {
     // The live region is there before any search, and silent.
     expect(screen.getByRole("status").textContent).toBe("");
     type("ד");
-    expect(screen.getByTestId("orders-tab-waiting")).toBeTruthy();
+    expect(screen.getByTestId("orders-tab-confirmed")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();
     await settle();
     expect(api.get).not.toHaveBeenCalled();
@@ -89,8 +89,20 @@ describe("order search", () => {
     expect(screen.getByTestId("orders-search-loading").textContent).toBe(T.loading);
     await settle();
     expect(screen.getByTestId("orders-search-empty").textContent).toBe(T.empty);
-    expect(screen.queryByTestId("orders-tab-waiting")).toBeNull();
+    expect(screen.queryByTestId("orders-tab-confirmed")).toBeNull();
     expect(api.get).toHaveBeenCalledWith("/producers/me/product-orders", { params: { q: "רותם", limit: 50 } });
+  });
+
+  it("a result answered above the board since the search shows its new state", async () => {
+    const waiting = order({ customer_name: "רותם כהן", status: "pending" });
+    answer([waiting]);
+    const { rerender } = wrap(<OrdersBoard orders={[waiting]} onChanged={vi.fn()} />);
+    type("רותם");
+    await settle();
+    expect(screen.getByTestId("order-action-confirm")).toBeInTheDocument();
+    rerender(inPage(<OrdersBoard orders={[{ ...waiting, status: "confirmed" }]} onChanged={vi.fn()} />));
+    expect(screen.queryByTestId("order-action-confirm")).toBeNull();
+    expect(screen.getByText("רותם כהן")).toBeInTheDocument();
   });
 
   it("1 result, then many, then clearing brings the tabs back", async () => {
@@ -109,7 +121,7 @@ describe("order search", () => {
     expect(screen.getByTestId("orders-search-status").textContent).toBe("נמצאו 3 הזמנות");
 
     type("");
-    expect(screen.getByTestId("orders-tab-waiting")).toBeTruthy();
+    expect(screen.getByTestId("orders-tab-confirmed")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();
   });
 

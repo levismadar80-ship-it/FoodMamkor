@@ -30,7 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
-import { loadOrdersBetween, shekelsText } from "@/lib/product-orders";
+import { loadOrdersBetween, shekelsText, withAnswers } from "@/lib/product-orders";
 import { VIEWS, dayGroups, rangeOf, shift, summary } from "@/lib/order-calendar";
 import useIsraelToday from "@/lib/use-israel-today";
 import OrdersCalendarDay from "./OrdersCalendarDay";
@@ -124,15 +124,18 @@ function useRangeOrders(view, anchor) {
 
 /**
  * `onChanged` is the page's own update, so the status board, the prep list
- * and the tab counts see an order changed here too.
- * @param {{ payLink?: string | null, onChanged?: (order: any) => void }} props
+ * and the tab counts see an order changed here too. `board`: the page's own
+ * orders; one answered in «מחכות לטיפול», above this view, reads here as it
+ * is now and not as it was when the range loaded.
+ * @param {{ board?: any[], payLink?: string | null, onChanged?: (order: any) => void }} props
  */
-export default function OrdersCalendar({ payLink = null, onChanged }) {
+export default function OrdersCalendar({ board = [], payLink = null, onChanged }) {
   const t = useTranslations("dashboard.producer.orders");
   const today = useIsraelToday();
   const [view, setView] = useState(/** @type {"day"|"week"|"month"} */ ("week"));
   const [anchor, setAnchor] = useState(today);
-  const { orders, failed, replace, retry } = useRangeOrders(view, anchor);
+  const { orders: loaded, failed, replace, retry } = useRangeOrders(view, anchor);
+  const orders = loaded && withAnswers(loaded, board);
   const changed = (/** @type {any} */ order) => {
     replace(order);
     onChanged?.(order);
