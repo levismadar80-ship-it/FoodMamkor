@@ -17,7 +17,10 @@ export const META = 4;
 // [west, south, east, north]
 const REGION_WIDE = [10, 15, 60, 50];
 const REGION = [31, 27.5, 39, 35.5];
-const boxFor = (z) => (z <= 5 ? REGION_WIDE : REGION);
+// Wide enough to fill a 2560px screen at that zoom, so no border or road
+// stops at the edge of the drawn area.
+const FAR = { 5: REGION_WIDE, 6: [21, 21, 49, 43], 7: [27, 25, 43, 39] };
+const boxFor = (z) => FAR[z] ?? REGION;
 
 // Where people can open a street-level map: Israel, the Golan, Judea and
 // Samaria and Gaza, with a few km around. [lng, lat], north-west first.

@@ -11,6 +11,8 @@
  * History:  MEH-953 (creation).
  */
 
+import { R2_IMAGE_HOST } from "./cloudinary";
+
 const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 // Bump with the folder scripts/map-tiles/pack.mjs writes: a tile is cached for
 // a year, so new drawings need a new address.
@@ -27,7 +29,7 @@ const DEEPEST = { he: 16, en: 15 };
 export function ownBasemap(locale) {
   const lang = locale === "en" ? "en" : "he";
   return {
-    url: `https://img.mehamakor.co.il/tiles/${VERSION}/${lang}/{z}/{x}/{y}.webp`,
+    url: `${R2_IMAGE_HOST}/tiles/${VERSION}/${lang}/{z}/{x}/{y}.webp`,
     options: {
       attribution: `<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">&copy; OpenMapTiles</a> ${OSM_CREDIT}`,
       className: "basemap-own",

@@ -138,7 +138,10 @@ await new Promise((r) => server.once("listening", r));
 
 const store = path.join(WORK, "out", `w${WORKER}of${WORKERS}`);
 const doneFile = `${store}.done`;
-const done = new Set(fs.existsSync(doneFile) ? fs.readFileSync(doneFile, "utf8").split("\n") : []);
+// Every worker's list, so a run with another number of workers repeats nothing.
+// `--only` draws what it is asked for even when it was drawn before.
+const lists = fs.readdirSync(path.join(WORK, "out")).filter((f) => f.endsWith(".done"));
+const done = new Set(lists.flatMap((f) => fs.readFileSync(path.join(WORK, "out", f), "utf8").split("\n")));
 const data = fs.openSync(`${store}.bin`, "a");
 let at = fs.fstatSync(data).size;
 
@@ -158,7 +161,7 @@ const started = Date.now();
 let count = 0;
 for (const { z, x, y } of jobs) {
   const key = `${z}/${x}/${y}`;
-  if (done.has(key)) continue;
+  if (!ONLY && done.has(key)) continue;
   const rows = [];
   failed = [];
   for (const [lang, deepest] of Object.entries(LANGS)) {
