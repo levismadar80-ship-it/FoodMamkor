@@ -5,13 +5,15 @@ import { Link } from "@/i18n/navigation";
 import { ArrowRight, CheckCircle } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
-import { BusinessStrip, RECENT_MIN, fetchStripOrNull } from "@/components/join/RecentBusinesses";
+import { BusinessStrip } from "@/components/join/RecentBusinesses";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { fetchLandingCategories, landingMetadata } from "@/lib/landing-listing";
-import { JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypePath, joinTypeQuery } from "@/lib/join-types";
+import { landingMetadata } from "@/lib/landing-listing";
+import { isJoinTypeIndexable, typeBusinessesOrNull } from "@/lib/join-type-listing";
+import { JOIN_TYPE_FAQ, JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypePath } from "@/lib/join-types";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -45,21 +47,8 @@ export async function generateMetadata({ params }) {
   if (!entry) return {};
   const t = await getTranslations({ locale, namespace: `seo.join_types.${entry.key}` });
   const meta = landingMetadata({ title: t("title"), description: t("description"), path: joinTypePath(entry.slug), locale });
-  // A type with fewer than RECENT_MIN listed businesses stays out of search
-  // results until it has some to show. Only a known count decides: a failed
-  // read keeps the page indexable (one API blip must not drop it, MEH-1754).
-  const listed = await typeBusinessesOrNull(entry);
-  return listed !== null && listed.length < RECENT_MIN ? { ...meta, robots: { index: false, follow: true } } : meta;
-}
-
-/** The type's listed businesses; null when the read failed. */
-async function typeBusinessesOrNull(entry) {
-  try {
-    const query = joinTypeQuery(entry, await fetchLandingCategories());
-    return query ? await fetchStripOrNull(query) : [];
-  } catch {
-    return null;
-  }
+  // The same rule decides the sitemap (lib/join-type-listing.js).
+  return (await isJoinTypeIndexable(entry)) ? meta : { ...meta, robots: { index: false, follow: true } };
 }
 
 /** The type's listed businesses for the logo row; [] when anything fails. */
@@ -67,8 +56,6 @@ async function typeBusinesses(entry) {
   return (await typeBusinessesOrNull(entry)) ?? [];
 }
 
-const CTA_CLASS =
-  "inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring";
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 
 function TypeHero({ t, tJoin, placement }) {
@@ -79,7 +66,7 @@ function TypeHero({ t, tJoin, placement }) {
         {t("h1")}
       </PageTitle>
       <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("intro")}</p>
-      <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={CTA_CLASS}>
+      <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
         {tJoin("cta")}
         <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
       </BusinessCtaLink>

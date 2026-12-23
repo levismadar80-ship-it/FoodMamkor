@@ -82,8 +82,8 @@ describe("FilterSheet (MEH-1075)", () => {
     // first, the map-only offers last — and events share the offers heading.
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      "filters.sheet.group_service",
-      "filters.sheet.group_ordering",
+      "filters.sheet.group_when", // MEH-3080 (22/12): «מתי?» opens the panel
+      "filters.sheet.group_service", // …and ordering shares its heading
       "filters.sheet.group_diet",
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
@@ -121,6 +121,7 @@ describe("FilterSheet (MEH-1075)", () => {
       "מאומת",
       "משלוח",
       "איסוף עצמי",
+      "משלוח חינם", // MEH-4074
       "הזמנה במהמקור", // MEH-4000
       "פתוח בשבת", // MEH-4475
       "פתוחים להזמנות עכשיו",
@@ -518,11 +519,10 @@ describe("diet filters with gated options", () => {
     expect(screen.queryByText("filters.sheet.group_diet")).not.toBeInTheDocument();
   });
 
-  it("uses a neutral switch row, not a second primary button, for one option", () => {
+  it("one option alone is the same selection button, filled when on", () => {
     const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan).toHaveClass("w-full");
-    expect(vegan).not.toHaveClass("bg-primary");
+    expect(vegan).toHaveClass("w-full", "bg-primary");
     expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
     expect(vegan).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vegan);

@@ -175,7 +175,8 @@ test.describe("Map", () => {
       await expect(back).toHaveCount(1);
       await expect(back).toBeVisible();
       await expect(back).toHaveAttribute("href", /\/map$/);
-      await expect(back).toHaveText(/חזרה למפה|Back to map/);
+      // Sapir 22/12: a round arrow on the photo, named by its aria-label.
+      await expect(back).toHaveAccessibleName(/חזרה למפה|Back to map/);
 
       // Control — the same page without the referrer renders NO back link (0-state).
       await page.goto("/ruach-hasadeh");

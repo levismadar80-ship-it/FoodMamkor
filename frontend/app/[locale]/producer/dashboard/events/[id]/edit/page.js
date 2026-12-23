@@ -17,7 +17,7 @@ import { useAuth } from "@/lib/auth-context";
 import EventForm from "@/components/EventForm";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import { SkeletonForm } from "@/components/Skeleton";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 const LIST_HREF = "/producer/dashboard/events";
 
@@ -46,9 +46,8 @@ export default function EditEventPage() {
   if (authLoading || !user) return null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10">
+    <DashboardPage template="form" back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")}>
       {/* MEH-999: entered from the events list, so back goes there. */}
-      <PageHeader back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")} />
       {error ? (
         <p className="text-fg-muted">{error}</p>
       ) : event ? (
@@ -61,6 +60,6 @@ export default function EditEventPage() {
       ) : (
         <SkeletonForm fields={5} label={t("loading")} className="py-4" />
       )}
-    </div>
+    </DashboardPage>
   );
 }

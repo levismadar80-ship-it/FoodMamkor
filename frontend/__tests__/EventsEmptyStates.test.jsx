@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
+import { requestDiscoveryLocation } from "@/lib/mobile-discovery-toolbar";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -98,8 +99,8 @@ vi.mock("@/components/CalendarView", () => ({ default: () => null }));
 // MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
 // input that picks the city the way the dialog does (onSelectCity).
 vi.mock("@/components/LocationModal", () => ({
-  default: ({ currentCity, onSelectCity }) => (
-    <input data-testid="city-input" value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
+  default: ({ open, currentCity, onSelectCity }) => (
+    <input data-testid="city-input" data-open={String(open)} value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
   ),
 }));
 vi.mock("@/components/DiscoveryEntryRow", () => ({
@@ -218,6 +219,15 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       // the experiences tab keeps its own forward action — it is not a filter
       expect(screen.getByText("events.list.empty_experiences_cta")).toBeInTheDocument();
       expect(screen.queryByTestId("events-clear-filters")).toBeNull();
+    });
+
+    it.each(["events", "experiences"])("%s: the header's city button still opens the city picker", async (tab) => {
+      // 22/12: an empty list registered no action, and the button did nothing.
+      setUrl(`/${tab}`);
+      await mount(tab);
+      expect(screen.getByTestId("city-input")).toHaveAttribute("data-open", "false");
+      act(() => requestDiscoveryLocation("/")); // the pathname mocked above
+      expect(screen.getByTestId("city-input")).toHaveAttribute("data-open", "true");
     });
 
     it("both tabs still render, so the reader can cross over", async () => {

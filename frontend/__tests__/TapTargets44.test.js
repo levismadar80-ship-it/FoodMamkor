@@ -15,10 +15,14 @@ const read = (rel) => readFileSync(path.join(__dirname, "..", rel), "utf8");
 
 // MEH-3080: the chip classes live in one shared constant (ui/discovery-chip.js).
 describe("filter chips are at least 44px tall", () => {
-  it("the shared discovery chip is 44px", () => {
+  it("the shared discovery chip is 38px to see and 44px to tap", () => {
     const shared = read("components/ui/discovery-chip.js");
     const cls = shared.match(/DISCOVERY_CHIP =\s*"([^"]+)"/)[1];
-    expect(cls.split(/\s+/)).toContain("min-h-11");
+    // 38 - 2 of border + 4px above and below through ::after = 44.
+    for (const c of ["relative", "min-h-[38px]", "after:absolute", "after:-inset-y-1", "rounded-full"])
+      expect(cls.split(/\s+/)).toContain(c);
+    // A row that scrolls clips what sticks out, so it pads by those 3px.
+    expect(read("components/ChipScrollRow.jsx")).toContain("overflow-x-auto py-[3px]");
     expect(shared).toMatch(/FILTER_TRIGGER_CLASS = `\$\{DISCOVERY_CHIP\} /);
   });
 
@@ -30,19 +34,6 @@ describe("filter chips are at least 44px tall", () => {
     ["app/[locale]/map/components/FilterChipsBar.jsx"],
   ])("%s uses it", (file) => {
     expect(read(file)).toMatch(/className=(?:\{FILTER_TRIGGER_CLASS\}|\{`[^`]*\$\{(?:DISCOVERY_CHIP|FILTER_TRIGGER_CLASS)\})/);
-  });
-
-  it("the «יום משלוח» chip in a row is 42px + a ::before over the wrapper's border", () => {
-    const src = read("components/DeliveryDayRow.jsx");
-    expect(src).toMatch(/inRow\s*\?\s*"py-2\.5 min-h-\[42px\] relative before:absolute before:-inset-y-px/);
-  });
-
-  it("the ✕ that clears the days is at least 44px wide", () => {
-    const src = read("components/DeliveryDayRow.jsx");
-    const at = src.indexOf('data-testid="delivery-day-clear"');
-    const variants = src.slice(at, at + 640).match(/className=\{sheetRow \? "([^"]+)" : `([^`]+)`/);
-    expect(variants?.[1]).toContain("min-w-11");
-    expect(variants?.[2]).toContain("min-w-11");
   });
 });
 

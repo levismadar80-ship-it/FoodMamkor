@@ -1,0 +1,246 @@
+// MEH-4407 prefill (Sapir 23/12): the opening question, and the website link or
+// screenshot it leads to, mark some answers in advance; a read that fails, or
+// nothing picked, leaves the check as it was.
+import { Activity } from "react";
+import { it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { renderHe } from "./helpers/render-with-he";
+import PresenceCheck from "@/components/join/PresenceCheck";
+import api from "@/lib/api";
+
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+
+const SHOP = {
+  ok: true, url: "https://bakery.example.co.il/", products: [{ name: "חלה", price_min: "22" }],
+  opening_hours: ["Sunday 08:00-14:00"], store: "shopify", whatsapp_link: false,
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  window.history.replaceState(null, "", "/he/join/check");
+  api.post.mockReset();
+});
+afterEach(() => window.history.replaceState(null, "", "/"));
+
+const question = () => screen.getByTestId("presence-question");
+const pressed = () => within(question()).queryAllByRole("button", { pressed: true }).map((b) => b.dataset.testid);
+const place = (id) => fireEvent.click(screen.getByTestId(`presence-place-${id}`));
+const start = () => fireEvent.click(screen.getByTestId("presence-start"));
+const giveSite = (url) => {
+  place("site");
+  fireEvent.change(screen.getByTestId("presence-url"), { target: { value: url } });
+};
+const giveShot = () => fireEvent.change(screen.getByTestId("presence-shot-file"), { target: { files: [new File(["x"], "menu.png", { type: "image/png" })] } });
+const answer = (id) => fireEvent.click(screen.getByTestId(`presence-answer-${id}`));
+
+it("no link: the check starts as before and nothing is fetched", () => {
+  renderHe(<PresenceCheck />);
+  start();
+  expect(question().dataset.question).toBe("type");
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("presence-suggested")).toBeNull();
+});
+
+it("her website: nothing is read until she ticks that it is hers", () => {
+  renderHe(<PresenceCheck />);
+  giveSite("bakery.example.co.il");
+  start();
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.getByTestId("presence-link-error")).toBeInTheDocument();
+  expect(screen.queryByTestId("presence-question")).toBeNull();
+});
+
+it("her website: the found answers are pre-selected and she can pick another", async () => {
+  api.post.mockResolvedValue({ data: SHOP });
+  renderHe(<PresenceCheck />);
+  giveSite("bakery.example.co.il");
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  await screen.findByTestId("presence-question");
+  expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.co.il", owner_confirmed: true }, expect.anything());
+  expect(pressed()).toEqual([]); // type: nothing says it
+  answer("bakery");
+  answer("unsure"); // maps
+  expect(question().dataset.question).toBe("details"); // the website was already answered
+  answer("yes");
+  answer("unknown"); // ai
+  expect(pressed()).toEqual(["presence-answer-with_prices"]);
+  expect(screen.getByTestId("presence-suggested")).toHaveTextContent("האתר");
+  answer("no_prices"); // her own answer wins
+  fireEvent.click(screen.getByTestId("presence-back"));
+  expect(pressed()).toEqual(["presence-answer-no_prices"]);
+  answer("with_prices");
+  expect(pressed()).toEqual(["presence-answer-online"]);
+});
+
+it("a scan that fails marks nothing from the site and says so", async () => {
+  api.post.mockRejectedValue(new Error("429"));
+  renderHe(<PresenceCheck />);
+  giveSite("bakery.example.co.il");
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  expect(await screen.findByTestId("presence-scan-failed")).toBeInTheDocument();
+  for (const id of ["bakery", "unsure", "yes", "unknown"]) answer(id);
+  expect(screen.queryByTestId("presence-scan-failed")).toBeNull();
+  expect(question().dataset.question).toBe("products");
+  expect(pressed()).toEqual([]);
+});
+
+it("an Instagram link is never fetched and needs no tick", () => {
+  renderHe(<PresenceCheck />);
+  giveSite("instagram.com/some_bakery");
+  expect(screen.queryByTestId("presence-owner")).toBeNull();
+  start();
+  expect(api.post).not.toHaveBeenCalled();
+  for (const id of ["bakery", "unsure"]) answer(id);
+  expect(question().dataset.question).toBe("website");
+  expect(pressed()).toEqual(["presence-answer-social_only"]);
+});
+
+it("Back to the opening screen keeps the link, and starting again reads nothing new", async () => {
+  api.post.mockResolvedValue({ data: SHOP });
+  renderHe(<PresenceCheck />);
+  giveSite("bakery.example.co.il");
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  await screen.findByTestId("presence-question");
+  fireEvent.click(screen.getByTestId("presence-back"));
+  expect(screen.getByTestId("presence-url")).toHaveValue("bakery.example.co.il");
+  start();
+  await screen.findByTestId("presence-question");
+  for (const id of ["bakery", "unsure", "yes", "unknown"]) answer(id);
+  expect(pressed()).toEqual(["presence-answer-with_prices"]);
+  expect(api.post).toHaveBeenCalledTimes(1);
+});
+
+it("a Wolt link is not read, and the mark says it comes from what she gave at the start", () => {
+  renderHe(<PresenceCheck />);
+  giveSite("https://wolt.com/he/isr/haifa/venue/x");
+  start();
+  expect(api.post).not.toHaveBeenCalled();
+  for (const id of ["bakery", "unsure"]) answer(id);
+  expect(question().dataset.question).toBe("website"); // a Wolt page is not her website: ask
+  expect(pressed()).toEqual([]);
+  for (const id of ["yes", "yes", "unknown", "with_prices"]) answer(id);
+  expect(pressed()).toEqual(["presence-answer-online"]);
+  expect(screen.getByTestId("presence-suggested")).toHaveTextContent("בהתחלה");
+});
+
+it("leaving the page while the site is read moves no step afterwards", async () => {
+  let finish;
+  api.post.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const view = renderHe(<PresenceCheck />);
+  giveSite("bakery.example.co.il");
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  const before = window.location.href;
+  view.unmount();
+  finish({ data: SHOP });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(window.location.href).toBe(before);
+});
+
+it("the link is asked only of a business that has a website", () => {
+  renderHe(<PresenceCheck />);
+  expect(screen.queryByTestId("presence-url")).toBeNull();
+  place("social");
+  expect(screen.queryByTestId("presence-url")).toBeNull();
+  expect(screen.getByTestId("presence-shot")).toBeInTheDocument();
+  place("site");
+  expect(screen.getByTestId("presence-url")).toBeInTheDocument();
+  expect(screen.queryByTestId("presence-shot")).toBeNull();
+});
+
+it("no website, no Google: the website is marked, and the photos on Google are not asked", () => {
+  renderHe(<PresenceCheck />);
+  place("social");
+  place("whatsapp");
+  start();
+  answer("cooking");
+  // Maps is open: customers may not come from there and she is still listed.
+  expect(pressed()).toEqual([]);
+  answer("no");
+  expect(pressed()).toEqual(["presence-answer-social_only"]);
+  expect(screen.getByTestId("presence-suggested")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("presence-next"));
+  const asked = [];
+  /** @type {Record<string, unknown>} */
+  const marked = {};
+  while (screen.queryByTestId("presence-question")) {
+    asked.push(question().dataset.question);
+    marked[question().dataset.question] = pressed();
+    expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 11");
+    fireEvent.click(within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")));
+  }
+  expect(asked).toEqual(["details", "ai", "products", "ordering", "hours", "reviews", "replies", "mentions"]);
+  expect(marked.ordering).toEqual(["presence-answer-whatsapp"]);
+  expect(screen.getByTestId("presence-result")).toBeInTheDocument();
+});
+
+it("not online yet: the website is not asked and the rest is marked", () => {
+  renderHe(<PresenceCheck />);
+  place("none");
+  start();
+  answer("cooking");
+  expect(pressed()).toEqual(["presence-answer-no"]);
+  fireEvent.click(screen.getByTestId("presence-next"));
+  expect(question().dataset.question).toBe("details");
+  expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 10");
+});
+
+it("leaving during a read and coming back finds the opening screen usable", async () => {
+  let finish;
+  api.post.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const page = (mode) => <Activity mode={mode}><PresenceCheck /></Activity>;
+  const view = renderHe(page("visible"));
+  giveSite("bakery.example.co.il");
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  view.rerender(page("hidden"));
+  await act(async () => { finish({ data: SHOP }); });
+  view.rerender(page("visible"));
+  expect(screen.getByTestId("presence-start")).toBeEnabled();
+  expect(screen.queryByTestId("presence-question")).toBeNull();
+});
+
+it("a screenshot is read only after the tick, and marks whether prices are shown", async () => {
+  api.post.mockResolvedValue({ data: { rows: [{ name: "חלה", price_min: "22" }] } });
+  renderHe(<PresenceCheck />);
+  place("social");
+  giveShot();
+  start();
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.getByTestId("presence-link-error")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  await screen.findByTestId("presence-question");
+  expect(api.post).toHaveBeenCalledWith("/register/producer/import/read", expect.any(FormData), expect.anything());
+  for (const id of ["cooking", "no", "social_only", "yes", "unknown"]) answer(id);
+  expect(pressed()).toEqual(["presence-answer-with_prices"]);
+  expect(screen.getByTestId("presence-suggested")).toHaveTextContent("התמונה");
+});
+
+it("a screenshot that cannot be read says so and leaves the products open", async () => {
+  api.post.mockRejectedValue(new Error("503"));
+  renderHe(<PresenceCheck />);
+  place("social");
+  giveShot();
+  fireEvent.click(screen.getByTestId("presence-owner"));
+  start();
+  expect(await screen.findByTestId("presence-scan-failed")).toHaveTextContent("התמונה");
+  for (const id of ["cooking", "no", "social_only", "yes", "unknown"]) answer(id);
+  expect(question().dataset.question).toBe("products");
+  expect(pressed()).toEqual([]);
+});
+
+it("the Google Maps question opens a search for the name she typed, and sends nothing", () => {
+  renderHe(<PresenceCheck />);
+  start();
+  answer("bakery");
+  const link = () => new URL(screen.getByTestId("presence-maps-open").getAttribute("href"));
+  expect(link().pathname).toBe("/maps");
+  fireEvent.change(screen.getByTestId("presence-maps-name"), { target: { value: "מאפיית השכונה, חיפה" } });
+  expect(link().searchParams.get("query")).toBe("מאפיית השכונה, חיפה");
+  expect(api.post).not.toHaveBeenCalled();
+});

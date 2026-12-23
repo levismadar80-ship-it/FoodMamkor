@@ -49,6 +49,7 @@ import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 const CHIP_ICON_COMPONENTS = {
   verified: SealCheck,
   has_delivery: Truck,
+  free_delivery: Truck,  // MEH-4074
   pickup_points: PickupIcon,  // MEH-2046; one glyph site-wide (lib/fulfillment-icons.js)
   // MEH-4000; the logo's seeds since 15/12 (Sapir's pick over ShoppingBag).
   site_orders: BrandSeedGlyph,

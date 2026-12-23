@@ -89,6 +89,8 @@ def _scan_site_for_signup(url: str) -> SignupScanOut:
         facebook=scan.value("facebook"),
         opening_hours=[str(h) for h in hours][:14],
         products=products_for(scan),
+        store=scan.value("platform") or None,
+        whatsapp_link=bool(scan.value("whatsapp")),
     )
 
 

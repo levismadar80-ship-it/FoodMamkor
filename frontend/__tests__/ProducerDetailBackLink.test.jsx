@@ -14,7 +14,11 @@ const state = { producer: null, activitiesReady: true };
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
-vi.mock("@/components/ImageGallery", () => ({ default: () => null }));
+// Sapir 22/12: «חזרה למפה» is a round arrow on the photo, handed to the
+// gallery as `backButton`; the stand-in renders it in a slot of its own.
+vi.mock("@/components/ImageGallery", () => ({
+  default: ({ backButton }) => <div data-testid="gallery-back-slot">{backButton || null}</div>,
+}));
 vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));
 vi.mock("@/components/SectionAnchorNav", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/producer/[id]/components/ContactCard", () => ({ default: () => null }));
@@ -72,7 +76,7 @@ describe("business page: trail on a computer, no «→ חזרה» button (MEH-30
   it("direct arrival: no back link at all, on either screen", () => {
     const block = arrive({ canGoBack: false });
     expect(block.queryByTestId("history-back")).toBeNull();
-    expect(block.queryByTestId("back-to-map")).toBeNull();
+    expect(screen.queryByTestId("back-to-map")).toBeNull();
   });
 
   it("arrival from inside the site: still no «→ חזרה» button", () => {
@@ -83,10 +87,17 @@ describe("business page: trail on a computer, no «→ חזרה» button (MEH-30
 
   it("arrival from the map: «חזרה למפה» on both screens, and no «→ חזרה» beside it", () => {
     const block = arrive({ canGoBack: true, search: "?from=map" });
-    const toMap = block.getByTestId("back-to-map");
+    const toMap = within(screen.getByTestId("gallery-back-slot")).getByRole("link", { name: "producer.detail.back_to_map" });
     expect(toMap.getAttribute("href")).toBe("/map");
-    expect(classesOf(toMap.closest("p")).some((c) => c === "hidden" || c === "lg:hidden")).toBe(false);
+    expect(toMap.getAttribute("data-testid")).toBe("back-to-map");
+    expect(classesOf(toMap).some((c) => c === "hidden" || c === "lg:hidden")).toBe(false);
     expect(block.queryByTestId("history-back")).toBeNull();
+  });
+
+  it("arrival from the map: the arrow is on the photo, not a row above it (Sapir 22/12)", () => {
+    const block = arrive({ canGoBack: true, search: "?from=map" });
+    expect(block.queryByTestId("back-to-map")).toBeNull();
+    expect(screen.getAllByTestId("back-to-map")).toHaveLength(1);
   });
 
   it("the block itself carries no phone margin, so a direct arrival leaves no gap", () => {
@@ -141,8 +152,8 @@ describe("«חזרה למפה» is in the server HTML, then React keeps it or dr
   });
 
   it("after hydration with ?from=map: the row stays, untagged", () => {
-    const block = arrive({ canGoBack: true, search: "?from=map" });
-    const toMap = block.getByTestId("back-to-map");
+    arrive({ canGoBack: true, search: "?from=map" });
+    const toMap = screen.getByTestId("back-to-map");
     expect(toMap.closest("[data-from-map-only]")).toBeNull();
   });
 });
