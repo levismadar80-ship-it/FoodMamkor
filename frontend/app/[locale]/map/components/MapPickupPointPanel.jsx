@@ -75,7 +75,7 @@ export function isExactPoint(point) {
  * @param {{ producer: any, location: any, lead?: import("react").ReactNode, actions?: import("react").ReactNode }} props
  * `lead`: the business's main-channel contact button, first in the row (Sapir 21/12: most
  * businesses work by order or delivery, so contact comes before the way there).
- * `actions`: the heart, last in the row, after the nav icons.
+ * `actions`: the route tile (MEH-4784) and the heart, last in the row, after the nav icons.
  */
 export default function MapPickupPointPanel({ producer, location, lead = null, actions = null }) {
   const tMini = useTranslations("map.mini");

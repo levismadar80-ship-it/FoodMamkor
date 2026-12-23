@@ -8,7 +8,8 @@
  *           - VisitRouteTile: the add / remove action in the picked card's
  *             action row (phone map).
  *           - VisitRouteRow: the same action under the active row of the list
- *             (the way in on desktop, which has no picked card).
+ *             (desktop, and the phone sheet while it is raised: the picked
+ *             card shows only when the sheet is down).
  *           - VisitRoutePill: «המסלול שלי · N» over the map, and its dialog.
  * Does NOT: keep the list (lib/visit-route.js), build the link
  *           (lib/nav-links.js), or work out the shortest order. The order is
@@ -59,7 +60,9 @@ export function routeStopFor(producer, location) {
   if (!isExactPoint(point) || !coordsNavLinks(point.lat, point.lng)) return null;
   const place = [point.label, point.city || producer.city].filter(Boolean);
   return {
-    key: `${producer.id}:${point.id ?? "main"}`,
+    // The API serves no location id, so the point itself names the stop: a
+    // shop and its market stand are two stops.
+    key: `${producer.id}:${Number(point.lat)},${Number(point.lng)}`,
     name: producer.name || "",
     place: [...new Set(place)].join(" · "),
     lat: Number(point.lat),
@@ -107,8 +110,7 @@ export function VisitRouteRow({ producer, location = null }) {
   const { t, available, added, toggle } = useRouteToggle(producer, location);
   if (!available) return null;
   return (
-    // Desktop only: on a phone a pick opens the card with VisitRouteTile.
-    <div className="mt-2 hidden lg:block">
+    <div className="mt-2">
       <Button
         variant={added ? "secondary" : "outlined"}
         size="sm"

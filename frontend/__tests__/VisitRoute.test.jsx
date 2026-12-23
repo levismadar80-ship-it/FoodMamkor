@@ -14,6 +14,7 @@ vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a) } }));
 
 import MapPane from "@/app/[locale]/map/components/MapPane";
 import MapCardList from "@/app/[locale]/map/components/MapCardList";
+import MobileSheetSelectedCard from "@/app/[locale]/map/components/MobileSheetSelectedCard";
 import { VisitRouteTile, routeStopFor } from "@/app/[locale]/map/components/VisitRoute";
 import { MAX_ROUTE_STOPS, addRouteStop, clearRoute, getRouteStops } from "@/lib/visit-route";
 import { routeNavLink } from "@/lib/nav-links";
@@ -26,7 +27,7 @@ const biz = (n, extra = {}) => ({
   slug: `biz-${n}`,
   name: `עסק ${n}`,
   city: "חדרה",
-  locations: [{ id: `l${n}`, kind: "primary", lat: 32 + n / 10, lng: 34.9, precision: "exact", ...extra }],
+  locations: [{ kind: "primary", lat: 32 + n / 10, lng: 34.9, precision: "exact", ...extra }],
 });
 
 const ui = (node) => render(
@@ -80,9 +81,24 @@ describe("which business can be a stop", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  // The API serves location rows with no id.
+  const stand = { kind: "market_stand", label: "דוכן בשוק", city: "נתניה", lat: 32.3, lng: 34.8, precision: "exact" };
+
   it("the tapped pickup point is the stop, not the shop", () => {
-    const stop = routeStopFor(biz(1), { id: "stand", kind: "market_stand", label: "דוכן בשוק", city: "נתניה", lat: 32.3, lng: 34.8, precision: "exact" });
-    expect(stop).toMatchObject({ key: "p1:stand", place: "דוכן בשוק · נתניה", lat: 32.3 });
+    expect(routeStopFor(biz(1), stand)).toMatchObject({ place: "דוכן בשוק · נתניה", lat: 32.3 });
+  });
+
+  it("a shop and its market stand are two stops", () => {
+    addRouteStop(routeStopFor(biz(1), null));
+    ui(<VisitRouteTile producer={biz(1)} location={stand} />);
+    fireEvent.click(screen.getByRole("button", { name: he.map.route.add }));
+    expect(getRouteStops().map((s) => s.lat)).toEqual([32.1, 32.3]);
+  });
+
+  it("the list passes the tapped pin on", () => {
+    ui(<MapCardList visibleProducers={[biz(1)]} cardRefs={{ current: new Map() }} activeProducerId="p1" selectedLocation={stand} />);
+    fireEvent.click(screen.getByTestId("map-route-row"));
+    expect(getRouteStops()[0].lat).toBe(32.3);
   });
 });
 
@@ -93,6 +109,12 @@ describe("add and remove", () => {
     expect(getRouteStops()).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: he.map.route.added }));
     expect(getRouteStops()).toHaveLength(0);
+  });
+
+  it("the phone's picked card carries it, for the tapped pin", () => {
+    ui(<MobileSheetSelectedCard selectedProducer={biz(1)} selectedLocation={{ ...biz(1).locations[0], lat: 32.7 }} onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId("map-route-tile"));
+    expect(getRouteStops()[0].lat).toBe(32.7);
   });
 
   it("full: a tap explains and adds nothing", () => {
