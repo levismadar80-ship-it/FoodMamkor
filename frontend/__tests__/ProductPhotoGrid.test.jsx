@@ -5,6 +5,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
+import { lineKey } from "@/lib/product-variants";
 import ProductPhotoGrid, { photoGridFits } from "@/app/[locale]/producer/[id]/components/ProductPhotoGrid";
 
 const PHOTO = "https://res.cloudinary.com/mehamakor/image/upload/v1/a.jpg";
@@ -64,7 +65,7 @@ describe("ProductPhotoGrid", () => {
   });
 
   it("products past the phone's count wait for «הצגת כל המוצרים» there", () => {
-    show({ products: [product("a"), product("b")], phoneCount: 1 });
+    show({ products: [product("a"), product("b")], collapsed: true, phoneCount: 1 });
     const [first, second] = screen.getAllByRole("listitem");
     expect(first).not.toHaveClass("hidden");
     expect(second).toHaveClass("hidden", "md:block");
@@ -88,6 +89,20 @@ describe("ProductPhotoGrid", () => {
     show({ products: [product("a")], menu: [orderable("a")], picks: { a: 2 } });
     expect(screen.getByTestId("order-qty")).toHaveTextContent("2");
     expect(screen.queryByTestId("order-add")).not.toBeInTheDocument();
+  });
+
+  it("the buttons on the photo do not grow with the text, so they stay on it at 200%", () => {
+    show({ products: [product("a")], menu: [orderable("a")], picks: { a: 2 } });
+    for (const id of ["order-minus", "order-plus"]) {
+      expect(screen.getByTestId(id)).toHaveClass("size-touch");
+      expect(screen.getByTestId(id)).not.toHaveClass("w-11");
+    }
+  });
+
+  it("sizes already chosen are counted beside «+»", () => {
+    const variants = [{ id: "s", name: "קטן", in_stock: true }, { id: "l", name: "גדול", in_stock: true }];
+    show({ products: [product("a")], menu: [orderable("a", { variants })], picks: { [lineKey("a", "s")]: 2 } });
+    expect(screen.getByTestId("order-chosen")).toHaveTextContent("2");
   });
 
   it("a product with sizes opens its sheet from «+»", () => {

@@ -12,7 +12,7 @@ import { seedColorFor } from "@/lib/brand-seeds";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
-import ProductPhotoGrid, { photoGridFits } from "./ProductPhotoGrid";
+import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
@@ -117,8 +117,6 @@ export function parseHasLocation(producer, pin) {
 // product is outside the count and always shows.
 const PRODUCTS_PREVIEW_MOBILE = 6;
 const PRODUCTS_PREVIEW_DESKTOP = 8;
-// As photos there are three in a row from md, so nine fill it.
-const PHOTOS_PREVIEW_DESKTOP = 9;
 
 const SIGNATURE_SHELL_CLASS =
   "mb-5 flex items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
@@ -303,13 +301,8 @@ export default function ProducerSections({
   // both — one threshold, so a list never collapses on one screen size only.
   // Sapir 23/12: photos instead of rows, only when every product has one.
   const photoGrid = photoGridFits(producer.products);
-  // Among photos the card stays only for a leading product named in free text.
-  // A bare «from» price beside photos with their own prices leads nothing.
-  const signatureCard = photoGrid ? Boolean(producer.top_product_name) && !signatureProduct : hasSignature;
-  // A business with one product shows it full width, not in half a row.
-  const onlyPhoto = photoGrid && producer.products.length === 1 ? gridAll[0] : undefined;
-  const previewDesktop = photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP;
-  const collapsible = gridProducts.length > previewDesktop;
+  const signatureCard = photoGrid ? cardAbovePhotos(producer, signatureProduct, producerPriceLabel) : hasSignature;
+  const collapsible = gridProducts.length > (photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP);
   const productsCollapsed = collapsible && !showAllProducts;
 
   // MEH-2045: the list the sheet pages through — the same products this section
@@ -606,12 +599,7 @@ export default function ProducerSections({
             </p>
           )}
           {gridProducts.length > 0 && photoGrid && (
-            <ProductPhotoGrid
-              {...photoCard}
-              lead={onlyPhoto}
-              products={onlyPhoto ? [] : productsCollapsed ? gridProducts.slice(0, previewDesktop) : gridProducts}
-              phoneCount={productsCollapsed ? PRODUCTS_PREVIEW_MOBILE : undefined}
-            />
+            <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
           )}
           {gridProducts.length > 0 && !photoGrid && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">

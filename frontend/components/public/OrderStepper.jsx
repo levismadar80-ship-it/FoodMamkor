@@ -31,6 +31,9 @@ import { flyToCart } from "@/lib/fly-to-cart";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
+// On a photo the circles are px, not rem: at 200% text two 88px circles were
+// wider than the photo they lie on (review of the photo grid, 24/12).
+const ROUND_ON_PHOTO = "size-touch flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 // The filled pill on a product row; a line in /cart draws it outlined, so it
 // does not compete with the page's one green button (Sapir 22/12).
 const FILLED = "bg-action-primary text-white";
@@ -159,7 +162,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
           removing the last one is a choice, not a slip (the pattern of large
           grocery apps; Sapir 21/12 industry check). */}
         <IconButton
-          className={ROUND}
+          className={onPhoto ? ROUND_ON_PHOTO : ROUND}
           label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
           onClick={() => set(qty - 1)}
           data-testid="order-minus"
@@ -171,14 +174,14 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
           )}
         </IconButton>
         <span
-          className="min-w-[1.5rem] text-center font-medium"
+          className={`${onPhoto ? "min-w-[24px]" : "min-w-[1.5rem]"} text-center font-medium`}
           aria-live="polite"
           data-testid="order-qty"
         >
           {qty}
         </span>
         <IconButton
-          className={ROUND}
+          className={onPhoto ? ROUND_ON_PHOTO : ROUND}
           label={t("add_one", { name: product.name })}
           onClick={() => set(qty + 1)}
           disabled={plusOff(qty)}

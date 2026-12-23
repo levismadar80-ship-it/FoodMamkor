@@ -2,11 +2,11 @@
 "use client";
 /**
  * Module:   ProductThumb
- * Purpose:  A product's square photo at thumbnail size, or — when it has none
+ * Purpose:  A product's photo, square unless the caller says otherwise, or — when it has none
  *           or the photo fails to load — the typographic no-photo cell: the
  *           product's initial on a light green tint (MEH-1305 E), never an
- *           icon. One look for the product row on a business page and a line
- *           of the order sheet.
+ *           icon. One look for the product row and the product photo on a
+ *           business page, and a line of the order sheet.
  * Does NOT: decide the size or the corner radius (the caller's `className`),
  *           or name the product when a photo is shown: the row or line it sits
  *           in already says the name, so the photo is decorative (`alt=""`,
@@ -14,6 +14,7 @@
  *           The product sheet's wide no-photo band is its own shape
  *           (ProductSheet.jsx, MEH-1901) and does not use this.
  * Related:  app/[locale]/producer/[id]/components/ProducerSections.jsx (row),
+ *           ProductPhotoGrid.jsx beside it (the large photos),
  *           components/public/OrderSheetLines.jsx (order sheet), lib/cloudinary.js
  * History:  MEH-4002 (moved out of the business-page row when the order sheet
  *           became its second user — rule of two, MEH-3612)

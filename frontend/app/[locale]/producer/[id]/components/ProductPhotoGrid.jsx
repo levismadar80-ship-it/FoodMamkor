@@ -29,9 +29,26 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 import { shekelsText } from "@/lib/product-orders";
 import { priceLabelText } from "@/lib/utils";
 
+// Three in a row from md, so nine fill a long list's preview.
+export const PHOTOS_PREVIEW_DESKTOP = 9;
+
 /** @param {{ image_url?: string | null }[] | undefined} products */
 export function photoGridFits(products) {
   return Boolean(products?.length) && /** @type {any[]} */ (products).every((p) => Boolean(p.image_url));
+}
+
+/**
+ * Does the highlight card stay above the photos? Only for what no photo says:
+ * a leading product named in free text, or the business's «from» price when no
+ * product has a price of its own.
+ * @param {any} producer
+ * @param {any} leading the leading product, when it is one of the products
+ * @param {string | null} priceLabel
+ */
+export function cardAbovePhotos(producer, leading, priceLabel) {
+  if (leading) return false;
+  const priced = producer.products.some((/** @type {any} */ p) => p.price_min != null || priceLabelText(p.price_range));
+  return Boolean(producer.top_product_name) || (Boolean(priceLabel) && !priced);
 }
 
 /**
@@ -111,8 +128,9 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
       {/* The button's sibling, laid over the photo: a control inside a
           <button> cannot be reached. The layer itself lets taps through. */}
       {orderable && (
-        <div className={`pointer-events-none absolute start-0 top-0 flex w-full items-end justify-end p-2 ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}>
-          <div className="pointer-events-auto">
+        <div className={`pointer-events-none absolute inset-0 flex flex-col ${lead ? "md:justify-center" : ""}`}>
+          <div className={`flex w-full shrink-0 items-end justify-end p-2 ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}>
+          <div className="pointer-events-auto max-w-full">
             <RowOrderControl
               orderable={orderable}
               picks={orderCart.picks}
@@ -121,6 +139,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
               producerId={producerId}
               onPhoto
             />
+          </div>
           </div>
         </div>
       )}
@@ -135,19 +154,23 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  *   className?: string,
  *   leadFallbackPrice?: string | null,
  *   products?: any[],
+ *   alone?: boolean,
+ *   collapsed?: boolean,
  *   phoneCount?: number,
  *   orderCart: any,
  *   onOpen: (product: any) => void,
  *   producerId: string,
  *   inPreview: boolean,
- * }} props `phoneCount`: how many of `products` a phone shows.
+ * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
+ * `alone`: the business has this one product, so it is drawn full width.
  */
-export default function ProductPhotoGrid({ lead, eyebrow, leadFallbackPrice, products = [], phoneCount = Infinity, className = "", ...card }) {
+export default function ProductPhotoGrid({ lead, eyebrow, leadFallbackPrice, products = [], alone = false, collapsed = false, phoneCount = Infinity, className = "", ...card }) {
+  const shown = collapsed ? products.slice(0, PHOTOS_PREVIEW_DESKTOP) : products;
   return (
     <ul className={`grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 md:gap-x-5 md:gap-y-7 ${className}`} data-testid="product-photo-grid">
       {lead && <PhotoCard product={lead} lead eyebrow={eyebrow} fallbackPrice={leadFallbackPrice} {...card} />}
-      {products.map((product, i) => (
-        <PhotoCard key={product.id} product={product} desktopOnly={i >= phoneCount} {...card} />
+      {shown.map((product, i) => (
+        <PhotoCard key={product.id} product={product} lead={alone} desktopOnly={collapsed && i >= phoneCount} {...card} />
       ))}
     </ul>
   );
