@@ -8,7 +8,9 @@
  *           setItems([]))` told a visitor «לא מצאנו בתי עסק» on a 429.
  * Does NOT: fetch or retry on its own: the caller owns the request and re-sends
  *           it in `onRetry` (a self-retrying list would feed a 429).
- * Used by:  /producers (ProducersClient.jsx), the /map sidebar (MapCardList.jsx).
+ * Used by:  /producers (ProducersClient.jsx), the /map sidebar (MapCardList.jsx), and the
+ *           owner lists: events, experiences, a recipe's products, product
+ *           groups (ProductOrganizer.jsx), rescue bags (RescueTab.jsx).
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  * @example
