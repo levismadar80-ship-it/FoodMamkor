@@ -34,11 +34,15 @@ const STEP_PAUSE_MS = 120;
 const FROZEN_MS = 6_000;
 const TYPED = ["שלום", "0", "-1", "a@b", "🙂🙂🙂", "<b>x</b>", "'; --", " ", "9".repeat(40), "אבג ".repeat(60)];
 
+const APP_FILE = (...parts: string[]) => fs.readFileSync(path.join(__dirname, "..", "..", ...parts), "utf8");
+
 /** The crash screens' titles: app/[locale]/error.js in both languages, and
- *  global-error.js, which carries the Hebrew one as fixed text. */
-const ERROR_TITLES = ["he", "en"].map(
-  (l) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "messages", `${l}.json`), "utf8")).errors.boundary.heading as string,
-);
+ *  app/global-error.js, which has its own fixed text. All are read from the
+ *  source: a copy here went stale when the wording changed. */
+export const ERROR_TITLES: string[] = [
+  ...["he", "en"].map((l) => JSON.parse(APP_FILE("messages", `${l}.json`)).errors.boundary.heading as string),
+  APP_FILE("app", "global-error.js").match(/<h1[^>]*>\s*([^<{]+?)\s*<\/h1>/)![1],
+];
 
 /** mulberry32 over an FNV-1a hash of the seed text: small, and the same everywhere. */
 export function seededRandom(seed: string): () => number {

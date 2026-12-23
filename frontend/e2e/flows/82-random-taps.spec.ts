@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { installLoadGuard } from "./_load-guard";
 import { pickProducer, detailPath, REQUIREMENTS } from "./_producer-fixture";
-import { randomWalk, seededRandom, type Walk } from "./_random-taps";
+import { ERROR_TITLES, randomWalk, seededRandom, type Walk } from "./_random-taps";
 import { signInAs } from "./_real-session";
 
 /**
@@ -67,7 +67,7 @@ test.describe("random taps: self-tests", () => {
   for (const [what, html, found] of [
     ["a crash in a tap handler", BUTTON("null.x"), /pageerror/],
     ["a blank page", BUTTON("document.body.replaceChildren()"), /blank page/],
-    ["the site's error screen", BUTTON("document.querySelector('h1').textContent='משהו השתבש — נסו שוב'"), /error screen/],
+    ...ERROR_TITLES.map((title) => [`the error screen «${title}»`, BUTTON(`document.querySelector('h1').textContent='${title}'`), /error screen/] as const),
     ["a frozen page", BUTTON("const t=Date.now();while(Date.now()-t<16000);"), /frozen/],
   ] as const) {
     test(`self-test: ${what} is found, with its seed`, async ({ page }) => {
