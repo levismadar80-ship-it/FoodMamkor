@@ -118,6 +118,14 @@ status = "active"
 set_in = ["vercel:all"]
 purpose = "API origin for Next rewrites (server side)."
 
+[vars.BATCH_FULL_TESTS]
+owner = "ci"
+integration = "github"
+secret = false
+status = "active"
+set_in = ["github:variable"]
+purpose = "Optional repo variable: off stops merge-queue batches from running the full test suite; unset means they run it (MEH-3694)."
+
 [vars.CI_MODE]
 owner = "ci"
 integration = "github"
