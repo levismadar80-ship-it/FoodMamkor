@@ -23,8 +23,8 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, prefetch: _p, ...props }) => <a href={href} {...props}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("next/link")).default,
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/",
 }));
