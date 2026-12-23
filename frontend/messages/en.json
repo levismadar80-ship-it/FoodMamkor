@@ -10408,9 +10408,9 @@
       "loading": "Loading…",
       "failed": "Something got stuck. Try again.",
       "counter": {
-        "reserved": "Reserved",
-        "handed": "Handed over",
-        "no_show": "No-shows"
+        "reserved": "{count, plural, one {Reserved} other {Reserved}}",
+        "handed": "{count, plural, one {Handed over} other {Handed over}}",
+        "no_show": "{count, plural, one {No-show} other {No-shows}}"
       },
       "load_failed": "We could not load your bags.",
       "code_label": "Pickup code",
