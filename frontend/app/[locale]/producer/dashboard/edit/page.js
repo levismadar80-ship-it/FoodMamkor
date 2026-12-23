@@ -87,6 +87,7 @@ import HoursCard from "./HoursCard";
 import PaymentInfoEditor from "./PaymentInfoEditor";
 import { paymentAnswer } from "@/lib/payment-info";
 import { upcomingSpecialCount } from "@/lib/special-hours";
+import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed"; // MEH-2572
 import { isDefaultDescription } from "@/lib/producer-completeness";
 // MEH-2155: same resolution the public page runs, so the card can show the
 // live list instead of an empty state that contradicts it.
@@ -590,7 +591,7 @@ function EditPageInner() {
       (profile.owner_bio || "").trim() || profile.owner_photo_url
     ),
     license: Boolean(licenseRaw),
-    kashrut: (profile.kashrut_badges || []).length > 0,
+    kashrut: hasLiveKashrutBadge(profile),
     delivery:
       profile.has_physical_location !== false ||
       Boolean(profile.offers_delivery) ||
@@ -1262,9 +1263,9 @@ function EditPageInner() {
           title={tAcc("hub_trust_card")}
           summary={[
             licenseSummary || t("license.summary_empty"),
-            (profile.kashrut_badges || []).length
+            hasLiveKashrutBadge(profile)
               ? tAcc("kashrut_has")
-              : tAcc("kashrut_none"),
+              : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none"),
           ].join(" · ")}
           preview={previews.license}
           recommended={licenseMissingForProfile(profile)}

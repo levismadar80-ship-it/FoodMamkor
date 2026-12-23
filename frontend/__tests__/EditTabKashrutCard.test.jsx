@@ -302,3 +302,43 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     });
   });
 });
+
+// MEH-2572: past its date the badge is off the page, but stays in the list.
+describe("KashrutCard after the certificate lapsed", () => {
+  const LAPSED = { kashrut_badges: ["rabanut"], kashrut_verified_at: "2025-12-01T10:00:00Z", has_current_kashrut: false };
+  const APPROVED = { id: "a1", badge_code: "rabanut", status: "approved", cert_url: null, created_at: "2025-12-01T10:00:00" };
+
+  it("says so, says what to do, and claims no badge on the page", async () => {
+    api.get.mockResolvedValue({ data: [APPROVED] });
+    renderCard(LAPSED);
+    await waitFor(() =>
+      expect(screen.getByTestId("kashrut-lapsed")).toHaveTextContent(`${K.lapsed} ${K.lapsed_next}`),
+    );
+    expect(screen.queryByText(K.intro)).toBeNull();
+    expect(screen.queryByText(K.approved_heading)).toBeNull();
+    expect(screen.queryByTestId("kashrut-missing-cert")).toBeNull();
+    // She may also say there is no certificate any more.
+    expect(screen.getByTestId("kashrut-none-switch")).toBeInTheDocument();
+  });
+
+  it("does not ask for a photo while a new request waits", async () => {
+    api.get.mockResolvedValue({
+      data: [APPROVED, { id: "p1", badge_code: "rabanut", status: "pending", cert_url: "x", created_at: "2026-12-01T10:00:00" }],
+    });
+    renderCard(LAPSED);
+    expect(await screen.findByText(K.status_pending)).toBeInTheDocument();
+    expect(screen.getByTestId("kashrut-lapsed")).toHaveTextContent(`${K.lapsed} ${K.lapsed_pending}`);
+    expect(screen.queryByTestId("kashrut-none-switch")).toBeNull();
+  });
+
+  it.each([
+    ["a current certificate", { ...LAPSED, has_current_kashrut: true }],
+    ["a server that does not say", { ...LAPSED, has_current_kashrut: undefined }],
+    ["a badge nobody verified", { ...LAPSED, kashrut_verified_at: null }],
+    ["no badge at all", { kashrut_badges: [], has_current_kashrut: false }],
+  ])("shows no notice for %s", async (_name, profile) => {
+    renderCard(profile);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByTestId("kashrut-lapsed")).toBeNull();
+  });
+});
