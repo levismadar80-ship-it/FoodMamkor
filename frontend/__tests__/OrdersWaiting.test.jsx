@@ -187,14 +187,14 @@ describe("the board under it", () => {
   const board = (orders) => render(wrap(<OrdersBoard orders={orders} onChanged={() => {}} />));
   const tab = (key) => screen.queryByTestId(`orders-tab-${key}`);
 
-  it("has no «מחכות לטיפול» tab, and «מחכה לתשובת הלקוח» only while an offer is out", () => {
+  it("has no «מחכות לטיפול» tab, and «מחכות לתשובת הלקוח» only while an offer is out", () => {
     const { unmount } = board([order(1), order(2, { status: "confirmed" })]);
     expect(tab("waiting")).toBeNull();
     expect(tab("proposed")).toBeNull();
     expect(screen.queryAllByTestId("order-card")).toHaveLength(1);
     unmount();
     board([order(1, { status: "change_proposed" }), order(2, { status: "confirmed" })]);
-    expect(tab("proposed")).toHaveTextContent("מחכה לתשובת הלקוח (1)");
+    expect(tab("proposed")).toHaveTextContent("מחכות לתשובת הלקוח (1)");
     // The first tab is first for the keyboard too.
     fireEvent.keyDown(tab("confirmed"), { key: "Home" });
     expect(tab("proposed")).toHaveAttribute("aria-selected", "true");

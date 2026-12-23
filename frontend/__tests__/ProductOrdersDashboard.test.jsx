@@ -140,7 +140,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
       order({ id: "d", status: "handed" }),
     ]);
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveTextContent("מאושרות (2)");
-    expect(screen.getByTestId("orders-tab-proposed")).toHaveTextContent("מחכה לתשובת הלקוח (1)");
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveTextContent("מחכות לתשובת הלקוח (1)");
     expect(screen.getAllByTestId("order-card")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("orders-tab-done"));
     const cards = screen.getAllByTestId("order-card");
