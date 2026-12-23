@@ -28,14 +28,14 @@ export class PasskeyStepRequired extends Error {
     this.name = "PasskeyStepRequired";
   }
 }
-import { CONTACT_SESSION_KEY, DRAFT_KEY } from "./register-draft"; // MEH-2915
 import {
   USER_CITY_CHANGED_EVENT,
   readUserCity,
   seedCityFromProfile,
 } from "./use-user-city";
-import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
+import { forgetPersonalStorage } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
+import { runSignOutCleanups } from "./sign-out-cleanup";
 
 const AuthContext = createContext(null);
 
@@ -51,6 +51,9 @@ export function AuthProvider({ children }) {
   const [authUnreachable, setAuthUnreachable] = useState(false);
   // MEH-3305: the second step's ticket, while the login page asks for a code.
   const [passkeyTicket, setPasskeyTicket] = useState(null);
+  // Goes up on every deliberate sign-out: components/ForgetOnSignOut.jsx drops
+  // the pages still in memory, with what the last person typed in them.
+  const [signOutCount, setSignOutCount] = useState(0);
   const t = useTranslations("auth.toasts");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
@@ -284,12 +287,10 @@ export function AuthProvider({ children }) {
     await api.post("/auth/me/delete", body);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    clearOrderAgainHint();
     // MEH-2915: same reasoning as logout below, and more plainly so — an
     // account that has just been deleted must not leave an unfinished
     // registration draft behind on the device.
-    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
-    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     resetFavoritesCache();
     resetSavedCache();
@@ -302,7 +303,6 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    clearOrderAgainHint();
     // MEH-2915: an unfinished registration draft belongs to the session that
     // was signing out, not to whoever uses the device next — the resume
     // banner would otherwise offer one person's fill back to another.
@@ -313,13 +313,14 @@ export function AuthProvider({ children }) {
     // sitting in front of the wizard — a token that lapsed mid-fill would eat
     // her work, which is the opposite of what the draft is for. Signing out is
     // a deliberate "I am done here"; an expiry is not.
-    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
-    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
+    forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
+    runSignOutCleanups();
     setUser(null);
+    setSignOutCount((count) => count + 1);
     setAuthUnreachable(false);
     api.post("/auth/logout").catch(() => {});
   };
@@ -375,6 +376,7 @@ export function AuthProvider({ children }) {
         cancelPasskeyStep,
         deleteAccount,
         logout,
+        signOutCount,
         updateProfile,
         changePassword,
         refreshUser,
