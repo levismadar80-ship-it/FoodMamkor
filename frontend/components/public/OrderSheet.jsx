@@ -87,6 +87,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
+import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
@@ -110,6 +111,7 @@ const drafts = new Map();
 /** Tests only: start every case from an empty sheet. */
 export function forgetOrderDrafts() {
   drafts.clear();
+  forgetChosenWay();
 }
 
 /** @param {Record<string, any>} form */
@@ -167,7 +169,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
     const blank = {
-      fulfilment: ways[0] ?? "pickup",
+      // MEH-3080: the way she already chose in this visit, when it is offered here.
+      fulfilment: (manual ? ways[0] : openingWay(ways)) ?? "pickup",
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
       // MEH-4231: the city she saved on the site (or in her profile) starts
@@ -358,7 +361,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
-        <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
+        <WayChoice ways={ways} value={fulfilment} onChange={(way) => {
+          if (!manual) noteChosenWay(way);
+          set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" });
+        }} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (
           <>

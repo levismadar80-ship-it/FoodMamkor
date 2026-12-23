@@ -16,6 +16,7 @@ import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { chipsFromQuery, discoveryFulfillmentMode, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
@@ -707,6 +708,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
   const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
   const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
+  useNoteChosenWay(discoveryFulfillmentMode(filters.chipState));
   const canSearchMapArea = !scopedDelivery && discoveryFulfillmentMode(filters.chipState) !== "delivery";
   const categoryIds = discovery.categoryIds.length
     ? discovery.categoryIds

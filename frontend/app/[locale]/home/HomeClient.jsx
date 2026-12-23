@@ -4,6 +4,7 @@
 import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModal";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
@@ -104,6 +105,7 @@ export default function HomeClient({
   const openDiscoveryLocation = useCallback(() => { setFromHero(true); setLocationModalOpen(true); }, [setLocationModalOpen]);
   const closeDiscoveryLocation = useCallback(() => { setFromHero(false); setLocationModalOpen(false); }, [setLocationModalOpen]);
   const fulfillment = discoveryFulfillmentMode(chips);
+  useNoteChosenWay(fulfillment);
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
   const homeOrders = useHomeOrders();
