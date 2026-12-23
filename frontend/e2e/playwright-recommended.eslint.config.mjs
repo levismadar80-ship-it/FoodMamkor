@@ -29,7 +29,9 @@ const recommended = playwright.configs["flat/recommended"];
 // House rules on top of the plugin's set (eslint-rules/e2e-sticky.mjs):
 //   e2e-sticky/visible-before-click → a click on a sticky/fixed control waits
 //     for it with a web-first visibility assertion first (MEH-3880, PR #6576).
-export const HOUSE_RULES = ["e2e-sticky/visible-before-click"];
+//   e2e-sticky/no-bare-wheel → scrollPage() instead of mouse.wheel, which
+//     throws in mobile WebKit (MEH-4781).
+export const HOUSE_RULES = ["e2e-sticky/visible-before-click", "e2e-sticky/no-bare-wheel"];
 export const GATED_RULES = [...Object.keys(recommended.rules).filter((rule) => !OWNED_ELSEWHERE.has(rule)), ...HOUSE_RULES];
 
 export default [
