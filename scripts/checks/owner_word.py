@@ -149,7 +149,7 @@ def apply(path: str) -> int:
 
 def self_test() -> int:
     cases = [
-        ("העמוד שלכם נשלח לבדיקה", True),
+        ("העמוד שלכם נשלח לבדיקה", True),  # retired-ok: a self-test case
         ("יופיע בעמוד העסק", True),
         ("הדף של {name} מוכן", True),
         ("האתר שלכם נשלח לבדיקה", False),
@@ -159,7 +159,7 @@ def self_test() -> int:
         ("מוצרי מדף", False),
     ]
     wrong = [text for text, expected in cases if old_word_in(text) != expected]
-    docstring = 'def f():\n    """העמוד שלכם"""\n    return "האתר שלכם"\n'
+    docstring = 'def f():\n    """העמוד שלכם"""\n    return "האתר שלכם"\n'  # retired-ok: a self-test case
     if [t for _, t in python_texts(docstring)] != ["האתר שלכם"]:
         wrong.append("docstring read as copy")
     for text in wrong:

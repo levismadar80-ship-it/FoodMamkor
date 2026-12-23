@@ -104,7 +104,7 @@ describe("CustomerQuestions", () => {
         producer={producer(["kosher", "payment"], [], ["kosher", "allergens", "prices", "delivery_fee", "payment", "ingredients"])}
       />,
     );
-    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בעמוד: 4 מתוך 6 שאלות");
+    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה באתר שלכם: 4 מתוך 6 שאלות");
     const topic = (id) => screen.getByTestId(`customer-questions-topic-${id}`);
     expect(topic("filters").textContent).toContain(fill(Q.topic_count, { done: 1, total: 2 }));
     expect(topic("price").textContent).toContain(fill(Q.topic_count, { done: 2, total: 3 }));
@@ -119,7 +119,7 @@ describe("CustomerQuestions", () => {
 
   it("one asked question: «0 מתוך 1», one topic only", () => {
     render(<Card producer={producer(["payment"], [], ["payment"])} />);
-    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בעמוד: 0 מתוך שאלה אחת");
+    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה באתר שלכם: 0 מתוך שאלה אחת");
     expect(screen.queryByTestId("customer-questions-topic-filters")).toBeNull();
     expect(screen.getByTestId("customer-questions-topic-price")).toBeTruthy();
   });

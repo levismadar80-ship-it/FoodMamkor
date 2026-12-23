@@ -127,7 +127,7 @@ describe("MEH-2920 — the inbox screen says login works now", () => {
       "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את האתר שלכם. הקישור במייל מאמת את כתובת המייל.",
     );
     expect(S_EN.inbox_next).toBe(
-      "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
+      "You can log in right now with your email and password and continue completing your site. The link in the email verifies your email address.",
     );
   });
 });
