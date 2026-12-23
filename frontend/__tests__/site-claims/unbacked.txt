@@ -1290,7 +1290,6 @@ rescue_guide.faq_prepay_q 42e23d330e40
 rescue_guide.fit e80e60e103e7
 rescue_guide.h1 4cfc0997e57d
 rescue_guide.handover_code b694bb74e96f
-rescue_guide.handover_leftover ebdb6ecb5053
 rescue_guide.handover_no_show 789bf939fbcb
 rescue_guide.handover_title c19c5c7f0043
 rescue_guide.lead 1f1a18459ed6

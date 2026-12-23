@@ -182,7 +182,6 @@ duplicate	2	כן, הרבה
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
-duplicate	2	לא הגיעו
 duplicate	2	לא הוגדר
 duplicate	2	לא הצלחנו לזהות את המיקום. אפשר לבחור עיר ידנית
 duplicate	2	לא הצלחנו לטעון את המוצרים
@@ -548,7 +547,6 @@ duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
-duplicate	6	עריכה
 duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
@@ -557,6 +555,7 @@ duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
+duplicate	7	עריכה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	בתיאום מראש
@@ -640,7 +639,6 @@ unused	producer.detail.header.vacation_back
 unused	producer.detail.header.vacation_back_soon
 unused	producer.detail.header.vacation_return
 unused	producer.detail.order_cart.open_line
-unused	rescue.dashboard.leftover_share
 unused	reviews.submit_update
 unused	reviews.summary_based_on
 unused	search.smart.product_by_prefix

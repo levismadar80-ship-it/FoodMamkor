@@ -739,6 +739,13 @@ export const SITE_CLAIMS = {
   },
 
   // the surprise-bag guide
+  "rescue_guide.handover_leftover": {
+    sha: "011813c3ded5",
+    claims: [
+      { says: "what was not collected shows once a window is over", check: "vitest:__tests__/RescueSimplerScreens.test.jsx::the lists are read again, so what was not collected shows with no reload" },
+      { says: "it can be reported as given away for free", check: "vitest:__tests__/RescueDashboardTab.test.jsx::adds up the leftover across today's bags and reports each one as given" },
+    ],
+  },
   "rescue_guide.customer_after": {
     sha: "e746fea015db",
     claims: [

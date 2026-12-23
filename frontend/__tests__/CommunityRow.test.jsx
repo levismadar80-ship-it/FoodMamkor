@@ -37,7 +37,7 @@ describe("CommunityRow", () => {
     expect(await screen.findByTestId("community-row-hidden")).toBeTruthy();
     expect(screen.queryByTestId("community-row")).toBeNull();
     put.mockResolvedValueOnce(ok([]));
-    fireEvent.click(screen.getByRole("button", { name: "leftover_undo" }));
+    fireEvent.click(screen.getByRole("button", { name: "undo" }));
     expect(await screen.findByTestId("community-row-cta")).toBeTruthy();
   });
 

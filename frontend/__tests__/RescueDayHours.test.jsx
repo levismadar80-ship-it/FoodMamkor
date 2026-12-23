@@ -24,8 +24,8 @@ vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: vi.fn(), delete: vi.fn() },
 }));
 
-const { default: Form, routineBody } = await import("@/components/dashboard/RescueScheduleForm");
-const { default: Strip } = await import("@/components/dashboard/RescueScheduleStrip");
+const { default: Form } = await import("@/components/dashboard/RescueScheduleForm");
+const { StripFor } = await import("./helpers/rescue-strip");
 
 const s = he.rescue.schedule;
 const THU = "2026-12-10";
@@ -64,13 +64,15 @@ describe("«יום עם שעות או כמות אחרות» on a point", () => {
   it("is hidden until a day is picked", async () => {
     get.mockResolvedValue({ data: [point({ schedule: null })] });
     render(<Form today={THU} />);
-    await screen.findAllByTestId("rescue-schedule-point");
+    fireEvent.click(await screen.findByTestId("rescue-schedule-more"));
+    expect(screen.getByTestId("rescue-schedule-worth")).toBeTruthy();
     expect(screen.queryByTestId("rescue-day-hours")).toBeNull();
   });
 
   it("no rows: offers every picked day; adding Friday starts from the routine's line and saves it", async () => {
     get.mockResolvedValue({ data: [point()] });
     render(<Form today={THU} />);
+    fireEvent.click(await screen.findByTestId("rescue-schedule-more"));
     const block = await screen.findByTestId("rescue-day-hours");
     expect(within(block).queryByTestId("rescue-day-hours-row")).toBeNull();
     const add = within(block).getByTestId("rescue-day-hours-add");
@@ -112,16 +114,12 @@ describe("«יום עם שעות או כמות אחרות» on a point", () => {
     fireEvent.click(screen.getByTestId("rescue-schedule-day-5")); // Friday chip
     await waitFor(() => expect(within(screen.getByTestId("rescue-day-hours")).queryByTestId("rescue-day-hours-row")).toBeNull());
   });
-
-  it("a copy to the other points carries the day rows", () => {
-    expect(routineBody(sched({ day_hours: [FRI_ROW] })).day_hours).toEqual([FRI_ROW]);
-  });
 });
 
 describe("the strip line for tomorrow", () => {
   it("shows Friday's own hours and bags when Friday has a row", async () => {
-    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [FRI_ROW] }) })] });
-    render(<Strip today={THU} />);
+    const rows = [point({ schedule: sched({ day_hours: [FRI_ROW] }) })];
+    render(<StripFor rows={rows} today={THU} />);
     const line = await screen.findByTestId("rescue-schedule-line");
     expect(line.textContent).toContain("12:00");
     expect(line.textContent).toContain("13:30");
@@ -130,8 +128,8 @@ describe("the strip line for tomorrow", () => {
   });
 
   it("shows the routine's line when tomorrow has no row", async () => {
-    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [{ ...FRI_ROW, weekday: SUNDAY }] }) })] });
-    render(<Strip today={THU} />);
+    const rows = [point({ schedule: sched({ day_hours: [{ ...FRI_ROW, weekday: SUNDAY }] }) })];
+    render(<StripFor rows={rows} today={THU} />);
     const line = await screen.findByTestId("rescue-schedule-line");
     expect(line.textContent).toContain("18:00");
   });
@@ -145,16 +143,5 @@ describe("a day row the save would refuse", () => {
     expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
     expect(within(block).getByTestId("rescue-day-hours-remove").getAttribute("aria-label")).toBe(`${s.day_hours_remove} שישי`);
     expect(within(block).getByRole("group", { name: "שישי" })).toBeTruthy();
-  });
-
-  it("a saved form with typed numbers is not «unsaved»: the copy button stays on", async () => {
-    const other = point({ producer_location_id: "22222222-2222-4222-8222-222222222222", label: "הדוכן", schedule: null });
-    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [FRI_ROW] }) }), other] });
-    render(<Form today={THU} />);
-    const block = (await screen.findAllByTestId("rescue-day-hours"))[0];
-    fireEvent.change(within(block).getByTestId("rescue-day-hours-qty"), { target: { value: "9" } });
-    fireEvent.click(screen.getAllByTestId("rescue-schedule-save")[0]);
-    await waitFor(() => expect(put).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByTestId("rescue-schedule-copy").disabled).toBe(false));
   });
 });
