@@ -32,8 +32,8 @@ import { addDays } from "@/lib/order-date";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import Button from "@/components/ui/Button";
+import DashboardPage from "@/components/ui/DashboardPage";
 import Link from "@/components/ui/Link";
-import PageHeader from "@/components/ui/PageHeader";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
 
@@ -128,11 +128,12 @@ export default function ProducerDashboardBillingPage() {
   if (!allowed) return null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10" data-testid="billing-page">
-      <PageHeader
-        back={{ href: "/producer/dashboard", label: tQr("back") }}
-        title={t("billing.title")}
-      />
+    <DashboardPage
+      template="form"
+      data-testid="billing-page"
+      back={{ href: "/producer/dashboard", label: tQr("back") }}
+      title={t("billing.title")}
+    >
       {read.error ? (
         <div
           role="alert"
@@ -147,6 +148,6 @@ export default function ProducerDashboardBillingPage() {
       ) : null}
       {read.loading && <p className="py-6 text-center text-fg-muted">{t("loading_data")}</p>}
       {read.data && !read.error && <AccountState account={read.data} onSaved={read.setData} />}
-    </div>
+    </DashboardPage>
   );
 }
