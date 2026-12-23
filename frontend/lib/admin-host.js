@@ -11,9 +11,9 @@
  */
 import { hostOf, MAIN_ORIGIN } from "./business-host";
 import { isOwnerPreview } from "./owner-preview";
-import { MARKET } from "./site-region";
+import { MARKET, siteHost } from "./site-region";
 
-const ADMIN_HOST = `admin.${MARKET.siteDomain}`;
+const ADMIN_HOST = siteHost("admin");
 const ADMIN_ORIGIN = `https://${ADMIN_HOST}`;
 const MAIN_HOSTS = new Set([MARKET.siteDomain, `www.${MARKET.siteDomain}`]);
 
