@@ -41,6 +41,8 @@ written for the old claude.ai project).
 - תבניות: docs/templates/. לפני issue חדש — חיפוש כפילויות ב-Linear.
 - סושיאל: לוח אחד, https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7. כל עדכון סושיאל
   נכנס אליו, לא למסמך חדש. רעיונות לאחר כך: Linear, תווית «סושיאל».
+- שיחות עם בתי עסק: אפליקציה אחת, «שיחות מהמקור», https://claude.ai/artifact/UVDpHtYNnFCSry5LZqdStQ.
+  הנוסחים שבה מועתקים מהסקיל mehamakor-daily-outreach: משנים קודם שם, ואז באפליקציה.
 
 LOCK (שינוי רק ב-ADR חדש)
 - מה זה מהמקור (ADR-047): «במהמקור מוצאים אוכל מבתי עסק מקומיים.
