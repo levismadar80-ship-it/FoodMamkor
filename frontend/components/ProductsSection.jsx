@@ -824,7 +824,7 @@ export default function ProductsSection({
                 <Pressable
                   type="button"
                   onClick={cancelEdit}
-                  className="px-4 bg-surface border border-border text-text rounded-sm py-2 text-sm font-medium hover:bg-green-50 transition"
+                  className="min-h-touch md:min-h-0 px-4 bg-surface border border-border text-text rounded-sm py-2 text-sm font-medium hover:bg-green-50 transition"
                 >
                   {t("cancel_edit_cta")}
                 </Pressable>
@@ -1201,7 +1201,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
             disabled={uploading}
           />
         </label>
-        <Pressable type="button" onClick={onRemove} className="text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
+        <Pressable type="button" onClick={onRemove} className="min-h-touch md:min-h-0 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
           {tForm("image_remove")}
         </Pressable>
       </div>

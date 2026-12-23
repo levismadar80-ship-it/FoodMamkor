@@ -411,7 +411,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           <Pressable
             type="button"
             onClick={onCancel}
-            className="text-fg-muted hover:text-text"
+            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-fg-muted hover:text-text"
           >
             {t("cancel")}
           </Pressable>

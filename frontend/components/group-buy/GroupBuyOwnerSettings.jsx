@@ -100,7 +100,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="text-sm font-medium text-primary hover:underline"
+        className="tap-area text-sm font-medium text-primary hover:underline"
         data-testid="group-buy-settings-toggle"
       >
         {t("toggle")}

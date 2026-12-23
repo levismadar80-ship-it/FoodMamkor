@@ -571,7 +571,7 @@ export default function RescueTab() {
             work, so they sit behind a closed disclosure. Buyers always see a
             fixed «ask at pickup» line whatever is marked here. */}
         <details className="mt-3" data-testid="rescue-allergens-disclosure">
-          <summary className="cursor-pointer font-body-sm text-sm text-text font-medium" data-testid="rescue-allergens-summary">
+          <summary className="-my-3 md:my-0 py-3 md:py-0 cursor-pointer font-body-sm text-sm text-text font-medium" data-testid="rescue-allergens-summary">
             <span id="rescue-allergens-heading">{t("allergens_toggle")}</span>
             {allergens.length > 0 && (
               <span className="text-fg-muted font-normal" data-testid="rescue-allergens-count">
@@ -992,7 +992,7 @@ export default function RescueTab() {
               href={leftoverHref}
               newTab
               data-testid="rescue-leftover-link"
-              className="block text-center border border-primary text-primary py-2 rounded-full font-medium"
+              className="flex min-h-touch md:min-h-0 items-center justify-center text-center border border-primary text-primary py-2 rounded-full font-medium"
             >
               {t("leftover_link")}
             </ExternalLink>

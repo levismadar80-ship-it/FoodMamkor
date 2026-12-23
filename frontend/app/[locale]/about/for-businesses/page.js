@@ -263,7 +263,7 @@ export default async function FaqForBusinessesPage({ params }) {
                           <p className="mt-3">
                             <Link
                               href={JOIN_TOOLS_PATH}
-                              className="font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                               data-testid="for-businesses-tools-link"
                             >
                               {tPricing("page.tools_link")}

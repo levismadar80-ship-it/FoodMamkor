@@ -74,12 +74,12 @@ export default function Pagination({
         <span />
       )}
 
-      <div className="flex items-center gap-1" role="group">
+      <div className="flex flex-wrap items-center gap-1" role="group">
         <Pressable
           type="button"
           onClick={() => go(safePage - 1)}
           disabled={safePage <= 1}
-          className="px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-touch md:min-h-0 px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t("prev")}
         </Pressable>
@@ -104,7 +104,7 @@ export default function Pagination({
               onClick={() => go(entry)}
               aria-current={active ? "page" : undefined}
               aria-label={t("page_aria", { page: entry })}
-              className={`min-w-[36px] px-2 py-1.5 rounded-sm text-sm border transition ${
+              className={`min-h-touch md:min-h-0 min-w-touch md:min-w-[36px] px-2 py-1.5 rounded-sm text-sm border transition ${
                 active
                   ? "bg-primary text-white border-primary"
                   : "bg-surface text-text border-border hover:bg-green-50"
@@ -119,7 +119,7 @@ export default function Pagination({
           type="button"
           onClick={() => go(safePage + 1)}
           disabled={safePage >= totalPages}
-          className="px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-touch md:min-h-0 px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t("next")}
         </Pressable>

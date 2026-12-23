@@ -250,7 +250,7 @@ export default function AccountDeleteCard() {
             <Pressable
               type="button"
               onClick={close}
-              className="px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
+              className="min-h-touch md:min-h-0 px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
             >
               {tCommon("cancel")}
             </Pressable>

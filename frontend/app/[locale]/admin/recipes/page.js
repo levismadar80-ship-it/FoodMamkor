@@ -124,7 +124,7 @@ export default function AdminRecipesPage() {
             key={value}
             data-testid={`admin-recipes-tab-${value}`}
             onClick={() => setTab(value)}
-            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
+            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
               tab === value
                 ? "bg-primary text-white"
                 : "bg-surface border border-border text-text hover:bg-green-50"
@@ -225,7 +225,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="font-medium text-text hover:text-primary text-start"
+            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
           >
             {recipe.title}
           </Pressable>

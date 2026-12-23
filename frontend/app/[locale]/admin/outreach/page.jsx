@@ -184,7 +184,7 @@ export default function AdminOutreachPage() {
         <Pressable
           type="button"
           onClick={() => setScriptOpen(true)}
-          className="text-sm text-primary hover:underline inline-flex items-center gap-1.5"
+          className="tap-area text-sm text-primary hover:underline inline-flex items-center gap-1.5"
         >
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}
@@ -657,7 +657,7 @@ function AddLeadModal({ onClose, onCreated }) {
           <Pressable
             type="button"
             onClick={onClose}
-            className="flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
+            className="min-h-touch md:min-h-0 flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
           >
             {t("common.cancel")}
           </Pressable>
@@ -774,7 +774,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
         <Pressable
           type="button"
           onClick={onClose}
-          className="w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
+          className="min-h-touch md:min-h-0 w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
         >
           {t("outreach.modal_wa.close")}
         </Pressable>

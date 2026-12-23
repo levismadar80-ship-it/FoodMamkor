@@ -75,7 +75,8 @@ export async function runLayoutChecks(page, viewportName) {
       const clipped = s.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)|circle\(0/.test(s.clipPath);
       const tiny = r.width <= 2 && r.height <= 2;
       const cls = typeof el.className === "string" ? el.className : "";
-      return clipped || tiny || /\bsr-only\b/.test(cls);
+      // A link inside a sr-only block keeps its own size (/map's business list).
+      return clipped || tiny || /\bsr-only\b/.test(cls) || !!el.closest(".sr-only");
     };
     // Leaflet map panes are intentionally larger than their clipping container
     // (tiles extend past the viewport by design) — not a layout defect.
@@ -180,7 +181,26 @@ export async function runLayoutChecks(page, viewportName) {
     // meant for the card's photo (MEH-4162, MEH-4300). Under 24 is still a fault.
     const floorFor = (el) => (el.matches("button") && el.closest('[data-testid="card-badge-strip"]') ? 24 : FLOOR);
     const px = (v) => (/^-?[\d.]+px$/.test(v) ? parseFloat(v) : null);
+    // Also skipped, both in DESIGN.md «Documented exceptions»: a business name on
+    // its card (the photo and the card body open the same page) and map pins
+    // (their size is the map's, and the same businesses are listed beside it).
+    const isExempt = (el) =>
+      (el.tagName === "A" && !!el.closest('[data-testid="card-identity"]')) || !!el.closest(".leaflet-marker-icon");
     const hitSize = (el, r) => {
+      // One of them must be big enough both ways: a wide label over a tall box
+      // is not a 44×44 target.
+      let best = ownHitSize(el, r);
+      // A checkbox or radio takes the tap of its whole label row, and a trigger
+      // the tap of the `.tap-area` drawn on its child.
+      const label = /^(checkbox|radio|file)$/.test(el.type || "") ? el.labels?.[0] : null;
+      for (const other of [label, ...el.querySelectorAll(".tap-area")]) {
+        if (!other) continue;
+        const o = ownHitSize(other, other.getBoundingClientRect());
+        if (Math.min(o.w, o.h) > Math.min(best.w, best.h)) best = o;
+      }
+      return best;
+    };
+    const ownHitSize = (el, r) => {
       let w = r.width, h = r.height;
       for (const pseudo of ["::before", "::after"]) {
         const ps = getComputedStyle(el, pseudo);
@@ -196,18 +216,30 @@ export async function runLayoutChecks(page, viewportName) {
     };
     const isInlineTextLink = (el) => {
       if (el.tagName !== "A") return false;
-      const p = el.parentElement;
+      const hasOwnWords = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent || "").trim() !== "");
+      let p = el.parentElement;
+      let words = !!p && hasOwnWords(p);
+      // The sentence is the block around it: a link wrapped in its own <span>
+      // (a term with its explanation beside it) is still inside that sentence.
+      while (p && ["SPAN", "STRONG", "EM"].includes(p.tagName) && p.parentElement) {
+        if ((p.textContent || "").trim().length > (el.textContent || "").trim().length + 15) break;
+        p = p.parentElement;
+        words ||= hasOwnWords(p);
+      }
       if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD"].includes(p.tagName)) return false;
+      // Climbed past boxes that hold only the link: a row's name beside a
+      // second <span> of details, not a sentence.
+      if (p !== el.parentElement && !words) return false;
       const own = (el.textContent || "").trim().length;
       return (p.textContent || "").trim().length > own + 15;
     };
     const small = [];
     let smallCount = 0;
     const interactive = document.querySelectorAll(
-      'a,button,input,select,textarea,[role="button"],[role="link"],[role="tab"],[onclick]'
+      'a,button,input,select,textarea,summary,[role="button"],[role="link"],[role="tab"],[onclick]'
     );
     interactive.forEach((el) => {
-      if (!isVisible(el)) return;
+      if (!isVisible(el) || isExempt(el)) return;
       if (isScreenReaderOnly(el)) return;
       if (isInlineTextLink(el)) return;
       if (el.closest(".leaflet-control-attribution")) return;

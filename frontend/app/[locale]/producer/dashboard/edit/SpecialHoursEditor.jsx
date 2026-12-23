@@ -348,7 +348,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           type="button"
           onClick={addRow}
           data-testid="special-hours-add-date"
-          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark transition"
+          className="tap-area mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark transition"
         >
           <Plus size={12} weight="bold" aria-hidden="true" />
           {t("add_date")}
@@ -377,7 +377,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
             onClick={revertChanges}
             disabled={saving}
             data-testid="special-hours-revert"
-            className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            className="min-h-touch md:min-h-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {tRange("revert_cta")}
           </Pressable>

@@ -211,7 +211,7 @@ export default function HoursCard({
               <Pressable
                 type="button"
                 onClick={onGoToLocations}
-                className="text-sm font-medium text-primary underline underline-offset-2"
+                className="tap-area text-sm font-medium text-primary underline underline-offset-2"
               >
                 {tLoc("empty_cta")}
               </Pressable>

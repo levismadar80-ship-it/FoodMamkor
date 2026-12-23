@@ -37,7 +37,7 @@ export default function DirectoryDisclaimer({ className = "" }) {
       role="note"
     >
       <span className="font-semibold">{brandNameFor(locale)}</span> {t("body")}{" "}
-      <Link href="/terms" className="underline hover:text-text inline-block max-w-full">
+      <Link href="/terms" className="tap-area underline hover:text-text inline-block max-w-full">
         {t("terms_link")}
       </Link>
     </div>

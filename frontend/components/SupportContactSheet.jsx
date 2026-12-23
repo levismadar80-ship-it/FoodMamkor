@@ -74,7 +74,7 @@ export default function SupportContactSheet({ onClose }) {
         <Pressable
           type="button"
           onClick={onClose}
-          className="w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
+          className="min-h-touch md:min-h-0 w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
         >
           {t("close_cta")}
         </Pressable>

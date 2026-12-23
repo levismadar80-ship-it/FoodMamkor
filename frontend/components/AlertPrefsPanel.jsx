@@ -230,7 +230,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         {onClose && !showPhoneField && (
           <Pressable
             onClick={onClose}
-            className="text-fg-muted hover:text-text text-lg leading-none shrink-0"
+            className="tap-area text-fg-muted hover:text-text text-lg leading-none shrink-0"
             aria-label={t("close_aria")}
           >
             ×
@@ -290,7 +290,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
                 </Button>
                 <Pressable
                   onClick={cancelPhone}
-                  className="text-fg-muted hover:text-text text-lg leading-none px-2 py-2"
+                  className="tap-area text-fg-muted hover:text-text text-lg leading-none px-2 py-2"
                   aria-label={t("close_aria")}
                 >
                   ×
@@ -317,7 +317,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
             <Pressable
               onClick={enablePush}
               disabled={pushStatus === "denied"}
-              className="w-full text-xs border border-primary/30 text-primary px-3 py-2 rounded-sm hover:bg-primary/5 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
+              className="min-h-touch md:min-h-0 w-full text-xs border border-primary/30 text-primary px-3 py-2 rounded-sm hover:bg-primary/5 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
               {pushStatus === "denied" ? (
                 <>

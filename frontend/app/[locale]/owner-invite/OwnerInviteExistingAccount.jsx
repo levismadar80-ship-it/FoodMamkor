@@ -166,7 +166,7 @@ export default function OwnerInviteExistingAccount({
           type="button"
           onClick={logout}
           data-testid="owner-invite-existing-sign-out"
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("existing.sign_out")}
         </Pressable>

@@ -1186,7 +1186,7 @@ function LocationForm({
         <Pressable
           type="button"
           onClick={onCancel}
-          className="rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
+          className="min-h-touch md:min-h-0 rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
         >
           {t("cancel_cta")}
         </Pressable>
