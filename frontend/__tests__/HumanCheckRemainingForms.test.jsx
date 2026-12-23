@@ -22,7 +22,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => Object.assign((key) => key, { rich: (key) => key }),
   useLocale: () => "he",
 }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => <span>{children}</span> }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => null }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (file) => file }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));

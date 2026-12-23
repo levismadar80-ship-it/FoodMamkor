@@ -4,7 +4,7 @@
  * and the on-site form's submit / 409 / 422 paths.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -593,6 +593,8 @@ describe("RegistrationCta — not a party", () => {
   });
 });
 
+const field = (name) => within(screen.getByTestId("registration-form")).getAllByRole("textbox").find((box) => box.id === `signup-${name}`);
+
 it("MEH-4467: the form and its waitlist button each ask for their own token, inside the form", async () => {
   api.post.mockReset();
   humanCheck.mockClear();
@@ -601,9 +603,9 @@ it("MEH-4467: the form and its waitlist button each ask for their own token, ins
   api.post.mockResolvedValueOnce({ data: { status: "waitlisted" } });
   cta({ method: "site_form" });
   fireEvent.click(screen.getByTestId("registration-open"));
-  fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
-  fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
-  fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+  fireEvent.change(field("name"), { target: { value: "נועה כהן" } });
+  fireEvent.change(field("phone"), { target: { value: "050-1112233" } });
+  fireEvent.change(field("email"), { target: { value: "noa@example.com" } });
   const form = screen.getByTestId("registration-form");
   fireEvent.click(screen.getByTestId("registration-submit"));
   fireEvent.click(await screen.findByTestId("registration-join-waitlist"));
@@ -619,9 +621,9 @@ it("MEH-4467: a refusal is said in the site's own language, not in the server's 
     api.post.mockRejectedValueOnce({ response: { status: 403, data: { detail: { code: "human_check_failed", message: "server fallback" } } } });
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
-    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
-    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
-    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.change(field("name"), { target: { value: "נועה כהן" } });
+    fireEvent.change(field("phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(field("email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     expect(await screen.findByText("from the messages file")).toBeInTheDocument();
   } finally {
