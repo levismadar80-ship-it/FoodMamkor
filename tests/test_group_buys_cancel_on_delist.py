@@ -278,7 +278,7 @@ class TestDelistedEmailCopy:
             )
 
         assert sent["to"] == "buyer@example.com"
-        assert sent["subject"] == 'מהמקור — הקבוצה "רכש קמח מלא" בוטלה'
+        assert sent["subject"] == 'מהמקור: הקבוצה "רכש קמח מלא" בוטלה'
         assert sent["body"] == (
             "שלום,\n\n"
             'הקבוצה שהצטרפתם אליה, "רכש קמח מלא", בוטלה כי בית העסק מאפיית הגליל '

@@ -176,7 +176,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await pauseButton(page).click();
   await pickDate(page, dateInput(page), until);
   await saveVacation(page).click();
-  await expect(page.getByText(`נשמר — בהפסקה עד ${until}`)).toBeVisible();
+  await expect(page.getByText(`נשמר. בהפסקה עד ${until}`)).toBeVisible();
   expect(posts.map((p) => p.body)).toEqual([{ state: "on_vacation", vacation_until: until }]);
 
   await page.reload();

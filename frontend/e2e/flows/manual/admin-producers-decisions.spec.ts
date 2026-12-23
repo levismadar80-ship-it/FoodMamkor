@@ -379,7 +379,7 @@ test.describe("decision modal — reject", () => {
     await page.goto("/producer/dashboard");
     const banner = page.getByTestId("status-rejected-banner");
     await expect(banner, "control: the rejected banner never rendered").toBeVisible({ timeout: 15_000 });
-    await expect(banner).toContainText("הבקשה לא אושרה — אפשר לתקן ולשלוח שוב");
+    await expect(banner).toContainText("הבקשה לא אושרה. אפשר לתקן ולשלוח שוב");
     await expect(page.getByTestId("status-rejected-reason")).toHaveText(reason);
     await expect(banner).toHaveAttribute("data-reason-code", "missing_docs");
     await expect(page.getByTestId("status-rejected-resubmit")).toBeVisible();
@@ -523,7 +523,7 @@ test.describe("review checklist", () => {
 
   // MT:MEH-1396:6 — the hard 422 gates are untouched: the decision modal opens with the matching chip preselected.
   for (const c of [
-    { gate: "photo" as const, radio: "תמונה ראשית חסרה", text: "חסרה תמונה — יש להעלות לפחות תמונה אחת" },
+    { gate: "photo" as const, radio: "תמונה ראשית חסרה", text: "חסרה תמונה. יש להעלות לפחות תמונה אחת" },
     { gate: "license" as const, radio: "מסמכים חסרים / לא קריאים", text: "חסר מספר רישיון ייצור" },
   ]) {
     test(`a 422 from the ${c.gate} gate opens the decision modal with «${c.radio}» preselected and the chip text prefilled`, async ({ page }) => {
@@ -539,7 +539,7 @@ test.describe("review checklist", () => {
       await expect(modal(page).getByRole("radio", { name: c.radio })).toBeChecked();
       await expect(modal(page).getByRole("textbox")).toHaveValue(c.text);
       await expect(modal(page).getByTestId("decision-submit")).toHaveText("שליחת בקשת השלמה");
-      await expect(page.getByText("לא ניתן לאשר עדיין — פתחנו עבורכם בקשת השלמה עם הפרט החסר. אפשר לערוך ולשלוח.")).toBeVisible();
+      await expect(page.getByText("עדיין לא ניתן לאשר. פתחנו עבורכם בקשת השלמה עם הפרט החסר, ואפשר לערוך ולשלוח.")).toBeVisible();
       // And the composer routes it to request-changes, prefixing the fetched label.
       await modal(page).getByTestId("decision-submit").click();
       await expect.poll(() => posts(writes, "/request-changes").length, { message: "the completion request never left the browser" }).toBe(1);
