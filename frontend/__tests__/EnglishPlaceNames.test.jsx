@@ -1,6 +1,6 @@
 // The English site prints towns and event tags in English, from one list; the
 // Hebrew site prints exactly what is stored (MEH-4467, survey of 23/12, topic 7).
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,6 +17,8 @@ import { OfferLine } from "@/components/SearchOffers";
 import PopularCityChips from "@/components/PopularCityChips";
 import CitySearch from "@/components/CitySearch";
 import AreaTermsRow from "@/components/AreaTermsRow";
+import DiscoverySearchBar from "@/components/DiscoverySearchBar";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import { onlyPickupPlace, pickupPlaces } from "@/lib/order-sheet";
 import { typedDir } from "@/lib/typed-dir";
 
@@ -180,5 +182,23 @@ describe("the direction of a field someone types into", () => {
     ["100% טבעי (בלי סוכר).", "rtl"],
   ])("%s → %s", (typed, dir) => {
     expect(typedDir(typed)).toBe(dir);
+  });
+});
+
+describe("the city of an earlier visit", () => {
+  it.each([
+    ["the search bar", (/** @type {any} */ savedCity) => (
+      <DiscoverySearchBar locationTestId="place" locationAriaName="Town" onLocation={() => {}}
+        searchTestId="search" searchLabel="Search" onSearch={() => {}} savedCity={savedCity} />
+    )],
+    ["the desktop row", (/** @type {any} */ savedCity) => <DiscoveryEntryRow testId="place" onPick={() => {}} savedCity={savedCity} />],
+  ])("%s offers it in English and applies the stored name", (_, ui) => {
+    const onPick = vi.fn();
+    show(ui({ city: "חיפה", ready: true, onPick }), "en");
+    const place = screen.getByTestId("place");
+    expect(place).toHaveTextContent(/^Haifa\?$/);
+    expect(place.getAttribute("aria-label")).toContain("Haifa");
+    fireEvent.click(place);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("חיפה");
   });
 });
