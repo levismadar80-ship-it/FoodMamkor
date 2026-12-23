@@ -167,7 +167,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         type="button"
         aria-label={t("nav.menu_close")}
         onClick={onClose}
-        className="fixed inset-0 z-account-scrim bg-black/40"
+        className="fixed inset-0 z-account-scrim bg-black/40 enter-scrim"
       />
       <div
         ref={panelRef}
@@ -178,7 +178,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
         // MEH-868: clear the floating pill AND the safe-area inset (the pill
         // itself rides above safe-area via calc(env(safe-area-inset-bottom)+16px),
         // so a flat 88px overlapped it on notched devices).
-        className="vv-pin fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet max-h-[calc(100dvh-104px-env(safe-area-inset-bottom))] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
+        className="vv-pin enter-popover origin-bottom fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+88px)] z-account-sheet max-h-[calc(100dvh-104px-env(safe-area-inset-bottom))] overflow-y-auto rounded-xl bg-surface-card border border-border p-[22px] shadow-xl"
       >
         {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
             discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);

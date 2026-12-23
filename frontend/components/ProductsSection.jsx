@@ -1074,13 +1074,13 @@ export default function ProductsSection({
           aria-modal, Escape closes, buttons disabled while busy, failure keeps
           the dialog open with the error shown. */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 px-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 enter-scrim px-4">
           <div
             ref={deleteDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="product-delete-title"
-            className="bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
+            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
           >
             <p id="product-delete-title" className="font-medium text-base text-text">
               {t("delete_confirm.title", { name: confirmDelete.name })}
@@ -1112,13 +1112,13 @@ export default function ProductsSection({
           busy). Confirming adds the product as-is; declining sends nothing and
           leaves the form filled so the name can be changed. */}
       {confirmDuplicate && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 px-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 enter-scrim px-4">
           <div
             ref={duplicateDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="product-duplicate-title"
-            className="bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
+            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
           >
             <p id="product-duplicate-title" className="font-medium text-base text-text">
               {t("duplicate_name_confirm.title")}

@@ -199,7 +199,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 sm:px-4"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -213,7 +213,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain animate-[slide-up_0.2s_ease-out] focus:outline-none"
+        className="vv-pin enter-sheet sm:enter-dialog bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"

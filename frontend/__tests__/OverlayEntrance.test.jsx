@@ -1,0 +1,64 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import Dialog from "@/components/ui/Dialog";
+import Popover from "@/components/ui/Popover";
+
+// MEH-4467: a window opens with a short movement that says where it came from.
+// The curves and the frames are measured in a browser (reduced motion is on in
+// Playwright and VRT, so neither sees them); what is held here is which
+// entrance each shape gets, and that a measured popover is never scaled while
+// it is being measured.
+
+const mobile = (matches) =>
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    matches, media: query, addEventListener() {}, removeEventListener() {},
+  }));
+
+const openPopover = (props) => {
+  render(
+    <Popover trigger={<button type="button">פתחי</button>} contentTestId="pop" {...props}>
+      תוכן
+    </Popover>,
+  );
+  fireEvent.click(screen.getByText("פתחי"));
+  return screen.getByTestId("pop");
+};
+
+describe("overlay entrances", () => {
+  it("a centred dialog grows in place, and its backdrop fades", () => {
+    render(<Dialog onClose={() => {}} label="חלון">תוכן</Dialog>);
+    expect(screen.getByRole("dialog")).toHaveClass("enter-dialog");
+    expect(screen.getByRole("presentation")).toHaveClass("enter-scrim");
+  });
+
+  it("a mobileSheet dialog rises on a phone and is a centred dialog from md", () => {
+    render(<Dialog onClose={() => {}} label="חלון" mobileSheet>תוכן</Dialog>);
+    expect(screen.getByRole("dialog")).toHaveClass("enter-sheet", "md:enter-dialog");
+  });
+
+  it("an anchored popover opens from its trigger's side", () => {
+    expect(openPopover({ placement: "top" })).toHaveClass("enter-popover", "rtl:origin-bottom-right");
+  });
+
+  it("the popover's phone sheet rises over a fading backdrop", () => {
+    const spy = mobile(true);
+    expect(openPopover({ sheetOnMobile: true })).toHaveClass("enter-sheet");
+    expect(screen.getByTestId("pop-backdrop")).toHaveClass("enter-scrim");
+    spy.mockRestore();
+  });
+
+  it("an overlay popover is measured at full size, then opens from the trigger", () => {
+    const seen = [];
+    const real = Element.prototype.getBoundingClientRect;
+    const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function measure() {
+      if (this.dataset?.testid === "pop") seen.push(this.className);
+      return real.call(this);
+    });
+    const panel = openPopover({ overlay: true });
+    spy.mockRestore();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).not.toContain("enter-popover");
+    expect(panel).toHaveClass("enter-popover");
+    expect(panel.style.transformOrigin).not.toBe("");
+  });
+});

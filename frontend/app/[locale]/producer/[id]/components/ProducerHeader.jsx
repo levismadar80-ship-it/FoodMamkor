@@ -649,12 +649,12 @@ export default function ProducerHeader({
           <div
             aria-hidden="true"
             data-testid="alerts-panel-scrim"
-            className="fixed inset-0 z-alerts-sheet bg-black/40 lg:hidden"
+            className="fixed inset-0 z-alerts-sheet bg-black/40 enter-scrim lg:hidden"
           />
           <div
             ref={alertsPanelRef}
             data-testid="alerts-reentry-panel"
-            className="vv-pin fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-12 lg:end-0 lg:w-80 lg:z-30"
+            className="vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-12 lg:end-0 lg:w-80 lg:z-30"
           >
             <AlertPrefsPanel
               key={panelKey}

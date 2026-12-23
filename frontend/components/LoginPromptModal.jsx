@@ -163,7 +163,7 @@ export default function LoginPromptModal({
 
   const overlay = (
     <div
-      className="fixed inset-0 z-modal-interrupt flex items-center justify-center p-4 bg-black/40"
+      className="fixed inset-0 z-modal-interrupt flex items-center justify-center p-4 bg-black/40 enter-scrim"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
     >
@@ -172,7 +172,7 @@ export default function LoginPromptModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-prompt-title"
-        className="relative bg-surface rounded-lg max-w-sm w-full p-6 shadow-xl text-center"
+        className="enter-dialog relative bg-surface rounded-lg max-w-sm w-full p-6 shadow-xl text-center"
       >
         <IconButton
           type="button"
