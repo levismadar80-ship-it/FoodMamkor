@@ -122,15 +122,15 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 עליו לא קיים באף workflow, או כשהטבלה לא עודכנה.
 
 <!-- BEGIN GENERATED: test-layers (scripts/ci/ci_catalog.py) -->
-קבצים לפי רמה: L0 1775 (58%) · L1 1047 (34%) · L2 235 (8%) · L3 8 (0%).
+קבצים לפי רמה: L0 1797 (58%) · L1 1053 (34%) · L2 238 (8%) · L3 8 (0%).
 
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
-| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 117 | `Repo guards` | כל PR, גם מסמכים בלבד |
+| L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 118 | `Repo guards` | כל PR, גם מסמכים בלבד |
 | L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1658 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1047 | `Backend tests (pytest)` | PR שנוגע ב-backend |
-| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 164 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1679 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1053 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 167 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
 | L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
@@ -198,6 +198,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | [`eslint-ratchet.mjs`](../scripts/checks/eslint-ratchet.mjs) | Fail when a gated ESLint rule has more findings than its frozen baseline; the counts may only go down (MEH-3160). | `pr-checks.yml` |
 | [`existing-solution-guard.sh`](../scripts/checks/existing-solution-guard.sh) | FAIL a pull request that changes product code and whose body has no `Existing solution:` line saying what was checked before the code was written: the library's own docs, source and changelog, a web search, a maintained package (workflow rule 45, Sapir 30/11:… | Repo guards |
 | [`expiry-register-check.sh`](../scripts/checks/expiry-register-check.sh) | Warn before something in docs/ACCESS.md §9 expires (domains, tokens, yearly figures), so renewing it never depends on memory. | Repo guards |
+| [`failed-read-then-save-guard.sh`](../scripts/checks/failed-read-then-save-guard.sh) | Fail when a screen that saves a whole record back swallows a failed read of it: the blank form it then shows erases the record on Save (MEH-3625, five screens on 23/12/2026). | Repo guards |
 | [`feature-docs-guard.sh`](../scripts/checks/feature-docs-guard.sh) | Fail when a file under docs/features/ names a path that does not exist, or is missing from docs/features/README.md (MEH-3357). | Repo guards |
 | [`features-route-guard.sh`](../scripts/checks/features-route-guard.sh) | Fail when a page under frontend/app/[locale]/ has no row in the route inventory of docs/FEATURES.md, or when the inventory names a route that no longer exists. | Repo guards |
 | [`fee-promise-guard.sh`](../scripts/checks/fee-promise-guard.sh) | Keep the retired «בלי עמלות / no commissions» promise out of the texts that agents and outreach read before writing to a business. | Repo guards |

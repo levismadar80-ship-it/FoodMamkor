@@ -156,7 +156,7 @@ function FaqForm({ faq, topic = null, focusOnOpen, onSaved, onCancel, onDirty })
  *
  * @param {{ faq: Faq, locked: boolean, onEdit: () => void, onDeleted: () => void }} props
  */
-function FaqRow({ faq, locked, onEdit, onDeleted }) {
+function OwnerFaqRow({ faq, locked, onEdit, onDeleted }) {
   const t = useTranslations("dashboard.producer.faq");
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const tCancel = useTranslations("experiences.new"); // the shared «ביטול», as PostsCard does
@@ -303,7 +303,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
                   <FaqForm faq={faq} focusOnOpen onSaved={onSaved} onCancel={close} onDirty={setDirty} />
                 </div>
               ) : (
-                <FaqRow
+                <OwnerFaqRow
                   faq={faq}
                   locked={dirty}
                   onEdit={() => open(faq.id)}
