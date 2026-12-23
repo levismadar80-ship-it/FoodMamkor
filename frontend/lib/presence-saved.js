@@ -111,7 +111,7 @@ export function parseProgress(raw, now) {
 
 /**
  * @param {number} score
- * @param {string[]} [gaps] ids of the questions that lost points, biggest loss first
+ * @param {string[]} [gaps] ids of the questions that lost points, in the result's order
  * @param {number} [now]
  */
 export const saveScore = (score, gaps = [], now = Date.now()) => write(SCORE_KEY, { at: now, score, gaps });
