@@ -10,15 +10,21 @@ from datetime import date, timedelta
 from unittest.mock import patch
 
 from app.models.models import KashrutBadgeRequest
+from app.config import settings
 from app.services import cert_badges
-from app.utils.clock import israel_today
+from app.services.image_ownership import owner_key
+from app.utils.clock import israel_today, utc_now
 from tests.conftest import auth_header, make_category, make_producer, make_user
+
+CERT_URL = "https://res.cloudinary.com/demo/image/upload/v1/organic.jpg"
 
 
 def _setup(db, code):
     producer = make_producer(db, name="משק הזיתים")
     admin = make_user(db, role="admin")
-    req = KashrutBadgeRequest(producer_id=producer.id, badge_code=code)
+    req = KashrutBadgeRequest(
+        producer_id=producer.id, badge_code=code, cert_url=CERT_URL
+    )
     db.add(req)
     db.commit()
     db.refresh(req)
@@ -67,7 +73,9 @@ def test_pending_certificate_does_not_show(client, db):
 
 def test_lab_test_wins_over_the_board_mark(client, db):
     producer, admin, lab = _setup(db, "olive-oil-lab")
-    board = KashrutBadgeRequest(producer_id=producer.id, badge_code="olive-oil-board")
+    board = KashrutBadgeRequest(
+        producer_id=producer.id, badge_code="olive-oil-board", cert_url=CERT_URL
+    )
     db.add(board)
     db.commit()
     assert _approve(client, admin, lab, 60).status_code == 200
@@ -144,7 +152,9 @@ def test_expiring_today_still_shows_and_no_date_never_shows(client, db):
 
 def test_rejected_certificate_shows_nothing_and_sends_no_kashrut_mail(client, db):
     producer, admin, req = _setup(db, "organic-certified")
-    make_user(db, role="producer", email="owner4159@example.com").producer_id = producer.id
+    make_user(
+        db, role="producer", email="owner4159@example.com"
+    ).producer_id = producer.id
     db.commit()
     with patch("app.routers.admin_kashrut.notify_kashrut_rejected") as mail:
         r = client.post(
@@ -202,7 +212,7 @@ def test_owner_may_request_a_certificate_but_not_an_unknown_code(client, db):
     owner.producer_id = producer.id
     owner.is_producer = True
     db.commit()
-    url = "https://res.cloudinary.com/demo/image/upload/v1/organic.jpg"
+    url = _own_photo(owner)
     ok = client.post(
         "/producers/me/kashrut-request",
         json={"badge_code": "organic-certified", "cert_url": url},
@@ -224,3 +234,108 @@ def test_the_list_carries_the_certificate_too(client, db):
     rows = body["items"] if isinstance(body, dict) else body
     row = next(r for r in rows if r["id"] == str(producer.id))
     assert row["cert_badges"] == ["olive-oil-lab"]
+
+
+# --- chunk B: the owner sends a certificate from her dashboard ---
+
+
+def _own_photo(user):
+    """A photo in the owner's own upload folder, as the upload endpoint returns."""
+    cloud = settings.cloudinary_cloud_name or "demo"
+    return (
+        f"https://res.cloudinary.com/{cloud}/image/upload/v1/"
+        f"mehamakor/kashrut/u/{owner_key(user.id)}/cert.jpg"
+    )
+
+
+def _owner(db, email):
+    producer = make_producer(db, name="משק אורגני")
+    owner = make_user(db, role="producer", email=email)
+    owner.producer_id = producer.id
+    owner.is_producer = True
+    db.commit()
+    return producer, owner
+
+
+def _request(client, owner, code, url="own"):
+    url = _own_photo(owner) if url == "own" else url
+    return client.post(
+        "/producers/me/kashrut-request",
+        json={"badge_code": code, "cert_url": url},
+        headers=auth_header(owner),
+    )
+
+
+def test_a_certificate_request_keeps_the_no_kashrut_answer(client, db):
+    """An organic certificate says nothing about kashrut."""
+    producer, owner = _owner(db, "owner-none@example.com")
+    producer.kashrut_none_declared_at = utc_now()
+    db.commit()
+    assert _request(client, owner, "organic-certified").status_code == 201
+    db.refresh(producer)
+    assert producer.kashrut_none_declared_at is not None
+    # control: a kashrut request does end it (MEH-4476)
+    assert _request(client, owner, "rabanut").status_code == 201
+    db.refresh(producer)
+    assert producer.kashrut_none_declared_at is None
+
+
+def test_a_certificate_request_needs_the_photo(client, db):
+    """The badge says a document was checked, so there must be a document."""
+    _producer, owner = _owner(db, "owner-photo@example.com")
+    r = _request(client, owner, "olive-oil-lab", url=None)
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_request_photo_required"
+    # control: a kashrut request without a photo is still accepted
+    assert _request(client, owner, "rabanut", url=None).status_code == 201
+
+
+def test_owner_and_admin_lists_carry_the_certificate_expiry(client, db):
+    _producer, owner = _owner(db, "owner-expiry@example.com")
+    admin = make_user(db, role="admin")
+    req_id = _request(client, owner, "organic-certified").json()["id"]
+    req = db.query(KashrutBadgeRequest).filter_by(id=req_id).one()
+    assert _approve(client, admin, req, 200).status_code == 200
+    expected = (israel_today() + timedelta(days=200)).isoformat()
+    mine = client.get("/producers/me/kashrut-requests", headers=auth_header(owner))
+    assert mine.json()[0]["expires_on"] == expected
+    queue = client.get("/admin/kashrut?status=approved", headers=auth_header(admin))
+    assert queue.json()[0]["expires_on"] == expected
+
+
+def test_organic_kosher_is_no_longer_requestable(client, db):
+    """«אורגני כשר» gave way to the organic certificate badge."""
+    _producer, owner = _owner(db, "owner-old-code@example.com")
+    assert _request(client, owner, "organic-kosher").status_code == 400
+
+
+def test_a_certificate_photo_must_be_the_owners_own_upload(client, db):
+    """A file on another host could be swapped after the admin approved it."""
+    _producer, owner = _owner(db, "owner-external@example.com")
+    outside = "https://files.example.com/cert.jpg"
+    r = _request(client, owner, "organic-certified", url=outside)
+    assert r.status_code == 403, r.text
+    # control: her own upload is accepted
+    assert _request(client, owner, "organic-certified").status_code == 201
+
+
+def test_a_certificate_without_a_photo_cannot_be_approved(client, db):
+    """Requests filed before the photo became required may still wait."""
+    producer, admin, req = _setup(db, "organic-certified")
+    req.cert_url = None
+    db.commit()
+    r = _approve(client, admin, req, 90)
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
+    assert _public(client, producer)["cert_badges"] == []
+
+
+def test_a_waiting_request_for_a_retired_code_cannot_be_approved(client, db):
+    """It would turn on «כשר» for a badge the site no longer shows."""
+    producer, admin, req = _setup(db, "organic-kosher")
+    r = _approve(client, admin, req, 90)
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_code_retired"
+    db.refresh(producer)
+    assert not producer.kashrut_badges
+    assert producer.kashrut_verified_at is None

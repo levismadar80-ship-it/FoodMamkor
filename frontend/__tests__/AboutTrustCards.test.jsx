@@ -59,7 +59,7 @@ const OLD_HE = {
     "תג \"מאומת\" מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. לחיצה על התג מראה מתי בדקנו. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
   editors_pick:
     // MEH-3323 (Sapir 15/11): words changed on purpose — founder voice is plural now. 16/12: last clause completed («להכיר אותו… להגיע אליו», cold read).
-    "מדי פעם אנחנו מסמנות עסק שאהבנו במיוחד — בגלל איכות המוצרים, הטריות, או סיפור שראוי שתכירו. זו בחירה אישית שלנו, אחרי היכרות עם העסק. שני דברים חשוב שתדעו: אי אפשר לשלם על התגית הזו — לא בפרימיום ולא בשום דרך אחרת. והיא לא ציון — עסק בלי התגית הוא לא פחות טוב; פשוט עוד לא הספקנו להכיר אותו, או שעוד לא יצא לנו להגיע אליו.",
+    "מדי פעם אנחנו מסמנות עסק שאהבנו במיוחד, בגלל איכות המוצרים, הטריות, או סיפור שראוי שתכירו. זו בחירה אישית שלנו, אחרי היכרות עם העסק. שני דברים חשוב שתדעו: אי אפשר לשלם על התגית הזו, לא בפרימיום ולא בשום דרך אחרת. והיא לא ציון. עסק בלי התגית הוא לא פחות טוב; פשוט עוד לא הספקנו להכיר אותו, או שעוד לא יצא לנו להגיע אליו.",
   community_leader:
     "את התג הזה אנחנו לא מעניקות, הלקוחות מעניקים אותו. הוא מופיע מעצמו אצל בית עסק שקיבל לפחות 10 ביקורות, בדירוג ממוצע של 4.5 ומעלה. אי אפשר לבקש אותו ואי אפשר לשלם עליו, והוא יורד מעצמו אם הממוצע יורד. ועסק בלי התג הוא לא פחות טוב: לפעמים הוא פשוט חדש כאן, ועוד לא הספיקו לכתוב עליו.",
 };
@@ -68,7 +68,7 @@ const OLD_EN = {
     "The \"Verified\" badge appears only on a business whose licensing document or exemption we checked. Tap the badge to see when we checked. A business without the badge was approved like everyone else, but we have not checked its documents.",
   editors_pick:
     // MEH-3323: plural founder voice.
-    "Every so often we mark a business we especially loved — for the quality of its products, its freshness, or a story worth knowing. It's our personal choice, after getting to know the business. Two things worth knowing: you can't pay for this tag — not with premium, not in any other way. And it isn't a score — a business without it is no less good; we simply haven't gotten to it yet, or the moment hasn't come.",
+    "Every so often we mark a business we especially loved, for the quality of its products, its freshness, or a story worth knowing. It's our personal choice, after getting to know the business. Two things worth knowing: you can't pay for this tag, not with premium, not in any other way. And it isn't a score. A business without it is no less good; we simply haven't gotten to it yet, or the moment hasn't come.",
   community_leader:
     "We don't award this badge, customers do. It appears on its own for a business with at least 10 reviews and an average rating of 4.5 or higher. You can't ask for it and you can't pay for it, and it goes away on its own if the average drops. And a business without it is no less good: sometimes it's simply new here, and you haven't had the chance to write about it yet.",
 };

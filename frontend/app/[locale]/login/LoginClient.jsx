@@ -16,6 +16,7 @@ import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
+import { onAdminHost } from "@/lib/admin-host";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
@@ -113,6 +114,8 @@ function LoginPageBody() {
   const landingFor = (me) => {
     const q = query ?? new URLSearchParams(window.location.search);
     const passed = safeInternalRedirect(q.get("redirect"), null);
+    // MEH-4467: the admin address has one place to land.
+    if (passed === null && onAdminHost()) return "/admin";
     return passed === null && me?.producer_id ? "/producer/dashboard" : safeInternalRedirect(q.get("redirect"));
   };
   // MEH-2233: false in the server HTML and the first client render. Until it

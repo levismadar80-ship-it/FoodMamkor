@@ -62,7 +62,7 @@ def notify_admin_new_submission(
 def notify_host_approved(
     host_email: str, title: str, experience_id: str, test_cause: bool = False
 ) -> None:
-    subject = f'מהמקור — החוויה "{title}" אושרה'
+    subject = f'מהמקור: החוויה "{title}" אושרה'
     body = (
         f"שלום,\n\n"
         f'שמחים לבשר שהחוויה "{title}" אושרה ופורסמה במהמקור.\n'
@@ -83,7 +83,7 @@ def notify_host_changes_requested(
     test_cause: bool = False,
 ) -> None:
     feedback = feedback.replace("\r", "").replace("\n", " ")
-    subject = f'מהמקור — נדרשים שינויים בחוויה "{title}"'
+    subject = f'מהמקור: נדרשים שינויים בחוויה "{title}"'
     body = (
         f"שלום,\n\n"
         f'צוות מהמקור עבר על החוויה "{title}" ומבקש כמה התאמות '
@@ -103,7 +103,7 @@ def notify_host_rejected(
     host_email: str, title: str, reason: str, test_cause: bool = False
 ) -> None:
     reason = reason.replace("\r", "").replace("\n", " ") if reason else reason
-    subject = f'מהמקור — עדכון לגבי החוויה "{title}"'
+    subject = f'מהמקור: עדכון לגבי החוויה "{title}"'
     reason_line = f"\nסיבה: {reason}\n" if reason else ""
     body = (
         f"שלום,\n\n"
