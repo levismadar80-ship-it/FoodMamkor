@@ -102,6 +102,23 @@ export function currentPriceList() {
   return priceListOn(israelToday());
 }
 
+/**
+ * The newest list whose new reduced rate is for new businesses only: who
+ * joined before it keeps the old one. Shown on the price page from the day it
+ * is known, before and after it takes effect (terms §11 «change»).
+ * @returns {{ keepDate: string, keepNew: string, keepOld: string } | null}
+ */
+export function keptRateValues(lists = PRICE_LISTS, spared = SHARED.earlier_joiners_keep_rates) {
+  const at = lists.findLastIndex((pl) => spared.includes(pl.version));
+  if (at < 1) return null;
+  const [year, month, day] = lists[at].effectiveFrom.split("-");
+  return {
+    keepDate: `${Number(day)}.${Number(month)}.${year}`,
+    keepNew: String(lists[at].subscriberCommission.paidBookingPercent),
+    keepOld: String(lists[at - 1].subscriberCommission.paidBookingPercent),
+  };
+}
+
 /** A percent or a shekel fee as whole hundredths: in JS 3 − 2.6 is not 0.4. */
 const hundredths = (/** @type {number} */ n) => Math.round(n * 100);
 
@@ -119,7 +136,7 @@ function subscriptionBreakEven(list) {
 /**
  * Monthly commissions (₪) from which the subscription is the cheaper choice
  * for EVERY kind of booking: a subscriber pays monthly + a share of the plain
- * commission (2/5 on a percent booking, 1/2 on a bag), so the amount is
+ * commission (list 2: 3/5 on a percent booking, 1/2 on a bag), so the amount is
  * the first 10 above monthly / (1 − the larger share), where both cost the same.
  */
 function subscriptionBreakEvenFees(list) {
@@ -169,6 +186,8 @@ export function pricingCopyValues(list = currentPriceList()) {
     // MEH-4467: terms §11 «unpaid», days to settle after the reminder.
     // Not on a price list (list 1 is frozen): a deadline, not a price.
     unpaidDays: String(SHARED.unpaid_settle_days),
+    // «sub_keep»: absent while no list spares its earlier joiners.
+    ...keptRateValues(),
   };
 }
 

@@ -25,6 +25,8 @@ SENT_AT = datetime(2027, 3, 2, 10, tzinfo=timezone.utc)
 SENT_ON = date(2027, 3, 2)
 LAST_DAY = date(2027, 5, 1)
 FIRST_DAY = date(2027, 5, 2)
+# The list in force on the first charged day: the one a notice names.
+VERSION = pricing.price_list_on(FIRST_DAY).version
 
 
 @pytest.fixture
@@ -84,7 +86,7 @@ def send(client, admin, owner):
     )
 
 
-def choose(client, owner, track, version=1):
+def choose(client, owner, track, version=VERSION):
     return client.post(
         "/producers/me/billing/track",
         json={"track": track, "price_list_version": version},
@@ -267,6 +269,18 @@ def test_the_notice_names_the_prices_that_will_be_charged(
     assert account(client, owner)["prices"]["version"] == 2
 
 
+def test_a_business_that_joined_before_the_new_rate_is_told_the_rate_it_keeps(
+    client, db, admin, owner, notices_open, later_joiner, mail
+):
+    """Charged by list 2 (3%), but it joined under list 1 and keeps its 2%."""
+    send(client, admin, owner)
+    [(_, _, body)] = mail["sent"]
+    assert "ועמלה של 2% על הזמנה בתשלום" in body
+    assert "3%" not in body
+    prices = account(client, owner)["prices"]
+    assert (prices["version"], prices["subscriber_booking_percent"]) == (2, 2)
+
+
 def test_page_only_does_not_promise_orders_free_of_commission():
     """Product orders stay open on the page-only track and keep their
     commission (docs/PRICING.md), at the rate the statement would charge."""
@@ -357,7 +371,7 @@ def test_a_choice_starts_the_day_after_the_notice(
     assert (view["track"], view["track_starts_on"]) == (track, "2027-05-02")
     assert state(db, owner) == "notice"  # nothing changes before the notice ends
     row = db.query(BillingTrack).one()
-    assert (row.chosen_by_user_id, row.price_list_version) == (owner.id, 1)
+    assert (row.chosen_by_user_id, row.price_list_version) == (owner.id, VERSION)
 
     clock(FIRST_DAY)
     billing_notice.end_due_notices(db)
@@ -391,7 +405,7 @@ def test_a_choice_on_other_prices_is_refused(
     client, db, admin, owner, notices_open, later_joiner
 ):
     send(client, admin, owner)
-    answer = choose(client, owner, "commission", version=2)
+    answer = choose(client, owner, "commission", version=VERSION + 1)
     assert answer.json()["detail"]["code"] == "billing_prices_changed"
     assert tracks(db) == []
 

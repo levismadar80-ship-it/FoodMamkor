@@ -34,9 +34,9 @@ from app.models.billing_accounts import (
     BillingTrack,
 )
 from app.models.models import Producer
-from app.models.utc_datetime import as_utc
+from app.services.billing_summary import joined_on
 from app.services.capabilities import LAUNCH_STATE, billing_state
-from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from app.utils.clock import israel_today, utc_now
 
 # The notices that end in a track.
 TRACK_NOTICES = ("start", "joiner_end")
@@ -58,12 +58,17 @@ class PriceListChanged(Exception):
     """The choice was made on other prices than the notice named."""
 
 
+def prices_for(producer: Producer, version: Any) -> pricing.PriceList:
+    """A price list as it applies to this business."""
+    joined = joined_on(producer.created_at)
+    return pricing.price_list_for(pricing.PRICE_LISTS[version], joined)
+
+
 def is_launch_joiner(producer: Producer) -> bool:
     """§11 «early»: joined before the launch period ended (Israel date)."""
     if pricing.LAUNCH_OVER_FROM is None:
         return True
-    created: Any = producer.created_at
-    return as_utc(created).astimezone(ISRAEL_TZ).date() < pricing.LAUNCH_OVER_FROM
+    return joined_on(producer.created_at) < pricing.LAUNCH_OVER_FROM
 
 
 def must_choose(kind: str, producer: Producer) -> bool:

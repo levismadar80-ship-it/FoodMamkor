@@ -17,6 +17,8 @@ The rules, each held by tests/test_meh3180_monthly_statement.py:
   - A month under the threshold carries no commission. The threshold is judged
     by the whole Israel calendar month and by the list in force on the 1st.
   - A booking keeps the rates of the list it was recorded under.
+  - A business that joined before the reduced rates went up keeps the ones it
+    had, when the list says so (pricing.EARLIER_JOINERS_KEEP_RATES).
   - No monthly cap.
   - Nothing is due for a day before `billed_from` (the end of the notice).
   - A launch joiner pays the subscriber's rates with no subscription fee for
@@ -187,6 +189,7 @@ def _commission(account: Account, booking: Booking) -> int:
             )
     if rates is None:
         return booking.fee_agorot
+    rates = pricing.price_list_for(rates, account.joined_on)
     return pricing.subscriber_fee_agorot(
         booking.kind, booking.quantity, booking.base_amount_agorot, rates
     )

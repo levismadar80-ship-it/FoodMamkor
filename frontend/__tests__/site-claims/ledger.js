@@ -529,6 +529,19 @@ export const SITE_CLAIMS = {
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
     ],
   },
+  "pricing.page.sub_keep": {
+    sha: "473e0223eff0",
+    claims: [
+      {
+        says: "who joined before the date keeps the old rate, who joins from it pays the new one",
+        check: "pytest:tests/test_meh3180_kept_subscriber_rate.py::test_the_month_is_charged_at_the_rate_the_business_keeps",
+      },
+      {
+        says: "the date is the day the new list takes effect",
+        check: "pytest:tests/test_meh3180_kept_subscriber_rate.py::test_list_2_changes_the_subscriber_percent_and_nothing_else",
+      },
+    ],
+  },
   "pricing.page.stay_body": {
     sha: "ab235bbfc7d2",
     claims: [

@@ -72,6 +72,9 @@ def version_2(monkeypatch):
         threshold_paid_bookings_agorot=150000,
     )
     monkeypatch.setitem(pricing.PRICE_LISTS, 2, v2)
+    # This invented list moves everyone; test_meh3180_kept_subscriber_rate.py
+    # holds the lists that spare whoever joined earlier.
+    monkeypatch.setattr(pricing, "EARLIER_JOINERS_KEEP_RATES", frozenset())
     return v2
 
 

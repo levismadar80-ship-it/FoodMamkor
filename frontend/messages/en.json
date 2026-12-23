@@ -11504,6 +11504,7 @@
       "sub_note": "Or ₪{yearly} a year. A fixed amount, even in a month with no bookings.",
       "sub_fee": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%, and ₪{subBagFee} a surprise bag instead of ₪{bagFee}.",
       "sub_fee_no_rescue": "Plus a reduced commission on bookings: {subPercent}% instead of {percent}%.",
+      "sub_keep": "A business that joined the site before {keepDate} pays {keepOld}% with the subscription and keeps that rate. A business that joins from that day on pays {keepNew}%.",
       "fee_title": "No subscription",
       "fee_price": "A commission per booking",
       "fee_item_booking": "{percent}% of a paid registration to an event, experience or workshop",
