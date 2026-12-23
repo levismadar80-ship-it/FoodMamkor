@@ -20,7 +20,7 @@ vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
 }));
 vi.mock("@/components/ProducerCard", () => ({ default: ({ producer }) => <article>{producer.name}</article> }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, href }) => <a href={href}>{children}</a> }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default }));
 
 const { default: Page, generateMetadata } = await import("@/app/[locale]/favorites/shared/[token]/page");
 

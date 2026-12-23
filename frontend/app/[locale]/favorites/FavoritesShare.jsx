@@ -13,7 +13,7 @@
  * History:  MEH-4783 (creation, 23/12/2026)
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ShareNetwork, X } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
@@ -26,7 +26,7 @@ import { routing } from "@/i18n/routing";
 import api from "@/lib/api";
 import { FavoritesShareSchema } from "@/lib/api-responses";
 import { errorMessage } from "@/lib/errors";
-import { tryNativeShare } from "@/lib/share-link";
+import { hasShareSheet, tryNativeShare } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
 import { useUserApi } from "@/lib/use-api";
 
@@ -36,6 +36,12 @@ const LINK_ID = "favorites-share-link";
 
 /** @param {unknown} data @returns {string | null} */
 const readToken = (data) => FavoritesShareSchema.parse(data).token ?? null;
+
+/** Refs for what replaces the button just tapped, so focus is not lost with it.
+ * @param {HTMLElement | null} node */
+const focusHere = (node) => node?.focus();
+/** ui/Button takes no ref, so this one sits on the element around it. @param {HTMLElement | null} node */
+const focusButton = (node) => node?.querySelector("button")?.focus();
 
 /** @param {string} locale @param {string} token */
 function sharedUrl(locale, token) {
@@ -55,18 +61,14 @@ function LiveLink({ token, fresh }) {
   const tFollowers = useTranslations("sweep_tail.followers");
   const url = sharedUrl(useLocale(), token);
   // Drawn only after a tap, so there is no server render to disagree with.
-  const hasSheet = Boolean(navigator.share);
-  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
-  useEffect(() => {
-    if (fresh) box.current?.focus();
-  }, [fresh]);
+  const hasSheet = hasShareSheet();
   const send = async () => {
     if ((await tryNativeShare({ text: tShared("og_title"), url })) === "unavailable") {
       showToast.error(t("send_failed"));
     }
   };
   return (
-    <div ref={box} tabIndex={-1} role="group" aria-labelledby={LINK_ID} className="space-y-3 focus:outline-none" data-testid="favorites-share-live">
+    <div ref={fresh ? focusHere : undefined} tabIndex={-1} role="group" aria-labelledby={LINK_ID} className="space-y-3 focus:outline-none" data-testid="favorites-share-live">
       {/* The link opens the list to whoever holds it: keep it out of Clarity's recordings. */}
       <p id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-sm text-text">
         {url}
@@ -99,17 +101,19 @@ function StopShare({ busy, stop }) {
   const [asking, setAsking] = useState(/** @type {boolean | null} */ (null));
   if (!asking) {
     return (
-      <Button variant="text" size="sm" autoFocus={asking === false} onClick={() => setAsking(true)} data-testid="favorites-share-stop">
-        {t("stop")}
-      </Button>
+      <div ref={asking === false ? focusButton : undefined}>
+        <Button variant="text" size="sm" onClick={() => setAsking(true)} data-testid="favorites-share-stop">
+          {t("stop")}
+        </Button>
+      </div>
     );
   }
   return (
     <div className="space-y-2" role="group" aria-labelledby="favorites-share-stop-note">
       <p id="favorites-share-stop-note" className="text-sm text-text">{t("stop_note")}</p>
-      <div className="flex flex-wrap gap-2">
+      <div ref={focusButton} className="flex flex-wrap gap-2">
         {/* First, where «הפסקת השיתוף» just was: a double tap must not stop the link. */}
-        <Button variant="ghost" size="sm" autoFocus onClick={() => setAsking(false)}>{t("cancel")}</Button>
+        <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
         <Button variant="danger" size="sm" onClick={stop} loading={busy} data-testid="favorites-share-stop-confirm">
           {t("stop")}
         </Button>
@@ -222,7 +226,9 @@ export default function FavoritesShare({ count }) {
                   <StopShare busy={busy} stop={stop} />
                 </>
               ) : (
-                <Button onClick={start} loading={busy} autoFocus={fresh} data-testid="favorites-share-create">{t("create")}</Button>
+                <div ref={fresh ? focusButton : undefined}>
+                  <Button onClick={start} loading={busy} data-testid="favorites-share-create">{t("create")}</Button>
+                </div>
               )}
               {failure && <InlineMessage>{failure}</InlineMessage>}
             </>
