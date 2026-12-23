@@ -161,7 +161,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(list.subscriberCommission.paidBookingPercent).toBeLessThan(list.commission.paidBookingPercent);
     expect(list.subscriberCommission.rescueBagFee).toBeLessThan(list.commission.rescueBagFee);
     // The break-even the docs quote (and a future note may show): at that amount the subscription is not dearer.
-    const breakEven = Number(pricingCopyValues(list).breakEven);
+    const breakEven = Number(pricingCopyValues(list).breakEven.replace(/,/g, ""));
     const plain = (breakEven * list.commission.paidBookingPercent) / 100;
     const subscribed = list.subscription.monthly + (breakEven * list.subscriberCommission.paidBookingPercent) / 100;
     expect(subscribed).toBeLessThanOrEqual(plain);

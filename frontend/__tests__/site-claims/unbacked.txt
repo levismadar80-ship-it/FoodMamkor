@@ -1207,8 +1207,6 @@ pricing.page.change_body 9d7334a5261b
 pricing.page.change_title 93ab55648783
 pricing.page.closing_heading 99c5313f0ea7
 pricing.page.closing_line fa56e0d33682
-pricing.page.counted_body 2d84ef6e01d6
-pricing.page.counted_body_no_rescue 2f332660aa76
 pricing.page.counted_title 7ac48d145567
 pricing.page.dispute_body 4a4deab537e3
 pricing.page.dispute_title 379eea8b0362
@@ -1241,11 +1239,9 @@ pricing.page.step2_body cf445cf12b6f
 pricing.page.step2_title 8691b3929458
 pricing.page.step3_title 886aa64515ed
 pricing.page.steps_label 46d3eaad713f
-pricing.page.sub_example 1762a96f1e64
 pricing.page.sub_fee a30535955225
 pricing.page.sub_fee_no_rescue e6f49b9ed199
 pricing.page.sub_fit 38f0fca769b6
-pricing.page.sub_note 1ea7f07900b8
 pricing.page.sub_price 23a8e549ef3d
 pricing.page.sub_title 2ebd0fde48fd
 pricing.page.tools_link 098efc4a9f79
