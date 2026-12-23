@@ -76,7 +76,7 @@ export default function FilterOption({ label, active, onToggle, testId, icon = n
           aria-controls={noteId}
           data-testid={`${testId}-info`}
           onClick={() => setNoteOpen((v) => !v)}
-          className={`absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${active ? "text-white focus-visible:ring-surface" : "text-fg-muted focus-visible:ring-primary"}`}
+          className={`absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${active ? "text-white focus-visible:ring-gold-on-dark" : "text-fg-muted focus-visible:ring-primary"}`}
         >
           <Info size={18} aria-hidden="true" />
         </IconButton>
