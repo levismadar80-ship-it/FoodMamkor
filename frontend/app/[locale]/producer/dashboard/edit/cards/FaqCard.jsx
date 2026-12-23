@@ -268,7 +268,7 @@ export function FaqCard({ profile, onChange, onTopicAnswered = () => {}, reportD
   // dirty goes off here, not with the form's unmount: a locked «עריכה» cannot take the focus.
   const close = () => {
     setDirty(false);
-    if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add");
+    if (editing) focusNext(topic ? `topic-${topic}` : `edit-${editing}`, "add", "question");
     setTopic(null);
     setEditing(null);
   };

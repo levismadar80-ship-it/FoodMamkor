@@ -312,6 +312,15 @@ describe("ReadyQuestions (MEH-3506)", () => {
     expect(screen.getByLabelText(T.question_label)).toHaveValue("");
   });
 
+  it("«ביטול» with no question saved leaves the keyboard in the form", async () => {
+    openCard([], undefined, { products });
+    fireEvent.click(screen.getByTestId("faq-ready-event_orders"));
+    const cancel = screen.getByTestId("faq-cancel");
+    cancel.focus();
+    fireEvent.click(cancel);
+    await waitFor(() => expect(screen.getByLabelText(T.question_label)).toHaveFocus());
+  });
+
   it("text she wrote is safe: the chips wait until it is saved or cleared", () => {
     openCard([], undefined, { products });
     write("יש חניה?", "");
