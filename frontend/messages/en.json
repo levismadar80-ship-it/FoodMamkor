@@ -1408,7 +1408,8 @@
           "heading": "Open group buys",
           "show_all": "Show all group buys",
           "show_all_count": "{count, plural, one {Show the group buy} other {Show all # group buys}}"
-        }
+        },
+        "about_more": "Read more"
       },
       "header": {
         "review_count": "{count, plural, =0 {No reviews} one {1 review} other {# reviews}}",
@@ -1678,6 +1679,18 @@
       "posts": {
         "heading": "Updates from the business",
         "more": "{count, plural, one {One more update} other {# more updates}}"
+      },
+      "info": {
+        "directions": "Directions",
+        "nationwide": "Nationwide",
+        "nationwide_except": "{count, plural, one {Nationwide, except 1 town} other {Nationwide, except # towns}}",
+        "towns": "{count, plural, one {To 1 town} other {To # towns}}",
+        "points": "{count, plural, one {1 pickup point} other {# pickup points}}",
+        "points_in": "{count, plural, one {1 pickup point in {city}} other {# pickup points in {city}}}",
+        "visit_today": "Open to visitors today {hours}",
+        "visit_closed_today": "Closed to visitors today",
+        "orders_today": "Taking orders today {hours}",
+        "no_orders_today": "Not taking orders today"
       }
     },
     "card": {
@@ -5484,7 +5497,6 @@
     "ordered_here": "Ordered through Mehamakor",
     "summary_based_on": "{total, plural, one {Based on 1 review} other {Based on {total} reviews}}",
     "summary_count": "{count, plural, one {1 review} other {{count} reviews}}",
-    "show_more": "Show more reviews",
     "write_cta": "Write a review",
     "form_heading": "Write a review",
     "rating_label": "Rating",
@@ -5529,7 +5541,8 @@
     },
     "photo_add": "Photo",
     "photo_hint": "Up to 3 photos, optional",
-    "photo_alt": "Photo from {name}'s review"
+    "photo_alt": "Photo from {name}'s review",
+    "show_all": "{count, plural, one {Show the review} other {Show all # reviews}}"
   },
   "newsletter_unsubscribe": {
     "meta_title": "Unsubscribe from the newsletter",

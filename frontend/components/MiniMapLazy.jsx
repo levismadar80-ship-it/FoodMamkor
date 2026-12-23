@@ -59,11 +59,15 @@ const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "Min
   loading: MiniMapPlaceholder,
 });
 
-/** @param {MiniMapProps} props */
-export default function MiniMapLazy(props) {
+/**
+ * `hold`: keep the box, do not load or draw the map yet. Leaflet reads its
+ * size once when it starts, and inside a closed row that size is 0.
+ * @param {MiniMapProps & { hold?: boolean }} props
+ */
+export default function MiniMapLazy({ hold = false, ...props }) {
   return (
     <PropsContext.Provider value={props}>
-      <MiniMap {...props} />
+      {hold ? <MiniMapPlaceholder /> : <MiniMap {...props} />}
     </PropsContext.Provider>
   );
 }

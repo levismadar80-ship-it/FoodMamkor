@@ -130,7 +130,7 @@ export default function DevComponentsPage() {
       <Section title="ShowMore">
         <div className="flex flex-col gap-6">
           <Swatch label='size: block'>
-            <ShowMore onClick={() => {}} label={t("reviews.show_more")} />
+            <ShowMore onClick={() => {}} label={t("reviews.show_all", { count: 12 })} />
           </Swatch>
           <Swatch label="size: inline (closed / open)">
             <div className="flex flex-wrap items-center gap-6">

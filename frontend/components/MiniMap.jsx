@@ -586,7 +586,7 @@ export default function MiniMap({
   //
   // The `!hasCoords && points.length > 0` arm is defensive depth, not a live
   // path from the business page: ProducerSections gates the mount on
-  // parseHasLocation() (ProducerSections.jsx:80), which requires
+  // parseHasLocation() (producer/[id]/lib/info-rows.js), which requires
   // has_physical_location !== false AND a non-null primaryPoint(producer) —
   // since MEH-1938 chunk 5a the lat/lng it passes ARE the primary row's, not a
   // Producer.lat/lng mirror. Do NOT "fix" that gate by widening it to

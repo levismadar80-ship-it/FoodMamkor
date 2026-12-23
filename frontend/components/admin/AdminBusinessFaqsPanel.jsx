@@ -19,6 +19,7 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { SkeletonRows } from "@/components/Skeleton";
 import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
@@ -102,7 +103,7 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
     <section ref={panelRef} className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-faqs">
       <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" className="mb-2 text-primary">{t("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
-      {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
+      {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
         <InlineMessage as="div" variant="box" className="rounded-sm p-3">{t("load_error")}</InlineMessage>
       )}
