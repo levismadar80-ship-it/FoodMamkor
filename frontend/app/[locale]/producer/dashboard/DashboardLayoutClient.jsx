@@ -24,7 +24,7 @@
  * RTL: logical properties only (.claude/rules/rtl.md). Phosphor glyphs only.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 // MEH-1165 item 6 (MEH-1157 residual): useRouter comes from the locale-aware
 // wrapper too — the boot-401 push("/login") was dropping an /en session onto
 // the default-locale page (same fix as edit/page.js:37).
@@ -48,6 +48,7 @@ import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { SkeletonBlock, SkeletonDashboardShape } from "@/components/Skeleton";
+import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
@@ -216,7 +217,7 @@ export default function ProducerDashboardLayout({ children }) {
   const isUnreachable = !authLoading && !user && authUnreachable;
   const isUnauthenticated = !authLoading && !user && !authUnreachable;
   const isDenied = !authLoading && !!user && user.role !== "producer" && !staff;
-  const [entryPath] = useState(pathname);
+  const takesOver = useEntryPlaceholderShown(authLoading, pathname);
   // MEH-3526: staff have one screen; any other dashboard path goes there.
   const staffElsewhere = staff && !STAFF_PATHS.includes(pathname);
 
@@ -274,8 +275,8 @@ export default function ProducerDashboardLayout({ children }) {
 
   return (
     // loader-instant: on the page she entered by, the page's own placeholder
-    // takes over from DashboardChromeSkeleton, so it does not wait again.
-    <div className={pathname === entryPath ? "loader-instant" : undefined}>
+    // takes over from DashboardChromeSkeleton, if she saw it.
+    <div className={takesOver ? "loader-instant" : undefined}>
       <nav
         aria-label={t("aria")}
         // MEH-2728: stick BELOW the site's sticky header. At top-0 the header
