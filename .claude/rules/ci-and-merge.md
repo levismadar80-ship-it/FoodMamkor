@@ -154,7 +154,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    line; a loading state gets `<route> hold <api path>`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
@@ -162,7 +162,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `Visual review`, except a problem it marks older than the PR and says why
     (listed, does not block, 22/12); a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
-    removed and added to run it again. A reviewer that never answered fails
+    removed and added to run it again. It is paid, so it runs only once the PR
+    has the `merge-queue` label, or on a manual run with `pr`; until then the
+    status is pending (23/12). A reviewer that never answered fails
     the status with its own error text (21/12). It runs over the Claude API
     with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
     through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
