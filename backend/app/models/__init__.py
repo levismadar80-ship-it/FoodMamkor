@@ -91,6 +91,9 @@ from app.models.billing import (
     BusinessBilling,
 )
 
+# MEH-4467: own module, registered here for the same reason as billing.
+from app.models.oauth import EndedSession  # noqa: E402,F401
+
 # MEH-4568: own module, registered here for the same reason as billing.
 from app.models.holiday_hours import HolidayHoursReminder
 

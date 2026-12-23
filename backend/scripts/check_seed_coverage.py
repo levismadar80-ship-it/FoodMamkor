@@ -447,6 +447,7 @@ EXEMPT_TABLES = {
     "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",
     "social_posts": "MEH-3325 brand-post queue — a row is written only when a consenting business is approved; no screen reads it until MEH-3327 adds the admin queue, which seeds its own row",
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
+    "ended_sessions": "MEH-4467 signed-out sessions — a random id and a date, written only by a logout or a new sign-in; no screen shows it",
     "saved_carts": "MEH-4069 a signed-in buyer's cart, kept only while she asked for the cart reminder; written only by her own order sheet, and deleted 14 days after her last change",
     "cart_reminder_consents": "MEH-4069 proof that a buyer asked for the cart reminder email (s. 30A); written only by her own tick or switch, so a seeded row would be a consent nobody gave",
 }

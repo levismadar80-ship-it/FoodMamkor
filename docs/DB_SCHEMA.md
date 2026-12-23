@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-98 tables, 1202 columns.
+99 tables, 1206 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -42,6 +42,7 @@
 | `delivery_waitlist` | 11 | producers, users |
 | `email_events` | 9 | users |
 | `email_outbox` | 13 | — |
+| `ended_sessions` | 4 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
 | `favorite_alerts` | 14 | producers, users |
@@ -560,6 +561,19 @@
 
 - `ix_email_outbox_created_at` (created_at)
 - `ix_email_outbox_due` (send_after) WHERE `outcome = 'pending'`
+
+### `ended_sessions`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL |  | PK | technical |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | technical |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | technical |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | technical |
+
+**Indexes**
+
+- `ix_ended_sessions_expires_at` (expires_at)
 
 ### `events`
 

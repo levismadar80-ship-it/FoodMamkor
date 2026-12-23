@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import (
     create_access_token,
+    end_presented_session,
     generate_fingerprint,
     hash_fingerprint,
     require_admin,
@@ -78,15 +79,19 @@ def _out(row: AdminPasskey) -> PasskeyOut:
     )
 
 
-def _issue_session(response: Response, user: User) -> Token:
+def _issue_session(
+    request: Request, response: Response, db: Session, user: User
+) -> Token:
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return Token(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         )
     )
 
@@ -228,7 +233,7 @@ def register_verify(
     db.refresh(user)
     # This device stays signed in: a new session in the same response, so the
     # page never meets a 401 while the one-time codes are on screen.
-    session = _issue_session(response, user)
+    session = _issue_session(request, response, db, user)
     return Registered(
         passkey=_out(row), recovery_codes=codes, access_token=session.access_token
     )
@@ -317,7 +322,7 @@ def login_verify(
             detail=api_error_detail("admin_passkey_verification_failed", _FAILED),
         )
     db.commit()
-    return _issue_session(response, user)
+    return _issue_session(request, response, db, user)
 
 
 @router.post("/login/recovery", response_model=Token)
@@ -346,4 +351,4 @@ def login_recovery(
         )
     pk.spend_ticket(jti)
     db.commit()
-    return _issue_session(response, user)
+    return _issue_session(request, response, db, user)

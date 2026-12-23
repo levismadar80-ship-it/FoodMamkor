@@ -1099,13 +1099,14 @@ def _claim_and_create(
     # The same session login issues, so she lands in the dashboard signed in
     # rather than at a login form she has no muscle memory for.
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return Token(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         )
     )
 

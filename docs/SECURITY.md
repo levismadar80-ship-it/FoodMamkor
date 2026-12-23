@@ -576,6 +576,16 @@ matching `_set_fingerprint_cookie` exactly (wrong path = silent no-op).
 `POST /auth/logout-all-devices` overwrites the cookie in the same
 response as the new access token.
 
+**A logout ends the session on the server (ASVS 5.0 V7.4.1, MEH-4467).**
+Deleting cookies does nothing to a copy of them. Every access and refresh
+token carries the session's id (`sid`); a logout, and a new sign-in over an
+old one, record it in `ended_sessions`, and every token of that session gets
+401 from then on (`app/auth.py`,
+`tests/test_meh4467_logout_ends_session.py`). Other devices keep their own
+session. A failed write is reported to Sentry and the browser is still signed
+out. The one sign-in that does not end the session before it is accepting an
+owner invite as a new account: the refresh cookie is not sent to that route.
+
 **Code locations:**
 - `backend/app/auth.py` — `generate_fingerprint`, `hash_fingerprint`,
   `create_access_token(fingerprint_hash=)`, `get_current_user` gate

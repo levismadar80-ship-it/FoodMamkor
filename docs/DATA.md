@@ -3933,7 +3933,9 @@ POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie 
 
 POST   /auth/logout              public, 30/min. No body. 204, clears the refresh cookie. No auth on
                                  purpose: a holder of an expired access token must still be able to
-                                 log out. Also clears the fingerprint cookie. (MEH-326)
+                                 log out. Also clears the fingerprint cookie. (MEH-326) Ends this one
+                                 session on the server: every token of it gets 401 from then on, other
+                                 devices stay signed in. (MEH-4467)
 
 POST   /auth/logout-all-devices  any logged-in user, 5/hour. No body. Increments token_version, so every
                                  other session gets 401 on its next request. 200 → Token for this session.

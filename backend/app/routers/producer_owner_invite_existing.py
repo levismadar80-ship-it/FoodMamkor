@@ -295,12 +295,13 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
 
     db.refresh(locked)
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, locked)
+    sid = _set_refresh_cookie(response, locked)
     _set_fingerprint_cookie(response, fp)
     return Token(
         access_token=create_access_token(
             u_id,  # type: ignore[arg-type]
             u_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         )
     )

@@ -5,7 +5,8 @@ Purpose:  The table behind «חיבור עוזרת AI»: a business owner lets C
           (/api/mcp/owner), by OAuth 2.1 as the MCP authorization spec
           (2025-11-25) asks. One row = one connection: this owner, this
           business, this app, with its one-time code and current token pair.
-Touches:  DB table oauth_grants.
+Touches:  DB tables oauth_grants and ended_sessions (the site's own sign-in,
+          MEH-4467; its class says what it holds).
 Does NOT: hold any code or token itself — only its SHA-256, like
           share_links.code_hash: a database read yields nothing that works.
           Does NOT decide what a token may do (services/oauth_server.py does,
@@ -127,3 +128,24 @@ class OAuthGrant(Base):
         String(64), nullable=True, index=True
     )
     refreshed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+
+
+class EndedSession(Base):
+    """A sign-in session ended before its tokens expired: a logout, or a new
+    sign-in over the old one (ASVS 5.0 V7.4.1, MEH-4467). Not a list of live
+    sessions, and nothing about a person: a random id and a date. Written and
+    read by app/auth.py; services/retention_purge.py deletes expired rows."""
+
+    __tablename__ = "ended_sessions"
+    __table_args__ = (Index("ix_ended_sessions_expires_at", "expires_at"),)
+
+    # The `sid` claim every token of the session carries.
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    # When the last token of the session has expired by itself.
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )

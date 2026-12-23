@@ -18,6 +18,7 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-4569: also `producer_posts`, 90 days after expires_at.
           MEH-4232: also `order_handover_links`, once expires_at passed.
           Owner MCP: also `oauth_grants` that can never act again.
+          MEH-4467: also `ended_sessions`, once expires_at passed.
           MEH-2638: `outreach_leads` declined or registered more than 180
           days ago are UPDATEd — the suggester's name, email and reason set
           to NULL, the lead kept; a second suggester's reason in `notes`
@@ -65,6 +66,7 @@ from sqlalchemy import ColumnElement, CursorResult, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models.email_events import EmailEvent  # MEH-3839
+from app.models.oauth import EndedSession  # MEH-4467
 from app.models.email_outbox import EmailOutbox  # MEH-3535
 from app.models.share_links import ShareLink  # MEH-3896
 from app.models.order_handover_links import OrderHandoverLink  # MEH-4232
@@ -142,6 +144,7 @@ class PurgeResult:
     posts_deleted: int = 0
     saved_carts_deleted: int = 0
     handover_links_deleted: int = 0
+    ended_sessions_deleted: int = 0
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -498,6 +501,9 @@ def run_purge(
         db, OrderHandoverLink, OrderHandoverLink.expires_at, now
     )
 
+    # MEH-4467: every token of the session has expired by itself.
+    ended = _delete_in_batches(db, EndedSession, EndedSession.expires_at, now)
+
     grants = _purge_dead_oauth_grants(db, now)
     suggesters = _erase_old_suggesters(db, today)
     second_suggestions = _erase_old_second_suggestions(db, today)
@@ -520,6 +526,7 @@ def run_purge(
         posts,
         carts,
         handover_links,
+        ended,
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

@@ -3,6 +3,7 @@ import asyncio
 import logging
 import secrets
 from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
 
 from fastapi import (
     APIRouter,
@@ -21,11 +22,14 @@ from app.auth import (
     create_refresh_token,
     decode_refresh_token,
     delete_refresh_cookie,
+    end_presented_session,
     generate_fingerprint,
     get_current_user,
     hash_fingerprint,
     hash_password,
+    is_ended,
     read_refresh_cookie,
+    session_id_of,
     set_refresh_cookie,
     verify_password,
 )
@@ -111,7 +115,9 @@ logger = logging.getLogger(__name__)
 SENTINEL_HASH = hash_password("sentinel-password-do-not-use")
 
 
-def _set_refresh_cookie(response: Response, user: User) -> None:
+def _set_refresh_cookie(
+    response: Response, user: User, session_id: UUID | None = None
+) -> UUID:
     """MEH-326: attach a fresh refresh-token cookie to the outgoing response.
 
     Single source of truth for cookie attributes used by every endpoint
@@ -120,11 +126,20 @@ def _set_refresh_cookie(response: Response, user: User) -> None:
     separate CSRF token is needed as long as /auth/refresh is POST-only.
     Path is scoped to /api/auth so the cookie isn't sent on unrelated
     /api/* requests. No `domain` attribute — host-only is more secure.
+
+    MEH-4467: returns the session's id, for the access token minted beside it.
+    A new sign-in gets a new id; /auth/refresh passes the one it was given.
     """
+    session_id = session_id or uuid4()
     set_refresh_cookie(
         response,
-        create_refresh_token(user.id, user.token_version),  # type: ignore[arg-type]
+        create_refresh_token(
+            user.id,  # type: ignore[arg-type]
+            user.token_version,  # type: ignore[arg-type]
+            session_id=session_id,
+        ),
     )
+    return session_id
 
 
 def _set_fingerprint_cookie(response: Response, fingerprint: str) -> None:
@@ -200,6 +215,10 @@ def refresh_token(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
         )
+    if is_ended(db, claims):  # MEH-4467: this session was signed out
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+        )
     # MEH-305 launch-safe migration: iat is missing from refresh tokens
     # issued before this deploy. Fail-open for up to 14d
     # (refresh_token_expire_days) until pre-deploy tokens naturally
@@ -216,26 +235,28 @@ def refresh_token(
             )
 
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user, session_id_of(claims))
     _set_fingerprint_cookie(response, fp)
     return Token(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         )
     )
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("30/minute")
-def logout(request: Request, response: Response) -> None:
-    """MEH-326: clear the HttpOnly refresh-token cookie.
+def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> None:
+    """End the session on the server (MEH-4467), and clear its cookies.
 
     No auth required — stale-cookie holders (expired access token but
     valid refresh cookie) must still be able to log out cleanly.
     The cookie's name and Path live in app/auth.py.
     """
+    end_presented_session(request, db)
     delete_refresh_cookie(response)
     # MEH-327: path must match _set_fingerprint_cookie exactly.
     response.delete_cookie(
@@ -521,14 +542,16 @@ def google_auth(
     step = admin_passkey_service.login_step(db, user)
     if step is not None:
         return PasskeyRequired(**step)
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return GoogleAuthResponse(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         ),
         email_sent=email_expected,
     )
@@ -611,14 +634,16 @@ def login(
     step = admin_passkey_service.login_step(db, user)
     if step is not None:
         return PasskeyRequired(**step)
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return Token(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         )
     )
 
@@ -666,13 +691,14 @@ def logout_all_devices(
     db.commit()
     db.refresh(user)
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return Token(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         )
     )
 
@@ -757,14 +783,16 @@ def apple_auth(
     step = admin_passkey_service.login_step(db, user)
     if step is not None:
         return PasskeyRequired(**step)
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return AppleAuthResponse(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         ),
         email_sent=email_expected,
     )

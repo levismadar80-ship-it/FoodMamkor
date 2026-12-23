@@ -28,6 +28,7 @@ from fastapi import (
 from sqlalchemy.orm import Session
 from app.auth import (
     create_access_token,
+    end_presented_session,
     generate_fingerprint,
     get_current_user_optional,
     hash_fingerprint,
@@ -215,7 +216,7 @@ async def register_producer(
     # Optional category and market-stand checks can leave a fresh Session
     # untouched. Use the checkout lane unless auth or a check opened a transaction.
     if upgrade_path:
-        return await run_db_worker_for_session(
+        upgraded = await run_db_worker_for_session(
             db,
             _upgrade_rows,
             db,
@@ -223,6 +224,9 @@ async def register_producer(
             (cast(User, current_user), method, farmer_stamp),
             (response, background_tasks),
         )
+        # MEH-4467: the reply carries a new session; the one she came with ends.
+        await run_db_worker_for_session(db, end_presented_session, request, db)
+        return upgraded
 
     # ---- NON-UPGRADE PATH (MEH-328 OWASP anti-enumeration) -------------
     # 422 cases below are body-shape validation, not enumeration:
@@ -459,13 +463,14 @@ def _upgrade_rows(
         p_phone and settings.whatsapp_phone_number_id and settings.whatsapp_access_token
     )
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return ProducerRegistrationResponse(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         ),
         whatsapp_sent=whatsapp_expected,
     )
@@ -777,14 +782,16 @@ def register_producer_oauth(
     # longer exists. The field has no reader today (no frontend use, no test),
     # which is exactly why a stale `True` could have sat there indefinitely.
     email_expected = False
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
+    sid = _set_refresh_cookie(response, user)
     _set_fingerprint_cookie(response, fp)
     return ProducerOAuthSignupResponse(
         access_token=create_access_token(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             fingerprint_hash=hash_fingerprint(fp),
+            session_id=sid,
         ),
         email_sent=email_expected,
     )

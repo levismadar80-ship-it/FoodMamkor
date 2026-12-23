@@ -1208,3 +1208,7 @@ producer_item_clicks_daily.item	cookies	a product or photo opened on a business 
 producer_item_clicks_daily.clicks	cookies	a product or photo opened on a business page, counted per business and day
 producer_item_clicks_daily.created_at	cookies	a product or photo opened on a business page, counted per business and day
 producer_item_clicks_daily.updated_at	cookies	a product or photo opened on a business page, counted per business and day
+ended_sessions.id	technical	the random id of a sign-in session that was signed out; not linked to an account (MEH-4467)
+ended_sessions.expires_at	technical	when the last token of a signed-out session expires (MEH-4467)
+ended_sessions.created_at	technical	when the session was signed out (MEH-4467)
+ended_sessions.updated_at	technical	when the session was signed out (MEH-4467)
