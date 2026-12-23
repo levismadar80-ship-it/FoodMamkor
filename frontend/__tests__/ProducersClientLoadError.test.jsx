@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { clearUserLocation } from "@/lib/user-location";
