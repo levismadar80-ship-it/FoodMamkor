@@ -30,6 +30,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FileArrowUp, Globe, HandHeart, Storefront } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { Link } from "@/i18n/navigation";
 import { shrinkMenuImage } from "@/lib/menu-image";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
@@ -55,6 +56,8 @@ const DRAFT_HREF = "/recommend?mine=1";
 
 /** @param {any} err @param {string} fallback */
 function importErrorText(err, fallback) {
+  const refused = robotRefusal(err);
+  if (refused) return refused;
   const status = err?.response?.status;
   if ([413, 415, 422, 429, 503].includes(status)) {
     return detailToMessage(err.response.data?.detail) || fallback;
@@ -146,6 +149,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   // screen comes back as it was, so the button must not come back spinning.
   useEffect(() => () => { readGen.current += 1; setBusy(false); }, [screen]);
   const fileRef = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const screenRef = useRef(/** @type {any} */ (null));
 
   const tick = (/** @type {boolean} */ checked) => {
     setTyped({ url, consentedAt: checked ? new Date().toISOString() : "" });
@@ -162,13 +166,16 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     return true;
   };
 
+  // One token per read, asked for on the screen she is looking at.
+  const robotCheck = () => humanCheck("signup_import", screenRef.current);
+
   const readSite = async () => {
     if (missing.stop() || needOwner()) return;
     const gen = ++readGen.current;
     setBusy(true);
     setError("");
     try {
-      const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true });
+      const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true }, ...(await robotCheck()));
       if (gen !== readGen.current) return;
       const parsed = ScanOut.safeParse(res.data);
       const data = parsed.success ? parsed.data : null;
@@ -192,7 +199,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     try {
       const fd = await menuForm(files);
       if (!fd) throw { response: { status: 413 } };
-      const res = await api.post("/register/producer/import/read", fd);
+      const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
       if (gen !== readGen.current) return;
       const parsed = ReadOut.safeParse(res.data);
       const found = parsed.success ? parsed.data.rows : [];
@@ -210,7 +217,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const readBatch = async (/** @type {File[]} */ batch) => {
     const fd = await menuForm(batch, "wolt");
     if (!fd) throw { response: { status: 413 } };
-    const res = await api.post("/register/producer/import/read", fd);
+    const res = await api.post("/register/producer/import/read", fd, ...(await robotCheck()));
     const parsed = ReadOut.safeParse(res.data);
     if (!parsed.success) throw new Error("shape");
     return parsed.data.rows;
@@ -255,7 +262,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
 
   if (screen === "link") {
     return (
-      <form data-testid="import-link" className="space-y-4" noValidate
+      <form ref={screenRef} data-testid="import-link" className="space-y-4" noValidate
         onSubmit={(e) => { e.preventDefault(); if (!busy) readSite(); }}>
         <PageTitle kind="page" className="text-center">{t("link_title")}</PageTitle>
         <Input id="import-url" error={missing.of("import-url")} type="url" inputMode="url" dir="ltr" label={t("url_label")} helperText={t("url_hint")}
@@ -275,7 +282,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
 
   if (screen === "menu") {
     return (
-      <section data-testid="import-menu" className="space-y-4">
+      <section ref={screenRef} data-testid="import-menu" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
         <p className="text-fg-muted text-center">{t("menu_body")}</p>
         {ownerBox}
@@ -296,7 +303,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
 
   if (screen === "wolt") {
     return (
-      <section data-testid="import-wolt" className="space-y-4">
+      <section ref={screenRef} data-testid="import-wolt" className="space-y-4">
         <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}

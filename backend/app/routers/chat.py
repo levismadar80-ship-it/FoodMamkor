@@ -55,6 +55,7 @@ from app.services import (
     unanswered_topics,  # MEH-3506
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
+from app.services.human_check import require_human  # MEH-4467
 from app.services.top_categories import top_category_names
 from app.site_pages import pages_prompt_section
 
@@ -534,6 +535,7 @@ def chat(
     request: Request, body: ChatRequest, db: Session = Depends(get_db)
 ) -> ChatResponse:
     """Answer a user question about mehamakor.online via Claude Haiku 4.5."""
+    require_human(request, "chat")
     client = _get_client()
     if client is None:
         # Fail-open friendly message — UI keeps working.

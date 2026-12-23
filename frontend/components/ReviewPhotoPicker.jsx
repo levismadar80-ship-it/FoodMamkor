@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { Plus, X } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { humanCheck } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -37,7 +38,9 @@ const TILE_PX = 64;
 // contract check and the unwired-route guard see each call.
 const UPLOADERS = {
   review: (/** @type {FormData} */ fd) => api.post("/upload/review-photo", fd),
-  request: (/** @type {FormData} */ fd) => api.post("/upload/request-photo", fd),
+  // MEH-4467: the sender has no account here, so the robot check stands in.
+  request: async (/** @type {FormData} */ fd, /** @type {Element | null} */ host) =>
+    api.post("/upload/request-photo", fd, ...(await humanCheck("request_photo", host))),
 };
 
 /**
@@ -81,6 +84,7 @@ export default function ReviewPhotoPicker({
 
   const upload = async (/** @type {any} */ e) => {
     const file = e.target.files?.[0];
+    const host = e.target.closest("[data-testid='review-photo-picker']");
     e.target.value = "";
     if (!file || value.length >= max) return;
     setUploading(true);
@@ -88,7 +92,7 @@ export default function ReviewPhotoPicker({
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await UPLOADERS[kind](fd);
+      const res = await UPLOADERS[kind](fd, host);
       if (!mounted.current) return;
       onChange((prev) => [...prev, res.data.url].slice(0, max));
     } catch (err) {

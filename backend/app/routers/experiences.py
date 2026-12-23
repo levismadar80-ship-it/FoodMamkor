@@ -1,7 +1,7 @@
 """
 Public + authenticated routes for the experiences (community workshops) feature.
 
-  POST /experiences/validate   — real-time Claude check, no auth, no persistence
+  POST /experiences/validate   — real-time Claude check, signed in, no persistence
   GET  /experiences            — public: only approved + upcoming
   GET  /experiences/count      — public: how many the listing would return
   GET  /experiences/mine       — current user's submissions (any status)
@@ -203,7 +203,7 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
     }
 
 
-# ---------- Real-time validate (no auth, no persistence) ----------
+# ---------- Real-time validate (signed in, no persistence) ----------
 
 
 # MEH-4457: this route's share of the daily "fast" ceiling (3,000).
@@ -215,11 +215,13 @@ VALIDATE_DAILY_SHARE = 500
 def validate_endpoint(
     request: Request,  # required by slowapi per app/rate_limit.py
     data: ExperienceValidateRequest,
+    _user: User = Depends(get_current_user),
 ) -> ExperienceValidateResult:
     """
     Hot-path moderation check used by the submission form while the
-    user is still typing. No DB write, no auth — callers are rate-
-    limited to 30/hour per IP to cap Anthropic spend.
+    user is still typing. No DB write. Signed-in only (MEH-4467): the form is
+    in the dashboard and in the admin, and an open route let a robot spend
+    the AI budget. Rate-limited to 30/hour per IP.
     """
     # MEH-4457: every call also spends the site-wide daily "fast" AI ceiling.
     # This is not a save, so the save moderation's exemption (MEH-3498) does

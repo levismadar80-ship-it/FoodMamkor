@@ -8,10 +8,16 @@ Cloudflare being down never blocks a person: the rate limits still hold.
 import httpx
 import pytest
 
-from app.models.models import ContactMessage, OutreachLead
+from app.models.models import ContactMessage, OutreachLead, User
 from app.models.product_orders import ProductOrderPhoneCode
 from app.rate_limit import limiter
 from app.services import human_check
+from tests.conftest import (
+    auth_header,
+    make_user,
+    valid_producer_register_payload,
+    valid_user_register_payload,
+)
 from tests._test_meh3263_order_route__common import (  # noqa: F401
     PHONE,
     Shop,
@@ -202,3 +208,67 @@ def test_the_rate_limit_is_counted_before_cloudflare_is_called(client, db, cloud
         last = client.post("/contact", json=CONTACT, headers=_headers("bad-token"))
     assert last.status_code == 429
     assert len(cloudflare["calls"]) == 5
+
+
+# ---------- accounts: sign up, open a business, forgot password ----------
+
+
+@pytest.mark.parametrize(
+    ("path", "action", "payload"),
+    [
+        ("/auth/register", "signup", valid_user_register_payload),
+        ("/auth/register/producer", "business_signup", valid_producer_register_payload),
+    ],
+)
+def test_an_account_opens_only_with_a_token_for_that_form(
+    client, db, cloudflare, path, action, payload
+):
+    body = payload()
+    refused = client.post(path, json=body)
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["detail"]["code"] == "human_check_failed"
+    assert db.query(User).count() == 0
+
+    wrong = client.post(path, json=body, headers=_headers())  # made for "contact"
+    assert wrong.status_code == 403
+    assert db.query(User).count() == 0
+
+    cloudflare["action"] = action
+    ok = client.post(path, json=body, headers=_headers())
+    assert ok.status_code == 200, ok.text
+    assert db.query(User).count() == 1
+
+
+def test_a_signed_in_person_opening_a_business_is_not_asked(client, db, cloudflare):
+    user = make_user(db, email="buyer@example.com")
+    res = client.post(
+        "/auth/register/producer",
+        json=valid_producer_register_payload(),
+        headers=auth_header(user),
+    )
+    assert res.status_code == 200, res.text
+    assert cloudflare["calls"] == []
+
+
+@pytest.mark.parametrize("address", ["known@example.com", "nobody@example.com"])
+def test_forgot_password_refuses_the_same_way_for_any_address(
+    client, db, cloudflare, monkeypatch, address
+):
+    """A refusal comes before the lookup, so it does not say who has an account."""
+    mails = []
+    monkeypatch.setattr(
+        "app.routers.auth._send_reset_email", lambda *a, **k: mails.append(a)
+    )
+    user = make_user(db, email="known@example.com")
+    res = client.post("/auth/forgot-password", json={"email": address})
+    assert res.status_code == 403
+    assert res.json()["detail"]["code"] == "human_check_failed"
+    db.refresh(user)
+    assert (mails, user.reset_token) == ([], None)
+
+    cloudflare["action"] = "forgot_password"
+    ok = client.post(
+        "/auth/forgot-password", json={"email": address}, headers=_headers()
+    )
+    assert ok.status_code == 200
+    assert len(mails) == (1 if address == "known@example.com" else 0)

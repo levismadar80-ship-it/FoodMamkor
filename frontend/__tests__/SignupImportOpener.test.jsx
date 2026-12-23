@@ -29,6 +29,8 @@ vi.mock("next-intl", () => ({
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <span data-href={href} {...props}>{children}</span>,
 }));
+const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // The shrink needs a canvas; the file goes through as it is.
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
@@ -76,8 +78,8 @@ describe("ImportOpener", () => {
     tickOwner();
     fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
     fireEvent.click(screen.getByTestId("import-scan"));
-    expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.com", owner_confirmed: true });
     expect((await screen.findByTestId("import-preview-name")).textContent).toContain("מאפיית הדוגמה");
+    expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", { url: "bakery.example.com", owner_confirmed: true });
     expect(screen.getByTestId("import-preview-products").textContent).toContain("חלה");
     fireEvent.click(screen.getByTestId("import-continue"));
     expect(onApply).toHaveBeenCalledTimes(1);
@@ -128,6 +130,7 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
   });
 
   it("reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on", async () => {
+    for (const token of ["t1", "t2"]) humanCheck.mockResolvedValueOnce([{ headers: { "X-Human-Check": token } }]);
     api.post
       .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }, { name: "בורקס", price_min: "8.00" }] } })
       .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }, { name: "עוגת שמרים", price_min: "45.00" }] } });
@@ -143,6 +146,8 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
       ["/register/producer/import/read", "wolt", 5],
       ["/register/producer/import/read", "wolt", 2],
     ]);
+    // MEH-4467: a token is good for one read, so each read asks for its own.
+    expect(api.post.mock.calls.map((c) => c[2].headers["X-Human-Check"])).toEqual(["t1", "t2"]);
     fireEvent.click(screen.getByTestId("import-continue"));
     const arg = onApply.mock.calls[0][0];
     expect(arg.source).toBe("wolt");
@@ -322,5 +327,32 @@ describe("lib/signup-import", () => {
     expect(next.website).toBe("https://bakery.example.com");
     expect(scanFoundSomething({ ...SCAN, products: [] })).toBe(true);
     expect(scanFoundSomething({ ok: true, products: [] })).toBe(false);
+  });
+});
+
+describe("ImportOpener — the robot check (MEH-4467)", () => {
+  const TOKEN = { headers: { "X-Human-Check": "token-1" } };
+  beforeEach(() => {
+    api.post.mockReset();
+    api.post.mockResolvedValue({ data: { ok: false, rows: [] } });
+    humanCheck.mockResolvedValueOnce([TOKEN]);
+    render(<ImportOpener onApply={vi.fn()} onSkip={vi.fn()} />);
+  });
+
+  it("reading the business's own site sends the token", async () => {
+    fireEvent.click(screen.getByTestId("import-way-link"));
+    tickOwner();
+    fireEvent.change(screen.getByTestId("import-url"), { target: { value: "bakery.example.com" } });
+    fireEvent.click(screen.getByTestId("import-scan"));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/register/producer/import/scan", expect.any(Object), TOKEN));
+    expect(humanCheck).toHaveBeenLastCalledWith("signup_import", expect.any(HTMLElement));
+  });
+
+  it("reading a menu photo sends the token", async () => {
+    fireEvent.click(screen.getByTestId("import-way-menu"));
+    tickOwner();
+    fireEvent.change(screen.getByTestId("import-file"), { target: { files: [new File(["x"], "m.png", { type: "image/png" })] } });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/register/producer/import/read", expect.any(FormData), TOKEN));
+    expect(humanCheck).toHaveBeenLastCalledWith("signup_import", expect.any(HTMLElement));
   });
 });

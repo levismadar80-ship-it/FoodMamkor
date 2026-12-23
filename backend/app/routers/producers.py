@@ -62,6 +62,7 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
@@ -805,6 +806,7 @@ def join_delivery_waitlist(
     city to its delivery areas, one email goes out (see
     services/delivery_waitlist). Rate-limited 10/minute per IP.
     """
+    require_human(request, "delivery_waitlist")
     # MEH-3537: the request's rules live in services/delivery_waitlist_requests.py.
     out, created = add_to_delivery_waitlist(
         db, producer_id, data, current_user, background_tasks

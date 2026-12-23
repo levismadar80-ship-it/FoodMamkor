@@ -66,7 +66,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
   const declarationError = errorOf("declaration");
   const farmerError = errorOf("farmer");
   const marked = missingAbove + (attempted ? missing.length : 0);
-  const submit = () => {
+  const submit = (/** @type {React.MouseEvent<HTMLElement>} */ e) => {
     // Clear stale error first so the next failure renders a
     // visible reset (otherwise the same error text appears
     // to "stick" across submit attempts even after the user
@@ -99,7 +99,8 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       document.getElementById(`register-consent-${missing[0]}`)?.focus();
       return;
     }
-    handleSubmit();
+    // MEH-4467: the step itself is where a robot-check tick box would appear.
+    handleSubmit(e.currentTarget.closest("[data-testid^='register-frame-']"));
   };
 
   return (
