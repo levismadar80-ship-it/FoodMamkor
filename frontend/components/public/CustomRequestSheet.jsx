@@ -39,6 +39,7 @@ import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
+import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
@@ -120,6 +121,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
       const href = await sendCustomRequest(body);
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
+      markOrderSent(href);
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;

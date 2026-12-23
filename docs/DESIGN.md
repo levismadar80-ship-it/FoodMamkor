@@ -1664,6 +1664,14 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   article ends. CSS scroll-driven animation on the article's view timeline; a
   browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
+- **An order that was sent opens the flower once** (Sapir 23/12/2026). The logo's
+  flower (`playSaveBloom`, variant `flower`) opens over «נשלחה» when the order
+  page opens right after sending, never on a later visit
+  (`frontend/lib/order-sent-mark.js`). While the order is open the page reads
+  its status every 30 s and on return to the tab
+  (`frontend/lib/use-order-live.js`): the line fills to the new step (500 ms),
+  and a screen reader hears the new headline. Nothing moves under reduced
+  motion. Guard: `__tests__/OrderPageLive.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under
