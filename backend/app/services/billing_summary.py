@@ -27,7 +27,6 @@ from app.models.billing import BILLABLE_KINDS, BillableEvent, BusinessBilling
 from app.models.billing_accounts import BillingNotice
 from app import pricing
 from app.models.models import Producer
-from app.models.utc_datetime import as_utc
 from app.pricing import PriceList, subscriber_fee_agorot
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -111,12 +110,6 @@ def _in_month(month: Month) -> tuple[Any, Any, Any]:
     )
 
 
-def joined_on(created_at: Any) -> date:
-    """The Israel day a business joined, from producers.created_at."""
-    joined: date = as_utc(created_at).astimezone(ISRAEL_TZ).date()
-    return joined
-
-
 def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
     """One business, one month: bookings, their value, and what it would cost."""
     rows = (
@@ -131,15 +124,12 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
         .all()
     )
     pl = month.price_list()
-    created = db.query(Producer.created_at).filter(Producer.id == producer_id).scalar()
-    # The ledger outlives a deleted business; nobody is left to keep a rate.
-    joined = joined_on(created) if created else israel_today()
     per_kind = {kind: {"bookings": 0, "value_agorot": 0} for kind in BILLABLE_KINDS}
     plain_fee = 0
     reduced_fee = 0
     for kind, quantity, base, fee, version in rows:
         # A booking keeps the rates of the list it was recorded under.
-        row_list = pricing.price_list_for(pricing.PRICE_LISTS[version], joined)
+        row_list = pricing.PRICE_LISTS[version]
         bookings = quantity if kind == "rescue_bag" else 1
         per_kind[kind]["bookings"] += bookings
         per_kind[kind]["value_agorot"] += base

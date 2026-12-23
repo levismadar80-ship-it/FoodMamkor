@@ -25,7 +25,6 @@ describe("buildPricingMd", () => {
     }
     expect(md).toContain(`${list.commission.paidBookingPercent}%`);
     expect(md).toContain(`${list.subscriberCommission.paidBookingPercent}%`);
-    expect(md).toContain(translator()("sub_keep", v)); // the coming change, and who it spares
     expect(md).not.toMatch(/\{[a-zA-Z]+\}/);
     expect(md.startsWith("# ")).toBe(true);
     expect(md).toContain("https://mehamakor.co.il/join/pricing");

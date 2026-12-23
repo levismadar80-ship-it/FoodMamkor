@@ -329,9 +329,7 @@ def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
     today = as_utc(now).astimezone(ISRAEL_TZ).date()
     ends_on = today + timedelta(days=pricing.price_list_on(today).notice_days)
     # The list the business will be charged by, not the one of today.
-    pl = billing_track.prices_for(
-        producer, pricing.price_list_on(ends_on + timedelta(days=1)).version
-    )
+    pl = pricing.price_list_on(ends_on + timedelta(days=1))
     joiner = billing_track.is_launch_joiner(producer)
     subject, body = build_notice_email(str(producer.name), ends_on, pl, joiner=joiner)
     address = str(owner.email)
@@ -362,7 +360,7 @@ def _queue_track_email(
         str(producer.name),
         track,
         billing_track.first_day(notice),
-        billing_track.prices_for(producer, notice.price_list_version),
+        pricing.PRICE_LISTS[notice.price_list_version],
         joiner=not billing_track.must_choose(notice.kind, producer),
         by_default=by_default,
     )
@@ -434,7 +432,7 @@ def _queue_reminder(db: Session, notice: Any, producer: Any) -> bool:
         str(producer.name),
         notice.ends_on,
         chosen,
-        billing_track.prices_for(producer, notice.price_list_version),
+        pricing.PRICE_LISTS[notice.price_list_version],
         joiner=not billing_track.must_choose(notice.kind, producer),
     )
     test = bool(owner.is_test or producer.is_test)

@@ -793,9 +793,7 @@ business would owe for one month by terms §11: commission, subscription fee,
 the launch joiner's twelve months, the trial days, cancelling and refunds. A
 pure calculation with no reader yet; it stores and charges nothing. The price
 list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
-the list on its row. A business that joined before a version in
-`EARLIER_JOINERS_KEEP_RATES` keeps the earlier reduced rates
-(`pricing.price_list_for`). How to change a price: `docs/PRICING.md` «איך משנים מחיר».
+the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
 
 **Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named

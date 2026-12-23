@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { PRICING_COPY_KEYS, keptRateValues, priceListOn, pricingCopyValues } from "../lib/pricing";
+import { PRICING_COPY_KEYS, priceListOn, pricingCopyValues } from "../lib/pricing";
 
 const VOCAB = {
   he: /עמלה|עמלות|עמלת|דמי מנוי|מנוי|לתמיד|לעולם|חינם,? תמיד|תמיד חינם|אחוז מ/,
@@ -81,48 +81,6 @@ describe("priceListOn: the list in force by date (MEH-3180)", () => {
     ["2030-01-01", 2],
   ])("%s uses version %i", (day, version) => {
     expect(priceListOn(day, /** @type {any} */ (lists)).version).toBe(version);
-  });
-});
-
-describe("keptRateValues: who joined before a new reduced rate keeps the old one (MEH-3180)", () => {
-  const list = (/** @type {number} */ version, /** @type {string} */ effectiveFrom, /** @type {number} */ paidBookingPercent) =>
-    /** @type {any} */ ({ version, effectiveFrom, subscriberCommission: { paidBookingPercent } });
-  const lists = [list(1, "2026-11-14", 2), list(2, "2027-04-01", 3), list(3, "2028-01-01", 4)];
-
-  it("names the date, the new rate and the rate that is kept", () => {
-    expect(keptRateValues(lists.slice(0, 2), [2])).toEqual({ keepDate: "1.4.2027", keepNew: "3", keepOld: "2" });
-  });
-  it("says nothing when no list spares its earlier joiners", () => {
-    expect(keptRateValues(lists, [])).toBeNull();
-    expect(keptRateValues(lists.slice(0, 1), [2])).toBeNull();
-  });
-
-  // Terms §11 «change»: a coming list is published on the price page ahead of
-  // its date. The page has one sentence for it, about the reduced percent, so
-  // a list that changes anything else needs its own sentence first.
-  it("every list after the first changes only what the page announces", () => {
-    const all = [];
-    for (let day = "9999-12-31"; ; ) {
-      const pl = priceListOn(day);
-      all.unshift(pl);
-      if (pl.version === 1) break;
-      day = new Date(Date.parse(pl.effectiveFrom) - 86_400_000).toISOString().slice(0, 10);
-    }
-    // keptRateValues names one date and two rates. A third list may leave three
-    // rates in force at once: write the page's sentence for it, then change this.
-    expect(all).toHaveLength(2);
-    const rest = (/** @type {any} */ pl) => ({
-      ...pl,
-      version: 0,
-      effectiveFrom: "",
-      subscriberCommission: { ...pl.subscriberCommission, paidBookingPercent: 0 },
-    });
-    for (const [i, pl] of all.entries()) if (i > 0) expect(rest(pl)).toEqual(rest(all[i - 1]));
-    expect(keptRateValues()).toEqual({
-      keepDate: "1.4.2027",
-      keepNew: String(all[1].subscriberCommission.paidBookingPercent),
-      keepOld: String(all[0].subscriberCommission.paidBookingPercent),
-    });
   });
 });
 
@@ -203,7 +161,6 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     // MEH-3420: the launch joiner gets the subscription as a gift, so the
     // sentence names the fee it waives and the notice before it ends.
     ["pricing.page.early_body", ["earlyMonths", "monthly", "noticeDays", "subBagFee", "subPercent"]],
-    ["pricing.page.sub_keep", ["keepDate", "keepNew", "keepOld"]],
     ["pricing.page.dispute_body", ["disputeDays"]],
     ["pricing.page.change_body", ["priceChangeDays"]],
     ["pricing.page.trial_body", ["trialDays"]],

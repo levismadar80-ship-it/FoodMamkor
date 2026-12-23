@@ -104,11 +104,11 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
     notice: Any = billing_track.open_notice(db, producer.id)
     row: Any = billing_track.running_track(db, producer.id)
     track, starts_on = billing_track.current_track(db, producer) or (None, None)
-    version = pricing.price_list_on(israel_today()).version
+    prices = pricing.price_list_on(israel_today())
     if notice:
-        version = notice.price_list_version
+        prices = pricing.PRICE_LISTS[notice.price_list_version]
     elif row and row.track == "yearly":  # keeps its price until it renews
-        version = row.price_list_version
+        prices = pricing.PRICE_LISTS[row.price_list_version]
     return {
         "state": billing_state(db, producer.id),
         "choose_until": notice.ends_on if notice else None,
@@ -120,7 +120,7 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
         "reduced_rate": billing_track.at_reduced_rate(db, producer, notice),
         "track": track,
         "track_starts_on": starts_on,
-        "prices": vars(billing_track.prices_for(producer, version)),
+        "prices": vars(prices),
     }
 
 

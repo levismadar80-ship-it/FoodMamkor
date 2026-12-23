@@ -17,7 +17,7 @@ History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
@@ -73,12 +73,14 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         price_change_notice_days=60,
         trial_days=90,
     ),
-    # Sapir 23/12/2026: a subscriber pays 3%, not 2%. Nothing else changes.
-    # The date is a proposal. It leaves room for §11 «change»: written notice to
-    # the businesses by 31/1/2027. If that is late, move the date first.
+    # Sapir 23/12/2026: a subscriber pays 3%, not 2%, every business alike.
+    # §11 «change» asks for price_change_notice_days of written notice. Nobody
+    # is charged yet, and the notice before billing starts (notice_days, §11
+    # «launch») names the prices of the list charged, so 3% is told in writing
+    # before anyone pays it. A change after billing starts has no such notice.
     2: PriceList(
         version=2,
-        effective_from="2027-04-01",
+        effective_from="2027-01-01",
         subscription_monthly_agorot=49 * AGOROT_PER_SHEKEL,
         subscription_yearly_agorot=490 * AGOROT_PER_SHEKEL,
         paid_booking_percent=5,
@@ -93,13 +95,6 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
 }
-
-# Versions whose new subscriber rates are for new businesses only: one that
-# joined before the version took effect keeps the reduced rates it had (Sapir
-# 23/12/2026, on list 2). Decided per version. A LATER LIST LEFT OUT MOVES
-# EVERYONE to its reduced rates, also a business that still keeps list 1's: a
-# list that changes something else has to be added here too.
-EARLIER_JOINERS_KEEP_RATES: Final[frozenset[int]] = frozenset({2})
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
 # open to every business, whatever its billing state. "billing" = a business
@@ -161,9 +156,9 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-unpaid-reminder",
     # §11 «change»: a new price list takes effect price_change_notice_days
     # after written notice to the businesses. Editing version 1 is blocked by
-    # tests/test_meh3413_terms11_enforcement.py. The price page shows a coming
-    # change of the reduced percent (keptRateValues in frontend/lib/pricing.js)
-    # and no other change; sending the notice is not built.
+    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
+    # and neither is showing the coming list on the price page, which §11 also
+    # promises: the page shows only the list in force.
     "terms11-price-change-notice",
     # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.
@@ -174,14 +169,8 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # Who is a launch joiner is read from producers.created_at, and merging an
     # admin's draft into an owner's page keeps the draft's date
     # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
-    # would give or take the reduced rate by the wrong date. The rate kept by
-    # EARLIER_JOINERS_KEEP_RATES is read from the same date.
+    # would give or take the reduced rate by the wrong date.
     "launch-joiner-date-after-draft-merge",
-    # MEH-3180: «early» in terms §11 and early_body on the price page name one
-    # reduced percent, the one of the list in force. From list 2's first day it
-    # is not the one a business that joined earlier keeps. Remove this line in
-    # the change that rewrites both.
-    "launch-joiner-copy-names-one-rate",
 )
 
 
@@ -213,24 +202,6 @@ def price_list_on(day: date) -> PriceList:
     ordered = [PRICE_LISTS[v] for v in sorted(PRICE_LISTS)]
     in_force = [pl for pl in ordered if pl.effective_from <= day.isoformat()]
     return in_force[-1] if in_force else ordered[0]
-
-
-def price_list_for(price_list: PriceList, joined_on: date) -> PriceList:
-    """The list as it applies to one business: the same list, with the reduced
-    rates the business keeps when it joined before they changed. Use it
-    wherever a subscriber's rate is charged or told to a business."""
-    kept = price_list
-    while kept.version in EARLIER_JOINERS_KEEP_RATES and (
-        joined_on.isoformat() < kept.effective_from
-    ):
-        kept = PRICE_LISTS[kept.version - 1]
-    if kept is price_list:
-        return price_list
-    return replace(
-        price_list,
-        subscriber_booking_percent=kept.subscriber_booking_percent,
-        subscriber_bag_fee_agorot=kept.subscriber_bag_fee_agorot,
-    )
 
 
 def current_price_list() -> PriceList:

@@ -203,11 +203,6 @@ export default async function PricingPage({ params }) {
             <OptionCard label={t("sub_title")} price={t("sub_price", v)} testId="pricing-subscription">
               <p className="leading-relaxed text-text/85">{t("sub_note", v)}</p>
               <p className="leading-relaxed text-text">{t(pricingCopyKey("sub_fee", bags), v)}</p>
-              {v.keepDate && (
-                <p className="text-sm leading-relaxed text-text/85" data-testid="pricing-kept-rate">
-                  {t("sub_keep", v)}
-                </p>
-              )}
               <div className="mt-auto border-t border-border pt-3">
                 <p className="font-medium text-text">{t("sub_fit", v)}</p>
                 <p className="mt-1 text-sm leading-relaxed text-fg-muted" data-testid="pricing-subscription-example">

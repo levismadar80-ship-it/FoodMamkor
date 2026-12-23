@@ -57,7 +57,6 @@ export function buildPricingMd(t, bagsOn, v) {
     "",
     `${say("sub_note")} ${say("sub_fee")}`,
     "",
-    ...(v.keepDate ? [say("sub_keep"), ""] : []),
     `${say("sub_fit")} ${say("sub_example")}`,
     "",
     `### ${say("fee_title")}: ${say("fee_price")}`,

@@ -62,8 +62,6 @@ def notices_open(monkeypatch, clock, mail):
 @pytest.fixture
 def owner(db):
     producer = make_producer(db, name="משק הדגן")
-    # Before list 2, whatever day the tests run on: it keeps list 1's rate.
-    producer.created_at = datetime(2026, 11, 20, 10, tzinfo=timezone.utc)
     user = make_user(db, role="producer", email="owner@farm.co.il")
     user.producer_id = producer.id
     db.commit()
@@ -271,32 +269,6 @@ def test_the_notice_names_the_prices_that_will_be_charged(
     assert account(client, owner)["prices"]["version"] == 2
 
 
-def test_a_business_that_joined_before_the_new_rate_is_told_the_rate_it_keeps(
-    client, db, admin, owner, notices_open, later_joiner, mail
-):
-    """Charged by list 2 (3%), but it joined under list 1 and keeps its 2%."""
-    send(client, admin, owner)
-    [(_, _, body)] = mail["sent"]
-    assert "ועמלה של 2% על הזמנה בתשלום" in body
-    assert "3%" not in body
-    prices = account(client, owner)["prices"]
-    assert (prices["version"], prices["subscriber_booking_percent"]) == (2, 2)
-
-
-def test_the_later_emails_name_the_rate_the_business_keeps(
-    client, db, admin, owner, notices_open, later_joiner, mail, monkeypatch
-):
-    monkeypatch.setattr(billing_notice, "_reminder_is_due", lambda *a: True)
-    send(client, admin, owner)
-    assert choose(client, owner, "monthly").status_code == 200
-    assert billing_notice.send_notice_reminders(db) == 1
-    [confirmation] = queued(db, billing_notice.KIND_TRACK)
-    [reminder] = queued(db, billing_notice.KIND_REMINDER)
-    for body in (confirmation, reminder):
-        assert "ועמלה של 2% על הזמנה בתשלום" in body
-        assert "3%" not in body
-
-
 def test_page_only_does_not_promise_orders_free_of_commission():
     """Product orders stay open on the page-only track and keep their
     commission (docs/PRICING.md), at the rate the statement would charge."""
@@ -322,7 +294,7 @@ def test_a_launch_joiner_goes_on_at_the_reduced_rate_without_choosing(
 ):
     send(client, admin, owner)
     [(_, _, body)] = mail["sent"]
-    assert "2% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
+    assert "3% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים" in body
     assert "אין צורך לבחור או לעשות דבר" in body
     assert "אפשר גם להישאר רק עם העמוד" in body  # §11 «launch»
     assert "5%" not in body
