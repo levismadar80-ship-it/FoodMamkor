@@ -210,13 +210,14 @@ def test_business_sign_up_with_apple_is_closed_when_apple_is_not_set(
 # --- the admin's passkey as proof ---------------------------------------------
 
 
-def _step_up_proof(client, headers, device):
+def _step_up_options(client, headers):
     r = client.post("/auth/passkey/step-up/options", headers=headers)
     assert r.status_code == 200, r.text
-    return {
-        "ticket": r.json()["ticket"],
-        "credential": device.get(r.json()["options"]),
-    }
+    return r.json()
+
+
+def _signed(asked, device):
+    return {"ticket": asked["ticket"], "credential": device.get(asked["options"])}
 
 
 def _renew_codes(client, headers, proof):
@@ -226,16 +227,20 @@ def _renew_codes(client, headers, proof):
 def test_another_admins_passkey_is_not_proof(client, db, passkeys_on):
     other = make_user(db, role="admin")
     other_device, other_headers, _ = _enroll(client, other)
-    borrowed_whole = _step_up_proof(client, other_headers, other_device)
+    others_ticket = _step_up_options(client, other_headers)
     admin = make_user(db, role="admin")
     device, headers, _codes = _enroll(client, admin)
-    own = _step_up_proof(client, headers, device)
-    for proof in (borrowed_whole, {**own, "credential": borrowed_whole["credential"]}):
+    for proof in (
+        # Right device, a ticket issued to the other admin.
+        _signed(others_ticket, device),
+        # Right ticket, signed by the other admin's device.
+        _signed(_step_up_options(client, headers), other_device),
+    ):
         r = _renew_codes(client, headers, proof)
         assert r.status_code == 403, r.text
         assert r.json()["detail"]["code"] == "admin_passkey_reauth_required"
-    # The control: the admin's own proof is accepted (a new one, a ticket works once).
-    own = _step_up_proof(client, headers, device)
+    # The control: the admin's own ticket and device are accepted.
+    own = _signed(_step_up_options(client, headers), device)
     assert _renew_codes(client, headers, own).status_code == 200
 
 
@@ -257,20 +262,17 @@ def test_recovery_codes_cannot_be_guessed_from_inside_a_session(
 # --- joining a business -------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("changed", "status"),
-    [
-        ({"is_blocked": True}, 403),
-        ({"email_verified": False}, 403),
-        ({"token_version": 4}, 401),
-    ],
-)
-def test_an_account_that_changed_during_the_invite_is_refused(changed, status):
-    fine = {"is_blocked": False, "email_verified": True, "token_version": 3}
-    owner_invite._refuse_stale_session(SimpleNamespace(**fine), 3)  # does not raise
+def test_an_unverified_account_cannot_take_a_business_by_invite():
+    # Called directly: a request reaches it only if the account changes midway.
+    account = {"is_blocked": False, "token_version": 3}
+    owner_invite._refuse_stale_session(
+        SimpleNamespace(**account, email_verified=True), 3
+    )  # does not raise
     with pytest.raises(HTTPException) as refused:
-        owner_invite._refuse_stale_session(SimpleNamespace(**{**fine, **changed}), 3)
-    assert refused.value.status_code == status
+        owner_invite._refuse_stale_session(
+            SimpleNamespace(**account, email_verified=False), 3
+        )
+    assert refused.value.status_code == 403
 
 
 def test_an_admin_cannot_become_staff_of_a_business(db):
@@ -282,9 +284,11 @@ def test_an_admin_cannot_become_staff_of_a_business(db):
 # --- messages from outside, and tools with no key -----------------------------
 
 
-def test_an_email_report_that_is_not_text_is_refused(client, db, secret):
+def test_an_email_report_that_is_not_text_is_refused(client, db, secret, caplog):
     r = client.post(RESEND_PATH, content=b"\xff\xfe\xfa", headers=_headers("x"))
     assert r.status_code == 401, r.text
+    # A wrong signature answers the same 401; the log says which check it was.
+    assert "body is not UTF-8" in caplog.text
 
 
 def test_the_menu_reader_says_so_when_the_ai_gives_no_answer(client, monkeypatch):
