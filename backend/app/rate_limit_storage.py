@@ -33,12 +33,12 @@ class SafeMemoryStorage(MemoryStorage):
 
     def _MemoryStorage__schedule_expiry(self) -> None:  # noqa: N802 - overrides the library's private name
         with self._timer_lock:
-            super()._MemoryStorage__schedule_expiry()
+            super()._MemoryStorage__schedule_expiry()  # type: ignore[misc]  # name-mangled in the library
 
     def _MemoryStorage__expire_events(self) -> None:  # noqa: N802 - overrides the library's private name
         # A request may drop a key while the cleanup walks the list. The next
         # hit starts another cleanup, so what this one missed goes then.
         try:
-            super()._MemoryStorage__expire_events()
+            super()._MemoryStorage__expire_events()  # type: ignore[misc]  # name-mangled in the library
         except KeyError:
             pass
