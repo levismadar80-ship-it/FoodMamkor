@@ -32,6 +32,9 @@ const finish = (override = {}) => {
   }
 };
 
+// eslint-disable-next-line no-restricted-syntax -- the test reads what the check wrote
+const savedGaps = () => JSON.parse(localStorage.getItem(SCORE_KEY)).gaps;
+
 it("first visit: nothing to continue, and no earlier score on the result", () => {
   renderHe(<PresenceCheck />);
   expect(screen.queryByTestId("presence-resume")).toBeNull();
@@ -120,7 +123,7 @@ it("a finished check keeps what was missing, and the result says where it will s
   renderHe(<PresenceCheck />);
   tap("presence-start");
   finish({ ordering: "phone", hours: "no" });
-  expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["hours", "ordering"]);
+  expect(savedGaps()).toEqual(["hours", "ordering"]);
   expect(screen.getByTestId("presence-kept")).toBeInTheDocument();
 });
 
@@ -128,6 +131,6 @@ it("only gaps no dashboard row shows: the result promises nothing", () => {
   renderHe(<PresenceCheck />);
   tap("presence-start");
   finish({ mentions: "none" });
-  expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["mentions"]);
+  expect(savedGaps()).toEqual(["mentions"]);
   expect(screen.queryByTestId("presence-kept")).toBeNull();
 });

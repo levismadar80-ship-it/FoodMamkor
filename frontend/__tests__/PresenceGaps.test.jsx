@@ -74,6 +74,7 @@ it("«hide» drops the list and keeps the score for the next check", () => {
 it("counts for 90 days, and only questions the check still has", () => {
   const now = Date.UTC(2026, 11, 23, 9); // fixed: every read below passes its own «now»
   saveScore(20, ["ordering", "gone"], now);
+  // eslint-disable-next-line no-restricted-syntax -- the test reads what saveScore wrote
   const raw = localStorage.getItem(SCORE_KEY);
   expect(parseGaps(raw, now + 89 * DAY)).toEqual(["ordering"]);
   expect(parseGaps(raw, now + 91 * DAY)).toEqual([]);
