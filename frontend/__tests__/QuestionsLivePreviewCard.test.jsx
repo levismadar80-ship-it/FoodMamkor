@@ -140,7 +140,7 @@ describe("live list — what the page is actually showing", () => {
   it("lists an answered question with a note of its own (MEH-3506)", async () => {
     mount({ ...BASE, faqs: [{ id: "f1", question: "יש חניה?", answer: "כן" }] });
     await openQuestionsCard();
-    expect(screen.getByTestId("live-questions-list").textContent).toContain(`יש חניה? — ${Q.live_faq}`);
+    expect(screen.getByTestId("live-questions-list").textContent).toContain(`יש חניה? ${Q.live_faq}`);
     expect(screen.getByTestId("faq-card")).toBeInTheDocument();
   });
 
