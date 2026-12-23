@@ -498,6 +498,7 @@ duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חזרו לדף הבית
+duplicate	4	חינם
 duplicate	4	טבעוני
 duplicate	4	טוען…
 duplicate	4	טופס הזמנות
@@ -527,7 +528,6 @@ duplicate	5	בית עסק
 duplicate	5	גראס פד
 duplicate	5	הוסיפו את העסק שלכם
 duplicate	5	חזרה לכלים
-duplicate	5	חינם
 duplicate	5	חיפוש
 duplicate	5	כותרת
 duplicate	5	משלוח חינם

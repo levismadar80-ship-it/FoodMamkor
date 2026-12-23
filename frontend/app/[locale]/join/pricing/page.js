@@ -71,11 +71,12 @@ const FEE_ITEMS = [
 // list does not price a tool the business cannot see.
 const BAG_ONLY_ITEMS = ["fee_item_bag"];
 const NOTES = [
+  // First: it is about every business reading this during the launch.
+  { key: "early", Icon: Gift },
   { key: "counted", Icon: ListChecks },
   { key: "notice", Icon: BellRinging },
   { key: "money", Icon: HandCoins },
-  // MEH-3197: what a business asks next — early joiners, a wrong count, a price change.
-  { key: "early", Icon: Gift },
+  // MEH-3197: what a business asks next — a wrong count, a price change.
   { key: "dispute", Icon: ChatCircleDots },
   { key: "change", Icon: CalendarCheck },
   // After charging starts: a new business's trial, cancelling, an unpaid charge.
@@ -211,7 +212,7 @@ export default async function PricingPage({ params }) {
             <p className="self-center text-center font-headline-md text-lg font-bold text-fg-muted" aria-hidden="true">
               {t("or")}
             </p>
-            <OptionCard label={t("fee_title")} price={t("fee_price")} testId="pricing-commission">
+            <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
               <CheckList items={feeItems.map((key) => t(key, v))} />
               <p className="rounded bg-background-alt px-3 py-2 text-sm leading-relaxed text-text">{t("fee_example", v)}</p>
               <div className="mt-auto border-t border-border pt-3">
