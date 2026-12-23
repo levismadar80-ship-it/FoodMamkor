@@ -7,8 +7,6 @@ import {
   scoreBand,
   scorePresence,
 } from "@/lib/presence-check";
-import en from "@/messages/en.json";
-import he from "@/messages/he.json";
 
 /** Every question answered with the answer at `pick` (first / last). */
 function answersAt(pick) {
