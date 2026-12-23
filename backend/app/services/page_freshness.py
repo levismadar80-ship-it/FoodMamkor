@@ -130,7 +130,7 @@ OLD_ANSWER_LINE = """\
 """
 
 
-def build_email(
+def build_email(  # noqa: PLR0913 — one mail, its optional parts
     name: str,
     confirm_url: str,
     dashboard_url: str,
