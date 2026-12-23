@@ -522,7 +522,7 @@ export const SITE_CLAIMS = {
 
   // the price list
   "join.faq.a_cost": {
-    sha: "16ce4b7b2c00",
+    sha: "560d96f49382",
     claims: [
       { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -552,7 +552,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.results_lead": {
-    sha: "6da8fe979ff6",
+    sha: "c3a3cb2afee3",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
@@ -565,7 +565,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.step3_body": {
-    sha: "d1859008d38f",
+    sha: "8eb211df8dc4",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
@@ -591,6 +591,24 @@ export const SITE_CLAIMS = {
   "pricing.page.notes_title": {
     sha: "73167f4142c4",
     noClaim: "a heading over the closed questions",
+  },
+  "pricing.page.launch_body": {
+    sha: "f6d641967439",
+    claims: [
+      { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "pricing.page.step2_title": {
+    sha: "4c033534f083",
+    claims: [
+      { says: "the owner can leave ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+    ],
+  },
+  "pricing.page.step2_body": {
+    sha: "65735f497ae3",
+    claims: [
+      { says: "the owner can leave ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+    ],
   },
   "pricing.page.counted_body": {
     sha: "18967e45851c",
@@ -621,7 +639,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.fee_note": {
-    sha: "2426bd004713",
+    sha: "4a04bd479e27",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "a month over it pays its own fees, a month under pays nothing", check: "pytest:tests/test_meh3181_billing_summary.py::TestAdminOverview::test_a_month_over_the_threshold_would_pay_its_stored_fees" },
@@ -640,7 +658,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.stay_note": {
-    sha: "4306fdaf67a2",
+    sha: "99e6ba0078b6",
     claims: [
       { says: "product orders go on, with the commission of a business without a subscription", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_page_only_business_still_pays_the_commission_on_a_product_order" },
       { says: "only a month that reaches the threshold is billed", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -738,7 +756,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.launch": {
-    sha: "54ebdef49796",
+    sha: "553036e785f0",
     claims: [
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "{noticeDays} is the price list number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
@@ -747,7 +765,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.billing": {
-    sha: "771ae97779e3",
+    sha: "e8ffbd7187d1",
     claims: [
       { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -1226,7 +1244,7 @@ export const SITE_CLAIMS = {
   },
   // The delivery apps' commission is about others; no code holds it (reported).
   "pricing.page.compare_body": {
-    sha: "e32ab94aa628",
+    sha: "dab3ccee972d",
     claims: [
       { says: "a free sign-up is never counted toward a fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
       { says: "a contact goes to the business's own channel, outside anything billed", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
