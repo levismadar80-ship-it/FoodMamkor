@@ -140,6 +140,17 @@ describe("PaymentInfoEditor (MEH-3035)", () => {
 });
 
 describe("PaymentInfoEditor — a refetch with an equal value keeps edits (MEH-3035 review)", () => {
+  it("after a refetch re-seeds the form, the save says what it now shows (MEH-3625)", async () => {
+    const newer = { methods: ["cash"], timing: null, note: null };
+    const { rerender } = render(<PaymentInfoEditor profile={{ payment_info: { methods: ["bit"] } }} onSave={vi.fn()} />);
+    rerender(<PaymentInfoEditor profile={{ payment_info: newer }} onSave={vi.fn()} />);
+    api.put.mockClear();
+    fireEvent.click(tile("paybox"));
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].seen.payment_info).toEqual(newer);
+  });
+
   it("re-rendering with a NEW but equal payment_info object does not reset an unsaved pick", () => {
     const stored = { methods: ["bit"], timing: null, note: null };
     const { rerender } = render(<PaymentInfoEditor profile={{ payment_info: stored }} onSave={vi.fn()} />);

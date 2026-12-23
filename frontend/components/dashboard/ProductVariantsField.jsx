@@ -123,9 +123,9 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
     try {
       const payload = bodyFrom(rows);
       const res = await api.put(`/products/${productId}/variants`, seen.add(payload));
-      seen.saved(payload, res);
       const { data } = res;
       setRows(rowsFrom(data.variants));
+      seen.open(data); // the rows now show the stored list, whoever saved it
       onSaved(data.variants);
       showToast.success(t("saved"));
     } catch (err) {

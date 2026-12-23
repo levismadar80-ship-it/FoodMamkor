@@ -199,7 +199,7 @@ export default function RescueTab() {
         setAllergens(r.data?.allergens || []);
       })
       .catch(() => {});
-  }, [load]);
+  }, [load, typicalSeen]);
 
   // MEH-3702: the counter tool is today's; tomorrow's orders get their own list.
   const todayOrders = useMemo(() => (orders || []).filter((o) => bagDay(o.date, day) === "today"), [orders, day]);

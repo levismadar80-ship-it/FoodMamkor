@@ -180,7 +180,7 @@ test.describe("licence card", () => {
     await expect(body(page, "license").getByText(WARNING)).toHaveCount(0);
     await clickSaveAfterEdit(page, saveBtn(page, "license"));
     await expect.poll(() => writes.filter((w) => w.method === "PUT").length, { message: "the PUT never left the browser" }).toBe(1);
-    expect(writes[0].body).toEqual({ producer_license_number: "1234567" });
+    expect(writes[0].body).toEqual({ producer_license_number: "1234567", seen: { producer_license_number: null } });
     await expect(page.getByTestId("license-save-success")).toHaveText("מספר הרישיון נשמר");
 
     // MEH-3153: openAt() is itself a full document load (page.goto), so it is

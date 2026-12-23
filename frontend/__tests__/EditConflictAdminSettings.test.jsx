@@ -16,7 +16,7 @@ import OrganizerCityCard from "@/app/[locale]/producer/dashboard/edit/OrganizerC
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => <span data-href={String(href)} {...rest}>{children}</span>,
 }));
 
 const COPY = he.error.api.edit_conflict;

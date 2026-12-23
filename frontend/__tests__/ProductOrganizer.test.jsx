@@ -170,6 +170,22 @@ describe("ProductOrganizer", () => {
     expect(next[0].group_id).toBeNull();
   });
 
+  it("two quick moves of a group: the second one starts from what the first one left (MEH-3625)", async () => {
+    const [a, b, c] = ["א", "ב", "ג"].map((name, i) => ({ id: `g${i}`, name }));
+    api.get.mockResolvedValue({ data: [a, b, c] });
+    api.put.mockImplementation((_url, body) => Promise.resolve({ data: body.groups }));
+    mount(prods(2));
+    fireEvent.click(screen.getByTestId("product-organizer-open"));
+    const down = await screen.findByRole("button", { name: O.move_down_aria.replace("{name}", "א") });
+    fireEvent.click(down);
+    fireEvent.click(down);
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    expect(api.put.mock.calls.map(([, body]) => body)).toEqual([
+      { groups: [b, a, c], seen: { groups: [a, b, c] } },
+      { groups: [b, c, a], seen: { groups: [b, a, c] } },
+    ]);
+  });
+
   // MEH-3472: the admin edit page mounts the same organizer on its own routes.
   it("basePath sends every call to the admin routes", async () => {
     api.get.mockResolvedValue({ data: [{ id: "g1", name: "לחמים" }] });

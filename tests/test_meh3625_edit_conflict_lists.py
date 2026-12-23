@@ -262,6 +262,20 @@ def test_bag_list(client, shop, monkeypatch):
     _refused(save(["חלות"], []))
 
 
+@pytest.mark.parametrize("junk", ["x", 5, ["x"], [["x"]], [{"id": ["x"]}], {"a": 1}])
+def test_a_malformed_seen_is_refused_not_a_crash(client, shop, junk):
+    _, owner, admin = shop
+    url = "/producers/me/product-groups"
+    groups = _ok(client.put(url, json={"groups": [{"name": "ירקות"}]}, headers=owner))
+    timed = [{"id": groups[0]["id"], "name": "פירות", "hours": None}]
+    body = {"groups": timed, "seen": {"groups": junk}}
+    resp = client.put(url, json=body, headers=owner)
+    assert resp.status_code in (409, 422), resp.text
+    body = {"items": [{"label": "תמונות ברורות"}], "seen": {"items": junk}}
+    resp = client.put("/admin/checklist-items", json=body, headers=admin)
+    assert resp.status_code in (200, 409, 422), resp.text
+
+
 # ---------- the admin's screens ----------
 
 

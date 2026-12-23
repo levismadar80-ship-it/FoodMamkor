@@ -121,6 +121,11 @@ def _plain_value(value: Any) -> Any:  # noqa: C901, PLR0911 — one line per JSO
     return value
 
 
+def rows_of(value: Any) -> list[dict[str, Any]]:
+    """The rows of a list a caller echoed back; anything else is not a row."""
+    return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
+
+
 def _row_model(annotation: Any) -> type[BaseModel] | None:
     """The input model of a field that holds rows (or one row), if it does."""
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
@@ -239,7 +244,7 @@ def _who_changed(
     return theirs, mine, settled
 
 
-def _conflict() -> HTTPException:
+def _edit_conflict() -> HTTPException:
     return HTTPException(
         status_code=409,
         detail=api_error_detail(
@@ -270,7 +275,7 @@ def merge_with_newer(
         if (theirs - settled) & members and (mine - settled) & members:
             clash |= (theirs | mine) & members
     if clash:
-        raise _conflict()
+        raise _edit_conflict()
     if not theirs_only:
         return data
     keep = data.model_fields_set - theirs_only
@@ -300,7 +305,7 @@ def refuse_stale(
         if not _same(now, seen[key], unordered=False) and not _same(
             now, sent[key], unordered=False
         ):
-            raise _conflict()
+            raise _edit_conflict()
 
 
 def merge_row_edit(  # noqa: PLR0913 — the row, its two shapes and how to read it

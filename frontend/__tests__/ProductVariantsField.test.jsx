@@ -41,6 +41,21 @@ describe("ProductVariantsField (MEH-3617)", () => {
     });
   });
 
+  it("a second save starts from the rows the first one brought back (MEH-3625)", async () => {
+    const opened = [{ id: S, name: "קטנה", price_agorot: 4500, in_stock: true }];
+    const stored = [{ ...opened[0], in_stock: false }]; // marked out of stock by somebody else
+    api.put.mockResolvedValue({ data: { variants: stored } });
+    const onSaved = vi.fn();
+    render(<ProductVariantsField productId={P} variants={opened} onSaved={onSaved} />);
+    fireEvent.click(screen.getByTestId("product-variant-save"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTestId("product-variant-save"));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+    const [, second] = api.put.mock.calls[1];
+    expect(second.variants[0].in_stock).toBe(false);
+    expect(second.seen).toEqual({ variants: stored });
+  });
+
   it("many: moves a row down and keeps the ids", () => {
     const variants = [
       { id: S, name: "קטנה", price_agorot: null, in_stock: true },

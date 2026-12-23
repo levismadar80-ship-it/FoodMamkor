@@ -26,7 +26,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product
-from app.services.edit_conflict import refuse_stale
+from app.services.edit_conflict import refuse_stale, rows_of
 from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupsIn
 
@@ -43,8 +43,10 @@ def groups_of(producer: Producer) -> list[dict[str, Any]]:
 def _groups_as_sent(groups: Any, timed: set[str]) -> dict[str, Any]:
     """MEH-3625: the ordered names, and the hours of only the groups this save
     sets hours for: hours left out keep what the group has."""
-    rows = [g for g in groups or [] if isinstance(g, dict)]
-    hours = {f"hours:{g['id']}": g.get("hours") for g in rows if g.get("id") in timed}
+    rows = rows_of(groups)
+    hours = {
+        f"hours:{g['id']}": g.get("hours") for g in rows if str(g.get("id")) in timed
+    }
     return {"groups": [[g.get("id"), g.get("name")] for g in rows], **hours}
 
 

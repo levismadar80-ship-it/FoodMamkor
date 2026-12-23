@@ -103,8 +103,8 @@ function SelectAllSwitch({ on, label, onToggle }) {
 export default function PaymentInfoEditor({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
   const t = useTranslations("dashboard.producer.payment_info");
   const seed = profile?.payment_info ?? null;
-  const seen = useSeen(profile); // MEH-3625
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
+  const seen = useSeen(profile, seedPayload); // MEH-3625
 
   // Re-seed only when the stored VALUE changes (another card's save), keyed on
   // the serialized payload — a refetch that hands back an equal object must
@@ -155,8 +155,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
     try {
       const payload = { payment_info: current };
-      seen.saved(payload, await api.put(saveUrl, seen.add(payload)));
-      onSave(payload);
+      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
       setSaved(true);
     } catch (err) {
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
