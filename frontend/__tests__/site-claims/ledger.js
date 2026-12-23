@@ -418,6 +418,7 @@ export const SITE_CLAIMS = {
       { says: "views, contact clicks and visitors' cities are tools of the dashboard", check: () => hasFeature("views", "contact_clicks", "top_cities", "save_share") },
     ],
   },
+  // How Google and Gemini read the web is theirs; no code here holds it (reported).
   "about_business.faq.chatgpt_how": {
     sha: "9405e712829f",
     claims: [
@@ -432,12 +433,16 @@ export const SITE_CLAIMS = {
       { says: "no place is bought: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
       { says: "a tool writes the business description", check: "vitest:__tests__/EditTabDescriptionCard.test.jsx::success fills the hero field, fires the toast, and closes the assist" },
       { says: "the site is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+      { says: "there are guides for businesses", check: () => existsSync(path.join(FRONTEND, "app/[locale]/about/for-businesses/guides/page.js")) },
     ],
   },
+  "join.features.media_alt.page": { sha: "0777682f3bf5", noClaim: "names what a picture shows" },
+  "join.features.media_alt.trust": { sha: "65bfb8d89c8e", noClaim: "names what a picture shows" },
   "join.demo.body": {
     sha: "b50043e4a418",
     claims: [
       { says: "the business turns orders on, and customers order products", check: () => hasFeature("product_orders", "product_details") },
+      { says: "a business is found in search by its product", check: "pytest:tests/test_meh4095_natural_search.py::TestNumber::test_dropdown_finds_a_business_by_its_product" },
     ],
   },
   "join.faq.a_cost": {
