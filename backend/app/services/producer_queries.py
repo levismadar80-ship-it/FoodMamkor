@@ -171,34 +171,19 @@ def card_products() -> Any:
     )
 
 
-def attach_badge_fields(producer: Any) -> Any:
-    """MEH-18 — hydrate the computed fields the badge system consumes.
-    Safe to call on already-loaded ORM instances. Assumes the products
-    and delivery_areas collections are already loaded (via selectinload
-    in list queries, joinedload in detail queries).
-
-    MEH-293: also aggregates per-product dietary flags into
-    `has_{gluten_free,vegan,lactose_free}_products` so the public listing
-    output reflects the moved flags without an extra query (products are
-    already loaded for products_count).
-    """
+def _loaded_products(producer: Any) -> list[Any]:
     try:
-        products = list(producer.products or [])
-        producer.products_count = len(products)
+        return list(producer.products or [])
     except Exception:
         logger.debug(
             "[producers] products lazy-load failed, defaulting to 0",
             producer_id=str(producer.id),
             exc_info=True,
         )
-        products = []
-        producer.products_count = 0
-    # MEH-530: public-facing boolean signal — true when the producer has
-    # supplied any non-blank license value. The raw number is never
-    # populated onto ProducerListOut/ProducerDetailOut; admin/owner routes
-    # use ProducerAdminOut which serialises the column directly.
-    raw_license = getattr(producer, "producer_license_number", None)
-    producer.has_producer_license = bool(raw_license and raw_license.strip())
+        return []
+
+
+def _attach_top_product_name(producer: Any, products: list[Any]) -> None:
     # MEH-2137 switch: the vote is an id. The legacy name column is kept in
     # sync by the writer, but a product renamed AFTER the vote was cast would
     # leave it stale — and staleness there is the original bug wearing a
@@ -208,32 +193,36 @@ def attach_badge_fields(producer: Any) -> Any:
     # or a filtered load) falls through to the legacy column rather than
     # blanking a name the caller can still use.
     top_id = getattr(producer, "top_product_id", None)
-    if top_id is not None:
-        match = next((p for p in products if getattr(p, "id", None) == top_id), None)
-        if match is not None and getattr(match, "name", None):
-            producer.top_product_name = match.name
-    producer.has_gluten_free_products = any(
-        getattr(p, "is_gluten_free", False) for p in products
-    )
-    producer.has_vegan_products = any(getattr(p, "is_vegan", False) for p in products)
+    if top_id is None:
+        return
+    match = next((p for p in products if getattr(p, "id", None) == top_id), None)
+    if match is not None and getattr(match, "name", None):
+        producer.top_product_name = match.name
+
+
+# payload field → the product flags that set it.
+_PRODUCT_FLAG_FIELDS: dict[str, tuple[str, ...]] = {
+    "has_gluten_free_products": ("is_gluten_free",),
+    "has_vegan_products": ("is_vegan",),
     # MEH-1438: a vegan product is vegetarian by definition, so count is_vegan
     # too — mirrors the ?vegetarian filter's `is_vegetarian OR is_vegan`.
-    producer.has_vegetarian_products = any(
-        getattr(p, "is_vegetarian", False) or getattr(p, "is_vegan", False)
-        for p in products
-    )
-    producer.has_lactose_free_products = any(
-        getattr(p, "is_lactose_free", False) for p in products
-    )
+    "has_vegetarian_products": ("is_vegetarian", "is_vegan"),
+    "has_lactose_free_products": ("is_lactose_free",),
     # MEH-1934: plain single-flag aggregations. Deliberately NOT OR-ed with any
     # other axis the way has_vegetarian_products folds in is_vegan — no existing
     # flag implies "no added sugar" or "low carb".
-    producer.has_no_added_sugar_products = any(
-        getattr(p, "is_no_added_sugar", False) for p in products
-    )
-    producer.has_low_carb_products = any(
-        getattr(p, "is_low_carb", False) for p in products
-    )
+    "has_no_added_sugar_products": ("is_no_added_sugar",),
+    "has_low_carb_products": ("is_low_carb",),
+}
+
+
+def _attach_product_flags(producer: Any, products: list[Any]) -> None:
+    for field, flags in _PRODUCT_FLAG_FIELDS.items():
+        on = any(getattr(p, flag, False) for p in products for flag in flags)
+        setattr(producer, field, on)
+
+
+def _attach_fulfilment(producer: Any) -> None:
     try:
         producer.delivery_count = len(producer.delivery_areas or [])
     except Exception:
@@ -280,6 +269,9 @@ def attach_badge_fields(producer: Any) -> Any:
             exc_info=True,
         )
         producer.offers_pickup = False
+
+
+def _attach_sells_on_site(producer: Any) -> None:
     # MEH-2598: `sells_on_site` ↔ producer_listing._on_site_condition(). A
     # physical store whose primary location (else the legacy business-level
     # field) states opening hours — frontend/lib/hours.js resolveStoreHours.
@@ -304,6 +296,31 @@ def attach_badge_fields(producer: Any) -> Any:
             exc_info=True,
         )
         producer.sells_on_site = False
+
+
+def attach_badge_fields(producer: Any) -> Any:
+    """MEH-18 — hydrate the computed fields the badge system consumes.
+    Safe to call on already-loaded ORM instances. Assumes the products
+    and delivery_areas collections are already loaded (via selectinload
+    in list queries, joinedload in detail queries).
+
+    MEH-293: also aggregates per-product dietary flags into
+    `has_{gluten_free,vegan,lactose_free}_products` so the public listing
+    output reflects the moved flags without an extra query (products are
+    already loaded for products_count).
+    """
+    products = _loaded_products(producer)
+    producer.products_count = len(products)
+    # MEH-530: public-facing boolean signal — true when the producer has
+    # supplied any non-blank license value. The raw number is never
+    # populated onto ProducerListOut/ProducerDetailOut; admin/owner routes
+    # use ProducerAdminOut which serialises the column directly.
+    raw_license = getattr(producer, "producer_license_number", None)
+    producer.has_producer_license = bool(raw_license and raw_license.strip())
+    _attach_top_product_name(producer, products)
+    _attach_product_flags(producer, products)
+    _attach_fulfilment(producer)
+    _attach_sells_on_site(producer)
     # MEH-2060: `pickup_points` was an independent Boolean column — the exact
     # write-your-own-truth duplication MEH-1856 already closed the owner path
     # for ("duplicates ProducerLocation.kind='pickup'"). It now mirrors

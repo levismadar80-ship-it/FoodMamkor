@@ -151,6 +151,32 @@ def _exception_values(event: dict[str, Any]) -> list[Any]:
     return ((event.get("exception") or {}).get("values")) or []
 
 
+def _is_duplicate_log_twin(event: dict[str, Any]) -> bool:
+    prefix = _DUPLICATE_LOG_PREFIXES.get(event.get("logger") or "")
+    if prefix is None:
+        return False
+    logentry = event.get("logentry") or {}
+    message = str(logentry.get("message") or event.get("message") or "")
+    return message.startswith(prefix)
+
+
+def _is_seed_data_frame(frame: dict[str, Any]) -> bool:
+    module = str(frame.get("module") or "")
+    filename = str(frame.get("filename") or "")
+    return (
+        module == "seed_data"
+        or module.startswith("seed_data.")
+        or filename.endswith("seed_data.py")
+    )
+
+
+def _is_seed_integrity_error(value: dict[str, Any]) -> bool:
+    if not str(value.get("type") or "").endswith("IntegrityError"):
+        return False
+    frames = ((value.get("stacktrace") or {}).get("frames")) or []
+    return any(_is_seed_data_frame(frame) for frame in frames)
+
+
 def _drop_reason(event: dict[str, Any]) -> str | None:
     """Unconditional drops. Returns a reason string, or None to keep.
 
@@ -199,30 +225,12 @@ def _drop_reason(event: dict[str, Any]) -> str | None:
        sent by ``logger.exception``; see ``_is_mcp_protocol_answer``.
     """
     values = _exception_values(event)
-
-    prefix = _DUPLICATE_LOG_PREFIXES.get(event.get("logger") or "")
-    if prefix is not None and not values:
-        logentry = event.get("logentry") or {}
-        message = str(logentry.get("message") or event.get("message") or "")
-        if message.startswith(prefix):
-            return "duplicate-log-twin"
-
-    for value in values:
-        if not str(value.get("type") or "").endswith("IntegrityError"):
-            continue
-        frames = ((value.get("stacktrace") or {}).get("frames")) or []
-        for frame in frames:
-            module = str(frame.get("module") or "")
-            filename = str(frame.get("filename") or "")
-            if module == "seed_data" or module.startswith("seed_data."):
-                return "seed-data-integrity"
-            if filename.endswith("seed_data.py"):
-                return "seed-data-integrity"
-
-    for value in values:
-        if _is_mcp_protocol_answer(value):
-            return "mcp-protocol-answer"
-
+    if not values and _is_duplicate_log_twin(event):
+        return "duplicate-log-twin"
+    if any(_is_seed_integrity_error(value) for value in values):
+        return "seed-data-integrity"
+    if any(_is_mcp_protocol_answer(value) for value in values):
+        return "mcp-protocol-answer"
     return None
 
 

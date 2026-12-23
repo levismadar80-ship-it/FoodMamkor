@@ -19,6 +19,8 @@ the badge / favorites attachment all preserved.
 # previously covered this complexity in producers.py cannot be migrated here
 # because pyproject.toml is protected by MEH-442 protect-lint-config hook.
 
+from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import structlog
@@ -889,20 +891,17 @@ def _open_for_orders_now_condition(open_now: bool) -> ColumnElement[bool]:
     return matches.is_(True) if open_now else matches.isnot(True)
 
 
-def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter pairs by design (MEH-1438 added the vegetarian OR-branch) — _SIMPLE_FILTERS / _DIETARY_FILTERS dispatch tables + structurally distinct query branches (vegetarian / kosher / verified [MEH-766] / category / delivery / city). Refactor would fragment coherent listing logic.
-    q: "Query[Any]", count_q: "Query[Any]", **filters: Any
-) -> tuple["Query[Any]", "Query[Any]"]:
-    """Apply the 14 boolean/scalar filter pairs to both queries."""
-    # Simple equality filters — driven from _SIMPLE_FILTERS so each new
-    # boolean column needs only an extra row, not a new branch.
-    for key, attr in _SIMPLE_FILTERS:
-        val = filters.get(key)
-        if val is None:
-            continue
-        col = getattr(Producer, attr)
-        q = q.filter(col == val)
-        count_q = count_q.filter(col == val)
+def _asked_cities(cities: list[Any]) -> list[Any]:
+    return [c for c in cities if c and c.strip()][:_MAX_DELIVERY_CITIES]
 
+
+def _declared_all(scope_attrs: tuple[str, ...]) -> Any:
+    return or_(*(getattr(Producer, attr) == "all" for attr in scope_attrs))
+
+
+def _on_off_conditions(filters: dict[str, Any]) -> list[Any]:
+    """The filters whose `false` is the exact complement of their `true`."""
+    pairs: list[tuple[str, Callable[[], Any]]] = []
     # MEH-1287 chunk B — the seasonal homepage module. `?in_season=true` means
     # "an editor marked this business as in season and the mark has not
     # expired": `in_season_until >= israel_today()`, inclusive, an Israel
@@ -920,13 +919,10 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # most obviously describes. `is_not(None)` is never NULL, so the negation
     # of the conjunction is always true or false and the two halves partition
     # the table. Asserted in both directions in the chunk-B tests.
-    in_season = filters.get("in_season")
-    if in_season is not None:
-        # MEH-4406: the editor's mark OR the category's calendar season, the
-        # same rule as the card's «בעונה» badge (cert_badges.SEASON_MONTHS).
-        season_cond = in_season_now_clause()
-        q = q.filter(season_cond if in_season else ~season_cond)
-        count_q = count_q.filter(season_cond if in_season else ~season_cond)
+    #
+    # MEH-4406: the editor's mark OR the category's calendar season, the
+    # same rule as the card's «בעונה» badge (cert_badges.SEASON_MONTHS).
+    pairs.append(("in_season", in_season_now_clause))
 
     # MEH-293 — dietary flag filter via EXISTS subquery on products.
     # `?vegan=true` matches producers with at least one is_vegan=TRUE product;
@@ -934,13 +930,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # overlap migration backfilled `products.is_vegan = producers.vegan` so
     # the matched set is identical on day 1 (modulo producers who had the
     # flag set but zero products — they correctly drop out per MEH-293).
-    for key, _prod_attr in _DIETARY_FILTERS:
-        val = filters.get(key)
-        if val is None:
-            continue
-        cond = diet_axis_condition(key)
-        q = q.filter(cond if val else ~cond)
-        count_q = count_q.filter(cond if val else ~cond)
+    pairs += [(key, partial(diet_axis_condition, key)) for key, _ in _DIETARY_FILTERS]
 
     # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE
     # (for vegetarian_all, either declaration; see _SCOPE_ALL_FILTERS).
@@ -957,64 +947,34 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # complement is "every business that has not declared 100%", not "every
     # business that declared it is not 100%" — those differ, and the honest one
     # is the former: we have no signal for the latter.
-    for key, scope_attrs in _SCOPE_ALL_FILTERS:
-        val = filters.get(key)
-        if val is None:
-            continue
-        cond = or_(*(getattr(Producer, attr) == "all" for attr in scope_attrs))
-        q = q.filter(cond if val else ~cond)
-        count_q = count_q.filter(cond if val else ~cond)
+    pairs += [(key, partial(_declared_all, attrs)) for key, attrs in _SCOPE_ALL_FILTERS]
 
     # MEH-1438 — vegetarian axis. A vegan product is vegetarian by definition,
     # so ?vegetarian=true matches a producer with at least one product that is
     # is_vegetarian OR is_vegan (the owner needn't mark both); ?vegetarian=false
     # is the complement (no such product). Kept out of _DIETARY_FILTERS because
     # that table maps a single column — this is a two-column OR condition.
-    vegetarian = filters.get("vegetarian")
-    if vegetarian is not None:
-        veg_cond = diet_axis_condition("vegetarian")
-        q = q.filter(veg_cond if vegetarian else ~veg_cond)
-        count_q = count_q.filter(veg_cond if vegetarian else ~veg_cond)
+    pairs.append(("vegetarian", partial(diet_axis_condition, "vegetarian")))
+    return [
+        condition() if filters[key] else ~condition()
+        for key, condition in pairs
+        if filters.get(key) is not None
+    ]
 
-    # MEH-2272 (MEH-1854 chunk 3b): the legacy boolean alias that MEH-2271
-    # mapped onto availability_state is gone. The router no longer declares
-    # the parameter, so nothing reaches this function under that key.
 
-    # MEH-291 Phase 3 — default-hide on_vacation. When the caller does NOT
-    # explicitly filter by availability_state, exclude vacation producers from
-    # the default listing (still reachable via direct slug / favorites / an
-    # explicit ?availability_state=on_vacation). User-visible behavior shift
-    # bundled with the Phase 3 frontend per Q2a.
-    # MEH-1986: the condition itself moved to catalog_default_availability_condition()
-    # above so the four sibling count/city/random endpoints apply the same rule
-    # rather than re-deriving it. The `is None` gate stays HERE, with one more
-    # opt-out: ?available_on asks about its own date, not about today (MEH-4074).
-    if not (filters.get("availability_state") or filters.get("available_on")):
-        q = q.filter(catalog_default_availability_condition())
-        count_q = count_q.filter(catalog_default_availability_condition())
-
-    # MEH-986 ch3b + MEH-1260: verified-only kosher filter with expiry
-    # enforcement — extracted to _kosher_condition (PLR0915 headroom).
-    kosher = filters.get("kosher")
-    if kosher is not None:
-        kosher_cond = _kosher_condition(kosher)
-        q = q.filter(kosher_cond)
-        count_q = count_q.filter(kosher_cond)
-    q, count_q = apply_declared_filters(q, count_q, filters)  # MEH-4367, MEH-4368
-
+def _status_conditions(filters: dict[str, Any]) -> list[Any]:
+    """Orders open now, a verified business, and the asked categories."""
+    conds: list[Any] = []
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —
-    # presence/absence pattern, filter BOTH q and count_q (a filter applied to
-    # only one makes the page and its x-total-count disagree).
+    # presence/absence pattern.
     open_for_orders_now = filters.get("open_for_orders_now")
     if open_for_orders_now is not None:
-        open_now_cond = _open_for_orders_now_condition(open_for_orders_now)
-        q = q.filter(open_now_cond)
-        count_q = count_q.filter(open_now_cond)
+        conds.append(_open_for_orders_now_condition(open_for_orders_now))
 
     # MEH-766: ?verified filters on verified_at (document-verified, MEH-762),
     # NOT the legacy is_verified boolean. # REUSES: kosher block above —
-    # presence/absence pattern, filter BOTH q and count_q.
+    # presence/absence pattern.
     # MEH-2520: "verified" now also needs the captured licence not to have
     # lapsed — the same predicate the public badge uses
     # (services/verification_status.py), so the filter and the badge cannot
@@ -1022,10 +982,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     verified = filters.get("verified")
     if verified is not None:
         verified_cond = verified_current_condition(Producer)
-        if not verified:
-            verified_cond = ~verified_cond
-        q = q.filter(verified_cond)
-        count_q = count_q.filter(verified_cond)
+        conds.append(verified_cond if verified else ~verified_cond)
 
     # MEH-1465: category filter is now OR over a list of ids. An EXISTS
     # (Producer.categories.any) replaces the prior JOIN — a producer linked to
@@ -1038,15 +995,14 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     category = filters.get("category")
     if category:
         category_ids = category if isinstance(category, list) else [category]
-        cat_cond = Producer.categories.any(Category.id.in_(category_ids))
-        q = q.filter(cat_cond)
-        count_q = count_q.filter(cat_cond)
+        conds.append(Producer.categories.any(Category.id.in_(category_ids)))
+    return conds
 
+
+def _delivery_scope(filters: dict[str, Any]) -> tuple[Any, list[Any] | None]:
+    """(the one delivery condition asked for, the cities it is about)."""
     delivery_city = filters.get("delivery_city")
     delivery_cities = filters.get("delivery_cities")
-    has_delivery = filters.get("has_delivery")
-    pickup_points = filters.get("pickup_points")  # MEH-2046
-    on_site = filters.get("on_site")  # MEH-2598
     # MEH-1645: single canonical day (router 422s anything else). When a city
     # is present the combined condition REPLACES _delivery_city_condition —
     # v1 deliberately drops the nationwide OR-branch (no explicit day row =
@@ -1068,26 +1024,24 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     #     the way `has_delivery` silently was (it was the last elif).
     #   - with pickup absent, exactly one condition is applied and the emitted
     #     SQL is byte-identical to the pre-2046 chain.
-    delivery_scope_cond = None
     # The cities that scope the pickup arm (MEH-2046 decision 4). `city`
     # (Producer.city) is deliberately NOT one of them: that axis is AND-ed
     # separately below and says where the business IS, not where it serves.
-    scope_cities = None
     if delivery_city:
-        scope_cities = [delivery_city]
         if delivery_days:
-            delivery_scope_cond = _delivery_day_condition(delivery_days, delivery_city)
-        else:
-            # MEH-1255: nationwide producers now match any delivery_city EXCEPT
-            # their exclusion list ("לכל הארץ חוץ מ:"). EXISTS (.any()) is used
-            # so the OR branch isn't swallowed by join semantics; for area-based
-            # producers the result set is identical. Extracted to
-            # _delivery_city_condition so MEH-1487's OR-list reuses it verbatim.
-            delivery_scope_cond = _delivery_city_condition(delivery_city)
-    elif delivery_days:
+            return _delivery_day_condition(delivery_days, delivery_city), [
+                delivery_city
+            ]
+        # MEH-1255: nationwide producers now match any delivery_city EXCEPT
+        # their exclusion list ("לכל הארץ חוץ מ:"). EXISTS (.any()) is used
+        # so the OR branch isn't swallowed by join semantics; for area-based
+        # producers the result set is identical. Extracted to
+        # _delivery_city_condition so MEH-1487's OR-list reuses it verbatim.
+        return _delivery_city_condition(delivery_city), [delivery_city]
+    if delivery_days:
         # Day(s) without a city — every explicit row on any selected day, any city.
-        delivery_scope_cond = _delivery_day_condition(delivery_days)
-    elif delivery_cities:
+        return _delivery_day_condition(delivery_days), None
+    if delivery_cities:
         # MEH-1487: region fallback — OR the SAME per-city condition across
         # the region's cities (nationwide-minus-excluded honoured per city).
         # MEH-2036: the day axis is deliberately NOT threaded here. The fallback
@@ -1096,18 +1050,20 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         # use-home-page.js), so narrowing it by day would shrink a list whose
         # whole purpose is to be a wider net after the strict query returned 0.
         # Cap + empty-strip guard bound a hostile / malformed list.
-        cities: list[Any] | None = [c for c in delivery_cities if c and c.strip()][
-            :_MAX_DELIVERY_CITIES
-        ]
-        if cities:
-            scope_cities = cities
-            delivery_scope_cond = or_(*[_delivery_city_condition(c) for c in cities])
-    elif has_delivery:
+        cities = _asked_cities(delivery_cities)
+        reach = [_delivery_city_condition(c) for c in cities]
+        return (or_(*reach), cities) if cities else (None, None)
+    if filters.get("has_delivery"):
         # MEH-1836: was a bare delivery_areas.any(), which nationwide producers
         # can never satisfy — see _has_delivery_condition for why the exclusion
         # list is not consulted on this axis.
-        delivery_scope_cond = _has_delivery_condition()
+        return _has_delivery_condition(), None
+    return None, None
 
+
+def _service_conditions(filters: dict[str, Any]) -> list[Any]:
+    """Delivery, pickup and a walk-in store: peers, OR-ed into one condition."""
+    delivery_scope_cond, scope_cities = _delivery_scope(filters)
     if scope_cities is None and (filters.get("near_city") or "").strip():
         # MEH-2602: with only the map's city filter active, a pickup point
         # counts when it is in that city — same reading as a delivery city.
@@ -1117,29 +1073,28 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # every surface. `?on_site=true` still answers for old shared links.
     # The store arm follows the same city scope as the pickup rows
     # (store_condition.walk_in_store_condition, review finding).
-    store_cond = walk_in_store_condition(scope_cities)
     pickup_cond = (
-        or_(_pickup_condition(scope_cities), store_cond) if pickup_points else None
+        or_(_pickup_condition(scope_cities), walk_in_store_condition(scope_cities))
+        if filters.get("pickup_points")  # MEH-2046
+        else None
     )
     # MEH-2598: a third peer of the service group, OR-ed like pickup.
-    on_site_cond = _on_site_condition() if on_site else None
-    service_conds = [
+    on_site_cond = _on_site_condition() if filters.get("on_site") else None
+    asked = [
         c for c in (delivery_scope_cond, pickup_cond, on_site_cond) if c is not None
     ]
-    if service_conds:
-        # or_() over a single clause would render it unchanged, but the explicit
-        # branch keeps "one filter sent → pre-2046 SQL" true by construction
-        # rather than by trusting a library detail.
-        service_group = (
-            or_(*service_conds) if len(service_conds) > 1 else service_conds[0]
-        )
-        q = q.filter(service_group)
-        count_q = count_q.filter(service_group)
+    # or_() over a single clause would render it unchanged, but the explicit
+    # branch keeps "one filter sent → pre-2046 SQL" true by construction
+    # rather than by trusting a library detail.
+    return [or_(*asked)] if len(asked) > 1 else asked
 
+
+def _place_conditions(filters: dict[str, Any]) -> list[Any]:
+    """Where the business is: `city`, `cities` and `near_city`, AND-ed."""
+    conds: list[Any] = []
     city = filters.get("city")
     if city:
-        q = q.filter(_city_matches(Producer.city, city))
-        count_q = count_q.filter(_city_matches(Producer.city, city))
+        conds.append(_city_matches(Producer.city, city))
 
     # MEH-2790: OR over several cities, for the category x region landing
     # pages — a region is 7 to 18 towns, and `city` takes exactly one.
@@ -1156,23 +1111,59 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # Capped at _MAX_DELIVERY_CITIES and empty-stripped, exactly like the
     # MEH-1487 `delivery_cities` list: same shape of input, same hostile-caller
     # bound. Over the cap the router 422s rather than silently truncating.
-    cities = filters.get("cities")
-    if cities:
-        clean = [c for c in cities if c and c.strip()][:_MAX_DELIVERY_CITIES]
-        if clean:
-            located = or_(*[_located_in_city_condition(c) for c in clean])
-            q = q.filter(located)
-            count_q = count_q.filter(located)
+    clean = _asked_cities(filters.get("cities") or [])
+    if clean:
+        conds.append(or_(*[_located_in_city_condition(c) for c in clean]))
 
     near_city = (filters.get("near_city") or "").strip()
     if near_city:
         # MEH-2602: AND-ed like `city`, so it narrows whatever the service
         # ladder above produced (a delivery_city sent alongside still applies).
-        near_cond = _near_city_condition(near_city)
-        q = q.filter(near_cond)
-        count_q = count_q.filter(near_cond)
+        conds.append(_near_city_condition(near_city))
+    return conds
 
-    return q, count_q
+
+def _apply_scalar_filters(
+    q: "Query[Any]", count_q: "Query[Any]", **filters: Any
+) -> tuple["Query[Any]", "Query[Any]"]:
+    """Apply every boolean/scalar filter to both queries. The conditions are
+    built once: a filter applied to only one of them makes the page and its
+    x-total-count disagree."""
+    # Simple equality filters — driven from _SIMPLE_FILTERS so each new
+    # boolean column needs only an extra row, not a new branch.
+    conds = [
+        getattr(Producer, attr) == filters[key]
+        for key, attr in _SIMPLE_FILTERS
+        if filters.get(key) is not None
+    ]
+    conds += _on_off_conditions(filters)
+
+    # MEH-291 Phase 3 — default-hide on_vacation. When the caller does NOT
+    # explicitly filter by availability_state, exclude vacation producers from
+    # the default listing (still reachable via direct slug / favorites / an
+    # explicit ?availability_state=on_vacation). User-visible behavior shift
+    # bundled with the Phase 3 frontend per Q2a.
+    # MEH-1986: the condition itself moved to catalog_default_availability_condition()
+    # above so the four sibling count/city/random endpoints apply the same rule
+    # rather than re-deriving it. The `is None` gate stays HERE, with one more
+    # opt-out: ?available_on asks about its own date, not about today (MEH-4074).
+    if not (filters.get("availability_state") or filters.get("available_on")):
+        conds.append(catalog_default_availability_condition())
+
+    # MEH-986 ch3b + MEH-1260: verified-only kosher filter with expiry
+    # enforcement — extracted to _kosher_condition (PLR0915 headroom).
+    kosher = filters.get("kosher")
+    if kosher is not None:
+        conds.append(_kosher_condition(kosher))
+    q, count_q = apply_declared_filters(  # MEH-4367, MEH-4368
+        q.filter(*conds), count_q.filter(*conds), filters
+    )
+    conds = [
+        *_status_conditions(filters),
+        *_service_conditions(filters),
+        *_place_conditions(filters),
+    ]
+    return q.filter(*conds), count_q.filter(*conds)
 
 
 def _token_search_filter(db: Session, token: str) -> ColumnElement[bool]:
