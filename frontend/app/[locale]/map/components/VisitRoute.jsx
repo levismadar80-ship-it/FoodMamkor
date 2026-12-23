@@ -107,7 +107,8 @@ export function VisitRouteRow({ producer, location = null }) {
   const { t, available, added, toggle } = useRouteToggle(producer, location);
   if (!available) return null;
   return (
-    <div className="mt-2">
+    // Desktop only: on a phone a pick opens the card with VisitRouteTile.
+    <div className="mt-2 hidden lg:block">
       <Button
         variant={added ? "secondary" : "outlined"}
         size="sm"
