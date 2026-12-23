@@ -120,7 +120,6 @@ duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה לא הצליחה. נסו שוב.
-duplicate	2	הפעולה לא ניתנת לביטול.
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל

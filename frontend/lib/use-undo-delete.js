@@ -26,6 +26,7 @@ import { dismissToast, showToast } from "@/lib/toast";
 
 export const UNDO_MS = 8000;
 const TOAST_ID = "undo-delete";
+const ACTION = '[data-testid="toast-action"]';
 
 // The delete on its way to the server. Outside the hook, so a screen that
 // closes and opens again waits for it before it reads the list.
@@ -33,8 +34,9 @@ let sending = /** @type {Promise<void> | null} */ (null);
 
 /**
  * @typedef {{ send: () => Promise<unknown>, restore: () => void, failed: () => void,
- *   message: string, label: string }} PendingDelete
- *   send: the request; restore: put the row back; failed: say it was not deleted
+ *   message: string, label: string, focusBack?: () => void }} PendingDelete
+ *   send: the request; restore: put the row back; failed: say it was not deleted;
+ *   focusBack: where the focus goes when the toast closes under it
  */
 
 export function useUndoDelete() {
@@ -45,7 +47,9 @@ export function useUndoDelete() {
     if (!job) return null;
     pending.current = null;
     clearTimeout(job.timer);
+    const held = document.activeElement?.matches(ACTION);
     dismissToast(TOAST_ID);
+    if (held) job.focusBack?.();
     return job;
   }, []);
 
@@ -59,11 +63,13 @@ export function useUndoDelete() {
         job.restore();
         job.failed();
       },
-    ).finally(() => {
-      if (sending === mine) sending = null;
+    );
+    // Two on their way: whoever waits, waits for both.
+    const all = Promise.all([sending, mine]).then(() => {}).finally(() => {
+      if (sending === all) sending = null;
     });
-    sending = mine;
-    return mine;
+    sending = all;
+    return all;
   }, [take]);
 
   const start = useCallback((/** @type {PendingDelete} */ job) => {
@@ -74,6 +80,9 @@ export function useUndoDelete() {
       duration: UNDO_MS,
       action: { label: job.label, onClick: () => take()?.restore() },
     });
+    // The toast is last in the page, far from the row: without this a keyboard
+    // could not reach it in time. A mouse shows no ring (focus-visible).
+    setTimeout(() => document.querySelector(ACTION)?.focus({ preventScroll: true }), 0);
   }, [flush, take]);
 
   useEffect(() => {

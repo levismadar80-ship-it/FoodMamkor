@@ -81,11 +81,11 @@ function enqueue(message, type, duration, options) {
     : [...toasts, entry];
   listeners.forEach((l) => l());
   clearTimeout(keyedTimers.get(key));
-  keyedTimers.set(key, setTimeout(() => drop(key), duration));
+  keyedTimers.set(key, setTimeout(() => closeKey(key), duration));
 }
 
 /** @param {string} key */
-function drop(key) {
+function closeKey(key) {
   clearTimeout(keyedTimers.get(key));
   keyedTimers.delete(key);
   if (!toasts.some((t) => t.key === key)) return;
@@ -95,7 +95,7 @@ function drop(key) {
 
 /** Close the toast raised with this `options.id` now. @param {string} id */
 export function dismissToast(id) {
-  drop(`id:${id}`);
+  closeKey(`id:${id}`);
 }
 
 /**

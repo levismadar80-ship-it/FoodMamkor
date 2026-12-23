@@ -20,7 +20,7 @@
 "use client";
 
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import useDialogFocus from "@/hooks/useDialogFocus";
 import Image from "next/image";
@@ -166,7 +166,11 @@ export default function ProductsSection({
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
   const tPrice = useTranslations("product_price"); // MEH-2924
-  const [products, setProducts] = useState(null);
+  // MEH-4467: every row the server has; a deleted one is only hidden until its
+  // DELETE is sent, so a list that loads meanwhile cannot bring it back.
+  const [rows, setProducts] = useState(null);
+  const [goneIds, setGoneIds] = useState(/** @type {string[]} */ ([]));
+  const products = useMemo(() => rows && rows.filter((p) => !goneIds.includes(p.id)), [rows, goneIds]);
   // MEH-297: products a new owner imported at signup, waiting for her review.
   // MEH-4590: and where they came from (a Wolt read shows the Wolt notes).
   const signupImport = usePendingImport(accountEmail);
@@ -556,14 +560,21 @@ export default function ProductsSection({
   // MEH-4467: the row goes at once and «ביטול» in the toast brings it back;
   // the DELETE is sent when the toast closes (lib/use-undo-delete.js).
   const handleDelete = (id) => {
-    const at = products.findIndex((p) => p.id === id);
-    const removed = products[at];
+    const at = rows.findIndex((p) => p.id === id);
+    const removed = rows[at];
     setConfirmDelete(null);
     if (!removed) return;
-    setProducts((p) => p.filter((x) => x.id !== id));
+    setGoneIds((g) => [...g, id]);
     undoDelete.start({
-      send: () => api.delete(`/producers/me/products/${id}`, { keepalive: true }),
-      restore: () => setProducts((p) => [...p.slice(0, at), removed, ...p.slice(at)]),
+      send: () => api.delete(`/producers/me/products/${id}`, { keepalive: true }).catch((err) => {
+        if (err?.response?.status !== 404) throw err; // 404: deleted elsewhere, nothing to bring back
+      }),
+      restore: () => {
+        setGoneIds((g) => g.filter((x) => x !== id));
+        // A saved order (ProductOrganizer) writes a list without the hidden row.
+        setProducts((p) => (p.some((x) => x.id === id) ? p : [...p.slice(0, at), removed, ...p.slice(at)]));
+      },
+      focusBack: () => sectionRef.current?.focus({ preventScroll: true }),
       failed: () => showToast.error(tErr("delete_failed")),
       message: t("toast_deleted"), // MEH-1446
       label: t("toast_deleted_undo"),
@@ -652,6 +663,7 @@ export default function ProductsSection({
           initialSource={signupImport?.source ?? null}
           initialReadInfo={signupImport?.readInfo ?? null}
           onClosed={signupRows ? clearPendingImport : undefined}
+          beforeWrite={undoDelete.flush}
           onPublished={() => setReloadKey((k) => k + 1)}
           onDelivery={onDelivery}
           onOpenDelivery={onOpenDelivery}
@@ -663,6 +675,7 @@ export default function ProductsSection({
       {products && !loadError && (
         <CatalogSync
           hidden={adding || editingId !== null}
+          beforeWrite={undoDelete.flush}
           onSynced={() => setReloadKey((k) => k + 1)}
         />
       )}

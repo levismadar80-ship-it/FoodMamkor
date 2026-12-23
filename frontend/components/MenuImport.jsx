@@ -151,15 +151,17 @@ async function readBatch(batch, source, tooBig) {
  * `onDelivery` / `onOpenDelivery` (MEH-4590): the host's delivery card takes
  * the catalog's delivery rows, and shows them; without them the result only
  * says where delivery is set.
+ * `beforeWrite`: called before the menu is read against the list and before it
+ *   is published (a delete that waits for its undo goes first, MEH-4467).
  * `onClosed`: the review ended (published or cancelled).
  * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots, and
  * `initialReadInfo` how that read went (MEH-4590).
  * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
  *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean } | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
- *   onOpenDelivery?: (() => void) | null, onClosed?: () => void }} props
+ *   onOpenDelivery?: (() => void) | null, onClosed?: () => void, beforeWrite?: () => Promise<void> | null }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -192,6 +194,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setError("");
     setDone(null);
     setPhase("reading");
+    await beforeWrite?.();
     /** @type {import("@/lib/menu-delivery").DeliveryRow[]} */
     const seen = [];
     const out = await readMenuInBatches(files, async (batch) => {
@@ -216,6 +219,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setPhase("publishing");
     const sent = rows.filter((r) => r.action !== "skip");
     try {
+      await beforeWrite?.();
       const res = await api.post("/producers/me/menu-import/publish", { products: sent.map(toPayload) });
       // The products exist once the server said 201; a body we can't parse
       // still reloads the list, which is the source of truth.
