@@ -45,6 +45,10 @@ export default function SmoothScrollProvider({ children }) {
         duration: 1.2,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
+        // Without it the wheel over an open panel («סינון», the chat, a
+        // dropdown) scrolled the page behind and the panel's last rows could
+        // not be reached with a mouse (measured 22/12 at 1280x900).
+        allowNestedScroll: true,
       });
       const raf = (/** @type {number} */ time) => {
         lenis?.raf(time);

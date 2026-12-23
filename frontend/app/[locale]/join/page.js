@@ -16,6 +16,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -162,10 +163,8 @@ export default async function JoinPage({ params }) {
               trackPlacement="join-hero"
               data-testid="join-cta"
               // Design pass 09/12 (Sapir: «את הכפתור אפשר לשפר»): the house
-              // pill (ui/Button's primary look: buttonLook() lives in a client
-              // module, so this server page spells the same classes), taller
-              // and wider than the old rounded-lg box, with a forward arrow.
-              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring"
+              // pill, taller and wider than the old box, with a forward arrow.
+              className={JOIN_CTA}
             >
               {t("cta")}
               {/* MEH-938: ArrowRight + rtl:rotate-180 = reading-forward in both locales */}

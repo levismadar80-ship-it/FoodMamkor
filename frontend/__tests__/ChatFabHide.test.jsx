@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, cleanup, act, fireEvent, within } from "@testing-library/react";
+import { render, screen, cleanup, act, fireEvent, within, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -145,8 +145,8 @@ describe("the cookie banner (MEH-3076)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: he.modals.cookie_banner.essential_only }));
     expect(screen.queryByTestId("cookie-banner")).toBeNull();
-    await act(async () => {}); // the launcher re-scans on the DOM change
-    expect(launcher.hasAttribute("data-stepped-aside")).toBe(false);
+    // The launcher re-scans on the DOM change.
+    await waitFor(() => expect(launcher.hasAttribute("data-stepped-aside")).toBe(false));
     localStorage.removeItem("cookieConsent");
   });
 });

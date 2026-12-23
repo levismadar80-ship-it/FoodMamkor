@@ -28,7 +28,7 @@ def _ways(client, shop) -> set[str]:
 
 def _delivers(db, shop, fee=None, cities=("חיפה",)):
     shop.producer.offers_delivery = True
-    shop.producer.delivery_cities = list(cities)
+    db.add_all(DeliveryArea(producer_id=shop.producer.id, city=c) for c in cities)
     shop.producer.delivery_fee = fee
     db.commit()
 
@@ -69,6 +69,16 @@ def test_a_fee_with_no_city_served_offers_pickup_only(client, db, flag_on):
     assert _ways(client, shop) == {"pickup"}
 
 
+def test_the_old_city_list_serves_nobody(client, db, flag_on):
+    # MEH-903: producers.delivery_cities is on its way out; only delivery_areas
+    # rows (or nationwide) say where she delivers.
+    shop = Shop(db)
+    _delivers(db, shop, fee=20, cities=())
+    shop.producer.delivery_cities = ["חיפה"]
+    db.commit()
+    assert _ways(client, shop) == {"pickup"}
+
+
 def test_delivery_switched_off_offers_pickup_only(client, db, flag_on):
     shop = Shop(db)
     _delivers(db, shop, fee=20)
@@ -81,7 +91,6 @@ def test_the_missing_fee_is_told_before_the_minimum():
     facts = delivery.DeliveryFacts(
         offers_delivery=True,
         nationwide=False,
-        cities=frozenset(),
         excluded_cities=frozenset(),
         fee=None,
         free_above=None,

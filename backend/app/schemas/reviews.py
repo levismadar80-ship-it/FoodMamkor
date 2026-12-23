@@ -164,6 +164,10 @@ class ReviewsPage(BaseModel):
     # MEH-1337: visible reviews per star, "1".."5", over the whole business
     # (every page), for the distribution bars. Always all five keys.
     rating_counts: dict[str, int] = {}
+    # MEH-4242: the signed-in viewer may write a first review of this business
+    # (reviews.py `_can_write_first`). False for a guest, for one who already
+    # reviewed it, and on every page but the first.
+    can_write_first: bool = False
 
     model_config = {"from_attributes": True}
 
