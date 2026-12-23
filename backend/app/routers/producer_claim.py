@@ -563,7 +563,7 @@ def claim_producer(
     if user.role == "admin":
         raise HTTPException(
             status_code=403,
-            detail="מנהלת מערכת לא יכולה לקבל עמוד של בית עסק. היכנסי עם חשבון אחר.",
+            detail="חשבון ניהול לא יכול לקבל עמוד של בית עסק. נכנסים עם חשבון אחר.",
         )
     if user.producer_id or user.is_producer:
         raise HTTPException(status_code=409, detail="לחשבון הזה כבר יש בית עסק רשום")

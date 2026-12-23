@@ -678,7 +678,7 @@ def _contact_proof(
             return "order"
         raise HTTPException(
             status_code=403,
-            detail="אפשר לכתוב ביקורת עד 90 יום אחרי הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר בעמוד, ואז תוכלו לכתוב.",
+            detail="אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב.",
         )
     return "click"  # an edit: the source was set at creation and is kept
 

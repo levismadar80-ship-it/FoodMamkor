@@ -99,8 +99,10 @@ describe("what is in the rescue bag", () => {
     expect(screen.queryByTestId("rescue-items-save")).toBeNull();
     failing.clear();
     fireEvent.click(screen.getByTestId("rescue-items-error-retry"));
+    fireEvent.click(await screen.findByTestId("rescue-items-toggle"));
     expect(await screen.findByTestId("rescue-items-input")).toHaveValue("לחם, עוגיות");
-    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("rescue-items-save"));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(URL, { items: ["לחם", "עוגיות"], allergens: ["gluten"], seen: { items: ["לחם", "עוגיות"], allergens: ["gluten"] } }));
   });
 
   it("nor can it be saved while the read is on its way", async () => {

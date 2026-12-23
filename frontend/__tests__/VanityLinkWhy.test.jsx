@@ -30,7 +30,7 @@ describe("VanityLinkCard «?» — why share the link", () => {
     renderCard();
     fireEvent.click(screen.getByTestId("vanity-why"));
     const content = screen.getByTestId("vanity-why-content");
-    expect(content.textContent).toContain("גוגל מוצא עמודים דרך קישורים מאתרים אחרים.");
+    expect(content.textContent).toContain("גוגל מוצא עמודים דרך קישורים.");
     const source = screen.getByText("ככה גוגל מסביר את זה");
     expect(source.getAttribute("href")).toBe(
       "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he",
