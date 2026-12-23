@@ -113,8 +113,9 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
       />
       {/* The line keeps its height while empty: the message appears on leaving
           the field, often by pressing «הבא», and a button that moved under the
-          finger would miss that press. */}
-      <p id="register-email-error" aria-live="polite" className="mt-1.5 min-h-4 text-xs text-error text-start">{emailError}</p>
+          finger would miss that press. The negative margin sits it in the
+          normal gap between two fields, so an empty line leaves no hole. */}
+      <p id="register-email-error" aria-live="polite" className="mt-1 -mb-3 min-h-4 text-xs text-error text-start">{emailError}</p>
       </div>
       <EmailTypoHint fieldId="producer-account-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       {/* MEH-328 Chunk C: emailExistsWarning render block removed
