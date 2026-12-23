@@ -12,9 +12,10 @@ import he from "../messages/he.json";
 
 // MEH-4467: a sheet's handle used to answer only a long drag, and the sheet
 // stood still under the finger until it closed.
-function Sheet({ onClose }) {
+function Sheet({ onClose, open = true }) {
   const panelRef = useRef(null);
   const drag = useDragToClose({ panelRef, onClose });
+  if (!open) return null;
   return (
     <div ref={panelRef} data-testid="panel">
       <div data-testid="handle" {...drag} />
@@ -86,6 +87,31 @@ describe("useDragToClose", () => {
     const { unmount } = render(<Sheet onClose={onClose} />);
     drag([[100, 0], [190, 900]])(1200);
     unmount();
+    act(() => vi.runAllTimers());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // LocationModal stays mounted and renders nothing when it closes.
+  it("the same when the window stays mounted and only its panel is gone", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Sheet onClose={onClose} />);
+    drag([[100, 0], [190, 900]])(1200);
+    rerender(<Sheet onClose={onClose} open={false} />);
+    act(() => vi.runAllTimers());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("a second finger, or a cancelled touch, lets go and settles back", () => {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    const handle = screen.getByTestId("handle");
+    const release = drag([[100, 0], [190, 900]]);
+    fireEvent.touchStart(handle, { touches: [{ clientY: 190 }, { clientY: 195 }] });
+    expect(panel().style.transform).toBe("");
+    release(1200);
+    drag([[100, 0], [190, 900]]);
+    fireEvent.touchCancel(handle);
+    expect(panel().style.transform).toBe("");
     act(() => vi.runAllTimers());
     expect(onClose).not.toHaveBeenCalled();
   });

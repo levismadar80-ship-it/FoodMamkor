@@ -266,6 +266,13 @@ export default function MapBottomSheet({
     onSnapChange(snapped);
   }, [transient, snap, onSnapChange]);
 
+  // A call or a system gesture took the touch: back to where it rested.
+  const onTouchCancel = useCallback(() => {
+    claimed.current = undefined;
+    dragging.current = false;
+    setTransient(null);
+  }, []);
+
   useEffect(() => {
     const el = sheetRef.current;
     if (!el) return;
@@ -275,12 +282,14 @@ export default function MapBottomSheet({
     // and then fail to act on it.
     el.addEventListener("touchmove", onTouchMove, { passive: false });
     el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchCancel);
     return () => {
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchCancel);
     };
-  }, [onTouchStart, onTouchMove, onTouchEnd]);
+  }, [onTouchStart, onTouchMove, onTouchEnd, onTouchCancel]);
 
   return (
     <div
