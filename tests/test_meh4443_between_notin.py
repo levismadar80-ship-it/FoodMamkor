@@ -34,6 +34,7 @@ SOURCES = sorted(
 SUBQUERY_REASONS = {
     "app/services/rescue_digest.py": (1, "selects ProducerLocation.id, a primary key"),
     "app/services/draft_twins.py": (1, "selects User.producer_id filtered isnot(None)"),
+    "app/services/retention_messages.py": (1, "selects CatalogSyncRun.id, a primary key"),
 }
 
 
