@@ -72,6 +72,7 @@ from app.services.oauth_verifiers import (
     verify_google_token as _verify_google_token,
 )
 from app.constants import TERMS_VERSION
+from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
 from app.database import get_db
 from app.models import Producer, User
@@ -290,6 +291,7 @@ async def register(
     # via response time (HIBP + bcrypt ≈ 100ms vs DB-only ≈ 1ms).
     #
     # Order:
+    #   0. the robot check     (Cloudflare, off without a secret) ← both
     #   1. validate_password   (HIBP network call)  ← both branches
     #   2. hash_password       (bcrypt 50-200ms)    ← both branches
     #   3. existence lookup    (cheap DB read)
@@ -303,6 +305,8 @@ async def register(
     # network errors); only confirmed deny-list / breach matches block.
     # 422 here is input validation, not enumeration — same response for any
     # caller that posts a too-weak password regardless of email existence.
+    # MEH-4467: in a thread, because it waits for Cloudflare.
+    await asyncio.to_thread(require_human, request, "signup")
     result = await validate_password(data.password)
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
@@ -815,6 +819,8 @@ def forgot_password(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Send a password-reset email. Always returns 200 to prevent email enumeration."""
+    # MEH-4467: before the lookup, so a refusal says nothing about the address.
+    require_human(request, "forgot_password")
     user = user_by_email(db, data.email)
     if user:
         token = secrets.token_urlsafe(32)

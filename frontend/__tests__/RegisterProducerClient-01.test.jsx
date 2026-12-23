@@ -77,6 +77,9 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+// MEH-4467: Cloudflare is not reached here; the submit tests read what was asked.
+const humanCheck = vi.hoisted(() => vi.fn(async () => [{ headers: { "X-Human-Check": "t" } }]));
+vi.mock("@/lib/human-check", () => ({ humanCheck }));
 
 // CitySearch stub — emits a string via onChange (MEH-853 contract), so the test
 // can set `city` without the real /cities fetch. Mirrors ModalFocusReturn:62.
@@ -337,8 +340,13 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
     await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
-    const [url, body] = registerPosts(api.post)[0];
+    const [url, body, config] = registerPosts(api.post)[0];
     expect(url).toBe("/auth/register/producer");
+    // MEH-4467: a new account carries the robot check, shown inside this step.
+    expect(config).toEqual({ headers: { "X-Human-Check": "t" } });
+    const [form, host] = humanCheck.mock.calls[0];
+    expect(form).toBe("business_signup");
+    expect(host.dataset.testid).toBe("register-frame-category");
     // Chunk C + D fields ride along, plus the pre-existing frozen fields.
     expect(body).toMatchObject({
       producer_name: "העסק שלי",
@@ -492,6 +500,8 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(screen.queryByText(`${K}.success.inbox_title`)).not.toBeInTheDocument();
     expect(localStorage.getItem("token")).toBe("tok-123");
     expect(refreshUser).toHaveBeenCalled();
+    // MEH-4467: a signed-in person is not asked to prove she is not a robot.
+    expect(humanCheck).not.toHaveBeenCalled();
   });
 
   // MEH-1814: the regression test. The two tests above pass on the BROKEN code

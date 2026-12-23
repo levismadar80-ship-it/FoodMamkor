@@ -36,7 +36,15 @@ REFUSED_DETAIL = "לא הצלחנו לוודא שאתם לא רובוט, ולכ�
 
 # The form a token was made for. The browser names it when it asks for the
 # token, so one from the newsletter cannot be spent on an order code.
-Form = Literal["order_phone_code", "contact", "newsletter", "business_suggestion"]
+Form = Literal[
+    "order_phone_code",
+    "contact",
+    "newsletter",
+    "business_suggestion",
+    "signup",
+    "business_signup",
+    "forgot_password",
+]
 
 # Answers that are about us or about Cloudflare, never about the visitor.
 _OUR_KEY_IS_WRONG = frozenset({"missing-input-secret", "invalid-input-secret"})

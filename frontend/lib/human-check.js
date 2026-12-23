@@ -16,7 +16,7 @@
 
 import { env } from "@/lib/env.client";
 
-/** @typedef {"order_phone_code" | "contact" | "newsletter" | "business_suggestion"} HumanForm */
+/** @typedef {"order_phone_code" | "contact" | "newsletter" | "business_suggestion" | "signup" | "business_signup" | "forgot_password"} HumanForm */
 
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const HEADER = "X-Human-Check";

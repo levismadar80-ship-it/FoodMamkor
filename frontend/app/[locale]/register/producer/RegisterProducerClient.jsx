@@ -10,6 +10,7 @@ import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
 import { trackEvent } from "@/lib/analytics";
 import { detailToMessage } from "@/lib/errors";
+import { humanCheck } from "@/lib/human-check";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { Link } from "@/i18n/navigation";
 import AccountStep from "./steps/AccountStep";
@@ -755,7 +756,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // the non-upgrade 409 branch is removed entirely in Chunk D — collisions
   // return an identical 200 ack and step 3 renders the inbox-check UI.
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (/** @type {Element | null} */ host) => {
     setError("");
     setLoading(true);
     try {
@@ -868,7 +869,9 @@ function RegisterProducerPageBody({ routeKind }) {
       // MEH-3026 (F11): the outreach link's token, so the lead it came from is
       // marked «נרשמה». The server ignores an unknown or expired one.
       if (prefillToken) body.prefill_token = prefillToken;
-      const res = await api.post("/auth/register/producer", body);
+      // MEH-4467: a signed-in person is not asked; the server asks new accounts only.
+      const robotCheck = isUpgrade ? [] : await humanCheck("business_signup", host);
+      const res = await api.post("/auth/register/producer", body, ...robotCheck);
       // MEH-328 Chunk D: branch on response shape rather than the frontend
       // `isUpgrade` flag — guards against a token expiring between mount
       // and submit (frontend would think upgrade, backend would have taken

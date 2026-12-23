@@ -3,7 +3,7 @@
 # Third column (MEH-4467): what stops a robot. "bots checked" (the handler calls require_human) | "bots soon: <why>" (frozen list, only shrinks) | "bots no: <why>".
 POST /auth/apple	sign-in: runs before there is a session; provider token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/check-password	strength check while typing a new password, before an account exists; stores nothing	bots no: stores nothing, sends nothing, costs nothing
-POST /auth/forgot-password	the user cannot sign in; always answers the same, so it reveals no account	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /auth/forgot-password	the user cannot sign in; always answers the same, so it reveals no account	bots checked
 POST /auth/google	sign-in: runs before there is a session; Google ID token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/google/code	sign-in: runs before there is a session; OAuth code exchanged with Google	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/login	sign-in: runs before there is a session; 5/minute per IP + a self-clearing ceiling of 10 failed attempts per address in 15 minutes (MEH-3372), no account lockout	bots no: has its own limit of failed attempts per address; a failed check would lock people out
@@ -13,8 +13,8 @@ POST /auth/owner-invite/email-code	the invite token from the e-mail is the only 
 POST /auth/passkey/login/recovery	admin recovery-code sign-in, before there is a session	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/passkey/login/verify	passkey sign-in, before there is a session; WebAuthn signature verified	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/refresh	the refresh cookie is the credential	bots no: the caller must already hold a token, a cookie or a signature
-POST /auth/register	account creation happens before there is an account	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
-POST /auth/register/producer	business signup creates the account	bots soon: a robot could fill it, send messages through it or spend a budget (MEH-4467, next PRs)
+POST /auth/register	account creation happens before there is an account	bots checked
+POST /auth/register/producer	business signup creates the account	bots checked
 POST /auth/register/producer/oauth	business signup with Google; provider token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/reset-password	the e-mailed reset token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /business-suggestions	writes to or merges into the private outreach lead queue (never shown publicly); honeypot field; 5/hour per IP	bots checked

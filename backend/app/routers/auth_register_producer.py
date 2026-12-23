@@ -67,6 +67,7 @@ from app.constants import TERMS_VERSION
 from app.services.license_validation import ensure_license_for_categories
 from app.services.producer_queries import market_stand_centroids
 from app.services.producer_signup import create_registered_producer
+from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
 from app.services.outreach_lead_registration import mark_lead_registered  # MEH-3026
@@ -231,6 +232,10 @@ async def register_producer(
             status_code=422,
             detail="מייל, שם וסיסמה הם שדות חובה",
         )
+
+    # MEH-4467: only here. An upgrade is a signed-in person, whose account
+    # passed the check when it was opened. In a thread: it waits for Cloudflare.
+    await asyncio.to_thread(require_human, request, "business_signup")
 
     # MEH-328: timing-equalised. Both branches run validate_password
     # (HIBP) + hash_password (bcrypt) before the existence lookup so

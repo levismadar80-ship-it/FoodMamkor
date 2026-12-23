@@ -6,6 +6,7 @@ import { HeartStraight } from "@phosphor-icons/react";
 import { afterStreamSettled } from "@/lib/stream-settled";
 import { useTranslations } from "next-intl";
 import api from "./api";
+import { humanCheck } from "./human-check"; // MEH-4467
 import {
   clearPendingAction,
   readPendingAction,
@@ -250,12 +251,13 @@ export function AuthProvider({ children }) {
     return finishSignIn(res.data);
   };
 
-  const register = async (data) => {
+  /** @param {Record<string, any>} data @param {Element | null} [host] where a tick box may appear */
+  const register = async (data, host = null) => {
     // MEH-328 Chunk D: OWASP anti-enumeration — /auth/register now
     // returns an identical ack body for new-email / password-collision /
     // oauth-collision. No access_token, no auto-login. Caller is the
     // /register page which renders the inbox-check screen on any 200.
-    const res = await api.post("/auth/register", data);
+    const res = await api.post("/auth/register", data, ...(await humanCheck("signup", host)));
     return res.data;
   };
 

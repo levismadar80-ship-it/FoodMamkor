@@ -25,7 +25,7 @@ import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
  * e.g. the category + license checks); `onBack` is the step's back action.
  */
 export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
-  const submit = () => {
+  const submit = (/** @type {React.MouseEvent<HTMLElement>} */ e) => {
     // Clear stale error first so the next failure renders a
     // visible reset (otherwise the same error text appears
     // to "stick" across submit attempts even after the user
@@ -65,7 +65,8 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       setError(t("auth.register.producer.validation.farmer_required"));
       return;
     }
-    handleSubmit();
+    // MEH-4467: the step itself is where a robot-check tick box would appear.
+    handleSubmit(e.currentTarget.closest("[data-testid^='register-frame-']"));
   };
 
   return (

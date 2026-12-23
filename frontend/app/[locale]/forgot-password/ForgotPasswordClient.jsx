@@ -6,6 +6,8 @@ import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { humanCheck } from "@/lib/human-check";
 import Input from "@/components/ui/Input";
 import EmailAddress from "@/components/ui/EmailAddress";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -27,10 +29,10 @@ export default function ForgotPasswordClient() {
     setError("");
     setLoading(true);
     try {
-      await api.post("/auth/forgot-password", { email });
+      await api.post("/auth/forgot-password", { email }, ...(await humanCheck("forgot_password", e.currentTarget)));
       setSubmitted(true);
-    } catch {
-      setError(t("auth.passwordRecovery.forgot.errors.send_failed"));
+    } catch (/** @type {any} */ err) {
+      setError(detailToMessage(err.response?.data?.detail) || t("auth.passwordRecovery.forgot.errors.send_failed"));
     } finally {
       setLoading(false);
     }
