@@ -176,7 +176,10 @@ export default function BusinessInfo({ producer }) {
   const single = rows.length === 1;
 
   const drawn = rows.map(({ key, id }) => {
-    const line = infoRowSummary(key, producer, { t, now });
+    // Alone and open, «לכל הארץ» would stand right above DeliveryBlock's own
+    // «משלוחים לכל הארץ».
+    const saidBelow = single && key === "delivery" && producer.delivery_nationwide;
+    const line = saidBelow ? null : infoRowSummary(key, producer, { t, now });
     return {
       key,
       id,

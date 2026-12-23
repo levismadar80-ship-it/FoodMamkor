@@ -52,6 +52,12 @@ describe("how many rows", () => {
     expect(document.querySelector("#section-location")).not.toBeNull();
   });
 
+  it("only delivery, to the whole country: the open section says it once", () => {
+    show({ ...BASE, offers_delivery: true, delivery_nationwide: true });
+    const section = document.querySelector("#section-delivery");
+    expect(section.textContent.match(/לכל הארץ/g)).toHaveLength(1);
+  });
+
   it("many, closed: each row says its line, the details are hidden on a phone and shown from lg", () => {
     show(MANY);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("משלוח, שעות והגעה");
