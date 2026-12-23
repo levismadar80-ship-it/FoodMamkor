@@ -44,7 +44,7 @@ psql -h localhost -U postgres -d mehamakor_dev -c "\d producers"
 3. **Phase 3 — Read cutover:** קריאות עוברות ל-new בכל ה-surfaces. old נשאר ל-rollback.
 4. **Phase 4 — Contract:** `DROP` של old. תנאי-קדם (כל ארבעה): 7-day soak ✓, R2 backup ≤24h ✓, ללא dual-write divergence ✓, traffic על ה-new endpoint מוודא כתיבות אמיתיות ✓.
 
-**לפני Phase 4, release אחד קודם: העמודה מסומנת `deferred(...)` במודל ויוצאת מתשובות ה-API (MEH-903).** המיגרציה רצה כשהשרת הקודם עוד עונה. אם ה-`SELECT` שלו מזכיר עמודה שנמחקה, כל דף עסק וכל רשימה נופלים עד שהוא מוחלף. דוגמה וטסט: `tests/test_meh903_old_columns_not_loaded.py`.
+**לפני Phase 4, release אחד קודם: העמודה יוצאת מהמיפוי של המודל ומתשובות ה-API (MEH-903).** המיגרציה רצה כשהשרת הקודם עוד עונה. אם ה-`SELECT` או ה-`INSERT` שלו מזכיר עמודה שנמחקה, כל דף עסק, כל רשימה וכל הרשמה נופלים עד שהוא מוחלף. איך: העמודה נשארת רק ב-`__table_args__` (כדי ש-`alembic check` יעבור) ושמה נכנס ל-`__mapper_args__["exclude_properties"]`. עמודת `NOT NULL` צריכה לפני כן ברירת מחדל ב-DB. **`deferred(...)` לא מספיק:** הוא מוציא את העמודה מה-`SELECT` בלבד, וה-`INSERT` ממשיך לכתוב אותה. דוגמה וטסט: `tests/test_meh903_old_columns_not_loaded.py`.
 
 דוגמה קנונית: MEH-291 (Phase 1-3) → **MEH-1854** (Phase 4) — availability-state consolidation.
 

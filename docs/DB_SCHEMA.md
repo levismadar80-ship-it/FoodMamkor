@@ -1655,8 +1655,6 @@
 | `admin_notes` | `TEXT` | yes |  |  | business |
 | `risk_score` | `INTEGER` | yes |  |  | business |
 | `risk_reasoning` | `TEXT` | yes |  |  | business |
-| `is_available_today` | `BOOLEAN` | yes | server: `false`<br>app: `False` |  | business |
-| `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
 | `opening_date` | `DATE` | yes |  |  | business |
@@ -1677,7 +1675,6 @@
 | `offers_delivery` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `delivery_nationwide` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
-| `delivery_cities` | `TEXT[]` | NOT NULL | app: `[]` |  | business |
 | `delivery_excluded_cities` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `partner_stores` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `sells_at_markets` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
@@ -1730,6 +1727,9 @@
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
 | `kashrut_reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `delivery_cities` | `TEXT[]` | NOT NULL | server: `{}` |  | business |
+| `is_available_today` | `BOOLEAN` | yes | server: `false` |  | business |
+| `availability_status` | `VARCHAR(20)` | yes |  |  | business |
 
 **CHECK**
 

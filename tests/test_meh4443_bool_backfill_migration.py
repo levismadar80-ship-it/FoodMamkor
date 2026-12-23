@@ -51,7 +51,11 @@ def test_flags_are_the_exempt_rows_and_defaults_match_the_models():
     tables = Base.metadata.tables
     for table, column, default, null_means in flags:
         col = tables[table].c[column]
-        assert str(col.default.arg).lower() == default, (table, column)
+        if (table, column) == ("producers", "is_available_today"):
+            # MEH-2273: in the table only; a Python default would put it back in every INSERT.
+            assert col.default is None
+        else:
+            assert str(col.default.arg).lower() == default, (table, column)
         assert str(col.server_default.arg).lower() == default, (table, column)
         assert null_means in ("true", "false")
 

@@ -32,7 +32,8 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import Mapped, deferred, relationship, validates
+from sqlalchemy.orm import deferred, relationship, validates
+from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
@@ -490,15 +491,6 @@ class Producer(ProducerNotificationColumns, Base):
     # the admin "out of range" grey state rather than 500ing the GET.
     risk_score = Column(Integer, nullable=True)
     risk_reasoning = Column(Text, nullable=True)
-    # MEH-2273: deferred — no query loads the two old columns, so a server still
-    # running during the deploy that drops them keeps answering.
-    is_available_today = deferred(
-        Column(Boolean, default=False, server_default="false")
-    )  # producer self-marks daily
-    # MEH-12: durable availability status (vs. the per-day is_available_today above).
-    # Values: "available" (default) | "full" | "vacation". Rendered as a
-    # colored-dot badge on ProducerCard + ProducerDetail.
-    availability_status = deferred(Column(String(20), default="available"))
     # MEH-291 enum that replaced is_available_today + availability_status.
     # Values: accepting_orders | on_vacation (MEH-2782 removed available_today /
     # full_this_week). The two legacy columns above are dropped by MEH-2273.
@@ -598,10 +590,6 @@ class Producer(ProducerNotificationColumns, Base):
     )
     # Delivery scope — mutually exclusive: nationwide flag XOR city list.
     delivery_nationwide = Column(Boolean, nullable=False, default=False)
-    # MEH-903: the old list (store: delivery_areas); deferred as above, until its drop.
-    delivery_cities: Mapped[list[str]] = deferred(
-        Column(ARRAY(Text), nullable=False, default=[])
-    )
     # MEH-1255: nationwide exclusion list — "משלוחים לכל הארץ חוץ מ:".
     # Only meaningful when delivery_nationwide=true; CHECK constraint
     # delivery_excluded_requires_nationwide keeps it empty otherwise
@@ -989,7 +977,19 @@ class Producer(ProducerNotificationColumns, Base):
         return None
 
     # Full-text search on producer name (Hebrew-friendly via 'simple' config).
-    __table_args__ = (
+    # MEH-903 / MEH-2273: three old columns, in the table only until their drop, so a
+    # server still running in that deploy never names them. DO NOT map them again.
+    __mapper_args__ = {
+        "exclude_properties": [
+            "delivery_cities",
+            "is_available_today",
+            "availability_status",
+        ]
+    }
+    __table_args__: tuple[SchemaItem, ...] = (
+        Column("delivery_cities", ARRAY(Text), nullable=False, server_default="{}"),
+        Column("is_available_today", Boolean, server_default="false"),
+        Column("availability_status", String(20)),
         # MEH-1665: trigram index for spelling correction (services/spelling.py,
         # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
         Index(
