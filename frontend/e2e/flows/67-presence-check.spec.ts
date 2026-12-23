@@ -78,6 +78,8 @@ test.describe("presence check (/join/check)", () => {
     await answerAll(page, "first");
     await expect(page.getByTestId("presence-score-value")).toHaveText("100");
     await expect(page.getByTestId("presence-gap")).toHaveCount(0);
+    // Nothing is missing, so the title does not say that something is left.
+    await expect(page.locator("#presence-q-title")).toHaveText("הנוכחות שלכם חזקה מאוד.");
     await expectSeen(page.getByTestId("presence-no-gaps"), "no-gaps line");
     await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL);
 

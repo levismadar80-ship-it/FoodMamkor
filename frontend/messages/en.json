@@ -12586,6 +12586,7 @@
       "out_of": "out of 100",
       "band": {
         "strong": "Your presence is strong. A few small things are left.",
+        "strong_full": "Your presence is very strong.",
         "partial": "A good base, but customers still miss you.",
         "weak": "A few important things are missing, so customers may miss you."
       },

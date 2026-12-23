@@ -136,7 +136,7 @@ export default function PresenceResult({ answers, previous = null, onRestart }) 
         <p className="mb-3 text-sm font-medium text-accent">{t("label")}</p>
         <ScoreRing score={r.score} band={r.band} />
         {/* id + tabIndex: PresenceCheck moves focus here when the result opens. */}
-        <PageTitle kind="page" id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</PageTitle>
+        <PageTitle kind="page" id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.gaps.length === 0 ? "strong_full" : r.band}`)}</PageTitle>
         <p className="mt-2 text-fg-muted" data-testid="presence-gaps-count">{t("gaps_count", { count: r.gaps.length })}</p>
         {previous !== null && (
           <p className="mt-2 text-fg-muted" data-testid="presence-previous">
