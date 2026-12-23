@@ -576,6 +576,22 @@ export const SITE_CLAIMS = {
     sha: "f6ff5982a33c",
     noClaim: "a heading: names the section on what is paid for after the launch",
   },
+  "pricing.page.sub_more": {
+    sha: "3c9c20b8dc0b",
+    noClaim: "a row label: opens the month example in sub_example",
+  },
+  "pricing.page.fee_more": {
+    sha: "ed9928c846cc",
+    noClaim: "a row label: opens the list of what carries the commission",
+  },
+  "pricing.page.stay_more": {
+    sha: "e6579ebc99e7",
+    noClaim: "a row label: opens stay_body",
+  },
+  "pricing.page.notes_title": {
+    sha: "73167f4142c4",
+    noClaim: "a heading over the closed questions",
+  },
   "pricing.page.counted_body": {
     sha: "18967e45851c",
     claims: [

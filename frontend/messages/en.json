@@ -11497,6 +11497,10 @@
       "stay_price": "No fixed payment",
       "stay_body": "Your page stays on the site for free, and customers keep ordering products on it and contacting you directly. You cannot open a new paid sign-up or group buy. Orders already placed go ahead as usual.",
       "stay_note": "There is a commission here too, the same as without a subscription, in a month when your paid orders through the site reach ₪{threshold}. Prefer no commission? You can turn off orders on the site at any time, and your page stays.",
+      "sub_more": "When the subscription pays off",
+      "fee_more": "What the commission applies to",
+      "stay_more": "What continues and what closes",
+      "notes_title": "Questions about payment",
       "cta": "Open a page"
     }
   },
