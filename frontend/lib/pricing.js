@@ -99,6 +99,7 @@ export function priceListOn(day, lists = PRICE_LISTS) {
 
 /** The price list in force today. */
 export function currentPriceList() {
+  // eslint-disable-next-line no-restricted-syntax -- a price list's start day; a prerendered page reads it through the cached lib/pricing-today.js, which the build enforces
   return priceListOn(israelToday());
 }
 

@@ -87,6 +87,7 @@ describe("DeliveryChecker: the saved city, one tap", () => {
     expect(offer()).toBeNull();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
     expect(offer()).not.toBeNull();
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
     expect(localStorage.getItem("user_city")).toBe("חיפה");
   });
 });
