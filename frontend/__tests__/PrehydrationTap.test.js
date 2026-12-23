@@ -9,6 +9,8 @@ import { MAX_SCROLL_PX, MAX_WAIT_MS, PREHYDRATION_TAP_SCRIPT } from "@/lib/prehy
 
 /** The script's own click listener, taken when it registers. @type {(e: object) => void} */
 let onClick;
+/** How it registered. @type {unknown[]} */
+let registered;
 /** A visitor's tap: the script hears it first (capture), then the page's handlers. @param {Element} el */
 function tap(el, trusted = true) {
   onClick({ isTrusted: trusted, target: el });
@@ -29,7 +31,7 @@ function hydrate(el) {
 describe("a tap before the page is ready", () => {
   beforeAll(() => {
     const listen = vi.spyOn(document, "addEventListener").mockImplementation((type, fn, capture) => {
-      expect([type, capture]).toEqual(["click", true]);
+      registered = [type, capture];
       onClick = /** @type {(e: object) => void} */ (fn);
     });
     new Function(PREHYDRATION_TAP_SCRIPT)();
@@ -43,6 +45,10 @@ describe("a tap before the page is ready", () => {
   afterEach(() => {
     vi.advanceTimersByTime(MAX_WAIT_MS + 100); // let any held tap expire
     vi.useRealTimers();
+  });
+
+  it("hears a click before the page's own handlers (capture phase)", () => {
+    expect(registered).toEqual(["click", true]);
   });
 
   it("is pressed once, when React owns the button", () => {
