@@ -112,7 +112,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # under an unchanged key.
 # MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
 # MEH-4779: v3 = the confirm and welcome emails describe the site in the approved words.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v3"
+# MEH-3652: v4 = the same words with commas and colons instead of long dashes.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
 
 
@@ -277,12 +278,12 @@ def _send_newsletter_confirm(email: str) -> None:
             """\
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
             <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
-            מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
+            מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
             </p>
             """
         ),
     )
-    plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     send_email(email, subject, plain, html=html_body, kind="newsletter_confirm")
 
 
@@ -303,7 +304,7 @@ def _send_newsletter_welcome(email: str) -> None:
             </p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
             <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
-            מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
+            מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
             <a href="{unsubscribe_url}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>
             </p>
         """,
@@ -315,7 +316,7 @@ def _send_newsletter_welcome(email: str) -> None:
         "בלי ספאם, ואפשר לבטל בכל רגע.\n\n"
         "צוות מהמקור\n\n"
         f"לבטל הרשמה: {unsubscribe_url}\n"
-        "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     )
     send_email(
         email, "ברוכים הבאים למהמקור", plain, html=html_body, kind="newsletter_welcome"
@@ -445,7 +446,7 @@ def submit_contact(
     # No en variant exists because the backend has NO i18n mechanism at all
     # (nothing reads Accept-Language); every response string is hardcoded and
     # the locale split lives entirely in the frontend dictionaries.
-    return {"detail": "תודה! נחזור אליכם תוך 3 ימי עסקים"}
+    return {"detail": "תודה, נחזור אליכם תוך 3 ימי עסקים"}
 
 
 def _send_contact_email(msg: ContactMessage, label: str) -> None:
@@ -485,7 +486,7 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
     body = f"שם: {msg.name}\nמייל: {msg.email}\n\n{msg.message}"
     send_email(
         recipient,
-        f"מהמקור — פנייה חדשה ({label}) מ-{msg.name}",
+        f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
         body,
         kind="contact_message",
     )

@@ -84,7 +84,7 @@ def notify_producer_funded(
 
     Carries a COUNT, never a roster — see the module PRIVACY CONTRACT.
     """
-    subject = f'מהמקור — קבוצת הרכישה "{title}" הגיעה ליעד'
+    subject = f'מהמקור: קבוצת הרכישה "{title}" הגיעה ליעד'
     body = (
         f"שלום,\n\n"
         f'קבוצת הרכישה "{title}" הגיעה ליעד.\n'
@@ -118,7 +118,7 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     delivery notes are the business's own public text from the group page
     (MEH-3597), not its contact record.
     """
-    subject = f'מהמקור — הקבוצה "{title}" הגיעה ליעד'
+    subject = f'מהמקור: הקבוצה "{title}" הגיעה ליעד'
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", הגיעה ליעד.\n'
@@ -232,7 +232,7 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     # the formatting is inside the guard too, as in send_funded_notifications.
     try:
         day = as_utc(deadline).astimezone(ISRAEL_TZ)
-        subject = f'מהמקור — ההצטרפות לקבוצה "{title}" נקלטה'
+        subject = f'מהמקור: ההצטרפות לקבוצה "{title}" נקלטה'
         body = (
             f"שלום,\n\n"
             f'ההצטרפות לקבוצה "{title}" נקלטה. הכמות שנבחרה: {quantity}.\n'
@@ -263,7 +263,7 @@ def notify_participant_cancelled(
     site. Same direction of contact as the funded email (participant ->
     business), by NAME only — see the module PRIVACY CONTRACT.
     """
-    subject = f'מהמקור — הקבוצה "{title}" בוטלה'
+    subject = f'מהמקור: הקבוצה "{title}" בוטלה'
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה על ידי {producer_name}.\n'
@@ -290,7 +290,7 @@ def notify_participant_cancelled_delisted(
     details (PRIVACY CONTRACT); the reason for the delisting is not given.
     Decided under Sapir's delegation 28/10/2026.
     """
-    subject = f'מהמקור — הקבוצה "{title}" בוטלה'
+    subject = f'מהמקור: הקבוצה "{title}" בוטלה'
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה כי בית העסק {producer_name} '
@@ -356,7 +356,7 @@ def notify_participant_expired(
     Sapir; «לא נגבה ממך כלום» was cut — the site takes no payment, and a buyer
     may have paid the business directly.
     """
-    subject = f'מהמקור — הקבוצה "{title}" לא הגיעה ליעד'
+    subject = f'מהמקור: הקבוצה "{title}" לא הגיעה ליעד'
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}" של {producer_name}, לא הגיעה '
@@ -390,7 +390,7 @@ def notify_participant_final_price(  # noqa: PLR0913 — plain data from the dai
     + clarify), PR body «Copy».
     """
     lower = f" (במקום {group_price})" if final_price != group_price else ""
-    subject = f'מהמקור — המחיר הסופי בקבוצה "{title}"'
+    subject = f'מהמקור: המחיר הסופי בקבוצה "{title}"'
     body = (
         f"שלום,\n\n"
         f'ההצטרפות לקבוצה "{title}" של {producer_name} נסגרה.\n'
@@ -421,7 +421,7 @@ def notify_producer_late_joiner(  # noqa: PLR0913 — plain data for a Backgroun
     """A join after the goal: the business plans stock, so it hears of each
     one (Etsy / Shopify notify the seller per order). A COUNT and a unit
     total, never a name — see the module PRIVACY CONTRACT."""
-    subject = f'מהמקור — הצטרפות חדשה לקבוצת הרכישה "{title}"'
+    subject = f'מהמקור: הצטרפות חדשה לקבוצת הרכישה "{title}"'
     body = (
         f"שלום,\n\n"
         f'יש הצטרפות נוספת לקבוצת הרכישה "{title}", שכבר הגיעה ליעד.\n'
@@ -440,7 +440,7 @@ def notify_waitlist_place(
 ) -> None:
     """A place freed in a full group buy: the first on its waitlist is told.
     The place is not held (the events waitlist, MEH-3314, works the same)."""
-    subject = f'מהמקור — התפנה מקום בקבוצת הרכישה "{title}"'
+    subject = f'מהמקור: התפנה מקום בקבוצת הרכישה "{title}"'
     body = (
         f"שלום,\n\n"
         f'התפנה מקום בקבוצת הרכישה "{title}", שנרשמתם לרשימת ההמתנה שלה.\n'
@@ -502,7 +502,7 @@ def notify_pickup_changed(  # noqa: PLR0913 — plain data for a BackgroundTasks
         news = f'בית העסק קבע מועד איסוף לקבוצת הרכישה "{title}": {window}.\n'
     else:
         news = f'בית העסק שינה את מועד האיסוף בקבוצת הרכישה "{title}". המועד החדש: {window}.\n'
-    subject = f'מהמקור — מועד האיסוף בקבוצה "{title}" עודכן'
+    subject = f'מהמקור: מועד האיסוף בקבוצה "{title}" עודכן'
     body = (
         f"שלום,\n\n{news}"
         + (f"\n{notes}" if notes else "")
@@ -544,7 +544,7 @@ def notify_allergens_changed(
     """MEH-3610: the business changed the allergens of a group she joined.
     No list in the mail (the codes' Hebrew names live in the frontend); the
     page shows the current one."""
-    subject = f'מהמקור — האלרגנים של "{title}" עודכנו'
+    subject = f'מהמקור: האלרגנים של "{title}" עודכנו'
     body = (
         f"שלום,\n\n"
         f'בית העסק עדכן את רשימת האלרגנים בקבוצת הרכישה "{title}" שהצטרפתם אליה.\n'
@@ -578,7 +578,7 @@ def notify_pickup_reminder(  # noqa: PLR0913 — plain data from the daily job
     group_buy_pickup_reminder). «תזכורת», not «מחר»: a group whose pickup is
     later today gets the same mail, and «מחר» would be wrong there. `pickup` =
     the time, the place and the notes (pickup_lines + place_line)."""
-    subject = f'מהמקור — תזכורת לאיסוף: "{title}"'
+    subject = f'מהמקור: תזכורת לאיסוף: "{title}"'
     body = (
         f"שלום,\n\n"
         f'תזכורת: מתקרב האיסוף של קבוצת הרכישה "{title}" של {producer_name}.\n\n'

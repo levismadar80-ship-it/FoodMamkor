@@ -225,7 +225,7 @@ def toggle_producer_status(
             status_code=409,
             detail=api_error_detail(
                 "admin_business_status_change_blocked",
-                "לא ניתן לשנות סטטוס במצב הנוכחי — יש לאשר או לדחות את העסק דרך מסלול האישור.",
+                "לא ניתן לשנות סטטוס במצב הנוכחי. יש לאשר או לדחות את העסק דרך מסלול האישור.",
             ),
         )
     was_approved = producer.status == "approved"

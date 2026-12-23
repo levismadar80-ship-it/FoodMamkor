@@ -145,7 +145,7 @@ bash scripts/ci/backup-restore-verify.sh --source "$DATABASE_URL" --target "$DRI
 
 **`staging-drill` (MEH-1517).**
 - **החיבור:** קורא את ה-DB **האמיתי** של staging דרך ה-secret `STAGING_DATABASE_URL_READONLY`.
-  - ה-role הוא `ci_backup_ro`, ‏SELECT בלבד. ספיר יצרה אותו ב-10/11/2026.
+  - ה-role הוא `ci_backup_ro`, ‏SELECT בלבד. ספיר יצרה אותו ב-10/11/2026. גם `migration-timing.yml` (מיגרציות של PR על עותק של staging) משתמש בו ובסוד שלו, אז החלפה או מחיקה של ה-role נוגעת בשניהם.
   - שתי בדיקות ה-read-only עברו.
   - ה-job מוודא שה-secret מצביע על ה-proxy של staging, ונכשל אם לא. ‏production לא נקרא אף פעם.
 - **סדר הצעדים:**

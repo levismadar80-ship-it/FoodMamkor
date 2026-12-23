@@ -27,6 +27,7 @@ export async function slowScroll(page, distance) {
   // Readable, not instant: a jump-cut scroll looks like a glitch in a loop.
   const steps = 24;
   for (let i = 0; i < steps; i += 1) {
+    // eslint-disable-next-line e2e-sticky/no-bare-wheel -- marketing recordings run in Chromium only
     await page.mouse.wheel(0, distance / steps);
     await dwell(page, 90);
   }

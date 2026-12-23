@@ -8,6 +8,8 @@ i18n-icu-parity.yml	בדיקה ב-PR	צורות רבים זהות בעברית �
 skills-audit.yml	בדיקה ב-PR	שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם.	ה-thread שפתח את ה-PR	לא (לא ב-ruleset)	active
 vrt-update.yml	בדיקה ב-PR	מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית.	ה-thread שביקש	לא	active
 claude-review.yml	בדיקה ב-PR	סקירת קוד אוטומטית של Claude על PR. כבויה מ-08/11 עד MEH-569; הסוקר הוא subagent טרי (כלל 5a).	—	לא	disabled_manually
+squawk.yml	בדיקה ב-PR	בודק את ה-SQL של כל מיגרציה חדשה ב-PR (squawk): פקודה שתנעל טבלה בייצור, עמודת NOT NULL בלי ברירת מחדל, מחיקת עמודה או טבלה.	ה-thread שפתח את ה-PR	לא (מי שממזג PR עם מיגרציה קורא את התוצאה קודם)	active
+migration-timing.yml	בדיקה ב-PR	מריץ את המיגרציות החדשות של ה-PR על עותק של ה-DB של staging: כמה זמן כל אחת לקחה, אילו טבלאות נכתבו מחדש, והאם נכשלה על נתונים אמיתיים.	ה-thread שפתח את ה-PR	לא (מי שממזג PR עם מיגרציה קורא את הסיכום קודם)	active
 post-deploy-checks.yml	אחרי מיזוג	אחרי כל פריסה: smoke לפרודקשן, קישורים שבורים, כותרות אבטחה, Lighthouse, בדיקת רינדור עם rollback אוטומטי.	קפטן המיזוג	לא (אחרי מיזוג)	active
 post-merge-lock-check.yml	אחרי מיזוג	uv.lock תואם ל-pyproject.toml אחרי כל מיזוג ל-staging.	קפטן המיזוג	לא (אחרי מיזוג)	active
 changelog.yml	אחרי מיזוג	עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31).	—	לא	disabled_manually
@@ -30,4 +32,3 @@ sync-generated-conflicts.yml	אחרי מיזוג	אחרי כל מיזוג ל-sta
 stale-pr-runs.yml	תחזוקה	מבטל בדיקות ישנות שממתינות בתור אחרי מיזוג, החלפת גרסה או מעבר לטיוטה. הפעלה ידנית מציגה דוח בלבד.	צוות הפיתוח	לא	active
 workflow-lint.yml	שער מיזוג	ב-PR שמשנה workflow או action מקומי: actionlint ו-zizmor על הקבצים שהשתנו, ונכשל רק על ממצא שה-PR מוסיף (scripts/ci/workflow-lint.sh). תנאי בתור של Mergify רק כשה-PR נוגע ב-.github/workflows או .github/actions.	ה-thread שפתח את ה-PR	כן (תנאי תור ב-Mergify, רק ל-PR שנוגע ב-workflows)	active
 cancel-closed-pr-runs.yml	תחזוקה	כש-PR נסגר או ממוזג, מבטל את הריצות שלו שעדיין ממתינות או רצות (רק אירועי pull_request של הענף שלו).	קפטן המיזוג	לא	active
-squawk.yml	בדיקה ב-PR	ב-PR שמוסיף מיגרציה: squawk קורא את ה-SQL ומסמן פעולה שנועלת טבלה בזמן שהאתר עובד (scripts/ci/squawk-new-revisions.sh).	ה-thread שפתח את ה-PR	לא	active

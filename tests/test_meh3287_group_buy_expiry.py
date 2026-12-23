@@ -71,7 +71,7 @@ def test_open_group_past_deadline_is_cancelled_and_each_participant_mailed(db, m
     assert gb.status == "cancelled"
     assert sorted(m[0] for m in mails) == ["a@example.com", "b@example.com"]
     to, subject, body, test_cause = mails[0]
-    assert subject == 'מהמקור — הקבוצה "רכש קמח מלא" לא הגיעה ליעד'
+    assert subject == 'מהמקור: הקבוצה "רכש קמח מלא" לא הגיעה ליעד'
     assert (
         body == "שלום,\n\n"
         'הקבוצה שהצטרפתם אליה, "רכש קמח מלא" של מאפיית הגליל, לא הגיעה '

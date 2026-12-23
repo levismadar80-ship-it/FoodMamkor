@@ -322,6 +322,11 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     headers: dict[str, str] | None = None,
     kind: str | None = None,
 ) -> str:
+    # MEH-4443: text a business or customer typed (a business name, a
+    # customer's name, an event title) reaches ~20 subjects, and only some
+    # callers flattened it. One place for all: a line break or tab in a
+    # subject becomes one space, as Django refuses multi-line headers.
+    subject = " ".join(subject.split())
     # MEH-1613 swallow point 1/3 — empty recipient. Was a bare `return` with
     # ZERO logging: a caller passing an unset settings.admin_email produced no
     # trace anywhere. Almost always a config or caller bug, so it is reported
