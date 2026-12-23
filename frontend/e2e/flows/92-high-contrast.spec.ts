@@ -29,7 +29,7 @@ for (const route of ["/", "/producers", "/contact", "/login"]) {
         if (!el || el === document.body) return null;
         const style = getComputedStyle(el);
         const name = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40);
-        return { name, outlined: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2 };
+        return { name, outlined: style.outlineStyle !== "none" && style.outlineWidth === "3px" };
       }));
     }
     const stops = seen.filter((stop) => stop !== null);
@@ -44,4 +44,27 @@ test("/producers: the chosen category is marked", async ({ page }) => {
   const chosen = page.locator('[aria-pressed="true"]').filter({ visible: true }).first();
   await expect(chosen).toBeVisible();
   await expect(chosen).toHaveCSS("outline-style", "solid");
+  await expect(chosen).toHaveCSS("outline-width", "2px");
+});
+
+test("a current link and a photo picker show when they are focused", async ({ page }) => {
+  await page.goto("/contact");
+  // React replaces nodes added before it takes over the page.
+  await hydrated(page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last(), "last footer link");
+  // Which screens hold these depends on width and login; the stylesheet is what is under test.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<a href="/" aria-current="page" data-testid="current">here</a>'
+      + '<label data-testid="picker">photo<input type="file" class="sr-only"></label>',
+    );
+  });
+  const current = page.getByTestId("current");
+  await expect(current).toHaveCSS("outline-width", "2px");
+  await current.focus();
+  await expect(current).toHaveCSS("outline-width", "3px");
+  const picker = page.getByTestId("picker");
+  await picker.locator("input").focus();
+  // The style, not the width: Chromium reports 3px also when there is no outline.
+  await expect(picker).toHaveCSS("outline-style", "solid");
 });

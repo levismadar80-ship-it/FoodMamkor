@@ -1851,7 +1851,10 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
     background-color: Canvas;
     border: 1px solid ButtonText;
   }
-  :focus-visible {
+  /* `:root` so that a focused control which is also the chosen one looks focused.
+     A photo picker is a hidden file input: the outline goes on its label. */
+  :root :focus-visible,
+  :root label:has(input[type="file"]:focus-visible) {
     outline: 3px solid CanvasText !important;
     outline-offset: 2px !important;
   }

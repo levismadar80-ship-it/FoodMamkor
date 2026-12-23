@@ -759,7 +759,9 @@ wrapper; never plain `focus:`), **solid** `primary` on cream/white — the old 4
 ring measured ~1.8:1 on cream, under WCAG 1.4.11's 3:1 — with
 `ring-offset-2` when the element itself is green; `gold-on-dark` on the green
 bands, `white/70` on photos, `black/40` on the Apple button, `danger-400/40` on
-a destructive action. `.focus-ring` is the same look as a class. Files other
+a destructive action. `.focus-ring` is the same look as a class. In Windows
+high contrast the system drops the ring (a shadow), so `globals.css`
+`@media (forced-colors: active)` draws an outline instead. Files other
 open PRs own on 13/11 (ProductSheet, ProducerSections) are
 exempt until those land.
 `StateTokensGuard.test.js` reds anything else.
