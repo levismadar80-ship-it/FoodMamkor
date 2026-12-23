@@ -121,6 +121,8 @@ def _raw_cursor(payload):
         {"o": list_cursor.OFFSET_MAX + 1, "t": 1},
         {"o": True, "t": True},  # a JSON true is an int to isinstance
         {"o": -1, "t": 1},
+        {"o": 0, "t": 253402297200000000},  # year 9999: was a 500, no Israel day
+        {"o": 0, "t": -62135596800000000},  # year 1
         [1, 2],
     ],
 )

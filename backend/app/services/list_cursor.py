@@ -51,7 +51,11 @@ def decode(cursor: str) -> tuple[int, datetime]:
             raise ValueError
         if not 0 <= offset <= OFFSET_MAX:
             raise ValueError
-        return offset, _EPOCH + timedelta(microseconds=stamp)
+        as_of = _EPOCH + timedelta(microseconds=stamp)
+        # A year of 1 or 9999 has no Israel day (listing_order.py): a 500.
+        if not 1970 <= as_of.year < 9999:
+            raise ValueError
+        return offset, as_of
     except (binascii.Error, ValueError, KeyError, TypeError, OverflowError, OSError):
         raise HTTPException(
             status_code=422,

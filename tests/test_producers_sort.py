@@ -29,7 +29,7 @@ MEH-1829 — ?sort=distance (TestSortDistance):
     the numeric "sorting hides nothing" assertion.
   * ?sort=distance without lat/lng → 422 (Hebrew detail).
   * lat/lng WITHOUT ?sort= do not change the default order (no radius_km
-    → not geo mode; no sort → created_at DESC, byte-identical).
+    → not geo mode; no sort → the daily order).
 """
 
 from __future__ import annotations
@@ -37,7 +37,9 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from app.models import ProducerLocation
-from app.services.producer_listing import _order_day, build_producers_query
+from app.services.listing_order import _order_day
+from app.services.producer_listing import build_producers_query
+from app.utils.clock import israel_today
 from tests.conftest import make_producer
 
 BASE = datetime(2026, 1, 1, 12, 0, 0)
@@ -308,7 +310,7 @@ class TestDailyOrder:
         return made
 
     def _on(self, monkeypatch, day):
-        monkeypatch.setattr("app.services.producer_listing.israel_today", lambda: day)
+        monkeypatch.setattr("app.services.listing_order.israel_today", lambda: day)
 
     def test_same_order_all_day_and_across_pages(self, client, db, monkeypatch):
         made = self._made(db)
@@ -343,4 +345,4 @@ class TestDailyOrder:
         assert _order_day(before + timedelta(minutes=2)) == date(2026, 12, 25)
         # A naive value is UTC, as the cursor's own column is.
         assert _order_day(before.replace(tzinfo=None)) == date(2026, 12, 24)
-        assert _order_day(None) is None
+        assert _order_day(None) == israel_today()

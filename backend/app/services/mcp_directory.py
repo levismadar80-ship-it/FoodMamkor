@@ -28,7 +28,8 @@ from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
-from app.services.producer_listing import SORT_DAILY, is_business_row
+from app.services.listing_order import SORT_DAILY
+from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
 from app.services.image_mirror import r2_image_url  # MEH-4190
 from app.services.mcp_business_out import (
@@ -234,7 +235,7 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     the same one as GET /producers, so a cursor of either works in the other and
     an assistant does not always name the same businesses first."""
     filters = _search_filters(db, arguments)
-    filters["sort"] = SORT_DAILY
+    filters.setdefault("sort", SORT_DAILY)
     # MEH-4548: page 1 pins the walk to now; later pages keep the cursor's moment.
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))

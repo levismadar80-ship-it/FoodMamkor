@@ -12758,7 +12758,7 @@
       },
       "order": {
         "q": "How is the order of businesses in the list decided?",
-        "a": "The order changes every day, so every business is sometimes near the top. Right now there is no paid promotion. If there ever is, we will write «Sponsored» next to whoever paid."
+        "a": "The order changes every day, so every business is sometimes near the top. Right now there is no paid promotion. If there ever is, we will write “Sponsored” next to whoever paid."
       },
       "sold_out": {
         "q": "What if a product has sold out?",

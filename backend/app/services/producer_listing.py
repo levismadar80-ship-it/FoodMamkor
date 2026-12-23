@@ -19,7 +19,7 @@ the badge / favorites attachment all preserved.
 # previously covered this complexity in producers.py cannot be migrated here
 # because pyproject.toml is protected by MEH-442 protect-lint-config hook.
 
-from datetime import date, datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import structlog
@@ -50,15 +50,15 @@ from app.services.producer_queries import (
     attach_favorites_counts,
     attach_rescue_today,
     haversine_min_km,
-    weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_extra_filters import apply_extra_filters
 from app.services.list_changes import apply_time_window
+from app.services.listing_order import sort_order
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
-from app.utils.clock import ISRAEL_TZ, israel_now, israel_today, utc_now
+from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, token_patterns
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -299,30 +299,6 @@ def diet_axis_condition(key: str) -> ColumnElement[bool]:
     return cond
 
 
-# The order of the public list when the visitor picked none (Sapir 23/12/2026):
-# newest-first kept the businesses that joined first on page 2 for good.
-SORT_DAILY = "daily"
-
-
-def daily_order_key(day: date) -> ColumnElement[Any]:
-    """A shuffle of the businesses that holds for one Israel day.
-
-    Hashing the id with the day gives every business a new place each day, and
-    the same place to every visitor and every page of that day, so paging
-    neither repeats a business nor skips one.
-    """
-    return func.md5(cast(Producer.id, String) + day.isoformat())
-
-
-def _order_day(as_of: datetime | None) -> date | None:
-    """A cursor walk keeps the order of the day it began (its `as_of`), also
-    when it goes on after midnight. No cursor: today."""
-    if as_of is None:
-        return None
-    aware = as_of if as_of.tzinfo else as_of.replace(tzinfo=timezone.utc)
-    return aware.astimezone(ISRAEL_TZ).date()
-
-
 def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 added near_city
     db: Session,
     *,
@@ -332,7 +308,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     sort_origin: tuple[float, float] | None = None,
     near_city: str | None = None,
     first: tuple[Any, ...] = (),
-    order_day: date | None = None,
+    as_of: datetime | None = None,
 ) -> tuple["Query[Any]", "Query[Any]"]:
     """Initial q + count_q.
 
@@ -444,24 +420,7 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
     # MEH-1829: non-None only on the distance sort — doubles as the "select
     # the distance too" switch below.
     distance_expr = None
-    if sort == "rating":
-        # MEH-1483: rated first, NULL/unreviewed last, tiebreak reviews_count
-        # DESC, then created_at DESC. The `unrated` key is a boolean order key
-        # (FALSE < TRUE → rated first) — the portable nulls-last idiom this
-        # codebase already uses instead of .nullslast() (see search.py:85-87).
-        # MEH-2617: the primary key is the Bayesian average, not the raw mean,
-        # so one 5.0 review no longer outranks a 4.8 from twelve.
-        unrated = or_(
-            Producer.avg_rating.is_(None),
-            func.coalesce(Producer.reviews_count, 0) < 1,
-        )
-        order = (
-            unrated,
-            weighted_rating_expr().desc(),
-            Producer.reviews_count.desc(),
-            Producer.created_at.desc(),
-        )
-    elif sort == "distance" and sort_origin is not None:
+    if sort == "distance" and sort_origin is not None:
         # MEH-1829: nearest-location distance ASC, NULLs LAST. Same
         # `haversine_min_km` expression the geo path uses (one formula — the
         # MEH-271 Smell #1 rule), minus its `<= radius_km` filter: a producer
@@ -471,22 +430,20 @@ def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 
         # ties so two co-located businesses order deterministically.
         origin_lat, origin_lng = sort_origin
         distance_expr = haversine_min_km(origin_lat, origin_lng)
-        order = (  # type: ignore[assignment]
+        order: tuple[Any, ...] = (
             distance_expr.is_(None),
             distance_expr.asc(),
             Producer.created_at.desc(),
         )
-    elif sort == SORT_DAILY:
-        order = (daily_order_key(order_day or israel_today()),)  # type: ignore[assignment]
     else:
-        order = (Producer.created_at.desc(),)  # type: ignore[assignment]
+        order = sort_order(sort, as_of)
     if near_city:
         # FALSE < TRUE, so "not located" sorts after "located" — the same
         # boolean-key idiom as the rating and distance branches above.
         # coalesce: a NULL Producer.city makes the condition NULL, not FALSE,
         # and Postgres sorts NULL last — which split the deliverers' group.
         located = func.coalesce(_located_in_city_condition(near_city), False)
-        order = (~located, *order)  # type: ignore[assignment]
+        order = (~located, *order)
     # MEH-2787: a unique, always-LAST tiebreaker, appended once rather than
     # written into each branch above — that is what makes it reach all four
     # (default created_at, rating, distance, near_city) AND stay last, which a
@@ -1472,7 +1429,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             sort_origin=sort_origin,
             near_city=(filters.get("near_city") or "").strip() or None,
             first=days.first,
-            order_day=_order_day(filters.get("created_before")),
+            as_of=filters.get("created_before"),
         )
         q, count_q = _apply_scalar_filters(q, count_q, **filters)
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.

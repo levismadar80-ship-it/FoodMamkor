@@ -68,10 +68,10 @@ from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.order_date_filter import validate_order_date  # MEH-4074
+from app.services.listing_order import SORT_DAILY
 from app.services.producer_listing import (
     is_business,
     is_business_row,
-    SORT_DAILY,
 )
 from app.services.search_service import (  # MEH-4366
     facet_counts,
