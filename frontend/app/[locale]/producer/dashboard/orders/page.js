@@ -3,8 +3,8 @@
 
 /**
  * Module:   dashboard/orders
- * Purpose:  «הזמנות» — the business's on-site orders (four lists, every
- *           action), and in their own tabs the products, the settings with
+ * Purpose:  «הזמנות» — the business's on-site orders (the ones to
+ *           answer first, then the lists, every action), and in their own tabs the products, the settings with
  *           the hand-over hours, and what the customers receive.
  *           Placement approved 14/11 (option B: a dashboard tab with a counter).
  * Touches:  GET /producers/me/order-settings · GET /producers/me/order-windows
@@ -28,6 +28,7 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
+ *           · 23/12/2026 (orders to answer come first, OrdersWaiting.jsx)
  *           · MEH-4651 (the ring toggle; in «הגדרות» for owners since MEH-3816)
  *           · MEH-4650 (the «new order» Web Push switch under the header)
  *           · MEH-4464 (the owner's group buys and bags join «היום» /

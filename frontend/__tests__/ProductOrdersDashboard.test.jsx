@@ -157,7 +157,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
     expect(screen.getByTestId("order-slot").textContent).toContain("\u206621:08–22:08\u2069");
   });
 
-  it("it opens on «מאושרות»", () => {
+  it("opens on «מאושרות»", () => {
     renderBoard([order({ status: "confirmed" })]);
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
   });

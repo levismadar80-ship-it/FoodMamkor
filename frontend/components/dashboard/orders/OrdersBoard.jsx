@@ -4,7 +4,7 @@
 /**
  * Module:   OrdersBoard
  * Purpose:  The order lists of the «הזמנות» tab — מאושרות / היום / הסתיימו,
- *           and first «מחכה לתשובת הלקוח» while the business has a proposal
+ *           and first «מחכות לתשובת הלקוח» while the business has a proposal
  *           out — with a count on each tab, and the empty states: no order
  *           ever (approved copy) and an empty list.
  * Does NOT: show the orders that wait for the business's answer; those are
@@ -50,7 +50,7 @@ const tabId = (/** @type {string} */ key) => `orders-tab-btn-${key}`;
 
 const NO_TOOLS = { today: [], done: [] };
 
-/** The tabs on screen: «מחכה לתשובת הלקוח» only while it holds an order. @param {Record<string, any[]>} lists */
+/** The tabs on screen: «מחכות לתשובת הלקוח» only while it holds an order. @param {Record<string, any[]>} lists */
 const tabKeys = (lists) => LIST_KEYS.filter((key) => key !== "proposed" || lists.proposed.length > 0);
 
 /** @param {{ lists: Record<string, any[]>, current: string, onPick: (key: string) => void }} props  lists: what each tab counts */
@@ -86,11 +86,11 @@ function ListTabs({ lists, current, onPick }) {
           data-testid={`orders-tab-${key}`}
           onClick={() => onPick(key)}
           onKeyDown={onKeyDown}
-          className={`flex-1 min-w-0 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
+          className={`flex-auto min-w-0 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
             current === key ? "border-primary text-primary" : "border-transparent text-fg-muted"
           }`}
         >
-          {`${t(key === "proposed" ? "status.change_proposed" : `tabs.${key}`)} (${lists[key].length})`}
+          {`${t(`tabs.${key}`)} (${lists[key].length})`}
         </Pressable>
       ))}
     </div>

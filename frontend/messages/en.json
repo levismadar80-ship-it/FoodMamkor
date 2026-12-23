@@ -8510,6 +8510,7 @@
         "tabs": {
           "aria": "Order lists",
           "waiting": "Waiting",
+          "proposed": "Waiting for the customer",
           "confirmed": "Confirmed",
           "today": "Today",
           "done": "Done"
