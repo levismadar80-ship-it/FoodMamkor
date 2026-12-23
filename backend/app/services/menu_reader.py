@@ -316,50 +316,49 @@ def _once(rows: list[MenuRow]) -> list[MenuRow]:
     return list(by_name.values())
 
 
+def _menu_row(item: dict[str, Any]) -> MenuRow | None:
+    """One dish, or None when it has no name."""
+    # MEH-3671: the model may decorate a dish name; the product schema
+    # refuses emoji in names, so it is dropped here, before review.
+    name = strip_emoji_from_name(_text(item.get("name"), _NAME_MAX) or "")
+    if not name:
+        return None
+    uncertain = {f for f in item.get("uncertain_fields") or [] if f in _UNCERTAIN}
+    price_min = _price(item.get("price_min"))
+    price_max = _price(item.get("price_max"))
+    sizes = _sizes(item.get("sizes"), uncertain)
+    if item.get("price_min") is not None and price_min is None and not sizes:
+        uncertain.add("price")
+    price_min, price_max = _span(sizes, price_min, price_max)
+    if price_min is None:
+        price_max = None
+        uncertain.add("price")
+    elif price_max is not None and price_max <= price_min:
+        price_max = None
+        uncertain.add("price")
+    unit = _row_unit(item.get("unit"), name, sizes)
+    diet = list(dict.fromkeys(d for d in item.get("diet") or [] if d in _DIET))
+    return MenuRow(
+        name=name,
+        description=_text(item.get("description"), _DESC_MAX),
+        section=_text(item.get("section"), _NAME_MAX),
+        price_min=price_min,
+        price_max=price_max,
+        price_unit=unit,
+        uncertain=sorted(uncertain),
+        variants=sizes,
+        diet=diet,
+    )
+
+
 def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
     """Model output → rows the review screen can trust the shape of.
 
     A price outside 1–10,000 is dropped and flagged rather than clamped, and a
     max below the min is dropped: a wrong price must reach the owner as a
     question, never as a number."""
-    rows: list[MenuRow] = []
-    for item in items[:MAX_ROWS]:
-        if not isinstance(item, dict):
-            continue
-        # MEH-3671: the model may decorate a dish name; the product schema
-        # refuses emoji in names, so it is dropped here, before review.
-        name = strip_emoji_from_name(_text(item.get("name"), _NAME_MAX) or "")
-        if not name:
-            continue
-        uncertain = {f for f in item.get("uncertain_fields") or [] if f in _UNCERTAIN}
-        price_min = _price(item.get("price_min"))
-        price_max = _price(item.get("price_max"))
-        sizes = _sizes(item.get("sizes"), uncertain)
-        if item.get("price_min") is not None and price_min is None and not sizes:
-            uncertain.add("price")
-        price_min, price_max = _span(sizes, price_min, price_max)
-        if price_min is None:
-            price_max = None
-            uncertain.add("price")
-        elif price_max is not None and price_max <= price_min:
-            price_max = None
-            uncertain.add("price")
-        unit = _row_unit(item.get("unit"), name, sizes)
-        diet = list(dict.fromkeys(d for d in item.get("diet") or [] if d in _DIET))
-        rows.append(
-            MenuRow(
-                name=name,
-                description=_text(item.get("description"), _DESC_MAX),
-                section=_text(item.get("section"), _NAME_MAX),
-                price_min=price_min,
-                price_max=price_max,
-                price_unit=unit,
-                uncertain=sorted(uncertain),
-                variants=sizes,
-                diet=diet,
-            )
-        )
-    return _once(rows)
+    read = (_menu_row(item) for item in items[:MAX_ROWS] if isinstance(item, dict))
+    return _once([row for row in read if row is not None])
 
 
 def read_menu(
