@@ -9,8 +9,8 @@ A row is one ended sign-in session: its random id and the date until which a
 token of it could still be used. Nothing about a person is stored.
 
 - id: the `sid` every token of the session carries.
-- expires_at: 14 days after the sign-out; the daily cleanup deletes the row
-  after it.
+- expires_at: 15 days after the sign-out, a day more than a token lives; the
+  daily cleanup deletes the row after it.
 
 Expand-only (ADR-007): a new table the previous container never reads.
 downgrade() drops it; a copy of a signed-out session would then work again

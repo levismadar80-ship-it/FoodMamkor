@@ -198,7 +198,7 @@ account holds at once. Writers: `POST /auth/logout-all-devices`, owner-invite ac
 sign-in session. `POST /auth/refresh` carries the id forward, so copies made before or after a
 rotation share it. `POST /auth/logout`, and a new sign-in over an old one, write the id to
 `ended_sessions`; `get_current_user` and `/auth/refresh` answer 401 for it. The row is deleted
-14 days later, when no token of the session can still be valid. A token with no `sid` (minted
+15 days later, when no token of the session can still be valid. A token with no `sid` (minted
 before the change) is accepted and gets one at its next refresh.
 
 **Email change (MEH-3425).** A successful `PATCH /users/me` that changes the
