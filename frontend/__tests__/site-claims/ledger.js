@@ -344,6 +344,14 @@ export const SITE_CLAIMS = {
   },
 
   // the business-features list
+  "business_features.more_tools": {
+    sha: "34b67e077d40",
+    noClaim: "a row label: opens the rest of the tools; the number is counted from the list itself",
+  },
+  "join.compare.more_rows": {
+    sha: "4504a00ad2c1",
+    noClaim: "a row label: opens the rest of the comparison; the number is counted from the rows",
+  },
   "business_features.groups.page.lead": {
     sha: "8340c8b419ae",
     claims: [
