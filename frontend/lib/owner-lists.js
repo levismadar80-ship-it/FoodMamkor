@@ -97,17 +97,19 @@ export function eventPast(ev, today) {
  * @param {(row: any) => boolean} isPast
  * @param {(row: any) => string} dayOf "" sorts after the dated rows
  * @param {string} today a running row whose day passed (a workshop still in
- *   review) sorts after the dated ones too, not above next week's
+ *   review) sorts after the dated ones too, not above next week's; a rejected
+ *   one with its day ahead comes last, because its owner can still fix it
  * @returns {OwnerSplit}
  */
 function splitDated(items, isPast, dayOf, today) {
   const at = (/** @type {any} */ row) => `${dayOf(row)} ${row.event_time ?? ""}`;
   const undated = (/** @type {any} */ row) => (dayOf(row) ? 0 : 1);
-  const notAhead = (/** @type {any} */ row) => (dayOf(row) >= today ? 0 : 1);
+  // A rejected row is not on the site, so it never sits between running ones.
+  const rank = (/** @type {any} */ row) => (row.status === "rejected" ? 2 : dayOf(row) >= today ? 0 : 1);
   const isEnded = (/** @type {any} */ row) => isPast(row) || !row.is_active;
   const ended = items.filter(isEnded).sort((a, b) => undated(a) - undated(b) || compare(at(b), at(a)));
   return {
-    active: items.filter((row) => !isEnded(row)).sort((a, b) => notAhead(a) - notAhead(b) || compare(at(a), at(b))),
+    active: items.filter((row) => !isEnded(row)).sort((a, b) => rank(a) - rank(b) || compare(at(a), at(b))),
     ended,
     hasPast: ended.some((row) => isPast(row)),
     hasCancelled: ended.some((row) => !isPast(row)),

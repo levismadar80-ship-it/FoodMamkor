@@ -14,10 +14,10 @@ vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-23" }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
 const ROUTER = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ROUTER,
   usePathname: () => "/producer/dashboard",
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: (await import("next/link")).default,
 }));
 
 import api from "@/lib/api";
@@ -82,13 +82,13 @@ describe("splitOwnerExperiences / splitOwnerEvents", () => {
     expect(titles(split.active)).toEqual(["קורס באמצע", "קבועה", "קבועה בלי תאריכים"]);
     expect(titles(split.ended)).toEqual(["קורס שנגמר"]);
   });
-  it("an old workshop still in review does not head the list; an old rejected one is over", () => {
+  it("an old workshop still in review does not head the list; an old rejected one is over, one still ahead is last", () => {
     const split = splitOwnerExperiences([
       ex("a", "ישנה בבדיקה", "2026-09-01", { status: "pending" }), ex("b", "שבוע הבא", "2026-12-30"),
       ex("c", "ישנה לתיקון", "2026-08-01", { status: "changes_requested" }), ex("d", "ישנה שנדחתה", "2026-09-02", { status: "rejected" }),
       ex("e", "נדחתה, עוד לא עברה", "2026-12-28", { status: "rejected" }),
     ], "2026-12-23");
-    expect(titles(split.active)).toEqual(["נדחתה, עוד לא עברה", "שבוע הבא", "ישנה לתיקון", "ישנה בבדיקה"]);
+    expect(titles(split.active)).toEqual(["שבוע הבא", "ישנה לתיקון", "ישנה בבדיקה", "נדחתה, עוד לא עברה"]);
     expect(titles(split.ended)).toEqual(["ישנה שנדחתה"]);
   });
   it("two events on one day go by the hour", () => {
@@ -97,7 +97,7 @@ describe("splitOwnerExperiences / splitOwnerEvents", () => {
   });
 });
 
-const rowTitles = (root) => within(root).queryAllByRole("heading", { level: 2, hidden: true }).map((h) => h.textContent).filter((x) => !x.includes("("));
+const rowTitles = (root) => within(root).queryAllByRole("heading", { level: 2, hidden: true }).map((h) => h.textContent);
 
 describe.each([
   ["events", EventsPage, P.manage_events],
@@ -110,7 +110,7 @@ describe.each([
   const show = async (data) => {
     api.get.mockResolvedValue({ data });
     const view = renderIntl(<Page />);
-    await waitFor(() => screen.getByText(data[0].title));
+    await screen.findByText(data[0].title);
     return view;
   };
 
@@ -135,14 +135,14 @@ describe.each([
   it("cancelling moves the row into the section, opens it and keeps the focus on the row", async () => {
     api.put.mockResolvedValue({ data: {} });
     await show([ex("a", "מחר", "2026-12-24"), ex("b", "בעוד שבוע", "2026-12-30")]);
-    const row = () => screen.getByText("מחר").closest("li");
+    const row = () => screen.getAllByRole("listitem", { hidden: true }).find((li) => within(li).queryByText("מחר"));
     fireEvent.click(within(row()).getByRole("button", { name: /אפשרויות/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: copy.action_cancel }));
     const section = await screen.findByTestId("ended-section");
     await waitFor(() => expect(section.open).toBe(true));
     expect(within(section).getByText(label("cancelled", 1))).toBeInTheDocument();
     expect(section).toContainElement(row());
-    await waitFor(() => expect(document.activeElement).toBe(row()));
+    await waitFor(() => expect(row()).toHaveFocus());
   });
   it("a cancel the server refuses puts the row back among the running ones", async () => {
     api.put.mockRejectedValue({ response: { data: {} } });
@@ -150,7 +150,7 @@ describe.each([
     fireEvent.click(screen.getByRole("button", { name: /אפשרויות/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: copy.action_cancel }));
     await waitFor(() => expect(screen.queryByTestId("ended-section")).not.toBeInTheDocument());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("מחר").closest("li")));
+    await waitFor(() => expect(screen.getByRole("listitem")).toHaveFocus());
   });
 });
 
@@ -174,7 +174,7 @@ describe("group buys page", () => {
     api.get.mockImplementation((url) =>
       Promise.resolve({ data: url === "/producers/me/group-buys" ? data : url === "/producers/me/dashboard" ? { producer: { status: "approved", city: "חיפה" } } : [] }));
     const view = renderIntl(<GroupBuysPage />);
-    await waitFor(() => screen.getByText(data[0].title));
+    await screen.findByText(data[0].title);
     return view;
   };
   const ROWS = [gb(1, "דבש", "cancelled", "2026-12-12T10:00:00"), gb(3, "שמן", "fulfilled", "2026-12-10T10:00:00"), gb(5, "קמח", "open", "2099-12-27T10:00:00")];
@@ -196,7 +196,8 @@ describe("group buys page", () => {
     window.history.replaceState(null, "", `/he/producer/dashboard/group-buys?gb=${uuid(3)}`);
     await show(ROWS);
     await waitFor(() => expect(screen.getByTestId("ended-section").open).toBe(true));
-    expect(document.activeElement).toBe(document.querySelector(`[data-group-buy-card="${uuid(3)}"]`));
+    const card = within(screen.getByTestId("ended-section")).getAllByTestId("manage-group-buy-card").find((el) => within(el).queryByText("שמן"));
+    expect(card).toHaveFocus();
   });
   it("cancelling the only open group moves it down and says nothing is running", async () => {
     api.patch.mockResolvedValue({ data: { detail: "ok", status: "cancelled" } });
@@ -206,6 +207,6 @@ describe("group buys page", () => {
     const section = await screen.findByTestId("ended-section");
     await waitFor(() => expect(section.open).toBe(true));
     expect(screen.getByText(he.group_buys.dashboard.none_active)).toBeInTheDocument();
-    await waitFor(() => expect(document.activeElement).toBe(section.querySelector("[data-group-buy-card]")));
+    await waitFor(() => expect(within(section).getByTestId("manage-group-buy-card")).toHaveFocus());
   });
 });

@@ -33,7 +33,7 @@ function EndedSection({ count, hasPast, hasCancelled, children }) {
     // list inside a row (RegistrationsList).
     <details data-testid="ended-section" className="group/ended mt-4 rounded-lg border border-border bg-surface">
       <summary className="flex items-center justify-between gap-3 min-h-touch px-4 py-3 cursor-pointer list-none focus-ring rounded-lg [&::-webkit-details-marker]:hidden">
-        <h2 className="font-medium text-text numeric">{t(label, { count })}</h2>
+        <span className="font-medium text-text numeric">{t(label, { count })}</span>
         <CaretDown size={18} aria-hidden="true" className="shrink-0 text-fg-muted transition-transform group-open/ended:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="px-4 pb-2">{children}</div>
