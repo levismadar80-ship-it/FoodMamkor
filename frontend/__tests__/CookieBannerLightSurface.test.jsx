@@ -47,7 +47,7 @@ describe("cookie banner surface", () => {
     expect(has(all, "bg-action-primary") && has(all, "text-white")).toBe(true);
     expect(has(essential, "text-action-primary") && has(essential, "border-action-primary")).toBe(true);
     // equal weight (MEH-3196): same size and tap height, both with a visible focus ring
-    for (const cls of ["text-sm", "min-h-touch", "focus-ring"]) {
+    for (const cls of ["!text-xs", "min-h-touch", "focus-ring"]) {
       expect(has(all, cls) && has(essential, cls)).toBe(true);
     }
   });

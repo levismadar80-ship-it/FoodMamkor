@@ -117,7 +117,7 @@ export default function CookieBanner() {
       aria-label={t("aria_label")}
     >
       <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
-        <p className="text-sm text-text">
+        <p className="text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
               <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
@@ -132,7 +132,7 @@ export default function CookieBanner() {
             size="sm"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"
-            className="whitespace-nowrap"
+            className="!text-xs whitespace-nowrap"
           >
             {t("accept_all")}
           </Button>
@@ -141,7 +141,7 @@ export default function CookieBanner() {
             size="sm"
             onClick={() => accept("essential")}
             data-testid="cookie-essential-only"
-            className="whitespace-nowrap"
+            className="!text-xs whitespace-nowrap"
           >
             {t("essential_only")}
           </Button>
