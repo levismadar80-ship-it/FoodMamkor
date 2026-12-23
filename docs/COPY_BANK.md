@@ -481,6 +481,7 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-23 | MEH-4407 | «אתר» instead of «עמוד» wherever we tell a business owner what we build for them (Sapir: «זה לא עמוד זה אתר», «צריך לשמור על אחידות»): `join.draft.*`, `join.subhead`, `join.trust_hint`, `join.meta_line`, `join.how.step2_title`, `join.how.step3_title`, `join.video.*`, `join.compare.heading/col_page/note`, `join.features.heading`, `home.cta.body_l2/l3`, `recommend.own.*`, `presence_check.result.cta*`, `business_features.groups.page.*`, `business_features.items.draft_claim.*`, `draft_preview.*`, `claim.kicker`, `seo.join.*`, `seo.claim.*`, `seo.draft_preview.*` (he+en) | `העמוד עצמו בחינם` / `לפתוח עמוד בחינם` | `האתר בחינם` / `לפתוח אתר בחינם`. Dashboard instructions, terms and privacy keep «עמוד»: there «האתר» is Mehamakor. |
 | 2026-12-14 | MEH-4467 | Shared FAQ answer «האתר עוד חדש. זה באמת יביא לי לקוחות?» shortened (`about_business.faq.new_site.a`, he+en) | three paragraphs: the page, the tools, our traffic work, ordering from ChatGPT, Claude and Gemini, «מי שמצטרף עכשיו הוא מהראשונים בתחום שלו» | «העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אנחנו מספרות על כל עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.» | Sapir 09/12 found the long answer hard to read and approved this text word for word; it waited for #6144. Ordering from a chat stays in the «?» after «ChatGPT» (`chatgpt_how`) and the tool list. Guard: `BusinessFaqNewSite.test.jsx`. |
 | 2026-12-13 | MEH-4406 (follow-up) | /join FAQ: four new questions (`join.faq.{q,a}_no_time`, `_orders`, `_leave`, `about_business.faq.license`), order cost · licence · no time · integrations · new site · orders · customers · leaving · Google; price, updates, home and branches moved to `about_business.faq.*`, `join.faq.*_revenue` dropped (the full FAQ has `revenue_model`); `about_business.faq.new_site.a` opens with the answering sentence; licence wording elsewhere (`about.consumer.values.safety.body`, `seo.experiences.description`, he+en) | no licence question · «בקטגוריות מסוימות נדרש רישיון ייצור בישראל, ושם נבקש אותו.» · «בתי עסק מקומיים מורשים» | «צריך רישיון כדי להצטרף?» «לא. עסק בלי רישיון מופיע באתר כרגיל. אם יש לכם רישיון או אישור פטור, נבדוק אותו ונוסיף לעמוד תג «מאומת».» · «בקטגוריות מסוימות החוק דורש רישיון ייצור. בית עסק שהציג לנו רישיון או אישור פטור, ובדקנו אותו, מקבל תג "מאומת".» · «בתי עסק מקומיים» | Research doc 7/12 («שאלות נפוצות לעמוד ההצטרפות», Drive): the questions that stop a signup, Etsy/Airbnb keep the signup list short. Sapir 13/12 «מאשרת הכל וגם את הפער», then the licence wording «לא חובה» (Sapir 06/12: no licence = listed without «מאומת»). `a_orders` names the channel neutrally (brand-lexicon whatsapp-only-channel). |
 | 2026-12-12 | MEH-3200 | The ADR-011 tagline left the footer's «לבתי עסק» group (`nav.footer.brand_tagline` removed, he+en) | `מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.` above the business links | the group is links only | Sapir 12/12 (phone screenshots): not sure it belongs in the footer. Wording unchanged and still locked (ADR-011); no site surface now. Guards: `adr011-tagline.test.js`, `FooterMobileAccordion.test.jsx`. |
@@ -850,15 +851,15 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | Proposed key | he |
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
-| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם אתר עם כתובת משלכם במהמקור` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. לפי הקישור נבנה את האתר שלכם במהמקור, עם המוצרים, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
+| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם אתר במהמקור` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. נבנה לכם אתר עם המוצרים, בכתובת ⁦mehamakor.co.il/שם-העסק⁩, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
-| `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |
-| `join.video.aria` *(new)* | `סרטון: ככה נראה עמוד של בית עסק במהמקור` |
+| `join.video.heading` *(new)* | `אתר של בית עסק, בטלפון` |
+| `join.video.aria` *(new)* | `סרטון: ככה נראה אתר של בית עסק במהמקור` |
 | `join.video.real_pages_link` *(MEH-4619, chosen 11/12)* | `לראות עמודים אמיתיים של בתי עסק` |
 | `join.features.eyebrow` *(new)* | `מה מקבלים` |
-| `join.features.heading` *(new)* | `ממלאים פרטים פעם אחת. העמוד עובד בשבילכם.` |
+| `join.features.heading` *(new)* | `ממלאים פרטים פעם אחת. האתר עובד בשבילכם.` |
 | `join.features.shelf_aria` *(new)* | `החלקים` |
 | `join.features.more` *(new)* | `כל {n} הכלים` — phone only; `{n}` = visible items in that group |
 | `join.features.panel_hint` *(new)* | `הכלים בחלק הזה מוצגים למטה` |
@@ -895,7 +896,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 
 | g | card_title | card_line |
 |---|---|---|
-| page | `עמוד משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם את העמוד.` |
+| page | `אתר משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם את האתר.` |
 | found | `שימצאו אתכם` | `במפה, בחיפוש לפי עיר ותזונה, ובגוגל.` |
 | contact | `שיפנו אליכם` | `פנייה בלחיצה, בערוץ שבחרתם. בדיקת משלוח לעיר של הלקוח.` |
 | return | `שיחזרו לקנות` | `קניות קבוצתיות, סדנאות, מתכונים, הטבות וסלי הפתעה.` · flag off → `card_line_no_rescue` (approval item 2) |
@@ -909,7 +910,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 | page | gallery_story | Image | `גלריה וסיפור` | `תמונות, "אודות" ו"מאחורי העסק"` |
 | page | product_details | Tag | `מוצרים` | `עם מחיר, רכיבים ואלרגנים` |
 | page | hours | Clock | `שעות` | `פתיחה, הזמנה וחגים` |
-| page | draft_claim | PencilSimple | `עמוד מוכן` | `אנחנו כותבים, אתם מאשרים` |
+| page | draft_claim | PencilSimple | `אתר מוכן` | `אנחנו כותבים, אתם מאשרים` |
 | found | vanity_link | LinkSimple | `קישור קצר` | `לאינסטגרם ולוואטסאפ` |
 | found | discovery | MapPin | `במפה ובחיפוש` | `לפי עיר, תזונה ובדף הבית` |
 | found | share_cards | ShareNetwork | `כרטיסים לשיתוף` | `לסטורי ולביקורות` |
@@ -1388,7 +1389,7 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 | `join.benefits.one_place_title` | `הכול במקום אחד` |
 | `join.benefits.one_place_text` | `הזמנות, משלוחים וביקורות מנוהלים מלוח בקרה אחד. בתקופת ההשקה הכול חינם.` |
 | `seo.join_tools.title` / `.og_title` | `כל הכלים לבתי עסק` |
-| `seo.join_tools.description` | `כל מה שבית עסק מקבל במהמקור: עמוד משלו, מפה, הזמנות, משלוחים, ביקורות וסטטיסטיקה. בתקופת ההשקה הכול חינם.` |
+| `seo.join_tools.description` | `כל מה שבית עסק מקבל במהמקור: אתר משלו, מפה, הזמנות, משלוחים, ביקורות וסטטיסטיקה. בתקופת ההשקה הכול חינם, ואם אין זמן, נכין לכם את האתר.` |
 | `seo.join_tools.og_description` | `מה בית עסק מקבל במהמקור, כלי אחר כלי.` |
 
 Reused as-is: `join.features.eyebrow` / `.heading` (now on both pages), `pricing.page.tools_link` (the link to /join/tools), `pricing.page.back_link`, `join.cta`, `join.trust_hint`.

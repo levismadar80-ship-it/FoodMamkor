@@ -190,15 +190,81 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.closing.question": { sha: "e13fde6fc887", noClaim: "a heading that invites a question" },
+  "business_features.groups.page.card_title": {
+    sha: "16dad2367dd7",
+    claims: [
+      { says: "each business has its own address on Mehamakor", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+    ],
+  },
+  "business_features.groups.page.label": {
+    sha: "7c3bc7f877c1",
+    noClaim: "a group label",
+  },
+  "join.compare.col_page": {
+    sha: "5ea911f0da00",
+    noClaim: "a column heading",
+  },
+  "join.compare.heading": {
+    sha: "4b5cc596f352",
+    noClaim: "a heading; the rows under it carry the claims",
+  },
+  "join.compare.note": {
+    sha: "6eb915f3c4d2",
+    claims: [
+      { says: "each business has a short link to put in a bio", check: () => hasFeature("vanity_link") },
+    ],
+  },
+  "join.features.heading": {
+    sha: "3f95b8afba69",
+    noClaim: "a heading; the groups under it carry the claims",
+  },
+  "join.how.step2_title": {
+    sha: "305fc5a054b1",
+    noClaim: "a step title; its text says what happens",
+  },
+  "join.video.aria": {
+    sha: "e3fe2bbdf095",
+    noClaim: "names the video for a screen reader",
+  },
+  "join.video.heading": {
+    sha: "1ef2ab14832f",
+    noClaim: "a heading over the video",
+  },
+  "presence_check.result.cta": {
+    sha: "71a35a7808a3",
+    claims: [
+      { says: "the site on Mehamakor is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "presence_check.result.fill.mentions": {
+    sha: "ab3e74030b91",
+    claims: [
+      { says: "there is a short link to share", check: () => hasFeature("vanity_link") },
+    ],
+  },
+  "presence_check.result.fill.page": {
+    sha: "cbad60adf7ae",
+    claims: [
+      { says: "products, story and hours sit on the business's own page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "each business has its own address", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+      { says: "there is a short link to share", check: () => hasFeature("vanity_link") },
+    ],
+  },
+  "presence_check.result.no_gaps": {
+    sha: "fafc616a133e",
+    claims: [
+      { says: "a business has its own page people can open", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
+    ],
+  },
   "join.draft.title": {
-    sha: "1c28e51cd5c7",
+    sha: "80a3b292bfba",
     claims: [
       { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "each business has its own address on Mehamakor", check: "pytest:tests/test_indexnow.py::TestUrlShapesMatchSitemap::test_producer_with_slug" },
     ],
   },
   "join.draft.body": {
-    sha: "e7e5ccd337de",
+    sha: "0553e90d033e",
     claims: [
       { says: "we build a draft of the page with the products", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "the business gets a personal link to the draft", check: "pytest:tests/test_meh3896_share_links.py::test_admin_claim_link_is_short_and_on_the_c_path" },
@@ -217,7 +283,7 @@ export const SITE_CLAIMS = {
   },
   "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
   "join.how.step3_title": {
-    sha: "1160dd427f40",
+    sha: "2d11a9aab3a1",
     claims: [
       { says: "a page waiting for review is not on the site", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "an admin approves it, and then it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
@@ -231,7 +297,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.meta_line": {
-    sha: "b57007e58776",
+    sha: "1d8540cecb62",
     claims: [
       // «כ־3 דקות» and «בדרך כלל» are estimates; no code holds them (reported).
       { says: "the page itself is free: it is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -352,27 +418,27 @@ export const SITE_CLAIMS = {
 
   // the business-features list
   "business_features.groups.page.lead": {
-    sha: "8340c8b419ae",
+    sha: "545c932a73f0",
     claims: [
       { says: "the page reads as an article: products, about, owner, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
       { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
     ],
   },
   "business_features.groups.page.card_line": {
-    sha: "990f361dc851",
+    sha: "985fa8eb54d4",
     claims: [
       { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
     ],
   },
   "business_features.items.draft_claim.label": {
-    sha: "9c3752e1b5c2",
+    sha: "dc41ebddc3a1",
     claims: [
       { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "the business approves it: nothing is public before", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
     ],
   },
   "business_features.items.draft_claim.tile_title": {
-    sha: "feb31e024e22",
+    sha: "32eb174ee217",
     claims: [
       { says: "we build the page with its products for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
       { says: "the business approves it: nothing is public before", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
@@ -548,7 +614,7 @@ export const SITE_CLAIMS = {
 
   // the presence check
   "presence_check.result.cta_body": {
-    sha: "7cc9a3846957",
+    sha: "c527eab2bde1",
     claims: [
       { says: "every business is approved by hand: until then it is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "before approval the dashboard has no tabs, so no ordering", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::not approved: no tabs at all, only the waiting line" },
@@ -1089,13 +1155,13 @@ export const SITE_CLAIMS = {
     ],
   },
   "home.cta.body_l2": {
-    sha: "18b548415785",
+    sha: "d52bba18a273",
     claims: [
       { says: "products and prices, orders, reviews and workshops are tools of the page", check: () => hasFeature("product_details", "product_orders", "reviews_contacted", "experiences") },
     ],
   },
   "home.cta.body_l3": {
-    sha: "4180c6a41075",
+    sha: "e4b39139cab4",
     claims: [
       { says: "the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
@@ -1139,7 +1205,7 @@ export const SITE_CLAIMS = {
   },
   // The line about Google is the reader's situation, not something the site does.
   "join.subhead": {
-    sha: "15aaa7798a8e",
+    sha: "a6f26033c982",
     claims: [
       { says: "the page has products and prices, orders, workshops and group buys", check: () => hasFeature("gallery_story", "product_details", "product_orders", "experiences", "group_buys") },
       { says: "visitors search by area and by kind of food", check: "pytest:tests/test_producers_cities_filter.py::TestCitiesFilter::test_combines_with_category" },
@@ -1147,7 +1213,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.trust_hint": {
-    sha: "bf181b712879",
+    sha: "2fc7ef1ea010",
     claims: [
       { says: "the page itself is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
     ],

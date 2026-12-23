@@ -2,7 +2,7 @@
   "groups": [
     {
       "key": "page",
-      "label": "העמוד שלכם",
+      "label": "האתר שלכם",
       "items": [
         {
           "id": "gallery_story",
@@ -46,7 +46,7 @@
         },
         {
           "id": "draft_claim",
-          "label": "נכין לכם את העמוד, ואתם רק מאשרים"
+          "label": "נכין לכם את האתר, ואתם רק מאשרים"
         },
         {
           "id": "ai_writer",

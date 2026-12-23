@@ -56,7 +56,7 @@ export default function OwnBusinessRequestClient() {
   const tContact = useTranslations("contact");
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
-  // «הכינו לי עמוד» waits while a photo is still uploading.
+  // «הכינו לי אתר» waits while a photo is still uploading.
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
 

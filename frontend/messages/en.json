@@ -495,7 +495,7 @@
           "preview_more": "{count, plural, one {and one more product} other {and # more products}}",
           "preview_no_price": "No price",
           "continue": "Approve and continue signing up",
-          "draft_body": "Leave a name and a WhatsApp number, and we'll prepare your page"
+          "draft_body": "Leave a name and a WhatsApp number, and we'll prepare your site"
         }
       }
     },
@@ -956,8 +956,8 @@
       "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
       "body_l1": "Customers find you and order directly from you.",
-      "body_l2": "You get a page with your products and prices, orders through the site, reviews, workshops and more.",
-      "body_l3": "The page is free, and the tools are free during the launch."
+      "body_l2": "You get a site with your products and prices, orders, reviews, workshops and more.",
+      "body_l3": "The site is free, and the tools are free during the launch."
     },
     "whats_on": {
       "eyebrow": "Close to home",
@@ -1118,9 +1118,9 @@
     },
     "join": {
       "title": "Join as a business",
-      "description": "Your own page with products, prices and orders through the site, on the map and in search. Customers contact you on the channel you choose. The page is free.",
-      "og_title": "Your business. A page of its own.",
-      "og_description": "How local businesses get their own page on Mehamakor, in about 3 minutes."
+      "description": "Your own site with products, prices and orders, on the map and in search. Customers contact you on the channel you choose. The site is free.",
+      "og_title": "Your business. A site of its own.",
+      "og_description": "How local businesses get their own site on Mehamakor, in about 3 minutes."
     },
     "share": {
       "title": "Share Mehamakor",
@@ -1179,8 +1179,8 @@
     },
     "claim": {
       "title": "Take your business page",
-      "title_named": "{name}'s page on Mehamakor",
-      "description": "We prepared a page for you on Mehamakor"
+      "title_named": "{name}'s site on Mehamakor",
+      "description": "We prepared a site for you on Mehamakor"
     },
     "producer": {
       "title_full": "{name}, {category} in {city} | {brand}",
@@ -1196,8 +1196,8 @@
       "offer_catalog_name": "Products"
     },
     "draft_preview": {
-      "title": "The page we made for you on Mehamakor",
-      "description": "The page itself is free. It does not go live without your approval."
+      "title": "The site we made for you on Mehamakor",
+      "description": "The site is free. It does not go live without your approval."
     },
     "owner_invite": {
       "title": "Set a password for your business page",
@@ -1232,7 +1232,7 @@
     },
     "join_tools": {
       "title": "All the tools for businesses",
-      "description": "What a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch, and we can make the page for you.",
+      "description": "What a business gets on Mehamakor: its own site, the map, orders, delivery, reviews and stats. Free during the launch, and we can make the site for you.",
       "og_title": "All the tools for businesses",
       "og_description": "What a business gets on Mehamakor, tool by tool."
     },
@@ -5453,18 +5453,18 @@
     "error_generic": "Something went wrong. Try again in a moment.",
     "own": {
       "title": "We'll make you a site on Mehamakor",
-      "subtitle": "You can send a link to your Instagram, Google Maps or website, which helps us. We'll build the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "subtitle": "You can send a link to your Instagram, Google Maps or the website you already have, and it will help us. We'll build you a site and send a link on WhatsApp, usually within one working day. Nothing is published without your approval.",
       "field_city_label": "City (optional)",
       "field_instagram_label": "Instagram (optional)",
-      "field_website_label": "Your own website (optional)",
+      "field_website_label": "The website you already have (optional)",
       "field_email_label": "Email (optional)",
       "field_facebook_label": "Facebook (optional)",
       "field_photos_label": "Photos (optional, up to 3)",
-      "field_photos_hint": "Photos of your products or your place. They help us make a page that looks like your business.",
+      "field_photos_hint": "Photos of your products or your place. They help us make a site that looks like your business.",
       "field_more_links_label": "More links, one per line (optional)",
       "field_phone_label": "WhatsApp, where we'll send the link",
-      "submit": "Make me a page",
-      "success": "Got it. We'll make the page and send you a link on WhatsApp, usually within a working day."
+      "submit": "Make me a site",
+      "success": "Got it. We'll prepare the site and send you a link on WhatsApp, usually within one working day."
     }
   },
   "search": {
@@ -5830,17 +5830,17 @@
   "join": {
     "eyebrow": "For local businesses",
     "h1": "People nearby are looking for food like yours. Here they can find you.",
-    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get a page with your story, products and prices, where you can also take orders, offer workshops and open group buys. People search the site by area and by type of food, and customers contact you directly, on the channel you choose.",
+    "subhead": "On Google, small businesses get buried under the big ones. On Mehamakor you get a site with your story, products and prices, where you can also take orders, offer workshops and open group buys. People search Mehamakor by area and by type of food, and customers contact you directly, on the channel you choose.",
     "cta": "Join",
-    "trust_hint": "The page itself is free",
+    "trust_hint": "The site is free",
     "how": {
       "eyebrow": "How it works",
       "heading": "Four steps",
       "step1_title": "Sign up",
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
-      "step2_title": "Complete your page",
+      "step2_title": "Complete your site",
       "step2_text": "In the dashboard you add a photo and one product, verify your phone and email, then press «Send for review».",
-      "step3_title": "We check before your page goes live",
+      "step3_title": "We check before your site goes live",
       "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Your business is usually on the site within 3 business days of you sending it.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you: WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
@@ -5868,21 +5868,21 @@
       "a_leave": "You remove your business with one message, no questions asked. Your customers and your contact with them stay yours."
     },
     "draft": {
-      "title": "No time for forms? We'll make you a site with its own address on Mehamakor",
-      "body": "Send us a link to your Instagram, Google Maps or the website you already have. From that link we build your site on Mehamakor, with your products, and you get a personal link to review, fix and approve it. Nothing is published without your approval.",
+      "title": "No time for forms? We'll make you a site on Mehamakor",
+      "body": "Send us a link to your Instagram, Google Maps or the website you already have. We'll build you a site with your products, at mehamakor.co.il/your-business, and you get a personal link to review, fix and approve it. Nothing is published without your approval.",
       "cta": "Write to us",
       "cta_own": "Send a link"
     },
     "import_link": "Have a website, a menu or a Wolt store?",
     "video": {
       "eyebrow": "A short video",
-      "heading": "A business page, on a phone",
-      "aria": "Video: what a business page on Mehamakor looks like",
+      "heading": "A business site, on a phone",
+      "aria": "Video: what a business site on Mehamakor looks like",
       "real_pages_link": "See real business pages"
     },
     "features": {
       "eyebrow": "What you get",
-      "heading": "Fill in your details once. Your page works for you.",
+      "heading": "Fill in your details once. Your site works for you.",
       "shelf_aria": "Kinds of tools",
       "more": "{n, plural, one {The tool} other {All # tools}}",
       "panel_hint": "Tap to see this group's tools below",
@@ -5903,7 +5903,7 @@
       "line": "One link with everything people need to know about you: for your Instagram bio, your WhatsApp status, and anyone who asks.",
       "question": "Have a question before you join?"
     },
-    "meta_line": "The page itself is free · about 3 minutes to sign up · usually live within 3 business days of sending it for review",
+    "meta_line": "The site is free · about 3 minutes to sign up · usually live within 3 business days of sending it for review",
     "guide_link": "How orders work",
     "guide_links": {
       "rescue_bags": "How to sell surprise bags",
@@ -5932,9 +5932,9 @@
     },
     "compare": {
       "eyebrow": "Already have Instagram or a WhatsApp group?",
-      "heading": "What a page on Mehamakor adds to Instagram and WhatsApp",
+      "heading": "What a site on Mehamakor adds to Instagram and WhatsApp",
       "col_social": "Instagram or WhatsApp",
-      "col_page": "A page on Mehamakor",
+      "col_page": "A site on Mehamakor",
       "rows": {
         "seen": {
           "topic": "Who finds you",
@@ -5967,7 +5967,7 @@
           "page": "Anyone can open the page, no app and no sign-up"
         }
       },
-      "note": "You don't have to choose: put the page link in your Instagram bio."
+      "note": "You don't have to choose: put the site link in your Instagram bio."
     },
     "tools_link": "All the tools, and two you can try without signing up",
     "free_tools": {
@@ -10212,25 +10212,25 @@
     }
   },
   "draft_preview": {
-    "banner": "This is a preview of the page we prepared for you on Mehamakor. It is not on the site yet, and only people with this link can see it.",
+    "banner": "This is a preview of the site we prepared for you on Mehamakor. It is not live yet, and only people with this link can see it.",
     "about": {
       "title": "What is Mehamakor?",
-      "body": "A new site that helps people find food from small local businesses, by area and by type of food. Every business has a page with its story, photos, products and prices, and can take orders on it. Your page is free, and customers contact you directly.",
-      "built": "We built the page from what you have already published. You can correct it, or ask us to delete it, at any point.",
+      "body": "A new site that helps people find food from small local businesses, by area and by type of food. Every business has a site with its story, photos, products and prices, and can take orders on it. Your site is free, and customers contact you directly.",
+      "built": "We built the site from what you have already published. You can correct it, or ask us to delete it, at any point.",
       "approve": "To put it on the site, reply to the message you received and tell us you approve.",
-      "claim_text": "Want to edit the page yourself? You can connect it to your account.",
-      "claim_cta": "Connect the page to my account",
+      "claim_text": "Want to edit the site yourself? You can connect it to your account.",
+      "claim_cta": "Connect the site to my account",
       "who": "Who we are"
     },
     "invalid": {
       "title": "This link is no longer active",
-      "body": "It may have expired, or the page may already be live. Write to us and we will send a new link.",
+      "body": "It may have expired, or the site may already be live. Write to us and we will send a new link.",
       "contact": "Contact us"
     }
   },
   "claim": {
     "loading": "Loading the page…",
-    "kicker": "We prepared a page for you on Mehamakor",
+    "kicker": "We prepared a site for you on Mehamakor",
     "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
     "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
     "invalid": {
@@ -11110,10 +11110,10 @@
   "business_features": {
     "groups": {
       "page": {
-        "label": "Your page",
-        "lead": "An article-style page, and we help you build it.",
-        "card_title": "A page of your own",
-        "card_line": "Photos, story, products and prices. And if you have no time, we will make the page for you."
+        "label": "Your site",
+        "lead": "An article-style site, and we help you build it.",
+        "card_title": "A site of your own",
+        "card_line": "Photos, story, products and prices. And if you have no time, we will make the site for you."
       },
       "found": {
         "label": "Getting found",
@@ -11183,8 +11183,8 @@
         "label": "Several branches, pickup points and market stalls, on one page, and for each place what it offers: seating, takeaway and accessibility"
       },
       "draft_claim": {
-        "label": "We make the page for you, and you just approve it",
-        "tile_title": "A ready page",
+        "label": "We make the site for you, and you just approve it",
+        "tile_title": "A ready site",
         "tile_line": "We write, you approve"
       },
       "ai_writer": {
@@ -12582,7 +12582,7 @@
       },
       "fill": {
         "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
-        "page": "A business page of your own with photos, story, products and hours, and a short link to share",
+        "page": "A site of your own with photos, story, products and hours, and a short link to share",
         "details": "You connect your Google profile in the dashboard; the tool checks whether the name, phone and website there match your Mehamakor page, and shows the opening hours from both side by side",
         "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
         "products": "A product list with prices and photos. Upload a photo of your menu, or screenshots of your WhatsApp catalog, and get a ready list to check and publish",
@@ -12592,7 +12592,7 @@
         "photos": "Photos of your business at the top of your Mehamakor page, and a photo for each product",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
         "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit",
-        "mentions": "A Mehamakor page is one more place that mentions you, with a short link to share in groups"
+        "mentions": "A Mehamakor site is one more place that mentions you, with a short link to share in groups"
       },
       "extra": {
         "ai": "The Mehamakor site has an A rating from Ora, a site that checks how easily AI assistants can read websites",
@@ -12613,10 +12613,10 @@
         "replies": "You reply to reviews",
         "mentions": "People write about you elsewhere too"
       },
-      "no_gaps": "Your presence is complete. A Mehamakor page is one more place where people looking for local food can find you.",
+      "no_gaps": "Your presence is complete. A Mehamakor site is one more place where people looking for local food can find you.",
       "cta_heading": "You can fill in what is missing here",
-      "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
-      "cta": "Open a free page",
+      "cta_body": "You open a site on Mehamakor in a few minutes, and we approve every business by hand. After approval you can turn on orders.",
+      "cta": "Open a free site",
       "cta_orders": "How orders work",
       "share": "Send the result to myself on WhatsApp",
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",

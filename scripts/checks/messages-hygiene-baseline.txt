@@ -50,6 +50,7 @@ duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
+duplicate	2	אתר משלכם
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
@@ -83,6 +84,7 @@ duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
+duplicate	2	האתר שלכם
 duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההבדל
@@ -101,7 +103,7 @@ duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	היי, אני רוצה להירשם ל-"{title}"
-duplicate	2	הכנו לכם עמוד במהמקור
+duplicate	2	הכנו לכם אתר במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
@@ -116,7 +118,6 @@ duplicate	2	העברה בנקאית
 duplicate	2	העלאת התמונה לא הצליחה. נסו שוב.
 duplicate	2	העלאת תמונה
 duplicate	2	העלו תפריט
-duplicate	2	העמוד שלכם
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
