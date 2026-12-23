@@ -16,6 +16,9 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
+const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
+const TOKEN = { headers: { "X-Human-Check": "token-1" } };
 vi.mock("@/lib/api", () => ({ default: { post } }));
 const { trackPrimaryCtaClick } = vi.hoisted(() => ({ trackPrimaryCtaClick: vi.fn() }));
 vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick }));
@@ -394,4 +397,17 @@ describe("MEH-3513: after an answer — follow-ups and «ask the business»", ()
     fireEvent.click(link);
     expect(trackPrimaryCtaClick).toHaveBeenCalledWith(producer.id, "website");
   });
+});
+
+it("MEH-4467: a question carries the robot check's token beside its own timeout", async () => {
+  humanCheck.mockResolvedValueOnce([TOKEN]);
+  mockMatchMedia(true);
+  renderPage({});
+  fireEvent.click(screen.getByTestId("chat-launcher"));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: he.chat.prompts.what_is }));
+  });
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  expect(post.mock.calls[0][2]).toEqual({ timeout: 60000, ...TOKEN });
+  expect(humanCheck).toHaveBeenCalledWith("chat", screen.getByRole("log"));
 });

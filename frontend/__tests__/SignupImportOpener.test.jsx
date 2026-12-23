@@ -29,6 +29,8 @@ vi.mock("next-intl", () => ({
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <span data-href={href} {...props}>{children}</span>,
 }));
+const { humanCheck } = vi.hoisted(() => ({ humanCheck: vi.fn(async () => []) }));
+vi.mock("@/lib/human-check", async (original) => ({ ...(await original()), humanCheck }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 // The shrink needs a canvas; the file goes through as it is.
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
@@ -128,6 +130,7 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
   });
 
   it("reads 7 screenshots in two reads marked as Wolt, keeps a product seen twice once, and hands source wolt on", async () => {
+    for (const token of ["t1", "t2"]) humanCheck.mockResolvedValueOnce([{ headers: { "X-Human-Check": token } }]);
     api.post
       .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }, { name: "בורקס", price_min: "8.00" }] } })
       .mockResolvedValueOnce({ data: { rows: [{ name: "חלה", price_min: "22.00" }, { name: "עוגת שמרים", price_min: "45.00" }] } });
@@ -143,6 +146,8 @@ describe("ImportOpener — the Wolt way (MEH-4590)", () => {
       ["/register/producer/import/read", "wolt", 5],
       ["/register/producer/import/read", "wolt", 2],
     ]);
+    // MEH-4467: a token is good for one read, so each read asks for its own.
+    expect(api.post.mock.calls.map((c) => c[2].headers["X-Human-Check"])).toEqual(["t1", "t2"]);
     fireEvent.click(screen.getByTestId("import-continue"));
     const arg = onApply.mock.calls[0][0];
     expect(arg.source).toBe("wolt");
