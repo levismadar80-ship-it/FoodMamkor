@@ -1098,7 +1098,7 @@ export default function ProducersClient({
         <label htmlFor="producers-search-input" className="sr-only">
           {t("search_input.label")}
         </label>
-        <div className="flex-1 min-w-0 flex items-center gap-2 border border-border rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
+        <div className="flex-1 min-w-0 flex items-center gap-2 border border-control rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
           <MagnifyingGlass size={18} weight="regular" aria-hidden="true" className="text-fg-muted" />
           <input
             id="producers-search-input"

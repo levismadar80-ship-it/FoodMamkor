@@ -224,7 +224,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           data-testid="delivery-waitlist-email"
           /* MEH-976 pattern: plaintext bidi so a Hebrew placeholder reads RTL
              and the typed Latin address LTR, without flipping the field. */
-          className="w-full min-h-touch rounded-full border border-primary/15 bg-surface px-4 text-sm [unicode-bidi:plaintext] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="w-full min-h-touch rounded-full border border-control bg-surface px-4 text-sm [unicode-bidi:plaintext] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
         <EmailTypoHint fieldId={inputId} value={email} onAccept={setEmail} className="ps-4" />
         </div>

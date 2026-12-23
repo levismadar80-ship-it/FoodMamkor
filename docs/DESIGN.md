@@ -21,6 +21,7 @@ colors:
   honey: "#C8821E"
   gold-on-dark: "#E7C88A"
   border: "#E5DFD3"
+  control: "#867F70"
   green-50: "#EAF3DE"
   green-100: "#C8DCB3"
   green-300: "#6FA284"
@@ -68,6 +69,7 @@ colorsDark:
   muted: "#A39C90"
   fg-muted: "#B3AC9F"
   border: "#3D3831"
+  control: "#857D70"
   green-50: "#1F2E26"
   green-100: "#21322A"
   green-500: "#367A61"
@@ -290,6 +292,10 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
+  Decoration only: at 1.2–1.3:1 it does not show where a field is.
+- **Control (`#867F70`):** the edge of anything a person types into or picks from
+  (`border-control`: Input, Select, Textarea, city and address search). 3:1 or
+  more on every ground, light and dark (WCAG 1.4.11, MEH-4467).
   Low-contrast by design; structure should be felt, not drawn.
 - **Green scale (`green-50` … `green-900`):** A 6-stop tint scale of the one
   brand green for systematic reference — `green-50 #EAF3DE` (badge / light
@@ -976,7 +982,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     heart, the recipe page's share/save), the seed takes the opposite
     (start-top) corner; a seed never sits under or against a control. The same plate + seed replaces every leaf placeholder for a missing
     recipe/product/event image; image-only slots (no name) get the seed alone.
-- **Inputs:** white `surface`, `text` foreground, `border` hairline, 8px
+- **Inputs:** white `surface`, `text` foreground, `control` edge, 8px
   radius. Dividers use the `border` token.
 - **Price tags / premium accents:** `accent` gold, used sparingly with
   `label-md`. The save/like ("heart") affordance is **green or gold, never a red

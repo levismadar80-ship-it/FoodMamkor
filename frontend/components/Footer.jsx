@@ -411,7 +411,7 @@ export default function Footer({ year }) {
                   placeholder={t("nav.footer.newsletter_placeholder")}
                   /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
                   className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
-                  style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
+                  style={{ borderBottom: "1px solid rgba(255,255,255,0.55)", unicodeBidi: "plaintext" }}
                 />
                 <Pressable
                   type="submit"
