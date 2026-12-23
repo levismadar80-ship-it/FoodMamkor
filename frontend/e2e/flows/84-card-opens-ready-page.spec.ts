@@ -7,7 +7,8 @@ import type { Page, Request } from "@playwright/test";
  *
  * HOW. Once the card's page has arrived, every further page request to the
  * site is held. A tap that still needs the server then never opens, so the
- * check needs no clock. Which cards are fetched, the cap and data saver:
+ * check needs no clock. Which cards are fetched, nothing
+ * before the visitor scrolls, the cap and data saver:
  * __tests__/UseCardPrefetch.test.jsx.
  */
 
@@ -39,17 +40,20 @@ test("the card opens its page while the server does not answer", async ({ page, 
   const { asked, arrived } = wholePages(page);
   await page.goto("/producers", { waitUntil: "load" });
   await expect(cards(page).first()).toBeVisible();
-  expect(asked, "no business page is fetched before the visitor does anything").toEqual([]);
 
   let card = cards(page).first();
   if (isMobile) {
     // The card nearest the middle once the list rests is the one fetched.
-    // The scroll is repeated by a pixel until the page has hydrated.
+    // The swipe is a touchmove and a scroll, repeated until the page has
+    // hydrated; without the touchmove the scroll counts as the page's own.
     let step = 0;
     await card.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
     await expect.poll(async () => {
       step = 1 - step;
-      await page.evaluate((dy) => scrollBy(0, dy), step ? 1 : -1);
+      await page.evaluate((dy) => {
+        document.body.dispatchEvent(new Event("touchmove", { bubbles: true }));
+        scrollBy(0, dy);
+      }, step ? 1 : -1);
       return asked.length;
     }, { intervals: [500] }).toBeGreaterThan(0);
     card = cards(page).filter({ has: page.locator(`a[href^="${asked[0]}"]`) }).first();

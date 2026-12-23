@@ -9,22 +9,28 @@ const prefetch = vi.fn();
 const router = { prefetch };
 const full = () => prefetch.mock.calls.filter(([, o]) => o?.kind === "full").map(([href]) => href);
 
-function Card({ href, top = 0, selects = false }) {
-  const { cardRef, intent } = useCardPrefetch(router, href, !selects);
+function Card({ href, top = 0 }) {
+  const { card, intent } = useCardPrefetch(router, href);
   return (
     <article
+      {...card}
       ref={(el) => {
-        cardRef.current = el;
+        card.ref.current = el;
         if (el) el.getBoundingClientRect = () => ({ top, bottom: top + 300, left: 0, right: 300, width: 300, height: 300 });
       }}
       data-testid={href}
-      {...intent}
-    />
+    >
+      <a href={href} data-testid={`link ${href}`} {...intent}>name</a>
+    </article>
   );
 }
 
-const scrollAndRest = () => {
-  fireEvent.scroll(document);
+const swipe = (scroller = document) => {
+  fireEvent.touchMove(document.body);
+  fireEvent.scroll(scroller);
+};
+const scrollAndRest = (scroller) => {
+  swipe(scroller);
   act(() => vi.advanceTimersByTime(REST_MS));
 };
 const screenOf = (touch) => vi.stubGlobal("matchMedia", (q) => ({ matches: touch && q === "(hover: none)" }));
@@ -59,7 +65,7 @@ describe("touch screen: the cards on screen once the list rests", () => {
 
   it("not while the list still moves", () => {
     render(<Card href="/a" top={200} />);
-    for (let i = 0; i < 5; i++) { fireEvent.scroll(document); act(() => vi.advanceTimersByTime(REST_MS - 50)); }
+    for (let i = 0; i < 5; i++) { swipe(); act(() => vi.advanceTimersByTime(REST_MS - 50)); }
     expect(full()).toEqual([]);
     act(() => vi.advanceTimersByTime(50));
     expect(full()).toEqual(["/a"]);
@@ -87,15 +93,37 @@ describe("touch screen: the cards on screen once the list rests", () => {
     expect(full()).toEqual(["/a"]);
   });
 
-  it("not for a card whose tap selects it (the map)", () => {
-    render(<Card href="/a" top={200} selects />);
-    scrollAndRest();
+  it("not after a scroll no finger made (Back, a jump to an anchor)", () => {
+    render(<Card href="/a" top={200} />);
+    fireEvent.scroll(document);
+    act(() => vi.advanceTimersByTime(REST_MS));
     expect(prefetch).not.toHaveBeenCalled();
+    // The swipe before a Back is spent once the list rested.
+    scrollAndRest();
+    prefetch.mockClear();
+    render(<Card href="/b" top={200} />);
+    fireEvent.scroll(document);
+    act(() => vi.advanceTimersByTime(REST_MS));
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
+  it("not when a sheet over the list is what scrolls", () => {
+    render(<><Card href="/a" top={200} /><div data-testid="sheet" /></>);
+    scrollAndRest(screen.getByTestId("sheet"));
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+
+  it("a new search on the same card is a new page", () => {
+    const { rerender } = render(<Card href="/a?st=1" top={200} />);
+    scrollAndRest();
+    rerender(<Card href="/a?st=2" top={200} />);
+    scrollAndRest();
+    expect(full()).toEqual(["/a?st=1", "/a?st=2"]);
   });
 
   it("a finger on the card fetches the light part only", () => {
     render(<Card href="/a" top={200} />);
-    fireEvent.touchStart(screen.getByTestId("/a"));
+    fireEvent.touchStart(screen.getByTestId("link /a"));
     fireEvent.pointerEnter(screen.getByTestId("/a"), { pointerType: "touch" });
     act(() => vi.advanceTimersByTime(1000));
     expect(prefetch).toHaveBeenCalledWith("/a");

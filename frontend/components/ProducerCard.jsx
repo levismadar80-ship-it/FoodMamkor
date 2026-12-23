@@ -386,7 +386,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // /en cards prefetch and open /en pages (MEH-4088 review). Next dedupes a
   // repeated prefetch.
   const localizedHref = locale === routing.defaultLocale ? producerHref : `/${locale}${producerHref}`;
-  const { cardRef, intent } = useCardPrefetch(router, localizedHref, !onClick);
+  const { card, intent } = useCardPrefetch(router, localizedHref);
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -402,7 +402,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     <article
       onClick={handleRootClick}
       data-testid="producer-card"
-      ref={cardRef}
+      {...card}
       className={[
         // Sapir 15/12: a flat white box on the cream page, with no border
         // line and no divider (components/ui/cardSurface.js owns the box).
