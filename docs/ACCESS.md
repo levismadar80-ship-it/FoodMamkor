@@ -104,6 +104,8 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | BrowserStack | unchecked | Real iPhone runs (§4) | Free plan: 100 minutes at sign-up | unchecked |
 | Grafana Cloud (k6) | unchecked | Load test results (§4) | — | unchecked |
 | Better Stack | unchecked | Seen as a Claude connector on 20/12; what it monitors is unchecked | — | unchecked |
+| Crunchbase | levismadar80 Google account | The public profile `crunchbase.com/organization/mehamakor` (free, made 23/12/2026, MEH-3008) | Sign-in is by Google, no password of its own. If the site definition changes, update the text there too | 2026-12-23 |
+| easy.co.il | Sapir, sign-in by a code to Sapir's phone | An unpublished listing, id `10170885` (free, started 23/12/2026, MEH-3008) | Not live until easy verifies the business WhatsApp line. The listing shows that line, never the sign-in number. If the site definition changes, update the text there too | 2026-12-23 |
 | Metricool | Sapir | Instagram / Facebook post scheduling (MEH-3324) | Nothing posts automatically; see §5b | unchecked |
 | Claude cloud environments | Sapir's Claude accounts | Setup script (`scripts/hooks/thread-setup.sh`), allowed hosts, environment secrets for threads | A secret set there is not in any repo file; list the names in the next review | unchecked |
 | claude.ai connectors | Sapir's Claude accounts | Linear, Google Drive / Gmail / Calendar, Vercel, Railway, Cloudinary, Canva, Figma, Sentry, Notion and others | Each account has its own set; an expired sign-in shows in the app, not here | unchecked |
