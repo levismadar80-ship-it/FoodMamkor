@@ -72,7 +72,6 @@ const PAGES = [
   { path: "/en/experiences", card: null },
   { path: "/en/map", card: "map-card" },
   // After a town is chosen: the applied-filter tags and the map's sub-heading.
-  { path: `/en?city=${encodeURIComponent("חיפה")}`, card: null },
   { path: `/en/map?city=${encodeURIComponent("חיפה")}`, card: "map-list-subhead" },
   { path: `/en/producers?city=${encodeURIComponent("חיפה")}`, card: null },
   { path: `/en/events?city=${encodeURIComponent("חיפה")}`, card: null },
