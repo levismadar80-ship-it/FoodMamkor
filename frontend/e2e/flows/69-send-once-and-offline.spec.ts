@@ -1,6 +1,9 @@
-import { test, expect, type Page } from "./_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 import { holdWrites, rapidTaps, HEBREW } from "./_real-touch";
 import { pickDay, israelDayPlus } from "./_delivery-days-shared";
+import { pickDate } from "./_pick-date";
+import { signInAs } from "./_real-session";
 
 /**
  * Spec:     69-send-once-and-offline (MEH-4300 parts C and D)
@@ -10,14 +13,17 @@ import { pickDay, israelDayPlus } from "./_delivery-days-shared";
  *           D: a send with the network gone shows a Hebrew error, keeps what
  *              was typed, and a second tap once the network is back works.
  *           Every other spec taps a send button once, on a fast local network.
- * Surfaces: the footer newsletter (every page, no login) and the order sheet
- *           (the buyer's «שליחת הבקשה», flows/57's business).
+ * Surfaces: the footer newsletter (every page, no login), the order sheet
+ *           (the buyer's «שליחת הבקשה», flows/57's business), the contact
+ *           form, an event sign-up, and the owner's break in the dashboard.
  * Stubs:    the write itself is answered by the test (`holdWrites`), the
  *           MEH-1968 exception (e2e/CLAUDE.md), all three conditions hold:
  *           (1) the subject is the page's handling of the taps and of a failed
  *           request, never what the backend computes; (2) both answers are
  *           pinned contracts (POST /newsletter → 201, POST /product-orders →
  *           `SentOrder` in lib/order-sheet.js, generated from OpenAPI);
+ *           POST /contact and /events/{id}/registrations → 201, POST
+ *           /producers/me/availability-state → the state it was sent;
  *           (3) the real routes are rate limited per IP (newsletter 5/hour,
  *           marketing.py; the order code 5/hour), so ten burn-in runs against
  *           them would be refused, not tested. The order sheet's quote, menu
@@ -31,7 +37,8 @@ import { pickDay, israelDayPlus } from "./_delivery-days-shared";
  * Gate:     the order sheet runs where flows/57 runs (a PR run's local
  *           backend, which seeds the order-taking business); the newsletter
  *           everywhere.
- * History:  MEH-4300 (creation).
+ * History:  MEH-4300 (creation; contact, event sign-up and dashboard added
+ *           with the nightly random-tap walk, flows/82).
  */
 
 const API = process.env.E2E_API_URL || "";
@@ -75,7 +82,99 @@ async function openOrderSheet(page: Page) {
   return { field: sheet.getByTestId("order-sheet-name"), send, sheet };
 }
 
+/** One form that writes: how to fill it, what it sends, and how the page says it worked. */
+type Form = {
+  name: string;
+  url: string;
+  answer: { status: number; body: unknown };
+  open: (page: Page) => Promise<{ send: Locator; typed: Locator; value: string; error: Locator; done: Locator }>;
+};
+
+const FORMS: Form[] = [
+  {
+    name: "contact form",
+    url: "**/api/contact",
+    answer: { status: 201, body: {} },
+    open: async (page) => {
+      await page.goto("/contact");
+      const form = page.locator("main form").filter({ has: page.locator("#contact-message") });
+      await hydrated(page.locator("#contact-name"), "the contact form");
+      await page.locator("#contact-name").fill("בודקת מגע");
+      await page.locator("#contact-email").fill(EMAIL);
+      await page.locator("#contact-message").fill("שאלה על בית עסק");
+      return {
+        send: form.locator("button[type=submit]"),
+        typed: page.locator("#contact-message"),
+        value: "שאלה על בית עסק",
+        error: form.locator(".bg-danger-50 p"),
+        done: page.getByRole("heading", { name: "תודה, קיבלנו את הפנייה" }),
+      };
+    },
+  },
+  {
+    name: "event sign-up",
+    url: "**/api/events/*/registrations",
+    answer: { status: 201, body: { status: "registered" } },
+    open: async (page) => {
+      const events = (await (await page.request.get("/api/events")).json()) as Array<{ id: string; registration_method: string; is_full: boolean | null }>;
+      const open = events.find((e) => e.registration_method === "site_form" && !e.is_full);
+      expect(open, "no event with an open sign-up form in the list").toBeDefined();
+      await page.goto(`/events/${open!.id}`);
+      const opener = page.getByTestId("registration-open").filter({ visible: true });
+      await hydrated(opener, "the sign-up button");
+      await opener.click();
+      const form = page.getByTestId("registration-form").filter({ visible: true });
+      await form.locator("#signup-name").fill("בודקת מגע");
+      await form.locator("#signup-phone").fill("0500000093");
+      await form.locator("#signup-email").fill(EMAIL);
+      return {
+        send: form.getByTestId("registration-submit"),
+        typed: form.locator("#signup-name"),
+        value: "בודקת מגע",
+        error: form.getByRole("alert"),
+        done: page.getByTestId("registration-success").filter({ visible: true }),
+      };
+    },
+  },
+];
+
+/** The owner's break form, on the real demo account; the save itself is answered by the test. */
+async function openBreakForm(page: Page) {
+  await signInAs(page, "producer");
+  await page.goto("/producer/dashboard");
+  const card = page.getByTestId("availability-card");
+  const pause = card.getByRole("button", { name: "יציאה להפסקה" });
+  await expect(pause, "the demo business is not open for orders").toBeVisible({ timeout: 20_000 });
+  await hydrated(pause, "the break button");
+  await pause.click();
+  await pickDate(page, page.getByLabel("חזרה ב:"), israelDayPlus(10));
+  return { card, send: card.getByRole("button", { name: "שמרו" }), date: page.getByLabel("חזרה ב:") };
+}
+
 test.describe("send once (MEH-4300 C)", () => {
+  for (const f of FORMS) {
+    test(`${f.name}: a double tap sends once`, async ({ page }) => {
+      const { send, done } = await f.open(page);
+      const writes = await holdWrites(page, f.url, "POST", () => f.answer, HOLD_MS);
+      const taps = await rapidTaps(page, send);
+      expect(writes.firstAt(), "control: the first tap sent nothing").not.toBeNull();
+      expect(taps.lastSentAt - writes.firstAt()!, "control: every tap was sent while the first request was held").toBeLessThan(HOLD_MS);
+      await expect(done, "the page never said it was sent").toBeVisible({ timeout: 10_000 });
+      expect(writes.count(), "requests that left the browser").toBe(1);
+    });
+  }
+
+  test("owner's break: a double tap saves once", async ({ page }) => {
+    const { card, send } = await openBreakForm(page);
+    const answer = () => ({ status: 200, body: { availability_state: "on_vacation", vacation_until: israelDayPlus(10) } });
+    const writes = await holdWrites(page, "**/api/producers/me/availability-state", "POST", answer, HOLD_MS);
+    const taps = await rapidTaps(page, send);
+    expect(writes.firstAt(), "control: the first tap sent nothing").not.toBeNull();
+    expect(taps.lastSentAt - writes.firstAt()!, "control: every tap was sent while the first request was held").toBeLessThan(HOLD_MS);
+    await expect(card.getByTestId("availability-status")).toContainText("בהפסקה", { timeout: 10_000 });
+    expect(writes.count(), "requests that left the browser").toBe(1);
+  });
+
   test("newsletter: a double tap sends one subscription", async ({ page }) => {
     const { send, note } = await openNewsletter(page);
     const writes = await holdWrites(page, "**/api/newsletter", "POST", () => ({ status: 201, body: {} }), HOLD_MS);
@@ -107,6 +206,38 @@ test.describe("send once (MEH-4300 C)", () => {
 });
 
 test.describe("network drop mid-send (MEH-4300 D)", () => {
+  for (const f of FORMS) {
+    test(`${f.name} offline: Hebrew error, the text stays, the retry works`, async ({ page, context }) => {
+      const { send, typed, value, error, done } = await f.open(page);
+      await context.setOffline(true);
+      await send.click();
+      await expect(error.first(), "no message after a send with no network").toContainText(HEBREW, { timeout: 15_000 });
+      await expect(typed, "the typed text was lost").toHaveValue(value);
+      await context.setOffline(false);
+      const writes = await holdWrites(page, f.url, "POST", () => f.answer, 0);
+      await send.click();
+      await expect(done, "the retry never went through").toBeVisible({ timeout: 10_000 });
+      expect(writes.count(), "the retry's requests").toBe(1);
+    });
+  }
+
+  test("owner's break aborted: Hebrew error, the date stays, the retry saves", async ({ page }) => {
+    const { card, send, date } = await openBreakForm(page);
+    // Aborted, not setOffline: signInAs answers unstubbed writes itself, and a
+    // route is asked before the network is.
+    const SAVE = "**/api/producers/me/availability-state";
+    await page.route(SAVE, (r) => r.abort("internetdisconnected"));
+    await send.click();
+    await expect(page.getByRole("status").filter({ hasText: "לא הצלחנו לעדכן את מצב הזמינות" }), "no message after a save with no network").toBeVisible({ timeout: 15_000 });
+    await expect(date, "the chosen date was lost").toHaveAttribute("data-value", israelDayPlus(10));
+    await page.unroute(SAVE);
+    const answer = () => ({ status: 200, body: { availability_state: "on_vacation", vacation_until: israelDayPlus(10) } });
+    const writes = await holdWrites(page, SAVE, "POST", answer, 0);
+    await send.click();
+    await expect(card.getByTestId("availability-status")).toContainText("בהפסקה", { timeout: 10_000 });
+    expect(writes.count(), "the retry's requests").toBe(1);
+  });
+
   test("newsletter offline: Hebrew error, the email stays, the retry works", async ({ page, context }) => {
     const { field, send, note } = await openNewsletter(page);
     await context.setOffline(true);
