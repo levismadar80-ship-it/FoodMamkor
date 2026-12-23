@@ -144,7 +144,7 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     await screen.findByTestId("unsaved-banner");
     // Both dirty cards named as links, with the reused heading strings.
     expect(screen.getByTestId("unsaved-jump-bio")).toHaveTextContent(D.heading);
-    expect(screen.getByTestId("unsaved-jump-questions")).toHaveTextContent(Q.heading);
+    expect(screen.getByTestId("unsaved-jump-questions")).toHaveTextContent(Q.wa_heading);
 
     // Click a name → open + scroll path runs (scrollIntoView on the anchor id).
     fireEvent.click(screen.getByTestId("unsaved-jump-bio"));
