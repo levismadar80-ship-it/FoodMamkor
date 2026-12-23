@@ -21,22 +21,20 @@ for (const route of ["/", "/producers", "/contact", "/login"]) {
   test(`${route}: every stop of the Tab key is outlined`, async ({ page }) => {
     await page.goto(route);
     await hydrated(page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last(), "last footer link");
-    const bare: string[] = [];
-    let stops = 0;
+    const seen: ({ name: string; outlined: boolean } | null)[] = [];
     for (let i = 0; i < 25; i += 1) {
       await page.keyboard.press("Tab");
-      const stop = await page.evaluate(() => {
+      seen.push(await page.evaluate(() => {
         const el = document.activeElement;
         if (!el || el === document.body) return null;
         const style = getComputedStyle(el);
         const name = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40);
         return { name, outlined: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2 };
-      });
-      if (!stop) continue;
-      stops += 1;
-      if (!stop.outlined) bare.push(stop.name);
+      }));
     }
-    expect(stops, "controls visited").toBeGreaterThan(5);
+    const stops = seen.filter((stop) => stop !== null);
+    const bare = stops.filter((stop) => !stop.outlined).map((stop) => stop.name);
+    expect(stops.length, "controls visited").toBeGreaterThan(5);
     expect(bare, "focused controls with no outline").toEqual([]);
   });
 }
