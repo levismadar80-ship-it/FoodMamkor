@@ -42,7 +42,7 @@ def notify_recipe_approved(
     subject = f'מהמקור: המתכון "{_one_line(title)}" אושר ופורסם'
     body = (
         f"שלום,\n\n"
-        f'המתכון "{title}" אושר ומופיע עכשיו באתר שלכם במהמקור.\n\n'
+        f'המתכון "{title}" אושר ומופיע עכשיו בחנות שלכם במהמקור.\n\n'
         f"לצפייה: {_link(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -93,7 +93,7 @@ def notify_kashrut_approved(
     body = (
         f"שלום,\n\n"
         f'תעודת הכשרות של "{producer_name}" אושרה, ותג הכשרות מופיע עכשיו '
-        f"באתר שלכם.\n"
+        f"בחנות שלכם.\n"
         f"התעודה רשומה אצלנו בתוקף עד {expires_on}. לפני שהיא פגה אפשר "
         f"להעלות תעודה מחודשת מלוח הבקרה.\n\n"
         f"לצפייה: {_link(path)}\n\n"
@@ -130,7 +130,7 @@ def notify_video_approved(
     body = (
         f"שלום,\n\n"
         f'הסרטון של "{_one_line(producer_name)}" אושר, והוא מופיע עכשיו '
-        f"באתר שלכם.\n\n"
+        f"בחנות שלכם.\n\n"
         f"לצפייה: {_link(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -168,7 +168,7 @@ def notify_owner_new_review(  # noqa: PLR0913 — +producer_id for the stop link
     body = (
         f"שלום,\n\n"
         f'לקוח השאיר ביקורת חדשה על "{producer_name}" ({stars} מתוך 5).\n'
-        f"אפשר לקרוא אותה ולהגיב מהאתר שלכם.\n\n"
+        f"אפשר לקרוא אותה ולהגיב מהחנות שלכם.\n\n"
         f"לביקורת: {_link(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -232,7 +232,7 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
             "לשתף את הפוסט (Collab). ההזמנה מחכה בהתראות של אינסטגרם. אחרי "
             "שתאשרו אותה, הפוסט יופיע גם בפרופיל שלכם."
         )
-    parts.append(f"האתר שלכם: {_link(page_path)}")
+    parts.append(f"החנות שלכם: {_link(page_path)}")
     parts.append("בברכה,\nצוות מהמקור")
     send_email(
         to_email,

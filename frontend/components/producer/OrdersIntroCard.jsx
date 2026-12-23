@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrdersIntroCard
- * Purpose:  «חדש: הזמנות מראש מהאתר שלכם» — tells a business that on-site
+ * Purpose:  «חדש: הזמנות מראש מהחנות שלכם» — tells a business that on-site
  *           ordering exists and takes it to the «הזמנות» tab. Shown once, on
  *           the dashboard home, until she closes it, taps through, or turns
  *           ordering on. Copy approved word for word by Sapir 19/11.

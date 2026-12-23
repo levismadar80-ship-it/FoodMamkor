@@ -56,10 +56,10 @@ def day30_numbers(db: Session, producer_id: UUID) -> Day30Numbers:
 
 def day30_rows(n: Day30Numbers) -> list[tuple[str, int]]:
     """Label → number; a zero row is left out, so the email never says
-    «צפיות באתר שלכם: 0» (card acceptance: 0 / 1 / many)."""
+    «צפיות בחנות שלכם: 0» (card acceptance: 0 / 1 / many)."""
     # REUSES: backend/app/services/weekly_owner_summary.py:202 — the labels.
     candidates = [
-        ("צפיות באתר שלכם", n["profile_views"]),
+        ("צפיות בחנות שלכם", n["profile_views"]),
         ("קליקים בוואטסאפ", n["whatsapp_clicks"]),
         ("קליקים על טלפון, אתר ועוד", n["contact_clicks"]),
         ("שמירות במועדפים", n["new_followers"]),
@@ -77,7 +77,7 @@ def day30_block(name: str, n: Day30Numbers, frontend_url: str) -> str:
     heading = (
         f"כך נראו 30 הימים האחרונים של {clean} במהמקור:"
         if clean
-        else "כך נראו 30 הימים האחרונים של האתר שלכם במהמקור:"
+        else "כך נראו 30 הימים האחרונים של החנות שלכם במהמקור:"
     )
     lines = "\n".join(f"{label}: {value}" for label, value in shown)
     url = f"{frontend_url.rstrip('/')}{INSIGHTS_PATH}"

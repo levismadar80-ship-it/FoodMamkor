@@ -50,8 +50,6 @@ duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
-duplicate	2	אתר הזמנות לעוגות ולקינוחים
-duplicate	2	אתר משלכם
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
@@ -84,7 +82,6 @@ duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
-duplicate	2	האתר שלכם
 duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההבדל
@@ -102,8 +99,9 @@ duplicate	2	החוויות שלי
 duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
+duplicate	2	החנות שלכם
 duplicate	2	היי, אני רוצה להירשם ל-"{title}"
-duplicate	2	הכנו לכם אתר במהמקור
+duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://
 duplicate	2	הלקוח לא הגיע
 duplicate	2	המחיר לא יכול להיות שלילי
@@ -120,13 +118,14 @@ duplicate	2	העלאת תמונה
 duplicate	2	העלו תפריט
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
+duplicate	2	העתיקו קישור
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה לא ניתנת לביטול.
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
-duplicate	2	הפרטים נשמרו באתר שלכם.
+duplicate	2	הפרטים נשמרו בחנות שלכם.
 duplicate	2	הצגה במפה
 duplicate	2	הצגת תוצאות
 duplicate	2	הצטרפו ←
@@ -136,7 +135,7 @@ duplicate	2	הקובץ גדול מדי. מקסימום 4MB
 duplicate	2	הקלידו שם עיר…
 duplicate	2	הקריטריונים שלנו
 duplicate	2	הרשמה למהמקור
-duplicate	2	השדה הכי חשוב בפרופיל: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
+duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
 duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
@@ -156,8 +155,10 @@ duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
 duplicate	2	חנוכה
-duplicate	2	חנות או טופס הזמנות
+duplicate	2	חנות או טופס הזמנות באתר אחר
 duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
+duplicate	2	חנות אונליין למחלבה ולמשק ביצים
+duplicate	2	חנות אונליין לעוגות ולקינוחים
 duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	טוענים…
@@ -205,7 +206,7 @@ duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	להרשמה ←
-duplicate	2	להשלמת האתר שלכם
+duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
@@ -321,9 +322,8 @@ duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
-duplicate	2	צפיות באתר שלכם
+duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
-duplicate	2	צפייה באתר שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
 duplicate	2	קבוצת הרכישה לא נמצאה
@@ -357,7 +357,7 @@ duplicate	2	שיסמכו עליכם
 duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף
-duplicate	2	שיתוף האתר שלכם
+duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
 duplicate	2	שליחת הודעה בוואטסאפ
@@ -468,6 +468,7 @@ duplicate	3	ערים
 duplicate	3	פחות
 duplicate	3	פעולה
 duplicate	3	פרופיל
+duplicate	3	צפייה בחנות שלכם
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
@@ -510,7 +511,7 @@ duplicate	4	כתבו לנו
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	ללא סוכר מוסף
-duplicate	4	מופיע באתר שלכם
+duplicate	4	מופיע בחנות שלכם
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוחים

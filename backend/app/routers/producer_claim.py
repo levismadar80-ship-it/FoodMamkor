@@ -118,7 +118,7 @@ router = APIRouter(tags=["producer-claim"])
 # wrong scope, deleted draft). Telling them apart would let anyone probe which
 # producer ids exist.
 _LINK_INVALID = "הקישור לא תקין או שפג תוקפו. אפשר לבקש מאיתנו קישור חדש."
-_ALREADY_CLAIMED = "האתר הזה כבר שויך לחשבון."
+_ALREADY_CLAIMED = "החנות הזאת כבר שויכה לחשבון."
 
 # MEH-2322 residual risks, accepted and written down rather than discovered:
 # - The link is a bearer credential: ANY signed-in account with a verified

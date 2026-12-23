@@ -297,7 +297,7 @@ describe("DraftPreviewClient — what the business opens", () => {
   });
 
   // MEH-4370: the same short code claims, so the box links to /c/<code>.
-  it("a short /v/ code: the box offers «חיבור האתר לחשבון» to /c/<the same code>", async () => {
+  it("a short /v/ code: the box offers «חיבור החנות לחשבון» to /c/<the same code>", async () => {
     api.get.mockResolvedValue({ data: { id: "p-1", name: "משק הדוגמה" } });
     wrap(<DraftPreviewClient token="K7m2Qx9aPbR4" />);
     const claim = await screen.findByTestId("draft-preview-claim");

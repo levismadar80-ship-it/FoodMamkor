@@ -138,7 +138,7 @@ def rows(
             "value_agorot",
             f"{shekels_text(n['value_agorot'])} {MARKET.currency_symbol}",
         ),
-        ("צפיות באתר שלכם", "profile_views", str(n["profile_views"])),
+        ("צפיות בחנות שלכם", "profile_views", str(n["profile_views"])),
         ("קליקים בוואטסאפ", "whatsapp_clicks", str(n["whatsapp_clicks"])),
         ("קליקים על טלפון, אתר ועוד", "contact_clicks", str(n["contact_clicks"])),
     ]
@@ -160,9 +160,9 @@ def subject(name: str, month: Month, n: MonthNumbers) -> str | None:
     if n["bookings"] > 1:
         return f"{head}: {n['bookings']} הזמנות דרך מהמקור"
     if n["profile_views"] == 1:
-        return f"{head}: צפייה אחת באתר שלכם"
+        return f"{head}: צפייה אחת בחנות שלכם"
     if n["profile_views"] > 1:
-        return f"{head}: {n['profile_views']} צפיות באתר שלכם"
+        return f"{head}: {n['profile_views']} צפיות בחנות שלכם"
     return None
 
 
@@ -176,6 +176,6 @@ def block(
     shown = rows(n, month, before)
     if not shown:
         return ""
-    heading = f"כך נראה {month_name(month)} באתר של {name} במהמקור:"
+    heading = f"כך נראה {month_name(month)} בחנות של {name} במהמקור:"
     lines = "\n".join(f"{label}: {value}" for label, value in shown)
     return f"{heading}\n{lines}\n\n"

@@ -52,8 +52,8 @@ describe("draft-preview link card (MEH-4376)", () => {
   it("names the business and shows its first photo for a working /v/ code", async () => {
     fetchMock.mockReturnValue(ok({ name: " מאפיית הבוקר ", images: ["", CLOUD] }));
     const card = await meta(CODE);
-    expect(card.title).toEqual({ absolute: "האתר של מאפיית הבוקר במהמקור" });
-    expect(card.openGraph.title).toBe("האתר של מאפיית הבוקר במהמקור");
+    expect(card.title).toEqual({ absolute: "החנות של מאפיית הבוקר במהמקור" });
+    expect(card.openGraph.title).toBe("החנות של מאפיית הבוקר במהמקור");
     expect(card.openGraph.description).toBe(he.seo.draft_preview.description);
     expect(card.openGraph.images[0].url).toBe(
       "https://res.cloudinary.com/demo/image/upload/w_1200,h_630,c_fill,f_auto,q_auto/v1/bakery.jpg",
@@ -70,7 +70,7 @@ describe("draft-preview link card (MEH-4376)", () => {
   it("the old /draft-preview/<jwt> route gets the same card", async () => {
     fetchMock.mockReturnValue(ok({ name: "מאפיית הבוקר", images: [CLOUD] }));
     const card = await draftPage({ params: Promise.resolve({ locale: "he", token: CODE }) });
-    expect(card.openGraph.title).toBe("האתר של מאפיית הבוקר במהמקור");
+    expect(card.openGraph.title).toBe("החנות של מאפיית הבוקר במהמקור");
   });
 
   it("uses the English title and site image on /en", async () => {

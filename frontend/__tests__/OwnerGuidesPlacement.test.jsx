@@ -67,7 +67,7 @@ describe("OwnerGuidesCard", () => {
     // Each group carries its approved heading, in order, with its own rows.
     const G = he.dashboard.producer.guides.groups;
     const order = ["your_page", "new_customers", "orders_payment", "more_ways"];
-    expect(order.map((k) => G[k])).toEqual(["האתר שלכם", "לקוחות חדשים", "הזמנות ותשלום", "עוד דרכים למכור"]);
+    expect(order.map((k) => G[k])).toEqual(["החנות שלכם", "לקוחות חדשים", "הזמנות ותשלום", "עוד דרכים למכור"]);
     const sizes = [3, 4, 5, 3];
     order.forEach((k, i) => {
       const group = screen.getByTestId(`owner-guides-group-${k}`);

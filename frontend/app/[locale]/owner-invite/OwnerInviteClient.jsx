@@ -550,7 +550,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
  * The preview, so she approves something she has SEEN.
  *
  * A near-twin of `ClaimClient`\'s `Preview` and deliberately not shared: that
- * one carries a kicker («הכנו לכם אתר במהמקור») because the claim page has no
+ * one carries a kicker («הכנו לכם חנות אונליין במהמקור») because the claim page has no
  * heading of its own, while this page already says what the business is in its
  * `h1`. Extracting one component would mean a prop that exists to be absent
  * here. The parts worth sharing — the Cloudinary host guard and the ratio —

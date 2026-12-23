@@ -51,7 +51,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // it, and the duplicate cost a line of the one block that has to carry the
     // next action.
     expect(S_HE.body).toBe(
-      "השלב הבא: השלמת האתר שלכם בלוח הבקרה ושליחה לבדיקה.",
+      "השלב הבא: השלמת החנות שלכם בלוח הבקרה ושליחה לבדיקה.",
     );
     // MEH-2136: the three items are the ones the submit gate actually blocks on
     // for a just-registered owner — photo, first product, WhatsApp verification.
@@ -124,10 +124,10 @@ describe("MEH-1814 — locked post-submit success copy", () => {
 describe("MEH-2920 — the inbox screen says login works now", () => {
   it("Hebrew and English match the approved strings", () => {
     expect(S_HE.inbox_next).toBe(
-      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את האתר שלכם. הקישור במייל מאמת את כתובת המייל.",
+      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את החנות שלכם. הקישור במייל מאמת את כתובת המייל.",
     );
     expect(S_EN.inbox_next).toBe(
-      "You can log in right now with your email and password and continue completing your site. The link in the email verifies your email address.",
+      "You can log in right now with your email and password and continue completing your shop. The link in the email verifies your email address.",
     );
   });
 });

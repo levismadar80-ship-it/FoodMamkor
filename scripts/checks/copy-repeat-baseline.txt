@@ -88,7 +88,6 @@ sibling	about_business.meta_title	about_business.meta_description
 sibling	about_business.meta_title	about_business.og_description
 sibling	about_business.og_title	about_business.meta_description
 sibling	about_business.og_title	about_business.og_description
-sibling	about_business.showcase.heading	about_business.showcase.intro
 sibling	about_why_local.meta_title	about_why_local.intro
 sibling	about_why_local.meta_title	about_why_local.meta_description
 sibling	about_why_local.meta_title	about_why_local.og_description
@@ -131,8 +130,8 @@ sibling	auth.register.producer.fields.license_optional_label	auth.register.produ
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.heading	auth.register.producer.default_description
 sibling	auth.register.producer.story_card.title	auth.register.producer.story_card.body
+sibling	business_features.groups.page.card_title	business_features.groups.page.lead
 sibling	category_pages.h1	category_pages.meta_description
-sibling	claim.claimed.title	claim.claimed.body
 sibling	dashboard.producer.certificates.heading	dashboard.producer.certificates.intro
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.default_block_hint
 sibling	dashboard.producer.delivery.area_fee_label	dashboard.producer.delivery.zones_hint
@@ -183,7 +182,6 @@ sibling	pricing.page.fee_title	pricing.page.early_body
 sibling	pricing.page.h1	pricing.page.free_lead
 sibling	pricing.page.notice_title	pricing.page.dispute_body
 sibling	pricing.page.notice_title	pricing.page.early_body
-sibling	pricing.page.step2_title	pricing.page.launch_body
 sibling	pricing.page.step2_title	pricing.page.step3_body
 sibling	pricing.page.sub_title	pricing.page.early_body
 sibling	pricing.page.sub_title	pricing.page.step3_body

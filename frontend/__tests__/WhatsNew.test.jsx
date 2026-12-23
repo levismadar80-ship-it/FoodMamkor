@@ -266,7 +266,7 @@ describe("welcome card", () => {
     wrap(<OwnerWelcomeCard onClose={onClose} onSupport={onSupport} />);
     const card = screen.getByTestId("owner-welcome");
     expect(within(card).getByRole("heading")).toHaveTextContent("ברוכים הבאים למהמקור");
-    expect(card).toHaveTextContent("אנחנו צוות מהמקור. כל אתר עובר אצלנו אישור אישי, ואנחנו כאן לכל שאלה.");
+    expect(card).toHaveTextContent("אנחנו צוות מהמקור. כל חנות עוברת אצלנו אישור אישי, ואנחנו כאן לכל שאלה.");
     expect(within(card).queryByTestId("owner-welcome-stages")).toBeNull();
     expect(within(card).queryByRole("link")).toBeNull();
     // MEH-3720: one contact sheet with every channel, not WhatsApp only.
@@ -278,13 +278,13 @@ describe("welcome card", () => {
 
   // MEH-4467: the three stages, the current one marked, its next step and buttons.
   it.each([
-    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את האתר שלכם לבדיקה. הבדיקה מסתיימת בדרך כלל תוך 3 ימי עסקים.", []],
-    ["pending", 1, "האתר שלכם אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהוא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותו.", [["תצוגה מקדימה של האתר שלכם", "/producer/dashboard/preview"]]],
-    ["live", 2, "האתר שלכם באוויר. עכשיו כדאי לשתף אותו עם הלקוחות שלכם.", [["שיתוף האתר שלכם", "/producer/dashboard/share"], ["צפייה באתר שלכם", "/producer/7"]]],
+    ["draft", 0, "כשכל הצעדים מסומנים, שולחים את החנות שלכם לבדיקה. הבדיקה מסתיימת בדרך כלל תוך 3 ימי עסקים.", []],
+    ["pending", 1, "החנות שלכם אצלנו בבדיקה, בדרך כלל תוך 3 ימי עסקים. נעדכן אתכם כשהיא עולה לאוויר. בינתיים אפשר להמשיך לערוך אותה.", [["תצוגה מקדימה של החנות שלכם", "/producer/dashboard/preview"]]],
+    ["live", 2, "החנות שלכם באוויר. עכשיו כדאי לשתף אותה עם הלקוחות שלכם.", [["שיתוף החנות שלכם", "/producer/dashboard/share"], ["צפייה בחנות שלכם", "/producer/7"]]],
   ])("stage %s: step %i is current, its next line and its links", (stage, current, next, links) => {
     wrap(<OwnerWelcomeCard onClose={() => {}} stage={stage} pageHref="/producer/7" />);
-    const steps = within(screen.getByRole("list", { name: "השלבים של האתר שלכם" })).getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent)).toEqual(["מכינים את האתר שלכם", "בבדיקה אצלנו", "באוויר"]);
+    const steps = within(screen.getByRole("list", { name: "השלבים של החנות שלכם" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent)).toEqual(["מכינים את החנות שלכם", "בבדיקה אצלנו", "באוויר"]);
     expect(steps.map((s) => s.getAttribute("aria-current"))).toEqual(
       [0, 1, 2].map((i) => (i === current ? "step" : null)),
     );

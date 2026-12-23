@@ -31,9 +31,11 @@ CONFIG = json.loads((Path(__file__).with_name("owner-word.json")).read_text("utf
 HE = ROOT / "frontend" / "messages" / "he.json"
 START, END = r"(?<![א-ת])([והבלמכש]{0,3})", r"(?![א-ת])"
 OLD = re.compile(START + "(?:" + "|".join(CONFIG["old"]) + ")(?<!מדף)" + END)  # מדף is a shelf
+# «אתר» is still Mehamakor, or a site the owner has elsewhere: only «her site here» is old.
+OLD_HERE = re.compile(START + "(?:" + "|".join(CONFIG["old_here"]) + ")" + END)
 ALLOWED = re.compile("|".join(CONFIG["allowed_phrases"]))
 NAMES = [(re.compile(START + f"(?:{n['old']})" + END), n["say"], re.compile(n["unless"])) for n in CONFIG["other_names"]]
-CURRENT = re.compile(START + CONFIG["word"] + r"(?= (?:שלכם|שלי|שלנו|של |מוכן))")
+CURRENT = re.compile(START + CONFIG["word"] + r"(?= (?:אונליין|שלכם|שלי|שלנו|של |מוכנה))")
 
 
 def leaves(node, path=()):
@@ -75,7 +77,7 @@ def owner_texts():
 
 def old_word_in(text: str) -> bool:
     """True when an old word is left after the allowed phrases are taken out."""
-    return bool(OLD.search(ALLOWED.sub(" ", text)))
+    return bool(OLD.search(ALLOWED.sub(" ", text)) or OLD_HERE.search(text))
 
 
 def second_name_in(text: str) -> str | None:
@@ -107,7 +109,7 @@ def check() -> int:
         print(f"FAIL read only {read} texts, expected at least {CONFIG['min_texts']}")
         return 1
     if bad:
-        print(f"Say «{CONFIG['word']} שלכם» for what the business has here, «{CONFIG['ours']}» for our site (ADR-049).")
+        print(f"Say «ה{CONFIG['word']} שלכם» for what the business has here, «{CONFIG['ours']}» for our site (ADR-049).")
         return 1
     print(f"OK owner-word: {read} owner texts, one word.")
     return 0
@@ -162,7 +164,11 @@ def self_test() -> int:
         ("העמוד שלכם נשלח לבדיקה", True),  # retired-ok: a self-test case
         ("יופיע בעמוד העסק", True),
         ("הדף של {name} מוכן", True),
-        ("האתר שלכם נשלח לבדיקה", False),
+        ("האתר שלכם נשלח לבדיקה", True),  # retired-ok: a self-test case
+        ("נכין לכם אתר במהמקור", True),  # retired-ok: a self-test case
+        ("החנות שלכם נשלחה לבדיקה", False),
+        ("הזמנות מהאתר", False),
+        ("אתר אחר שיש לכם", False),
         ("חזרה לעמוד ההזמנות", False),
         ("לעמוד בדרישות החוק", False),
         ("צפיות בעמוד. חזרה לדף הבית", True),
@@ -170,8 +176,9 @@ def self_test() -> int:
     ]
     wrong = [text for text, expected in cases if old_word_in(text) != expected]
     names = [
-        ("הפרופיל נשלח לבדיקה", "האתר שלכם"),
+        ("הפרופיל נשלח לבדיקה", "החנות שלכם"),
         ("הפרופיל שלכם בגוגל", None),
+        ("לשנות תמונת פרופיל", None),
         ("העתיקו לינק", "קישור"),
         ("המחיר שהקונים רואים", "לקוחות"),
         ("אנשים קונים מאנשים", None),

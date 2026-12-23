@@ -6,7 +6,7 @@ import he from "../messages/he.json";
 import VanityLinkCard from "@/components/producer/VanityLinkCard";
 
 /**
- * MEH-4459 (Sapir 08/12): the «?» next to «האתר של העסק» says why sharing the
+ * MEH-4459 (Sapir 08/12): the «?» next to «החנות של העסק» says why sharing the
  * link helps and cites Google's own page. Rendered with the real Hebrew
  * catalog so a missing key or a wrong namespace fails here.
  */

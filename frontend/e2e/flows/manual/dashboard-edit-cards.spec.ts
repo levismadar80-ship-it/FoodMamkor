@@ -269,7 +269,7 @@ test.describe("edit tab — description card", () => {
     await openAt(page, "bio");
     const body = cardBody(page, "bio");
     await expect(body.getByText("תיאור מלא", { exact: true })).toBeVisible();
-    await expect(body.getByText("מופיע באתר שלכם", { exact: true })).toBeVisible();
+    await expect(body.getByText("מופיע בחנות שלכם", { exact: true })).toBeVisible();
     await expect(body.getByText("משפט תדמית", { exact: true })).toBeVisible();
     await expect(body.getByText("מופיע על כרטיס העסק בחיפוש וברשימות")).toBeVisible();
     await expect(heroField(page)).toHaveValue(FULL.description);
@@ -402,7 +402,7 @@ test.describe("edit tab — what's-this explainers", () => {
 test.describe("overview — completeness card", () => {
   const cardRoot = (page: Page) => page.getByTestId("profile-completeness-card");
   const ring = (page: Page) => cardRoot(page).getByRole("progressbar");
-  const checklist = (page: Page) => cardRoot(page).getByRole("list", { name: "התקדמות השלמת האתר שלכם" });
+  const checklist = (page: Page) => cardRoot(page).getByRole("list", { name: "התקדמות השלמת החנות שלכם" });
 
   /** Mounts the card: status pending keeps `completenessFirst` true regardless of profile. */
   async function openOverview(page: Page, p: Record<string, unknown>) {
@@ -418,7 +418,7 @@ test.describe("overview — completeness card", () => {
   test("7/7 collapses to the single green row", async ({ page }) => {
     await openOverview(page, FULL);
     await expect(cardRoot(page)).toHaveAttribute("role", "status");
-    await expect(cardRoot(page)).toContainText("האתר שלכם מלא");
+    await expect(cardRoot(page)).toContainText("החנות שלכם מלאה");
     await expect(ring(page)).toHaveCount(0);
     await expect(checklist(page)).toHaveCount(0);
   });
@@ -429,7 +429,7 @@ test.describe("overview — completeness card", () => {
   test("one step missing → «לשפר את העמוד», 6 מתוך 7, that row open", async ({ page }) => {
     await openOverview(page, profile({ images: [] }));
     await expect(cardRoot(page)).toHaveAttribute("data-mode", "improve");
-    await expect(cardRoot(page).getByRole("heading", { level: 2 })).toHaveText("לשפר את האתר שלכם");
+    await expect(cardRoot(page).getByRole("heading", { level: 2 })).toHaveText("לשפר את החנות שלכם");
     await expect(cardRoot(page).getByTestId("completeness-counter")).toHaveText("6 מתוך 7");
     await expect(cardRoot(page).getByTestId("completeness-open-image")).toBeVisible();
     await expect(checklist(page).getByRole("listitem")).toHaveCount(7);
@@ -447,7 +447,7 @@ test.describe("overview — completeness card", () => {
   test("a profile missing city, coords and contact shows no red headline", async ({ page }) => {
     await openOverview(page, profile({ city: null, locations: [], phone: null, whatsapp: null, primary_contact_method: null }));
     await expect(cardRoot(page)).not.toContainText("עוד כמה פרטים חשובים ואתם באוויר");
-    await expect(cardRoot(page).getByRole("heading", { level: 2 })).toHaveText("לשפר את האתר שלכם");
+    await expect(cardRoot(page).getByRole("heading", { level: 2 })).toHaveText("לשפר את החנות שלכם");
   });
 
   // MT:MEH-288:6 — a11y: the open row's action is a named link to its editor.
@@ -469,7 +469,7 @@ test.describe("overview — completeness card", () => {
     // drew ended the fake session at random (flaky on train PR #6232, 10/12;
     // reproduced 2 of 20 against a backend that answers /users/me/* with 401).
     await openOverview(page, profile({ products: [{ id: 1, name: "חלה" }] }));
-    await expect(cardRoot(page)).toContainText("האתר שלכם מלא");
+    await expect(cardRoot(page)).toContainText("החנות שלכם מלאה");
   });
 
   // MT:MEH-1106:5 — drift D4: the six-way href partition as it stands today.

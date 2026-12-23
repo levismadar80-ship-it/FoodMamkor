@@ -1,10 +1,13 @@
 {
   "about": "ADR-049. The word an owner reads for what she has on Mehamakor, the old words, and where she reads. Read by owner_word.py.",
-  "word": "אתר",
+  "word": "חנות",
   "ours": "מהמקור",
   "old": [
     "עמוד",
     "דף"
+  ],
+  "old_here": [
+    "אתר (?:שלכם|שלי|שלו|שלנו|משלכם|משלו|משלהם|במהמקור|מלא|חזק|מוכן|של העסק|של \\{)"
   ],
   "allowed_phrases": [
     "(?<![א-ת])[והבלמכש]{0,3}(?:עמוד|דף) (?:הבית|הראשי|ההזמנה|ההזמנות|הסל|הקבוצה|קבוצת|החוויה|האירוע|האירועים|המארגן|השיתוף|היום|הציבורי|המחירון|ההצטרפות|המפה|החיפוש|הביקורות|התובנות|המועדפים|העזרה|הכנה|הפייסבוק|העיר|סוג|סיכום|לבתי עסק|«|A4)",
@@ -16,7 +19,7 @@
   "other_names": [
     {
       "old": "פרופיל",
-      "say": "האתר שלכם",
+      "say": "החנות שלכם",
       "unless": "(?:ה|ב|ל)?פרופיל(?: ה?עסק| שלכם)? ב(?:גוגל|אינסטגרם|וואטסאפ)[^.]*|תמונת ה?פרופיל"
     },
     {
@@ -82,7 +85,11 @@
     "join_types.",
     "seo.join",
     "pricing.",
-    "sweep_tail.followers."
+    "sweep_tail.followers.",
+    "recommend.own.",
+    "draft_preview.",
+    "seo.pricing",
+    "chat.answers.register"
   ],
   "python_files": [
     "backend/app/limits.py",
@@ -91,6 +98,7 @@
     "backend/app/routers/page_freshness.py",
     "backend/app/routers/producer_claim.py",
     "backend/app/routers/producer_google_profile.py",
+    "backend/app/routers/producer_me_review.py",
     "backend/app/services/access_request.py",
     "backend/app/services/admin_producer_emails.py",
     "backend/app/services/auth_emails.py",
@@ -105,6 +113,7 @@
     "backend/app/services/onboarding_day30_numbers.py",
     "backend/app/services/onboarding_followup.py",
     "backend/app/services/own_page_link.py",
+    "backend/app/services/owner_assistant.py",
     "backend/app/services/owner_detach.py",
     "backend/app/services/owner_email_prefs.py",
     "backend/app/services/page_freshness.py",
@@ -139,6 +148,38 @@
     "claim.admin.body": "an admin reads it",
     "backend/app/routers/producer_claim.py: אפשר לערוך מוצרים מהאדמין רק ב": "an admin reads it",
     "backend/app/routers/producer_claim.py: מנהלת מערכת לא יכולה לקבל עמוד": "an admin reads it",
-    "backend/app/services/draft_merge_emails.py: ייתכן שיש כבר עמוד ל": "the admin digest"
+    "backend/app/services/draft_merge_emails.py: ייתכן שיש כבר עמוד ל": "the admin digest",
+    "auth.register.producer.fields.organizer_hint": "workshop hosts and market organizers get «עמוד», not a shop",
+    "story.canvas.owner.links.instagram.how": "a profile on Google, Instagram or WhatsApp",
+    "story.canvas.owner.links.whatsapp.how": "a profile on Google, Instagram or WhatsApp",
+    "about_business.faq.visibility.a": "the owner's own site, outside Mehamakor",
+    "guides.events_workshops.subtitle": "workshop hosts and market organizers get «עמוד», not a shop",
+    "guides.self_check.body.b4": "a profile on Google, Instagram or WhatsApp",
+    "guides.self_check.body.b5": "a profile on Google, Instagram or WhatsApp",
+    "dashboard.producer.quick_links.google_profile.sub": "a profile on Google, Instagram or WhatsApp",
+    "dashboard.producer.contact_channels.primary_website": "the owner's own site, outside Mehamakor",
+    "settings.common.tab_profile": "her personal account, not the business",
+    "settings.profile.tabpanel_aria": "her personal account, not the business",
+    "contact_fields.field_website": "the owner's own site, outside Mehamakor",
+    "google_profile.unavailable": "a profile on Google, Instagram or WhatsApp",
+    "google_profile.step_1": "a profile on Google, Instagram or WhatsApp",
+    "google_profile.link_title": "a profile on Google, Instagram or WhatsApp",
+    "google_profile.none": "a profile on Google, Instagram or WhatsApp",
+    "presence_check.link.owner": "the owner's own site, outside Mehamakor",
+    "presence_check.link.suggested": "the owner's own site, outside Mehamakor",
+    "presence_check.where.a.site": "the owner's own site, outside Mehamakor",
+    "presence_check.q.website.title": "the owner's own site, outside Mehamakor",
+    "social_consent.helper": "the owner's own site, outside Mehamakor",
+    "backend/app/routers/producer_google_profile.py: השם והטלפון בפרופיל הזה בגוגל ": "a profile on Google, Instagram or WhatsApp",
+    "backend/app/routers/producer_google_profile.py: הפרופיל הזה בגוגל כבר מחובר לב": "a profile on Google, Instagram or WhatsApp",
+    "backend/app/services/content_notifications.py: , הזמנה לשתף את הפוסט (Collab)": "a profile on Google, Instagram or WhatsApp",
+    "backend/app/services/pending_nudge.py: • כמה מילים על השוק או האירועי": "workshop hosts and market organizers get «עמוד», not a shop",
+    "backend/app/services/pending_nudge.py: • אירוע קרוב אחד לפחות. העמוד ": "workshop hosts and market organizers get «עמוד», not a shop",
+    "backend/app/services/pending_nudge.py: עוד צעד קטן והעמוד שלכם עובר ל": "workshop hosts and market organizers get «עמוד», not a shop",
+    "backend/app/services/pending_nudge.py: עוד [מספר] צעדים והעמוד שלכם ע": "workshop hosts and market organizers get «עמוד», not a shop",
+    "backend/app/services/pending_nudge.py: כדי שנוכל לבדוק ולאשר את העמוד": "workshop hosts and market organizers get «עמוד», not a shop",
+    "chat.answers.register": "another page, not what the business has",
+    "backend/app/routers/producer_me_review.py: לא נמצא מספר טלפון בפרופיל": "her personal account, not the business",
+    "backend/app/services/owner_assistant.py: את העוזרת של מהמקור בלוח הבקרה": "the prompt names the words not to use"
   }
 }

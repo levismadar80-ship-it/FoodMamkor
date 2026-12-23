@@ -5,7 +5,7 @@
  * Module:   PresenceActions
  * Purpose:  The two ways out of the presence check result besides signup
  *           (MEH-4407 v2, Sapir 13/12): the /join draft card «אין זמן למלא
- *           טפסים? נכין לכם אתר», the same copy and the same request form
+ *           טפסים? נפתח לכם חנות אונליין», the same copy and the same request form
  *           (/recommend?mine=1, Sapir 13/12: one place, not a WhatsApp link
  *           of its own) — and sharing the result as a link whose preview
  *           image shows the score (/join/check/s/<score>).

@@ -130,8 +130,6 @@ about_business.og_description b4633cf2f768
 about_business.og_title 5e0d47a009cc
 about_business.showcase.example_name 3e0bf2d597d8
 about_business.showcase.example_tagline c607a9cb964b
-about_business.showcase.heading a898fd87cd81
-about_business.showcase.intro 0e4e88c1612d
 about_business.showcase.items.delivery.desc 44a764b16c21
 about_business.showcase.items.delivery.title 50d75f0a7452
 about_business.showcase.items.photos.desc 1cb5307610eb
@@ -145,7 +143,6 @@ about_business.showcase.items.story.title ea96825e12ec
 about_business.showcase.items.verified.desc da2f983d506f
 about_business.showcase.items.verified.title de1db812db3d
 about_business.showcase.label ffd1e35cc3bf
-about_business.showcase.nudge 28da6780ecfa
 about_why_local.changes_1 264271eac7ef
 about_why_local.changes_2 0780dada2c6b
 about_why_local.changes_3 a47dd723a8d6
@@ -281,7 +278,6 @@ business_features.items.kashrut_verified.label ee635b36ebf6
 business_features.items.kashrut_verified.tile_line 9db687944efc
 business_features.items.kashrut_verified.tile_title 5f621cb32e3d
 business_features.items.map_precision.label 3d170f0c0119
-business_features.items.map_precision.tip f5c13a754577
 business_features.items.nav_buttons.label 8337ece8d59b
 business_features.items.nav_buttons.tile_line 5cb4297320b9
 business_features.items.nav_buttons.tile_title 56a2949c6c19
@@ -418,7 +414,6 @@ guides.business_story.body.s6.i1 15a0f9c1d0ae
 guides.business_story.body.s6.i2 7fea14ac3f1b
 guides.business_story.body.s7 ca7bce6d1e3a
 guides.business_story.body.s8 648ec53bcd38
-guides.business_story.preview ada23bf163e3
 guides.business_story.subtitle 126a4410b164
 guides.business_story.title 3be1d0c0906b
 guides.customer_messages.body.s0.i0 14a6af5aaeca
@@ -510,7 +505,6 @@ guides.getting_found.body.s0.i0 41cdbf3b4262
 guides.getting_found.body.s0.i2 b514a5d3158e
 guides.getting_found.body.s1 f5f73e2d99d3
 guides.getting_found.body.s2 8d31c1dea751
-guides.getting_found.preview 1919718f771e
 guides.getting_found.title 873b5f31b745
 guides.getting_paid.body.s0.i0 a65aaf6d23f6
 guides.getting_paid.body.s0.i1 6e3aedbd4e7e
@@ -527,7 +521,6 @@ guides.getting_paid.preview ef08d9b5fcae
 guides.getting_paid.subtitle 65da8e9ce2e0
 guides.getting_paid.title 8ceb169b242f
 guides.index.card_previews.asking_for_reviews 40cdaaf7a6e6
-guides.index.card_previews.business_story ada23bf163e3
 guides.index.cta 3286c37923b5
 guides.index.footer_prefix 3c21e9484e18
 guides.index.heading cf0969d63b60

@@ -3,7 +3,7 @@
 
 /**
  * Module:   ImportPreview
- * Purpose:  «ככה האתר שלכם ייראה» (MEH-297, Sapir 21/12): after the signup
+ * Purpose:  «ככה החנות שלכם תיראה» (MEH-297, Sapir 21/12): after the signup
  *           opener read a website or a menu, the owner sees the top of her
  *           business page and its product list as a customer would, instead
  *           of a form of fields. The page stays a draft: it goes live only

@@ -54,7 +54,7 @@ DASHBOARD_URL = f"{settings.frontend_url}/producer/dashboard"
 # differ only in what they omit.
 _LINKS = (
     "\n"
-    "ככה האתר שלכם נראה ללקוחות:\n"
+    "ככה החנות שלכם נראית ללקוחות:\n"
     f"{PAGE_URL}\n"
     "\n"
     "לעדכון פרטים, תמונות ומוצרים בלוח הבקרה:\n"
@@ -82,7 +82,7 @@ def test_body_carries_community_block_and_link_when_url_is_set(invite_url):
         "היי,\n"
         "\n"
         'העסק "מאפיית שקד" אושר במהמקור. '
-        "האתר שלכם כבר באוויר.\n"
+        "החנות שלכם כבר באוויר.\n"
         f"{_LINKS}"
         "\n"
         "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור: שווקים ואירועים "
@@ -108,7 +108,7 @@ def test_body_omits_the_whole_block_when_url_is_empty(invite_url):
         "היי,\n"
         "\n"
         'העסק "מאפיית שקד" אושר במהמקור. '
-        "האתר שלכם כבר באוויר.\n"
+        "החנות שלכם כבר באוויר.\n"
         f"{_LINKS}"
         "\n"
         "צוות מהמקור"

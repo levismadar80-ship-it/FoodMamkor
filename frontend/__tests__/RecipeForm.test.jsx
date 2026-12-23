@@ -198,7 +198,7 @@ describe("RecipeForm — payload normalisation on submit", () => {
     fireEvent.submit(formEl());
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledTimes(1));
     expect(toastMock.success.mock.calls[0][0]).toBe(F.toast_published);
-    expect(F.toast_published).toBe("המתכון פורסם ומופיע באתר שלכם");
+    expect(F.toast_published).toBe("המתכון פורסם ומופיע בחנות שלכם");
   });
 
   it("a non-numeric time becomes null rather than NaN", async () => {

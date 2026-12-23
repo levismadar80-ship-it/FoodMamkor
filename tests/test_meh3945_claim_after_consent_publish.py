@@ -2,7 +2,7 @@
 publishes that draft with the owner's consent («פרסום בהסכמה»).
 
 27/11/2026: three businesses opened the link they had been sent and saw
-«האתר הזה כבר שויך לחשבון» on a page nobody owned, because the claim only
+«החנות הזאת כבר שויכה לחשבון» on a page nobody owned, because the claim only
 accepted drafts. Every test here goes through the real routes: mint the link
 on a draft, publish with consent, then preview and claim with that link.
 """

@@ -406,12 +406,12 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     name = " ".join((producer_name or "").split())
     contact = f"{settings.frontend_url}/contact"
     if deleted:
-        subject = f"האתר של {name} הוסר ממהמקור"
-        first = f"האתר של {name} הוסר על ידי צוות מהמקור. החשבון שלכם נשאר פעיל."
+        subject = f"החנות של {name} הוסרה ממהמקור"
+        first = f"החנות של {name} הוסרה על ידי צוות מהמקור. החשבון שלכם נשאר פעיל."
     else:
-        subject = f"האתר של {name} לא מוצג כרגע במהמקור"
+        subject = f"החנות של {name} לא מוצגת כרגע במהמקור"
         first = (
-            f"האתר של {name} הוסתר על ידי צוות מהמקור, וכרגע הוא לא מופיע "
+            f"החנות של {name} הוסתרה על ידי צוות מהמקור, וכרגע היא לא מופיעה "
             "בחיפוש, במפה וברשימות."
         )
     lines = [first]

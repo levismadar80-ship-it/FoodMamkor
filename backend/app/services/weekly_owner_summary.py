@@ -190,8 +190,8 @@ def subject_for(views: int) -> str:
     # Views are visitor-days (one visitor counts once per Israel day), not
     # people — so the copy says «צפיות», never «אנשים».
     if views == 1:
-        return "השבוע הייתה צפייה אחת באתר שלכם"
-    return f"השבוע היו {views} צפיות באתר שלכם"
+        return "השבוע הייתה צפייה אחת בחנות שלכם"
+    return f"השבוע היו {views} צפיות בחנות שלכם"
 
 
 @dataclass(frozen=True)
@@ -204,7 +204,7 @@ class SummaryEmail:
 
 def _rows(n: WeeklyNumbers) -> list[tuple[str, int]]:
     """Label → number. Views always; the others only when not zero."""
-    rows = [("צפיות באתר שלכם", n["profile_views"])]
+    rows = [("צפיות בחנות שלכם", n["profile_views"])]
     optional = [
         ("קליקים בוואטסאפ", n["whatsapp_clicks"]),
         ("קליקים על טלפון, אתר ועוד", n["contact_clicks"]),

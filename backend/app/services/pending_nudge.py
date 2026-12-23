@@ -165,7 +165,7 @@ _MISSING_ITEM_PHONE = (
 # MEH-2100: the one addition to MEH-1818's locked copy, approved by Sapir as
 # part of that batch. Verbatim from the ticket.
 _MISSING_ITEM_PRODUCT = (
-    "• מוצר ראשון בקטלוג. האתר שלכם מציג את המוצרים שלכם, "
+    "• מוצר ראשון בקטלוג. החנות שלכם מציגה את המוצרים שלכם, "
     "ובלי מוצר אחד לפחות אין ללקוחות מה לראות."
 )
 
@@ -214,31 +214,31 @@ _MISSING_ITEM_LOCATION = (
     "אתם שולחים, וכך לקוחות מוצאים אתכם במפה ובחיפוש לפי עיר."
 )
 _MISSING_ITEM_DESCRIPTION = (
-    "• כמה מילים על השוק או האירועים. זה מה שמבקרים קוראים באתר שלכם לפני שהם מגיעים."
+    "• כמה מילים על השוק או האירועים. זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
 )
 _MISSING_ITEM_UPCOMING_EVENT = (
-    "• אירוע קרוב אחד לפחות. האתר שלכם מציג את האירועים הקרובים, "
+    "• אירוע קרוב אחד לפחות. העמוד שלכם מציג את האירועים הקרובים, "
     "ובלי אירוע אין למבקרים לאן להגיע."
 )
 
 # MEH-2483 (review #3724): an ORGANIZER (kind='organizer', ADR-036) is not a
 # business and sells nothing, so the business-worded photo line, the day-1/3
 # subjects and the body's «לאשר את העסק» get organizer twins. Same shape and
-# voice as the locked originals, with «האתר שלכם» / «השוק או האירועים» for
+# voice as the locked originals, with «העמוד שלכם» / «השוק או האירועים» for
 # «העסק» / «העסק או המוצרים». The day-7 subject is already neutral.
 _MISSING_ITEM_PHOTO_ORGANIZER = (
     "• תמונה אחת של השוק או האירועים. זה הדבר הראשון שמבקרים רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
-_SUBJECT_ORGANIZER = "עוד צעד קטן והאתר שלכם עובר לבדיקה"
-_SUBJECT_DAY_3_ORGANIZER = "עוד [מספר] צעדים והאתר שלכם עולה לאוויר"
+_SUBJECT_ORGANIZER = "עוד צעד קטן והעמוד שלכם עובר לבדיקה"
+_SUBJECT_DAY_3_ORGANIZER = "עוד [מספר] צעדים והעמוד שלכם עולה לאוויר"
 _SUBJECT_BY_MARK_ORGANIZER: dict[int, str] = {
     1: _SUBJECT_ORGANIZER,
     3: _SUBJECT_DAY_3_ORGANIZER,
     7: _SUBJECT_DAY_7,
 }
 _BODY_ORGANIZER = _BODY.replace(
-    "כדי שנוכל לבדוק ולאשר את העסק", "כדי שנוכל לבדוק ולאשר את האתר שלכם"
+    "כדי שנוכל לבדוק ולאשר את העסק", "כדי שנוכל לבדוק ולאשר את העמוד שלכם"
 )
 assert _BODY_ORGANIZER != _BODY, "the organizer body twin must differ"
 

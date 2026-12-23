@@ -242,7 +242,7 @@ describe("«העתקת הודעה עם קישור»", () => {
   });
 
   it("409: the server's Hebrew detail as an error toast — no box, no success", async () => {
-    const detail = "האתר הזה כבר שויך לחשבון.";
+    const detail = "החנות הזאת כבר שויכה לחשבון.";
     api.post.mockRejectedValue({ response: { status: 409, data: { detail } } });
     setClipboard({ write: vi.fn((items) => items[0].items["text/plain"]) });
     globalThis.ClipboardItem = FakeClipboardItem;
@@ -315,7 +315,7 @@ describe("«העתקת הודעה עם קישור»", () => {
 
       renderTable([row("draft", false)]);
       fireEvent.click(copyButtons()[0]);
-      rejectPost({ response: { status: 409, data: { detail: "האתר הזה כבר שויך לחשבון." } } });
+      rejectPost({ response: { status: 409, data: { detail: "החנות הזאת כבר שויכה לחשבון." } } });
 
       await waitFor(() => expect(showToast.error).toHaveBeenCalled());
       // Let the microtask queue drain so Node can report anything unhandled.

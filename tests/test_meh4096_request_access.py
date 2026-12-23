@@ -67,7 +67,7 @@ def test_owner_gets_one_email_with_name_address_and_team_link(client, db, outbox
     assert subject == "מהמקור - בקשה להצטרף לצוות של Farmerim"
     assert "תמר כהן" in body and "tamar@example.com" in body
     assert "https://mehamakor.example/producer/dashboard/tools" in body
-    assert "הבקשה לא נותנת גישה לאתר שלכם." in body
+    assert "הבקשה לא נותנת גישה לחנות שלכם." in body
 
 
 def test_the_answer_never_carries_the_owner_address(client, db, outbox):

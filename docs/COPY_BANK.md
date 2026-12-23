@@ -481,6 +481,7 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-23 | MEH-4407 (final word) | «חנות» instead of «אתר» (and of what was left of «עמוד») for what a business gets on Mehamakor, in every text an owner reads: `join.*`, `register.*`, `dashboard.producer.*`, `guides.*`, `about_business.*`, `pricing.*`, `business_features.*`, `claim.*`, `draft_preview.*`, `recommend.own.*`, the owner emails and the owner assistant (he+en). Also «לינק» → «קישור», «פרופיל» → «החנות», and «קונים» → «לקוחות» in the surprise bags | `נכין לכם אתר במהמקור` · `האתר שלכם` · `האתר עוד לא באוויר` | first offer `נפתח לכם חנות אונליין במהמקור`, everywhere else `החנות שלכם`; texts only for workshop hosts and market organizers `העמוד שלכם` | Sapir approved on 23/12 21:12 UTC («מאשרת סופית תשנה בכל המקומות שצריך»). «אתר» promises a separate site with its own domain, and what a business gets is a shop inside Mehamakor (ADR-049). The word lives in `scripts/checks/owner-word.json` |
 | 2026-12-23 | MEH-4407 (follow-up) | «אתר» also in the business FAQ (`about_business.faq.*`, `join.faq.a_cost/a_integrations`), the price list (`pricing.page.*`, `pricing.preview.*`), the pages by type (`join_types.*`), their search text, and the email about a page we prepared (`draft_merge_emails.py`) (he+en) | `העמוד שלכם בחינם, בלי הגבלת זמן` · `פותחים עמוד` · `העמוד נשאר באתר` | `האתר שלכם בחינם, בלי הגבלת זמן` · `פותחים אתר` · `האתר שלכם נשאר באוויר` | Sapir approved every sentence on 23/12. Other emails and the guides keep «עמוד»: they send to the dashboard, which says «עמוד». |
 | 2026-12-23 | MEH-4407 | «אתר» instead of «עמוד» wherever we tell a business owner what we build for them (Sapir: «זה לא עמוד זה אתר», «צריך לשמור על אחידות»): `join.draft.*`, `join.subhead`, `join.trust_hint`, `join.meta_line`, `join.how.step2_title`, `join.how.step3_title`, `join.video.*`, `join.compare.heading/col_page/note`, `join.features.heading`, `home.cta.body_l2/l3`, `recommend.own.*`, `presence_check.result.cta*`, `business_features.groups.page.*`, `business_features.items.draft_claim.*`, `draft_preview.*`, `claim.*`, `join.compare.rows.*.page`, `join.benefits.found_text`, `join.prepare.item_license`, `presence_check.result.fill.*` (part), `recommend.own.field_website_label`, the admin claim-link message, `seo.join.*`, `seo.claim.*`, `seo.draft_preview.*` (he+en) | `העמוד עצמו בחינם` / `לפתוח עמוד בחינם` | `האתר בחינם` / `לפתוח אתר בחינם`. Dashboard instructions, terms and privacy keep «עמוד»: there «האתר» is Mehamakor. |
 | 2026-12-14 | MEH-4467 | Shared FAQ answer «האתר עוד חדש. זה באמת יביא לי לקוחות?» shortened (`about_business.faq.new_site.a`, he+en) | three paragraphs: the page, the tools, our traffic work, ordering from ChatGPT, Claude and Gemini, «מי שמצטרף עכשיו הוא מהראשונים בתחום שלו» | «העמוד עובד מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, ולינק אחד לשלוח במקום לענות על אותן שאלות. אנחנו מספרות על כל עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו לעמוד וכמה פנו אליכם.» | Sapir 09/12 found the long answer hard to read and approved this text word for word; it waited for #6144. Ordering from a chat stays in the «?» after «ChatGPT» (`chatgpt_how`) and the tool list. Guard: `BusinessFaqNewSite.test.jsx`. |
@@ -852,12 +853,12 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | Proposed key | he |
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
-| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם אתר במהמקור` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. נבנה לכם אתר עם המוצרים, בכתובת ⁦mehamakor.co.il/שם-העסק⁩, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
+| `join.draft.title` *(new)* | `אין זמן למלא טפסים? נפתח לכם חנות אונליין במהמקור` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. נבנה לכם חנות אונליין עם המוצרים, בכתובת ⁦mehamakor.co.il/שם-העסק⁩, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
-| `join.video.heading` *(new)* | `אתר של בית עסק, בטלפון` |
-| `join.video.aria` *(new)* | `סרטון: ככה נראה אתר של בית עסק במהמקור` |
+| `join.video.heading` *(new)* | `חנות של בית עסק, בטלפון` |
+| `join.video.aria` *(new)* | `סרטון: ככה נראית חנות של בית עסק במהמקור` |
 | `join.video.real_pages_link` *(MEH-4619, chosen 11/12)* | `לראות אתרים אמיתיים של בתי עסק` |
 | `join.features.eyebrow` *(new)* | `מה מקבלים` |
 | `join.features.heading` *(new)* | `ממלאים פרטים פעם אחת. האתר עובד בשבילכם.` |
@@ -897,7 +898,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 
 | g | card_title | card_line |
 |---|---|---|
-| page | `אתר משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם את האתר.` |
+| page | `חנות אונליין משלכם` | `תמונות, סיפור, מוצרים ומחירים. ואם אין זמן, נכין לכם את החנות.` |
 | found | `שימצאו אתכם` | `במפה, בחיפוש לפי עיר ותזונה, ובגוגל.` |
 | contact | `שיפנו אליכם` | `פנייה בלחיצה, בערוץ שבחרתם. בדיקת משלוח לעיר של הלקוח.` |
 | return | `שיחזרו לקנות` | `קניות קבוצתיות, סדנאות, מתכונים, הטבות וסלי הפתעה.` · flag off → `card_line_no_rescue` (approval item 2) |

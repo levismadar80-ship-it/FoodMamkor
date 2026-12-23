@@ -88,7 +88,7 @@ class TestNumbers:
         onboarding_followup.send_due_followups(db)
         _to, _subject, body = _step5(sent_log)
         assert "כך נראו 30 הימים האחרונים של חוות הניסוי במהמקור:" in body
-        assert "צפיות באתר שלכם: 1\n" in body
+        assert "צפיות בחנות שלכם: 1\n" in body
         assert "קליקים בוואטסאפ" not in body
         assert "/producer/dashboard/insights" in body
 
@@ -99,8 +99,8 @@ class TestNumbers:
         onboarding_followup.send_due_followups(db)
         _to, subject, body = _step5(sent_log)
         assert subject == onboarding_followup._EMAIL_5B_SUBJECT
-        assert "צפיות באתר שלכם: 3\n" in body
-        assert body.index("צפיות באתר שלכם") < body.index('תג "מאומת"')
+        assert "צפיות בחנות שלכם: 3\n" in body
+        assert body.index("צפיות בחנות שלכם") < body.index('תג "מאומת"')
 
     def test_every_row_from_the_real_tables(self, db, sent_log):
         """Review finding: each of the four cells is read from its own table,
@@ -120,7 +120,7 @@ class TestNumbers:
         onboarding_followup.send_due_followups(db)
         _to, _subject, body = _step5(sent_log)
         for line in (
-            "צפיות באתר שלכם: 2\n",
+            "צפיות בחנות שלכם: 2\n",
             "קליקים בוואטסאפ: 1\n",
             "קליקים על טלפון, אתר ועוד: 1\n",
             "שמירות במועדפים: 1\n",
@@ -130,10 +130,10 @@ class TestNumbers:
     def test_rows_hide_zeros_and_keep_order(self):
         assert day30.day30_rows(_numbers()) == []
         assert day30.day30_rows(_numbers(views=12, saves=2)) == [
-            ("צפיות באתר שלכם", 12),
+            ("צפיות בחנות שלכם", 12),
             ("שמירות במועדפים", 2),
         ]
-        # No views but a click still shows, without a «צפיות באתר שלכם: 0» row.
+        # No views but a click still shows, without a «צפיות בחנות שלכם: 0» row.
         assert day30.day30_rows(_numbers(whatsapp=1)) == [("קליקים בוואטסאפ", 1)]
 
     def test_a_numbers_failure_never_costs_the_email(self, db, sent_log, monkeypatch):
