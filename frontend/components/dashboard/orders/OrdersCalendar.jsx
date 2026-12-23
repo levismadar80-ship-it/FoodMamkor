@@ -30,7 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
-import { loadOrdersBetween, shekelsText } from "@/lib/product-orders";
+import { loadOrdersBetween, shekelsText, withAnswers } from "@/lib/product-orders";
 import { VIEWS, dayGroups, rangeOf, shift, summary } from "@/lib/order-calendar";
 import useIsraelToday from "@/lib/use-israel-today";
 import OrdersCalendarDay from "./OrdersCalendarDay";
@@ -135,8 +135,7 @@ export default function OrdersCalendar({ board = [], payLink = null, onChanged }
   const [view, setView] = useState(/** @type {"day"|"week"|"month"} */ ("week"));
   const [anchor, setAnchor] = useState(today);
   const { orders: loaded, failed, replace, retry } = useRangeOrders(view, anchor);
-  const answered = new Map(board.filter((o) => o.status !== "pending").map((o) => [o.id, o]));
-  const orders = loaded && loaded.map((o) => (o.status === "pending" && answered.get(o.id)) || o);
+  const orders = loaded && withAnswers(loaded, board);
   const changed = (/** @type {any} */ order) => {
     replace(order);
     onChanged?.(order);

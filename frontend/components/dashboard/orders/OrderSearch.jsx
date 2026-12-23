@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 
 import Input from "@/components/ui/Input";
 import { SEARCH_MAX } from "@/lib/order-search";
+import { withAnswers } from "@/lib/product-orders";
 import OrderCard from "./OrderCard";
 
 /** @param {{ search: ReturnType<typeof import("@/lib/order-search").useOrderSearch> }} props */
@@ -69,10 +70,11 @@ function Note({ text, testId }) {
  * @param {{
  *   search: ReturnType<typeof import("@/lib/order-search").useOrderSearch>,
  *   onChanged: (order: any) => void,
+ *   board?: any[],
  *   payLink?: string | null,
  * }} props
  */
-export function OrderSearchResults({ search, onChanged, payLink = null }) {
+export function OrderSearchResults({ search, onChanged, board = [], payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.search");
   const changed = (/** @type {any} */ order) => {
     search.replace(order);
@@ -89,7 +91,7 @@ export function OrderSearchResults({ search, onChanged, payLink = null }) {
           <p className="text-sm text-fg-muted" data-testid="orders-search-more">{more(search, t)}</p>
         ) : null}
         <ul className="space-y-3">
-          {search.orders.map((order) => (
+          {withAnswers(search.orders, board).map((order) => (
             <OrderCard key={order.id} order={order} onChanged={changed} payLink={payLink} />
           ))}
         </ul>

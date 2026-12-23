@@ -203,10 +203,11 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
   const picks = { past: pastDueOrders(orders), owed: owedOrders(orders) };
-  const [chosen, setCurrent] = useState(lists.proposed.length && !lists.confirmed.length ? "proposed" : "confirmed");
+  const [current, setCurrent] = useState(lists.proposed.length && !lists.confirmed.length ? "proposed" : "confirmed");
   // The customer answered the last proposal: its tab is gone, so the list the
-  // order most likely moved to is open instead of a panel with no tab.
-  const current = chosen === "proposed" && lists.proposed.length === 0 ? "confirmed" : chosen;
+  // order most likely moved to is open instead of a panel with no tab. Set, not
+  // derived: a later proposal must not pull her back out of «מאושרות».
+  if (current === "proposed" && lists.proposed.length === 0) setCurrent("confirmed");
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const search = useOrderSearch();
   const [kind, setKind] = useState("all");
@@ -233,7 +234,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
     <section className="space-y-3" data-testid="orders-board">
       <OrderSearchField search={search} />
       {search.active ? (
-        <OrderSearchResults search={search} onChanged={onChanged} payLink={payLink} />
+        <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (
         <BoardLists
           {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver }}

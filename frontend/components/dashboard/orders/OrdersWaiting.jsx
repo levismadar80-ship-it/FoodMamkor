@@ -77,28 +77,33 @@ function WaitingList({ orders, onChanged, payLink }) {
   const [openId, setOpenId] = useState(orders[0].id);
   const [all, setAll] = useState(false);
   const list = useRef(/** @type {HTMLUListElement | null} */ (null));
-  const tapped = useRef(false);
+  const moved = useRef(false);
   // The open order was answered: the next in line opens.
   if (!orders.some((o) => o.id === openId)) setOpenId(orders[0].id);
-  // The row she tapped is gone, so the focus moves to the card in its place.
+  // The row she tapped, or the card she answered, is gone, so the focus moves
+  // to the card now open. One answered elsewhere leaves the focus alone.
   useEffect(() => {
-    if (!tapped.current) return;
-    tapped.current = false;
+    if (!moved.current) return;
+    moved.current = false;
     /** @type {HTMLElement | null | undefined} */ (list.current?.querySelector("[data-open]"))?.focus();
   }, [openId]);
+  const changed = (/** @type {any} */ order) => {
+    if (order.id === openId && order.status !== "pending") moved.current = true;
+    onChanged(order);
+  };
   const shown = all ? orders : orders.filter((o, index) => index < SHOWN || o.id === openId);
   return (
     <>
       <ul ref={list} className="space-y-3">
         {shown.map((order) =>
           order.id === openId ? (
-            <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} inWaiting />
+            <OrderCard key={order.id} order={order} onChanged={changed} payLink={payLink} inWaiting />
           ) : (
             <WaitingRow
               key={order.id}
               order={order}
               onOpen={() => {
-                tapped.current = true;
+                moved.current = true;
                 setOpenId(order.id);
               }}
             />
@@ -115,24 +120,25 @@ function WaitingList({ orders, onChanged, payLink }) {
 }
 
 /**
- * How many she approved since the section last filled up; shown once it is
+ * How many were approved since the section last filled up; shown once it is
  * empty, so the last «לאשר» does not end in a section that just vanished.
- * Declining or proposing starts the count over: «אושרה» must not follow them.
- * @param {number} waiting @param {(order: any) => void} onChanged
+ * Read from the orders themselves, so one answered in the search or the
+ * calendar counts too. Any other way out (declined, a proposal, cancelled)
+ * starts the count over: «אושרה» must not follow it.
+ * @param {any[]} orders @param {any[]} waiting
  */
-function useApproved(waiting, onChanged) {
+function useApproved(orders, waiting) {
+  const ids = waiting.map((o) => o.id);
+  const [seen, setSeen] = useState(ids);
   const [approved, setApproved] = useState(0);
-  const [empty, setEmpty] = useState(waiting === 0);
-  if (empty !== (waiting === 0)) {
-    setEmpty(waiting === 0);
-    if (waiting > 0) setApproved(0);
+  if (seen.length !== ids.length || seen.some((id) => !ids.includes(id))) {
+    const left = seen.filter((id) => !ids.includes(id));
+    const allApproved = left.every((id) => orders.find((o) => o.id === id)?.status === "confirmed");
+    setSeen(ids);
+    if (seen.length === 0 || !allApproved) setApproved(0);
+    else setApproved(approved + left.length);
   }
-  const changed = (/** @type {any} */ order) => {
-    // Still waiting: a private note was saved, nothing was answered.
-    if (order.status !== "pending") setApproved((n) => (order.status === "confirmed" ? n + 1 : 0));
-    onChanged(order);
-  };
-  return { approved: waiting === 0 ? approved : 0, changed };
+  return waiting.length === 0 ? approved : 0;
 }
 
 /**
@@ -144,7 +150,7 @@ function useApproved(waiting, onChanged) {
 export default function OrdersWaiting({ orders, onChanged, payLink = null, children = null }) {
   const t = useTranslations("dashboard.producer.orders");
   const { waiting } = groupOrders(orders);
-  const { approved, changed } = useApproved(waiting.length, onChanged);
+  const approved = useApproved(orders, waiting);
   return (
     <div className="flex flex-col gap-6">
       <p role="status" className={approved ? "text-sm font-medium text-green-700" : "sr-only"} data-testid="orders-waiting-done">
@@ -155,14 +161,14 @@ export default function OrdersWaiting({ orders, onChanged, payLink = null, child
           <OrdersBulkSelect
             list="waiting"
             orders={waiting}
-            onChanged={changed}
+            onChanged={onChanged}
             heading={
               <Heading level={2} variant="sans" id="orders-waiting-title" className="font-bold text-lg text-text">
                 {`${t("tabs.waiting")} (${waiting.length})`}
               </Heading>
             }
           >
-            <WaitingList orders={waiting} onChanged={changed} payLink={payLink} />
+            <WaitingList orders={waiting} onChanged={onChanged} payLink={payLink} />
           </OrdersBulkSelect>
         </section>
       )}

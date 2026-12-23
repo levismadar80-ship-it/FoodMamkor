@@ -156,6 +156,8 @@ describe("while she works", () => {
       .mockResolvedValueOnce({ data: order(2, { status: "confirmed" }) });
     fireEvent.click(screen.getByTestId("order-action-confirm"));
     await waitFor(() => expect(card()).toHaveTextContent("רון"));
+    // The button she pressed is gone; the keyboard goes on from the next card.
+    expect(card()).toHaveFocus();
     expect(said()).toBe("");
     fireEvent.click(screen.getByTestId("order-action-confirm"));
     await waitFor(() => expect(section()).toBeNull());
@@ -171,6 +173,22 @@ describe("while she works", () => {
     fireEvent.click(screen.getByTestId("orders-bulk-confirm"));
     await waitFor(() => expect(section()).toBeNull());
     expect(said()).toBe("3 הזמנות אושרו");
+  });
+
+  it("an answer given elsewhere on the page counts, and leaves the focus where it is", () => {
+    const at = (a, b) => wrap(<OrdersWaiting orders={[order(1, { status: a }), order(2, { status: b })]} onChanged={() => {}}><input aria-label="חיפוש" /></OrdersWaiting>);
+    const { rerender } = render(at("pending", "pending"));
+    screen.getByLabelText("חיפוש").focus();
+    rerender(at("confirmed", "pending"));
+    expect(card()).toHaveTextContent("רון");
+    expect(screen.getByLabelText("חיפוש")).toHaveFocus();
+    rerender(at("confirmed", "confirmed"));
+    expect(said()).toBe("שתי הזמנות אושרו");
+    // Filled up again, one approved and the last one declined: nothing is said.
+    rerender(at("pending", "pending"));
+    rerender(at("confirmed", "pending"));
+    rerender(at("confirmed", "declined"));
+    expect(said()).toBe("");
   });
 
   it("a last order that was declined is not called approved", async () => {
@@ -208,5 +226,9 @@ describe("the board under it", () => {
     expect(tab("proposed")).toBeNull();
     expect(tab("confirmed")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("order-card")).toHaveTextContent("דנה");
+    // Another offer goes out while she reads «מאושרות»: the list stays put.
+    rerender(wrap(<OrdersBoard orders={[order(1, { status: "confirmed" }), order(2, { status: "change_proposed" })]} onChanged={() => {}} />));
+    expect(tab("proposed")).toHaveAttribute("aria-selected", "false");
+    expect(tab("confirmed")).toHaveAttribute("aria-selected", "true");
   });
 });

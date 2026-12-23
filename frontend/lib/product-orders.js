@@ -461,3 +461,14 @@ export async function offeredSlots(producerId) {
   const { data } = await api.get(`/producers/${producerId}/order-menu`);
   return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data).slots ?? [];
 }
+
+/**
+ * A list read on its own (the calendar's range, a search), with every order
+ * answered since on the page's board in its new state: one approved in
+ * «מחכות לטיפול» must not stay below it as waiting, with a live «לאשר».
+ * @param {any[]} loaded @param {any[]} board
+ */
+export function withAnswers(loaded, board) {
+  const answered = new Map(board.filter((o) => o.status !== "pending").map((o) => [o.id, o]));
+  return loaded.map((o) => (o.status === "pending" && answered.get(o.id)) || o);
+}
