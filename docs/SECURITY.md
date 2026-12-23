@@ -482,6 +482,7 @@ module.exports = {
   - `frontend/lib/guest-to-login-inline.js` ב-`/favorites` (MEH-2233).
   - `frontend/lib/cookie-banner-height-inline.js` (MEH-3820).
   - `frontend/lib/call-link-while-loading-inline.ts` ב-`<head>` (MEH-4300).
+  - `frontend/lib/prehydration-tap-inline.js` ב-`<head>` (MEH-4467).
 
 **הטמעה ב-iframe וזיהוי השרת (MEH-4775, 22/12/2026, מסריקת ZAP):** ה-CSP כולל `frame-ancestors 'none'`, לצד `X-Frame-Options: DENY` שכבר היה. `poweredByHeader: false` מסיר את `X-Powered-By: Next.js`. `CspNoUnsafeEval.test.js` שומר על שניהם.
 
