@@ -421,7 +421,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <p className="text-text" data-testid="experience-place">
-                    {[ex.address ? ex.city : cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
+                    {[cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}
