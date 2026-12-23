@@ -106,9 +106,9 @@ def send_owner_draft_merged(
     safe_draft = _sanitize_wa_param(draft_name) or "העסק"
     body = (
         f"{greeting}\n\n"
-        f"הכנו מראש עמוד ל{safe_draft} במהמקור, וחיברנו אותו לחשבון שלכם.\n"
-        f"המוצרים והפרטים שהוספתם עברו אליו, ואין יותר עמוד כפול.\n\n"
-        f"אפשר לבדוק את העמוד ולהשלים אותו בלוח הבקרה: "
+        f"הכנו מראש אתר ל{safe_draft} במהמקור, וחיברנו אותו לחשבון שלכם.\n"
+        f"המוצרים והפרטים שהוספתם עברו אליו, ואין יותר אתר כפול.\n\n"
+        f"אפשר לבדוק את האתר ולהשלים אותו בלוח הבקרה: "
         f"{settings.frontend_url}/producer/dashboard\n\n"
         f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -116,7 +116,7 @@ def send_owner_draft_merged(
     try:
         send_email(
             email,
-            "מהמקור - העמוד שהכנו לכם חובר לחשבון",
+            "מהמקור - האתר שהכנו לכם חובר לחשבון",
             body,
             test_cause=test_cause,
         )

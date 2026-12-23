@@ -1205,7 +1205,7 @@
     },
     "pricing": {
       "title": "Price list for businesses",
-      "description": "What is free for businesses on Mehamakor, what costs money and when payment starts. Your page is free, and so is every tool during the launch.",
+      "description": "What is free for businesses on Mehamakor, what costs money and when payment starts. Your site is free, and so is every tool during the launch.",
       "og_title": "Price list for businesses",
       "og_description": "What is free, what costs money, and when payment starts."
     },
@@ -1243,27 +1243,27 @@
     "join_types": {
       "cakes": {
         "title": "An order page for cakes and desserts",
-        "description": "A Mehamakor page for made-to-order cakes and desserts: products with prices, advance orders with a pickup date, deposits, and new local customers."
+        "description": "A Mehamakor site for made-to-order cakes and desserts: products with prices, advance orders with a pickup date, deposits, and new local customers."
       },
       "bakery": {
         "title": "An order page for a bakery",
-        "description": "A Mehamakor page for a bakery: advance orders for Friday, standing weekly orders, hours and holidays, and local customers looking for fresh bread."
+        "description": "A Mehamakor site for a bakery: advance orders for Friday, standing weekly orders, hours and holidays, and local customers looking for fresh bread."
       },
       "farm": {
         "title": "An order page for a farm or grower",
-        "description": "A Mehamakor page for farms: delivery areas and pickup points, a weekly box, group orders, and customers looking for local produce."
+        "description": "A Mehamakor site for farms: delivery areas and pickup points, a weekly box, group orders, and customers looking for local produce."
       },
       "dairy_eggs": {
         "title": "An order page for a dairy or egg farm",
-        "description": "A Mehamakor page for dairies and egg farms: price by weight or per unit, standing weekly orders, delivery days by area."
+        "description": "A Mehamakor site for dairies and egg farms: price by weight or per unit, standing weekly orders, delivery days by area."
       },
       "pantry": {
         "title": "A page for pantry goods: honey, olive oil, spices and coffee",
-        "description": "A Mehamakor page for honey, olive oil, spices, pickles, chocolate, drinks and coffee: a price per size, the shops that stock you, group orders before the holidays."
+        "description": "A Mehamakor site for honey, olive oil, spices, pickles, chocolate, drinks and coffee: a price per size, the shops that stock you, group orders before the holidays."
       },
       "cooked": {
         "title": "An order page for cooked food and catering trays",
-        "description": "A Mehamakor page for cooking to order: a menu with prices and allergens, an order cut-off, a daily prep sheet and delivery areas."
+        "description": "A Mehamakor site for cooking to order: a menu with prices and allergens, an order cut-off, a daily prep sheet and delivery areas."
       }
     }
   },
@@ -5855,11 +5855,11 @@
     "faq": {
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
-      "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
+      "a_cost": "Joining and your site are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through your site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the site, free. We'll tell you {noticeDays} days ahead.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
-      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file, a photo of your menu or screenshots of your WhatsApp catalog, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page when you tap «Update now».",
+      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file, a photo of your menu or screenshots of your WhatsApp catalog, and if you have a shop on another website, we'll help move them over. A price that changes in the sheet updates on your site when you tap «Update now».",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
       "q_orders": "How do I get orders?",
@@ -5926,7 +5926,7 @@
     "demo": {
       "eyebrow": "What customers see",
       "heading": "A sample product card. Go ahead and tap it",
-      "body": "This is how a product from your page shows up in search on the site. If you turn on orders on the site, customers can add it to the cart and send you an order.",
+      "body": "This is how a product from your site shows up in search on Mehamakor. If you turn on orders, customers can add it to the cart and send you an order.",
       "product_name": "Extra virgin olive oil",
       "product_city": "Pardes Hanna"
     },
@@ -5997,10 +5997,10 @@
     "faq": {
       "cost": {
         "q": "How much does it cost, and what happens when you start charging?",
-        "a": "Your page is free. A fee applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the page, for free. All the amounts are on the pricing page."
+        "a": "Your site is free. A fee applies only to paid orders through your site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the site, for free. All the amounts are on the pricing page."
       },
       "revenue_model": {
-        "q": "If the page is free, how does Mehamakor make money?",
+        "q": "If the site is free, how does Mehamakor make money?",
         "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business the site already brings results to. Not from selling a spot at the top of the list. That way the site earns only if it works for you."
       },
       "customer_ownership": {
@@ -6009,7 +6009,7 @@
       },
       "analytics": {
         "q": "How will I know if this is even working for me?",
-        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
+        "a": "You get your own dashboard: how many viewed your site this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
       },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
@@ -6017,11 +6017,11 @@
       },
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
-        "a": "There is no paid promotion. No business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
+        "a": "There is no paid promotion. No business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your site is open to Google search, so you have an online presence even without another site."
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your page works from day one: your story, photos, products and prices in one place, and one link to send instead of answering the same questions. If you agree, we will introduce you on Mehamakor's Instagram and Facebook. Your page is open to Google search and to chat assistants like ChatGPT. In your dashboard you see how many people visited your page and how many contacted you."
+        "a": "Your site works from day one: your story, photos, products and prices in one place, and one link to send instead of answering the same questions. If you agree, we will introduce you on Mehamakor's Instagram and Facebook. Your site is open to Google search and to chat assistants like ChatGPT. In your dashboard you see how many people visited your site and how many contacted you."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
@@ -6029,28 +6029,28 @@
       },
       "time": {
         "q": "How much time and effort does this take from me?",
-        "a": "Signing up takes about 3 minutes. Once you complete your page and send it for review, our team checks and approves it, usually within 3 business days. From then on the page works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break there's vacation mode."
+        "a": "Signing up takes about 3 minutes. Once you complete your site and send it for review, our team checks and approves it, usually within 3 business days. From then on the site works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break there's vacation mode."
       },
       "difference": {
         "q": "How is this different from Instagram or delivery apps, and who's behind it?",
-        "a": "There, you're one more line in a feed or a results list. Here, every business gets a page of its own with the story, the photos and the people behind it, like an article about you, not like an ad. No algorithm deciding who sees you. And behind the site is Sapir, who reads every email personally and replies. And if you'd like to come off the site, we remove the business with no questions asked."
+        "a": "There, you're one more line in a feed or a results list. Here, every business gets a site of its own with the story, the photos and the people behind it, like an article about you, not like an ad. No algorithm deciding who sees you. And behind Mehamakor is Sapir, who reads every email personally and replies. And if you'd like to leave, we remove the business with no questions asked."
       },
       "organizers": {
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
       },
-      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site, so the customer sees your current products and prices.",
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business's site on Mehamakor. Gemini finds them through Google, and Google reads them all too. That is how your site can show up in their answers. An order placed from the chat goes through a direct connection to Mehamakor, so the customer sees your current products and prices.",
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
       "google_how_source": "How Google explains it",
       "license": {
         "q": "Do I need a licence to join?",
-        "a": "No. A business without a licence appears on the site as usual. If you have a licence or an exemption certificate, we'll check it and add the «Verified» badge to your page."
+        "a": "No. A business without a licence appears on Mehamakor as usual. If you have a licence or an exemption certificate, we'll check it and add the «Verified» badge to your site."
       },
       "price": {
         "q": "Who sets the price?",
-        "a": "You do. The price on your page is yours."
+        "a": "You do. The price is yours."
       },
       "updates": {
         "q": "Is this one more place I need to keep updated?",
@@ -6061,8 +6061,8 @@
         "a": "Not on your business page: it shows only the town. In the location's «Precision» field you can choose «approximate», and then the map pin also shows only the area. A customer whose pickup order was confirmed gets the full address, or only the town if you chose «approximate». In three cases the address is visible to everyone: on the page of a surprise bag, on the page of an event where you wrote an address, and on the page of a group buy whose pickup point is not marked «approximate»."
       },
       "branches": {
-        "q": "We have several branches. Do we need a page for each?",
-        "a": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+        "q": "We have several branches. Do we need a site for each?",
+        "a": "No. One site for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
       }
     },
     "showcase": {
@@ -11447,20 +11447,20 @@
   "pricing": {
     "link_full": "See the full price list",
     "preview": {
-      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
-      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+      "launch": "The site is free. There are also extra tools, like orders through your site. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
+      "billing": "The site is free, with no time limit. You pay only for orders that come through your site, and only for a month in which they reach ₪{threshold}."
     },
     "link_short": "Price list",
     "link_footer": "Price list",
     "page": {
       "eyebrow": "Price list for businesses",
-      "h1": "Your page is free, with no time limit",
+      "h1": "Your site is free, with no time limit",
       "lead": "No credit card and no commitment. Customers who reach you on WhatsApp, by phone or by email cost you nothing.",
       "launch_title": "Now, during the launch: everything is free",
-      "launch_body": "Your page and every tool, including orders and sign-ups through the site. No commission.",
+      "launch_body": "Your site and every tool, including orders and sign-ups through your site. No commission.",
       "free_title": "Free",
       "free_lead": "For every approved business, with no time limit:",
-      "free_item_page": "Your page: story, photos, products and prices, hours, reviews and contact details",
+      "free_item_page": "Your site: story, photos, products and prices, hours, reviews and contact details",
       "free_item_found": "A place on the map and in search",
       "free_item_verified": "Licence verification and its badge",
       "results_title": "After the launch: if you choose orders through the site",
@@ -11481,7 +11481,7 @@
       "counted_body": "A registration that was not cancelled, an order in a group buy that closed, a product order that was handed over, and a surprise bag that was collected. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
       "counted_body_no_rescue": "A registration that was not cancelled, an order in a group buy that closed, and a product order that was handed over. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
       "notice_title": "Before the first charge",
-      "notice_body": "We will tell you {noticeDays} days ahead, in writing. If you do not pick a track you keep your page, free: you cannot open a new paid sign-up or group buy, and bookings already made go ahead as usual.",
+      "notice_body": "We will tell you {noticeDays} days ahead, in writing. If you do not pick a track you keep your site, free: you cannot open a new paid sign-up or group buy, and bookings already made go ahead as usual.",
       "early_title": "If you join during the launch period",
       "early_body": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "early_body_no_rescue": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
@@ -11494,15 +11494,15 @@
       "cancel_title": "Cancelling a subscription",
       "cancel_body": "You can cancel at any time. A monthly subscription stays active until the end of the paid month. On a yearly one we refund the share of the full months that remain.",
       "unpaid_title": "If a charge is not paid",
-      "unpaid_body": "We send a reminder. If it is still unpaid, you cannot open a new paid sign-up or group buy until it is settled. Your page stays on the site.",
+      "unpaid_body": "We send a reminder. If it is still unpaid, you cannot open a new paid sign-up or group buy until it is settled. Your site stays live.",
       "compare_body": "Delivery apps take tens of percent of every order. Here, enquiries to you are free, and the commission applies only to a booking recorded in the site's tools.",
       "vat": "Prices include VAT, if it applies.",
       "money_title": "Your customers' money",
       "money_body": "Goes straight to you. Mehamakor does not charge your customers and does not hold your money.",
       "never_title": "What is not for sale",
       "never_body": "A place at the top of the list, badges, verification and ads. Money does not change who appears first.",
-      "closing_heading": "Want a page of your own?",
-      "closing_line": "Signing up takes a few minutes, and your page is free.",
+      "closing_heading": "Want a site of your own?",
+      "closing_line": "Signing up takes a few minutes, and your site is free.",
       "back_link": "Back to the join page",
       "or": "or",
       "sub_fit": "A fit for a business with many paid bookings.",
@@ -11514,13 +11514,13 @@
       "as_of": "Price list as of {asOf}.",
       "steps_label": "How it works",
       "step2_title": "Orders through the site: only if you want them",
-      "step2_body": "You can take paid orders and sign-ups through the site, or keep just the page. Your choice.",
+      "step2_body": "You can take paid orders and sign-ups, or keep just the site. Your choice.",
       "step3_title": "A commission only after written notice",
-      "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
-      "stay_title": "Just the page",
+      "step3_body": "A commission applies only to paid orders through your site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the site, free.",
+      "stay_title": "Just the site",
       "stay_price": "Free",
-      "stay_body": "Your page stays on the site, for free. You cannot open a new paid sign-up or group buy, orders already placed go ahead as usual, and customers keep contacting you directly.",
-      "cta": "Open a page"
+      "stay_body": "Your site stays live, for free. You cannot open a new paid sign-up or group buy, orders already placed go ahead as usual, and customers keep contacting you directly.",
+      "cta": "Open a site"
     }
   },
   "orders_guide": {
@@ -12783,14 +12783,14 @@
   },
   "join_types": {
     "shared": {
-      "points_heading": "What your page gives you",
+      "points_heading": "What your site gives you",
       "faq_heading": "Questions before you join",
       "more_link": "More about joining",
-      "by_type_heading": "A page for each type of business"
+      "by_type_heading": "A site for each type of business"
     },
     "cakes": {
       "nav_label": "Cakes and desserts",
-      "h1": "An order page for cakes and desserts",
+      "h1": "An order site for cakes and desserts",
       "intro": "A Mehamakor page for made-to-order cakes, cookies and desserts: products with prices and photos, an order form with a pickup date, and new customers looking for desserts near them.",
       "p1_title": "Orders days in advance",
       "p1_body": "You set how many days ahead customers must order, and the days and hours for pickup. Every order reaches your dashboard, where you accept it or suggest a change.",
@@ -12801,60 +12801,60 @@
       "q1_q": "What about a custom cake with no fixed price?",
       "q1_a": "Each product has an «Ask about this» button that opens a conversation with you on the channel you chose, where you settle the details and price.",
       "q2_q": "What if I'm fully booked?",
-      "q2_a": "You can pause orders for a while, with a return date, and your page stays on the site.",
+      "q2_a": "You can pause orders for a while, with a return date, and your site stays on Mehamakor.",
       "list_heading": "Cake and dessert businesses already on Mehamakor"
     },
     "bakery": {
       "nav_label": "Bakeries",
-      "h1": "A page for your bakery",
+      "h1": "A site for your bakery",
       "intro": "A Mehamakor page for a bakery: what's for sale, opening hours, advance orders for Friday, and local customers looking for fresh bread.",
       "p1_title": "Advance orders for the weekend",
-      "p1_body": "Customers order from your page and pick a pickup time. Each day has a sheet of what to make and who is collecting.",
+      "p1_body": "Customers order from your site and pick a pickup time. Each day has a sheet of what to make and who is collecting.",
       "p2_title": "Regulars, standing orders",
       "p2_body": "A customer who takes a challah every Friday can make it a standing order that repeats every week.",
       "p3_title": "Hours, holidays and breaks",
-      "p3_body": "Opening hours, special holiday hours, and a note on your page when you close for a break.",
+      "p3_body": "Opening hours, special holiday hours, and a note on your site when you close for a break.",
       "q1_q": "Can I show several branches or a market stall?",
-      "q1_a": "Yes. Every branch, pickup point or stall appears on one page, each with its own address and hours.",
+      "q1_a": "Yes. Every branch, pickup point or stall appears on one site, each with its own address and hours.",
       "q2_q": "What if the bread runs out mid-day?",
       "q2_a": "Mark the product as sold out, and customers can ask to be told when it's back.",
       "list_heading": "Bakeries already on Mehamakor"
     },
     "farm": {
       "nav_label": "Farms",
-      "h1": "A page for your farm",
+      "h1": "A site for your farm",
       "intro": "A Mehamakor page for farms and growers: what's for sale, where and when to collect, delivery areas, and customers looking for produce straight from the field near them.",
       "p1_title": "Delivery areas and pickup points",
-      "p1_body": "Each area has a minimum order, a fee and a delivery day, and customers check on your page whether you reach them.",
+      "p1_body": "Each area has a minimum order, a fee and a delivery day, and customers check on your site whether you reach them.",
       "p2_title": "A box every week",
-      "p2_body": "Customers order from your page, and anyone who wants a box every week sets up a repeating order.",
+      "p2_body": "Customers order from your site, and anyone who wants a box every week sets up a repeating order.",
       "p3_title": "A shared order for the village",
       "p3_body": "Several customers order together; you set a minimum number of participants and a date. The order goes ahead only if the minimum is reached.",
       "q1_q": "Can I invite people to the farm?",
       "q1_a": "Yes. You can post workshops, events and experiences on the farm, with sign-up on the site.",
       "q2_q": "Our produce is also sold in shops. Can we say so?",
-      "q2_a": "Yes. Your page can list the shops that sell your products.",
+      "q2_a": "Yes. Your site can list the shops that sell your products.",
       "list_heading": "Farms already on Mehamakor"
     },
     "dairy_eggs": {
       "nav_label": "Dairies and eggs",
-      "h1": "A page for your dairy or egg farm",
+      "h1": "A site for your dairy or egg farm",
       "intro": "A Mehamakor page for dairies, boutique cheese makers and egg farms: products with prices, when and where to collect, and local customers looking for fresh cheese and eggs.",
       "p1_title": "Price by weight or per unit",
       "p1_body": "Cheese per kg, eggs per tray, yogurt per jar: each product priced in the unit that fits it.",
       "p2_title": "Customers who come back every week",
       "p2_body": "Whoever takes eggs and cheese every week sets up a standing order, and it repeats without a message.",
       "p3_title": "Delivery days by area",
-      "p3_body": "Each area has a delivery day, a minimum and a fee, and customers see on your page whether you reach them.",
+      "p3_body": "Each area has a delivery day, a minimum and a fee, and customers see on your site whether you reach them.",
       "q1_q": "How do customers know the business is licensed?",
-      "q1_a": "You send us your business licence and we check it. After the check your page gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
+      "q1_a": "You send us your business licence and we check it. After the check your site gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
       "q2_q": "What if the eggs run out this week?",
-      "q2_a": "Mark the product as sold out, and your page shows a «Tell me when it's back» button.",
+      "q2_a": "Mark the product as sold out, and your site shows a «Tell me when it's back» button.",
       "list_heading": "Dairies and egg farms already on Mehamakor"
     },
     "pantry": {
       "nav_label": "Honey, oil and pantry goods",
-      "h1": "A page for honey, olive oil and pantry goods",
+      "h1": "A site for honey, olive oil and pantry goods",
       "intro": "A Mehamakor page for makers of shelf-stable goods: honey, olive oil, spices, pickles, chocolate, drinks and coffee. Every product with a price, and customers looking for a gift or a local product.",
       "p1_title": "A price for each size",
       "p1_body": "A small and a large jar, a half-litre and a litre bottle: each size has its own price.",
@@ -12870,10 +12870,10 @@
     },
     "cooked": {
       "nav_label": "Cooked to order",
-      "h1": "A page for food cooked to order",
+      "h1": "A site for food cooked to order",
       "intro": "A Mehamakor page for cooking to order: a menu with prices, days and hours for pickup, delivery areas, and local customers looking for a Friday meal or an event.",
       "p1_title": "An order cut-off",
-      "p1_body": "You set until when each day can be ordered, and customers see on your page what they can order and when.",
+      "p1_body": "You set until when each day can be ordered, and customers see on your site what they can order and when.",
       "p2_title": "A prep sheet for each day",
       "p2_body": "Each day has a sheet of what to cook and pack, and who is collecting at each point.",
       "p3_title": "Ingredients and allergens for each dish",

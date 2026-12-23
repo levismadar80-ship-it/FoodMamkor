@@ -50,6 +50,7 @@ duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
+duplicate	2	אתר הזמנות לעוגות ולקינוחים
 duplicate	2	אתר משלכם
 duplicate	2	באימות…
 duplicate	2	בבדיקה

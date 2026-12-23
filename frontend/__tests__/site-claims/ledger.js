@@ -360,7 +360,7 @@ export const SITE_CLAIMS = {
   // /about for businesses, the questions
   "about_business.faq.license.q": { sha: "11a460298baf", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.license.a": {
-    sha: "e04ec339bb35",
+    sha: "02cd7baba1ab",
     claims: [
       { says: "a business without a licence is approved and appears as usual", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
       { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
@@ -368,7 +368,7 @@ export const SITE_CLAIMS = {
   },
   "about_business.faq.price.q": { sha: "a93d5b5cfbaa", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.price.a": {
-    sha: "64bcb775b461",
+    sha: "095269a4bfa3",
     claims: [
       { says: "the price is the one the business wrote: an order never takes a price from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
       { says: "the owner sets and changes her prices", check: "pytest:tests/test_owner_mcp_page_writes.py::test_price_and_allergen_change_previews_then_saves" },
@@ -402,9 +402,9 @@ export const SITE_CLAIMS = {
       { says: "third: a group buy page shows an exact pickup point's address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_create_with_allergens_and_own_branch_shows_both" },
     ],
   },
-  "about_business.faq.branches.q": { sha: "c5b400b76411", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.branches.q": { sha: "0f0b5a77b9ee", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.branches.a": {
-    sha: "138bf36a3743",
+    sha: "25dd91eb11c7",
     claims: [
       { says: "one page holds every branch, pickup point and market stand", check: () => hasFeature("multi_locations") },
       { says: "the owner adds them from her dashboard", check: "pytest:tests/test_producer_locations_crud.py::test_create_first_location_is_forced_primary" },
@@ -412,8 +412,89 @@ export const SITE_CLAIMS = {
       { says: "the map shows all of a business's points", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::many: adds all of its points, and only its" },
     ],
   },
+  "about_business.faq.analytics.a": {
+    sha: "a26394f87938",
+    claims: [
+      { says: "views, contact clicks and visitors' cities are tools of the dashboard", check: () => hasFeature("views", "contact_clicks", "top_cities", "save_share") },
+    ],
+  },
+  "about_business.faq.chatgpt_how": {
+    sha: "9405e712829f",
+    claims: [
+      { says: "the site is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+      { says: "an order quote from the chat uses the same live prices as the site", check: "pytest:tests/test_meh2109_mcp_orders.py::test_quote_equals_the_sites_quote_route" },
+      { says: "the chat hands out the business's own cart link", check: "pytest:tests/test_meh2109_mcp_orders.py::test_quote_hands_out_the_cart_link_of_the_business_page" },
+    ],
+  },
+  "about_business.faq.visibility.a": {
+    sha: "8e5d28b18d66",
+    claims: [
+      { says: "no place is bought: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
+      { says: "a tool writes the business description", check: "vitest:__tests__/EditTabDescriptionCard.test.jsx::success fills the hero field, fires the toast, and closes the assist" },
+      { says: "the site is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+    ],
+  },
+  "join.demo.body": {
+    sha: "b50043e4a418",
+    claims: [
+      { says: "the business turns orders on, and customers order products", check: () => hasFeature("product_orders", "product_details") },
+    ],
+  },
+  "join.faq.a_cost": {
+    sha: "bb5dae889e73",
+    claims: [
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "«site only» is a billing state of its own", check: "pytest:tests/test_meh3180_billing_state.py::test_every_state_has_an_answer_and_closed_states_are_real_states" },
+      { says: "the numbers are the price list's", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && currentPriceList().thresholdPaidBookingsPerMonth > 0 },
+    ],
+  },
+  "pricing.page.closing_heading": {
+    sha: "c3faa87feea8",
+    noClaim: "a question over the signup button",
+  },
+  "pricing.page.stay_title": {
+    sha: "005ba4fa1c54",
+    noClaim: "the title of a choice; its text carries the claims",
+  },
+  "pricing.page.closing_line": {
+    sha: "4eaf1671ddcc",
+    claims: [
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "pricing.page.h1": {
+    sha: "a2facf676e56",
+    claims: [
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "pricing.page.launch_body": {
+    sha: "aa94157ead35",
+    claims: [
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "in the launch period the tools are free", check: () => currentPriceList().phase === "launch" },
+      { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "pricing.page.step2_body": {
+    sha: "a05fe7c828c6",
+    claims: [
+      { says: "orders are a tool the business turns on", check: () => hasFeature("product_orders") },
+      { says: "the site is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "pricing.page.step3_body": {
+    sha: "36416a1b6e4a",
+    claims: [
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the numbers are the price list's", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 && currentPriceList().thresholdPaidBookingsPerMonth > 0 },
+      { says: "«site only» is a billing state of its own", check: "pytest:tests/test_meh3180_billing_state.py::test_every_state_has_an_answer_and_closed_states_are_real_states" },
+    ],
+  },
   "about_business.faq.cost.a": {
-    sha: "97ce59c944ff",
+    sha: "85c6d47711e7",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
@@ -426,7 +507,7 @@ export const SITE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.new_site.a": {
-    sha: "fdfd5f8f313e",
+    sha: "5129066e0f59",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
@@ -437,7 +518,7 @@ export const SITE_CLAIMS = {
   },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
-    sha: "b3f9fbcefb9a",
+    sha: "ea2f83d5047b",
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
@@ -674,7 +755,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.page.stay_body": {
-    sha: "ab235bbfc7d2",
+    sha: "c3a926e5c1f0",
     claims: [
       { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a new paid sign-up or group buy cannot be opened", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
@@ -772,7 +853,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.launch": {
-    sha: "54ebdef49796",
+    sha: "d7b02b15a712",
     claims: [
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "{noticeDays} is the price list number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
@@ -781,7 +862,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "pricing.preview.billing": {
-    sha: "771ae97779e3",
+    sha: "e9fb52446b45",
     claims: [
       { says: "the page stays free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
@@ -814,7 +895,7 @@ export const SITE_CLAIMS = {
   // «לא» (no other system needed) states an absence, and «נעזור להעביר» is our
   // practice; no code holds either (reported).
   "join.faq.a_integrations": {
-    sha: "026d29006fbd",
+    sha: "3ebbff214c75",
     claims: [
       { says: "products come in from Google Sheets", check: "pytest:tests/test_catalog_sheet_door.py::test_a_share_link_becomes_the_csv_export_of_its_tab" },
       { says: "or from an Excel file", check: "pytest:tests/test_catalog_sheet_door.py::test_an_excel_hebrew_file_with_semicolons_is_read" },
@@ -1071,7 +1152,7 @@ export const SITE_CLAIMS = {
   // the price list
   // «בכתב» is how we give notice; no code holds it (reported).
   "pricing.page.notice_body": {
-    sha: "b9c4bc0bc1ff",
+    sha: "6c435bea30cf",
     claims: [
       { says: "{noticeDays} is the price list's number", check: () => pricingCopyValues().noticeDays === String(currentPriceList().noticeDays) && currentPriceList().noticeDays > 0 },
       { says: "a business that picks no plan keeps its page, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -1081,7 +1162,7 @@ export const SITE_CLAIMS = {
   },
   // «נשלח תזכורת»: no code sends a billing reminder yet (billing is off); reported.
   "pricing.page.unpaid_body": {
-    sha: "61441f6ef2a3",
+    sha: "fb7b14553e37",
     claims: [
       { says: "a new paid sign-up or group buy cannot be opened until it is settled", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
       { says: "the page stays on the site", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -1128,14 +1209,14 @@ export const SITE_CLAIMS = {
   "about.signature.role": { sha: "03ea53d81853", noClaim: "the founder's title" },
   // «קוראת כל מייל אישית» and «בלי שאלות» are how we answer; no code holds them (reported).
   "about_business.faq.difference.a": {
-    sha: "1637df92b785",
+    sha: "6b3bf695b517",
     claims: [
       { says: "each business has a page of its own with its story and photos", check: () => hasFeature("gallery_story") && existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
       { says: "no algorithm picks who is seen: the default list is newest first", check: "pytest:tests/test_producers_sort.py::TestSortDefault::test_default_and_newest_are_created_at_desc" },
       { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
     ],
   },
-  "about_business.faq.revenue_model.q": { sha: "59af146e0c3c", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.revenue_model.q": { sha: "44d482607ed7", noClaim: "a question; its answer carries the claims" },
   "about_why_local.fairness_body": {
     sha: "df2a760af7e1",
     claims: [
@@ -1294,9 +1375,9 @@ export const SITE_CLAIMS = {
       { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
-  "pricing.page.cta": { sha: "7b92e7cc34c0", noClaim: "a button label" },
+  "pricing.page.cta": { sha: "2e29a95e80e7", noClaim: "a button label" },
   "pricing.page.free_item_page": {
-    sha: "d877a84b2e05",
+    sha: "e75ce8f4461a",
     claims: [
       { says: "story, photos, products, prices, hours, reviews and contact are on the page", check: () => hasFeature("gallery_story", "product_details", "hours", "reviews_contacted", "primary_cta") },
       { says: "the page is free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
