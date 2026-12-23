@@ -36,37 +36,42 @@ async function holdTheServer(page: Page) {
 
 const opened = (page: Page) => expect(page.locator("#section-images").filter({ visible: true })).toHaveCount(1);
 
+/** A finger swipes until the page has hydrated and asked for the card nearest
+ *  the middle. Without the touchmove the scroll counts as the page's own. */
+async function swipeUntilAsked(page: Page, asked: string[]) {
+  let step = 0;
+  await cards(page).first().evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
+  await expect.poll(async () => {
+    step = 1 - step;
+    await page.evaluate((dy) => {
+      document.body.dispatchEvent(new Event("touchmove", { bubbles: true }));
+      scrollBy(0, dy);
+    }, step ? 1 : -1);
+    return asked.length;
+  }, { intervals: [500] }).toBeGreaterThan(0);
+}
+
+/** The mouse comes to rest on the first card. */
+async function hoverUntilAsked(page: Page, asked: string[]) {
+  await expect.poll(async () => {
+    await page.mouse.move(0, 0);
+    await cards(page).first().hover();
+    return asked.length;
+  }, { intervals: [500] }).toBeGreaterThan(0);
+}
+
+const approach = (isMobile: boolean) => (isMobile ? swipeUntilAsked : hoverUntilAsked);
+
 test("the card opens its page while the server does not answer", async ({ page, isMobile }) => {
   const { asked, arrived } = wholePages(page);
   await page.goto("/producers", { waitUntil: "load" });
   await expect(cards(page).first()).toBeVisible();
 
-  let card = cards(page).first();
-  if (isMobile) {
-    // The card nearest the middle once the list rests is the one fetched.
-    // The swipe is a touchmove and a scroll, repeated until the page has
-    // hydrated; without the touchmove the scroll counts as the page's own.
-    let step = 0;
-    await card.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
-    await expect.poll(async () => {
-      step = 1 - step;
-      await page.evaluate((dy) => {
-        document.body.dispatchEvent(new Event("touchmove", { bubbles: true }));
-        scrollBy(0, dy);
-      }, step ? 1 : -1);
-      return asked.length;
-    }, { intervals: [500] }).toBeGreaterThan(0);
-    card = cards(page).filter({ has: page.locator(`a[href^="${asked[0]}"]`) }).first();
-  } else {
-    await expect.poll(async () => {
-      await page.mouse.move(0, 0);
-      await card.hover();
-      return asked.length;
-    }, { intervals: [500] }).toBeGreaterThan(0);
-  }
+  await approach(isMobile)(page, asked);
   await expect.poll(() => arrived.has(asked[0])).toBe(true);
 
   await holdTheServer(page);
+  const card = cards(page).filter({ has: page.locator(`a[href^="${asked[0]}"]`) }).first();
   await card.getByTestId("producer-card-media").click();
   await opened(page);
   expect(pathOf(page.url())).toBe(asked[0]);
