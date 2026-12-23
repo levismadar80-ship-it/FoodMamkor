@@ -2,6 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Dialog from "@/components/ui/Dialog";
 import Popover from "@/components/ui/Popover";
+import FilterSheet from "@/components/FilterSheet";
+import LocationModal from "@/components/LocationModal";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
 
 // MEH-4467: a window opens with a short movement that says where it came from.
 // The curves and the frames are measured in a browser (reduced motion is on in
@@ -60,5 +64,17 @@ describe("overlay entrances", () => {
     expect(seen[0]).not.toContain("enter-popover");
     expect(panel).toHaveClass("enter-popover");
     expect(panel.style.transformOrigin).not.toBe("");
+  });
+
+  it.each([
+    ["the filter window", "lg:enter-popover", () => (
+      <FilterSheet open onClose={() => {}} chips={[]} chipState={{}} onToggleChip={() => {}} onClearAll={() => {}} />
+    )],
+    ["the city window", "sm:enter-dialog", () => <LocationModal open onClose={() => {}} onSelectCity={() => {}} />],
+  ])("%s, built by hand, rises on a phone and opens in place on a wide screen", (_name, wide, build) => {
+    const spy = mobile(true);
+    render(<NextIntlClientProvider locale="he" messages={he}>{build()}</NextIntlClientProvider>);
+    expect(screen.getByRole("dialog")).toHaveClass("enter-sheet", wide);
+    spy.mockRestore();
   });
 });
