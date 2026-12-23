@@ -25,7 +25,7 @@ export default function PresenceLookup({ label, cta, icon, href, value, onValue,
       className="mb-6 space-y-3 rounded-lg bg-primary/5 p-4" data-testid={testIds.box}
     >
       <Input label={label} value={value} onChange={(e) => onValue(e.target.value)} className="text-base" autoComplete="off" data-testid={testIds.field} />
-      <ExternalLink href={href} newTab className={buttonLook("outlined", "md")} data-testid={testIds.open}>
+      <ExternalLink href={href} newTab className={buttonLook("secondary", "md")} data-testid={testIds.open}>
         {icon}
         {cta}
       </ExternalLink>
