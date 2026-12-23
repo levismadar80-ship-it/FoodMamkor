@@ -31,6 +31,7 @@
 >   - MEH-4368: `GET /producers` takes repeatable `cuisine=<code>` («סגנון מטבח», OR within the axis); every producer output carries `cuisine_styles`. Chunk B: the owner `PUT /producers/me` takes `cuisine_styles` (0–3 codes, repeats counted once, else 422).
 >   - MEH-1665: `GET /search` corrects a misspelt word to a catalog word when nothing matched (`services/spelling.py`, pg_trgm), answered with `corrected_query`; no new field.
 >   - 14/12/2026: `GET /search/products` (public, 60/min) — up to 8 product cards for the results page, 2 per business, `can_add` when one tap can add the product to its business's saved cart (`services/product_search.py`).
+>   - MEH-3080: `GET /search?offers=true` also returns `offers` — upcoming events, listed experiences, open group buys and surprise bags whose title, business, town or category match, each read from its own public list's query (`services/offer_search.py`). No new route.
 
 ## 1. Registered routers at a glance
 
@@ -40,7 +41,7 @@ graph LR
     App --> Producers[producers.router<br/>/producers/*]
     App --> ProducerMe[producer_me.router + producer_me_analytics.router · producer_me_review.router · producer_me_locations.router<br/>/producers/me/* (one prefix, four files by area, MEH-3266)]
     App --> MenuImport[menu_import.router<br/>/producers/me/menu-import/read POST · /publish POST<br/>MEH-3430 read a menu with Claude, nothing saved; publish the reviewed rows; MEH-4590 source=wolt / whatsapp screenshots, existing products matched, delivery rows apart]
-    App --> SignupImport[signup_import.router<br/>/register/producer/import/scan POST · /read POST<br/>MEH-297 read the owner's site or menu before signup, nothing saved]
+    App --> SignupImport[signup_import.router<br/>/register/producer/import/scan POST · /read POST<br/>MEH-297 read the owner's site or menu before signup, nothing saved; MEH-4590 source=wolt screenshots]
     App --> OwnerGoogleProfile[producer_google_profile.router<br/>/producers/me/google-profile (GET status · PUT link/unlink, name-or-phone match, 409)<br/>/candidates · /check — live Places, nothing stored, 10/hour (MEH-3641)]
     App --> ProductOrganize[product_organize.router<br/>/producers/me/product-groups<br/>/producers/me/product-groups/assign (MEH-3477) · /suggest (MEH-3478, AI; 10/day per business, MEH-3497)<br/>/producers/me/product-order<br/>/producers/me/products/:id/group]
     App --> Testimonials[testimonials.router<br/>/producers/me/testimonials (GET, POST upload, DELETE /:id) + admin_router /admin/testimonials (queue) + /admin/producers/:producer_id/testimonials/:id (approve/reject) — MEH-4271]

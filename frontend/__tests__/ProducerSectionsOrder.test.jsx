@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-// MEH-1146 chunk B — editorial section order: about → products → delivery →
-// reviews → location (MiniMap LAST). Verified via DOM document position.
+// MEH-1146 chunk B — editorial section order; since 22/12 (Sapir) products →
+// about → owner → reviews → delivery → location (MiniMap LAST). Verified via DOM document position.
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
@@ -98,7 +98,7 @@ const before = (a, b) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
-  it("renders about → owner → products → reviews → delivery → location → fine print", () => {
+  it("renders products → about → owner → reviews → delivery → location → fine print", () => {
     render(
       <ProducerSections
         producer={{
@@ -134,9 +134,9 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
     const report = screen.getByTestId("report");
 
     // Split per pair so a failure names the pair that moved.
+    expect(before(products, about), "products before about (Sapir 22/12)").toBe(true);
     expect(before(about, owner), "owner card directly under about").toBe(true);
-    expect(before(owner, products), "owner card before products").toBe(true);
-    expect(before(products, reviews), "products before reviews").toBe(true);
+    expect(before(owner, reviews), "about and owner before reviews").toBe(true);
     expect(before(reviews, delivery), "reviews before delivery (MEH-2592)").toBe(true);
     expect(before(delivery, minimap), "delivery before location").toBe(true);
     expect(before(minimap, disclaimer), "fine print after location").toBe(true);

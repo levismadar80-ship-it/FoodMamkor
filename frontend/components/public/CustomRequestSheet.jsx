@@ -41,6 +41,8 @@ import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
 import { setPendingAction } from "@/lib/pending-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
+import { useNow } from "@/lib/use-israel-today";
+import { readUserCity } from "@/lib/use-user-city";
 
 const UNPROCESSABLE = 422;
 
@@ -51,7 +53,8 @@ function blankForm(me, ways, draft = null) {
   return {
     day: "", guests: "", text: "", imageUrl: "",
     fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
-    city: "", address: "",
+    // Her saved city starts the field, as on the order sheet (MEH-4231).
+    city: readUserCity() ?? "", address: "",
     name: me?.name ?? "",
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",
@@ -94,7 +97,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
-  const [bounds] = useState(() => customDayBounds(leadDays));
+  const now = useNow();
+  const [bounds] = useState(() => customDayBounds(leadDays, now));
   /** @param {Partial<ReturnType<typeof blankForm>>} change */
   const set = (change) => setForm((old) => ({ ...old, ...change }));
   const verified = !codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone);

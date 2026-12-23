@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, renderHook, act } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import { useHomePage } from "@/lib/use-home-page";
+import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
 import api from "@/lib/api";
 
@@ -33,6 +35,7 @@ vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy")).chipCopyMock);
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key, values) =>
     values && values.count !== undefined ? `${key}#${values.count}` : key,
 }));
@@ -62,7 +65,8 @@ vi.mock("@/lib/use-user-city", () => ({
   useUserCity: () => ({ setCity: vi.fn() }),
   useUserCityInRender: () => null,
 }));
-vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
+vi.mock("@/lib/recently-viewed", async (importOriginal) => ({
+  ...(await importOriginal()), getRecentlyViewedIds: () => [] }));
 vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
 vi.mock("@/lib/api", () => ({
@@ -186,9 +190,6 @@ describe("MEH-2173 — the sheet", () => {
     expect(screen.getByTestId("chip-has_delivery").getAttribute("aria-checked")).toBe("true");
     rerender(<HomeProducersGrid {...p} filterSheetOpen cityActive="חיפה" />);
     expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("delivery-day-chip"));
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 });
 
@@ -317,14 +318,16 @@ describe("MEH-2173 — the state behind it (useHomePage)", () => {
     expect(lastProducersCall()[1].params).toMatchObject({ has_delivery: true });
   });
 
-  it("keeps the city + day context when an attribute changes (MEH-1470)", () => {
+  it("keeps the city + date context when an attribute changes (MEH-1470)", () => {
     const { result } = renderHook(() => useHomePage());
     act(() => result.current.handleCitySelected("חיפה"));
-    act(() => result.current.handleDaySelected("שישי"));
+    // eslint-disable-next-line no-restricted-syntax -- the test's own date, on the clock the hook reads; nothing is hydrated here
+    const date = addDays(israelToday(), 2);
+    act(() => result.current.handleWhen(date));
     act(() => result.current.handleToggleChip("vegan"));
     expect(lastProducersCall()[1].params).toMatchObject({
       delivery_city: "חיפה",
-      delivery_days: ["שישי"],
+      available_on: date,
       vegan: true,
     });
   });

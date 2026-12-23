@@ -1,6 +1,6 @@
 # Patch — new workflow `squawk.yml`: lint the SQL of every new Alembic revision (MEH-4275)
 
-> **Status: pending.** Prepared 08/12/2026. Sapir approved squawk in CI on 08/12
+> **Status: applied** 23/12/2026. Prepared 08/12/2026. Sapir approved squawk in CI on 08/12
 > (card «שניהם», thread «Prepare the site to run in another country»). The file
 > to paste is [`squawk.yml`](./squawk.yml), byte for byte, as
 > `.github/workflows/squawk.yml` (the sandbox cannot write `.github/workflows/**`).

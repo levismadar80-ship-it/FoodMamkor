@@ -25,6 +25,7 @@ import { buttonLook } from "@/components/ui/Button";
 import { isolate } from "@/lib/bidi";
 import { getPrimaryContactHref, isWhatsAppPrimary } from "@/lib/contact-method";
 import { handoverOf, israelDay } from "@/lib/product-orders";
+import { useNow } from "@/lib/use-israel-today";
 
 import { useOrderBusiness } from "./OrderBusinessLinks";
 
@@ -49,7 +50,8 @@ export function isPickupToday(order, now = new Date()) {
 export default function OrderPickupDay({ order }) {
   const t = useTranslations("order_status.pickup_day");
   const { data: producer } = useOrderBusiness(order.producer_id);
-  if (!producer || !isPickupToday(order) || !isWhatsAppPrimary(producer)) return null;
+  const now = useNow();
+  if (!producer || !isPickupToday(order, now) || !isWhatsAppPrimary(producer)) return null;
   const hrefOf = (/** @type {string} */ key) =>
     getPrimaryContactHref(producer, t(`${key}_text`, { name: order.customer_name || "" }));
   if (!hrefOf("here")) return null;

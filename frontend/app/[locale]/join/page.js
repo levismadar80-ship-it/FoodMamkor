@@ -15,6 +15,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import PageTitle from "@/components/ui/PageTitle";
+import { JOIN_CTA } from "@/components/join/join-cta";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -161,23 +162,23 @@ export default async function JoinPage({ params }) {
               trackPlacement="join-hero"
               data-testid="join-cta"
               // Design pass 09/12 (Sapir: «את הכפתור אפשר לשפר»): the house
-              // pill (ui/Button's primary look: buttonLook() lives in a client
-              // module, so this server page spells the same classes), taller
-              // and wider than the old rounded-lg box, with a forward arrow.
-              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring"
+              // pill, taller and wider than the old box, with a forward arrow.
+              className={JOIN_CTA}
             >
               {t("cta")}
               {/* MEH-938: ArrowRight + rtl:rotate-180 = reading-forward in both locales */}
               <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
+          {/* MEH-4590 (Sapir 22/12): one link to the signup opener, where the
+              draft request is one way of four (site, menu, Wolt, draft). */}
           <BusinessCtaLink
-            href="/recommend?mine=1"
+            href="/register/producer?import=1"
             hideForProducer
-            data-testid="join-hero-draft-cta"
+            data-testid="join-hero-import-cta"
             className="mx-auto mt-1 flex w-fit min-h-touch items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"
           >
-            <span className="underline underline-offset-4">{t("draft.hero_cta")}</span>
+            <span className="underline underline-offset-4">{t("import_link")}</span>
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>

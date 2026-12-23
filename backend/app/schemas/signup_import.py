@@ -34,3 +34,9 @@ class SignupScanOut(BaseModel):
     facebook: str | None = None
     opening_hours: list[str] = Field(default_factory=list, max_length=14)
     products: list[MenuRow] = Field(default_factory=list, max_length=100)
+    # MEH-4407 prefill (22/12): what the presence check at /join/check may
+    # suggest for «how do customers order?». `store` is the store builder the
+    # page was made with (shopify / woocommerce / quickfood), so the site sells online;
+    # `whatsapp_link` is true when the page links to a WhatsApp chat.
+    store: str | None = None
+    whatsapp_link: bool = False

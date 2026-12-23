@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { screenChecks } from "../_screen-checks.mjs";
+import { screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -119,6 +119,27 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await load(page, doc(`${CLEAN}${btn}`));
     expect((await screenChecks(page, "desktop")).problems).toEqual([]);
+  });
+
+  // MEH-4162 / MEH-4300: the card's badge pills stay at 24px on purpose.
+  test("a badge pill on a business card is held to 24px, not 44 (DESIGN.md)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const pill = (h: number, strip = "card-badge-strip") =>
+      `<div data-testid="${strip}"><button type="button" style="min-width:0;min-height:0;width:60px;height:${h}px">כשר</button></div>`;
+    await load(page, doc(`${CLEAN}${pill(24)}`));
+    expect((await screenChecks(page, "pill")).problems).toEqual([]);
+    await load(page, doc(`${CLEAN}${pill(18)}`));
+    expect((await screenChecks(page, "small-pill")).problems.join("\n")).toContain("Tap target <");
+    await load(page, doc(`${CLEAN}${pill(24, "elsewhere")}`));
+    expect((await screenChecks(page, "other-pill")).problems.join("\n")).toContain("Tap target < 44px");
+  });
+
+  test("the capture waits for a loading message to go, and says when it stays (MEH-4778)", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<p id="l">טעינת מפה…</p>`));
+    expect(await waitForLoadedState(page, 300)).toBe(false);
+    await page.evaluate(() => setTimeout(() => document.getElementById("l")?.remove(), 500));
+    expect(await waitForLoadedState(page, 5_000)).toBe(true);
+    await expect(page.locator("#l")).toHaveCount(0);
   });
 
   test("pale text on a light background is flagged by axe color-contrast", async ({ page }) => {

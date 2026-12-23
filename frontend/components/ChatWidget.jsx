@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { useMediaQuery, useStoredValue } from "@/lib/use-client-store";
+import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
@@ -34,8 +34,8 @@ import IconButton from "@/components/ui/IconButton";
  *     the end/inline edge. MEH-850: bottom = safe-area + pill-clearance +
  *     var(--cookie-banner-h, 0) via calc() — it self-clears the cookie banner
  *     when shown and sits just above the BottomNav pill when dismissed. z 1050 (desktop launcher + panel: 9999).
- *   Desktop: pill with text on first visit, icon-only after user has opened
- *     once (chatWasOpened in localStorage). Inline style — 24px bottom, 24px
+ *   Desktop: the same circle (MEH-3080, 22/12: the pill with words lay over
+ *     the text of a business card). Inline style — 24px bottom, 24px
  *     inline-end. MEH-1135: positioned with logical `insetInlineEnd` (was
  *     physical `right`) so the FAB owns the bottom-END corner in every locale
  *     (RTL → physical left, LTR → physical right).
@@ -92,7 +92,7 @@ const SUGGESTED_PROMPT_IDS = [
 // v2 rewrite (feature/chatbot-plain-hebrew-v2): plain everyday Hebrew,
 // active voice on approval ("הצוות שלנו בודק ומאשר" not "מאושר"),
 // explicit about WHAT is being approved ("העסק שלך" / "המוצר שלך"),
-// and specific timeframes ("עד 3 ימי עסקים" per MEH-1347 / "תוך שעות ספורות")
+// and specific timeframes (an approval deadline, per MEH-1347 / "תוך שעות ספורות")
 // instead of vague "תוך זמן קצר". No tech jargon like "מודרציה" /
 // "פרופיל" — we say "העסק שלך" because that's what the user thinks
 // they're registering. That copy now lives verbatim at chat.answers.*.
@@ -118,15 +118,6 @@ const CHAT_FAB_CLEARANCE = "64px";
 // 10/12). Static CSS is there in the first frame of every page.
 
 const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
-
-const readChatWasOpened = () => {
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- decides a fixed-position overlay, which floats over the page and cannot move it
-    return localStorage.getItem("chatWasOpened") === "true";
-  } catch {
-    return false; // storage blocked: show the pill text, as before
-  }
-};
 
 /**
  * @param {{ hideOnMobile?: boolean, businessOnly?: boolean }} [props]
@@ -304,13 +295,6 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     return undefined;
   }, [clearance]);
 
-  // ── "chatWasOpened" — shrink desktop pill to icon after first use ──
-  // Icon-only on the server and while hydrating (the default until checked);
-  // MEH-4467: storage read as a store, not set from an effect.
-  const storedWasOpened = useStoredValue(readChatWasOpened, true);
-  const [openedHere, setOpenedHere] = useState(false);
-  const wasOpened = openedHere || storedWasOpened;
-
   // MEH-3489: a business page asked for its chat — a fresh conversation about
   // that business (a site conversation is not carried into it).
   const tBusiness = useTranslations("chat.business");
@@ -338,13 +322,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   }, [tBusiness]);
   useBusinessChatRequest(openForBusiness);
 
-  const handleOpen = () => {
-    setOpen(true);
-    if (!wasOpened) {
-      setOpenedHere(true);
-      try { localStorage.setItem("chatWasOpened", "true"); } catch (e) {}
-    }
-  };
+  const handleOpen = () => setOpen(true);
 
   // ── Standard chat effects ──
   useEffect(() => {
@@ -479,14 +457,11 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   // MEH-3489: the business page has no floating button (MEH-1168).
   if (businessOnly && !open) return null;
 
-  // Desktop pill with text on first visit, icon-only after; mobile always icon-only.
-  const showPillText = isDesktop && !wasOpened;
-
   return (
     <>
       {/* ── Launcher ── (none on the business page, MEH-3489) */}
-      {/* A floating launcher that morphs circle ↔ pill: its look is its own,
-          so it sits on ui/Pressable (draws nothing), not on a Button size. */}
+      {/* A floating circle: its look is its own, so it sits on ui/Pressable
+          (draws nothing), not on a Button size. */}
       {!businessOnly && <Pressable
         onClick={open ? () => setOpen(false) : handleOpen}
         style={launcherStyle}
@@ -509,19 +484,12 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           // cream ring and adds a dark outline outside it — the old
           // ring-primary/40 vanished on green and replaced the cream ring.
           "vv-pin print:hidden flex items-center justify-center bg-primary text-white rounded-full ring-2 ring-background shadow-lg hover:bg-primary-dark transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
-          showPillText ? "gap-2 px-4 py-3" : "w-12 h-12",
+          "w-12 h-12",
         ].join(" ")}
-        // MEH-2308: when the pill text is showing it IS the accessible name. An
-        // aria-label over it would replace the words a voice-control user sees
-        // (WCAG 2.5.3, axe label-content-name-mismatch). The label stays for the
-        // icon-only states, where there is no visible text to contradict.
-        aria-label={
-          open ? t("launcher_close_label") : showPillText ? undefined : t("launcher_open_label")
-        }
+        aria-label={open ? t("launcher_close_label") : t("launcher_open_label")}
         aria-expanded={open}
       >
         {open ? <X size={24} weight="bold" /> : <ChatCircleDots size={24} />}
-        {showPillText && !open && <span className="font-body-md text-sm">{t("launcher_pill")}</span>}
       </Pressable>}
 
       {/* ── Chat panel ── */}

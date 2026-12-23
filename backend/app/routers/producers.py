@@ -141,7 +141,7 @@ _LISTING_JSON = TypeAdapter(list[ProducerListOut])
 
 
 def _listing_page(
-    db: Session, filters: SearchFilters, *, as_of: datetime
+    db: Session, filters: SearchFilters, *, as_of: datetime, facets: bool = False
 ) -> listing_cache.Page:
     """One page of the list as the JSON FastAPI would send for it (MEH-3625)."""
     found = search_businesses(db, filters)
@@ -151,6 +151,7 @@ def _listing_page(
         count=len(rows),
         total=found.total,
         as_of=as_of,
+        facets=facet_counts(db, filters, found) if facets else None,
     )
 
 
@@ -173,6 +174,12 @@ def _listing_headers(
         .query
     )
     response.headers["Link"] = f'<{PUBLIC_API_BASE}/producers?{query}>; rel="next"'
+
+
+def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
+    """MEH-4239: the number per filter option; no header when none was counted."""
+    if counts is not None:
+        response.headers["X-Facet-Counts"] = json.dumps(counts, separators=(",", ":"))
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
@@ -211,6 +218,10 @@ def list_producers(
     # REUSES: delivery_cities:113 (repeatable list param) + category:106.
     delivery_days: list[str] | None = Query(None),
     has_delivery: bool | None = None,
+    # MEH-4074: «משלוח חינם»: a fee of 0, or free from an order total the
+    # business states; for the asked delivery city when there is one
+    # (services/listing_extra_filters.py). AND-ed. Only `true` filters.
+    free_delivery: bool | None = None,
     # MEH-2046: "offers self-pickup". The param keeps the column's name because
     # that is the user-facing axis, but the predicate reads pickup /
     # market_stand rows on producer_locations, NOT the near-dead
@@ -261,6 +272,10 @@ def list_producers(
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
+    # MEH-4074: «מתי?» — businesses you can receive from that date in any way
+    # (delivery, pickup, opening hours, a site order); those that stated no day
+    # come last with date_match "arrangement" (services/available_on.py).
+    available_on: date | None = None,
     # Producer city filter (producer's own city, not delivery area).
     city: str | None = None,
     # MEH-2790: OR over several cities — ?cities=a&cities=b. A region is 7 to
@@ -355,6 +370,7 @@ def list_producers(
         allergen_free=allergen_free,
     )
     validate_order_date(order_date)  # MEH-4074
+    validate_order_date(available_on)
     if cursor is not None:
         offset, as_of = list_cursor.decode(cursor)
     else:
@@ -371,6 +387,7 @@ def list_producers(
         delivery_day=delivery_day,
         delivery_days=delivery_days,  # MEH-2036
         has_delivery=has_delivery,
+        free_delivery=free_delivery,  # MEH-4074
         pickup_points=pickup_points,  # MEH-2046
         on_site=on_site,  # MEH-2598
         rescue_today=rescue_today,  # MEH-3824
@@ -388,6 +405,7 @@ def list_producers(
         site_orders=site_orders,  # MEH-4000
         allergen_free=allergen_free,  # MEH-4360
         order_date=order_date,  # MEH-4074
+        available_on=available_on,
         city=city,
         cities=cities,  # MEH-2790
         near_city=near_city,  # MEH-2602
@@ -415,16 +433,19 @@ def list_producers(
     )
     # MEH-3625: identical anonymous reads share one computation for a few
     # seconds. A direct call (tests, no injected response) gets the rows.
-    # The counts (MEH-4239) read the search result, not the cached body, so a
-    # request that asks for them is computed on its own.
-    if response is not None and not facets and listing_cache.cacheable(filters):
+    # The filter counts (MEH-4239) are some 35 count queries, so they are kept
+    # with the page.
+    if response is not None and listing_cache.cacheable(filters):
         page = listing_cache.shared_page(
-            filters, lambda: _listing_page(db, filters, as_of=as_of)
+            filters,
+            lambda: _listing_page(db, filters, as_of=as_of, facets=facets),
+            facets=facets,
         )
         cached = Response(content=page.body, media_type="application/json")
         _listing_headers(
             request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
         )
+        _facet_header(cached, page.facets)
         return cached
     found = search_businesses(db, filters, as_typed=as_typed)
     results, total_count = found.rows, found.total
@@ -442,11 +463,7 @@ def list_producers(
         if found.related:
             response.headers["X-Search-Related"] = "1"
         if facets:
-            counts = facet_counts(db, filters, found)
-            if counts is not None:
-                response.headers["X-Facet-Counts"] = json.dumps(
-                    counts, separators=(",", ":")
-                )
+            _facet_header(response, facet_counts(db, filters, found))
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(

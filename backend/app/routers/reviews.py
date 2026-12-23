@@ -1,6 +1,6 @@
 """Producer reviews (1-5 stars + optional body, 10-500 chars).
 
-MEH-103 verified reviews system:
+MEH-103 reviews system:
   - Contact gate: only users who have clicked this specific producer's
     primary CTA may submit a first review. MEH-2204 widened it from
     WhatsApp-only to ANY channel, so it is enforced via
@@ -383,6 +383,8 @@ def list_reviews_nested(
         page=page,
         pages=max(1, math.ceil(total / PAGE_SIZE)),
         rating_counts={str(n): int(by_star.get(n, 0)) for n in range(1, 6)},
+        # Page 1 only: the page reads it once, and «הצגת עוד» needs no answer.
+        can_write_first=page == 1 and _can_write_first(db, producer_id, viewer),
     )
 
 
@@ -679,6 +681,28 @@ def _contact_proof(
             detail="אפשר לכתוב ביקורת עד 90 יום אחרי הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר בעמוד, ואז תוכלו לכתוב.",
         )
     return "click"  # an edit: the source was set at creation and is kept
+
+
+def _can_write_first(db: Session, producer_id: UUID, viewer: User | None) -> bool:
+    """MEH-4242: whether POST /producers/{id}/reviews would take a first review
+    from this viewer. It asks the same guards, so the form on the business page
+    opens exactly where the write is accepted: for a buyer whose bag or order
+    was handed over, who never pressed a contact button in this browser.
+
+    False once she has a review: the page opens that one by `is_mine`, and one
+    that is not on page 1 (or is hidden) must not open as an empty form that
+    would overwrite it. An invite link is not asked about: its token is in the
+    browser, which already opens the form by it."""
+    if viewer is None:
+        return False
+    try:
+        _check_reviewable(db, producer_id, viewer)
+        if _own_review(db, producer_id, viewer) is not None:
+            return False
+        _contact_proof(db, None, producer_id, viewer, None)
+    except HTTPException:
+        return False
+    return True
 
 
 @dataclass(frozen=True)
