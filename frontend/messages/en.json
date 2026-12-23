@@ -4906,7 +4906,7 @@
   "modals": {
     "location": {
       "clear_location": "Continue without a location filter",
-      "use_saved_city": "Delivery to {city}",
+      "use_saved_city": "Continue with {city}",
       "title": "Choose a city",
       "subtitle": "Pick a city or share your location to see what's near you",
       "search_label": "Search city",

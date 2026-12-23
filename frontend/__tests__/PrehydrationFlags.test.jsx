@@ -13,6 +13,7 @@ import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import { THEME_KEY, THEME_CHOICES, THEME_ATTRIBUTE_VALUES } from "@/lib/theme-choice";
+import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS } from "@/lib/home-near-me";
 import CookieBanner from "@/components/CookieBanner";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 
@@ -50,6 +51,8 @@ beforeEach(() => {
   html.removeAttribute("data-has-token");
   html.removeAttribute("data-from-map");
   html.removeAttribute("data-theme");
+  html.removeAttribute("data-saved-city");
+  html.style.removeProperty("--saved-city");
   auth.user = null;
   auth.loading = true;
 });
@@ -72,6 +75,36 @@ describe("the inline flags script", () => {
     } finally {
       window.history.replaceState(null, "", "/");
     }
+  });
+
+  // MEH-3080: home's search bar offers the earlier city from the first paint.
+  it("publishes the saved city as a CSS string; none without one, or when the URL names a city", () => {
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(false);
+    localStorage.setItem("user_city", 'קריית "א"');
+    window.history.replaceState(null, "", "/?city=x");
+    try {
+      runScript();
+      expect(html.hasAttribute("data-saved-city")).toBe(false);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(true);
+    expect(html.style.getPropertyValue("--saved-city")).toBe(JSON.stringify('קריית "א"'));
+  });
+
+  it("does not offer the city while home will restore «קרוב אליי»", () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 23, 8));
+    localStorage.setItem("user_city", "חיפה");
+    localStorage.setItem("user_location", '{"lat":32,"lng":35}');
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(false);
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now() - NEAR_ME_MAX_AGE_MS - 1000));
+    runScript();
+    expect(html.hasAttribute("data-saved-city")).toBe(true);
+    vi.restoreAllMocks();
   });
 
   it("flags an answered banner (either answer) and a stored token", () => {
@@ -112,6 +145,8 @@ describe("the inline flags script", () => {
     expect(consent).toContain('new Set(["all", "essential"])');
     const authCtx = fs.readFileSync(path.resolve(__dirname, "../lib/auth-context.js"), "utf8");
     expect(authCtx).toContain('localStorage.getItem("token")');
+    const city = fs.readFileSync(path.resolve(__dirname, "../lib/use-user-city.js"), "utf8");
+    expect(city).toContain('STORAGE_KEY = "user_city"');
   });
 
   it("stops a native submit of a form marked data-no-native-submit, and only that form", () => {
