@@ -1,7 +1,7 @@
 """meh3180_billing_accounts
 
 Revision ID: b7e3d9c1a5f2
-Revises: e8d4b2a6f0c3
+Revises: c6e1a3f8b5d2
 Create Date: 2026-12-23 01:30:00.000000+00:00
 
 MEH-3180 stage 2: where billing keeps what it has to remember. Nothing writes
@@ -34,7 +34,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b7e3d9c1a5f2"
-down_revision: Union[str, None] = "e8d4b2a6f0c3"
+down_revision: Union[str, None] = "c6e1a3f8b5d2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

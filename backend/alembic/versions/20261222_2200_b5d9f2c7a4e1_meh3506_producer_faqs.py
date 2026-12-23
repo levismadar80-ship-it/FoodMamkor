@@ -1,7 +1,7 @@
 """meh3506_producer_faqs
 
 Revision ID: b5d9f2c7a4e1
-Revises: e8d4b2a6f0c3
+Revises: 7c3e9a1d5b20
 Create Date: 2026-12-22 22:00:00.000000+00:00
 
 MEH-3506 (Sapir 22/12): up to 10 questions and answers a business writes, shown
@@ -22,7 +22,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "b5d9f2c7a4e1"
-down_revision: Union[str, None] = "e8d4b2a6f0c3"
+down_revision: Union[str, None] = "7c3e9a1d5b20"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

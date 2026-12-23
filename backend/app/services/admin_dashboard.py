@@ -20,6 +20,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
+from app.models.utc_datetime import market_wall_clock
 from app.models import (
     ProductOrder,
     Category,
@@ -509,9 +510,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
     dau_cutoff = datetime.combine(
         today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
     ).astimezone(timezone.utc)
-    israel_day = func.date(
-        func.timezone(MARKET.time_zone, func.timezone("UTC", User.last_active_at))
-    )
+    israel_day = func.date(market_wall_clock(User.last_active_at, MARKET.time_zone))
     dau_rows = (
         db.query(
             israel_day.label("day"),

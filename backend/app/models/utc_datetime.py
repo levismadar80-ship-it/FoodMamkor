@@ -3,11 +3,11 @@ Module:   utc_datetime
 Purpose:  One column type for every instant the app stores: Python sees a
           timezone-aware UTC datetime, whatever the database column is.
 Touches:  SQLAlchemy type layer only (no I/O of its own).
-Does NOT: change the database. Until the MEH-4443 C3 migration, the columns
-          that use it are still `timestamp without time zone` holding UTC;
-          after it they are `timestamptz`. This type is what lets the code
-          ship first and the columns follow a release later (code first,
-          then schema, the order of GitLab's and Postgres wiki's advice).
+Does NOT: change the database. Revision 7c3e9a1d5b20 (MEH-4443 C3) made
+          every column that uses it `timestamptz`; before it they were
+          `timestamp without time zone` holding UTC. The code shipped first
+          (#6633) and the columns followed a release later (code first, then
+          schema, the order of GitLab's and Postgres wiki's advice).
 History:  MEH-4443 step C3. Replaces the naive-UTC convention of MEH-2384
           (`utc_now()` used to strip the zone so it could be compared with
           naive columns).
@@ -18,7 +18,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, cast, func
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
@@ -32,14 +32,15 @@ class UtcDateTime(TypeDecorator[datetime]):
     Result: the value comes back aware, in UTC, from Postgres and SQLite
     alike (SQLite, the test database, has no zones at all).
 
-    `timezone` follows the column: False for the columns not yet migrated,
-    True once the C3 migration changes them, with no code change around it.
+    `timezone` follows the column. Since the C3 revision every column is
+    `timestamptz`, so the default is True; `UtcDateTime(timezone=False)`
+    still describes a naive UTC column if one is ever added.
     """
 
     impl = DateTime
     cache_ok = True
 
-    def __init__(self, timezone: bool = False, **kw: Any) -> None:
+    def __init__(self, timezone: bool = True, **kw: Any) -> None:
         super().__init__(timezone=timezone, **kw)
         # SQLAlchemy's cache key reads attributes named by __init__ parameters.
         self.timezone = timezone
@@ -70,3 +71,18 @@ def as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)
+
+
+def market_wall_clock(col: Any, time_zone: str) -> Any:
+    """SQL: the instant in `col` as wall-clock time in `time_zone` (naive).
+
+    `timezone(zone, x)` means two different things in Postgres: on a
+    `timestamptz` it converts the instant to that zone's wall clock; on a
+    naive `timestamp` it reads the value AS that zone's wall clock. Casting
+    to `timestamptz` first gives the same answer on both column types: an
+    aware column is unchanged, and a naive one is read in the session time
+    zone, which `app/database.py` and `alembic/env.py` pin to UTC. So the
+    result is right before, during and after revision 7c3e9a1d5b20, and
+    under a rollback of either the code or the migration.
+    """
+    return func.timezone(time_zone, cast(col, DateTime(timezone=True)))
