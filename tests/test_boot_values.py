@@ -20,6 +20,7 @@ EMPTY_MEANS = {
     "meta_publish_token": "nothing is published",
     "r2_images_access_key_id": "image copy skipped",
     "r2_images_secret_access_key": "image copy skipped",
+    "otp_test_code": "no test code is accepted",
     "resend_api_key": "deployed environments do not boot",
     "resend_webhook_secret": "webhook answers 503",
     "vapid_private_key": "push off",
@@ -93,7 +94,7 @@ def test_an_env_that_is_set_wins_over_railway(monkeypatch):
 
 
 def test_every_secret_says_what_empty_means():
-    words = ("secret", "token", "password", "api_key", "access_key", "private_key")
+    words = ("secret", "token", "password", "_code", "_key", "_key_id")
     named = {f for f in config.Settings.model_fields if any(w in f for w in words)}
     named = {f for f in named if not f.endswith(("_minutes", "_days"))}
     assert named <= set(EMPTY_MEANS), sorted(named - set(EMPTY_MEANS))

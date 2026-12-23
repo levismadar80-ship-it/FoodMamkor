@@ -34,7 +34,8 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
 - **Every setting (MEH-4467):** a value of only spaces is read as empty, so
   each `if not secret` check closes on it. A real value is never trimmed. If
   `ENV` is missing on Railway, `RAILWAY_ENVIRONMENT` (`production` or
-  `staging`) is used instead. `tests/test_boot_values.py` fails when a new
+  `staging`) is used instead, except for the Sentry label and the log format,
+  which read `ENV` alone. `tests/test_boot_values.py` fails when a new
   secret is added without saying what the server does when it is empty.
 - **Same rule for `SUPER_ADMIN_EMAIL` (MEH-2890):** production refuses to
   start without a valid address. It names the one account `/admin/users`
