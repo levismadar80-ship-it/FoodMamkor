@@ -204,7 +204,7 @@ export default function AdminUsersPage() {
                 // data-route-loader: the footer waits while the first read is
                 // in flight (globals.css, MEH-3878), so the rows do not push it.
                 <tr data-route-loader="">
-                  <td colSpan={7} className="py-2"><SkeletonTable rows={5} cols={5} label={t("common.loading_f")} /></td>
+                  <td colSpan={7} className="py-2"><SkeletonTable rowsOnly rows={5} cols={7} label={t("common.loading_f")} /></td>
                 </tr>
               )}
               {!firstLoad && loadError && (

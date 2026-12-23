@@ -254,30 +254,33 @@ export function SkeletonDashboardPage({ label, className = "", testId }) {
  * Admin data table. md and up: a header line + `rows` lines of `cols` cells.
  * Below md: one card per row, three label/value lines — the same shape the
  * `.table-stack` tables (MEH-2426) collapse to, so nothing scrolls sideways.
+ * `rowsOnly`: inside a real table, which already draws the frame and the header.
  *
- * @param {{ rows?: number, cols?: number, label?: string, className?: string, testId?: string }} props
+ * @param {{ rows?: number, cols?: number, rowsOnly?: boolean, label?: string, className?: string, testId?: string }} props
  */
-export function SkeletonTable({ rows = 5, cols = 4, label, className = "", testId }) {
+export function SkeletonTable({ rows = 5, cols = 4, rowsOnly = false, label, className = "", testId }) {
   const widths = ["70%", "45%", "55%", "35%", "60%", "40%", "50%"];
   return (
     <SkeletonStatus label={label} className={className} testId={testId}>
       <div
-        className="hidden md:block rounded-md border border-border overflow-hidden bg-surface-card"
+        className={`hidden md:block ${rowsOnly ? "divide-y divide-border" : "rounded-md border border-border overflow-hidden bg-surface-card"}`}
         aria-hidden="true"
         data-testid="skeleton-table-wide"
       >
-        <div
-          className="grid gap-4 px-4 py-3 bg-background-alt/60"
-          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-        >
-          {Array.from({ length: cols }).map((_, c) => (
-            <div key={c} className="skeleton-box rounded-lg h-[10px] w-[50%]" />
-          ))}
-        </div>
+        {!rowsOnly && (
+          <div
+            className="grid gap-4 px-4 py-3 bg-background-alt/60"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: cols }).map((_, c) => (
+              <div key={c} className="skeleton-box rounded-lg h-[10px] w-[50%]" />
+            ))}
+          </div>
+        )}
         {Array.from({ length: rows }).map((_, r) => (
           <div
             key={r}
-            className="grid gap-4 px-4 py-4 border-t border-border"
+            className={`grid gap-4 px-4 py-4 ${rowsOnly ? "" : "border-t border-border"}`}
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           >
             {Array.from({ length: cols }).map((_, c) => (

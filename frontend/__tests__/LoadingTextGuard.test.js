@@ -8,7 +8,8 @@
  *
  * What counts as loading text is read from the VALUES in messages/he.json
  * («בטעינה», «טעינת…», «טוענים»), so a key with any name is caught, and from
- * Hebrew written straight into the JSX. Buttons are skipped: their loading
+ * Hebrew written straight into the JSX. Not seen: a string kept in a variable
+ * or returned by a helper, and a key built at run time. Buttons are skipped: their loading
  * state belongs to ui/Button.
  *
  * EXEMPT names each string whose words are the content, with the reason. A key
@@ -20,10 +21,12 @@ import path from "node:path";
 import ts from "typescript";
 
 const ROOT = path.resolve(__dirname, "..");
-const LOADING_WORDS = /(^|[\s(«])(ב?טעינה|טעינת|טוען|טוענת|טוענים|נטען|נטענת|נטענים)(?![א-ת])/;
+const LOADING_WORDS = /(^|[\s(«])(באימות|רק רגע|ב?טעינה|טעינת|טוען|טוענת|טוענים|נטען|נטענת|נטענים)(?![א-ת])/;
 const CONTROL = new Set(["button", "Button", "Pressable", "IconButton", "option"]);
 // Props that end up as visible text on the screen.
-const TEXT_PROPS = new Set(["body", "text", "title", "message", "description", "children", "placeholder"]);
+const TEXT_PROPS = new Set(["body", "text", "title", "message", "description", "children", "placeholder", "hint", "subtitle"]);
+// `md:sr-only` and `not-sr-only` are on the screen.
+const SR_ONLY = /(?<![\w:-])sr-only\b/;
 
 /** he.json key → why the words themselves are what the person needs. */
 const EXEMPT = {
@@ -108,10 +111,10 @@ function isVisible(node) {
     // Past an element, a prop such as `fallback={<div>…</div>}` is just where it sits.
     if (ts.isJsxAttribute(n) && !inElement) {
       const owner = n.parent.parent;
-      return TEXT_PROPS.has(n.name.getText()) && !CONTROL.has(tagOf(owner)) && !/\bsr-only\b/.test(attrsOf(owner));
+      return TEXT_PROPS.has(n.name.getText()) && !CONTROL.has(tagOf(owner)) && !SR_ONLY.test(attrsOf(owner));
     }
     if (ts.isJsxElement(n)) {
-      if (CONTROL.has(tagOf(n)) || /\bsr-only\b/.test(attrsOf(n))) return false;
+      if (CONTROL.has(tagOf(n)) || SR_ONLY.test(attrsOf(n))) return false;
       inElement = true;
     }
   }
@@ -147,6 +150,8 @@ describe("LoadingTextGuard (MEH-3068)", () => {
     expect(findLoadingText(wrap(`<p>{busy ? t("loading") : "x"}</p>`))).toHaveLength(1);
     expect(findLoadingText(wrap(`<StatusPage body={t("loading")} />`))).toHaveLength(1);
     expect(findLoadingText(wrap(`<p>בטעינה…</p>`))).toHaveLength(1);
+    expect(findLoadingText(wrap(`<p>באימות…</p>`))).toHaveLength(1);
+    expect(findLoadingText(wrap(`<p className="md:sr-only">{t("loading")}</p>`))).toHaveLength(1);
     expect(findLoadingText(wrap(`<Suspense fallback={<div>{t("loading")}</div>}><X /></Suspense>`))).toHaveLength(1);
     expect(findLoadingText(wrap(`<BrandLoader label={t("loading")} />`))).toEqual([]);
     expect(findLoadingText(wrap(`<span className="sr-only">{t("loading")}</span>`))).toEqual([]);

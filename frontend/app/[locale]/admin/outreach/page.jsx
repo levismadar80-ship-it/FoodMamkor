@@ -272,7 +272,7 @@ export default function AdminOutreachPage() {
               {loading && (
                 <tr>
                   <td colSpan={7} className="py-2">
-                    <SkeletonTable rows={5} cols={7} label={t("outreach.loading_leads")} />
+                    <SkeletonTable rowsOnly rows={5} cols={7} label={t("outreach.loading_leads")} />
                   </td>
                 </tr>
               )}

@@ -36,6 +36,7 @@ import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
 import { QUEUES, queueCount, visibleQueues } from "./queues";
 import BrandLoader from "@/components/BrandLoader";
+import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
 import Pressable from "@/components/ui/Pressable";
 
@@ -194,7 +195,7 @@ function AdminShell({ children }) {
   // The phone «עוד» panel: holds the path it was opened on, so it is closed
   // again on the next page (a pick from it navigates) with no effect.
   const [moreOpenOn, setMoreOpenOn] = useState(null);
-  const [entryPath] = useState(pathname);
+  const takesOver = useEntryPlaceholderShown(loading || !user, pathname);
   // Cleared on the next page, so going back to the page it was opened on
   // does not find it open again.
   if (moreOpenOn !== null && moreOpenOn !== pathname) setMoreOpenOn(null);
@@ -372,8 +373,8 @@ function AdminShell({ children }) {
     // data-admin-root: every table element under it stacks below md by default
     // (globals.css, MEH-2426 / MEH-3531); `.table-keep` opts one out.
     // loader-instant: on the page the admin entered by, its placeholder takes
-    // over from the BrandLoader above, so it does not wait again.
-    <div data-admin-root className={`flex flex-col md:flex-row min-h-svh ${pathname === entryPath ? "loader-instant" : ""}`}>
+    // over from the BrandLoader above, if that one was seen.
+    <div data-admin-root className={`flex flex-col md:flex-row min-h-svh ${takesOver ? "loader-instant" : ""}`}>
       {/* MEH-4318: light sidebar in the site's own palette, like the owner
           dashboard's nav (was dark green, the last dark panel on the site).
           RTL, so it's on the right. */}

@@ -305,7 +305,7 @@ export default function AdminReviewsPage() {
               {loading && (
                 <tr>
                   <td colSpan={6} className="py-2">
-                    <SkeletonTable rows={5} cols={6} label={t("reviews.loading")} />
+                    <SkeletonTable rowsOnly rows={5} cols={6} label={t("reviews.loading")} />
                   </td>
                 </tr>
               )}
