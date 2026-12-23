@@ -17,11 +17,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/components/UnverifiedEmailNotice", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
-      {children}
-    </a>
-  ),
+  Link: ({ children }) => <span>{children}</span>,
 }));
 vi.mock("@/components/AddressSearch", () => ({
   default: ({ id, value, onChange }) => <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />,
@@ -38,13 +34,13 @@ function renderForm(props = {}) {
   );
 }
 const toggle = () => screen.getByTestId("experience-more-toggle");
-const bring = () => document.getElementById("experience-requirements");
-const minimum = () => document.getElementById("experience-min-participants");
+const bring = () => screen.getByLabelText(T.field_requirements);
+const minimum = () => screen.getByLabelText(T.field_min_participants);
 
 describe("workshop form, three parts (MEH-4467)", () => {
   it("names its three parts, in order", () => {
     renderForm();
-    const names = screen.getAllByRole("region").map((el) => el.querySelector("h2")?.textContent);
+    const names = screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
     const S = he.events.form.sections;
     expect(names).toEqual([T.sections.what, S.when_where, S.price_signup]);
   });
@@ -78,7 +74,7 @@ describe("workshop form, three parts (MEH-4467)", () => {
     renderForm({ mode: "edit", initial: { ...EDITED, category: "cooking", description: "שלוש שעות של לישה, קיפול ואפייה בקבוצה קטנה.", event_time: "10:00:00", duration_minutes: 180, location_type: "home", address: "הגפן 3", max_participants: 8, price_per_person: 120 } });
     fireEvent.click(toggle());
     fireEvent.change(minimum(), { target: { value: "0" } });
-    fireEvent.submit(document.querySelector("form"));
+    fireEvent.click(screen.getByRole("button", { name: T.save_cta }));
     await waitFor(() => expect(minimum()).toHaveAttribute("aria-invalid", "true"));
     expect(minimum()).toBeVisible();
     expect(minimum()).toHaveFocus();

@@ -30,7 +30,7 @@
  *           no «?» beside each field. Same fields, checks and payload).
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";

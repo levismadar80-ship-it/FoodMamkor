@@ -91,6 +91,13 @@ async function openPicker() {
   fireEvent.click(row());
   expect(row()).toHaveAttribute("aria-expanded", "true");
 }
+/** Everything the form asks for besides the place. */
+function fillRest(title) {
+  fireEvent.change(document.getElementById("title"), { target: { value: title } });
+  pickDate(document.getElementById("event_date"), "2026-12-07");
+  setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
+  fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+}
 const addressInput = () => document.getElementById("location");
 const cityInput = () => document.getElementById("city");
 
@@ -176,10 +183,7 @@ describe("MEH-2932 · selection axis", () => {
     await waitFor(() => expect(row()).toHaveTextContent("הנמל 5"));
     expect(screen.getByTestId(`event-saved-location-${STALL.id}`).checked).toBe(true);
 
-    fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
-    pickDate(document.getElementById("event_date"), "2026-12-07");
-    setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
-    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fillRest("שוק גלם");
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -200,10 +204,7 @@ describe("MEH-2932 · selection axis", () => {
     fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
     await waitFor(() => expect(row()).toHaveTextContent("הרצל 1"));
 
-    fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
-    pickDate(document.getElementById("event_date"), "2026-12-07");
-    setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
-    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fillRest("שוק גלם");
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -301,9 +302,7 @@ describe("MEH-4467 · the folded list", () => {
     mockLocations([FARM, STALL]);
     renderForm();
     await waitFor(() => expect(picker()).toBeTruthy());
-    fireEvent.change(document.getElementById("title"), { target: { value: "שוק גלם" } });
-    pickDate(document.getElementById("event_date"), "2026-12-07");
-    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fillRest("שוק גלם");
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
 
     expect(await screen.findByText(he.sweep_tail.event_new.error_place_required)).toBeInTheDocument();
@@ -340,10 +339,7 @@ describe("MEH-4423 · an «משוער» saved point lends the event its name and
     expect(row()).toHaveTextContent("קריית טבעון");
     expect(row()).not.toHaveTextContent("האלונים"); // the row shows what will be published
 
-    fireEvent.change(document.getElementById("title"), { target: { value: "סדנת לחם" } });
-    pickDate(document.getElementById("event_date"), "2026-12-07");
-    setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
-    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fillRest("סדנת לחם");
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
 
     await waitFor(() => expect(api.post).toHaveBeenCalled());
