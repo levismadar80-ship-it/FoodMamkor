@@ -36,7 +36,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-32 workflows · 30 פעילים · 2 כבויים ב-GitHub · 14 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
+33 workflows · 31 פעילים · 2 כבויים ב-GitHub · 15 רצים על PR · 12 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -57,8 +57,9 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `dependency-audit.yml` | Dependency Audit | חולשות ידועות (CVE) בחבילות Python ו-npm, כשקבצי התלויות משתנים ופעם בשבוע. | PR → staging/main רק כשקבצים מסוימים השתנו<br>תזמון `0 3 * * 1` UTC<br>ידני | 2 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR; ריצה שבועית, thread תחזוקה | פעיל |
 | `e2e.yml` | E2E Tests | כל בדיקות Playwright בדפדפן: ב-PR רק בבאץ׳ של תור המיזוג (Mergify) או עם תווית run-e2e (מ-21/12; עם התווית רצות רק הבדיקות שהשינוי נוגע בהן, לפי מפת הדפים מריצות staging, MEH-4467; הבאץ׳ תמיד מלא), בכל push ל-staging שנוגע ב-frontend, ובלילה (Chromium + WebKit). ב-PR גם תקציב Lighthouse על הבנייה של ה-PR, אזהרה בלבד. | PR → staging/main (opened, synchronize, reopened, labeled, ready_for_review)<br>push → staging<br>ידני<br>תזמון `30 1 * * *`, `30 2 * * 0` UTC | 7 | רק ב-PR | לא ישירות: «E2E gate» לא ב-ruleset, נאכף ע״י כללים 39–41 וע״י Staging health | ה-thread שפתח את ה-PR; ריצת לילה אדומה, ה-thread של בדיקות לא יציבות | פעיל |
 | `i18n-icu-parity.yml` | ICU plural parity (he ↔ en) | צורות רבים זהות בעברית ובאנגלית בקבצי התרגום. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
+| `migration-timing.yml` | Migrations on a copy of staging | מריץ את המיגרציות החדשות של ה-PR על עותק של ה-DB של staging: כמה זמן כל אחת לקחה, אילו טבלאות נכתבו מחדש, והאם נכשלה על נתונים אמיתיים. | PR רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (מי שממזג PR עם מיגרציה קורא את הסיכום קודם) | ה-thread שפתח את ה-PR | פעיל |
 | `skills-audit.yml` | Skills Supply Chain Audit | שרשרת האספקה של ה-skills: כל skill מאושר וה-hash שלו תואם. | PR → staging/main רק כשקבצים מסוימים השתנו<br>ידני | 1 | כן | לא (לא ב-ruleset) | ה-thread שפתח את ה-PR | פעיל |
-| `squawk.yml` | squawk on new migrations | ב-PR שמוסיף מיגרציה: squawk קורא את ה-SQL ומסמן פעולה שנועלת טבלה בזמן שהאתר עובד (scripts/ci/squawk-new-revisions.sh). | PR רק כשקבצים מסוימים השתנו | 1 | כן | לא | ה-thread שפתח את ה-PR | פעיל |
+| `squawk.yml` | squawk on new migrations | בודק את ה-SQL של כל מיגרציה חדשה ב-PR (squawk): פקודה שתנעל טבלה בייצור, עמודת NOT NULL בלי ברירת מחדל, מחיקת עמודה או טבלה. | PR רק כשקבצים מסוימים השתנו | 1 | כן | לא (מי שממזג PR עם מיגרציה קורא את התוצאה קודם) | ה-thread שפתח את ה-PR | פעיל |
 | `vrt-update.yml` | VRT baseline update | מייצר מחדש צילומי בסיס של בדיקות ויזואליות, כשמוסיפים ל-PR תווית vrt-regen:home (או דף אחר) או ידנית. | ידני<br>PR (labeled) | 1 | כן | לא | ה-thread שביקש | פעיל |
 
 ### אחרי מיזוג
@@ -78,7 +79,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `codeql.yml` | CodeQL | סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על כל PR ל-staging שנוגע בקוד (לא על שינויי מסמכים בלבד), אחרי כל מיזוג אליו, ופעם בשבוע (ראשון 03:17 UTC). | push → staging רק כשקבצים מסוימים השתנו<br>PR → staging רק כשקבצים מסוימים השתנו<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | רק ב-PR | לא | ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning | פעיל |
 | `golden-path.yml` | Golden path | שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear. | ידני<br>תזמון `0 4 * * 1` UTC | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
-| `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 5 * * *` UTC<br>ידני | 5 | לא | לא | thread תחזוקה | פעיל |
+| `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `17 5 * * *` UTC<br>ידני | 6 | לא | לא | thread תחזוקה | פעיל |
 | `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests, Golden path | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
 
@@ -135,5 +136,5 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |
 | L3 | מסלולי זהב על staging | הליכה מלאה של כל סוג משתמשת על staging עם נתונים אמיתיים | `frontend/e2e/golden/*.spec.ts` | 8 | — | ידני (--project=golden), לפני גרסה |
-| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | ידני, ב-PR שנוגע בקבצים האלה (כשעה) |
+| L3 | מוטציות בקוד כסף והרשאות | טסטים שעוברים גם כשהקוד שבור, בקבצי הכסף וההרשאות | `scripts/mutation/run.sh` | — | — | פעם בחודש (`recurring-checks.yml`, job `mutation`), וידנית ב-PR שנוגע בקבצים האלה (כשעתיים) |
 <!-- END GENERATED: test-layers -->

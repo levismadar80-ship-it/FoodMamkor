@@ -296,7 +296,7 @@ proxy, which answers any body above ~4.5 MB with its own English plain-text 413
 (`FUNCTION_PAYLOAD_TOO_LARGE`, measured on staging 18/11) before the backend can
 answer. So `frontend/lib/api.js` refuses a FormData file above
 `MAX_UPLOAD_BYTES` (4 MB) before sending, and turns any 413 on a FormData
-request into «הקובץ גדול מדי — מקסימום 4MB» (the existing `settings.products.errors.upload_size` string). The 6 MB and 5 MB caps above
+request into «הקובץ גדול מדי. מקסימום 4MB» (the existing `settings.products.errors.upload_size` string). The 6 MB and 5 MB caps above
 still guard the backend against a client that skips the browser.
 
 **Big photos are shrunk first (MEH-3400).** Before that cap, `frontend/lib/prepare-upload.js` (called from the same interceptor, and by the avatar and product forms before their own size check) re-encodes a JPEG/PNG/WebP above 1.5 MB to a JPEG with a 2000px long side, q 0.85, so an ordinary camera photo goes through instead of being refused. GIF, HEIC, non-images and any file the browser cannot decode are sent untouched and still meet the cap. The backend's magic-byte check is unchanged: the re-encoded file is a real JPEG.
@@ -541,6 +541,10 @@ each access token to a browser-only HttpOnly cookie via SHA-256 hash.
 2. `get_current_user` reads the cookie, hashes it, and compares to the
    claim. Mismatch or absent cookie → `401`. This gate runs **before**
    `_maybe_bump_last_active` so rejected tokens never write to the DB.
+
+**Held by** `tests/test_meh1641_stolen_token.py` (MEH-1641): a token without the
+cookie gets 401, and every `create_access_token` call in `backend/app` passes
+`fingerprint_hash`. Why the session was not moved to a cookie: ADR-048.
 
 **`__Secure-Fgp` cookie spec:**
 
@@ -1024,6 +1028,7 @@ logger.warning(f"Rate limit exceeded for IP: {ip}")
 - **Recovery:** 10 one-time codes (50 bits each), stored as salted SHA-256, compared over every unused row with `compare_digest`, spent under a row lock. Wrong codes have their own budget (10 / 15 minutes per account), apart from the MEH-3372 password budget. A wrong code does not burn the ticket; the first right one does.
 - **Step-up before a change** (add / remove a passkey, new codes): a passkey or a recovery code once one exists — the password alone is no longer enough — else the password, else (a Google / Apple account with neither) the session.
 - **Adding a passkey signs every other device out:** `/auth/passkey/register/verify` bumps `token_version` in the same commit as the new row (as logout-all and an email change do, MEH-3425). A new passkey is a new way into the account, so the sessions that existed before it end, and an owner whose session was stolen sees the sign-out on her other devices. The device that added it gets a new session in the same response (access token + refresh and fingerprint cookies), so the page that shows the one-time recovery codes never meets a 401.
+- **The admin's own address (MEH-4467):** `admin.mehamakor.co.il` serves only the admin screens (`frontend/lib/admin-host.js`). The token (localStorage) and both cookies are per host, so a script that runs on the public site cannot read the token of a session opened there. Never set a cookie `domain` to share the sign-in: that sends it to every subdomain, staging included. It is separation, not access control; the backend still checks the role on every call. Passkeys work there once its origin is in `WEBAUTHN_ORIGIN`.
 - **Off** where the two env vars are unset (local, vercel.app previews); the staging `demo-admin` never enrolls, so E2E is unchanged.
 - **Accepted:** spent tickets are remembered in process memory (one uvicorn process); after a restart a ticket can be tried again within its 5 minutes, still needing the passkey or a code. Existing sessions continue through `/auth/refresh` — the gate is at sign-in, as at the big providers — except that adding a passkey ends them (above).
 - Tests: `tests/test_meh3305_admin_passkeys_routes.py` (a software authenticator, real verification).

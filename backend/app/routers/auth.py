@@ -876,7 +876,7 @@ async def reset_password(
             now,
         )
         raise HTTPException(
-            status_code=410, detail="קישור האיפוס פג תוקף — בקשי קישור חדש"
+            status_code=410, detail="קישור האיפוס פג תוקף. בקשו קישור חדש"
         )
     # MEH-306: full policy + reuse check. current_hash passed so user can't
     # re-set the same password (frequent attacker target on credential-stuffing
