@@ -277,8 +277,8 @@ class TestSortDistance:
 
     def test_coords_without_sort_keep_the_default_order(self, client, db):
         # lat/lng alone (no radius_km, no sort) is NOT geo mode and NOT a
-        # distance sort: the default created_at DESC must hold — Far is the
-        # newest row and stays first even though it is 281 km away.
+        # distance sort: the list is the one without them, and with «newest» Far
+        # stays first even though it is 281 km away.
         near = make_producer(db, name="Near")
         far = make_producer(db, name="Far")
         _set(db, near, avg_rating=1.0, reviews_count=1, created_at=BASE - timedelta(days=1))
@@ -288,7 +288,9 @@ class TestSortDistance:
 
         resp = client.get("/producers", params=ORIGIN)
         assert resp.status_code == 200
-        assert _names(resp) == ["Far", "Near"]
+        assert _names(resp) == _names(client.get("/producers"))
+        newest = client.get("/producers", params={**ORIGIN, "sort": "newest"})
+        assert _names(newest) == ["Far", "Near"]
         # And the service-level contract: no distance is attached off-axis.
         results, _ = build_producers_query(db, lat=ORIGIN["lat"], lng=ORIGIN["lng"])
         assert [p.name for p in results] == ["Far", "Near"]
