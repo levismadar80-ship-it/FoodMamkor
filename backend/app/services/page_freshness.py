@@ -123,7 +123,7 @@ QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסק
 # MEH-3506: the one answer she wrote and has not gone over the longest. The
 # «כן, הכול נכון» link confirms it too (its id is in the signed token).
 OLD_ANSWER_LINE = """\
-והתשובה הזאת, שכתובה בעמוד כבר יותר מחצי שנה, עדיין נכונה?
+ויש גם תשובה שכתובה בעמוד כבר יותר מחצי שנה. היא עדיין נכונה?
 {question}
 {answer}
 
