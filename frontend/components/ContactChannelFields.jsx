@@ -117,7 +117,7 @@ export default function ContactChannelFields({
             />
             {/* MEH-1115: what an external order form is, right under its field. */}
             {field === "external_order_form" && helpers && (
-              <WhatsThis content={tWhat("order_form")} testId="whats-this-order-form" />
+              <WhatsThis content={tWhat("order_form")} label={rest.label} testId="whats-this-order-form" />
             )}
             {/* MEH-3326: a caller's row under one field (the dashboard puts
                 the brand-post switch under Instagram). */}
