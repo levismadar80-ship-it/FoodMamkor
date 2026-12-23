@@ -25,12 +25,13 @@
 import { useTranslations } from "next-intl";
 import CustomerQuestions, { QUESTION_HREF, questionsProgress } from "@/components/CustomerQuestions";
 import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
-
-const BOX = "bg-background border border-border rounded-lg p-6 md:p-8 mb-8";
 import DismissedHintsFooter from "@/components/DismissedHintsFooter";
 import FoldCard from "@/components/ui/FoldCard";
 import Heading from "@/components/ui/Heading";
 import useDismissedHints from "@/hooks/useDismissedHints";
+
+const BOX = "bg-surface border border-border rounded-lg p-4 mb-8";
+const HASHES = ["customer-questions"];
 
 /** @param {{ producer: any }} props */
 export default function CustomerQuestionsCard({ producer }) {
@@ -39,12 +40,12 @@ export default function CustomerQuestionsCard({ producer }) {
   if (!producer) return null;
   const justHidden = dh.lastHidden?.startsWith("question:");
   const open = dh.missingQuestions.filter((id) => Object.hasOwn(QUESTION_HREF, id));
+  // Google shows other details: said in the open, never inside the closed row.
+  const google = <GoogleDetailsCheck producer={producer} quiet className={BOX} />;
   if (open.length === 0 && !justHidden) {
     // MEH-4463 (15/12): without this line a question hidden on an earlier
     // visit could never come back once nothing else was open.
     const hiddenCount = dh.hints.filter((key) => key.startsWith("question:")).length;
-    // A complete business still hears when Google shows other details.
-    const google = <GoogleDetailsCheck producer={producer} quiet className={BOX} />;
     if (hiddenCount === 0) return google;
     return (
       <>
@@ -58,21 +59,26 @@ export default function CustomerQuestionsCard({ producer }) {
   }
   const progress = questionsProgress(dh);
   return (
-    <FoldCard
-      data-testid="customer-questions-card"
-      summary={
-        <>
-          <Heading level={2} size={4} id="customer-questions-title">{tQ("title")}</Heading>
-          {progress && (
-            <span className="block text-sm text-fg-muted" data-testid="customer-questions-progress">
-              {tQ("progress", progress)}
-            </span>
-          )}
-        </>
-      }
-    >
-      <CustomerQuestions producer={producer} dh={dh} standalone />
-      <DismissedHintsFooter dh={dh} />
-    </FoldCard>
+    <>
+      {google}
+      <FoldCard
+        id="customer-questions"
+        hashes={HASHES}
+        data-testid="customer-questions-card"
+        summary={
+          <>
+            <Heading level={2} size={4} id="customer-questions-title">{tQ("title")}</Heading>
+            {progress && (
+              <span className="block text-sm text-fg-muted" data-testid="customer-questions-progress">
+                {tQ("progress", progress)}
+              </span>
+            )}
+          </>
+        }
+      >
+        <CustomerQuestions producer={producer} dh={dh} standalone />
+        <DismissedHintsFooter dh={dh} />
+      </FoldCard>
+    </>
   );
 }

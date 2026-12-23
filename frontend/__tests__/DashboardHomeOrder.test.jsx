@@ -13,7 +13,7 @@
  * tasks, open cards) every order case and every «closed» case is red.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -21,10 +21,10 @@ const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, a
 const AUTH = vi.hoisted(() => ({ user: { id: 1, name: "נועה", role: "producer", producer_id: "p1" }, loading: false }));
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("next/link")).default,
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   usePathname: () => "/producer/dashboard",
-  Link: ({ children, href, ...p }) => <a href={typeof href === "string" ? href : "#"} {...p}>{children}</a>,
 }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 vi.mock("@/components/producer/HolidayHoursRow", () => ({ default: () => null }));
@@ -47,6 +47,7 @@ vi.mock("@/lib/api", () => {
   return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: {} })) } };
 });
 
+import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 // Frozen: a new business is one created up to 30 days before «now».
@@ -76,13 +77,11 @@ const MANY = { unreplied_reviews: 2, funded_group_buys: 1, products_no_allergens
 async function show() {
   render(<NextIntlClientProvider locale="he" messages={he}><ProducerDashboardPage /></NextIntlClientProvider>);
   await screen.findByTestId("producer-overview");
-  // findBy answers on the DOM change, before the effects of that render ran;
-  // the hash listener is one of them (red once in a full, loaded run).
-  await act(async () => {});
 }
 /** The test ids of `ids` in the order the page draws them; a missing one is left out. */
 const order = (...ids) =>
-  [...screen.getByTestId("producer-overview").querySelectorAll("[data-testid]")]
+  within(screen.getByTestId("producer-overview"))
+    .getAllByTestId(/./)
     .map((el) => el.getAttribute("data-testid"))
     .filter((id) => ids.includes(id));
 
@@ -120,10 +119,25 @@ describe("a live business: the order (MEH-4467)", () => {
     expect(order("owner-attention", "dashboard-search", "overview-kpi-strip")).toEqual(["overview-kpi-strip", "dashboard-search"]);
   });
 
+  it("the last task done while she types a search: the numbers move up, the words stay", async () => {
+    st.attention = ONE;
+    await show();
+    const box = screen.getByRole("searchbox");
+    fireEvent.change(box, { target: { value: "שעות" } });
+    st.attention = {};
+    await waitFor(() => {
+      act(() => announceOwnerPageUpdated());
+      expect(order("dashboard-search", "overview-kpi-strip")).toEqual(["overview-kpi-strip", "dashboard-search"]);
+    });
+    expect(screen.getByRole("searchbox")).toBe(box);
+    expect(box).toHaveValue("שעות");
+  });
+
   it("the greeting is the page's one h1, with the business's name under it", async () => {
     await show();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling).toHaveTextContent(/^מאפיית רוח השדה$/);
+    const name = screen.getByText("מאפיית רוח השדה");
+    expect(screen.getByRole("heading", { level: 1 }).compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("a new live business: one line and «שיתוף העמוד», after the numbers; «סגירה» removes it", async () => {
@@ -149,7 +163,8 @@ describe("a live business: the order (MEH-4467)", () => {
   it("community, «מה חדש» and help are rows of one list, help last", async () => {
     await show();
     const list = screen.getByTestId("dashboard-more-list");
-    expect([...list.children].map((el) => el.getAttribute("data-testid"))).toEqual(["community-row", "whats-new-row", "dashboard-help-row"]);
+    const rows = within(list).getAllByTestId(/-row$/);
+    expect(rows.map((el) => el.getAttribute("data-testid"))).toEqual(["community-row", "whats-new-row", "dashboard-help-row"]);
   });
 });
 
@@ -177,16 +192,20 @@ describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", ()
 });
 
 describe("availability and customer questions: one row until opened (MEH-4467)", () => {
+  // toBeVisible knows <details>: while it is closed only the row passes.
   it("closed: the status, and the questions' title with «X מתוך Y»", async () => {
     await show();
     const availability = screen.getByTestId("availability-card");
     expect(availability.open).toBe(false);
-    expect(within(availability.querySelector("summary")).getByTestId("availability-status")).toHaveTextContent("פתוח להזמנות");
+    const status = within(availability).getByTestId("availability-status");
+    expect(status).toBeVisible();
+    expect(status).toHaveTextContent("פתוח להזמנות");
     const questions = screen.getByTestId("customer-questions-card");
     expect(questions.open).toBe(false);
-    const row = questions.querySelector("summary");
-    expect(within(row).getByRole("heading", { level: 2 })).toHaveTextContent(he.dashboard.producer.questions.title);
-    expect(within(row).getByTestId("customer-questions-progress")).toHaveTextContent("1 מתוך 3");
+    expect(within(questions).getByRole("heading", { level: 2, name: he.dashboard.producer.questions.title })).toBeVisible();
+    const progress = within(questions).getByTestId("customer-questions-progress");
+    expect(progress).toBeVisible();
+    expect(progress).toHaveTextContent("1 מתוך 3");
     // The title is said once: the row, not again inside.
     expect(within(questions).getAllByText(he.dashboard.producer.questions.title)).toHaveLength(1);
   });
@@ -194,16 +213,40 @@ describe("availability and customer questions: one row until opened (MEH-4467)",
   it("closed while on a pause: the row says so, with the return date", async () => {
     st.producer = { availability_state: "on_vacation", vacation_until: "2027-01-05" };
     await show();
-    const row = screen.getByTestId("availability-card").querySelector("summary");
-    expect(row).toHaveTextContent("בהפסקה");
-    expect(row).toHaveTextContent(/2027/);
+    const card = screen.getByTestId("availability-card");
+    expect(card.open).toBe(false);
+    const status = within(card).getByTestId("availability-status");
+    expect(status).toBeVisible();
+    expect(status).toHaveTextContent("בהפסקה");
+    expect(status).toHaveTextContent(/2027/);
   });
 
-  it.each(["availability", "availability-heading"])("a link to #%s opens the card and brings it into view", async (hash) => {
+  it("closed before the opening day: «נפתח ב…», as on the public page, not «פתוח להזמנות»", async () => {
+    st.producer = { opening_date: "2027-01-05" };
+    await show();
+    const status = within(screen.getByTestId("availability-card")).getByTestId("availability-status");
+    expect(status).toBeVisible();
+    expect(status).toHaveTextContent(/^נפתח ב־.*2027/);
+  });
+
+  it("closed while Google shows another phone: said above the row, once", async () => {
+    st.profile = { ...COMPLETE, google_place_id: "ChIJabc" };
+    window.localStorage.setItem("mehamakor:google-check:ChIJabc", JSON.stringify({ day: "2026-12-23", verdicts: { name: "same", phone: "different", website: "same" } }));
+    await show();
+    expect(screen.getByTestId("customer-questions-card").open).toBe(false);
+    expect(screen.getByTestId("google-details")).toBeVisible();
+    expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "different");
+  });
+
+  it.each([
+    ["availability", "availability-card", "customer-questions-card"],
+    ["availability-heading", "availability-card", "customer-questions-card"],
+    ["customer-questions", "customer-questions-card", "availability-card"],
+  ])("a link to #%s opens %s and brings it into view", async (hash, target, other) => {
     window.history.replaceState(null, "", `/producer/dashboard#${hash}`);
     await show();
-    expect(screen.getByTestId("availability-card").open).toBe(true);
-    expect(screen.getByTestId("customer-questions-card").open).toBe(false);
+    await waitFor(() => expect(screen.getByTestId(target).open).toBe(true));
+    expect(screen.getByTestId(other).open).toBe(false);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
@@ -216,8 +259,11 @@ describe("availability and customer questions: one row until opened (MEH-4467)",
     });
     go("#other");
     expect(card.open).toBe(false);
-    go("#availability");
-    expect(card.open).toBe(true);
+    // Retried: the listener attaches in an effect, after findBy has answered.
+    await waitFor(() => {
+      go("#availability");
+      expect(card.open).toBe(true);
+    });
   });
 });
 
@@ -226,6 +272,6 @@ describe("an organizer (MEH-4467)", () => {
     st.profile = { ...COMPLETE, kind: "organizer" };
     await show();
     expect(order("dashboard-search", "availability-card", "customer-questions-card")).toEqual([]);
-    expect(screen.getByTestId("dashboard-more-list").children).toHaveLength(1);
+    expect(within(screen.getByTestId("dashboard-more-list")).getAllByTestId(/-row$/)).toHaveLength(1);
   });
 });

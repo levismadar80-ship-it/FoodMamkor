@@ -30,6 +30,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import DateField from "@/components/ui/DateField";
 import FoldCard from "@/components/ui/FoldCard";
+import { isOpeningSoon } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 import AvailabilityStillRight from "./AvailabilityStillRight";
 
@@ -38,7 +39,7 @@ import AvailabilityStillRight from "./AvailabilityStillRight";
 const HASHES = ["availability", "availability-heading"];
 
 /**
- * @param {{ saved: string, savedUntil?: string | null, selected: boolean, vacationUntil: string,
+ * @param {{ saved: string, savedUntil?: string | null, openingDate?: string | null, selected: boolean, vacationUntil: string,
  *   setVacationUntil: (value: string) => void, dateError: string, clearDateError: () => void, today: string,
  *   onPause: () => void, onResume: () => void, onCancel: () => void, onSave: () => void,
  *   noReturnDate: boolean, setNoReturnDate: (value: boolean) => void,
@@ -49,10 +50,14 @@ const HASHES = ["availability", "availability-heading"];
  *   «נפתח בקרוב» field (MEH-4571), rendered under the button.
  */
 export default function AvailabilityStatusCard(props) {
-  const { saved, savedUntil, selected, confirmedAt, onConfirmed, children } = props;
+  const { saved, savedUntil, openingDate, selected, confirmedAt, onConfirmed, children, today } = props;
   const t = useTranslations("dashboard.producer");
   const locale = useLocale();
+  const tStatus = useTranslations("producer.detail.header.status");
   const away = saved === "on_vacation";
+  // The row must not say «פתוח להזמנות» while the public page says «נפתח ב…»
+  // (MEH-4571); the date field itself is inside, out of sight while closed.
+  const soon = !away && isOpeningSoon({ opening_date: openingDate }, today);
   // Both «יציאה להפסקה» and «ביטול» unmount on click, so move focus on
   // instead of dropping it: into the date, or back to the pause button.
   const wasSelected = useRef(selected);
@@ -68,11 +73,13 @@ export default function AvailabilityStatusCard(props) {
       data-testid="availability-card"
       summary={
         <span className="flex items-center gap-3">
-          <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${away ? "bg-fg-muted" : "bg-primary"}`} />
+          <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${away || soon ? "bg-fg-muted" : "bg-primary"}`} />
           <span className="min-w-0">
             <span className="block text-sm text-fg-muted" id="availability-heading">{t("availability.heading")}</span>
             <span className="block font-semibold text-text" data-testid="availability-status" role="status">
-              {t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
+              {soon
+                ? tStatus("opening_soon", { date: formatDate(openingDate, locale) })
+                : t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
               {away && savedUntil && (
                 <span className="font-normal text-fg-muted">
                   {" "}· {t("availability.vacation_return_label")} <bdi>{formatDate(savedUntil, locale)}</bdi>

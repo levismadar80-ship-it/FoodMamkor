@@ -194,7 +194,7 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
         );
       })}
       {/* MEH-4463 (15/12): the details customers see on Google, checked by itself. */}
-      <GoogleDetailsCheck producer={producer} />
+      <GoogleDetailsCheck producer={producer} exceptDifference={standalone} />
     </section>
   );
 }

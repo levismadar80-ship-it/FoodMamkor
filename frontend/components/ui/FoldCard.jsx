@@ -9,7 +9,9 @@
  *           (MEH-4467, the dashboard home: «מצב העסק כרגע», the customer
  *           questions).
  * States:   closed (default) / open. An address ending in one of `hashes`
- *           opens it and brings it into view, on arrival and on a later tap.
+ *           opens it and brings it into view, on arrival and on a later tap of a plain
+ *           `<a href="#…">` (a router Link to the same page fires no
+ *           `hashchange`, so it opens nothing).
  * Does NOT: unmount what is inside while closed (a half-filled form keeps its
  *           values, and the browser's find-in-page can open it), or remember
  *           the choice between visits.

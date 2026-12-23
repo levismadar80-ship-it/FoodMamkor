@@ -2,7 +2,7 @@
 "use client";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
@@ -558,8 +558,8 @@ export default function ProducerDashboardPage() {
 
   const numbers = (
     <>
-      {/* MEH-3194: what came through the site this month, one line under the
-          greeting so it is seen before any card (and before any price).
+      {/* MEH-3194: what came through the site this month, one line above the
+          7-day numbers.
           Not for an organizer: the copy counts «הזמנות». */}
       {isApproved && !isOrganizer && <MonthValueLine />}
 
@@ -823,7 +823,10 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {numbersFirst ? <>{numbers}{search}</> : <>{search}{numbers}</>}
+      {/* Keyed: when a refetch flips the order the two move, they are not
+          drawn again (a typed search would be lost). */}
+      {(numbersFirst ? [["numbers", numbers], ["search", search]] : [["search", search], ["numbers", numbers]])
+        .map(([key, block]) => <Fragment key={key}>{block}</Fragment>)}
 
       {isApproved && welcomeCard}
       {news}
@@ -881,6 +884,7 @@ export default function ProducerDashboardPage() {
           saved={savedAvailability}
           savedUntil={producer.vacation_until}
           selected={vacationSelected}
+          openingDate={producer.opening_date}
           vacationUntil={vacationUntil}
           setVacationUntil={setVacationUntil}
           dateError={vacationDateError}
