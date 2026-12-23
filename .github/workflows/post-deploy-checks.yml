@@ -59,6 +59,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # MEH-2864: frontend-touched.sh diffs from the last checked push; with
           # the default depth of 1 that commit is missing and it fails safe
           # (checks run). 50 covers a normal day of merges.

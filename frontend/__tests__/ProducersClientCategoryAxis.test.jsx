@@ -50,11 +50,12 @@ vi.mock("next/navigation", () => ({
     },
   }),
 }));
-vi.mock("next-intl", () => ({
+vi.mock("next-intl", () => ({ useLocale: () => "he",
   useTranslations: (s) => Object.assign((k) => (s ? `${s}.${k}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
+  ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
@@ -70,7 +71,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".
   Clock: (p) => <span {...p} />,
-  // MEH-2186: DeliveryDayRow became a dropdown chip and now imports these.
+  // Glyphs of the filter row (MEH-2186).
   // This mock is enumerated by hand (a Proxy dereferences the JSX runtime at
   // import time), so a glyph the component imports and this list omits kills
   // the whole file at import with 'No "X" export is defined' — the same trap
@@ -469,14 +470,16 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     params = { city: "חיפה", vegetarian: "1" };
     render(<ProducersClient {...PROPS} />);
     await screen.findByTestId("chip-row-category");
-    const named = screen.getAllByRole("button").filter((b) => b.textContent.includes("חיפה"));
+    // The empty list below names every filter too; the bar has one control.
+    const empty = screen.queryByTestId("producers-filter-empty");
+    const named = screen.getAllByRole("button").filter((b) => b.textContent.includes("חיפה") && !empty?.contains(b));
     expect(named).toHaveLength(1);
     // MEH-4360: the quiz chip is a second toggle row; the city chip is in the one that names it.
     const cityRow = screen.getAllByTestId("chip-row-toggle").find((row) => within(row).queryByText("חיפה"));
     expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
-    // Control: the control line is mounted (the vegetarian tag is on it), so
-    // the single match above is not an unrendered line.
-    expect(within(screen.getByTestId("producers-active-refinements")).getAllByRole("button").length).toBeGreaterThan(0);
+    // Control: the vegetarian filter is drawn (the empty list names it), so
+    // the single match above is not an unrendered page.
+    expect(within(empty).getByTestId("producers-empty-filter-vegetarian")).toBeInTheDocument();
   });
 });
 

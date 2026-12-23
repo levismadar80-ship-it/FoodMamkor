@@ -24,6 +24,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Storefront: (p) => <span {...p} />,
   Tag: (p) => <span {...p} />,
   TextAa: (p) => <span {...p} />,
+  Ticket: (p) => <span {...p} />,
   Trash: (p) => <span {...p} />,
   Truck: (p) => <span {...p} />,
   Users: (p) => <span {...p} />,

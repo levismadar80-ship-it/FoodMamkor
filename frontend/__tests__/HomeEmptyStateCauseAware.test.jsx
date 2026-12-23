@@ -7,7 +7,7 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 // clear-category action instead of blaming geography and exiting to /map.
 // The geographic (no-category) branch stays byte-identical.
 
-vi.mock("next-intl", () => ({ useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
 }));
@@ -58,6 +58,21 @@ describe("HomeProducersGrid empty state (MEH-1085 DISC-07)", () => {
     expect(onClearCategory).toHaveBeenCalledTimes(1);
     // the geographic /map escape must not be the primary CTA in this branch
     expect(screen.queryByText("home.producers.explore_map")).not.toBeInTheDocument();
+  });
+
+  it("only a date picked → the date is the cause, and the button clears it (MEH-4074)", () => {
+    const onWhen = vi.fn();
+    render(
+      <HomeProducersGrid
+        {...baseProps}
+        filters={{ category: [], delivery_city: "", has_delivery: false, available_on: "2026-12-24" }}
+        onWhen={onWhen}
+      />,
+    );
+    expect(screen.getByText("producers.empty.no_open_on_date")).toBeInTheDocument();
+    expect(screen.queryByText("home.producers.empty_heading")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "home.producers.clear_category_cta" }));
+    expect(onWhen).toHaveBeenCalledWith("");
   });
 
   it("no category (geographic) → existing copy + /map link unchanged", () => {

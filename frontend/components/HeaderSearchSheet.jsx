@@ -18,6 +18,7 @@ import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
+import useBackCloses from "@/lib/use-back-closes";
 
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
@@ -46,6 +47,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
   const ref = useRef(null);
   useDialogFocus(ref, open);
   useDialogEscape(open, onClose);
+  useBackCloses(open, onClose); // the phone's Back closes the search (Sapir 22/12)
   // The page behind a modal does not scroll (same as ui/Dialog.jsx).
   useEffect(() => {
     if (!open) return undefined;
@@ -122,7 +124,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
-        {!businessMode && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
+        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
       </div>
     </div>,
     document.body

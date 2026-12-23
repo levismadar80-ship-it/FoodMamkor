@@ -101,6 +101,7 @@ import type { APIRequestContext, Page, Route } from "@playwright/test";
 
 import { authedContext } from "../auth-fixture";
 import { layoutSettled } from "./_layout-settled";
+import { ANSWERED_404_WAIT_MS, gotoAfterAnswered404 } from "./_answered-404";
 import { expect, test } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 
@@ -451,6 +452,8 @@ test.describe("owner invite", () => {
   test("a hidden business is not on the site before its owner approves", async ({
     page,
   }) => {
+    // The wait for the backend's answer comes on top of the usual budget.
+    test.setTimeout(test.info().timeout + ANSWERED_404_WAIT_MS);
     const business = await createBusiness("hidden-public", "inactive");
     await createInvite(business.id, null);
     // The public page of a hidden business, opened as a stranger. This is the
@@ -464,19 +467,13 @@ test.describe("owner invite", () => {
     // on production 13/11), so the status said nothing about «hidden».
     const api = await page.request.get(`/api/producers/${business.id}`);
     expect(api.status(), "the public API must not return a hidden business").toBe(404);
-    const res = await page.goto(`/he/producer/${business.id}`);
-    // Staging run 50160911473 (18/12): 200 here while the API above said 404.
-    // The runner's next-start log had «[middleware/producerExists] fetch threw
-    // … failing open TimeoutError»: middleware.js gives up after 3 s, or skips
-    // the lookup for 30 s after two throws, and lets the page render (its
-    // documented fail-open), and the backend logged no lookup for that id at
-    // all. The message says so, so a repeat is read as a slow backend and not
-    // as a leaked business.
-    expect(
-      res?.status(),
-      "a hidden business answers a real 404. A 200 after the API's 404 above is middleware.js failing open " +
-        "(lookup over 3 s, or its breaker open): look for «failing open» in the next-start log",
-    ).toBe(404);
+    // MEH-4718: runs 50160911473 (18/12) and 50425901515 (19/12) got 200 here
+    // while the API above said 404. middleware.js gives up on a lookup after
+    // 3 s, or skips it for 30 s after two, and lets the page render (its
+    // documented fail-open). So the page is opened once that lookup has been
+    // answered; a middleware that never answers 404 still fails, by name.
+    const res = await gotoAfterAnswered404(page, `/he/producer/${business.id}`);
+    expect(res?.status(), "a hidden business answers a real 404").toBe(404);
     await expect(page.locator("#main-content h1")).toHaveText(he.errors.not_found.heading, {
       timeout: 15_000,
     });
