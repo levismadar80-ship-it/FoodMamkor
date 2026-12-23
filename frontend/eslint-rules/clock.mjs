@@ -15,7 +15,8 @@
  * Does NOT: look inside an effect, an event handler, a store's snapshot
  *           (useSyncExternalStore) or any other callback: those do not run on
  *           the server. Does NOT follow an alias, a namespace import, a helper
- *           two files away, or `israelToday()` (its own selector in
+ *           two files away, a fallback written in the body (`now ?? new Date()`
+ *           in lib/featured-producer.js), or `israelToday()` (its own selector in
  *           eslint.config.mjs, MEH-3861). A tripwire, not a proof; the page
  *           itself is held by e2e spec 59.
  * Related:  lib/use-israel-today.js `useNow` / `useIsraelToday` (the fix);
