@@ -126,3 +126,13 @@ test("the town field offers a town by its English name and keeps the name shown"
   // The page is filtered by the stored town, and names it in English.
   await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first()).toContainText("Haifa");
 });
+
+test("a town typed another way becomes the town when the field is left", async ({ page, isMobile }) => {
+  await page.goto(isMobile ? "/en" : "/en/producers");
+  await page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first().click();
+  const field = page.locator('input[role="combobox"]:visible').last();
+  await field.fill("Petach Tikva");
+  await expect(page.getByRole("option", { name: /^Petah Tikva/ })).toBeVisible();
+  await field.blur();
+  await expect(field).toHaveValue("Petah Tikva");
+});
