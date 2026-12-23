@@ -20,8 +20,9 @@ const FADE_MS = 240;
 
 /** @param {HTMLImageElement | null} img */
 export function softPhoto(img) {
-  // An image with an opacity of its own keeps it.
-  if (!img || img.complete || img.style.opacity || !canAnimate()) return;
+  // An image with an opacity of its own keeps it. One with a size already has
+  // its first bytes, so part of it may be on the screen: hiding it would blink.
+  if (!img || img.complete || img.naturalWidth > 0 || img.style.opacity || !canAnimate()) return;
   img.style.opacity = "0";
   const show = () => {
     img.style.opacity = "";

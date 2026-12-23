@@ -75,6 +75,11 @@ describe("a photo that must just show", () => {
     expect(photo().style.opacity).toBe("");
   });
 
+  it("already partly drawn when the page wakes up", () => {
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(80);
+    expect(photo().style.opacity).toBe("");
+  });
+
   it("an opacity of its own stays", () => {
     expect(photo({ style: { opacity: 0.5 } }).style.opacity).toBe("0.5");
   });

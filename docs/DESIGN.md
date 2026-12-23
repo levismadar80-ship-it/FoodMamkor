@@ -1674,10 +1674,11 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   `frontend/components/ui/RollingAmount.jsx`; both off under reduced motion,
   and the text a screen reader reads never changes. Guards:
   `__tests__/CartFly.test.jsx`, `__tests__/RollingAmount.test.jsx`.
-- **Product photos appear softly** (Sapir 23/12/2026). A photo still loading when
-  it reaches the page fades in over 240 ms (`frontend/lib/soft-photo.js`, in
-  `ui/ProductThumb.jsx` and `ImageWithFallback.jsx`). A photo from the cache, the
-  photo a page is measured by (priority / eager) and every photo under reduced
+- **Photos appear softly** (Sapir 23/12/2026). A photo still loading when it
+  reaches the page fades in over 240 ms (`frontend/lib/soft-photo.js`): product
+  photos (`ui/ProductThumb.jsx`) and every `ImageWithFallback.jsx` photo
+  (gallery, recipes, reviews, portraits) that is not `priority` or eager. A photo
+  from the cache, one that is already partly drawn, and every photo under reduced
   motion just show; the server's HTML hides nothing. Business cards keep their
   blurred preview. Guard: `__tests__/SoftPhoto.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
