@@ -23,9 +23,8 @@ export default function usePhotoSwipe({ onNext, onPrev }) {
   const end = useRef(/** @type {{ x: number, y: number } | null} */ (null));
 
   const onTouchStart = useCallback((/** @type {import("react").TouchEvent} */ e) => {
-    const [touch, second] = e.touches;
     // A second finger is a zoom, not a swipe: drop the gesture.
-    start.current = second ? null : { x: touch.clientX, y: touch.clientY };
+    start.current = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
     end.current = null;
   }, []);
 
