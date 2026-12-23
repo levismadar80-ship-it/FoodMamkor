@@ -6,6 +6,7 @@ import { IMAGE_RATIOS } from "@/lib/cloudinary";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import CityName from "@/components/i18n/CityName";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   OwnerCard
@@ -91,7 +92,7 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
             </div>
           </div>
         )}
-        {bio && <p className={`mt-3 text-text/85 leading-relaxed whitespace-pre-line ${bioHidden ? "hidden" : ""}`}>{bio}</p>}
+        {bio && <p className={`mt-3 text-text/85 leading-relaxed whitespace-pre-line ${bioHidden ? "hidden" : ""}`} lang={hebrewLang(bio)}>{bio}</p>}
       </div>
     );
   }
@@ -134,7 +135,7 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
           </div>
         </div>
         )}
-        {bio && <p className="text-sm leading-relaxed text-text">{bio}</p>}
+        {bio && <p className="text-sm leading-relaxed text-text" lang={hebrewLang(bio)}>{bio}</p>}
       </div>
     </section>
   );

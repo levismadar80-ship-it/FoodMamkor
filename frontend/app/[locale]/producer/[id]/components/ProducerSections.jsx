@@ -72,6 +72,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
@@ -472,12 +473,12 @@ export default function ProducerSections({
                   </p>
                 )}
                 {producer.top_product_name && (
-                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text">{producer.top_product_name}</p>
+                  <p className="mt-1.5 font-headline-md text-lg font-bold leading-snug text-text" lang={hebrewLang(producer.top_product_name)}>{producer.top_product_name}</p>
                 )}
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2">{signatureProduct.description}</p>
+                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}>{signatureProduct.description}</p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -583,7 +584,7 @@ export default function ProducerSections({
                         package icon. MEH-4002: shared with the order sheet. */}
                     <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-text">{product.name}</p>
+                      <p className="font-medium text-text" lang={hebrewLang(product.name)}>{product.name}</p>
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
                       {/* MEH-1901: the row clamp goes from one line to two. One
                           line was too little to judge whether the sheet is worth
@@ -591,7 +592,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2">{product.description}</p>
+                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (
