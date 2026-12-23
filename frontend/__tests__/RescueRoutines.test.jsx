@@ -413,7 +413,7 @@ describe("what a save changes besides the fields", () => {
     rows = [point(1, "כרמל", sched()), point(2, "השוק", sched({ weekdays: FRIDAY, paused: true }))];
     await openFirst();
     fireEvent.click(pick("השוק"));
-    expect(screen.getByTestId("rescue-schedule-starts").textContent).toBe("הלוח המושהה יחזור לפעול ב: השוק.");
+    expect(screen.getByTestId("rescue-schedule-starts").textContent).toBe("השמירה תפעיל שוב את הלוח ב: השוק.");
     expect(screen.queryByTestId("rescue-schedule-stops")).toBeNull();
   });
 });
