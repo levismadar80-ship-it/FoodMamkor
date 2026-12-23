@@ -144,7 +144,7 @@ def campaign_unsubscribe_headers(token: str) -> dict[str, str]:
 
 def campaign_sender() -> str | None:
     """The address campaigns go out from (Refs MEH-4467), or None for the
-    site's usual one. Bulk mail has its own domain, news.mehamakor.co.il, so
+    site's usual one. Bulk mail has its own subdomain («news.»), so
     spam complaints about it do not reach the mail about orders and passwords.
 
     Set the variable only once the domain is Verified in Resend: a send from
