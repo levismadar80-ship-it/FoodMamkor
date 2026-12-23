@@ -6,7 +6,9 @@ Touches:  outbound HTTPS POST to challenges.cloudflare.com (httpx) with our
           secret and the one-time token the browser got. No DB.
 Does NOT: send the visitor's IP (optional for Cloudflare, so we leave it out) ·
           replace a rate limit: every caller keeps its own, and it is what
-          still holds when Cloudflare is down · guard login, which has its own
+          still holds when we cannot reach Cloudflare · help a browser that
+          cannot reach it: no token is a 403, or skipping the script would be
+          the way around the check · guard login, which has its own
           per-address failure limit.
 Related:  frontend/lib/human-check.js (gets the token);
           tests/test_meh4467_human_check.py
@@ -64,7 +66,7 @@ def require_human(request: Request, form: Form) -> None:
     if not secret:
         return
     token = (request.headers.get(HEADER) or "").strip()
-    if not token or len(token) > MAX_TOKEN_LENGTH:
+    if not token or len(token) > MAX_TOKEN_LENGTH or not token.isascii():
         raise _not_a_person(form, "no usable token")
     answer = _ask_cloudflare(secret, token)
     if answer is None:

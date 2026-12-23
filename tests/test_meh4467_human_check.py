@@ -117,7 +117,7 @@ def test_without_a_secret_nothing_changes(
 
 
 @pytest.mark.parametrize("kind", KINDS)
-@pytest.mark.parametrize("token", [None, "", "bad-token", "x" * 5000])
+@pytest.mark.parametrize("token", [None, "", "bad-token", "x" * 5000, b"\xe9\xe9"])
 def test_a_missing_or_bad_token_writes_and_sends_nothing(
     client,
     db,
