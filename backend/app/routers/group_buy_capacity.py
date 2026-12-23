@@ -342,6 +342,42 @@ def _set_allergens_and_place(
         )
 
 
+def _set_max_participants(gb: GroupBuy, maximum: int | None, people: int) -> None:
+    # Eventbrite: capacity can change, never below what is already sold.
+    if maximum is not None and maximum < people:
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_max_below_joined",
+                "כבר הצטרפו {joined_people}, אי אפשר להגביל לפחות מזה",
+                joined_people=people,
+            ),
+        )
+    if maximum is not None and maximum < gb.min_participants:
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_max_below_target",
+                "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
+                min_participants=gb.min_participants,
+            ),
+        )
+    gb.max_participants = maximum  # type: ignore[assignment]
+
+
+def _set_max_units(gb: GroupBuy, maximum: int | None, units: int) -> None:
+    if maximum is not None and maximum < units:
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_max_units_below_ordered",
+                "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
+                ordered_units=units,
+            ),
+        )
+    gb.max_units = maximum  # type: ignore[assignment]
+
+
 @router.patch("/{group_buy_id}/settings", response_model=None)
 @limiter.limit("30/minute")  # MEH-3022
 def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
@@ -362,41 +398,10 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
         _refuse_unless_running(gb)
     before = (gb.max_participants, gb.max_units, gb.joins_closed_at is not None)
     people, units = capacity.counts(db, gb.id)
-    # Eventbrite: capacity can change, never below what is already sold.
     if "max_participants" in sent:
-        if data.max_participants is not None and data.max_participants < people:
-            raise HTTPException(
-                status_code=400,
-                detail=api_error_detail(
-                    "group_buy_max_below_joined",
-                    "כבר הצטרפו {joined_people}, אי אפשר להגביל לפחות מזה",
-                    joined_people=people,
-                ),
-            )
-        if (
-            data.max_participants is not None
-            and data.max_participants < gb.min_participants
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail=api_error_detail(
-                    "group_buy_max_below_target",
-                    "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
-                    min_participants=gb.min_participants,
-                ),
-            )
-        gb.max_participants = data.max_participants  # type: ignore[assignment]
+        _set_max_participants(gb, data.max_participants, people)
     if "max_units" in sent:
-        if data.max_units is not None and data.max_units < units:
-            raise HTTPException(
-                status_code=400,
-                detail=api_error_detail(
-                    "group_buy_max_units_below_ordered",
-                    "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
-                    ordered_units=units,
-                ),
-            )
-        gb.max_units = data.max_units  # type: ignore[assignment]
+        _set_max_units(gb, data.max_units, units)
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither
         _set_pickup_window(db, gb, data, background_tasks)
     _set_allergens_and_place(db, gb, data, background_tasks)

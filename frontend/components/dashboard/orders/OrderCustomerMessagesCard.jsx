@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
 import { loadCustomerMessages } from "@/lib/order-customers";
+import { SkeletonRows } from "@/components/Skeleton";
 
 const STEP_DOT = "absolute start-0 top-3 grid h-5 w-5 place-items-center rounded-full border-2 border-primary bg-surface text-2xs font-bold text-primary";
 
@@ -126,7 +127,7 @@ export default function OrderCustomerMessagesCard() {
         {open && <p className="text-sm text-fg-muted">{t("intro")}</p>}
         {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.messages && (
-          <InlineMessage tone="info">{tA11y("loading")}</InlineMessage>
+          <SkeletonRows count={3} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
         )}
         {open && state.messages && <MessageSteps messages={state.messages} />}
       </div>

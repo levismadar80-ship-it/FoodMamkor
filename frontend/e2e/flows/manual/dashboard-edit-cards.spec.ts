@@ -102,7 +102,7 @@ const FULL = {
   offers_delivery: false,
   delivery_areas: [],
   categories: [{ id: 2, name: "לחמים ואפייה" }],
-  images: [{ id: 1, url: IMG }],
+  images: [IMG],
   products: [{ id: 1, name: "חלה" }],
   short_description: "מאפייה שכונתית",
   description: "מאפייה שכונתית קטנה בלב חיפה",

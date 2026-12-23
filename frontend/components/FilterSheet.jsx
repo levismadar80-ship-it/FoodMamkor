@@ -65,6 +65,8 @@ import useBackCloses from "@/lib/use-back-closes";
  *           MEH-3080 (Sapir 22/12): one kind of option for the whole panel
  *           (FilterOption) instead of pills beside switches, and a line and a
  *           strong heading per topic (FilterSheetSection).
+ *           23/12 (Sapir): the explanations are behind an ⓘ again, opened in
+ *           place under the option (FilterOption), not in a bubble.
  */
 
 // Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
@@ -95,16 +97,16 @@ const GROUP_MEMBERS = { offers: ["offers", "happenings"], service: ["service", "
 // so they fall back to the BADGE_CONFIG tooltip MEH-1418 wired (has_delivery has
 // neither → nothing to disclose, unchanged).
 //
-// MEH-2169 moved the resolved string behind an ⓘ Popover; MEH-4237 prints it
-// under the row's label again (one line, text-xs). The diet axes no longer consult this
+// MEH-2169 moved the resolved string behind an ⓘ Popover, MEH-4237 printed it
+// under the label, and since 23/12 (Sapir) an ⓘ opens it in place. The diet axes no longer consult this
 // at all: their five subtexts were the same sentence with one word swapped, so the
 // group says it once (filters.sheet.diet_scope) and the pills carry none.
 function chipSubtext(chip, withBadgeCopy) {
   if (chip.key === "pickup_points") return null;
   // MEH-2740: badge tooltips live in messages (`badges.<key>.tooltip`).
   const text = chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
-  // MEH-4237: printed as lines one under another, the badge tooltips' closing
-  // period read unlike the axis subtexts (which have none). Dropped here only.
+  // MEH-4237: the badge tooltips' closing period reads unlike the axis subtexts
+  // (which have none), and both sit behind the same ⓘ. Dropped here only.
   return text ? text.replace(/\.$/, "") : null;
 }
 
@@ -169,7 +171,22 @@ const PANEL_MAX_HEIGHT = 600;
 const PANEL_BOTTOM_GAP = 16;
 const PANEL_MIN_HEIGHT = 240;
 
-const GRID = "grid grid-cols-2 gap-2";
+const GRID = "grid grid-cols-2 items-start gap-2";
+
+/**
+ * Does option `at` fill both columns? One with refinements does, and so does
+ * one with no neighbour in its row: half a row stayed empty beside it while
+ * its own label broke in two.
+ * @template T
+ * @param {T[]} options @param {number} at @param {(option: T) => boolean} isWide
+ */
+function takesRow(options, at, isWide) {
+  if (isWide(options[at])) return true;
+  let before = 0;
+  while (at - before > 0 && !isWide(options[at - before - 1])) before += 1;
+  const next = options[at + 1];
+  return before % 2 === 0 && (next === undefined || isWide(next));
+}
 
 /** The apply button's sentence per list. */
 const APPLY_KEY = {
@@ -380,11 +397,12 @@ export default function FilterSheet({
   };
 
   // Every choice in the panel is the same selection button (MEH-3080, 22/12):
-  // a pill, or a full row when it carries an explaining line.
+  // a pill, with an ⓘ at its end when it carries an explaining line.
   const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
     <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
       onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
-      note={note} noteId={`chip-subtext-${chip.key}`} describedBy={describedBy} />
+      note={note} noteId={`chip-subtext-${chip.key}`} noteLabel={t("filters.sheet.info_aria", { label: chip.label })}
+      describedBy={describedBy} />
   );
 
   // MEH-4239: how many businesses the choice leaves, when the server said.
@@ -395,6 +413,7 @@ export default function FilterSheet({
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
   const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
+  const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
     <div>
@@ -493,14 +512,19 @@ export default function FilterSheet({
               </div>
             )}
             {rest.length > 0 && <div className={GRID} data-testid={`filter-group-${group}`}>
-              {rest.map((chip) => {
+              {rest.map((chip, at) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
-                const children = chipState[chip.key]
-                  ? chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c)).map(withChipCopy) : [];
+                const refinements = refinementsOf(chip);
+                const children = chipState[chip.key] ? refinements.map(withChipCopy) : [];
+                // An option with refinements takes the row, so its own open
+                // under it; one left alone above such a row takes its row too.
+                const fullRow = takesRow(rest, at, (c) => refinementsOf(c).length > 0);
                 return (
                   <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-2" : ""}`}>
+                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    </div>
                     {children.length > 0 && (
                       <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
                         className={`col-span-2 ps-4 ${GRID}`}>

@@ -13,6 +13,7 @@ from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, StrictBool, field_validator
 from app.limits import MAX_ADMIN_LIST
+from app.schemas.seen import SeenMixin
 from app.utils.clock import israel_today
 from app.validation_messages import BAD_LINK
 from app.schemas.schemas import (
@@ -151,7 +152,7 @@ class AdminChecklistItemIn(BaseModel):
         return stripped or None
 
 
-class AdminChecklistItemsIn(BaseModel):
+class AdminChecklistItemsIn(SeenMixin):  # MEH-3625
     """Full-list replace. Order in the array IS the order on screen — `position`
     is assigned from the index server-side rather than sent by the client, so
     two items can never claim the same slot."""

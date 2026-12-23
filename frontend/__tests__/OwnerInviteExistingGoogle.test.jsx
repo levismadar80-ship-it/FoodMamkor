@@ -93,7 +93,9 @@ describe("owner invite — fresh Google sign-in instead of the code (MEH-3675)",
     wrap();
     expect(await screen.findByTestId("owner-invite-existing-send-code")).toBeTruthy();
     expect(screen.getByTestId("owner-invite-existing-code")).toBeTruthy();
-    expect(screen.getByTestId("owner-invite-existing-submit").disabled).toBe(true);
+    fireEvent.click(screen.getByTestId("owner-invite-existing-submit"));
+    expect(screen.getByTestId("owner-invite-existing-error")).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("a Google sign-in the server refuses drops back to the code step with its reason", async () => {

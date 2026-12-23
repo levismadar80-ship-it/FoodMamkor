@@ -431,6 +431,7 @@ describe("RecipeForm — edit mode", () => {
       servings: 6,
       image_url: "https://img.test/figs.jpg",
       product_ids: ["p2"],
+      seen: { cook_time_min: 60, description: "ריבה עונתית", image_url: "https://img.test/figs.jpg", ingredients: "תאנים, סוכר, לימון", instructions: "לבשל על אש נמוכה שעה.", prep_time_min: 15, product_ids: ["p2"], servings: 6, title: "ריבת תאנים" },
     });
     expect(apiMock.post).not.toHaveBeenCalled();
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: "r1", title: "updated" }));

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { buttonLook } from "@/components/ui/Button";
 
 export default function CatalogEmptyState() {
   const t = useTranslations("producers.catalog_empty");
@@ -33,7 +34,7 @@ export default function CatalogEmptyState() {
         {!isAdmin && (
           <Link
             href="/join"
-            className="bg-primary text-white px-6 py-3 rounded-full font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "lg")}
           >
             {t("add_cta")}
           </Link>
@@ -46,7 +47,7 @@ export default function CatalogEmptyState() {
             same-page jump rather than a cross-page hop. */}
         <Link
           href="#newsletter"
-          className="border border-primary text-primary px-6 py-3 rounded-full font-medium hover:bg-green-50 transition"
+          className={buttonLook("outlined", "lg")}
         >
           {t("notify_cta")}
         </Link>

@@ -26,6 +26,7 @@ from sqlalchemy import extract, func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET
+from app.models.utc_datetime import market_wall_clock
 from app.models import ContactClick, ProducerPageView, ProducerWhatsAppClick
 from app.services.analytics import israel_day_of, unique_views_count
 from app.utils.clock import ISRAEL_TZ, israel_today
@@ -51,8 +52,8 @@ class BusyTimes(TypedDict):
 
 
 def _israel_wall_clock(col: Any) -> Any:
-    """A naive-UTC column as Israel wall-clock time."""
-    return func.timezone(MARKET.time_zone, func.timezone("UTC", col))
+    """An instant column as the market's wall-clock time."""
+    return market_wall_clock(col, MARKET.time_zone)
 
 
 def _window_start_utc() -> datetime:

@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { openInfoRow } from "../_info-rows";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
 import { withRateLimitRetry } from "../login-retry";
@@ -278,6 +279,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await saveCity(page, city);
 
     await page.goto(`/producer/${producer!.id}`);
+    await openInfoRow(page, "delivery");
     await expect(await settledField(page, "delivery-checker")).toBeVisible();
     const input = page.getByTestId("delivery-checker-input").getByRole("combobox");
 

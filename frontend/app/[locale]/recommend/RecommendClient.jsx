@@ -44,6 +44,7 @@ import { AutofillScope } from "@/components/ui/autofill-scope";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
@@ -122,6 +123,7 @@ export default function RecommendClient() {
   const [form, setForm] = useState(EMPTY);
   const refillFromAccount = useAccountPrefill(setForm, SUGGESTER_PREFILL);
   const [status, setStatus] = useState("idle");
+  const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
   const [contactError, setContactError] = useState(false);
   // Captured at submit time: the success copy differs by whether an update was
   // asked for, and clearing the form must not retroactively change the panel.
@@ -161,12 +163,13 @@ export default function RecommendClient() {
     setStatus("submitting");
     try {
       const wantsUpdate = canGetUpdate && form.wants_update;
-      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate });
+      await api.post("/business-suggestions", { ...form, wants_update: wantsUpdate }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       setThanked(wantsUpdate);
       setStatus("success");
       setForm(EMPTY);
       refillFromAccount();
     } catch (err) {
+      setRefusal(robotRefusal(err));
       setStatus(err.response?.status === 429 ? "rate_limited" : "error");
     }
   };
@@ -360,7 +363,7 @@ export default function RecommendClient() {
 
             {status === "error" && (
               <InlineMessage className="mt-4" data-testid="recommend-error">
-                {t("error_generic")}
+                {refusal || t("error_generic")}
               </InlineMessage>
             )}
             {status === "rate_limited" && (

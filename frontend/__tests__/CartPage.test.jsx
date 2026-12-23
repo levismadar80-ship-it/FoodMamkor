@@ -228,7 +228,9 @@ describe("/cart", () => {
   it("0 carts: the empty state, with a way to the businesses", async () => {
     show(<CartClient />);
     expect(await screen.findByText(he.cart.empty_title)).toBeTruthy();
-    expect(screen.getByRole("link", { name: he.my_orders.empty_cta }).getAttribute("href")).toBe("/producers");
+    // One way on, at the end of the page (the message itself has no button).
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/producers"]);
+    expect(screen.getByRole("link", { name: he.empty_pages.all })).toBeTruthy();
     expect(screen.queryByTestId("cart-list")).toBeNull();
   });
 

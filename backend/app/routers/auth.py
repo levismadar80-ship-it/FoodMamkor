@@ -41,6 +41,7 @@ from app.services.auth_emails import (
 from app.services.account_guards import (  # MEH-3248
     AccountDeleteRequest,
     assert_deletable,
+    can_manage_admins,
     is_super_admin,
     verify_deletion_credentials,
 )
@@ -640,9 +641,17 @@ def get_me(
     db: Session = Depends(get_db),
 ) -> UserOut:
     """Return current user, enriched with producer status/rejection_reason."""
+    return me_out(db, user)
+
+
+def me_out(db: Session, user: User) -> UserOut:
+    """The signed-in user as the site keeps them. PATCH /users/me answers with
+    the same object: the client replaces its user with it, so a field filled
+    only here vanished after every save (Refs MEH-4467)."""
     out = UserOut.model_validate(user)
     # MEH-3248: /settings explains instead of offering a delete button.
     out.is_super_admin = is_super_admin(user)
+    out.can_manage_admins = can_manage_admins(user)  # Refs MEH-4467
     # MEH-3526: order staff of a business (read per request, never in the JWT).
     staff = None if user.producer_id else staff_of(db, user)
     out.staff_of = StaffOfOut(**staff) if staff else None

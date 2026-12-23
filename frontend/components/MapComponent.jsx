@@ -5,13 +5,14 @@
 
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import "@/lib/leaflet-zoom-teardown";
 import "leaflet/dist/leaflet.css";
 import "leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css";
 import "leaflet-defaulticon-compatibility";
 import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { showToast } from "@/lib/toast";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
@@ -27,6 +28,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
 import { MARKET } from "@/lib/site-region";
+import { PIN_SHADOW, addBasemap } from "@/lib/basemap";
 
 /**
  * MapComponent — raw-Leaflet map with custom category-colored markers
@@ -234,16 +236,13 @@ function createCategoryMarker(
 
   const offerMark = offerMarkHtml(offerKey);
 
-  // Border: 2px primary default; selected (active) → 3px state-selected.
-  // The hex stays inline (Leaflet divIcon = raw HTML string); #2E4A2E equals
-  // the `state-selected` token (= primary-dark, MEH-763 #970) by design.
-  const borderWidth = active ? 3 : 2;
-  const borderColor = active ? COLOR["state-selected"] : COLOR.primary;
-
-  // Single box-shadow value (avoids cascade overwrite): drop shadow + state ring
-  // (active glow / hover ring).
-  const activeRing = active ? ",0 0 0 4px rgba(46,104,83,0.22)" : "";
-  const hoverRing = hovered && !active ? ",0 0 0 3px rgba(46,104,83,0.18)" : "";
+  // MEH-953: the photo fills the 36px circle, then a white ring, then a thin
+  // primary line; selected (active) → a thicker state-selected line. Drawn as
+  // shadows so the circle, its anchor and the verified tick stay where they
+  // were. Order matters: the first shadow is painted on top.
+  const line = active ? `5.5px ${COLOR["state-selected"]}` : `4px ${COLOR.primary}`;
+  const activeRing = active ? ",0 0 0 9px rgba(46,104,83,0.22)" : "";
+  const hoverRing = hovered && !active ? ",0 0 0 7px rgba(46,104,83,0.18)" : "";
   // MEH-1412: precision=approximate (e.g. a private home) → soft outer halo so
   // the pin reads as "around here", not a pinpoint address. Inline rgba is the
   // primary token (#2e6853), same divIcon raw-HTML exception noted above.
@@ -251,15 +250,14 @@ function createCategoryMarker(
   // added 14px to the pin's effective footprint (36 → 50) and roughly doubled the
   // overlap area wherever approximate pins sit close together — the density
   // complaint this ticket fixes. 4px keeps the "around here" read without the
-  // pile-up. Same value in createSecondaryMarker; keep the two in step.
-  const approxRing = approximate ? ",0 0 0 4px rgba(46,104,83,0.14)" : "";
-  const boxShadow = `0 2px 8px rgba(0,0,0,0.2)${activeRing}${hoverRing}${approxRing}`;
+  // pile-up. MEH-953: it starts outside the 4px of rings, so 7px here shows 3.
+  const approxRing = approximate ? ",0 0 0 7px rgba(46,104,83,0.2)" : "";
+  const boxShadow = `0 0 0 2.5px ${COLOR.surface},0 0 0 ${line}${activeRing}${hoverRing}${approxRing},${PIN_SHADOW}`;
 
   const html = `
     <div style="position:relative;width:${size}px;height:${size}px;">
       <div style="
         width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;
-        border:${borderWidth}px solid ${borderColor};
         box-shadow:${boxShadow};
         transition:all 0.18s ease-out;
       ">
@@ -308,11 +306,12 @@ function createSecondaryMarker(
   // Preserved: dashed border still carries `approximate` on the secondary pin —
   // only the halo shrinks (MEH-1569), so the precision signal survives at 24px.
   const borderStyle = approximate ? "dashed" : "solid";
-  const activeRing = active ? ",0 0 0 4px rgba(46,104,83,0.22)" : "";
-  const hoverRing = hovered && !active ? ",0 0 0 3px rgba(46,104,83,0.18)" : "";
-  // MEH-1569: 7px → 4px, matching createCategoryMarker above.
-  const approxRing = approximate ? ",0 0 0 4px rgba(46,104,83,0.14)" : "";
-  const boxShadow = `0 1px 5px rgba(0,0,0,0.2)${activeRing}${hoverRing}${approxRing}`;
+  // MEH-953: a white ring outside the coloured one, as on the primary pin.
+  const activeRing = active ? ",0 0 0 6px rgba(46,104,83,0.22)" : "";
+  const hoverRing = hovered && !active ? ",0 0 0 5px rgba(46,104,83,0.18)" : "";
+  // MEH-1569: a small halo, matching createCategoryMarker above.
+  const approxRing = approximate ? ",0 0 0 5px rgba(46,104,83,0.2)" : "";
+  const boxShadow = `0 0 0 2px ${COLOR.surface}${activeRing}${hoverRing}${approxRing},${PIN_SHADOW}`;
   const glyph = categoryGlyphSvg(GlyphIcon, {
     color: categoryColor,
     weight: "regular",
@@ -347,7 +346,7 @@ function createSecondaryMarker(
 // count (correct semantics, MEH-1412) which read as a bug on a 9-pickup cluster:
 // a green circle saying "1". This renders the business's own category marker
 // (same visual language as createCategoryMarker: 36px circle, category colour +
-// glyph from styleForProducer, 2px primary border) with a small count dot
+// glyph from styleForProducer, the same white and primary rings) with a small count dot
 // carrying the MARKER count, so "9 points of one business" is legible at a
 // glance. No photo — a cluster is a group of places, not the business identity
 // portrait, and the glyph fallback is already the no-photo language (MEH-936).
@@ -362,8 +361,7 @@ function createSingleBusinessClusterIcon(producer, markerCount) {
     <div style="position:relative;width:${size}px;height:${size}px;">
       <div style="
         width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;
-        border:2px solid ${COLOR.primary};
-        box-shadow:0 2px 8px rgba(0,0,0,0.2);
+        box-shadow:0 0 0 2.5px ${COLOR.surface},0 0 0 4px ${COLOR.primary},${PIN_SHADOW};
         display:flex;align-items:center;justify-content:center;
         background:${categoryColor};
       ">${categoryGlyphSvg(GlyphIcon)}</div>
@@ -453,6 +451,7 @@ export default function MapComponent({
   offerMarks = [],
 }) {
   const t = useTranslations("map.component");
+  const localeRef = useLatestRef(useLocale());
   const containerRef = useRef(null); // DOM node for L.map()
   const mapInstanceRef = useRef(null);
   const clusterGroupRef = useRef(null);
@@ -775,7 +774,7 @@ export default function MapComponent({
     if (!containerRef.current || mapInstanceRef.current) return;
 
     // Default view — MEH-932: fixed center on the Israel producer band
-    // [32.4, 34.95] zoom 8, not Jerusalem [31.7683, 35.2137]. The Jerusalem
+    // (MEH-953: [32.28, 35.02], the middle of the businesses) zoom 8, not Jerusalem [31.7683, 35.2137]. The Jerusalem
     // center pulled half the Mediterranean + Arabic-labelled neighbours into
     // frame on mobile; this recenters north-west onto the coastal/central
     // producer cluster. FIXED center/zoom only — the auto-fitBounds was
@@ -795,7 +794,7 @@ export default function MapComponent({
     // count as a user move.
     const savedView = readMapViewState();
     /** @type {[number, number]} */
-    // MEH-4443: the default is the market table's (Israel: [32.4, 34.95], zoom 8).
+    // MEH-4443: the default is the market table's (Israel: [32.28, 35.02], zoom 8).
     const initialCenter = savedView ? [savedView.lat, savedView.lng] : MARKET.map.center;
     const initialZoom = savedView ? savedView.zoom : MARKET.map.zoom;
     mapInstanceRef.current = L.map(containerRef.current, { zoomControl: true }).setView(
@@ -818,12 +817,8 @@ export default function MapComponent({
     // Expose the initial center for E2E tests (05-map-navigation.spec.ts) —
     // the DEFAULT on a fresh visit, the RESTORED camera when one was saved.
     if (typeof window !== "undefined") window.__MAP_CENTER__ = initialCenter;
-    // MEH-3077: per-tile referrerPolicy — OSM 403s a tile with no Referer;
-    // set on the <img>, it wins over any page-level policy.
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      referrerPolicy: "strict-origin-when-cross-origin",
-    }).addTo(mapInstanceRef.current);
+    // MEH-953: our own quiet tiles; OpenStreetMap's when ours do not load.
+    addBasemap(L, mapInstanceRef.current, localeRef.current);
 
     // MEH-58 Phase 1: cluster below zoom 11, green circle + white count.
     clusterGroupRef.current = L.markerClusterGroup({
@@ -883,8 +878,8 @@ export default function MapComponent({
               background:${COLOR.primary};color:#fff;border-radius:50%;
               width:40px;height:40px;display:flex;align-items:center;
               justify-content:center;font-family:'DM Sans',sans-serif;
-              font-size:13px;font-weight:600;border:2px solid #fff;
-              box-shadow:0 2px 10px rgba(46,104,83,0.35);
+              font-size:15px;font-weight:600;border:3px solid #fff;
+              box-shadow:${PIN_SHADOW};
             ">${count}</div>`,
           className: "mehamakor-cluster",
           iconSize: [40, 40],
@@ -1005,7 +1000,7 @@ export default function MapComponent({
     // Every dependency is a ref object with a fixed identity (useLatestRef's,
     // and the caller's useRef from useMapSync, or undefined when none is
     // passed), so the map is still built once.
-  }, [onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
+  }, [localeRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
 
   // Re-render markers when producers change
   useEffect(() => {
@@ -1081,7 +1076,7 @@ export default function MapComponent({
     showSelectedExtras(activeIdRef.current);
 
     // MEH-58 QA: removed auto-fitBounds that overrode the initial center
-    // (MEH-932: now [32.4, 34.95] zoom 8, the fixed producer-band view). The
+    // (MEH-932: now [32.28, 35.02] zoom 8, the fixed producer-band view). The
     // fitBounds was centering on wherever the producers clustered (often
     // northern Israel when test data was sparse), making the map look
     // off-center on load.

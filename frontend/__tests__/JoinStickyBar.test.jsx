@@ -139,6 +139,18 @@ describe("content", () => {
     expect(cta.getAttribute("href")).toMatch(/\/register\/producer$/);
   });
 
+  // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over the bar's end.
+  it("the phone chat launcher steps aside while the bar is shown, and only then", () => {
+    renderPage();
+    heroInView();
+    closingFar();
+    expect(bar().hasAttribute("data-chat-hide")).toBe(false);
+    heroPassed();
+    expect(bar().hasAttribute("data-chat-hide")).toBe(true);
+    closingNear();
+    expect(bar().hasAttribute("data-chat-hide")).toBe(false);
+  });
+
   it("rides above the BottomNav pill on phones and is flush from md (pill hidden)", () => {
     renderPage();
     expect(bar().className).toContain("bottom-[var(--bottom-nav-clearance,");

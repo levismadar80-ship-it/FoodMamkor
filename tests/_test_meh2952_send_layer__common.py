@@ -235,13 +235,19 @@ def _notifier_calls():
         (
             "other_owner_merged",
             lambda tc: dm.send_other_owner_merged(
-                "o@example.com", "x", dm.MergedPage("y", "k***@example.com", True), test_cause=tc
+                "o@example.com",
+                "x",
+                dm.MergedPage("y", "k***@example.com", True),
+                test_cause=tc,
             ),
         ),
         (
             "keep_owner_merged",
             lambda tc: dm.send_keep_owner_merged(
-                "o@example.com", "x", dm.MergedPage("y", "o***@example.com", False), test_cause=tc
+                "o@example.com",
+                "x",
+                dm.MergedPage("y", "o***@example.com", False),
+                test_cause=tc,
             ),
         ),
     ]
@@ -624,10 +630,15 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "producer.is_test (visitor + owner emails)",
     ),
-    ("routers/registrations.py", "register_for_experience", "_queue_mail"): (
-        2,
+    ("routers/registrations.py", "_queue_experience_visitor_mail", "_queue_mail"): (
+        1,
         CON,
-        "host_test_cause(host) (visitor + owner emails)",
+        "host_test_cause(host) (visitor email)",
+    ),
+    ("routers/registrations.py", "_queue_host_mail", "_queue_mail"): (
+        1,
+        CON,
+        "host_test_cause(host) (owner email)",
     ),
     ("routers/registrations.py", "_queue_mail", "enqueue_email"): (
         1,
@@ -912,6 +923,13 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "same",
     ),
+    # MEH-3404: only an email that was really sent has a Resend id to send again,
+    # and a test cause is never sent.
+    ("services/email_log.py", "resend", "send_email_result"): (
+        1,
+        NONE,
+        "an admin sends one logged email again; test-caused sends are never logged",
+    ),
     # --- schedulers / unwired ---
     # MEH-4148: the admin's morning digest. Its lines were written only by
     # notifiers that skip a test cause before `defer`, and the overdue line
@@ -1063,7 +1081,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test or owner.is_test (MEH-3327)",
     ),
-    ("services/content_notifications.py", "notify_admin_brand_post_failed", "send_email"): (
+    (
+        "services/content_notifications.py",
+        "notify_admin_brand_post_failed",
+        "send_email",
+    ): (
         1,
         NONE,
         "admin notice; a test business is never queued, so never published (MEH-3327)",
@@ -1270,7 +1292,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "wrapper param ← producer.is_test / host_test_cause(host)",
     ),
     # MEH-3904: a course's later meetings changed — same caller as «moved».
-    ("services/registration_emails.py", "send_registrant_course_changed", "send_email"): (
+    (
+        "services/registration_emails.py",
+        "send_registrant_course_changed",
+        "send_email",
+    ): (
         1,
         CON,
         "wrapper param ← is_test_item(item) via notify_item_moved",

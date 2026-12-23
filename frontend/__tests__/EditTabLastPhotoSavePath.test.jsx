@@ -79,18 +79,18 @@ describe("MEH-2911 — a 422 that arrives after the card loaded", () => {
     api.put.mockResolvedValue({ data: {} });
     renderCard({ images: ONE, status: "pending" });
 
-    fireEvent.click(screen.getByLabelText(I.remove_aria));
+    fireEvent.click(screen.getByLabelText(`${I.remove_aria} 1`));
     fireEvent.click(screen.getByText(I.save_cta));
 
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { images: [] });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { images: [], seen: expect.any(Object) });
   });
 
   it("shows the note, not the card-foot error, when the server refuses", async () => {
     api.put.mockRejectedValue(REFUSAL);
     const { container } = renderCard({ images: ONE, status: "pending" });
 
-    fireEvent.click(screen.getByLabelText(I.remove_aria));
+    fireEvent.click(screen.getByLabelText(`${I.remove_aria} 1`));
     // The local list is empty now, so no thumbnail grid is rendered — the
     // state finding (2) above. The note has to appear without one.
     expect(container.querySelectorAll("img")).toHaveLength(0);

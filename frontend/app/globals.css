@@ -662,13 +662,27 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   width: 100%;
   border-radius: 16px;
 }
-/* Warm map tiles — reduces the cold blue of OpenStreetMap to match the
-   site's cream/forest palette. Matches design system v2 specification.
-   saturate(0.85): gentle desaturation so tiles look warm without bleeding
-   into marker colors. Sepia removed — it was desaturating the overall
-   viewport enough to make colored category markers look gray/muted. */
-.leaflet-tile-pane {
+/* MEH-953: the ground before the tiles arrive is the land of our own tiles
+   (lib/basemap.js), so the map fills in without a grey flash. */
+:root .leaflet-container {
+  background: theme("colors.background");
+}
+/* OpenStreetMap's tiles show only when ours do not load: softened to sit
+   closer to the site's palette. */
+.basemap-osm {
   filter: saturate(0.85) brightness(1.02);
+}
+/* Dark mode: the same images turned dark (invert, then the hues back), so no
+   second set of tiles is kept. The land lands on the page's own dark ground. */
+:root[data-theme="dark"] .basemap-own,
+:root[data-theme="dark"] .basemap-osm {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.86) saturate(0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .basemap-own,
+  :root[data-theme="system"] .basemap-osm {
+    filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.86) saturate(0.7);
+  }
 }
 /* Defensive: ensure no filter ever reaches the marker pane (e.g. if a
    future Tailwind utility accidentally cascades into Leaflet's DOM). */
@@ -836,7 +850,7 @@ html[data-greeting="tu_bishvat"] [data-greeting-word="tu_bishvat"] {
 html:not([data-greeting]):not([data-friday-mode]) [data-hero-tag] {
   display: none;
 }
-/* A stored session sees a «loading» line instead of an empty pane. */
+/* A stored session sees the brand loader instead of an empty pane. */
 html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   display: block;
   visibility: visible;
@@ -869,6 +883,37 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     width: 44px;
     height: 44px;
     line-height: 44px;
+  }
+}
+/* MEH-953: Leaflet paints its buttons and the credit strip white with fixed
+   colours, two white boxes on a dark map. Tokens, so both follow the theme.
+   Colour only; one step more specific than leaflet.css, which loads later. */
+:root .leaflet-bar a {
+  background-color: theme("colors.surface");
+  border-bottom-color: theme("borderColor.border");
+  color: theme("textColor.text");
+}
+:root .leaflet-bar a:hover,
+:root .leaflet-bar a:focus {
+  background-color: theme("colors.background");
+}
+:root .leaflet-bar a.leaflet-disabled {
+  background-color: theme("colors.background");
+  color: theme("textColor.fg-muted");
+}
+:root .leaflet-container .leaflet-control-attribution {
+  color: theme("textColor.fg-muted");
+  background: color-mix(in srgb, theme("colors.surface") 85%, transparent);
+}
+:root .leaflet-container .leaflet-control-attribution a {
+  color: theme("textColor.fg-muted");
+}
+/* On an English phone the «near me» button shares the credit's corner and
+   covered its end; there the credit moves to the free corner.
+   rtl-ok: Leaflet's own corner classes are physical. */
+@media (max-width: 1023.98px) {
+  html[dir="ltr"] .leaflet-bottom.leaflet-right {
+    inset-inline: 0 auto;
   }
 }
 /* MEH-15 + MEH-30 #2/#3: Leaflet attribution (© OpenStreetMap) is
@@ -1447,6 +1492,16 @@ body:has([aria-modal="true"]:not(
   .table-stack--compact td[data-cell="actions"][data-line="full"]:not(.hidden) {
     order: 5;
   }
+  /* Next to the name on line 1 (a review's stars and date). */
+  .table-stack--compact td[data-line="first"]:not(.hidden) {
+    order: 1;
+    flex-shrink: 0;
+  }
+  /* Two to a line, under the meta (this week's contacts and views). */
+  .table-stack--compact td[data-line="half"]:not(.hidden) {
+    order: 4;
+    flex: 1 1 40%;
+  }
 }
 
 /* ── MEH-2599 — BrandLoader: the logo mark as the whole-page wait indicator ──
@@ -1460,6 +1515,38 @@ body:has([aria-modal="true"]:not(
    the wrapper is pinned visible explicitly so the mark can never sit at
    opacity 0 when animations are off. */
 @layer components {
+  /* MEH-3068 — the skeletons' one look (components/Skeleton.jsx): one grey (a
+     15% tint of the quiet ink, so dark mode gets its own), one 1.8 s pulse, and
+     nothing at all for the first 300 ms. The pulse comes last and has no
+     backwards fill, so the reveal decides the opacity until it starts. */
+  .skeleton-box {
+    background-color: rgb(var(--ink-fg-muted) / 0.15);
+    animation:
+      skeleton-reveal 0.2s ease-out 0.3s both,
+      skeleton-pulse 1.8s ease-in-out 0.5s infinite;
+  }
+  .skeleton-pulse {
+    animation: skeleton-pulse 1.8s ease-in-out infinite;
+  }
+  .skeleton-reveal {
+    animation: skeleton-reveal 0.2s ease-out 0.3s both;
+  }
+  /* This placeholder replaces one already on the screen: no second wait. */
+  .loader-instant.skeleton-reveal,
+  .loader-instant .skeleton-reveal {
+    animation: none;
+  }
+  .loader-instant .skeleton-box {
+    animation: skeleton-pulse 1.8s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-box,
+    .skeleton-pulse,
+    .skeleton-reveal,
+    .loader-instant .skeleton-box {
+      animation: none;
+    }
+  }
   .brand-loader {
     display: flex;
     align-items: center;
@@ -1467,6 +1554,10 @@ body:has([aria-modal="true"]:not(
     min-height: 40vh;
     opacity: 0;
     animation: brand-loader-reveal 0.3s ease-out 0.4s forwards;
+  }
+  .brand-loader.loader-instant {
+    opacity: 1;
+    animation: none;
   }
   .brand-loader-mark {
     display: block;
@@ -1481,6 +1572,26 @@ body:has([aria-modal="true"]:not(
       animation: none;
     }
   }
+}
+/* The same rhythm, faster, for a button that works (ButtonSpinner). */
+@layer components {
+  .button-spinner path {
+    animation: brand-loader-seed 1.1s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .button-spinner path {
+      animation: none;
+    }
+  }
+}
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 @keyframes brand-loader-reveal {
   to {
@@ -1515,6 +1626,88 @@ body:has([aria-modal="true"]:not(
     position: absolute;
     inset-block: min(0px, calc((100% - 44px) / 2));
     inset-inline: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
+/* The shared button (components/ui/Button.jsx, Sapir 23/12/2026).
+   .press: the button shrinks a little under the finger. `scale`, not
+   `transform`, so it adds to a transform the caller already has. The ::after
+   keeps the full hit area while the box is smaller: without it a press on the
+   very edge ends outside the button and the click is lost. A scaled box holds
+   its own absolute children, so it needs no position. Anything `position:
+   fixed` must not live inside a pressed button (MEH-2622, ui/Popover.jsx).
+   .hold-width: the label and an unseen copy of the other label share one grid
+   column, so the box is as wide as the wider of the two. The copy is generated
+   content, so no text query or search finds it, and hidden, so it is not in
+   the button's name. */
+@media (prefers-reduced-motion: no-preference) {
+  .press:active {
+    scale: 0.97;
+  }
+  .press:active::after {
+    content: "";
+    position: absolute;
+    inset: -3%;
+  }
+}
+/* While the spinner covers the label. Zero specificity, as .tap-area: a caller's
+   own absolute / fixed / sticky wins, and does as well for the spinner. */
+:where(.press-covered) {
+  position: relative;
+}
+.hold-width {
+  display: inline-grid;
+  justify-items: center;
+}
+.hold-width::after {
+  content: attr(data-hold);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+/* The saved label also has an 18px check and a 6px gap. */
+.hold-width[data-hold-icon]::after {
+  padding-inline-start: 24px;
+}
+
+/* ui/Select: the site's chevron in place of the browser's, at the logical end.
+   A background, so the <select> needs no wrapper and keeps the width the
+   caller gave it. The two strokes are the ink green of each theme
+   (theme-colors.js); a data URI cannot read a custom property. */
+.select-caret {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232e6853' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+  background-position: left 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+}
+.select-caret-xs {
+  background-position-x: left 0.5rem;
+}
+:where([dir="ltr"]) .select-caret,
+.select-caret[dir="ltr"] {
+  background-position-x: right 0.75rem;
+}
+:where([dir="ltr"]) .select-caret-xs,
+.select-caret-xs[dir="ltr"] {
+  background-position-x: right 0.5rem;
+}
+/* An RTL admin page inside the English site. Not :dir(rtl): the build turns it
+   into a list of languages, which is wrong for an LTR field on a Hebrew page. */
+:where([dir="ltr"] [dir="rtl"]) .select-caret,
+.select-caret[dir="rtl"] {
+  background-position-x: left 0.75rem;
+}
+:where([dir="ltr"] [dir="rtl"]) .select-caret-xs,
+.select-caret-xs[dir="rtl"] {
+  background-position-x: left 0.5rem;
+}
+:root[data-theme="dark"] .select-caret {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236fa284' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .select-caret {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236fa284' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E");
   }
 }
 

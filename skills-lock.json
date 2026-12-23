@@ -384,7 +384,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "6c732d95526dd3d0741739c1099f83331b4320f82c29f83c8e9096cf35e35450"
+      "computedHash": "6ecdd7c52d905663ef3e938b952a9e042b312884c3df50a565b554b1850a9f9e"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -425,6 +425,11 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "1c0a896ca7333b9864973ac3e4c2caf0361781ca60602d57dc8ad378e88468cc"
+    },
+    "emil-design-eng": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "computedHash": "af2b0a81016f4335c899e21f04b517500ca221085483561a4b20ec3ba6fa5bb6"
     }
   }
 }

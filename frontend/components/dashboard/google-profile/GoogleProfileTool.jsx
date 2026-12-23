@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import GoogleProfileGuide from "./GoogleProfileGuide";
 import GoogleProfileLink from "./GoogleProfileLink";
 import GoogleProfileCheck from "./GoogleProfileCheck";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {any} profile */
 function pageUrlOf(profile) {
@@ -72,7 +73,7 @@ export default function GoogleProfileTool() {
       </div>
     );
   }
-  if (!status) return <p className="text-sm text-fg-muted">{t("loading")}</p>;
+  if (!status) return <SkeletonRows count={2} lines={3} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-6" label={t("loading")} />;
 
   const linked = Boolean(status.google_place_id);
   return (

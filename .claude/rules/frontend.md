@@ -65,6 +65,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | WhatsApp link | `utils.js` | `getWhatsAppHref`, `getWhatsAppChatHref` (no prefilled text) |
 | A business's contact button (href, label) | `contact-method.js` | `getPrimaryContactHref`, `getPrimaryContactLabel` |
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
+| The icon of a contact channel (business page, map card, the owner's fields) | `channel-icons.js` | `CHANNEL_ICONS` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
 | The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
@@ -261,10 +262,10 @@ component under `app/[locale]/**/page` must be right on that second run:
   `scripts/checks/kept-page-motion-guard.sh` fails those two.
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
-  `components/RemountWhenShown.jsx`. Never wrap a form in it. A map inside it
-  moves itself (`fitBounds`, `setView`) with `animate: false`: Leaflet 1.9.4
-  ends a zoom from a 250 ms timer that reads the removed pane after Back
-  removed the map («e._leaflet_pos», MEH-4194).
+  `components/RemountWhenShown.jsx`. Never wrap a form in it. A file that
+  builds a map imports `lib/leaflet-zoom-teardown.js`: Leaflet 1.9.4 ends a
+  zoom from a 250 ms timer that reads the removed pane after the map is gone
+  («e._leaflet_pos», MEH-4300; its test fails a file that does not).
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
   component that reads the clock while a page is prerendered is left out of

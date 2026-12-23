@@ -95,6 +95,50 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+_CONTACT_METHODS = frozenset(
+    {
+        "whatsapp",
+        "phone",
+        "instagram",
+        "email",
+        "website",
+        "facebook",
+        "external_order",
+    }
+)
+_PHONE_REQUIRED = ("phone", "חובה להזין טלפון עבור אמצעי הקשר הנבחר")
+# The body field a contact method needs filled, and the 422 when it is empty.
+# MEH-296 3d: instagram has a ProducerRegister field → presence-check it.
+# facebook has NO ProducerRegister field (set later in the dashboard), so
+# it passes without a presence check. external_order_form is collected at
+# registration since MEH-2938, but optional; the method still passes
+# without a presence check, as before.
+_CONTACT_METHOD_FIELD = {
+    "whatsapp": _PHONE_REQUIRED,
+    "phone": _PHONE_REQUIRED,
+    "website": ("website", "חובה להזין כתובת אתר עבור אמצעי הקשר הנבחר"),
+    "instagram": ("instagram", "חובה להזין אינסטגרם עבור אמצעי הקשר הנבחר"),
+    "email": ("contact_email", "חובה להזין מייל ליצירת קשר עבור אמצעי הקשר הנבחר"),
+}
+
+
+def _checked_contact_method(data: ProducerRegister) -> str:
+    """The primary contact method, or 422 when its field is missing."""
+    # MEH-17: validate primary contact method has its required field filled.
+    # These are 422 input-validation guards on body content alone — they
+    # cannot leak email existence (an attacker probing the endpoint sees
+    # the same 422 regardless of whether the email is registered).
+    method = (data.primary_contact_method or "whatsapp").strip().lower()
+    # MEH-296 3d: align with the 7-value ProducerRegister schema guard.
+    if method not in _CONTACT_METHODS:
+        raise HTTPException(status_code=422, detail="אמצעי קשר לא נתמך")
+    if method in _CONTACT_METHOD_FIELD:
+        field, detail = _CONTACT_METHOD_FIELD[method]
+        if not (getattr(data, field) or "").strip():
+            raise HTTPException(status_code=422, detail=detail)
+    return method
+
+
 # MEH-328 Chunk B: response_model intentionally omitted. The non-upgrade
 # path returns RegisterAck (OWASP anti-enumeration); the upgrade path
 # returns ProducerRegistrationResponse (token + whatsapp_sent). FastAPI's
@@ -153,47 +197,7 @@ async def register_producer(
     # collision. Upgrade path is unchanged (authenticated, no enumeration risk).
     upgrade_path = current_user is not None
 
-    # MEH-17: validate primary contact method has its required field filled.
-    # These are 422 input-validation guards on body content alone — they
-    # cannot leak email existence (an attacker probing the endpoint sees
-    # the same 422 regardless of whether the email is registered).
-    method = (data.primary_contact_method or "whatsapp").strip().lower()
-    # MEH-296 3d: align with the 7-value ProducerRegister schema guard.
-    if method not in {
-        "whatsapp",
-        "phone",
-        "instagram",
-        "email",
-        "website",
-        "facebook",
-        "external_order",
-    }:
-        raise HTTPException(status_code=422, detail="אמצעי קשר לא נתמך")
-    if method in {"whatsapp", "phone"} and not (data.phone or "").strip():
-        raise HTTPException(
-            status_code=422,
-            detail="חובה להזין טלפון עבור אמצעי הקשר הנבחר",
-        )
-    if method == "website" and not (data.website or "").strip():
-        raise HTTPException(
-            status_code=422,
-            detail="חובה להזין כתובת אתר עבור אמצעי הקשר הנבחר",
-        )
-    # MEH-296 3d: instagram has a ProducerRegister field → presence-check it.
-    # facebook has NO ProducerRegister field (set later in the dashboard), so
-    # it passes without a presence check. external_order_form is collected at
-    # registration since MEH-2938, but optional; the method still passes
-    # without a presence check, as before.
-    if method == "instagram" and not (data.instagram or "").strip():
-        raise HTTPException(
-            status_code=422,
-            detail="חובה להזין אינסטגרם עבור אמצעי הקשר הנבחר",
-        )
-    if method == "email" and not (data.contact_email or "").strip():
-        raise HTTPException(
-            status_code=422,
-            detail="חובה להזין מייל ליצירת קשר עבור אמצעי הקשר הנבחר",
-        )
+    method = _checked_contact_method(data)
 
     # MEH-759 (ADR-022 gate 2): the binding licensing declaration is
     # mandatory on both paths (new registration + MEH-143 upgrade). 422 is
@@ -607,6 +611,133 @@ def _new_account_rows(
     return RegisterAck(detail=_REGISTER_ACK_DETAIL)
 
 
+def _verified_identity(data: ProducerOAuthSignupRequest) -> tuple[str, dict[str, Any]]:
+    """(the User column that holds this provider's id, the token's claims)."""
+    provider = data.provider
+    if provider == "google":
+        if not settings.google_client_id:
+            raise HTTPException(
+                status_code=503,
+                detail="התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+            )
+        user_info = _verify_google_token(data.id_token)
+        sub_field = "google_id"
+    else:  # apple — pattern validator on schema guarantees one of the two
+        if not settings.apple_client_id:
+            raise HTTPException(
+                status_code=503,
+                detail="התחברות עם Apple לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
+            )
+        user_info = _verify_apple_token(data.id_token)
+        sub_field = "apple_id"
+
+    if not user_info:
+        label = "Google" if provider == "google" else "Apple"
+        raise HTTPException(status_code=401, detail=f"אסימון {label} לא תקין")
+    return sub_field, user_info
+
+
+def _create_oauth_user(
+    db: Session,
+    data: ProducerOAuthSignupRequest,
+    sub_field: str,
+    user_info: dict[str, Any],
+) -> tuple[User, bool]:
+    """A new consumer account, or (another row, False) when a parallel signup
+    with the same address committed first."""
+    oauth_sub = user_info["sub"]
+    email = user_info.get("email", "")
+    # Apple only sends the name on the very first auth; callers may pass
+    # it explicitly via `name`. Fall back to the Google "name" claim or
+    # the email local-part so the User.name NOT NULL constraint holds.
+    full_name = (
+        data.name or user_info.get("name") or (email.split("@")[0] if email else "חדשה")
+    )
+    # MEH-375 (YF-4): re-host the Google avatar only on the
+    # new-user creation path. Apple has no picture and the
+    # helper short-circuits to None for non-google.
+    kwargs = {
+        "email": email,
+        "name": full_name,
+        "role": "consumer",
+        sub_field: oauth_sub,
+        # MEH-1553: the OAuth provider already verified the email, so
+        # stamp email_verified=True — one-to-one with the /auth/google
+        # and /auth/apple new-user siblings. Without it the new user
+        # falls back to the column default (False), sees the verify
+        # banner, and is blocked by require_verified_producer (MEH-170
+        # gap; MEH-1164 turned that into a money-path blocker).
+        "email_verified": True,
+    }
+    if data.provider == "google":
+        kwargs["avatar_url"] = _upload_google_avatar_or_none(user_info.get("picture"))
+    new_user = User(**kwargs)
+    db.add(new_user)
+    # MEH-3883 audit: a parallel signup with this email (or a second
+    # tab of this step) may have committed first; its row takes the
+    # takeover guard in the caller instead of a 500.
+    winner = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
+    if winner is None:
+        db.refresh(new_user)
+        return new_user, True
+    drop_orphan_avatar(kwargs.get("avatar_url"), db)
+    return winner, False
+
+
+def _oauth_account(
+    db: Session,
+    data: ProducerOAuthSignupRequest,
+    sub_field: str,
+    user_info: dict[str, Any],
+) -> tuple[User, bool]:
+    """(the account behind this sign-in, whether it was created just now)."""
+    oauth_sub = user_info["sub"]
+    # 1. Look up by provider sub first (stable identifier).
+    user = db.query(User).filter(getattr(User, sub_field) == oauth_sub).first()
+    if user:
+        return user, False
+
+    # 2. Fall back to email lookup — MEH-166 takeover guard.
+    is_new = False
+    user = user_by_email(db, user_info.get("email", ""))
+    if not user:
+        user, is_new = _create_oauth_user(db, data, sub_field, user_info)
+    # Email registered via password or the *other* OAuth provider.
+    # Refuse silent link — same rule as /auth/google and /auth/apple.
+    # MEH-3272: compare the provider id itself (MEH-3104 fixed the
+    # two siblings). `if not getattr(...)` let an account linked to a
+    # DIFFERENT Google/Apple identity through with a full session.
+    if not is_new and getattr(user, sub_field) != oauth_sub:
+        raise HTTPException(
+            status_code=409,
+            detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
+        )
+    return user, is_new
+
+
+def _refuse_admin_or_owner(user: User) -> None:
+    # MEH-669: admin accounts must never enter the producer signup flow,
+    # even via the OAuth Step 0. Although this endpoint does not itself
+    # write role="producer" (Step 2 at POST /auth/register/producer does
+    # that — also guarded), reject upfront so the frontend cannot advance
+    # to Step 2 and the JWT issued here cannot be used as an upgrade
+    # token. Defense-in-depth — see sibling guard at auth.py upgrade_path.
+    if user.role == "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="מנהלת מערכת לא יכולה להירשם כבית עסק. אנא צרי חשבון נפרד עם כתובת מייל אחרת.",
+        )
+
+    # 3. If this account is already a producer, bail out — the producer
+    # signup flow is for NEW producers. Existing ones should log in and
+    # use the producer dashboard.
+    if user.producer_id or getattr(user, "is_producer", False):
+        raise HTTPException(
+            status_code=409,
+            detail="כבר יש עסק רשום בחשבון זה. התחברו כדי לנהל אותו.",
+        )
+
+
 @router.post(
     "/register/producer/oauth",
     response_model=ProducerOAuthSignupResponse,
@@ -637,113 +768,15 @@ def register_producer_oauth(
     else — token verification, MEH-166 email-collision guard, MEH-138
     avatar backfill — is re-used from the existing OAuth handlers.
     """
-    provider = data.provider
-    if provider == "google":
-        if not settings.google_client_id:
-            raise HTTPException(
-                status_code=503,
-                detail="התחברות עם Google לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
-            )
-        user_info = _verify_google_token(data.id_token)
-        sub_field = "google_id"
-    else:  # apple — pattern validator on schema guarantees one of the two
-        if not settings.apple_client_id:
-            raise HTTPException(
-                status_code=503,
-                detail="התחברות עם Apple לא פעילה כרגע. אפשר להתחבר עם מייל וסיסמה.",
-            )
-        user_info = _verify_apple_token(data.id_token)
-        sub_field = "apple_id"
-
-    if not user_info:
-        label = "Google" if provider == "google" else "Apple"
-        raise HTTPException(status_code=401, detail=f"אסימון {label} לא תקין")
-
-    oauth_sub = user_info["sub"]
-    email = user_info.get("email", "")
-    # Apple only sends the name on the very first auth; callers may pass
-    # it explicitly via `name`. Fall back to the Google "name" claim or
-    # the email local-part so the User.name NOT NULL constraint holds.
-    full_name = (
-        data.name or user_info.get("name") or (email.split("@")[0] if email else "חדשה")
-    )
-
-    # 1. Look up by provider sub first (stable identifier).
-    is_new = False
-    user = db.query(User).filter(getattr(User, sub_field) == oauth_sub).first()
-
-    # 2. Fall back to email lookup — MEH-166 takeover guard.
-    if not user:
-        user = user_by_email(db, email)
-        if not user:
-            # MEH-375 (YF-4): re-host the Google avatar only on the
-            # new-user creation path. Apple has no picture and the
-            # helper short-circuits to None for non-google.
-            kwargs = {
-                "email": email,
-                "name": full_name,
-                "role": "consumer",
-                sub_field: oauth_sub,
-                # MEH-1553: the OAuth provider already verified the email, so
-                # stamp email_verified=True — one-to-one with the /auth/google
-                # and /auth/apple new-user siblings. Without it the new user
-                # falls back to the column default (False), sees the verify
-                # banner, and is blocked by require_verified_producer (MEH-170
-                # gap; MEH-1164 turned that into a money-path blocker).
-                "email_verified": True,
-            }
-            if provider == "google":
-                kwargs["avatar_url"] = _upload_google_avatar_or_none(
-                    user_info.get("picture")
-                )
-            new_user = User(**kwargs)
-            db.add(new_user)
-            # MEH-3883 audit: a parallel signup with this email (or a second
-            # tab of this step) may have committed first; its row takes the
-            # takeover guard below instead of a 500.
-            user = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
-            if user is None:
-                db.refresh(new_user)
-                user, is_new = new_user, True
-            else:
-                drop_orphan_avatar(kwargs.get("avatar_url"), db)
-        # Email registered via password or the *other* OAuth provider.
-        # Refuse silent link — same rule as /auth/google and /auth/apple.
-        # MEH-3272: compare the provider id itself (MEH-3104 fixed the
-        # two siblings). `if not getattr(...)` let an account linked to a
-        # DIFFERENT Google/Apple identity through with a full session.
-        if not is_new and getattr(user, sub_field) != oauth_sub:
-            raise HTTPException(
-                status_code=409,
-                detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-            )
-
-    # MEH-669: admin accounts must never enter the producer signup flow,
-    # even via the OAuth Step 0. Although this endpoint does not itself
-    # write role="producer" (Step 2 at POST /auth/register/producer does
-    # that — also guarded), reject upfront so the frontend cannot advance
-    # to Step 2 and the JWT issued here cannot be used as an upgrade
-    # token. Defense-in-depth — see sibling guard at auth.py upgrade_path.
-    if user.role == "admin":
-        raise HTTPException(
-            status_code=403,
-            detail="מנהלת מערכת לא יכולה להירשם כבית עסק. אנא צרי חשבון נפרד עם כתובת מייל אחרת.",
-        )
-
-    # 3. If this account is already a producer, bail out — the producer
-    # signup flow is for NEW producers. Existing ones should log in and
-    # use the producer dashboard.
-    if user.producer_id or getattr(user, "is_producer", False):
-        raise HTTPException(
-            status_code=409,
-            detail="כבר יש עסק רשום בחשבון זה. התחברו כדי לנהל אותו.",
-        )
+    sub_field, user_info = _verified_identity(data)
+    user, is_new = _oauth_account(db, data, sub_field, user_info)
+    _refuse_admin_or_owner(user)
 
     # MEH-138 + MEH-375: backfill the Google avatar only when the
     # existing user has no avatar yet. is_new path already set it
     # above (or None if Google had no picture); skip to avoid a
     # duplicate upload that would orphan the new-user asset.
-    if provider == "google" and not is_new and not user.avatar_url:
+    if data.provider == "google" and not is_new and not user.avatar_url:
         picture_for_google = _upload_google_avatar_or_none(user_info.get("picture"))
         if picture_for_google:
             user.avatar_url = picture_for_google  # type: ignore[assignment]

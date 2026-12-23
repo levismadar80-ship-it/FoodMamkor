@@ -36,7 +36,7 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "me", email: "admin@example.com", role: "admin" } }),
+  useAuth: () => ({ user: { id: "me", email: "admin@example.com", role: "admin", can_manage_admins: true } }),
 }));
 
 vi.mock("@/lib/use-admin-action", () => ({

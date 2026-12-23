@@ -74,6 +74,7 @@ function ResetPasswordForm() {
     setError("");
     setIsLinkError(false);
     if (password.length < PASSWORD_MIN_LENGTH) {
+      document.getElementById("pw-password")?.focus();
       setError(
         t("auth.passwordRecovery.reset.errors.too_short", {
           min: PASSWORD_MIN_LENGTH,
@@ -82,6 +83,7 @@ function ResetPasswordForm() {
       return;
     }
     if (password !== confirm) {
+      document.getElementById("reset-confirm")?.focus();
       setError(t("auth.passwordRecovery.reset.errors.mismatch"));
       return;
     }
@@ -140,7 +142,7 @@ function ResetPasswordForm() {
         min: PASSWORD_MIN_LENGTH,
       })}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-start">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 text-start">
         {/* MEH-306: PasswordInput owns the new-password input + eye toggle
               + live policy preview (length, breach). showCurrentPasswordReuse
               renders a "נבדק בשרת" pending tile because the server is the
@@ -155,6 +157,7 @@ function ResetPasswordForm() {
         />
 
         <PasswordField
+          id="reset-confirm"
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
@@ -181,7 +184,7 @@ function ResetPasswordForm() {
 
         <Button
           type="submit"
-          disabled={loading || !password || !confirm}
+          disabled={loading}
           variant="primary" size="lg" className="w-full"
         >
           {loading

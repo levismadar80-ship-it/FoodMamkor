@@ -276,7 +276,7 @@ async function stubSession(page: Page, opts: SessionOpts = {}): Promise<void> {
       }),
     }),
   );
-  // An approved business gets the «בקשו ביקורת מלקוחה» card on the tools tab
+  // An approved business gets the «בקשו ביקורת מלקוחות» card on the tools tab
   // (RequestReviewCard), which reads this on mount. Unstubbed, the fake token
   // draws a 401 → failed refresh → api.js expires the session mid-test.
   // MEH-3221: the reviews read now takes an optional login, so a fake token

@@ -6,10 +6,11 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 
-import { SkeletonStyles } from "@/components/Skeleton";
+import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import { useCityLabel } from "@/lib/place-names-context";
 
 // S5 FINAL (MEH-763): split-view sheet — TWO snap points, peek + 45vh open.
 // PEEK/HALF export names kept (useFirstVisitHints and useMapSync import PEEK —
@@ -43,8 +44,7 @@ function closest(value) {
 }
 
 // MEH-1054 (MAP-16): static list-row geometry shown while the feed's first
-// fetch is in flight — reuses the global `skeleton-box` pulse util (CARD-26
-// spec, globals.css), no new animation. Row height ≈ MobileSheetCard so the
+// fetch is in flight. Row height ≈ MobileSheetCard so the
 // swap to real cards doesn't jump the sheet content.
 function SheetListSkeleton({ label }) {
   return (
@@ -53,11 +53,8 @@ function SheetListSkeleton({ label }) {
     // (bars themselves stay aria-hidden).
     <div data-testid="sheet-list-skeleton" role="status" aria-label={label}>
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="skeleton-box rounded-lg h-20 mb-3" aria-hidden="true" />
+        <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
       ))}
-      {/* skeleton-box styles are NOT global CSS — they ship via styled-jsx
-          from Skeleton.jsx; without this mount the bars render invisible. */}
-      <SkeletonStyles />
     </div>
   );
 }
@@ -125,6 +122,7 @@ export default function MapBottomSheet({
   const tSkeleton = useTranslations("common.skeleton");
   // MEH-2827 PR 4: a town with no businesses is a town someone could recommend.
   const tNav = useTranslations("nav.footer");
+  const cityLabel = useCityLabel();
   const sheetRef = useRef(null);
   // MEH-2148: the scroller, so a touch can be attributed to the list or to the
   // sheet chrome. `sheetRef` cannot answer that — it contains both.
@@ -308,9 +306,9 @@ export default function MapBottomSheet({
           // rendering "0 בתי עסק" before the first response would read as a
           // (false) empty result. Count string itself unchanged (MAP-16
           // constraint: geometry only, no copy change).
-          <span
+          <SkeletonBlock
             data-testid="sheet-count-skeleton"
-            className="skeleton-box rounded-lg inline-block"
+            className="rounded-lg inline-block"
             style={{ width: "120px", height: "14px" }}
             aria-hidden="true"
           />
@@ -329,7 +327,7 @@ export default function MapBottomSheet({
           // centroid, so the row says what happened and what follows.
           <div className="flex flex-wrap items-center justify-between gap-x-3 w-full">
             <p className="text-sm font-medium text-accent" data-testid="sheet-city-zero">
-              {t("city_zero", { city: zeroCity })}
+              {t("city_zero", { city: cityLabel(zeroCity) })}
             </p>
             <Link
               href={`/recommend?city=${encodeURIComponent(zeroCity)}`}

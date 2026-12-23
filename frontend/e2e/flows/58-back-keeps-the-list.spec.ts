@@ -251,7 +251,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
             if (!el) return "-";
             const tid = el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
             const img = el instanceof HTMLImageElement ? `:img${el.complete && el.naturalWidth > 0 ? "" : "(loading)"}` : "";
-            const busy = el.closest('[aria-busy="true"], .animate-pulse') ? ":busy" : "";
+            const busy = el.closest('[aria-busy="true"], .skeleton-box, .skeleton-pulse') ? ":busy" : "";
             const hidden = el.closest('[hidden], [style*="display: none"]') ? ":hidden" : "";
             return tid + img + busy + hidden;
           };

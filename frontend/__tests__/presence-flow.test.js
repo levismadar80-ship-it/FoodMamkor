@@ -35,9 +35,9 @@ describe("the opening question", () => {
 describe("skipped questions", () => {
   const none = { places: [], suggested: {} };
 
-  it("nothing picked asks all thirteen", () => {
+  it("nothing picked asks all fourteen", () => {
     expect(settledAnswers(none, {})).toEqual({});
-    expect(stepPosition(12, {})).toEqual({ current: 13, total: 13 });
+    expect(stepPosition(13, {})).toEqual({ current: 14, total: 14 });
   });
 
   const settle = (places, answers = {}) => settledAnswers({ places, suggested: suggestFromPlaces(places) }, answers);
@@ -45,17 +45,18 @@ describe("skipped questions", () => {
 
   it("how many questions each kind of business is asked", () => {
     for (const [kind, places, answers, count] of /** @type {const} */ ([
-    ["a bakery with a site and many Google reviews", ["site", "maps"], { maps: "yes_reviews" }, 12],
-    ["Instagram and WhatsApp, not on Google", ["social", "whatsapp"], { maps: "no", reviews: "almost_none" }, 9],
-    ["Instagram, few Google reviews", ["social"], { maps: "yes_few_reviews" }, 11],
-    ["WhatsApp only, not on Google", ["whatsapp"], { maps: "no", reviews: "few" }, 11],
-    ["Wolt and Google", ["ordering", "maps"], { maps: "yes_reviews" }, 11],
+    ["a bakery with a site and many Google reviews", ["site", "maps"], { maps: "yes_reviews" }, 13],
+    ["Instagram and WhatsApp, not on Google", ["social", "whatsapp"], { maps: "no", reviews: "almost_none" }, 10],
+    ["Instagram, few Google reviews", ["social"], { maps: "yes_few_reviews" }, 12],
+    ["WhatsApp only, not on Google", ["whatsapp"], { maps: "no", reviews: "few" }, 12],
+    ["Wolt and Google", ["ordering", "maps"], { maps: "yes_reviews" }, 12],
     ["not online yet", ["none"], {}, 5],
     ])) expect(asked(places, answers), kind).toHaveLength(count);
   });
 
   it("not online yet: only what still applies is asked", () => {
     expect(asked(["none"], {})).toEqual(["type", "maps", "ordering", "hours", "mentions"]);
+    expect(asked(["none"], { maps: "no_place" })).toEqual(["type", "maps", "ordering", "hours", "mentions"]);
     expect(asked(["none"], { maps: "yes_no_reviews" })).toContain("reviews"); // listed after all
   });
 
@@ -64,7 +65,12 @@ describe("skipped questions", () => {
     expect(settled).toEqual({ photos: "no_profile" });
     expect(stepFrom(index("updates"), 1, settled)).toBe(index("reviews"));
     expect(stepFrom(index("reviews"), -1, settled)).toBe(index("updates"));
-    expect(stepPosition(index("mentions"), settled)).toEqual({ current: 12, total: 12 });
+    expect(stepPosition(index("mentions"), settled)).toEqual({ current: 13, total: 13 });
+  });
+
+  it("a business with no fixed place is not asked about photos on Google Maps", () => {
+    expect(settledAnswers(none, { maps: "no_place" })).toEqual({ photos: "no_profile" });
+    expect(settle(["social"], { maps: "no_place" }).details).toBe("one_place");
   });
 
   it("the maps answer says how many reviews there are; hardly any means none to reply to", () => {

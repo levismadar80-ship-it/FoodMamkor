@@ -86,7 +86,7 @@ export default function VanityLinkCard({ slug, takesOrders = false }) {
           type="button"
           onClick={share}
           data-testid="vanity-share"
-          className="flex-1 text-sm text-center rounded-full px-3 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
+          className="min-h-touch md:min-h-0 flex-1 text-sm text-center rounded-full px-3 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
         >
           {tShare("trigger")}
         </Pressable>

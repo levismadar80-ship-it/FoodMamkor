@@ -215,7 +215,7 @@ export default function LoginPromptModal({
         <Pressable
           type="button"
           onClick={onClose}
-          className="block w-full mt-2 text-sm text-fg-muted hover:text-text transition py-2 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+          className="block w-full min-h-touch md:min-h-0 mt-2 text-sm text-fg-muted hover:text-text transition py-2 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("dismiss_cta")}
         </Pressable>

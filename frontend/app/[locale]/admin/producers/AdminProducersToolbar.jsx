@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Star, Warning } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
@@ -56,7 +56,7 @@ function IncompleteToggle({ active, count, onToggle }) {
   return (
     <Pressable
       onClick={() => onToggle((v) => !v)}
-      className={`px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
+      className={`min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
       title={t("producers.toolbar.incomplete_title")}
     >
       <Warning size={ICON_SIZE_SM} weight="fill" className="inline align-[-2px]" aria-hidden="true" /> {active ? t("producers.toolbar.show_all") : t("producers.toolbar.incomplete_label")}
@@ -84,7 +84,7 @@ function ReviewDueToggle({ active, onToggle }) {
   return (
     <Pressable
       onClick={() => onToggle((v) => !v)}
-      className={`px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
+      className={`min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
       title={t("producers.toolbar.review_due_title")}
       aria-pressed={active}
     >
@@ -105,7 +105,7 @@ function StaleToggle({ active, onToggle }) {
   return (
     <Pressable
       onClick={() => onToggle((v) => !v)}
-      className={`px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
+      className={`min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
       aria-pressed={active}
       data-testid="admin-freshness-stale-toggle"
     >
@@ -118,12 +118,12 @@ function ToolbarActions({ onExport }) {
   const t = useTranslations("admin");
   return (
     <>
-      <Pressable onClick={onExport} className="bg-surface border border-border px-4 py-2 rounded-md text-sm">
+      <Pressable onClick={onExport} className="bg-surface border border-border min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm">
         {t("producers.toolbar.export")}
       </Pressable>
       <Link
         href="/admin/producers/new"
-        className="bg-primary text-white px-4 py-2 rounded-full text-sm whitespace-nowrap text-center"
+        className={`${buttonLook("primary", "sm")} whitespace-nowrap`}
       >
         {t("producers.toolbar.new_producer")}
       </Link>

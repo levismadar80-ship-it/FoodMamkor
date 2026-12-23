@@ -97,7 +97,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.cost.a": {
-    sha: "a58c1d4eebe8",
+    sha: "8fe7245a313a",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
@@ -228,9 +228,11 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.customer_3_after": {
-    sha: "e384a3b4b657",
+    sha: "1391502a5043",
     claims: [
-      { says: "the phone is proven with a code before the order goes", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_without_whatsapp_there_is_no_code_and_so_no_order" },
+      { says: "a phone nobody proved with a code gets no order", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_without_whatsapp_there_is_no_code_and_so_no_order" },
+      { says: "a guest's order without a new code goes only from the device that proved the phone", check: "pytest:tests/test_meh3684_guest_device.py::test_without_the_cookie_the_same_order_is_refused" },
+      { says: "a signed-in buyer's phone counts only once verified", check: "pytest:tests/test_meh3680_verified_buyer_order.py::test_an_unverified_account_phone_still_needs_a_code" },
       { says: "a code works once and only for its phone", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_code_works_once_and_only_for_its_own_phone" },
       { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
     ],
@@ -349,7 +351,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.google_how": {
-    sha: "53849f436fd7",
+    sha: "3b045461a7d2",
     claims: [
       { says: "the business page links its category page when the category clears the threshold", check: "vitest:__tests__/ProducerDetailCategoryLinks.test.jsx::MEH-4605: the category page when the server's count clears the gate — crumb and header alike" },
       { says: "every approved business is listed in the sitemap", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
@@ -415,7 +417,7 @@ export const GUIDE_CLAIMS = {
     sha: "02ca71e20c31",
     claims: [
       { says: "photos, story, products and reviews each have a short guide", check: () => ["product_photography", "business_story", "product_pricing", "asking_for_reviews"].every((g) => Boolean(he.guides[g]?.title)) },
-      { says: "the page has products, story and reviews", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "the page has products, story and reviews", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
     ],
   },
   "guides.seasonal_calendar.subtitle": {
@@ -515,7 +517,7 @@ export const GUIDE_CLAIMS = {
     sha: "78e9c1e80c5a",
     claims: [
       { says: "a customer who contacted the business can leave a review", check: "pytest:tests/test_reviews.py::test_post_review_success" },
-      { says: "reviews show on the page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → about → owner → reviews → delivery → location → fine print" },
+      { says: "reviews show on the page", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders products → delivery → location → about → owner → reviews → fine print" },
     ],
   },
   "guides.events_workshops.subtitle": {
@@ -692,6 +694,20 @@ export const GUIDE_CLAIMS = {
     sha: "3cfe57931fa5",
     claims: [
       { says: "llms.txt lists the businesses with a link to each", check: "vitest:__tests__/LlmsTxtBusinesses.test.js::many → one line each; no slug falls back to /producer/<id>; no name is skipped" },
+    ],
+  },
+  "guides.asking_for_reviews.body.s0.i0": {
+    sha: "ae49130cd701",
+    claims: [
+      {
+        says: "the card and its button carry the names the guide quotes",
+        check: () => {
+          const quoted = he.guides.asking_for_reviews.body.s0.i0;
+          const card = he.dashboard.producer.request_review;
+          return quoted.includes(`«${card.title}»`) && quoted.includes(`«${card.cta}»`);
+        },
+      },
+      { says: "the card is on the tools tab", check: "vitest:__tests__/RequestReviewCard.test.jsx::approved business → the card is on the tools tab" },
     ],
   },
 };

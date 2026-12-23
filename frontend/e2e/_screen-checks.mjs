@@ -75,7 +75,8 @@ export async function runLayoutChecks(page, viewportName) {
       const clipped = s.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)|circle\(0/.test(s.clipPath);
       const tiny = r.width <= 2 && r.height <= 2;
       const cls = typeof el.className === "string" ? el.className : "";
-      return clipped || tiny || /\bsr-only\b/.test(cls);
+      // A link inside a sr-only block keeps its own size (/map's business list).
+      return clipped || tiny || /\bsr-only\b/.test(cls) || !!el.closest(".sr-only");
     };
     // Leaflet map panes are intentionally larger than their clipping container
     // (tiles extend past the viewport by design) — not a layout defect.
@@ -180,7 +181,26 @@ export async function runLayoutChecks(page, viewportName) {
     // meant for the card's photo (MEH-4162, MEH-4300). Under 24 is still a fault.
     const floorFor = (el) => (el.matches("button") && el.closest('[data-testid="card-badge-strip"]') ? 24 : FLOOR);
     const px = (v) => (/^-?[\d.]+px$/.test(v) ? parseFloat(v) : null);
+    // Also skipped, both in DESIGN.md «Documented exceptions»: a business name on
+    // its card (the photo and the card body open the same page) and map pins
+    // (their size is the map's, and the same businesses are listed beside it).
+    const isExempt = (el) =>
+      (el.tagName === "A" && !!el.closest('[data-testid="card-identity"]')) || !!el.closest(".leaflet-marker-icon");
     const hitSize = (el, r) => {
+      // One of them must be big enough both ways: a wide label over a tall box
+      // is not a 44×44 target.
+      let best = ownHitSize(el, r);
+      // A checkbox or radio takes the tap of its whole label row, and a trigger
+      // the tap of the `.tap-area` drawn on its child.
+      const label = /^(checkbox|radio|file)$/.test(el.type || "") ? el.labels?.[0] : null;
+      for (const other of [label, ...el.querySelectorAll(".tap-area")]) {
+        if (!other) continue;
+        const o = ownHitSize(other, other.getBoundingClientRect());
+        if (Math.min(o.w, o.h) > Math.min(best.w, best.h)) best = o;
+      }
+      return best;
+    };
+    const ownHitSize = (el, r) => {
       let w = r.width, h = r.height;
       for (const pseudo of ["::before", "::after"]) {
         const ps = getComputedStyle(el, pseudo);
@@ -196,18 +216,30 @@ export async function runLayoutChecks(page, viewportName) {
     };
     const isInlineTextLink = (el) => {
       if (el.tagName !== "A") return false;
-      const p = el.parentElement;
+      const hasOwnWords = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent || "").trim() !== "");
+      let p = el.parentElement;
+      let words = !!p && hasOwnWords(p);
+      // The sentence is the block around it: a link wrapped in its own <span>
+      // (a term with its explanation beside it) is still inside that sentence.
+      while (p && ["SPAN", "STRONG", "EM"].includes(p.tagName) && p.parentElement) {
+        if ((p.textContent || "").trim().length > (el.textContent || "").trim().length + 15) break;
+        p = p.parentElement;
+        words ||= hasOwnWords(p);
+      }
       if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD"].includes(p.tagName)) return false;
+      // Climbed past boxes that hold only the link: a row's name beside a
+      // second <span> of details, not a sentence.
+      if (p !== el.parentElement && !words) return false;
       const own = (el.textContent || "").trim().length;
       return (p.textContent || "").trim().length > own + 15;
     };
     const small = [];
     let smallCount = 0;
     const interactive = document.querySelectorAll(
-      'a,button,input,select,textarea,[role="button"],[role="link"],[role="tab"],[onclick]'
+      'a,button,input,select,textarea,summary,[role="button"],[role="link"],[role="tab"],[onclick]'
     );
     interactive.forEach((el) => {
-      if (!isVisible(el)) return;
+      if (!isVisible(el) || isExempt(el)) return;
       if (isScreenReaderOnly(el)) return;
       if (isInlineTextLink(el)) return;
       if (el.closest(".leaflet-control-attribution")) return;
@@ -406,6 +438,8 @@ export async function axeChecks(page) {
  *   WARN only at 0: the first screen offers nothing to do. No upper line:
  *   the header and nav alone are 15–25 controls (staging, 15/12), so a
  *   count line would flag every page and mean nothing.
+ * - Uneven heights in one row (WARN): boxed controls of up to 64px on one
+ *   line of a flex row in <main> that differ by more than 2px.
  * @param {import("@playwright/test").Page} page
  */
 export async function discoveryChecks(page) {
@@ -439,6 +473,8 @@ export async function discoveryChecks(page) {
     // a search field, so a combobox counts only with "search" in its test id
     // or a search word in its name or placeholder.
     const SEARCH_WORD = /search|חיפוש|חפש|מחפש/i;
+    // «חפשו עיר…» in a form (/recommend) picks a place; it searches nothing.
+    const PLACE_WORD = /עיר|יישוב|כתובת|\bcity\b|\btown\b|\baddress\b/i;
     const TEXTLIKE = ':is(input:not([type]),input[type="text"],input[type="search"])';
     const searches = Array.from(
       document.querySelectorAll(
@@ -446,9 +482,20 @@ export async function discoveryChecks(page) {
       ),
     )
       .filter((el) => el.getAttribute("role") !== "combobox" || el.closest('[role="search"]') ||
-        SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`))
+        (SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`) && !PLACE_WORD.test(label(el))))
       .filter(isVisible);
-    const uniqueSearches = [...new Set(searches)];
+    // The header's search is a button that looks like a field and opens a
+    // sheet, so a page with its own field next to it showed two searches and
+    // this check saw one (the /help page, 23/12/2026). Not while a dialog is
+    // open: the sheet covers the button that opened it.
+    const dialogOpen = [...document.querySelectorAll('[aria-modal="true"]')].some(isVisible);
+    const pills = dialogOpen ? [] : [...document.querySelectorAll('header button[data-testid^="header-search"]')].filter(isVisible);
+    // A filter over a list already on the page (a long menu, the orders, the
+    // category picker) does not compete with the site search: Wolt keeps both.
+    // Two of the page's own fields still count.
+    const LIST_FILTERS = '[data-testid="product-search"],[data-testid="orders-search"],[data-testid="order-products-search"],[data-testid="category-search"]';
+    const besidePill = searches.filter((el) => !el.matches(LIST_FILTERS));
+    const uniqueSearches = [...new Set(besidePill.length ? [...pills, ...searches] : searches)];
     if (uniqueSearches.length > 1) {
       out.push({
         severity: "HIGH",
@@ -556,6 +603,46 @@ export async function discoveryChecks(page) {
     }).length;
     if (firstScreen === 0) {
       out.push({ severity: "WARN", checkName: "Nothing to do in the first screen", detail: `0 controls above y=${H}` });
+    }
+
+    // 6 — controls drawn as boxes in one row, at different heights (Sapir
+    // 23/12: a 46px switch beside 38px chips on /events). A switch (tablist,
+    // radiogroup, group) with its own frame is one box. Flex rows only.
+    const FRAME = '[role="tablist"],[role="radiogroup"],[role="group"]';
+    const isBox = (el) => {
+      const s = getComputedStyle(el);
+      const clear = (c) => c === "transparent" || /^rgba\(.*, 0\)$/.test(c);
+      return (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && !clear(s.borderTopColor)) || !clear(s.backgroundColor);
+    };
+    // Not standing in the row itself: laid over it, inside a column (a wrapper
+    // taller than a control) or inside another frame (a search pill's button).
+    const apart = (el, row) => {
+      for (let n = el; n && n !== row; n = n.parentElement) {
+        if (/absolute|fixed/.test(getComputedStyle(n).position)) return true;
+        if (n !== el && (n.getBoundingClientRect().height > 64 || isBox(n))) return true;
+      }
+      return false;
+    };
+    const uneven = new Set();
+    main.querySelectorAll("*").forEach((row) => {
+      const s = getComputedStyle(row);
+      if (!s.display.includes("flex") || s.flexDirection.startsWith("column")) return;
+      const boxes = Array.from(row.querySelectorAll(`a[href],button,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]),${FRAME}`))
+        .filter((el) => isVisible(el) && isBox(el) && !apart(el, row));
+      const own = boxes.filter((el) => !boxes.some((b) => b !== el && b.contains(el)));
+      // Over 64px it is a card or a tile, not a control.
+      const sizes = own.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.height <= 64);
+      for (const first of sizes) {
+        const mid = first.r.top + first.r.height / 2;
+        const line = sizes.filter(({ r }) => Math.abs(r.top + r.height / 2 - mid) < 12);
+        const hs = line.map(({ r }) => r.height);
+        if (line.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) {
+          uneven.add(line.slice(0, 6).map(({ el, r }) => `"${label(el).slice(0, 20)}" ${Math.round(r.height)}px`).join(", "));
+        }
+      }
+    });
+    if (uneven.size) {
+      out.push({ severity: "WARN", checkName: "Uneven heights in one row", detail: [...uneven].slice(0, 4).join(" | ") });
     }
 
     return { out, metrics: { cls, firstScreenControls: firstScreen, searchFields: uniqueSearches.length } };

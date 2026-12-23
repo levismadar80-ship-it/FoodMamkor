@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { Truck, Phone, Clock } from "@phosphor-icons/react";
-import { PickupIcon } from "@/lib/fulfillment-icons";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
@@ -24,11 +23,12 @@ import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppU
 import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
-import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
+import { useCityLabel } from "@/lib/place-names-context";
+import { pickupPointsOf } from "@/lib/producer-points";
 
 // MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
 // card instead of between hairlines, and rows carry their own side padding.
@@ -125,9 +125,10 @@ const NATIONWIDE_BADGE_CLASS =
 
 function NationwideExcept({ excluded, t }) {
   const [expanded, setExpanded] = useState(false);
+  const cityLabel = useCityLabel();
   const collapsible = excluded.length >= EXCLUDED_COLLAPSE_FROM;
   const shown = collapsible && !expanded ? excluded.slice(0, EXCLUDED_PREVIEW_LIMIT) : excluded;
-  const cities = shown.join(", ") + (shown.length < excluded.length ? "…" : "");
+  const cities = shown.map(cityLabel).join(", ") + (shown.length < excluded.length ? "…" : "");
   return (
     <div className="mb-4 flex flex-col items-start gap-1" data-testid="nationwide-except">
       <span className={NATIONWIDE_BADGE_CLASS}>
@@ -274,8 +275,10 @@ const CITY_PREVIEW_LIMIT = 15;
 
 function CompactCities({ areas, t }) {
   const [expanded, setExpanded] = useState(false);
+  const cityLabel = useCityLabel();
+  // Sorted by the name on the screen; the Hebrew collator orders English too (MEH-4467).
   const byCity = collator("he").compare;
-  const sorted = [...areas].sort((a, b) => byCity(a.city, b.city));
+  const sorted = [...areas].sort((a, b) => byCity(cityLabel(a.city), cityLabel(b.city)));
   const overLimit = sorted.length > CITY_PREVIEW_LIMIT;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, CITY_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - CITY_PREVIEW_LIMIT;
@@ -304,7 +307,7 @@ function CompactCities({ areas, t }) {
               >
                 ·
               </span>
-              <span>{da.city}</span>
+              <span>{cityLabel(da.city)}</span>
             </li>
           ))}
         </ul>
@@ -331,9 +334,10 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   // MEH-4423: an «משוער» point's pin is a ~1 km area, not a door — no
   // turn-by-turn link to it (MapPickupPointPanel.jsx does the same).
   const nav = (loc.precision ?? "exact") === "exact" ? coordsNavLinks(loc.lat, loc.lng) : null;
+  const cityLabel = useCityLabel();
   const wazeUrl = nav?.waze ?? null;
   const gmapsUrl = nav?.google ?? null;
-  const heading = loc.label || loc.city;
+  const heading = cityLabel(loc.label || loc.city);
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
@@ -347,7 +351,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
           {loc.city && loc.label && !labelNamesCity(loc.label, loc.city) && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
-              {loc.city}
+              {cityLabel(loc.city)}
             </span>
           )}
         </p>
@@ -433,14 +437,6 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
   return (
     <div className="mb-4">
-      {/* MEH-2592 C: «חינם» once, as a tag beside the heading, instead of on
-          every row (MEH-1646 (b) still holds: every pickup shape says it). */}
-      <FactLine icon={PickupIcon} className="text-base font-bold text-text mb-2" data-testid="pickup-heading">
-        {t("pickup")}
-        <span className="ms-1.5 rounded-full bg-green-50 px-2 py-0.5 text-xs font-bold text-primary">
-          {t("free")}
-        </span>
-      </FactLine>
       <ul className={LIST_CARD}>
         {visible.map((loc, i) => (
           <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
@@ -540,7 +536,7 @@ export default function DeliveryBlock({
   nationwide,
   excluded = [],
   areas = [],
-  pickup = false,
+  part,
   producer = null,
 }) {
   const t = useTranslations("group_buys.delivery");
@@ -621,9 +617,7 @@ export default function DeliveryBlock({
   });
   // MEH-1512 (MEH-1509 chunk 2): real pickup / market_stand rows from
   // locations[]. Branch-kind is out of scope (sibling ticket) → filtered out.
-  const pickupLocations = (producer?.locations || []).filter(
-    (l) => l && (l.kind === "pickup" || l.kind === "market_stand"),
-  );
+  const pickupLocations = pickupPointsOf(producer);
   const hasPickupRows = pickupLocations.length > 0;
   // MEH-1435: city-only areas (no minimum, no dispatch day) render as a compact
   // list; anything info-bearing keeps the MEH-1305 editorial rows unchanged.
@@ -711,15 +705,13 @@ export default function DeliveryBlock({
   ) : null;
   // MEH-1255: nationwide delivery with an exclusion list.
   const hasExclusions = nationwide && excluded.length > 0;
+  // Sapir 23/12: pickup is its own row. A business that names no point has
+  // no details to open: the row's one line says it.
+  if (part === "pickup") {
+    return hasPickupRows ? <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} /> : null;
+  }
   return (
-    <section className="mt-12">
-      {/* MEH-3028: a section heading is text only, site-wide (Sapir, option א,
-          13/11) — supersedes the 30/10 ask to put the truck back here. The
-          truck leads the fee line below instead, via FactLine. */}
-      <SectionHeading size="content" className="mb-4">
-        {t("heading")}
-      </SectionHeading>
-
+    <div data-testid="delivery-details" className="[&>*:last-child]:mb-0">
       {/* MEH-1536: "מגיעים אלייך?" checker — ADDITIVE, at the top of the block.
           Self-gates (offers_delivery, and hides when the answer is trivially
           yes or uniformly no — see DeliveryChecker.jsx:70-83). Everything
@@ -900,26 +892,6 @@ export default function DeliveryBlock({
         // none. `=== false`, not falsy: callers without a producer keep it.
         <p className="text-sm text-fg-muted mb-4">{t("arranged")}</p>
       )}
-
-      {/* Self-pickup (MEH-1512): render real pickup / market_stand rows from
-          producer.locations[] when present — city · label · hours · Waze nav.
-          Fallback preserved (invention-fix 6): pickup_points true but no
-          location rows → today's generic single line, so no producer loses
-          information. MEH-1461 language lock: "איסוף עצמי" only. */}
-      {hasPickupRows ? (
-        <PickupRows locations={pickupLocations} t={t} tMap={tMap} producer={producer} />
-      ) : (
-        pickup && (
-          <FactLine icon={PickupIcon} className="text-base font-bold text-text mb-4" data-testid="pickup-heading">
-            {t("pickup")}
-            {/* MEH-1646 (b): the generic fallback line carries the same tag
-                as the location rows — no producer shape misses it. */}
-            <span className="ms-1.5 rounded-full bg-green-50 px-2 py-0.5 text-xs font-bold text-primary">
-              {t("free")}
-            </span>
-          </FactLine>
-        )
-      )}
-    </section>
+    </div>
   );
 }

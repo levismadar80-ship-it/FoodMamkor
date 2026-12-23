@@ -649,6 +649,7 @@ def claim_producer(
             _producer_approved_body(p_name, producer.slug),  # type: ignore[arg-type]
             html=_producer_approved_html(p_name, producer.slug),  # type: ignore[arg-type]
             test_cause=p_test,
+            kind="producer_approved",
         )
         return ProducerClaimOut(producer_id=p_id, status=producer.status)
     background_tasks.add_task(

@@ -13,8 +13,10 @@
  */
 
 import { useTranslations } from "next-intl";
+import InlineMessage from "@/components/ui/InlineMessage";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { KASHRUT_CODES, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
+import { hasLiveKashrutBadge, kashrutLapsed } from "@/lib/kashrut-lapsed";
 import BadgeRequestForm, { BadgeRequestRow, hasNewerRequest, useBadgeRequests } from "./BadgeRequestForm";
 import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
 import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
@@ -40,6 +42,9 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
   const { requests, loaded: requestsLoaded, reload } = useBadgeRequests(KASHRUT_CODES);
 
   const approvedBadges = profile?.kashrut_badges || [];
+  // MEH-2572: past its date the badge is off the page, though it stays in the list.
+  const lapsed = kashrutLapsed(profile);
+  const hasPending = requests.some((r) => r.status === "pending");
   // MEH-2518: a revoked badge stays in the list with its reason, like a
   // rejected request — the owner should see why it left the page.
   // A rejected/revoked row is history once a newer request for the same badge
@@ -69,7 +74,16 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
   return (
     <div className="space-y-4">
       {/* Chrome + heading live in the EditAccordionCard header (MEH-1116). */}
-      <p className="text-xs text-fg-muted">{t("intro")}</p>
+      {!lapsed && <p className="text-xs text-fg-muted">{t("intro")}</p>}
+
+      {/* MEH-2572: first in the card, in place of the intro that asks whether
+          there is a certificate. */}
+      {lapsed && (
+        <InlineMessage tone="info" variant="box" className="rounded-lg p-3" data-testid="kashrut-lapsed">
+          {t("lapsed")}
+          {requestsLoaded && ` ${t(hasPending ? "lapsed_pending" : "lapsed_next")}`}
+        </InlineMessage>
+      )}
 
       {/* MEH-1439: the owner filled the free-text kosher field but has no
           verified certificate — free-text drives NO public "כשר" filter
@@ -84,8 +98,8 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
           no request waiting; the server refuses to store it beside a current
           one and clears it when a request is sent. */}
       {requestsLoaded &&
-        approvedBadges.length === 0 &&
-        !requests.some((r) => r.status === "pending") && (
+        !hasLiveKashrutBadge(profile) &&
+        !hasPending && (
           <KashrutNoneSwitch profile={profile} onSave={onSave} />
         )}
 
@@ -94,7 +108,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       <KashrutKitchenField profile={profile} onSave={onSave} />
 
       {/* Zone 1 — approved badges (reuse the public strip + its expiry gate). */}
-      {approvedBadges.length > 0 && (
+      {approvedBadges.length > 0 && !lapsed && (
         <div className="space-y-1.5">
           <span className="text-sm font-medium block">{t("approved_heading")}</span>
           <KashrutBadgeStrip

@@ -365,6 +365,8 @@ EXEMPT_TABLES = {
     "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
     "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
+    "producer_unanswered_topics_monthly": "MEH-3506 counts of what real visitors asked the chat; do not fabricate them in the demo seed",
+    "producer_faqs": "MEH-3506 answers a business writes in its own words; do not fabricate them in the demo seed",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
     "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",
     "favorites": f"consumer action — item 11; {_SEEDED_MAY_BE_EMPTY}",
@@ -404,6 +406,11 @@ EXEMPT_TABLES = {
     # MEH-3180: a business with no row is in the launch state (every tool
     # open), and nothing writes a row until billing starts.
     "business_billing": "MEH-3180 billing state per business — no row means the launch state; a row is written only once billing starts, so a full seed leaves it empty",
+    "billing_notices": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_tracks": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_statements": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_adjustments": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_state_changes": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
     "review_photos": "MEH-3034 a customer's own photo on a review, uploaded at runtime; a seeded row would show a photo no customer sent",
     "rescue_reviews": "MEH-2644 rescue-bags pilot — written only after a handed order, runtime only",
     "rescue_typical_items": "MEH-2644 rescue-bags pilot — child rows of rescue_offers, runtime only",
@@ -432,6 +439,7 @@ EXEMPT_TABLES = {
     "oauth_grants": "owner MCP connections of an AI app — created only when an owner approves on the consent page; tokens are stored as hashes, so a seeded row could never be used",
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",
     "email_events": "MEH-3839 delivery events — written only by the signed Resend webhook at runtime; nothing for a seed to show",
+    "email_log": "MEH-3404 log of sent emails — written only when an email leaves at runtime; a seeded row would name an email nobody got",
     "producer_order_feeds": "MEH-3962 private calendar link for an owner's orders — made only when the owner presses «ליצירת קישור ליומן»; a seeded row would be a live token no owner holds",
     "order_handover_links": "MEH-4232 link to one pickup or delivery list, made only when the owner presses the button; a seeded row would be a live token no owner holds",
     "holiday_hours_reminders": "MEH-4568 pre-holiday hours reminder — one row per business per holiday season, written only by the reminder job when it sends and by the owner's answer on the signed link; a seeded row would mark a demo business as already reminded",

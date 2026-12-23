@@ -38,6 +38,10 @@ from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
 from app.schemas.producer_video import VideoOut
+from app.schemas.producer_faqs import (  # MEH-3506
+    ProducerFaqOut,
+    UnansweredTopicOut,
+)
 from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
@@ -160,8 +164,8 @@ class ProducerListOut(BaseModel):
     # MEH-2046: the two fulfillment booleans the consumer surfaces read. Both are
     # computed by attach_badge_fields — NOT columns, so there is no migration —
     # and each mirrors the listing predicate of the same name exactly:
-    #   delivers      ↔ producer_listing._has_delivery_condition()
-    #   offers_pickup ↔ producer_listing._pickup_condition()  (unscoped form)
+    #   delivers      ↔ listing_delivery_filters._has_delivery_condition()
+    #   offers_pickup ↔ listing_delivery_filters._pickup_condition()  (unscoped form)
     # They exist because the card and the filter had already drifted: the badge
     # read the legacy `has_delivery` column OR delivery_count, so a nationwide
     # business (offers_delivery + delivery_nationwide, zero delivery_areas rows)
@@ -278,6 +282,9 @@ class ProducerListOut(BaseModel):
     # count and the owner's switch. Never a tag on the page (Sapir 08/12).
     kashrut_none_declared_at: datetime | None = Field(default=None, exclude=True)
     no_kashrut_certificate: bool = False
+    # MEH-2572: ?kosher=true's own answer for this row, so the site counts the
+    # «כשרות מאומתת» switch without a clock or a second copy of the rule.
+    has_current_kashrut: bool = False
     # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
     cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
@@ -427,6 +434,7 @@ class ProducerListOut(BaseModel):
             self.kashrut_expires_at,
         )
         self.no_kashrut_certificate = status == "no_certificate"
+        self.has_current_kashrut = status == "certified"  # MEH-2572
         return self
 
     @model_validator(mode="after")
@@ -544,6 +552,7 @@ class ProducerDetailOut(ProducerListOut):
     secondary_phone: str | None = None
     secondary_phone_label: str | None = None
     # instagram, facebook, reservation_url: on ProducerListOut since 21/12.
+    tiktok: str | None = None  # MEH-4564
     whatsapp_group: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
     # true so a row written before the column existed (or any client reading an
@@ -632,6 +641,10 @@ class ProducerDetailOut(ProducerListOut):
     # MAX_LIVE_POSTS). Filled by services/producer_detail.detail_payload for
     # the public page; every other builder leaves it empty (no ORM attribute).
     posts: list[ProducerPostOut] = []
+    # MEH-3506: the questions and answers the business wrote, oldest first (at
+    # most MAX_FAQS). Filled for the public page (detail_payload) and for the
+    # owner's own profile (services/producer_faqs.attach_faqs).
+    faqs: list[ProducerFaqOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -960,3 +973,10 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
     # (services/dismissed_hints.py). Owner-only.
     dismissed_hints: list[str] = []
+    # MEH-3506: what the site chat could not answer for her customers in the
+    # last three months, topic and count only (services/unanswered_topics.py).
+    # Owner-only; filled with `faqs` by attach_faqs.
+    unanswered_topics: list[UnansweredTopicOut] = []
+    # MEH-3506: her answers she has not gone over for half a year
+    # (services/producer_faqs.py FAQ_STALE_AFTER). Owner-only, same filling.
+    stale_faq_ids: list[UUID] = []

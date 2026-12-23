@@ -169,7 +169,7 @@ it("Instagram and WhatsApp, not on Google: only what is still open is asked", ()
     marked[question().dataset.question] = pressed();
     answer(question().dataset.question === "reviews" ? "almost_none" : within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")).dataset.testid.slice("presence-answer-".length));
   }
-  expect(asked).toEqual(["ai", "products", "ordering", "hours", "updates", "reviews", "mentions"]);
+  expect(asked).toEqual(["ai", "products", "ordering", "hours", "faq", "updates", "reviews", "mentions"]);
   expect(marked.ordering).toEqual(["presence-answer-whatsapp"]);
   expect(screen.getByTestId("presence-result")).toBeInTheDocument();
 });
@@ -264,6 +264,7 @@ it("the ChatGPT gap opens our Ora score, the mentions gap offers a post, and no 
     const buttons = within(question()).getAllByRole("button").filter((b) => b.dataset.testid?.startsWith("presence-answer-"));
     answer(buttons.at(-1).dataset.testid.slice("presence-answer-".length));
   }
+  fireEvent.click(screen.getByTestId("presence-gaps-more"));
   const ora = screen.getByTestId("presence-ora");
   expect(ora).toHaveAttribute("href", "https://ora.ai/score/mehamakor.co.il");
   expect(ora).toHaveTextContent("דירוג A");

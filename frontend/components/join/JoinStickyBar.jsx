@@ -94,20 +94,21 @@ export default function JoinStickyBar() {
     <div
       data-testid="join-sticky-bar"
       data-visible={visible ? "true" : "false"}
+      // MEH-3080: the phone chat launcher steps aside while the bar is shown.
+      data-chat-hide={visible ? "" : undefined}
       className={`vv-pin fixed inset-x-0 z-40 border-t border-border bg-background bottom-[var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))] md:bottom-0 md:pb-[env(safe-area-inset-bottom,0px)] transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${
         visible ? "visible translate-y-0 opacity-100" : "invisible pointer-events-none translate-y-4 opacity-0"
       }`}
       // MEH-1333 / MEH-2253: hidden = out of the tab order and the a11y tree.
       inert={!visible ? INERT_PRESENT : undefined}
     >
-      {/* The bottom-END corner belongs to the chat launcher (rtl.md, MEH-1135),
-          and it floats over this bar. So the content is grouped at the START
-          and the END is left empty: pe-20 clears the 56px phone launcher at its
-          16px inset; from md the group simply stops well short of the desktop
-          pill. Measured at 390 + 1280 before this: the launcher covered «מצטרפים». */}
+      {/* The bottom-END corner belongs to the chat launcher (rtl.md, MEH-1135).
+          On a phone it steps aside while this bar is shown (data-chat-hide
+          above), so the text runs to the bar's end. From md it stays: the group
+          sits at the START and stops well short of it. */}
       <div
         data-testid="join-sticky-content"
-        className="mx-auto flex max-w-5xl items-center justify-start gap-3 py-3 ps-4 pe-20 sm:ps-6 md:gap-5 md:pe-6"
+        className="mx-auto flex max-w-5xl items-center justify-start gap-3 px-4 py-3 sm:px-6 md:gap-5"
       >
         <BusinessCtaLink
           href="/register/producer"

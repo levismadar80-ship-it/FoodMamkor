@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * Purpose:  Fail on any finding of eslint-plugin-playwright's recommended
+ *           rules in frontend/e2e (MEH-4707).
+ *
  * e2e-playwright-lint-ratchet — eslint-plugin-playwright's recommended rules
  * hold in frontend/e2e with zero findings (MEH-4707).
  *

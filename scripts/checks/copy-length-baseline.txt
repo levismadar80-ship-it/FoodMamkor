@@ -10,7 +10,7 @@ dashboard.producer.images.add_cta	6	button
 dashboard.producer.name_change.submit_cta	4	button
 holidays.rosh_hashana.cta	4	button
 holidays.shavuot.cta	4	button
-map.filter.day_bridge_cta	7	button
+map.filter.day_bridge_cta	6	button
 owner_invite.submit	4	button
 phone_verify.resend_cta	5	button
 producer.detail.sections.products.sheet_cta	4	button
@@ -18,5 +18,4 @@ producers.catalog_empty.add_cta	4	button
 producers.catalog_empty.notify_cta	5	button
 qr_card.cta	4	button
 rescue.section.cta	5	button
-sweep_tail.messages.cta_map	4	button
 terms.sections.report.item_button	8	button

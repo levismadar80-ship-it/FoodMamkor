@@ -17,10 +17,10 @@ import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/env";
 
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
-const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_bag", "fee_item_free"];
+const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_order", "fee_item_bag", "fee_item_free"];
 const BAG_ONLY_ITEMS = ["fee_item_bag"];
 // Same order as the NOTES list on the page.
-const NOTES = ["counted", "notice", "money", "early", "dispute", "change", "trial", "cancel", "unpaid"];
+const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "trial", "cancel", "unpaid"];
 
 /**
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
@@ -68,6 +68,8 @@ export function buildPricingMd(t, bagsOn, v) {
     `### ${say("stay_title")}: ${say("stay_price")}`,
     "",
     say("stay_body"),
+    "",
+    say("stay_note"),
     "",
     ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", say(`${k}_body`), ""]),
     `## ${say("never_title")}`,

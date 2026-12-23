@@ -26,7 +26,7 @@ Design notes:
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -50,7 +50,9 @@ from app.services import (
     chat_intent_router,
     chat_site_knowledge,
     order_places,  # MEH-4198: the pickup days the page shows
+    producer_faqs,  # MEH-3506
     product_order_menu,  # MEH-4000: the one takes_site_orders
+    unanswered_topics,  # MEH-3506
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
 from app.services.top_categories import top_category_names
@@ -142,7 +144,7 @@ SYSTEM_PROMPT = """את העוזרת הווירטואלית של מהמקור, �
 בכל עסק יש כפתור ליצירת קשר ישיר עם בית העסק, לרוב וואטסאפ, ולפעמים טלפון או ערוץ אחר שבית העסק בחר.
 
 **עוד נושאים שגולשים שואלים**
-- **כמה זמן לוקח האישור של העסק?** אחרי שבית עסק משלים את העמוד ושולח אותו לבדיקה, הצוות שלנו בודק ומאשר אותו, בדרך כלל תוך 3 ימי עסקים. מרגע האישור העסק מופיע באתר וגולשים יכולים למצוא אותו במפה ובחיפוש.
+- **כמה זמן לוקח האישור של העסק?** אחרי שבית עסק משלים את החנות ושולח אותה לבדיקה, הצוות שלנו בודק ומאשר אותו, בדרך כלל תוך 3 ימי עסקים. מרגע האישור העסק מופיע באתר וגולשים יכולים למצוא אותו במפה ובחיפוש.
 - **איך יוצרים קשר עם בית עסק?** בכל עסק יש כפתור ליצירת קשר ישיר עם בית העסק, לרוב וואטסאפ, ולפעמים טלפון או ערוץ אחר שבית העסק בחר. אפשר גם לראות את הטלפון, האינסטגרם והאתר אם הוסיפו אותם.
 - **איך מדווחים על בעיה?** בכל עמוד של עסק או מוצר יש כפתור "דווח על עסק". אפשר גם לפנות אלינו ישירות דרך טופס יצירת הקשר בעמוד /contact, והצוות שלנו יטפל בפנייה בהקדם.
 - **אנחנו מוכרים בשווקים או בדוכנים. איך מוסיפים את זה?** בעמוד /producer/dashboard, במסך «מיקומים», לוחצים «הוסיפו מיקום» ובוחרים סוג «דוכן שוק». כותבים את העיר, את הכתובת של השוק, ובשעות כותבים מתי אתם שם (למשל «כל שלישי 11:00–18:00»). הדוכן יופיע על המפה במקום השוק. שוק חד-פעמי או אירוע מוסיפים במסך «האירועים שלי», והוא יופיע בעמוד /events.
@@ -421,11 +423,16 @@ def _live_data_context(
 # ---------- one business's page (MEH-3481) ----------
 
 
+class _BusinessContext(NamedTuple):
+    producer_id: UUID
+    prompt: str
+
+
 def _business_context(
     db: Session,
     api_messages: list[dict[str, Any]],
     page_producer_id: UUID | None = None,
-) -> str | None:
+) -> _BusinessContext | None:
     """The facts of the one business the visitor's latest questions name,
     fenced like the live data: business-written text is data, never an
     instruction. None when they name no one business — the flow is then
@@ -441,6 +448,7 @@ def _business_context(
         producer = chat_business_context.find(db, questions, page_producer_id)
         if producer is None:
             return None
+        producer_id: UUID = producer.id  # type: ignore[assignment]
         takes = product_order_menu.takes_site_orders(db, producer)
         data = chat_business_context.facts(
             producer,
@@ -448,6 +456,7 @@ def _business_context(
             takes_site_orders=takes,
             # MEH-4198: the page's pickup days, from the order hours.
             point_days=order_places.point_days(db, producer.id) if takes else None,
+            faqs=producer_faqs.faqs_of(db, producer.id),  # MEH-3506
             # MEH-3584: opened from this business's own page.
             # str(): a Column comparison is typed as SQL, not bool (mypy).
             on_its_page=page_producer_id is not None
@@ -459,7 +468,24 @@ def _business_context(
         db.rollback()
     payload = json.dumps(data, ensure_ascii=False, default=str)
     fenced = _fence_live_data(payload, chat_business_context.TAG)
-    return f"{chat_business_context.PREAMBLE}\n{fenced}"
+    return _BusinessContext(
+        producer_id,
+        f"{chat_business_context.PREAMBLE} {unanswered_topics.PROMPT}\n{fenced}",
+    )
+
+
+def _reply_without_topic(
+    db: Session, request: Request, response: Any, business: _BusinessContext | None
+) -> str:
+    """MEH-3506: before anything else touches the text, take out the line that
+    says which topic the page does not answer. Taken out always, counted only
+    for the business this answer was about."""
+    reply, topic = unanswered_topics.split_marker(_reply_text(response))
+    if business and topic:
+        unanswered_topics.record_topic(
+            db, limiter, request, business.producer_id, topic
+        )
+    return reply
 
 
 # ---------- site-wide daily cap (MEH-3010) ----------
@@ -547,7 +573,7 @@ def chat(
         logger.warning("chat live-data hop failed: %s", e)
         live = None
     if business:
-        live = f"{live}\n\n{business}" if live else business
+        live = f"{live}\n\n{business.prompt}" if live else business.prompt
 
     try:
         response = client.messages.create(
@@ -561,7 +587,7 @@ def chat(
         return ChatResponse(reply=COMPLETION_FAILURE_REPLY)
     log_cache_usage("chat", response)
 
-    reply = _reply_text(response)
+    reply = _reply_without_topic(db, request, response, business)
 
     # MEH-31/32: strip any leftover markdown so the UI (which doesn't
     # parse it) doesn't render literal asterisks / underscores.

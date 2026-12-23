@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """One word for what a business gets, in every text its owner reads (ADR-049).
 
+Purpose:  keep one name for the shop a business has here, and make changing it one command.
+
 The word, the old words, and where owners read are in owner-word.json, with other things that must keep one name. The
 guard owner-word-guard.sh runs `check`; the other modes are for changing the
 word later (Sapir 23/12/2026: «אם אני ארצה להחליף בעתיד»).
@@ -30,12 +32,16 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG = json.loads((Path(__file__).with_name("owner-word.json")).read_text("utf-8"))
 HE = ROOT / "frontend" / "messages" / "he.json"
 START, END = r"(?<![א-ת])([והבלמכש]{0,3})", r"(?![א-ת])"
-OLD = re.compile(START + "(?:" + "|".join(CONFIG["old"]) + ")(?<!מדף)" + END)  # מדף is a shelf
+# «מדף» is a shelf, unless a business follows it: «מדף בית העסק» is «from the page».
+OLD = re.compile(
+    START + "(?:" + "|".join(CONFIG["old"]) + ")(?:(?<!מדף)|(?= (?:בית העסק|העסק|של |שלכם)))" + END
+)
 # «אתר» is still Mehamakor, or a site the owner has elsewhere: only «her site here» is old.
 OLD_HERE = re.compile(START + "(?:" + "|".join(CONFIG["old_here"]) + ")" + END)
 ALLOWED = re.compile("|".join(CONFIG["allowed_phrases"]))
 NAMES = [(re.compile(START + f"(?:{n['old']})" + END), n["say"], re.compile(n["unless"])) for n in CONFIG["other_names"]]
-CURRENT = re.compile(START + CONFIG["word"] + r"(?= (?:אונליין|שלכם|שלי|שלנו|של |מוכנה))")
+# Every use of the word but a physical shop; the reader of `prepare` drops the rest.
+CURRENT = re.compile(START + CONFIG["word"] + END + r"(?! (?:פיזית|או |מעדנייה))")
 
 
 def leaves(node, path=()):
@@ -173,6 +179,7 @@ def self_test() -> int:
         ("לעמוד בדרישות החוק", False),
         ("צפיות בעמוד. חזרה לדף הבית", True),
         ("מוצרי מדף", False),
+        ("להגיב מדף בית העסק", True),
     ]
     wrong = [text for text, expected in cases if old_word_in(text) != expected]
     names = [
@@ -184,6 +191,8 @@ def self_test() -> int:
         ("אנשים קונים מאנשים", None),
     ]
     wrong += [text for text, expected in names if second_name_in(text) != expected]
+    listed = [("החנות עונה לבד", True), ("חנות פיזית או דוכן", False)]
+    wrong += [text for text, expected in listed if bool(CURRENT.search(text)) != expected]
     docstring = 'def f():\n    """העמוד שלכם"""\n    return "האתר שלכם"\n'  # retired-ok: a self-test case
     if [t for _, t in python_texts(docstring)] != ["האתר שלכם"]:
         wrong.append("docstring read as copy")

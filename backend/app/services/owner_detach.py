@@ -15,7 +15,7 @@ History:  MEH-3256 (grill retro D9, creation).
 from html import escape as html_escape
 
 from app.services.email import send_email
-from app.services.email_layout import frame
+from app.services.email_layout import frame, greeting_html
 
 
 def send_owner_detached_email(
@@ -39,10 +39,11 @@ def send_owner_detached_email(
         for line in lines
     )
     html_body = frame(
-        html_escape(greeting),
+        html_escape(subject),
         f"""\
-            {paragraphs}
+            {greeting_html(greeting)}{paragraphs}
         """,
+        preheader=lines[0],
     )
     send_email(
         email, subject, body, html=html_body, test_cause=test_cause, kind="owner_detach"

@@ -119,6 +119,7 @@ def send_owner_draft_merged(
             "מהמקור - החנות שהכנו לכם חוברה לחשבון",
             body,
             test_cause=test_cause,
+            kind="page_merged",
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Draft-merged email FAILED: %s", e)
@@ -171,6 +172,7 @@ def send_other_owner_merged(
             "מהמקור - החנות שפתחתם אוחדה עם החנות הקיימת של העסק",
             body,
             test_cause=test_cause,
+            kind="page_merged",
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Other-owner merged email FAILED: %s", e)
@@ -211,6 +213,7 @@ def send_keep_owner_merged(
             "מהמקור - איחדנו חנות כפולה של העסק שלכם",
             body,
             test_cause=test_cause,
+            kind="page_merged",
         )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[EMAIL] Keep-owner merged email FAILED: %s", e)
