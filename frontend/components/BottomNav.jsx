@@ -403,6 +403,7 @@ export default function BottomNav() {
           <div className="relative flex-1 flex">
             <Pressable
               type="button"
+              data-replay-tap="" // a tap before React runs is kept (MEH-4467)
               onClick={() => setSheetOpen((v) => !v)}
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}

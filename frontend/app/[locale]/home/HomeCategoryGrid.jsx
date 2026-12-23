@@ -77,7 +77,7 @@ export const HomeCategoryGrid = forwardRef(
             className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
-            <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
+            <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
               className="group flex w-[max(76px,4.75rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:w-auto"
               data-testid="home-all-categories-tile">
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">

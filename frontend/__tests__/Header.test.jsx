@@ -265,12 +265,14 @@ describe("Header", () => {
     // Off /producers a tap opens the search sheet; on /producers, which has its
     // own field, it focuses that field (MEH-819's ?focus=1). Against the old
     // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
-    it("server search controls are disabled until their client handler is ready", () => {
+    // A server button must not swallow a click: it is disabled until its handler
+    // is ready, or it is marked and the early tap is kept (MEH-4467).
+    it("server search controls never drop a click: desktop waits, the phone keeps the tap", () => {
       const html = serializeServerMarkup(<Header />);
-      for (const id of ["header-search", "header-search-mobile"]) {
-        const button = html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
-        expect(button).toMatch(/\sdisabled=""/);
-      }
+      const button = (id) => html.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0];
+      expect(button("header-search")).toMatch(/\sdisabled=""/);
+      expect(button("header-search-mobile")).toMatch(/\sdata-replay-tap=""/);
+      expect(button("header-search-mobile")).not.toMatch(/\sdisabled=""/);
     });
 
     it.each(["/help", "/producer/dashboard", "/admin/help", "/admin/copy"])("on %s, which has its own search, the header shows none and «/» goes to the page's field", (path) => {
