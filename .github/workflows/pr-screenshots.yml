@@ -26,6 +26,14 @@
 # (re-add the `merge-queue` label to start one without a push). A missing or
 # unreadable answer fails, never passes.
 #
+# The visual review is a paid API request (about $0.14), so it runs once a PR
+# is ready to merge, not on every push: on 22-23/12 about 230 reviews in 26
+# hours spent the key's whole monthly cap, and then no UI PR could merge. It
+# runs when the PR carries the `merge-queue` label (added now, or already on
+# at a push) and on a manual run with `pr`. Any other head of a UI PR gets
+# `Visual review` = pending, which the queue does not accept as green. The
+# screenshots are still captured on every ready head.
+#
 # Triggers:
 # - a ready PR to staging, on every new head (opened, synchronize, reopened,
 #   ready_for_review), in both CI modes; never on a Mergify batch;
@@ -123,6 +131,7 @@ jobs:
           EVENT_PR: ${{ github.event.pull_request.number }}
           EVENT_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_ACTION: ${{ github.event.action }}
+          QUEUED: ${{ contains(github.event.pull_request.labels.*.name, 'merge-queue') }}
           INPUT_PR: ${{ inputs.pr }}
           INPUT_PAGES: ${{ inputs.pages }}
         run: |
@@ -163,7 +172,9 @@ jobs:
             [ -z "$chunk" ] && break
             printf '%s\n' "$chunk" >> /tmp/changed-files.txt
           done
-          { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+          review=false
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$QUEUED" = "true" ]; then review=true; fi
+          { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; echo "review=$review"; } >> "$GITHUB_OUTPUT"
 
       - name: Check out the capture scripts (this workflow's revision)
         if: steps.pr.outputs.mode != 'skip'
@@ -245,7 +256,7 @@ jobs:
       # MEH-3816 follow-up: a Claude that did not write the code reads the shots.
       - name: Write the visual review brief
         id: vr_brief
-        if: steps.shots.outcome == 'success' && steps.pr.outputs.mode == 'pr'
+        if: steps.shots.outcome == 'success' && steps.pr.outputs.mode == 'pr' && steps.pr.outputs.review == 'true'
         env:
           API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
@@ -368,6 +379,7 @@ jobs:
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
+          REVIEW: ${{ steps.pr.outputs.review }}
           REVIEW_OUTCOME: ${{ steps.vr_brief.outputs.api == 'true' && steps.visual_reviewer_api.outcome || steps.visual_reviewer.outcome }}
         run: |
           set -euo pipefail
@@ -376,6 +388,8 @@ jobs:
             state=success; desc="no UI file in the diff, no visual review needed"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="no screenshots were captured, so nothing was reviewed"
+          elif [ "$REVIEW" = "false" ]; then
+            state=pending; desc="not read yet: runs when the merge-queue label is added"
           elif [ "$REVIEW_OUTCOME" != "success" ]; then
             # Never print the execution log or reflect model text in a status.
             state=failure
