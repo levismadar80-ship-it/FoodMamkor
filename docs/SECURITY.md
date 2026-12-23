@@ -131,8 +131,9 @@ limiter = Limiter(key_func=get_real_client_ip)
 #   window ends, and can be repeated; open sessions and Google/Apple sign-in keep working.
 def login(request: Request, ...):
 
-@router.post("/auth/register")
-@limiter.limit("3/hour")
+@router.post("/auth/register")        # /auth/register/producer: the same two limits
+@limiter.limit("10/hour")         # per real client IP
+@limiter.limit("5/15 minutes", key_func=email_from_body)   # per email address
 
 @router.post("/home-products")
 @limiter.limit("10/hour")
@@ -739,6 +740,20 @@ Since 20/12 both audits are also `CI gate` legs in `pr-checks.yml`
 (`pip-audit`, and `npm-audit` running `npm audit --package-lock-only
 --audit-level=high` in `frontend/`), enforced on a PR that changes that
 stack's manifests. `dependency-audit.yml` below stays the weekly sweep.
+
+**Time to fix (ASVS 5.0 15.1.1, MEH-4467, 23/12/2026).** Counted from the day
+the alert opens, for the backend and the frontend alike:
+
+| Severity | Fixed within |
+|---|---|
+| critical, high | 7 days; until then the audits above block a PR that touches that stack's manifests |
+| medium | 30 days |
+| low | 90 days |
+| no known vulnerability | Dependabot's weekly PRs, no deadline |
+
+When no fixed release exists, the exception is written here with a date on which the
+exception lapses by itself. The whole comparison with the standard:
+[docs/audits/2026-12-asvs-l1.md](./audits/2026-12-asvs-l1.md).
 
 One dated exception (Sapir, 22/12/2026): the `CI gate` leg ignores
 CVE-2026-137940 (Pillow ImageMath divide crash, no fixed release, ImageMath is
