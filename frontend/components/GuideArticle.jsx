@@ -197,13 +197,16 @@ function renderBlock(block, i) {
         <GuideDetails
           key={key}
           id={block.id}
-          summary={
-            <>
-              {block.text}
-              {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
-            </>
-          }
+          summary={block.text}
         >
+          {/* Inside the section, not in its <summary>: a link or a button in a
+              summary is a control inside a control, which a screen reader does
+              not announce (axe nested-interactive). */}
+          {block.term ? (
+            <div className="-ms-1 mb-2">
+              <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} />
+            </div>
+          ) : null}
           {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis, refs: block.refs }, `${i}-list`)}
         </GuideDetails>
       );

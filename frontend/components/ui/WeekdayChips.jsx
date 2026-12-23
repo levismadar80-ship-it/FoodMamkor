@@ -28,6 +28,13 @@ import { CHIP, CHIP_ON as ON, CHIP_OFF as OFF } from "@/components/ui/ToggleChip
 const ROW_CHIP = CHIP.replace("min-w-11", "min-w-0").replace("px-3", "px-0");
 
 /**
+ * The chip shows «א׳» and is read «ראשון (א׳)»: someone who asks for a button
+ * by the letters on it finds it only when its name holds them (WCAG 2.5.3).
+ * @param {string} long @param {string} short
+ */
+const dayName = (long, short) => (long.includes(short) ? long : `${long} (${short})`);
+
+/**
  * @param {{ labelledBy: string, value: number | null | undefined, onChange: (mask: number | null) => void,
  *   everyLabel?: string | null, testIdPrefix: string, everyTestId?: string }} props
  *   everyLabel — the «כל הימים» chip's text; null leaves it out, and then
@@ -54,7 +61,7 @@ export default function WeekdayChips({ labelledBy, value, onChange, everyLabel =
         </button>
       )}
       {[...Array(DAYS_IN_WEEK).keys()].map((day) => (
-        <button key={day} type="button" aria-pressed={chosen.includes(day)} aria-label={long[day]} onClick={() => toggle(day)}
+        <button key={day} type="button" aria-pressed={chosen.includes(day)} aria-label={dayName(long[day], short[day])} onClick={() => toggle(day)}
           className={`${withEvery ? CHIP : ROW_CHIP} ${chosen.includes(day) ? ON : OFF}`} data-testid={`${testIdPrefix}-${day}`}>
           {short[day]}
         </button>
