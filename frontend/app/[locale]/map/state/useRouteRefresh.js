@@ -58,7 +58,7 @@ async function readBusiness(id) {
  * @param {RouteStop} stop @param {any} producer
  * @param {(producer: any, location: any) => RouteStop | null} stopFor
  */
-export function freshStop(stop, producer, stopFor) {
+function freshStop(stop, producer, stopFor) {
   const same = (producer.locations ?? []).find(
     (/** @type {any} */ l) => Number(l.lat) === stop.lat && Number(l.lng) === stop.lng,
   );
