@@ -194,7 +194,7 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
 
 
 def _matching_cities(db: Session, tokens: list[str], limit: int) -> set[str]:
-    """Towns of live businesses and towns they deliver to."""
+    """Towns of live businesses, and every delivery town in the table."""
     city_rows = (
         db.query(Producer.city)
         .filter(is_business())  # MEH-2459
