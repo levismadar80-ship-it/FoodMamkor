@@ -18,7 +18,7 @@ const HINT_KEY = "guest_favorites_signin_hint";
 // POST per business (60 a minute), so the list stays well under both.
 export const GUEST_FAVORITES_MAX = 30;
 /** From this many saves the heart suggests signing in, once per browser. */
-export const SIGN_IN_HINT_FROM = 3;
+const SIGN_IN_HINT_FROM = 3;
 
 const ID = /^[\w-]{1,64}$/;
 
