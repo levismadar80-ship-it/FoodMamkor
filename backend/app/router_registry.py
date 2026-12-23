@@ -12,6 +12,7 @@ from app.routers import (
     admin_checklist,
     admin_extra,
     admin_kashrut,
+    admin_emails,  # MEH-3404
     admin_holiday_campaigns,
     admin_outreach,
     admin_order_destinations,  # MEH-4424
@@ -366,6 +367,15 @@ def _include_group_buys(app: FastAPI) -> None:
     app.include_router(group_buys.me_router)
 
 
+def _include_admin_sent_messages(app: FastAPI) -> None:
+    """What we sent and whether it arrived (its own function for the PLR0915
+    statement cap)."""
+    # MEH-771 Chunk C: admin view of undelivered WhatsApp sends.
+    app.include_router(admin_whatsapp.router)
+    # MEH-3404: the emails we sent, whether each arrived, and send again.
+    app.include_router(admin_emails.router)
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -423,8 +433,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(users_me.router)
     app.include_router(admin_outreach.router)
     app.include_router(admin_outreach.prefill_router)
-    # MEH-771 Chunk C: admin view of undelivered WhatsApp sends.
-    app.include_router(admin_whatsapp.router)
+    _include_admin_sent_messages(app)
     app.include_router(chat.router)
     # MEH-2633: public community suggestions (POST /business-suggestions).
     app.include_router(business_suggestions.router)

@@ -684,6 +684,31 @@ class OutboundMessageAdminOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+# MEH-3404: one row of the admin's sent-email log (services/email_log.py).
+class EmailLogOut(BaseModel):
+    id: UUID
+    created_at: datetime
+    kind: str
+    # The account's address when the email went to it, else «***@domain».
+    recipient: str
+    business_name: str | None = None
+    status: Literal[
+        "complained",
+        "bounced",
+        "failed",
+        "delivered",
+        "delayed",
+        "redirected",
+        "sent",
+    ]
+    can_resend: bool
+    resent_at: datetime | None = None
+
+
+class EmailLogListOut(BaseModel):
+    items: list[EmailLogOut]
+
+
 # MEH-2557: saved recipes / events / experiences (table saved_items, MEH-2556).
 SavedItemType = Literal["recipe", "event", "experience"]
 

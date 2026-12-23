@@ -286,6 +286,8 @@ graph TD
     Sheet[Leads Google Sheet Apps Script] --> LeadsSync[GET /internal/leads-sync<br/>🔑 MEH-4310 shared secret, 404 until set<br/>read only, phones + status per business<br/>+ outreach leads, no suggester MEH-4536]
     AdminWhatsapp[/admin/whatsapp-failures page] --> AdminWaFailed[GET /admin/whatsapp/failed<br/>🛡️ MEH-771 Chunk C undelivered outbound<br/>status IN failed,window_expired, or accepted &gt;1 day<br/>with no receipt (stuck, MEH-2122 E) · last 7d<br/>list-only, no resend/retry]
     AdminWhatsapp --> AdminWaBlocked[GET /admin/whatsapp/blocked<br/>🛡️ MEH-3402 staging-only capture<br/>status = blocked_nonprod, with content · last 7d · max 200]
+    AdminEmails[/admin/emails page] --> AdminEmailList[GET /admin/emails<br/>🛡️ MEH-3404 sent emails, last 30 days<br/>status from email_events, keyset cursor before+before_id]
+    AdminEmails --> AdminEmailResend[POST /admin/emails/#123;log_id#125;/resend<br/>🛡️ MEH-3404 reads the email back from Resend, sends it once per 10 min]
 ```
 
 ## 6. Marketing + misc (anonymous, rate-limited)

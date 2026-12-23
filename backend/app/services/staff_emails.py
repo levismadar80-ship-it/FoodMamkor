@@ -67,4 +67,5 @@ def send_staff_invite_email(
         _body(business, link),
         html=_html(business, link),
         test_cause=test_cause,
+        kind="staff_invite",
     )

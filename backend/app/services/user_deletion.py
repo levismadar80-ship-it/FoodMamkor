@@ -39,7 +39,7 @@ from app.models.models import (
 )
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
-from app.services import retired_slugs  # MEH-2528
+from app.services import email_log, retired_slugs  # MEH-3404, MEH-2528
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
@@ -314,6 +314,8 @@ def _erase_contact_trail(
       SET NULL and would otherwise leave the email behind.
     - inbound_messages / outbound_messages (the WhatsApp inbox): by her
       phone and, when her business goes with her, the business phone.
+    - email_log (MEH-3404): the rows of the emails we sent her, by account and
+      by the fingerprint of her address.
     - outreach_leads: the lead is about a business and stays; only the
       suggester's name and email are cleared, with her update consent.
 
@@ -325,6 +327,7 @@ def _erase_contact_trail(
     admin inbox, not anyone's account data.
     """
     email = (user.email or "").strip().lower()
+    email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(
             func.lower(NewsletterSubscriber.email) == email

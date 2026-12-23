@@ -1331,6 +1331,12 @@ email_events (id uuid PK, svix_id varchar(64) UNIQUE, event_type varchar(40),
                         kind varchar(40), user_id FK→users SET NULL,
                         recipient_domain varchar(255), resend_email_id,
                         detail varchar(80), created_at)               -- MEH-3839
+email_log (id uuid PK, kind varchar(40), outcome sent|redirected|failed (CHECK),
+                        user_id FK→users SET NULL, producer_id uuid (no FK),
+                        recipient_hash varchar(64)
+                        (keyed HMAC, never the address), recipient_domain,
+                        resend_email_id, error varchar(80), resent_at,
+                        created_at, updated_at)                       -- MEH-3404
 share_links (id uuid PK, code_hash varchar(64) UNIQUE (sha256 of the code,
                         never the code), scope draft_preview|producer_claim
                         (CHECK), producer_id FK→producers CASCADE, expires_at,
@@ -3017,6 +3023,21 @@ GET    /admin/whatsapp/failed     admin — undelivered outbound (status IN fail
                                   undelivered_whatsapp_7d uses the same
                                   predicate (services/whatsapp.py
                                   undelivered_predicate).
+GET    /admin/emails             admin — MEH-3404: the emails sent in the last 30
+                                 days, newest first: kind, recipient, business,
+                                 status (delivered | sent | delayed | bounced |
+                                 failed | complained | redirected, from email_events
+                                 at read time), can_resend, resent_at. `q` = a full
+                                 address or part of a business / account name;
+                                 `status=problem` = failed, bounced, spam. Pages by
+                                 `before` + `before_id`, `limit` up to 100.
+POST   /admin/emails/{log_id}/resend  admin — send that email again to the same
+                                 address (30/hour, 204). The words are read back from
+                                 Resend. 404 gone · 409 a kind that may not be sent
+                                 again, a spam complaint, a customer's details when
+                                 the account no longer runs that business, sent
+                                 under 10 minutes ago, or Resend did not give or
+                                 take it.
 GET    /admin/whatsapp/blocked    admin — MEH-3402 follow-up: messages the
                                   outbound guard dropped outside production
                                   (status = blocked_nonprod), last 7 days,

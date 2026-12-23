@@ -439,6 +439,7 @@ EXEMPT_TABLES = {
     "oauth_grants": "owner MCP connections of an AI app — created only when an owner approves on the consent page; tokens are stored as hashes, so a seeded row could never be used",
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",
     "email_events": "MEH-3839 delivery events — written only by the signed Resend webhook at runtime; nothing for a seed to show",
+    "email_log": "MEH-3404 log of sent emails — written only when an email leaves at runtime; a seeded row would name an email nobody got",
     "producer_order_feeds": "MEH-3962 private calendar link for an owner's orders — made only when the owner presses «ליצירת קישור ליומן»; a seeded row would be a live token no owner holds",
     "order_handover_links": "MEH-4232 link to one pickup or delivery list, made only when the owner presses the button; a seeded row would be a live token no owner holds",
     "holiday_hours_reminders": "MEH-4568 pre-holiday hours reminder — one row per business per holiday season, written only by the reminder job when it sends and by the owner's answer on the signed link; a seeded row would mark a demo business as already reminded",

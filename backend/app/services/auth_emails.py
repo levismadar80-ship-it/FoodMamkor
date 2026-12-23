@@ -66,6 +66,7 @@ def send_reset_email(
         body,
         html=html_body,
         test_cause=test_cause,
+        kind="password_reset",
     )
 
 
@@ -124,6 +125,7 @@ def send_verify_email(
         body,
         html=html_body,
         test_cause=test_cause,
+        kind="verify_email",
     )
     return True
 
@@ -217,6 +219,7 @@ def send_welcome_email(
         body,
         html=html_body,
         test_cause=test_cause,
+        kind="welcome",
     )
     return True
 
@@ -286,6 +289,7 @@ def send_duplicate_attempt_email(
             "ניסיון רישום עסק במהמקור: כבר יש חשבון",
             body,
             test_cause=test_cause,
+            kind="duplicate_signup",
         )
         return
     subject = "ניסיון רישום במהמקור: כבר יש חשבון"
@@ -310,7 +314,7 @@ def send_duplicate_attempt_email(
             f"בברכה,\n"
             f"צוות מהמקור"
         )
-    send_email(email, subject, body, test_cause=test_cause)
+    send_email(email, subject, body, test_cause=test_cause, kind="duplicate_signup")
 
 
 def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None:
@@ -324,7 +328,13 @@ def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None
         f"אם לא אתם ביקשתם למחוק את החשבון, צרו איתנו קשר מיד.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    send_email(email, "מהמקור - החשבון נמחק", body, test_cause=test_cause)
+    send_email(
+        email,
+        "מהמקור - החשבון נמחק",
+        body,
+        test_cause=test_cause,
+        kind="account_deleted",
+    )
 
 
 def _hint(address: str) -> str:
@@ -368,6 +378,7 @@ def send_email_changed_notice(
         "מהמקור - כתובת המייל בחשבון שונתה",
         body,
         test_cause=test_cause,
+        kind="email_changed",
     )
 
 
@@ -395,6 +406,7 @@ def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
         "מהמקור - הסיסמה בחשבון שונתה",
         body,
         test_cause=test_cause,
+        kind="password_changed",
     )
 
 
@@ -421,6 +433,7 @@ def send_admin_connection_notice(
         "מהמקור - עוזרת AI חוברה לחשבון המנהלת",
         body,
         test_cause=test_cause,
+        kind="admin_app_connected",
     )
     if result in ("failed", "unconfigured"):
         # Fable review 10/12, finding 8: this mail is her only sign of a
@@ -553,4 +566,11 @@ def send_owner_invite_code_email(
             <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
         """,
     )
-    send_email(email, subject, body, html=html_body, test_cause=test_cause)
+    send_email(
+        email,
+        subject,
+        body,
+        html=html_body,
+        test_cause=test_cause,
+        kind="owner_invite_code",
+    )
