@@ -96,10 +96,12 @@ const Z_INDEX = {
   "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
   "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
-  "account-scrim": "1056", // AccountSheet overlay — above the chat launcher
-  "account-sheet": "1057", // AccountSheet panel
-  "product-sheet": "1060", // public product sheet
   "cookie-banner": "1100", // cookie banner
+  // A sheet the visitor opened sits above the cookie banner, which otherwise
+  // covers its last button until she answers.
+  "account-scrim": "1110", // AccountSheet overlay
+  "account-sheet": "1111", // AccountSheet panel
+  "product-sheet": "1120", // public product sheet
   "alerts-sheet": "1150", // /favorites + business-page alerts sheet and scrim
   "minimap-fullscreen": "1150", // MiniMap fullscreen overlay
   "filter-sheet": "1200", // FilterSheet scrim + sheet

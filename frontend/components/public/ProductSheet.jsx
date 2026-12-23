@@ -85,10 +85,9 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  * `position: fixed` + backdrop + scroll-lock — so it is structurally immune to
  * the popover-travel class rather than depending on the clamp being right.
  *
- * z-[1060]: above the sticky mobile CTA bar (StickyContactBar z-[598]), the
- * BottomNav pill (z-[1000]) and the global header (z-[1050]); below the cookie
- * banner (z-[1100]) and the chat FAB (9999). Per the token ledger in
- * .claude/rules/rtl.md.
+ * z-product-sheet: above the sticky mobile CTA bar, the BottomNav pill, the
+ * global header and the cookie banner (which covered the order button); below
+ * the chat panel. Values: the token ledger in .claude/rules/rtl.md.
  */
 
 const FOCUSABLE =

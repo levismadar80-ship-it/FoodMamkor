@@ -97,11 +97,13 @@ export default function JoinStickyBar() {
 
   return (
     <div
+      // Stands on the cookie banner while it is up (the banner floats 8px above
+      // the phone navigation bar); without it the button was under the banner.
       data-testid="join-sticky-bar"
       data-visible={visible ? "true" : "false"}
       // MEH-3080: the phone chat launcher steps aside while the bar is shown.
       data-chat-hide={visible ? "" : undefined}
-      className={`vv-pin fixed inset-x-0 z-40 border-t border-border bg-background bottom-[var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))] md:bottom-0 md:pb-[env(safe-area-inset-bottom,0px)] transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${
+      className={`vv-pin fixed inset-x-0 z-40 border-t border-border bg-background bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+var(--cookie-banner-h,0px)+min(8px,var(--cookie-banner-h,0px)))] md:bottom-[var(--cookie-banner-h,0px)] md:pb-[env(safe-area-inset-bottom,0px)] transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${
         visible ? "visible translate-y-0 opacity-100" : "invisible pointer-events-none translate-y-4 opacity-0"
       }`}
       // MEH-1333 / MEH-2253: hidden = out of the tab order and the a11y tree.
