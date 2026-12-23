@@ -32,7 +32,11 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
   must be set in production"). This is the key fail-fast guarantee.
 - **Same rule for `SUPER_ADMIN_EMAIL` (MEH-2890):** production refuses to
   start without a valid address. It names the one account `/admin/users`
-  can never demote or delete. It replaced an address that was hard-coded in
+  can never demote, delete or block, and the only one that may grant or remove
+  the admin role or block another admin (`account_guards.py`, Refs MEH-4467).
+  No other account may take that address (`users_me.py`), and deleting a
+  business unlinks an admin without demoting them (`admin.py`).
+  It replaced an address that was hard-coded in
   `admin_extra.py` and in the admin users page of a public repo; the page now
   reads `is_super_admin` from the API and holds no address.
 - **Generation:** `python -c "import secrets; print(secrets.token_hex(32))"`
