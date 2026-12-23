@@ -530,8 +530,13 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await expect(line).toHaveText(String(AXES[withInfo.key].subtext));
     await expect(panel.getByTestId(`chip-${withInfo.key}`)).toHaveAttribute("aria-checked", "false");
     const box = await info.boundingBox();
-    const hit = await info.evaluate((el) => parseFloat(getComputedStyle(el, "::before").width));
-    expect(Math.max(box?.width ?? 0, hit), "the ⓘ is a 44px target").toBeGreaterThanOrEqual(44);
+    const hit = await info.evaluate((el) => {
+      const s = getComputedStyle(el, "::before");
+      return { width: parseFloat(s.width), height: parseFloat(s.height) };
+    });
+    for (const side of ["width", "height"] as const) {
+      expect(Math.max(box?.[side] ?? 0, hit[side]), `the ⓘ is a 44px target (${side})`).toBeGreaterThanOrEqual(44);
+    }
     // The diet group carries its one shared scope line for the any-product pills
     // instead of per-row ones.
     const dietAnyProduct = diet.filter((c) => AXES[c.key]?.scope === "any-product");

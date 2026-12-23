@@ -10994,7 +10994,8 @@
       "label": "Open on Saturday"
     },
     "open_for_orders_now": {
-      "label": "Open for orders now"
+      "label": "Open for orders now",
+      "subtext": "Businesses whose ordering window is open right now"
     },
     "kosher": {
       "label": "Verified kosher"

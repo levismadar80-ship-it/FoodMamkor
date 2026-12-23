@@ -310,7 +310,7 @@ export const FILTER_AXES = {
   open_for_orders_now: {
     scope: "business",
     evidence: "self-declared",
-    hasSubtext: false, // 23/12: the line only repeated the label
+    hasSubtext: true,
     group: "when", // MEH-3080 (22/12): «now» answers «מתי?»
     surfaces: ["home", "producers", "map"],
     gate: "open_now", // MEH-2767

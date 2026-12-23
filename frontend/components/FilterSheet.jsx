@@ -105,8 +105,8 @@ function chipSubtext(chip, withBadgeCopy) {
   if (chip.key === "pickup_points") return null;
   // MEH-2740: badge tooltips live in messages (`badges.<key>.tooltip`).
   const text = chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
-  // MEH-4237: printed as lines one under another, the badge tooltips' closing
-  // period read unlike the axis subtexts (which have none). Dropped here only.
+  // MEH-4237: the badge tooltips' closing period reads unlike the axis subtexts
+  // (which have none), and both sit behind the same ⓘ. Dropped here only.
   return text ? text.replace(/\.$/, "") : null;
 }
 
@@ -496,11 +496,15 @@ export default function FilterSheet({
               {rest.map((chip) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
-                const children = chipState[chip.key]
-                  ? chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c)).map(withChipCopy) : [];
+                const refinements = chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
+                const children = chipState[chip.key] ? refinements.map(withChipCopy) : [];
+                // An option with refinements takes the row: its own open under
+                // it, and no half-empty row is left beside it.
                 return (
                   <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    <div className={`min-w-0 ${refinements.length > 0 ? "col-span-2" : ""}`}>
+                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    </div>
                     {children.length > 0 && (
                       <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
                         className={`col-span-2 ps-4 ${GRID}`}>
