@@ -5073,9 +5073,8 @@
   "forms": {
     "missing": {
       "email": "Enter the email address",
-      "email_invalid": "That email address isn’t valid. For example: name@example.com",
+      "email_invalid": "Enter a full email address. For example: name@example.com",
       "password": "Enter the password",
-      "code": "Enter the 6 digits of the code",
       "phone": "Enter a valid phone number. For example: 050-1234567",
       "video_link": "Paste a link to the video",
       "site_link": "Paste a link to your website",
@@ -5084,7 +5083,7 @@
       "report": "Tell us what isn’t accurate",
       "reason": "Choose a reason",
       "details": "Tell us in a few words what the problem is",
-      "text": "Write a few more words, at least {min} characters"
+      "text": "Write a little more, at least {min} characters"
     },
     "email_typo": "Did you mean <fix>{email}</fix>?",
     "password": {
@@ -11752,6 +11751,7 @@
     "sending": "Sending…",
     "resend_in": "You can resend a code in {seconds}s",
     "code_label": "Verification code",
+    "code_missing": "Enter the 6 digits of the code",
     "code_placeholder": "6-digit code",
     "confirm_cta": "Verify",
     "confirming": "Verifying…",

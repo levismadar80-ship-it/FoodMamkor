@@ -74,6 +74,7 @@ function ResetPasswordForm() {
     setError("");
     setIsLinkError(false);
     if (password.length < PASSWORD_MIN_LENGTH) {
+      document.getElementById("pw-password")?.focus();
       setError(
         t("auth.passwordRecovery.reset.errors.too_short", {
           min: PASSWORD_MIN_LENGTH,
@@ -82,6 +83,7 @@ function ResetPasswordForm() {
       return;
     }
     if (password !== confirm) {
+      document.getElementById("reset-confirm")?.focus();
       setError(t("auth.passwordRecovery.reset.errors.mismatch"));
       return;
     }
@@ -155,6 +157,7 @@ function ResetPasswordForm() {
         />
 
         <PasswordField
+          id="reset-confirm"
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}

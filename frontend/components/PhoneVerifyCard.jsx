@@ -92,7 +92,6 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const base = userFlow ? "/users/me/verify-phone" : "/producers/me/verify-phone";
   const sentKey = userFlow ? USER_SENT_AT_KEY : SENT_AT_KEY;
   const t = useTranslations("phone_verify");
-  const tMissing = useTranslations("forms.missing");
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
@@ -147,7 +146,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const handleConfirm = async (value = code) => {
     if (confirming) return;
     if (value.length !== OTP_LENGTH) {
-      setError(tMissing("code"));
+      setError(t("code_missing"));
       document.getElementById("otp-code")?.focus();
       return;
     }

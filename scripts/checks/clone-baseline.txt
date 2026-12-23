@@ -53,7 +53,6 @@
 1 frontend/app/[locale]/producer/dashboard/events/page.js|frontend/app/[locale]/producer/dashboard/experiences/page.js
 4 frontend/app/[locale]/producer/dashboard/qr-card/page.js|frontend/components/producer/BusinessQrCard.jsx
 4 frontend/components/AccountSheet.jsx|frontend/components/FilterSheet.jsx
-5 frontend/components/CategoryRequestModal.jsx|frontend/components/ReportInfoModal.jsx
 3 frontend/components/EventForm.jsx|frontend/components/RecipeForm.jsx
 1 frontend/components/HomepageMiniMap.jsx|frontend/components/HomepageMiniMapSkeleton.jsx
 1 frontend/components/admin/AdminOwnerStoryFields.jsx|frontend/components/admin/AdminProductImageButton.jsx

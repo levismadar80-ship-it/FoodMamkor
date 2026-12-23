@@ -24,8 +24,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Dialog from "@/components/ui/Dialog";
-import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
@@ -142,20 +142,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           className="text-start"
         />
 
-        <div className="flex gap-3 pt-1">
-          <Button
-            type="submit"
-            disabled={loading}
-            variant="primary"
-            size="sm"
-            className="flex-1"
-          >
-            {loading ? tInfo("submit_loading") : tInfo("submit")}
-          </Button>
-          <Button type="button" onClick={onClose} variant="outlined" size="sm" disabled={loading}>
-            {tInfo("close")}
-          </Button>
-        </div>
+        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} />
       </form>
     </Dialog>
   );

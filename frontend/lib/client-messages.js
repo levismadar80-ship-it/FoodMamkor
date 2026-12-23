@@ -193,7 +193,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/getting-found": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/getting-paid": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/product-photography": ["google_profile", "settings", "whats_this"],
-  "about/for-businesses/guides/product-pricing": ["google_profile", "settings", "whats_this"],
+  "about/for-businesses/guides/product-pricing": ["forms", "google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings", "whats_this"],
   // MEH-4519: the page's own guides.self_check keys under a `terms` subtree read as the `terms` namespace to the scope test.
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
@@ -286,7 +286,7 @@ export const ROUTE_NAMESPACES = {
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": ["sweep_tail"],
-  "my-orders": ["common", "home", "phone_verify", "rescue"],
+  "my-orders": ["common", "forms", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
@@ -401,7 +401,7 @@ export const ROUTE_NAMESPACES = {
   ],
   // MEH-4519: the sign-in and /join pages read all of `auth` / `join`, which
   // the root ships only in part (CORE_SUBTREES).
-  "forgot-password": ["auth"],
+  "forgot-password": ["auth", "forms"],
   // MEH-4619: the live demo product card (SearchProductCard) reads `cart`, `price_unit`, `product_variants`; JoinTypeLinks reads `join_types`.
   "join": ["join", "cart", "join_types", "price_unit", "product_variants"],
   "login": ["auth"],

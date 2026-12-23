@@ -319,7 +319,7 @@ describe("PhoneVerifyCard — code input + confirm (:60-76, :108-127)", () => {
     fireEvent.change(input, { target: { value: "12ab34" } });
     expect(input).toHaveValue("1234");
     await click(confirmBtn());
-    expect(screen.getByRole("alert")).toHaveTextContent("code");
+    expect(screen.getByRole("alert")).toHaveTextContent(T("code_missing"));
     expect(apiMock.post).toHaveBeenCalledTimes(1); // only the send
 
     await typeCode("1234567"); // MEH-3126: 6 digits also auto-confirm

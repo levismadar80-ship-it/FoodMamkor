@@ -5,15 +5,14 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import api from "@/lib/api";
 import CollectionNotice from "@/components/CollectionNotice";
-import Button from "@/components/ui/Button";
+import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
-import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
-import { useMissingFields } from "@/lib/use-missing-fields";
 
 function countLetters(s) {
   return (s.match(/[א-תa-zA-Z]/g) || []).length;
@@ -102,22 +101,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             testId="category-request-collection-notice"
           />
 
-          <div className="flex gap-3 pt-1">
-            <Button
-              type="submit"
-              disabled={loading}
-              variant="primary" size="sm" className="flex-1"
-            >
-              {loading ? t("submit_loading") : t("submit")}
-            </Button>
-            <Pressable
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
-            >
-              {t("close")}
-            </Pressable>
-          </div>
+          <ModalSendRow t={t} loading={loading} onClose={onClose} />
         </form>
     </Dialog>
   );
