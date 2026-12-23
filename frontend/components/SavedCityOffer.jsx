@@ -1,0 +1,61 @@
+// @ts-check
+"use client";
+/**
+ * Module:   SavedCityOffer
+ * Purpose:  The city of an earlier visit, offered as «חיפה?» wherever a page
+ *           shows its empty city button; one tap applies it (MEH-3080, Sapir
+ *           23/12). Shared by the search bar (DiscoverySearchBar) and the
+ *           desktop city row (DiscoveryEntryRow), so both widths offer the
+ *           same thing in the same way.
+ * Does NOT: apply a city by itself, or read storage: the page passes the saved
+ *           city and what a tap does (MEH-3857: offered, never filled in).
+ * Related:  lib/use-user-city.js · lib/prehydration-flags-inline.js ·
+ *           app/globals.css (data-saved-city)
+ */
+import { useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-client-store";
+
+/** @typedef {{ city: string | null, ready: boolean, onPick: (city: string) => void }} SavedCity */
+
+/**
+ * What a page passes as `savedCity`. Call it after the code that reads the
+ * page's own city from the URL: `ready` is set in a mount effect, so it commits
+ * together with that read and the offer never flashes over a chosen city.
+ * @param {string | null} city @param {(city: string) => void} onPick
+ * @returns {SavedCity}
+ */
+export function useSavedCityOffer(city, onPick) {
+  const [ready, setReady] = useState(useHydrated());
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- must commit with the page's own mount effect
+  useEffect(() => { setReady(true); }, []);
+  return { city, ready, onPick };
+}
+
+/** @param {SavedCity | undefined} savedCity @param {unknown} chosen a place the page already has */
+export function savedCityOffer(savedCity, chosen) {
+  if (chosen || !savedCity) return { offered: null, pending: false };
+  return { offered: savedCity.ready ? savedCity.city : null, pending: !savedCity.ready };
+}
+
+/**
+ * The button's text. While `pending` (server HTML, hydration) it holds both
+ * texts and globals.css shows the right one from the first frame. The «?» sits
+ * outside the truncated name: a long city keeps the mark that says «offered,
+ * not chosen».
+ * `maxWidth` caps the offered name where a long one would push out what stands
+ * beside it. `twoLines` lets a chosen long city wrap to a second line, as the
+ * search bar does, instead of being cut.
+ * @param {{ place: string, offered: string | null, pending: boolean, maxWidth?: string, twoLines?: boolean }} props
+ */
+export default function SavedCityPlace({ place, offered, pending, maxWidth = "max-w-full", twoLines = false }) {
+  const nameClass = `inline-block truncate align-bottom ${maxWidth}`;
+  return (
+    <span className="flex min-w-0 items-center">
+      <span className={twoLines ? "min-w-0 text-start leading-tight line-clamp-2" : "min-w-0 truncate"}>
+        {pending && <><span data-saved-city-off="">{place}</span><span data-saved-city-on="name" className={nameClass} /></>}
+        {!pending && (offered ? <span className={nameClass}>{offered}</span> : place)}
+      </span>
+      {(offered || pending) && <span className="shrink-0" data-saved-city-on={offered ? undefined : "mark"}>?</span>}
+    </span>
+  );
+}
