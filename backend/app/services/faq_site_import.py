@@ -201,7 +201,7 @@ def _shorten(answer: str) -> str:
     return head.rsplit(" ", 1)[0].strip()
 
 
-def _usable(pairs: Iterable[tuple[str, str]]) -> list[SiteFaq]:
+def _offered(pairs: Iterable[tuple[str, str]]) -> list[SiteFaq]:
     out: dict[str, SiteFaq] = {}
     for raw_question, raw_answer in islice(pairs, _MAX_PAIRS):
         question = " ".join((sanitize_text(raw_question[:2000], 2000) or "").split())
@@ -243,7 +243,7 @@ def read_questions(
         for href, text in reader.links
         if _FAQ_LINK.search(f"{text} {unquote(href)}")
     ]
-    return _usable(pairs), links
+    return _offered(pairs), links
 
 
 def _faq_page_url(home: str, link: str) -> str | None:
