@@ -17,7 +17,9 @@ vi.mock("next-intl", () => ({
 }));
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
-vi.mock("next/navigation", () => ({
+vi.mock("@/i18n/navigation", () => ({
+  // eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
+  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push: pushMock }),
 }));
 

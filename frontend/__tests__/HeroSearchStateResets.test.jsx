@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push, prefetch: vi.fn() }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}
