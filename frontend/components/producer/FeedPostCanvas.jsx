@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { copyText } from "@/lib/clipboard";
+import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
@@ -68,7 +69,7 @@ function useOwnerProducts() {
  */
 function useMoments(t, tHoliday) {
   return useMemo(() => {
-    // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the share kit draws from the profile fetched in the browser; the server never renders it
+    // eslint-disable-next-line no-restricted-syntax, clock/no-clock-in-render -- MEH-3861: the share kit draws from the profile fetched in the browser; the server never renders it
     const holiday = getUpcomingHoliday(HOLIDAY_AHEAD_DAYS);
     const name = holiday ? tHoliday(`${holiday.key}.name`) : null;
     const list = [
@@ -122,12 +123,15 @@ function usePostActions({ producer }) {
     a.click();
   }, [producer.slug, producer.id]);
 
-  const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption) => {
+  const share = useCallback(async (/** @type {HTMLCanvasElement|null} */ canvas, /** @type {string} */ caption, /** @type {string} */ tag) => {
     if (!canvas) return;
     const url = trackedLink(producer.slug || "", "share");
     const blob = await canvasBlob(canvas);
     const file = blob ? new File([blob], `${producer.slug || "post"}.jpg`, { type: "image/jpeg" }) : null;
-    const outcome = file ? await shareFile({ file, text: caption, url }) : "unavailable";
+    // Sapir 22/12/2026: the link goes inside the text, before the tag line. A
+    // separate `url` is put last by apps that join the two, which left the tag
+    // between «בקישור:» and the link. A file share shows no link card anyway.
+    const outcome = file ? await shareFile({ file, text: `${caption}\n${url}\n${tag}` }) : "unavailable";
     if (outcome === "unavailable") download(canvas);
   }, [producer.slug, download]);
 
@@ -182,6 +186,9 @@ function MomentChips({ moments, value, onChange, label }) {
  */
 export default function FeedPostCanvas({ producer }) {
   const t = useTranslations("story.canvas.owner.post");
+  const tOwner = useTranslations("story.canvas.owner");
+  // Sapir 22/12/2026: the caption tags Mehamakor's Instagram.
+  const tag = tOwner("tag_line", { handle: INSTAGRAM_HANDLE });
   const tHoliday = useTranslations("holidays");
   const tError = useTranslations("error");
   const { products, failed, retry } = useOwnerProducts();
@@ -212,7 +219,7 @@ export default function FeedPostCanvas({ producer }) {
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>
-    copyText(`${content?.caption || ""}\n${link}`).then((ok) => {
+    copyText(`${content?.caption || ""}\n${link}\n${tag}`).then((ok) => {
       if (!ok) return showToast.error(tError("generic"));
       setCopied(true);
       setTimeout(() => setCopied(false), COPIED_MS);
@@ -259,7 +266,7 @@ export default function FeedPostCanvas({ producer }) {
             )}
           </div>
           <div className="flex flex-wrap gap-2 mt-3">
-            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption)} data-testid="feed-post-share">
+            <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
               {t("share")}
             </Button>
             <Button variant="outlined" size="sm" disabled={!rendered} leadingIcon={<DownloadSimple size={16} aria-hidden="true" />} onClick={() => download(canvasRef.current)} data-testid="feed-post-download">
@@ -270,7 +277,7 @@ export default function FeedPostCanvas({ producer }) {
             </Button>
           </div>
           <pre dir="rtl" data-testid="feed-post-caption" className="mt-3 text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start">
-            {`${content.caption}\n${link}`}
+            {`${content.caption}\n${link}\n${tag}`}
           </pre>
         </>
       )}

@@ -98,7 +98,7 @@ import { heAxisCopy } from "../_axis-label";
  *           are found by `aria-label` = the FIXTURE business name (data, not
  *           copy — MapComponent.jsx sets it from `p.name`). The FilterSheet
  *           panel is `#filter-sheet-panel` (portalled to <body>, so unscoped);
- *           LocationModal / CityPickerModal are `role=dialog` named by their
+ *           LocationModal is `role=dialog` named by their
  *           he.json headings, also unscoped.
  * Copy:     every expected string is read from messages/he.json (en.json for
  *           `/en/map`) or from the lib that owns it (FILTER_AXES labels,
@@ -160,6 +160,7 @@ export const mobileOnly = (info: TestInfo, why: string) => test.skip(isDesktop(i
 // ── copy ────────────────────────────────────────────────────────────────────
 export const MC = he.map.client;
 export const MP = he.map.pane;
+export const SORT = he.producers.sort;
 export const MF = he.map.filter;
 // `NM.empty` is not rendered anywhere since #3959: the empty near-me result is
 // the bottom sheet's `he.map.bottom_sheet.near_me_empty` line. Only `NM.aria`
@@ -169,13 +170,8 @@ export const CARD_EMPTY = he.map.card_list.empty;
 export const SHEET = he.filters.sheet;
 export const FILTERS_BTN = he.filters.button;
 export const LOC = he.modals.location;
-// MEH-2308: the launcher's name is its visible pill text on a first desktop
-// visit and the aria-label once it is icon-only, so match either. A string for
-// one state would make the absence checks below pass against the other one.
-const reEsc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const eitherName = (a: string, b: string) => new RegExp(`^(${reEsc(a)}|${reEsc(b)})$`);
-export const CHAT_OPEN_HE = eitherName(he.chat.launcher_open_label, he.chat.launcher_pill);
-export const CHAT_OPEN_EN = eitherName(en.chat.launcher_open_label, en.chat.launcher_pill);
+export const CHAT_OPEN_HE = he.chat.launcher_open_label;
+export const CHAT_OPEN_EN = en.chat.launcher_open_label;
 export const MC_EN = en.map.client;
 
 export type Axis = { key: string; label: string };
@@ -810,7 +806,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend": { shell: "desktop", why: "desktop legend panel (MapPane.jsx hidden lg:block, MEH-979)" },
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
-  "map-sort-select": { shell: "desktop", why: "per-shell twin of map-sort-select-sheet: the same renderSortSelect in the desktop list header (MEH-4547)" },
+  "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, first in the «סינון» sheet, outside the shell (MEH-3080)" },
   "map-filters-button": { shell: "desktop", why: "the phone opens the same sheet from the top bar's filter icon, header-discovery-filters, outside the shell (MEH-3080)" },
   "map-bar-location": { shell: "desktop", why: "the city row; the phone opens the same dialog from the top bar, header-discovery-location, outside the shell (MEH-3080)" },
   "map-desktop-row": { shell: "desktop", why: "the one-row bar's container («סינון» then the categories); the phone's is map-service-row" },
@@ -822,7 +818,6 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },
   "map-mobile-bar": { shell: "phone", why: "the phone's top bar container" },
   "map-bottom-sheet": { shell: "phone", why: "the phone's card list container" },
-  "map-sort-select-sheet": { shell: "phone", why: "per-shell twin of map-sort-select, in the bottom sheet's count row (MEH-4547)" },
   "map-sheet-content": { shell: "phone", why: "inside map-bottom-sheet" },
   "map-sheet-handle": { shell: "phone", why: "the bottom sheet's handle (click toggles it, MEH-3119); desktop has no sheet" },
   "sheet-count": { shell: "phone", why: "phone count; desktop shows map-list-count" },

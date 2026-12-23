@@ -15,6 +15,7 @@ import {
   mobileOnly,
   MC,
   MP,
+  SORT,
   MF,
   NM,
   CARD_EMPTY,
@@ -189,17 +190,17 @@ test.describe("manual › real sort on the /map list, desktop (map-quality PR 2)
   // MT:PR2:1 — no GPS: «מיון:» + the newest option selected; the list in server
   //   order. DRIFT ×2: the row expects «מרחק» disabled — MEH-2014 made it a
   //   trigger that is never disabled (asserted as rendered); the newest option
-  //   reads «הצטרפו לאחרונה» (he.json map.client.sort.newest), not «חדש בשוק».
+  //   reads «הצטרפו לאחרונה» (he.json producers.sort.newest), not «חדש בשוק».
   // MT:PR2:6 — the sort option is «מרחק»; every rendered «קרוב אליי» carries two
   //   yods (the single-yod form appears nowhere in the shell's text).
   test("default without GPS: «מיון:» + newest selected, «מרחק» offered (never disabled), server order kept", async ({ page }, info) => {
     desktopOnly(info, "the sort <select> lives in the desktop sidebar only");
     const { shell } = await gotoWithCatalog(page, info);
-    await expect(shell.getByText(MC.sort.label, { exact: true })).toBeVisible();
+    await expect(shell.getByText(SORT.label, { exact: true })).toBeVisible();
     const select = shell.getByTestId("map-sort-select");
     await expect(select).toHaveValue("newest");
-    await expect(select.getByRole("option", { name: MC.sort.nearest, exact: true })).toBeEnabled();
-    await expect(select.getByRole("option", { name: MC.sort.newest, exact: true })).toHaveCount(1);
+    await expect(select.getByRole("option", { name: SORT.distance, exact: true })).toBeEnabled();
+    await expect(select.getByRole("option", { name: SORT.newest, exact: true })).toHaveCount(1);
     await expect.poll(() => cardNames(shell)).toEqual(FEED_ORDER);
     expect(await shell.textContent()).not.toMatch(/קרוב אלי(?!י)/);
   });
@@ -222,7 +223,7 @@ test.describe("manual › real sort on the /map list, desktop (map-quality PR 2)
     desktopOnly(info, "the sort <select> lives in the desktop sidebar only");
     const { shell } = await gotoWithCatalog(page, info);
     const select = shell.getByTestId("map-sort-select");
-    await expect(select.getByRole("option", { name: MC.sort.top_rated, exact: true })).toHaveCount(1);
+    await expect(select.getByRole("option", { name: SORT.top_rated, exact: true })).toHaveCount(1);
     await select.selectOption("rating");
     await expect.poll(() => cardNames(shell)).toEqual(RATING_ORDER);
     await select.selectOption("newest");
@@ -269,7 +270,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
 
     // «איסוף עצמי» never asks for a city (ServiceChipRow.test.jsx:234) — the
-    // delivery chip would open the CityPickerModal here (MEH-1075 row 8 below).
+    // delivery chip would open the LocationModal here (MEH-1075 row 8 below).
     await serviceChip(shell, "pickup_points").click();
     await expectServiceOn(shell, info, "pickup_points");
     // MEH-2500: a lit service chip is on the bar already, so «סינון» adds no
@@ -671,15 +672,17 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     const row = shell.getByRole("toolbar", { name: he.map.chip_scroll.category_aria });
     const overflow = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(overflow, "control: the row must overflow for the spacer to matter").toBeGreaterThan(8);
-    // MEH-3062: service chips lead the rail, followed by the category chips.
+    // MEH-3062: the categories come first, then the service chips, so the
+    // rail's last item is a service chip and it must scroll clear of the edge.
     const pickup = serviceChip(shell, "pickup_points");
-    const categories = row.locator("button[data-roving-chip]");
-    const last = categories.last();
-    await expect(pickup).toBeVisible();
+    const lastCategory = row.locator("button[data-roving-chip]").last();
+    const last = row.locator('[data-testid^="map-service-chip-"]').last();
+    await expect(pickup).toBeAttached();
+    await expect(lastCategory).toBeAttached();
     await expect(last).toBeAttached();
     expect(await last.evaluate((el) => {
-      const pickupChip = el.closest('[role="toolbar"]')?.querySelector('[data-testid="map-service-chip-pickup_points"]');
-      return !!pickupChip && !!(pickupChip.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const cats = [...(el.closest('[role="toolbar"]')?.querySelectorAll("button[data-roving-chip]") ?? [])];
+      return cats.length > 0 && cats.every((c) => !!(c.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
     await row.evaluate((el) => el.scrollTo({ left: -el.scrollWidth, behavior: "auto" }));
     await expect.poll(async () => inside(await box(last), await box(row))).toBe(true);

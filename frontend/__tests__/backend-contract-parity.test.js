@@ -111,8 +111,6 @@ const KNOWN_UNDECLARED = {
   // D1 — served by ProducerListOut, stripped on all five list parse sites.
   ProducerListOut: [
     "ambassador",
-    "delivery_cities",
-    "delivery_excluded_cities",
     "description",
     "gluten_free_facility",
     "kashrut_certs",
@@ -137,8 +135,6 @@ const KNOWN_UNDECLARED = {
     "contact_name",
     "created_at",
     "custom_questions",
-    "delivery_cities",
-    "delivery_excluded_cities",
     "description",
     "established_year",
     "gluten_free_facility",

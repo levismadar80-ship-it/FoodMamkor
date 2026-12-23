@@ -7,6 +7,7 @@ import unicorn from "eslint-plugin-unicorn";
 import security from "eslint-plugin-security";
 import reactHooks from "eslint-plugin-react-hooks";
 import jsxA11y from "eslint-plugin-jsx-a11y";
+import clock from "./eslint-rules/clock.mjs";
 import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import oneOwner from "./eslint-rules/one-owner.mjs";
@@ -290,6 +291,21 @@ export default [
     files: ["**/*.{js,jsx}"],
     plugins: { "react-runtime": reactRuntime },
     rules: { "react-runtime/ref-needs-forward-ref": "warn" },
+  },
+
+  // ── MEH-4100: the clock read while a public page renders ────────────────
+  // With cacheComponents such a component is missing from the server HTML
+  // (MEH-3987). Admin and the owner dashboard are behind login and drawn in
+  // the browser, so they are out. "warn" here; the `clock/` total is gated by
+  // scripts/checks/eslint-ratchet.mjs at 0.
+  {
+    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "hooks/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    ignores: [
+      "app/[[]locale]/admin/**", "app/[[]locale]/producer/dashboard/**",
+      "components/admin/**", "components/dashboard/**",
+    ],
+    plugins: { clock },
+    rules: { "clock/no-clock-in-render": "warn" },
   },
 
   // ── MEH-4467: one owner per UI job ──────────────────────────────────────

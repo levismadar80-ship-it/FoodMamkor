@@ -24,7 +24,6 @@ import { PEEK } from "@/components/MapBottomSheet";
  *   - locationModalOpen + location-modal trigger effect → MapClient.jsx
  *     (depends on userCity which is now shell-level)
  *   - locationModalFiredRef → MapClient.jsx (paired with the trigger)
- *   - showCityPicker → MapClient.jsx (consumed by useMapFilters)
  *   - handleMapCitySelected → MapClient.jsx (uses setUserCity +
  *     setCityFilter + loadProducers — all shell-level / cross-hook)
  *   - handleGpsClick + gpsLoading → MapClient.jsx (uses mapApiRef

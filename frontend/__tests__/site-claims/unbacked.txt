@@ -80,7 +80,6 @@ about.consumer.verification.heading 3fc3027bda5d
 about.exit.benefits 6efbea1ddf83
 about.exit.story be28d646b36e
 about.img.duo_caption 0a188c83ba85
-about.img.duo_rear_alt 01826df9875c
 about.img.story_alt 39db6dbb80f1
 about.img.story_caption 22c9da1e2056
 about.updated_at a59898b4e65c
@@ -834,8 +833,6 @@ home.hero.greeting.purim c054c1be482b
 home.hero.greeting.shana_tova 57c48febae3f
 home.hero.greeting.tu_bishvat 17c23b8201a8
 home.hero.main_label 7a1393292a06
-home.hero.search_area_label 686b6afa85a1
-home.hero.subtitle 080940928499
 home.hero.title 4885153131e9
 home.location.choose_locality db8e3d1d897e
 home.location.city 25b98aea4ab6
@@ -858,19 +855,12 @@ home.producers.all_businesses 22bcc82937d8
 home.producers.all_businesses_count 91527cadb44f
 home.producers.city_chip 7bed9ed89365
 home.producers.city_chip_nearby 501a8ceae279
-home.producers.clear_category_cta 5a671f100041
 home.producers.clear_days_named f681b655aecc
 home.producers.clear_location_filter e971a47dc16d
-home.producers.counter 9655a01dee41
-home.producers.day_chip_clear_aria 255e9270423b
-home.producers.day_chip_idle 57c11633cc3d
-home.producers.day_choose_city deed1c59087c
 home.producers.day_empty_clear_cta ead0d342ebbc
 home.producers.day_empty_suggestion fef9c6b97dda
 home.producers.day_in fbb296d68e98
-home.producers.day_option_aria 924c537a8431
 home.producers.day_or 28f6fab1a2fe
-home.producers.day_panel_hint 45e22de5d4a8
 home.producers.days_chip_more 971a9596c7fe
 home.producers.delivery_any_destination 1a4cf4ab92db
 home.producers.delivery_filter_clear 7c89d4dd7c0e
@@ -952,7 +942,6 @@ join.demo.product_city f611a1b498ff
 join.demo.product_name 71c541d17ae7
 join.draft.cta 903d1dfafa5d
 join.draft.cta_own c3166371bdda
-join.draft.hero_cta 25b47e96a68f
 join.draft.title 783621261ce4
 join.eyebrow 8e6a2a76d2ad
 join.faq.a_cost 747d5f98ed7f
@@ -1189,7 +1178,6 @@ presence_check.result.gaps_count 97ffce61ca51
 presence_check.result.label 898f7d2510b0
 presence_check.result.missing_label dc239267d69d
 presence_check.result.no_gaps 8d505d16a420
-presence_check.result.note 4bb5accd47cd
 presence_check.result.out_of 5032309e4373
 presence_check.result.part.found dcb8877c6fdd
 presence_check.result.part.order e5d58cdc890c

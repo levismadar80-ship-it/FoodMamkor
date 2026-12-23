@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Leaf } from "@phosphor-icons/react";
@@ -18,7 +18,7 @@ import CategoryStep from "./steps/CategoryStep";
 import StoryStep from "./steps/StoryStep";
 import ConfirmUpgradedStep from "./steps/ConfirmUpgradedStep";
 import ConfirmInboxStep from "./steps/ConfirmInboxStep";
-import ImportOpener from "./steps/ImportOpener";
+import ImportOpener, { IMPORT_SCREENS, NOTHING_TYPED } from "./steps/ImportOpener";
 import ImportEntry from "./steps/ImportEntry";
 import { claimPendingImport, clearPendingImport, formFromScan, importConsentFields, savePendingImport } from "@/lib/signup-import";
 import {
@@ -56,8 +56,10 @@ import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
 import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { useHistoryStep } from "@/lib/use-history-step";
 
 // MEH-297: set once the signup opener was answered in this tab.
 
@@ -77,6 +79,8 @@ function RegisterProducerPageFallback() {
 // organizer door used to be a secondary line under the business CTA (MEH-2640),
 // which showed every business owner a path that is not hers. Organizers now
 // get their own link, which Sapir sends them directly.
+const isConfirmStep = (s) => s === STEP.CONFIRM;
+
 export default function RegisterProducerPage({ kind = "producer" }) {
   return (
     <Suspense fallback={<RegisterProducerPageFallback />}>
@@ -118,12 +122,41 @@ function RegisterProducerPageBody({ routeKind }) {
     }
     return STEP.ACCOUNT;
   });
+  // Sapir 22/12: the phone's own Back returns to the previous step instead of
+  // leaving the sign-up. Every move the visitor makes (Next, «חזרה», a jump
+  // to a missing field) goes through goToStep; the moves the screen makes by
+  // itself (sign-in, resume, the sent form) keep setStep. The sent form stays
+  // put on Back: the business is already registered, and a signed-in visitor
+  // (Google, Apple) is not sent back to the account step.
+  const parseStep = useCallback(
+    (raw) => {
+      const n = Number(raw);
+      if (!Object.values(STEP).includes(n)) return null;
+      return isUpgrade && n === STEP.ACCOUNT ? STEP.DETAILS : n;
+    },
+    [isUpgrade],
+  );
+  const clearStepErrors = () => {
+    setStepError("");
+    setError("");
+  };
+  const goToStep = useHistoryStep({ key: "step", step, setStep, parse: parseStep, isLocked: isConfirmStep, onPop: clearStepErrors });
   const [prefillApplied, setPrefillApplied] = useState(false);
   // MEH-297: the import opener «כבר יש לכם אתר או תפריט?» opens from a row
   // at the top of the first step (ImportEntry); `imported` hides that row
   // once a read was applied.
-  const [showOpener, setShowOpener] = useState(false);
+  // MEH-4590: /join's «יש לכם אתר, תפריט או חנות בוולט?» links here with
+  // ?import=1 and lands on the opener itself.
+  const [importScreen, setImportScreen] = useState(
+    /** @returns {import("./steps/ImportOpener").ImportScreen} */
+    () => (params.get("import") === "1" && !prefillToken && routeKind !== "organizer" ? "choose" : "form"),
+  );
   const [imported, setImported] = useState(false);
+  // What the opener read. It stays here after «נראה טוב, ממשיכים», so the
+  // phone's Back from the form finds the preview again.
+  const [importRead, setImportRead] = useState(null);
+  const [importTyped, setImportTyped] = useState(NOTHING_TYPED);
+  const appliedRead = useRef(null);
   // MEH-3656: the MEH-994 pre-flight screen («לפני שמתחילים») is gone. It
   // was a whole screen of things to prepare before the first field — the
   // first of the six screens Sapir named as too much (MEH-3653). Its organizer
@@ -213,10 +246,18 @@ function RegisterProducerPageBody({ routeKind }) {
   // first. This is what makes the fix an ordering guarantee rather than a
   // race that usually wins.
   const [submitted, setSubmitted] = useState(false);
+  // Sapir 22/12: the phone's Back walks the opener's screens too, down to the
+  // form she opened it from. Once the form is sent there is nothing to return to.
+  const parseImportScreen = (raw) => {
+    if (!IMPORT_SCREENS.includes(raw)) return null;
+    return raw === "preview" && !importRead ? "choose" : raw;
+  };
+  const goToImport = useHistoryStep({ key: "way", step: importScreen, setStep: setImportScreen, parse: parseImportScreen, isLocked: () => submitted });
   // MEH-532: seasonal placeholder is locked to the value at first render
   // so it doesn't flicker if the user crosses a season boundary mid-session.
   // Disabled flag is set when the seller picks "אני אכתוב אחר כך".
-  const [placeholderSeason] = useState(() => getPlaceholderSeason());
+  const now = useNow();
+  const [placeholderSeason] = useState(() => getPlaceholderSeason(now));
   const descriptionPlaceholder = t(`auth.register.producer.description_placeholder.${placeholderSeason}`);
   const [descriptionDisabled, setDescriptionDisabled] = useState(false);
   // MEH-619: snapshot of the user-typed description captured at the moment
@@ -512,15 +553,22 @@ function RegisterProducerPageBody({ routeKind }) {
   // browser for her review on the dashboard (lib/signup-import.js).
   // The opener and the form swap in place, so she starts the form at its top.
   const closeOpener = () => {
-    setShowOpener(false);
+    goToImport("form");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const applyImport = (/** @type {{ scan: Record<string, any> | null, rows: any[], consentedAt: string }} */ result) => {
-    const { scan, rows, consentedAt } = result;
+  const applyImport = (/** @type {import("./steps/ImportOpener").ImportRead} */ result) => {
+    // Back to the preview and on again: the form holds this read already, and
+    // filling it twice would write over what she corrected since.
+    if (appliedRead.current === result) {
+      closeOpener();
+      return;
+    }
+    appliedRead.current = result;
+    const { scan, rows, consentedAt, source = null, readInfo = null } = result;
     const import_consent = { consentedAt, sourceUrl: scan?.url ?? null };
     setAndSave((prev) => ({ ...(scan ? formFromScan(prev, scan) : prev), import_consent }));
-    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt });
-    trackEvent("producer_register_import", { kind: scan ? "link" : "menu", products: rows.length });
+    savePendingImport({ rows, sourceUrl: scan?.url ?? null, consentedAt, source, readInfo });
+    trackEvent("producer_register_import", { kind: scan ? "link" : source ?? "menu", products: rows.length });
     setImported(true);
     closeOpener();
   };
@@ -941,11 +989,13 @@ function RegisterProducerPageBody({ routeKind }) {
     );
   }
 
-  if (showOpener && !submitted) {
+  if (importScreen !== "form" && !submitted) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
         <div className="md:bg-surface md:rounded-md md:p-8">
-          <ImportOpener onApply={applyImport} onSkip={closeOpener} />
+          <ImportOpener screen={importScreen} goTo={goToImport}
+            typed={importTyped} setTyped={setImportTyped} read={importRead} setRead={setImportRead}
+            onApply={applyImport} onSkip={closeOpener} />
         </div>
       </div>
     );
@@ -1077,7 +1127,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-297: the way into the import opener, on the first step she sees */}
         {!routeIsOrganizer && !prefillToken && !imported && !submitted
           && (step === STEP.ACCOUNT || (isUpgrade && step === STEP.DETAILS)) && (
-          <ImportEntry onOpen={() => { setShowOpener(true); window.scrollTo({ top: 0, behavior: "instant" }); }} />
+          <ImportEntry onOpen={() => { goToImport("choose"); window.scrollTo({ top: 0, behavior: "instant" }); }} />
         )}
 
         {/* Step 1: Account */}
@@ -1090,7 +1140,7 @@ function RegisterProducerPageBody({ routeKind }) {
             routePath={routePath}
             router={router}
             set={set}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             stepError={stepError}
             t={t}
@@ -1148,7 +1198,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setAndSave={setAndSave}
             setError={setError}
             setFulfilmentError={setFulfilmentError}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             t={t}
           />
@@ -1167,7 +1217,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setAndSave={setAndSave}
             setError={setError}
             setShowCategoryModal={setShowCategoryModal}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             t={t}
             toggleCategory={toggleCategory}
@@ -1209,7 +1259,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setError={setError}
             setFarmerConfirmed={setFarmerConfirmed}
             socialConsentBox={socialConsentBox}
-            setStep={setStep}
+            setStep={goToStep}
             setStepError={setStepError}
             t={t}
           />

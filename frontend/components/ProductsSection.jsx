@@ -42,7 +42,7 @@ import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import MenuImport from "@/components/MenuImport";
-import { clearPendingImport, usePendingImportRows } from "@/lib/signup-import"; // MEH-297
+import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
@@ -167,7 +167,9 @@ export default function ProductsSection({
   const tPrice = useTranslations("product_price"); // MEH-2924
   const [products, setProducts] = useState(null);
   // MEH-297: products a new owner imported at signup, waiting for her review.
-  const signupRows = usePendingImportRows(accountEmail);
+  // MEH-4590: and where they came from (a Wolt read shows the Wolt notes).
+  const signupImport = usePendingImport(accountEmail);
+  const signupRows = signupImport?.rows ?? null;
   const [cameFromSignup, setCameFromSignup] = useState(false);
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
@@ -642,6 +644,8 @@ export default function ProductsSection({
           productCount={products.length}
           hidden={adding || editingId !== null}
           initialRows={signupRows}
+          initialSource={signupImport?.source ?? null}
+          initialReadInfo={signupImport?.readInfo ?? null}
           onClosed={signupRows ? clearPendingImport : undefined}
           onPublished={() => setReloadKey((k) => k + 1)}
           onDelivery={onDelivery}

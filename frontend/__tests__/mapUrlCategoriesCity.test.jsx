@@ -114,7 +114,7 @@ describe("useMapFilters — category + city ⇄ URL", () => {
         loadProducers: vi.fn(),
         userCity: "",
         setUserCity: vi.fn(),
-        setShowCityPicker: vi.fn(),
+        onNeedCity: vi.fn(),
       }),
     ).result;
   };
@@ -293,7 +293,7 @@ function useMapPage() {
     loadProducers: feed.loadProducers,
     userCity: "",
     setUserCity: () => {},
-    setShowCityPicker: () => {},
+    onNeedCity: () => {},
   });
   return { feed, filters };
 }
