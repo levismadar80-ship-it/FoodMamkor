@@ -11407,7 +11407,7 @@
       }
     },
     "more_tools": "{count, plural, one {# more tool} other {# more tools}}",
-    "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see all its tools.",
+    "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see its tools.",
     "note_line": "Most of the tools do not need switching on. You fill in the details, and they work by themselves."
   },
   "owner_invite": {
