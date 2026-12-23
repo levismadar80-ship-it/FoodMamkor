@@ -136,8 +136,8 @@ for (const locale of ["he", "en"] as const) {
 
   test(`${locale}: Back restores the filters the URL carries`, async ({ page }) => {
     const city = "חיפה";
-    // The address keeps the Hebrew name; the screen shows the language's own.
-    const shown = locale === "en" ? "Haifa" : city;
+    // The URL keeps the stored name; /en shows the town in English (PR #7381).
+    const shown = { he: city, en: "Haifa" }[locale];
     const hub = await openHub(page, `${prefix}/events?city=${encodeURIComponent(city)}`);
     await expectCity(page, shown);
 

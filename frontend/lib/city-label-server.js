@@ -9,6 +9,7 @@
  */
 import "server-only";
 
+import "server-only";
 import { cityLabel } from "@/lib/city-label";
 import DATA from "@/data/place-names-en.json";
 

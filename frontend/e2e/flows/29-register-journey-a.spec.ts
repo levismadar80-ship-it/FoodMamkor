@@ -218,9 +218,9 @@ test.describe("MEH-215 journey A — consumer registration (email + password)", 
     // end. Asserting all three pins the intent — a future "consistency" pass
     // that flips the email to rtl turns this red on purpose.
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    // The name's direction follows what is typed; empty, it is the page's.
-    const name = page.getByTestId("register-name");
-    await expect(name).toHaveCSS("direction", "rtl");
+    // The name field takes its direction from the page (on /en it is LTR), so
+    // the computed direction is what is pinned, not an attribute.
+    await expect(page.getByTestId("register-name")).toHaveCSS("direction", "rtl");
     await expect(page.getByTestId("register-email")).toHaveAttribute("dir", "ltr");
 
     // A2 "placeholder בעברית נקבה" — the two text fields carry NO placeholder;
