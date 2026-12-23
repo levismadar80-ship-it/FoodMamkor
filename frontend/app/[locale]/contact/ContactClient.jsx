@@ -18,6 +18,7 @@ import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/c
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -63,6 +64,9 @@ export default function ContactClient() {
   }
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
+  // The page is kept alive on the way out: next visit opens on the form (its
+  // fields were already emptied by the send).
+  const sentRef = useResetAfterSend(() => setStatus("idle"));
   // MEH-3191: our own field errors instead of the browser's bubbles, which
   // speak the browser's language and set no aria-invalid. Strings reuse the
   // approved required / email-invalid copy (registration.signup.*).
@@ -100,6 +104,7 @@ export default function ContactClient() {
     setErrorMsg("");
     try {
       await api.post("/contact", form);
+      sentRef.current = true;
       setStatus("success");
       setForm(EMPTY_FORM);
       // «שלחו הודעה נוספת» opens the form again with her details in place.

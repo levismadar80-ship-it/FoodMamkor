@@ -9,9 +9,11 @@
  * Does NOT: clear anything while the page is on screen (the send navigates
  *           away; resetting first would flash an empty sheet), and does
  *           nothing when no send succeeded.
- * Related:  components/public/OrderSheet.jsx (the one caller),
+ * Related:  components/public/OrderSheet.jsx, and the forms that show a «sent»
+ *           message in their place (/contact, /recommend, the password pages),
  *           .claude/rules/frontend.md «A page is kept alive on Back».
- * History:  MEH-4518 (creation).
+ * History:  MEH-4518 (creation). 23/12: the public forms
+ *           (SentFormResetsOnReturn.test.jsx).
  */
 
 import { useEffect, useEffectEvent, useRef } from "react";

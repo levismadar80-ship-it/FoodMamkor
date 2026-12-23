@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
@@ -44,6 +45,13 @@ function ResetPasswordForm() {
   const [isLinkError, setIsLinkError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  // The page is kept alive after the move to /login: Back would show «עוד רגע
+  // בדף הכניסה» with no move coming.
+  const sentRef = useResetAfterSend(() => {
+    setDone(false);
+    setPassword("");
+    setConfirm("");
+  });
 
   if (!token) {
     return (
@@ -88,6 +96,7 @@ function ResetPasswordForm() {
     setLoading(true);
     try {
       await api.post("/auth/reset-password", { token, new_password: password });
+      sentRef.current = true;
       setDone(true);
       setTimeout(() => router.push("/login?reset=1"), 2000);
     } catch (err) {

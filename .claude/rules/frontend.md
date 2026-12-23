@@ -265,6 +265,10 @@ component under `app/[locale]/**/page` must be right on that second run:
   moves itself (`fitBounds`, `setView`) with `animate: false`: Leaflet 1.9.4
   ends a zoom from a 250 ms timer that reads the removed pane after Back
   removed the map («e._leaflet_pos», MEH-4194).
+- **A form that shows a «sent» message in its place uses
+  `useResetAfterSend`** (`lib/use-reset-after-send.js`): without it the next
+  visit opens on the old message, with no field. A code she fetches elsewhere
+  and comes back to type (claim, invite, phone) keeps its step.
 - **"Now" in a component body is `useNow()` or `useIsraelToday()`**
   (`lib/use-israel-today.js`), never `new Date()` / `Date.now()`: a client
   component that reads the clock while a page is prerendered is left out of
