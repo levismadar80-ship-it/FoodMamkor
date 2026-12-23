@@ -190,7 +190,7 @@ Full text: [code-change.md](./code-change.md) «Vibe Coding Guardrails (MEH-128)
 
 ## Bug Protocol (unified)
 
-1. **Identify the root cause** — document *why*, not just the symptom.
+1. **Identify the root cause** — document *why*, not just the symptom; prove the fix and name what prevents a repeat ([code-change.md](./code-change.md) rule 50).
 2. **Grep for siblings (MANDATORY before closing task)** and report them.
    - **2a — i18n copy siblings (MEH-1308):** a changed user-visible string →
      grep the rendered VALUE in `messages/he.json` + `en.json`.
@@ -200,9 +200,8 @@ Full text: [code-change.md](./code-change.md) «Vibe Coding Guardrails (MEH-128)
 3. **Add a regression rule** only when a test or a check cannot hold it. First
    choice is a test (step 4) or a guard in `scripts/checks/`; a written rule is
    the fallback, and it says why no machine can check it.
-4. **Add a test** that would have caught it; else (real device only) a
-   «סיכון שנותר» line in `docs/RELEASE_CHECKLIST.md` § ד׳ — run by the
-   thread, never by Sapir (MEH-3151).
+4. **Add a test** that would have caught it; else (real device only) a «סיכון שנותר» line
+   in `docs/RELEASE_CHECKLIST.md` § ד׳ — run by the thread, never by Sapir (MEH-3151).
 5. **Update docs** if the fix reveals a non-obvious convention.
 6. **An anomaly seen during QA is explained or reported — never attributed to
    the harness and dropped.** Label an unverified diagnosis as unverified. A

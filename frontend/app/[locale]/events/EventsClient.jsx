@@ -27,6 +27,8 @@ import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
+import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
+import { useScopedSearch } from "@/lib/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
 // eslint-disable-next-line structural/saved-city-render -- only passed to the city dialog, which is closed until she taps
 import { useUserCityInRender } from "@/lib/use-user-city";
@@ -104,6 +106,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
+  const tSearch = useTranslations("search.offer_scope");
   const [locationOpen, setLocationOpen] = useState(false);
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
@@ -145,6 +148,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // server's day while hydrating (the cached HTML was drawn with it), the
   // visitor's right after.
   const today = useIsraelToday();
+  // Sapir 22/12: the header's search looks in this tab's list, not in businesses.
+  const { query: searchQuery, setQuery: setSearchQuery, filter: searchRows, panelFor: searchPanelFor } = useScopedSearch(`/${tab}`, { ownsUrl: false });
   // MEH-3463: the tab whose filters have been read from its URL. Until it
   // equals `tab`, nothing is fetched or written, so every arrival (first
   // load, Back, Forward) costs exactly one request, with the URL's filters.
@@ -159,12 +164,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     const urlCategories = categoriesFor(tab, p.getAll("category"));
     setCity(urlCity);
     setCategories(urlCategories);
+    setSearchQuery(p.get("q")?.trim().slice(0, 120) ?? "");
     setWhen(null);
     // A tab change starts on the list. MEH-3626: a Back/Forward to the other
     // tab with no filter shows its known list (the read below has it cached).
     if (readTab !== null) setView("list");
     setReadTab(tab);
-  }, [tab, readTab]);
+  }, [tab, readTab, setSearchQuery]);
 
   // A tab tap: the filters belong to the old tab's vocabulary, so they reset
   // here (and the URL writer below mirrors that), then the router moves the
@@ -177,6 +183,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     setPending(next === pathTab ? null : { tab: next, from: pathTab });
     setCategories(clearCategories);
     setWhen(null);
+    setSearchQuery("");
     setCity("");
     setView("list");
     setReadTab(next);
@@ -195,13 +202,14 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     if (city) p.set("city", city);
     // MEH-2847: one ?category= per selected key — the /producers format.
     for (const c of categories) p.append("category", c);
+    if (searchQuery) p.set("q", searchQuery);
     const qs = p.toString();
     const current = window.location.search.replace(/^\?/, "");
     if (qs === current) return;
     const path = window.location.pathname;
     // Keep Next's own history state on the entry (it restores the tree on Back).
     window.history.replaceState(window.history.state, "", qs ? `${path}?${qs}` : path);
-  }, [urlReady, pending, pathTab, tab, city, categories]);
+  }, [urlReady, pending, pathTab, tab, city, categories, searchQuery]);
 
   // MEH-4467: the list is a keyed read (useApi, SWR), not a load() that an
   // effect calls. Each {tab, city, categories} is its own key, so an older
@@ -258,14 +266,16 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const isExp = tab === "experiences";
   // Backward-compatibility alias so the render code keeps using `events`
   // even when the tab is experiences.
+  // The search first: the date shortcuts below count what it leaves.
+  const found = useMemo(() => searchRows(rows), [rows, searchRows]);
   // MEH-3118: the date shortcut narrows the loaded rows on the Israel calendar.
   const events = useMemo(
     () => {
-      if (!when) return rows;
+      if (!when) return found;
       // MEH-4020: a by-arrangement workshop has no date to match.
-      return rows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, when, today));
+      return found.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, when, today));
     },
-    [rows, when, today],
+    [found, when, today],
   );
   const activeCategories = isExp ? EXPERIENCE_CATEGORY_KEYS : CATEGORY_KEYS;
   const categoryLabel = (entry) =>
@@ -342,6 +352,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     setCity("");
     setCategories(clearCategories);
     setWhen(null);
+    setSearchQuery("");
   };
 
   // MEH-1865: a zero row count means two different things, and the page used
@@ -354,7 +365,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // The reverse mistake (hiding the filters on a filtered-to-zero) is the one
   // that traps the reader with no way back but editing the URL, and it cannot
   // happen here.
-  const filtersActive = Boolean(city || categories.length || when);
+  const filtersActive = Boolean(city || categories.length || when || searchQuery);
   // MEH-2396: an error is not a zero. Neither zero surface may render on a
   // failed load, or the page claims a dataset it never received.
   const isZero = !busy && !loadError && events.length === 0;
@@ -381,10 +392,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     return Object.fromEntries(
       WHEN_KEYS.map((k) => [
         `${WHEN_CHIP_PREFIX}${k}`,
-        rows.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, k, today)).length,
+        found.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, k, today)).length,
       ]),
     );
-  }, [rows, busy, loadError, today]);
+  }, [found, busy, loadError, today]);
   const settledChips = /** @type {typeof chips} */ (dropZeroChips({ chips: shownChips, counts: whenCounts, active: [...activeChipKeys] }));
   // MEH-3626: while a list loads, nothing is known about the chips, and the
   // gates above fail open — drawing every chip, then dropping the empty ones
@@ -417,13 +428,17 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const mobileFilters = useMobileDiscoveryPanel({
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
+    ...searchPanelFor(!settled || rows.length > 0),
     scopeLabel: city || undefined,
     locationLabel: city || null, onLocation: () => setLocationOpen(true),
     count: categories.length + Number(Boolean(when)),
-    enabled: !datasetEmpty,
-    // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty sheet.
-    filters: showChipRow || !settled,
+    // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
+    // sheet. An empty list still registers its city: the header shows the city
+    // button by path, and a tap on it did nothing (sweep, 22/12).
+    filters: !datasetEmpty && (showChipRow || !settled),
   });
+  // The sheet's button counts what is on the page, as on every list (unknown while loading).
+  const sheetCount = { resultCount: settled ? events.length : null, resultKind: isExp ? "experiences" : "events" };
   const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
 
   // MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): the desktop bar is
@@ -477,7 +492,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         </Pressable>
         {deskFiltersOpen && <FilterSheet open onClose={() => setDeskFiltersOpen(false)}
           chipState={{}} data-chip-gate="none: event sheet has no business facet chips" chips={[]} onToggleChip={() => {}}
-          onClearAll={() => setWhen(null)} resultCount={null} align="start"
+          onClearAll={() => setWhen(null)} {...sheetCount} align="start"
           beforeGroups={renderSheetGroups([WHEN_GROUP])} />}
       </>}
       chipRow={showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && (
@@ -566,11 +581,16 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           because it is the only way back. */}
       {!datasetEmpty && (
         <>
+          {searchQuery && <div className="max-w-5xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
+            label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
+            testId="events-active-search" /></div>}
           {(city || appliedChips.length > 0) && (
-            <div className="max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 md:hidden" data-testid="events-applied-filters">
+            <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
               {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (
                 <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
+                  // From md the category row is on screen with the picked ones pressed.
+                  className={chip.key.startsWith(WHEN_CHIP_PREFIX) ? "" : "md:hidden"}
                   testId={`events-active-${chip.key}`} />
               ))}
             </div>
@@ -585,7 +605,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         data-chip-gate="none: event sheet has no business facet chips" chips={[]}
         onToggleChip={() => {}}
         onClearAll={() => { setCategories(clearCategories); setWhen(null); }}
-        resultCount={null}
+        {...sheetCount}
         beforeGroups={<>
         {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
             control only; the sheet keeps «when» and category. */}
@@ -602,6 +622,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           <SkeletonRows srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
+        ) : filteredToZero && searchQuery ? (
+          <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
         ) : filteredToZero ? (
           <NoResults t={t} onReset={resetFilters} />
         ) : datasetEmpty ? (
