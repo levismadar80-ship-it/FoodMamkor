@@ -147,6 +147,23 @@ export function VisitRoutePill() {
   );
 }
 
+/**
+ * The name and its place, one 44px target. The place is part of the link's
+ * name: a shop and its market stand share the first line.
+ * @param {{ stop: import("@/lib/visit-route").RouteStop, onClose: () => void }} props
+ */
+function StopName({ stop, onClose }) {
+  const lines = (
+    <>
+      <span className={`truncate font-medium text-text ${stop.path ? "underline decoration-primary/35 underline-offset-4" : ""}`}>{stop.name}</span>
+      {stop.place && <span className="truncate text-xs text-fg-muted">{stop.place}</span>}
+    </>
+  );
+  const look = "flex min-h-11 flex-col justify-center";
+  if (!stop.path) return <span className={look}>{lines}</span>;
+  return <Link href={stop.path} onClick={onClose} className={`${look} no-underline`}>{lines}</Link>;
+}
+
 /** @param {{ stops: import("@/lib/visit-route").RouteStop[], onClose: () => void }} props */
 function RouteDialog({ stops, onClose }) {
   const t = useTranslations("map.route");
@@ -193,12 +210,7 @@ function RouteDialog({ stops, onClose }) {
             {/* The link closes the list: the map page is kept alive behind the
                 next page, and would come back with it still open. */}
             <div className="min-w-0 flex-1">
-              {stop.path ? (
-                <Link href={stop.path} onClick={onClose} className="block truncate font-medium text-text hover:text-primary focus-ring rounded">{stop.name}</Link>
-              ) : (
-                <span className="block truncate font-medium text-text">{stop.name}</span>
-              )}
-              {stop.place && <p className="truncate text-xs text-fg-muted">{stop.place}</p>}
+              <StopName stop={stop} onClose={onClose} />
             </div>
             {/* The first row keeps the button, off: taking it away would drop
                 focus after a stop is moved to the top. */}

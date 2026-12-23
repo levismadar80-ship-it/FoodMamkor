@@ -42,7 +42,7 @@ const pane = (props = {}) => (
 const fill = (count) => {
   for (let n = 1; n <= count; n += 1) addRouteStop(routeStopFor(biz(n), null));
 };
-const names = () => screen.getAllByTestId("map-route-stop").map((row) => within(row).getByRole("link").textContent);
+const names = () => screen.getAllByTestId("map-route-stop").map((row) => within(row).getByRole("link").firstChild.textContent);
 const openDialog = () => fireEvent.click(screen.getByTestId("map-route-pill"));
 
 beforeEach(() => {
@@ -189,7 +189,7 @@ describe("the pill and the list of stops", () => {
     fill(2);
     ui(pane());
     openDialog();
-    const link = screen.getByRole("link", { name: "עסק 1" });
+    const link = screen.getByRole("link", { name: /עסק 1/ });
     link.addEventListener("click", (e) => e.preventDefault());
     fireEvent.click(link);
     expect(screen.queryByRole("dialog")).toBeNull();

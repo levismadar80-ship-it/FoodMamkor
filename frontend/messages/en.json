@@ -2465,7 +2465,7 @@
       "move_up": "Move {name} earlier",
       "moved": "{name}: stop {position}",
       "remove": "Remove {name}",
-      "check_hours": "Before you leave, check with each business that you can visit on the day you chose.",
+      "check_hours": "Before you leave, check with each business when you can visit.",
       "clear": "Clear route"
     }
   },
