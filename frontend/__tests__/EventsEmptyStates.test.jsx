@@ -400,3 +400,43 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
     });
   });
 });
+
+// MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's heart
+// and link. The rows ask it to step aside (data-chat-hide, ChatWidget.jsx); a
+// screen with nothing in it keeps the chat.
+describe("the feed hides the phone chat launcher only while it holds rows", () => {
+  const feed = () => screen.getByTestId("events-feed");
+
+  it.each([
+    ["0 rows", [], false],
+    ["1 row", [row(1)], true],
+    ["many rows", [row(1), row(2, OTHER_CAT), row(3)], true],
+  ])("events, %s", async (_label, rows, hides) => {
+    unfilteredRows = rows;
+    await mount();
+    expect(feed().hasAttribute("data-chat-hide")).toBe(hides);
+  });
+
+  it("experiences with a row hides it too", async () => {
+    unfilteredRows = [row(1)];
+    await mount("experiences");
+    expect(feed().hasAttribute("data-chat-hide")).toBe(true);
+  });
+
+  it("filtered to zero keeps the chat", async () => {
+    params = { city: CITY };
+    setUrl(`/events?city=${CITY}`);
+    unfilteredRows = [row(1)];
+    filteredRows = [];
+    await mount();
+    expect(feed().hasAttribute("data-chat-hide")).toBe(false);
+  });
+
+  it("the loading skeletons hide it, so it does not show and then vanish", async () => {
+    unfilteredRows = [row(1)];
+    render(<EventsClient initialTab="events" />, { wrapper: FreshSwr });
+    expect(feed().hasAttribute("data-chat-hide")).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(feed().hasAttribute("data-chat-hide")).toBe(true);
+  });
+});

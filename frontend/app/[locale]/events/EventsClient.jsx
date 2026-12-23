@@ -371,6 +371,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
   const filteredToZero = isZero && filtersActive;
+  // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
+  // heart and its link, so it steps aside while rows (or their skeletons) are
+  // on screen. A screen with nothing in it keeps the chat: help is useful there.
+  const feedHasRows = busy || !(loadError || isZero);
 
   // MEH-3124: hide a category chip with no results here (a picked one stays).
   // With nothing picked, the last set for this tab stands in while a new city
@@ -617,7 +621,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       />}
 
       {/* Feed */}
-      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16">
+      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
           <SkeletonRows srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
