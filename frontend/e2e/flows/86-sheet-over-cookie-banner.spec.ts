@@ -17,6 +17,7 @@ import { expect, test } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
 import { REQUIREMENTS, pickProducer } from "./_producer-fixture";
 import { signInAs } from "./_real-session";
+import { scrollPage } from "./_scroll-page";
 import he from "../../messages/he.json";
 
 test.beforeEach(({}, testInfo) => {
@@ -24,7 +25,7 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "one project is enough");
 });
 
-async function everyControlCanBePressed(sheet: Locator) {
+async function expectEveryControlPressable(sheet: Locator) {
   const controls = sheet.locator("a:visible, button:visible");
   const count = await controls.count();
   expect(count).toBeGreaterThan(0);
@@ -64,11 +65,11 @@ test("account sheet, signed in: «התנתקות» and every other row", async (
   const sheet = await openAccountSheet(page);
   const logout = sheet.getByRole("button", { name: he.account.menu.logout });
   await expect(logout).toBeVisible();
-  await everyControlCanBePressed(sheet);
+  await expectEveryControlPressable(sheet);
 });
 
 test("account sheet, signed out: every row", async ({ page }) => {
-  await everyControlCanBePressed(await openAccountSheet(page));
+  await expectEveryControlPressable(await openAccountSheet(page));
 });
 
 test("product sheet: the contact buttons", async ({ page, request }) => {
@@ -89,7 +90,7 @@ test("product sheet: the contact buttons", async ({ page, request }) => {
   await expect(sheet).toBeVisible({ timeout: 20_000 });
   await expect(sheet.getByTestId("product-sheet-wa-secondary")).toBeVisible();
   await expect(sheet.getByTestId("product-sheet-cta")).toBeVisible();
-  await everyControlCanBePressed(sheet);
+  await expectEveryControlPressable(sheet);
 });
 
 // The bars fixed to the bottom edge stand on the banner instead of under it.
@@ -101,9 +102,10 @@ for (const width of [390, 800, 1280]) {
     await expect(banner).toBeVisible();
     const cta = page.getByTestId("join-sticky-cta");
     await expect(async () => {
-      await page.mouse.wheel(0, 700);
+      await scrollPage(page, 700);
       await expect(page.getByTestId("join-sticky-bar")).toHaveAttribute("data-visible", "true", { timeout: 500 });
     }).toPass({ timeout: 20_000 });
+    await expect(cta).toBeInViewport();
     await cta.click({ trial: true, timeout: 5_000 });
     await expectAbove(page.getByTestId("join-sticky-bar"), banner);
   });
@@ -117,7 +119,8 @@ test("800px: a business page's contact bar and the home map button are clear of 
   await expect(banner).toBeVisible();
   const cta = page.getByTestId("sticky-contact-bar").locator("a, button").last();
   await expect(async () => {
-    await page.mouse.wheel(0, 900);
+    await scrollPage(page, 900);
+    await expect(cta).toBeInViewport({ timeout: 700 });
     await cta.click({ trial: true, timeout: 700 });
   }).toPass({ timeout: 20_000 });
   await expectAbove(cta, banner);
