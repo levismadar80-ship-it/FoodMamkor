@@ -8218,6 +8218,8 @@
         "q_special_label": "What's special about you?",
         "q_special_placeholder": "e.g. grandma's recipe, ingredients from the yard",
         "optional": "optional",
+        "dash_offer": "Swap each long dash ({mark}) for a comma?",
+        "dash_offer_cta": "Swap",
         "generate_cta": "Create description",
         "generate_hint_disabled": "Answer the first question to get started.",
         "generating": "Creating description…",

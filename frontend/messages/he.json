@@ -8212,6 +8212,8 @@
         "q_special_label": "מה מיוחד אצלכם?",
         "q_special_placeholder": "לדוגמה: מתכון של סבתא, חומרי גלם מהחצר",
         "optional": "לא חובה",
+        "dash_offer": "להחליף כל קו ארוך ({mark}) בפסיק?",
+        "dash_offer_cta": "החליפו",
         "generate_cta": "צרו תיאור",
         "generate_hint_disabled": "ענו על השאלה הראשונה כדי להתחיל.",
         "generating": "יוצרים תיאור…",
