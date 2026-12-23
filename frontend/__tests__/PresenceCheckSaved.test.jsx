@@ -123,3 +123,11 @@ it("a finished check keeps what was missing, and the result says where it will s
   expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["hours", "ordering"]);
   expect(screen.getByTestId("presence-kept")).toBeInTheDocument();
 });
+
+it("only gaps no dashboard row shows: the result promises nothing", () => {
+  renderHe(<PresenceCheck />);
+  tap("presence-start");
+  finish({ mentions: "none" });
+  expect(JSON.parse(localStorage.getItem(SCORE_KEY)).gaps).toEqual(["mentions"]);
+  expect(screen.queryByTestId("presence-kept")).toBeNull();
+});

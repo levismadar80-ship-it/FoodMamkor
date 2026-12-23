@@ -14,10 +14,12 @@
  * Related:  lib/presence-saved.js · lib/presence-check.js · docs/features/presence-check.md.
  * History:  MEH-4407 (Sapir 23/12: the check and the dashboard are connected).
  *
- * States: no check on this device, all done, or a business not live yet
- * (nothing is drawn) · 1 / up to 3 rows · hidden (gone until the next check).
+ * States: no check on this device, all done, a business not live yet
+ * or an organizer (nothing is drawn) · 1 / up to 3 rows · hidden (one line
+ * says so, and nothing after a reload, until the next check).
  */
 
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -35,12 +37,25 @@ const ROWS = [
   { key: "reviews", from: ["reviews"], href: "/producer/dashboard/reviews", done: (p) => (p.reviews_count ?? 0) >= REVIEWS_ENOUGH },
 ];
 
-/** @param {{ producer: any }} props */
-export default function PresenceGaps({ producer }) {
+/**
+ * @param {{ producer: any, ordersOn?: boolean }} props `ordersOn`: ordering
+ *   exists on this server (GET /producers/me/order-settings answered).
+ */
+export default function PresenceGaps({ producer, ordersOn = false }) {
   const t = useTranslations("dashboard.producer.presence_gaps");
   const gaps = useSavedGaps();
-  if (producer?.status !== "approved") return null;
-  const rows = ROWS.filter((r) => r.from.some((id) => gaps.includes(id)) && !r.done(producer));
+  const [hidden, setHidden] = useState(false);
+  const hiddenNote = useRef(/** @type {HTMLParagraphElement | null} */ (null));
+  // The button that had focus is gone with the list: the line that replaces it takes it.
+  useEffect(() => {
+    if (hidden) hiddenNote.current?.focus();
+  }, [hidden]);
+  // An organizer's page has no orders, reviews or Google details of its own.
+  if (producer?.status !== "approved" || producer.kind === "organizer") return null;
+  if (hidden) {
+    return <p ref={hiddenNote} tabIndex={-1} role="status" className="mb-8 text-sm text-fg-muted focus:outline-none">{t("hidden")}</p>;
+  }
+  const rows = ROWS.filter((r) => r.from.some((id) => gaps.includes(id)) && !r.done(producer) && (r.key !== "orders" || ordersOn));
   if (rows.length === 0) return null;
 
   return (
@@ -65,7 +80,10 @@ export default function PresenceGaps({ producer }) {
         ))}
       </ul>
       <Pressable
-        onClick={forgetGaps}
+        onClick={() => {
+          forgetGaps();
+          setHidden(true);
+        }}
         className="mt-2 min-h-touch text-sm text-fg-muted underline underline-offset-2 focus-ring rounded"
         data-testid="presence-gaps-hide"
       >

@@ -902,7 +902,7 @@ export default function ProducerDashboardPage() {
           and with it the questions customers ask. They come back here, in
           the same slot, only while one is still open on the page. */}
       {!completenessFirst && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} />}
-      {profile && !isOrganizer && <PresenceGaps producer={profile} />}
+      {profile && !isOrganizer && <PresenceGaps producer={profile} ordersOn={ordersSettings?.ok === true && Boolean(ordersSettings.value)} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —
           it showed the same 7-day views/WhatsApp numbers as the strip above,

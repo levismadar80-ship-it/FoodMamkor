@@ -30,6 +30,11 @@ const SCORE_DAYS = 365;
 const GAPS_DAYS = 90;
 const MAX_SCORE = 100;
 
+/** The gaps the dashboard marks: the setup checklist's rows and PresenceGaps'
+ * rows. A website, AI, mentions, answers to reviews and photos on Google Maps
+ * have no row there, so the result promises nothing about them. */
+export const DASHBOARD_GAPS = ["products", "hours", "ordering", "maps", "details", "reviews"];
+
 /** @typedef {import("@/components/join/PresenceOpening").Start} Start */
 /** @typedef {{ step: number, answers: Record<string, string>, start: Start | null }} Progress */
 
