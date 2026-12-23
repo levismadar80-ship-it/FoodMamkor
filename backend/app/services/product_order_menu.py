@@ -17,7 +17,8 @@ History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
           also needs one product the menu lists); MEH-4561/MEH-4261
           (handover_clause: and a way to hand an order over, so «להזמנה»
           never leads to a form with no time to pick; a pickup slot with no
-          point needs the main address, else it is not offered)
+          point needs the main address, else it is not offered); MEH-4786
+          (home_pickup_clause: site orders collected at the main address)
 """
 
 from datetime import date, datetime
@@ -295,6 +296,61 @@ def handover_clause() -> ColumnElement[bool]:
     )
 
 
+def home_pickup_clause() -> ColumnElement[bool]:
+    """MEH-4786: orders here are collected at the business's main address.
+
+    Correlated on ProducerOrderSettings, the home half of handover_clause's
+    pickup arm: pickup hours tied to no point (or day mode), no pickup point,
+    and a main address. With a point the slots move there
+    (order_places.expand_to_points) and the point's own row already says
+    «איסוף עצמי», so the main address does not count."""
+    owner = ProducerOrderSettings.producer_id
+    pickup_hours = (
+        select(ProducerOrderWindow.id)
+        .where(
+            ProducerOrderWindow.producer_id == owner,
+            ProducerOrderWindow.fulfilment == "pickup",
+            ProducerOrderWindow.location_id.is_(None),
+        )
+        .exists()
+    )
+    pickup_point = (
+        select(ProducerLocation.id)
+        .where(
+            ProducerLocation.producer_id == owner,
+            ProducerLocation.kind.in_(order_places.ORDER_POINT_KINDS),
+        )
+        .exists()
+    )
+    return and_(
+        or_(pickup_hours, ProducerOrderSettings.time_mode == TIME_MODE_DAY),
+        ~pickup_point,
+        home_place_clause(owner),
+    )
+
+
+def attach_home_pickup(db: Session, targets: list[Any]) -> None:
+    """MEH-4786: `offers_pickup` (and its mirror `pickup_points`) is also true
+    for a business whose site orders are collected at its main address. Runs
+    after takes_site_orders is set on `targets` (listing rows or a page
+    payload); one query, none when nobody takes orders. SQL twin:
+    store_condition.home_pickup_condition."""
+    takers = [t.id for t in targets if t.takes_site_orders]
+    if not takers:
+        return
+    found = set(
+        db.execute(
+            select(ProducerOrderSettings.producer_id).where(
+                ProducerOrderSettings.producer_id.in_(takers), home_pickup_clause()
+            )
+        ).scalars()
+    )
+    for target in targets:
+        if target.id in found:
+            target.offers_pickup = True
+            target.pickup_points = True
+
+
 def _handing_over(db: Session, producer_ids: list[Any]) -> set[Any]:
     """The ids among `producer_ids` that pass handover_clause. One query."""
     if not producer_ids:
@@ -367,6 +423,7 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
     for p in producers:
         p.takes_site_orders = p.id in ready
+    attach_home_pickup(db, producers)  # MEH-4786
     return producers
 
 

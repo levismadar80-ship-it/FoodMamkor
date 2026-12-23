@@ -55,7 +55,7 @@ from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_extra_filters import apply_extra_filters
 from app.services.list_changes import apply_time_window
-from app.services.store_condition import walk_in_store_condition
+from app.services.store_condition import home_pickup_condition, walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, token_patterns
@@ -617,8 +617,8 @@ def _has_delivery_condition() -> ColumnElement[bool]:
 
 
 def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
-    """MEH-2046 — "offers self-pickup": at least one pickup / market_stand
-    location row. Covers market stands deliberately, per the ticket.
+    """MEH-2046 — "offers self-pickup": a pickup / market_stand location row, or
+    site orders collected at the main address (MEH-4786, home_pickup_condition).
 
     The `pickup_points` COLUMN is deliberately NOT consulted. MEH-1856 closed
     the owner write path because the column duplicates
@@ -651,7 +651,8 @@ def _pickup_condition(cities: list[str] | None = None) -> ColumnElement[bool]:
         # `.lower()` on both sides mirrors _delivery_city_condition:274 so the
         # two city axes match case-identically.
         conds.append(or_(*[_city_matches(ProducerLocation.city, c) for c in cities]))  # type: ignore[arg-type]
-    return Producer.locations.any(and_(*conds))
+    rows = Producer.locations.any(and_(*conds))
+    return or_(rows, home_pickup_condition(cities))
 
 
 def site_orders_condition() -> ColumnElement[bool]:
