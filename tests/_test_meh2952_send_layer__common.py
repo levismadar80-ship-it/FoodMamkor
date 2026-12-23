@@ -685,6 +685,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "test_cause = producer.is_test or buyer.is_test (MEH-2952)",
     ),
+    # --- Refs MEH-4467 (23/12): a new order nobody at the business heard about ---
+    ("services/product_order_unreached_alert.py", "_alert_one", "enqueue_email"): (
+        1,
+        BUS,
+        "order_people(): producer.is_test or owner.is_test or buyer.is_test",
+    ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
         1,
