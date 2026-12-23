@@ -47,13 +47,13 @@ left in v1" vs "what's planned for v2".
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
 | `/p/[slug]` | Redirect stub to `/[slug]`, noindex |
 | `/business-gone` | Shown (via middleware rewrite) for a deleted business URL |
-| `/events` | Events hub tab: markets, farm days, workshops; date chips With no events, or one or two and no filter, businesses to buy from on the spot follow (from 3 up) |
+| `/events` | Events hub tab: markets, farm days, workshops; date chips. With no events, or one or two and no filter, businesses to buy from on the spot follow (from 3 up) |
 | `/events/[id]` | Event page: details, add to calendar (ICS), registration |
-| `/experiences` | Community experiences / workshops hub tab Empty: the owner's add button, then businesses to visit |
+| `/experiences` | Community experiences / workshops hub tab. Empty: the owner's add button, then businesses to visit (these also follow one or two experiences) |
 | `/experiences/[id]` | Experience page |
-| `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window No bags: the alert line, then businesses to visit |
+| `/rescue` | Surprise bags (food rescue) hub tab: reserve a bag, pickup window. No bags: the alert line, then businesses to visit |
 | `/rescue/[offerId]` | One surprise bag: price vs worth, pickup window, map, what is usually inside, allergens, how pickup works, cancellation, reserve (MEH-3586) |
-| `/group-buys` | Group buys hub tab: join a group, progress to target No groups: the alert line, then «עכשיו בעונה» businesses |
+| `/group-buys` | Group buys hub tab: join a group, progress to target. No groups: the alert line, then «עכשיו בעונה» businesses |
 | `/group-buys/[id]` | Group buy page |
 | `/organizers/[slug]` | Public page of a markets / events organizer and their events |
 | `/recommend` | «המליצו על בית עסק» — suggest a business (goes to the outreach pipeline) |

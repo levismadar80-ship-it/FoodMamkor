@@ -670,7 +670,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             more
             cols={3}
             initial={initialBusinesses}
-            exclude={rows.map((row) => row.producer_id)}
+            exclude={rows.map((row) => row.producer_id ?? row.host?.producer_id)}
             className="mt-10"
           />
         )}

@@ -37,7 +37,7 @@ export default function CartClient() {
     body = (
       // Sapir 23/12/2026: businesses to go on with, not only a message.
       <div data-testid="cart-empty">
-        <EmptyState icon={ShoppingBag} circle title={t("empty_title")} description={t("empty_body")} />
+        <EmptyState icon={ShoppingBag} circle headingLevel={2} title={t("empty_title")} description={t("empty_body")} />
         <RecentlyViewedStrip className="mb-9" />
         <EmptyPageBusinesses kind="order" cols={3} button="outlined" />
       </div>

@@ -256,6 +256,13 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
     });
 
+    it("an experience names its business under `host`, and that one is left out too", async () => {
+      unfilteredRows = [{ ...row(1), producer_id: undefined, host: { producer_id: "b9" } }];
+      setUrl("/experiences");
+      await mount("experiences");
+      expect((await screen.findByTestId("places-to-visit")).dataset.exclude).toBe("b9");
+    });
+
     it("3 rows: the list fills the page by itself", async () => {
       unfilteredRows = [row(1), row(2), row(3)];
       await mount();
