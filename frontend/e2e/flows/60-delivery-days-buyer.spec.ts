@@ -87,9 +87,9 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
   for (const [way, filter] of [["משלוח", "has_delivery"], ["איסוף עצמי", "pickup_points"]] as const) {
     test(`«${way}» chosen on the list: the order sheet opens on it`, async ({ page }) => {
       await page.addInitScript(() => window.localStorage.setItem("cookieConsent", "essential"));
-      await page.goto(`/producers?${filter}=true`);
-      await page.locator(`main a[href$="/${MANY.slug}"]`).first().click();
-      await page.waitForURL(new RegExp(`/${MANY.slug}$`));
+      await page.goto(`/producers?${filter}=1`);
+      await page.locator(`main a[href*="/${MANY.slug}"]`).first().click();
+      await page.waitForURL(new RegExp(`/${MANY.slug}`));
       await page.getByTestId("order-add").first().click();
       await page.getByTestId("order-bar-open").click();
       const ways = page.getByTestId("order-sheet").getByTestId("order-sheet-fulfilment");
