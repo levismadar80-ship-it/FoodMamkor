@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 
 /**
  * MEH-107 — Calendar View on /events.
@@ -50,6 +51,8 @@ test.describe("Calendar view on /events", () => {
     await expect(calendarTab).toBeVisible();
     await expect(listTab).toHaveAttribute("aria-selected", "true");
 
+    // The tabs are server HTML: a click before React owns them is dropped.
+    await hydrated(calendarTab, "the calendar tab");
     await calendarTab.click();
 
     await expect(calendarTab).toHaveAttribute("aria-selected", "true");
@@ -64,7 +67,10 @@ test.describe("Calendar view on /events", () => {
     await page.goto(CALENDAR_URL);
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator('[role="tablist"][aria-label="מצב תצוגה"]')).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("tab", { name: "לוח שנה", exact: true }).click();
+    const calendarTab = page.getByRole("tab", { name: "לוח שנה", exact: true });
+    // Dropped on WebKit in run 51138287766: the click came before hydration.
+    await hydrated(calendarTab, "the calendar tab");
+    await calendarTab.click();
 
     const grid = page.getByRole("grid", { name: "לוח שנה" });
     await expect(grid).toBeVisible();

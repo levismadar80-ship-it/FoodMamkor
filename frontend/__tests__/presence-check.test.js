@@ -128,7 +128,7 @@ describe("the number of questions the copy promises", () => {
       messages.seo.presence_check.description,
       messages.seo.presence_check.og_description,
       messages.presence_check.lead,
-    ].map((text) => parseInt(text, 10));
+    ].map((text) => Number(text.match(/\d+/)?.[0]));
     expect(promised).toEqual([QUESTIONS.length, QUESTIONS.length, QUESTIONS.length]);
   });
 });

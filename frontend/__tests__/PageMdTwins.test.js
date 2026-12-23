@@ -19,6 +19,9 @@ vi.mock("next-intl/server", () => ({
 
 // MEH-2109: the route reads the catalog for business twins; none here.
 vi.mock("@/lib/catalog-for-cache", () => ({ catalogForCache: async () => [] }));
+// MEH-4735: a path that is no page may be a business, so the route asks the
+// backend. It answers 404 here: no such business.
+vi.mock("@/lib/server-fetch", () => ({ serverFetch: async () => new Response("{}", { status: 404 }) }));
 
 import { GET } from "@/app/agent-md/[...path]/route";
 

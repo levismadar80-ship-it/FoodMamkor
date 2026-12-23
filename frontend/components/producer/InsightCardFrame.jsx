@@ -24,7 +24,7 @@ export default function InsightCardFrame({ testId, icon, title, tooltip, windowL
         {icon}
         {title}
         <Tooltip content={tooltip}>
-          <span className="inline-flex text-fg-muted">
+          <span className="tap-area inline-flex text-fg-muted">
             <Info size={16} aria-hidden="true" />
             <span className="sr-only">{tInfo("trigger_aria")}</span>
           </span>
