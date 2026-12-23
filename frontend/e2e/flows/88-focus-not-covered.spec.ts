@@ -24,11 +24,10 @@ for (const route of ROUTES) {
     const last = page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last();
     await hydrated(last, "last footer link");
     await last.focus();
-    const covered: string[] = [];
-    let inPage = 0;
+    const stops: ({ name: string; hidden: boolean } | null)[] = [];
     for (let i = 0; i < PRESSES; i += 1) {
       await page.keyboard.press("Shift+Tab");
-      const found = await page.evaluate(async () => {
+      stops.push(await page.evaluate(async () => {
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         const pinned = (el: Element | null) => {
           for (let node = el; node; node = node.parentElement) {
@@ -44,13 +43,12 @@ for (const route of ROUTES) {
         const name = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40);
         const hidden = box.top < 0 || (!!over && !el.contains(over) && !over.contains(el) && pinned(over));
         return { name: `${name} (y ${Math.round(box.top)})`, hidden };
-      });
-      if (!found) continue;
-      inPage += 1;
-      if (found.hidden) covered.push(found.name);
+      }));
     }
+    const inPage = stops.filter((stop) => stop !== null);
+    const covered = inPage.filter((stop) => stop.hidden).map((stop) => stop.name);
     // Without this a walk that never left the header would pass.
-    expect(inPage, "controls visited in the page").toBeGreaterThan(10);
+    expect(inPage.length, "controls visited in the page").toBeGreaterThan(10);
     expect(covered, "focused controls hidden behind a sticky bar").toEqual([]);
   });
 }
