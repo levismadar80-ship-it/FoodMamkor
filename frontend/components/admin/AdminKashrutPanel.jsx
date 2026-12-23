@@ -3,8 +3,8 @@
 
 /**
  * Module:   AdminKashrutPanel
- * Purpose:  Attach a kashrut certificate the business sent the admin and turn
- *           its badge on, from the business's admin edit page. For businesses
+ * Purpose:  Attach a certificate the business sent the admin (kashrut, organic,
+ *           olive oil) and turn its badge on, from the business's admin edit page. For businesses
  *           with no owner account, which cannot file the request themselves.
  * Touches:  POST /upload/kashrut-cert (the photo) ·
  *           POST /admin/producers/{id}/kashrut {badge_code, cert_url, expires_on}.
@@ -14,6 +14,8 @@
  *           owner's side of the same upload) · AdminVerifiedPanel.jsx (shape).
  * History:  MEH-3081 (creation): 19 businesses wrote «כשר» in their about text,
  *           18 had no account, and no screen could attach their certificate.
+ *           MEH-4159 chunk B: organic and olive-oil certificates too. They
+ *           never join the kashrut strip; each keeps its own expiry.
  */
 
 import { useState } from "react";
@@ -27,11 +29,10 @@ import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
-import KashrutBadgeStrip, { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+import { CERT_CODES, KASHRUT_CODES, isCertCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { isKashrutCurrent } from "@/lib/badges";
 
-
-const CODES = Object.keys(CODE_TO_KEY);
 
 /**
  * @param {{
@@ -44,7 +45,6 @@ const CODES = Object.keys(CODE_TO_KEY);
  */
 export default function AdminKashrutPanel({ producerId, kind = "producer", badges = [], verifiedAt = null, expiresAt = null }) {
   const t = useTranslations("admin.producers.kashrut_grant");
-  const tBadges = useTranslations("kashrut.badges");
   // The owner card's strings, where the words are the same (messages-hygiene).
   const tOwner = useTranslations("dashboard.producer.kashrut");
   const [state, setState] = useState({ badges: badges || [], verifiedAt, expiresAt });
@@ -61,7 +61,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
   return (
     <section data-testid="kashrut-grant-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
-        <SealCheck size={20} aria-hidden="true" /> {tOwner("heading")}
+        <SealCheck size={20} aria-hidden="true" /> {t("heading")}
       </h2>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {current ? (
@@ -69,7 +69,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
       ) : (
         <p className="text-sm mb-4" data-testid="kashrut-grant-none">{t("none")}</p>
       )}
-      <GrantForm form={form} t={t} tOwner={tOwner} tBadges={tBadges} producerId={producerId} />
+      <GrantForm form={form} t={t} tOwner={tOwner} producerId={producerId} />
     </section>
   );
 }
@@ -147,9 +147,11 @@ function useGrantForm(producerId, t, tOwner, setState) {
 }
 
 /**
- * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, tBadges: (k: string) => string, producerId: string }} props
+ * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, producerId: string }} props
  */
-function GrantForm({ form, t, tOwner, tBadges, producerId }) {
+function GrantForm({ form, t, tOwner, producerId }) {
+  const labelOf = useBadgeCodeLabel();
+  const tApprove = useTranslations("admin.kashrut.approve_modal");
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <Select
@@ -160,10 +162,13 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
         className="sm:w-64"
         disabled={form.busy}
       >
-        <option value="">{tOwner("select_placeholder")}</option>
-        {CODES.map((c) => (
-          <option key={c} value={c}>{tBadges(`${CODE_TO_KEY[c]}.label`)}</option>
-        ))}
+        <option value="">{t("badge_placeholder")}</option>
+        <optgroup label={t("group_kashrut")}>
+          {KASHRUT_CODES.map((c) => <option key={c} value={c}>{labelOf(c)}</option>)}
+        </optgroup>
+        <optgroup label={t("group_certificates")}>
+          {CERT_CODES.map((c) => <option key={c} value={c}>{labelOf(c)}</option>)}
+        </optgroup>
       </Select>
       <CertUpload form={form} t={t} tOwner={tOwner} />
       {/* MEH-4238: the AI reads the photo she just uploaded and fills the date. */}
@@ -185,6 +190,10 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
         className="w-full sm:w-64"
         disabled={form.busy}
       />
+      {/* MEH-4159: a lab analysis usually carries no printed expiry. */}
+      {form.code === "olive-oil-lab" && (
+        <p className="text-xs text-fg-muted" data-testid="grant-lab-hint">{tApprove("lab_hint")}</p>
+      )}
       <Button type="button" variant="primary" size="sm" onClick={form.submit} disabled={!form.ready} data-testid="kashrut-grant-submit">
         {form.busy ? tOwner("submitting") : t("submit")}
       </Button>
@@ -202,11 +211,14 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
  * @param {string} code
  */
 async function readBack(producerId, code) {
+  // MEH-4159: a certificate badge is not kashrut, so it never joins the strip.
+  const added = isCertCode(code) ? [] : [code];
   try {
     const res = await api.get(`/admin/producers/${producerId}`);
     const p = res.data || {};
-    return () => ({ badges: p.kashrut_badges || [code], verifiedAt: p.kashrut_verified_at, expiresAt: p.kashrut_expires_at });
+    return () => ({ badges: p.kashrut_badges || added, verifiedAt: p.kashrut_verified_at, expiresAt: p.kashrut_expires_at });
   } catch {
+    if (!added.length) return (/** @type {any} */ s) => s;
     return (/** @type {any} */ s) => ({ ...s, badges: [...new Set([...s.badges, code])], verifiedAt: new Date().toISOString() });
   }
 }

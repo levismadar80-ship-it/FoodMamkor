@@ -86,6 +86,7 @@ async function wheelToGrid(page: Page) {
   await hydrated(page.getByTestId("home-search-entry"), "home search entry");
   const top = await page.evaluate(() => (document.getElementById("producers-grid")?.getBoundingClientRect().top ?? 0) + window.scrollY);
   await page.mouse.move(195, 400);
+  // eslint-disable-next-line e2e-sticky/no-bare-wheel -- Chromium-only spec (layout-shift entries)
   await page.mouse.wheel(0, top);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top / 2);
 }

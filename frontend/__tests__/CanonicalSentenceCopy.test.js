@@ -15,9 +15,9 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import { CANONICAL_SENTENCE, SITE_DESCRIPTION } from "@/lib/constants";
 
-const APPROVED_HE = "אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.";
+const APPROVED_HE = "אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.";
 const APPROVED_EN =
-  "Food from local businesses we've chosen — close to you, without searching for hours.";
+  "Food from local businesses we've chosen, close to you, without searching for hours.";
 const APPROVED_LOGIN_OG =
   "התחברו כדי לגלות בתי עסק מקומיים, לשמור מועדפים ולתמוך בעסקים מהסביבה.";
 

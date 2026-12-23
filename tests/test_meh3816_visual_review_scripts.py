@@ -2,11 +2,13 @@
 
 They decide whether `Visual review` may go green, and nothing else in CI ran them.
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,3 +23,116 @@ def test_self_test_passes(script):
     )
     assert r.returncode == 0, r.stdout + r.stderr
     assert "[ok]" in r.stdout
+
+
+WORKFLOW = ROOT / ".github/workflows/pr-screenshots.yml"
+SHA = "a" * 40
+# Stands in for the GitHub CLI: answers the reads the steps make, records the posts.
+FAKE_GH = f"""#!/usr/bin/env bash
+case "$*" in
+  *"-X POST"*) printf '%s\\n' "$*" >> "$GH_LOG" ;;
+  *"--jq .head.sha"*) echo {SHA} ;;
+  *"/commits/"*"/status"*) printf '%s' "${{HAD:-}}" ;;
+  *files*page=1*) echo frontend/app/page.js ;;
+  *"/pulls/7"*"--jq [.state"*) printf 'open\\tstaging\\to/r\\t{SHA}\\tfalse\\n' ;;
+  *) : ;;
+esac
+"""
+
+
+def _run_step(tmp_path, name, env):
+    """Run one step of the workflow as GitHub would, with a fake `gh`."""
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["capture"]["steps"]
+    script = next(s["run"] for s in steps if s.get("name") == name).replace("/tmp/", f"{tmp_path}/")
+    gh = tmp_path / "gh"
+    gh.write_text(FAKE_GH)
+    gh.chmod(0o755)
+    out, log = tmp_path / "out", tmp_path / "log"
+    out.touch()
+    log.touch()
+    base = {
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_OUTPUT": str(out),
+        "GH_LOG": str(log),
+        "OUT_DIR": str(tmp_path / "shots"),
+        "RUN_URL": "u",
+        "RUNNER_TEMP": str(tmp_path),
+    }
+    r = subprocess.run(
+        ["bash", "-c", script], env={**base, **env}, cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
+    return out.read_text(), log.read_text()
+
+
+@pytest.mark.parametrize(
+    ("event", "action", "queued", "review"),
+    [
+        ("pull_request", "opened", "false", "false"),
+        ("pull_request", "synchronize", "false", "false"),
+        ("pull_request", "synchronize", "true", "true"),
+        ("pull_request", "labeled", "true", "true"),
+        ("workflow_dispatch", "", "", "true"),
+    ],
+)
+def test_the_paid_review_runs_only_on_a_queued_pr_or_by_hand(tmp_path, event, action, queued, review):
+    out, _ = _run_step(
+        tmp_path,
+        "Resolve the PR",
+        {
+            "GITHUB_EVENT_NAME": event,
+            "EVENT_ACTION": action,
+            "EVENT_PR": "7",
+            "EVENT_SHA": SHA,
+            "QUEUED": queued,
+            "INPUT_PR": "7",
+            "INPUT_PAGES": "/",
+        },
+    )
+    assert "mode=pr" in out
+    assert f"review={review}\n" in out
+
+
+@pytest.mark.parametrize(
+    ("ui", "shots", "review", "outcome", "state"),
+    [
+        ("true", "success", "false", "skipped", "pending"),
+        ("true", "success", "true", "skipped", "failure"),
+        ("true", "failure", "false", "skipped", "failure"),
+        ("false", "skipped", "false", "skipped", "success"),
+    ],
+)
+def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, shots, review, outcome, state):
+    _, posts = _run_step(
+        tmp_path,
+        "Post the visual review status and comment",
+        {
+            "PR_NUMBER": "7",
+            "HEAD_SHA": SHA,
+            "UI": ui,
+            "SHOTS_OUTCOME": shots,
+            "REVIEW": review,
+            "REVIEW_OUTCOME": outcome,
+        },
+    )
+    assert f"state={state} " in posts
+    assert posts.count("state=") == 1
+
+
+@pytest.mark.parametrize("had", ["success", "failure"])
+def test_a_verdict_already_on_the_head_is_not_replaced_by_pending(tmp_path, had):
+    _, posts = _run_step(
+        tmp_path,
+        "Post the visual review status and comment",
+        {
+            "PR_NUMBER": "7",
+            "HEAD_SHA": SHA,
+            "UI": "true",
+            "SHOTS_OUTCOME": "success",
+            "REVIEW": "false",
+            "REVIEW_OUTCOME": "skipped",
+            "HAD": had,
+        },
+    )
+    assert "state=" not in posts

@@ -240,14 +240,17 @@ export const FILTER_AXES = {
   // MEH-4074 (Sapir 22/12): «משלוח חינם», a delivery that can cost nothing:
   // a fee of 0, or free from an order total the business states (backend
   // `?free_delivery=true` → listing_extra_filters.free_delivery_condition).
-  // One choice, not two: the page states the total. No gate: the panel hides a
-  // choice the server counts 0 for (FilterSheet optionCounts, MEH-4239).
+  // One choice, not two: the page states the total. gateMin 1: hidden until one
+  // business has it. The panel's own count (FilterSheet optionCounts, MEH-4239)
+  // arrives after it opens, so without a gate the choice showed and vanished.
   free_delivery: {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: true,
     group: "service",
     surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
   },
   // MEH-4475 (Sapir 08/12, Easy has it): «פתוח בשבת», derived from what the
   // owner already filled: opening hours (business or a location) naming

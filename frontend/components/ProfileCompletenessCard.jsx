@@ -266,9 +266,9 @@ function buildDraftRows(producer) {
   ];
 }
 
-/** The open email row: one resend button, then «✓ נשלח!» (MEH-3660). */
+/** The open email row: one resend button, then «✓ נשלח» (MEH-3660). */
 function EmailResend({ t }) {
-  // «✓ נשלח!» is the site's resend wording; one key for it (MEH-3657).
+  // «✓ נשלח» is the site's resend wording; one key for it (MEH-3657).
   const tVerify = useTranslations("auth.verify");
   const { resendSent, resendSending, resendError, handleResend } = useResendVerification();
   if (resendSent) {
