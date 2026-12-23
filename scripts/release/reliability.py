@@ -14,9 +14,10 @@
   python scripts/release/reliability.py budget --last28 REQUESTS,ERRORS,SLOW
       How much of the four-week budget is spent: OK (0), LOW (3), SPENT (1).
 
-  python scripts/release/reliability.py vitals --last28 LOADS,LCP,CLS,TAPS,INP
+  python scripts/release/reliability.py vitals --last28 LCPS,LCP,CLSS,CLS,INPS,INP
       Speed in the visitor's own browser over four weeks, against Google's
-      «good» limits: MET (0), MISSED (3), NOT ENOUGH DATA (4).
+      «good» limits: MET (0), MISSED (3), NOT ENOUGH DATA (4). Each number comes
+      after how many times it was read: not every browser reports every one.
 
   python scripts/release/reliability.py --self-test
 
@@ -47,8 +48,7 @@ TIMES_WORSE = 3  # a release is blamed only for what it made this much worse
 MAX_LCP_MS = 2500  # the main content is on the screen
 MAX_CLS = 0.1  # how much the page jumps while it loads
 MAX_INP_MS = 200  # a tap shows something
-MIN_LOADS = 500  # Sentry's estimate, about 50 recorded
-MIN_TAPS = 200  # about 20 recorded
+MIN_READINGS = 200  # of each number; Sentry's estimate, about 20 recorded
 
 VISITOR = "environment:production !browser.name:HeadlessChrome !transaction:*admin*"
 
@@ -90,43 +90,54 @@ def parse(text: str) -> Counts:
     return c
 
 
+VITALS_ORDER = "LCPS,LCP,CLSS,CLS,INPS,INP"
+
+
 class Vitals(NamedTuple):
-    loads: int
+    lcps: int
     lcp: float
+    clss: int
     cls: float
-    taps: int
+    inps: int
     inp: float
 
 
 def parse_vitals(text: str) -> Vitals:
-    """`3911,1943,0.025,1320,120` -> Vitals. A null is an error: no reading is not a good reading."""
+    """`2470,1806,2230,0.013,1310,120` -> Vitals. A number read 0 times may be null; any other null is an error."""
     parts = [p.strip() for p in text.split(",")]
-    if len(parts) != 5:
-        raise argparse.ArgumentTypeError("expected LOADS,LCP,CLS,TAPS,INP")
+    if len(parts) != 6:
+        raise argparse.ArgumentTypeError(f"expected {VITALS_ORDER}")
+    for i in (0, 2, 4):
+        if parts[i] in ("0", "null") and parts[i + 1] == "null":
+            parts[i] = parts[i + 1] = "0"
     try:
-        v = Vitals(int(parts[0]), float(parts[1]), float(parts[2]), int(parts[3]), float(parts[4]))
+        v = Vitals(int(parts[0]), float(parts[1]), int(parts[2]), float(parts[3]), int(parts[4]), float(parts[5]))
     except ValueError as exc:
         raise argparse.ArgumentTypeError(f"not numbers: {text}") from exc
     if not all(0 <= n < float("inf") for n in v):
         raise argparse.ArgumentTypeError(f"impossible values: {text}")
+    if not (v.lcps or v.clss or v.inps):
+        raise argparse.ArgumentTypeError(f"the searches matched nothing: {text}")
     if v.cls > 10:  # CLS is a small fraction; a value like 1943 means swapped columns
-        raise argparse.ArgumentTypeError(f"CLS {v.cls} is impossible, check the order: LOADS,LCP,CLS,TAPS,INP")
-    if v.lcp < 50 or (v.taps and v.inp < 1):  # no page paints in under 50 ms: these are seconds
+        raise argparse.ArgumentTypeError(f"CLS {v.cls} is impossible, check the order: {VITALS_ORDER}")
+    if (v.lcps and v.lcp < 50) or (v.inps and v.inp < 1):  # no page paints in under 50 ms: these are seconds
         raise argparse.ArgumentTypeError(f"LCP and INP are in milliseconds: {text}")
     return v
 
 
 def vitals(v: Vitals) -> tuple[str, str]:
-    seen = f"main content {v.lcp / 1000:.1f} s, jumps {v.cls:.3f}, tap response {v.inp:.0f} ms"
-    missed = [name for name, now, limit, n, floor in (
-        ("main content", v.lcp, MAX_LCP_MS, v.loads, MIN_LOADS),
-        ("jumps", v.cls, MAX_CLS, v.loads, MIN_LOADS),
-        ("tap response", v.inp, MAX_INP_MS, v.taps, MIN_TAPS),
-    ) if n >= floor and now > limit]
+    rows = (
+        ("main content", v.lcps, v.lcp, MAX_LCP_MS, f"{v.lcp / 1000:.1f} s"),
+        ("jumps", v.clss, v.cls, MAX_CLS, f"{v.cls:.3f}"),
+        ("tap response", v.inps, v.inp, MAX_INP_MS, f"{v.inp:.0f} ms"),
+    )
+    seen = ", ".join(f"{name} {shown if n else 'not read'} ({n} readings)" for name, n, _, _, shown in rows)
+    missed = [name for name, n, now, limit, _ in rows if n >= MIN_READINGS and now > limit]
     if missed:
         return "MISSED", f"{', '.join(missed)} over the limit. {seen}. The next speed task is this one"
-    if v.loads < MIN_LOADS or v.taps < MIN_TAPS:
-        return "NOT ENOUGH DATA", f"{v.loads} loads and {v.taps} taps, {MIN_LOADS} and {MIN_TAPS} needed. {seen}"
+    few = [name for name, n, *_ in rows if n < MIN_READINGS]
+    if few:
+        return "NOT ENOUGH DATA", f"{', '.join(few)}: under {MIN_READINGS} readings, so not judged. {seen}"
     return "MET", seen
 
 
@@ -172,12 +183,12 @@ def queries(new: str, old: str) -> str:
         "--last28 (period 28d):", f"  {BASE}",
         "Order in the result: requests, errors, slow.",
         "",
-        "vitals --last28 (project javascript-nextjs, period 28d), two searches:",
-        f"  {VISITOR} is_transaction:true span.op:pageload",
-        '    fields ["count()", "p75(measurements.lcp)", "p75(measurements.cls)"]',
-        f"  {VISITOR} span.op:[ui.interaction.click,ui.interaction.press]",
-        '    fields ["count()", "p75(span.duration)"]',
-        'Then both again with browser.name:"Mobile Safari" added: the iPhone reads worse than the total.',
+        "vitals --last28 (project javascript-nextjs, period 28d), one search over all spans:",
+        f"  {VISITOR} (has:measurements.lcp OR has:measurements.cls OR has:measurements.inp)",
+        '    fields ["count(measurements.lcp)", "p75(measurements.lcp)", "count(measurements.cls)",',
+        '            "p75(measurements.cls)", "count(measurements.inp)", "p75(measurements.inp)"]',
+        "Do not count page loads instead: many of them carry no reading.",
+        'Then again with browser.name:"Mobile Safari" added: the iPhone reads worse than the total.',
         "",
         "No rows for a release: search the last 14 days with fields [\"release\", \"count()\", \"max(timestamp)\"]",
         "and take the two newest names. Sentry names a release after the commit Railway built.",
@@ -214,14 +225,17 @@ def self_test() -> int:
         (budget(Counts(100000, 374, 0))[0], "OK", "under 75% spent"),
     ]
     cases += [
-        (vitals(Vitals(3911, 1943, 0.025, 1320, 120))[0], "MET", "28 days to 23/12, everyone"),
-        (vitals(Vitals(500, 2500, 0.1, 200, 200))[0], "MET", "on every limit"),
-        (vitals(Vitals(500, 2501, 0.1, 200, 200))[0], "MISSED", "main content over"),
-        (vitals(Vitals(500, 2500, 0.101, 200, 200))[0], "MISSED", "jumps over"),
-        (vitals(Vitals(500, 2500, 0.1, 200, 201))[0], "MISSED", "tap response over"),
-        (vitals(Vitals(499, 9000, 0.1, 200, 200))[0], "NOT ENOUGH DATA", "499 loads"),
-        (vitals(Vitals(500, 2500, 0.1, 199, 900))[0], "NOT ENOUGH DATA", "199 taps"),
-        (vitals(Vitals(499, 2500, 0.1, 200, 201))[0], "MISSED", "too few loads do not hide slow taps"),
+        (vitals(Vitals(2470, 1806, 2230, 0.013, 1310, 120))[0], "MET", "28 days to 23/12, everyone"),
+        (vitals(Vitals(390, 1289, 50, 0.003, 400, 476))[0], "MISSED", "28 days to 23/12, Safari on iPhone"),
+        (vitals(Vitals(200, 2500, 200, 0.1, 200, 200))[0], "MET", "on every limit"),
+        (vitals(Vitals(200, 2501, 200, 0.1, 200, 200))[0], "MISSED", "main content over"),
+        (vitals(Vitals(200, 2500, 200, 0.101, 200, 200))[0], "MISSED", "jumps over"),
+        (vitals(Vitals(200, 2500, 200, 0.1, 200, 201))[0], "MISSED", "tap response over"),
+        (vitals(Vitals(199, 9000, 200, 0.1, 200, 200))[0], "NOT ENOUGH DATA", "199 main content readings"),
+        (vitals(Vitals(200, 2500, 199, 9, 200, 200))[0], "NOT ENOUGH DATA", "199 jump readings"),
+        (vitals(Vitals(200, 2500, 200, 0.1, 199, 900))[0], "NOT ENOUGH DATA", "199 tap readings"),
+        (vitals(parse_vitals("200,2500,0,null,200,200"))[0], "NOT ENOUGH DATA", "a browser that reports no jumps"),
+        (vitals(Vitals(199, 2500, 0, 0, 200, 201))[0], "MISSED", "missing numbers do not hide slow taps"),
     ]
     bad = [f"FAIL {why}: got {got}, expected {want}" for got, want, why in cases if got != want]
     for text in ("null,0,0", "0,0,0", "10,11,0", "1,2", "a,b,c", "10,-1,0"):
@@ -230,8 +244,9 @@ def self_test() -> int:
             bad.append(f"FAIL parse accepted {text!r}")
         except argparse.ArgumentTypeError:
             pass
-    for text in ("null,1,0,1,1", "1,2,3", "3911,0.025,1943,1320,120", "1,nan,0,1,1", "1,100,0,1,-5",
-                 "3911,9.0,0.025,1320,120", "3911,1943,0.025,1320,0.476"):
+    for text in ("null,100,1,0,1,1", "5,null,1,0,1,1", "1,2,3", "3911,1943,0.025,1320,120",
+                 "0,null,0,null,0,null", "5,0.02,5,1943,5,120", "1,nan,1,0,1,1", "1,100,1,0,1,-5",
+                 "5,1.9,5,0.02,5,120", "5,1943,5,0.02,5,0.476"):
         try:
             parse_vitals(text)
             bad.append(f"FAIL parse_vitals accepted {text!r}")
@@ -239,7 +254,7 @@ def self_test() -> int:
             pass
     if parse("5190, null, null") != Counts(5190, 0, 0):
         bad.append("FAIL null counts are not read as 0")
-    print("\n".join(bad) or f"self-test OK ({len(cases) + 14} cases)")
+    print("\n".join(bad) or f"self-test OK ({len(cases) + 17} cases)")
     return 1 if bad else 0
 
 
