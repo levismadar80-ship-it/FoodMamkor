@@ -18,8 +18,6 @@ vi.mock("@/lib/use-api", () => ({
     return { data: apiState.data === undefined ? undefined : options.transform(apiState.data), error: apiState.error };
   },
 }));
-const serverFirstJson = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/server-first-json", () => ({ serverFirstJson }));
 vi.mock("@/hooks/useNearViewport", () => ({ default: () => [{ current: null }, true] }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns ? `${ns}.${k}` : k}${v?.name ? `:${v.name}` : ""}`,
@@ -35,9 +33,7 @@ vi.mock("@/components/FadeInSection", () => ({
   default: ({ children, className }) => <div className={className}>{children}</div>,
 }));
 
-import HomeFeaturedProducts from "@/app/[locale]/home/HomeFeaturedProducts";
-import { pickFeaturedProducts } from "@/lib/featured-products";
-import { withFeaturedProducts } from "@/lib/featured-products-ssr";
+import HomeFeaturedProducts, { pickFeaturedProducts } from "@/app/[locale]/home/HomeFeaturedProducts";
 import { HomeFeaturedProducer } from "@/app/[locale]/home/HomeStaticBlocks";
 import { FeaturedBusinessSchema } from "@/lib/api-responses";
 import { contractRow, uuidFor } from "./helpers/contract-row";
@@ -119,42 +115,6 @@ describe("HomeFeaturedProducts", () => {
     apiState.data = undefined;
     render(<HomeFeaturedProducts id={ID} href="/the-garden" />);
     expect(screen.getByTestId("home-featured-products-slot")).toBeInTheDocument();
-  });
-});
-
-describe("the products come with the page (207px jump, 23/12/2026)", () => {
-  const read = (path) => apiState.calls.filter((c) => c.path === path).length;
-
-  it("none with a photo: no reserved place from the first frame, and no read", () => {
-    apiState.data = undefined;
-    apiState.calls.length = 0;
-    render(<HomeFeaturedProducer featured={{ id: ID, name: "הגינה", quote: "ירקות", href: "/the-garden", products: [] }} />);
-    expect(screen.getByTestId("home-featured-cta")).toBeInTheDocument();
-    expect(screen.queryByTestId("home-featured-products-slot")).not.toBeInTheDocument();
-    expect(read(`/producers/${ID}`)).toBe(0);
-  });
-
-  it("with photos: the tiles are there from the first frame, and no read", () => {
-    apiState.data = undefined;
-    apiState.calls.length = 0;
-    render(<HomeFeaturedProducts id={ID} href="/the-garden" initial={[product("חסה"), product("גזר")]} />);
-    expect(screen.getAllByTestId("home-featured-product")).toHaveLength(2);
-    expect(read(`/producers/${ID}`)).toBe(0);
-  });
-
-  it("the server read: the tiles' fields only, and an empty list when no product has a photo", async () => {
-    serverFirstJson.mockResolvedValueOnce(business([product("חסה", { description: "ארוך" }), product("b", { image_url: null })]));
-    const { products } = await withFeaturedProducts({ id: ID, name: "הגינה" });
-    expect(products.map((p) => p.name)).toEqual(["חסה"]);
-    expect(products[0]).not.toHaveProperty("description");
-    serverFirstJson.mockResolvedValueOnce(business([product("b", { image_url: null })]));
-    expect((await withFeaturedProducts({ id: ID })).products).toEqual([]);
-  });
-
-  it("the server read failed, or no business: handed on as it was", async () => {
-    serverFirstJson.mockResolvedValueOnce(null);
-    expect(await withFeaturedProducts({ id: ID })).toEqual({ id: ID });
-    expect(await withFeaturedProducts(null)).toBeNull();
   });
 });
 

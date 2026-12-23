@@ -5,10 +5,8 @@
  * Purpose:  Three products of the business in the home «היכרות» band, each a
  *           photo, its name and its price, so a visitor sees what she can buy
  *           there before she opens the page (Etsy «Featured shop», 22/12/2026).
- * Touches:  nothing when the server sent the products (lib/featured-products-ssr.js).
- *           Without them (another business for the visitor's city, or the
- *           server's read failed): GET /producers/{id}, once the band is near
- *           the screen.
+ * Touches:  GET /producers/{id} (the business page's own read), once the band
+ *           is near the screen.
  * Does NOT: add to a cart (a tap opens the business page), or show a product
  *           with no photo: the row is pictures or nothing.
  * Related:  app/[locale]/home/HomeStaticBlocks.jsx (HomeFeaturedProducer, the
@@ -20,15 +18,33 @@ import { Link } from "@/i18n/navigation";
 import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
 import useNearViewport from "@/hooks/useNearViewport";
-import { FEATURED_PRODUCTS_MAX, pickFeaturedProducts } from "@/lib/featured-products";
+import { FeaturedBusinessSchema } from "@/lib/api-responses";
+import { orderProducts } from "@/lib/product-display-order";
 import { productNumericPrice } from "@/lib/product-price";
 import { variantPrice } from "@/lib/product-variants";
 import { useApi } from "@/lib/use-api";
 import { priceLabelText } from "@/lib/utils";
 
+const FEATURED_PRODUCTS_MAX = 3;
 // Start the read a screen early, so the row is there when the band arrives.
 const PRELOAD_MARGIN = "600px";
 const THUMB_PX = 120;
+
+/**
+ * The first products that have a photo, in the order the business page
+ * shows them (groups first, lib/product-display-order.js).
+ * @param {unknown} data
+ * @returns {Array<any>}
+ */
+export function pickFeaturedProducts(data) {
+  const parsed = FeaturedBusinessSchema.safeParse(data);
+  if (!parsed.success) return [];
+  const products = orderProducts(
+    /** @type {Array<any>} */ (parsed.data.products ?? []),
+    /** @type {Array<any>} */ (parsed.data.product_groups ?? []),
+  );
+  return products.filter((p) => p.image_url).slice(0, FEATURED_PRODUCTS_MAX);
+}
 
 /** @param {{ product: any, href: string }} props */
 function ProductTile({ product, href }) {
@@ -58,22 +74,20 @@ function ProductTile({ product, href }) {
 
 /**
  * 0 products (none with a photo, or the read failed): nothing, the button
- * follows the quote as before. The server's `initial` list decides that before
- * the page is painted. Without it the browser reads, and the row keeps its
- * place meanwhile; that place closes if no product has a photo.
- * @param {{ id?: string, href?: string, initial?: Array<any> }} props
+ * follows the quote as before. While the read is on its way the row keeps
+ * its place, so nothing below it moves when it lands.
+ * @param {{ id?: string, href?: string }} props
  */
-export default function HomeFeaturedProducts({ id, href, initial = undefined }) {
-  const asks = Boolean(id) && !initial;
-  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, asks);
-  const { data, error } = useApi(asks ? `/producers/${id}` : null, {
+export default function HomeFeaturedProducts({ id, href }) {
+  const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, Boolean(id));
+  const { data, error } = useApi(id ? `/producers/${id}` : null, {
     enabled: near,
     transform: pickFeaturedProducts,
     view: "featured-products",
   });
   if (!id || !href) return null;
-  const products = initial ?? data ?? [];
-  const pending = asks && data === undefined && !error;
+  const pending = data === undefined && !error;
+  const products = data ?? [];
   // The read has landed: nothing to watch, and no empty box adding a gap.
   if (!pending && products.length === 0) return null;
   return (
