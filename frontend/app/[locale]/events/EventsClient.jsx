@@ -57,7 +57,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -517,7 +517,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
-                className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
+                className={DISCOVERY_SWITCH}
                 onKeyDown={onViewTabsKeyDown}
               >
                 <Pressable
@@ -530,7 +530,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   // accessible name on every viewport (MEH-134 — a11y + E2E locator).
                   aria-label={t("view_list")}
                   onClick={() => setView("list")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`${DISCOVERY_SWITCH_TAB} ${
                     view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
@@ -544,7 +544,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   tabIndex={view === "calendar" ? 0 : -1}
                   aria-label={t("view_calendar")}
                   onClick={() => setView("calendar")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`${DISCOVERY_SWITCH_TAB} ${
                     view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >

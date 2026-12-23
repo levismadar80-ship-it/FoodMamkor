@@ -250,6 +250,39 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain('Same heading twice: "עסקים קרובים" ×2');
   });
 
+  // 23/12: the 46px «רשימה / לוח שנה» switch beside 38px chips on /events.
+  const box = (h: number, name: string, extra = "") =>
+    `<button type="button" style="box-sizing:border-box;min-height:0;height:${h}px;${extra}">${name}</button>`;
+  const line = (inner: string) => doc(`<p>סינון</p><div style="display:flex;align-items:center;gap:8px;position:relative">${inner}</div>`);
+  const frame = (h: number) =>
+    `<div role="tablist" aria-label="תצוגה" style="box-sizing:border-box;height:${h}px;border:1px solid #1c1a17;display:flex"><button type="button" role="tab" style="min-height:0">רשימה</button><button type="button" role="tab" style="min-height:0">לוח שנה</button></div>`;
+
+  test("controls of different heights in one row are flagged, a framed switch as one box", async ({ page }) => {
+    await load(page, line(`${box(48, "עיר")}${box(48, "סינון")}${frame(56)}`));
+    const r = await screenChecks(page, "uneven");
+    expect(r.problems.join("\n")).toContain('Uneven heights in one row: "עיר" 48px, "סינון" 48px, "תצוגה" 56px');
+  });
+
+  test("even heights, another line, and a button laid over the row are not flagged", async ({ page }) => {
+    await load(page, line(`${box(48, "עיר")}${frame(48)}${box(56, "הבא", "position:absolute;inset-inline-end:0")}`).replace("</main>", `${box(60, "שמירה")}</main>`));
+    const r = await screenChecks(page, "even");
+    expect(r.problems.join("\n")).not.toContain("Uneven heights");
+  });
+
+  test("a clear button with a black border counts as a box", async ({ page }) => {
+    await load(page, line(["48", "56"].map((h) => box(Number(h), `כפתור ${h}`, "background:transparent;color:#1c1a17;border:1px solid #000")).join("")));
+    const r = await screenChecks(page, "black-border");
+    expect(r.problems.join("\n")).toContain("Uneven heights in one row");
+  });
+
+  test("two columns, and a button inside a search pill, are not one row", async ({ page }) => {
+    const col = (h: number, n: string) => `<div><p>טקסט</p><p>טקסט</p>${box(h, n)}</div>`;
+    const pill = `<div style="border:1px solid #1c1a17;padding:4px;display:flex"><input type="text" aria-label="כתובת" style="border:0">${box(48, "שליחה")}</div>`;
+    await load(page, line(`${col(48, "אחד")}${col(56, "שניים")}`).replace("</main>", `<div style="display:flex;align-items:center">${pill}${box(58, "ביטול")}</div></main>`));
+    const r = await screenChecks(page, "columns");
+    expect(r.problems.join("\n")).not.toContain("Uneven heights");
+  });
+
   test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
     test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
