@@ -9,21 +9,24 @@ Touches:  reads backend/app and a coverage data file. Writes nothing.
 Does NOT: prove that a test would notice the check being removed, only that a
           test reached it. Mutation runs do that for a few files
           (scripts/mutation/run.sh). It also cannot see a status held in a
-          variable (`status_code=code`), a refusal raised by a library, or a
-          refusal built by a helper in a way other than the three below.
-Related:  .github/workflows/pr-checks.yml, job `pytest`: runs after the shards'
-          coverage is combined. The whole-suite floor (89) is there too.
+          variable (`status_code=code`: auth_google_code, health), a refusal
+          raised by a library (slowapi's 429), each caller of a helper that
+          sends the answer itself (db_bulkhead `_send_busy`), or which side of
+          `403 if x else 409` ran.
+Related:  docs/TESTING.md. Meant for the `pytest` job of
+          .github/workflows/pr-checks.yml, after the shards' coverage is
+          combined; the whole-suite floor (89) is there too.
 History:  MEH-4467 (creation: 34 of 147 refusals had never run in a test).
 
 What counts as a refusal:
-  - HTTPException / JSONResponse / Response / PlainTextResponse with status
-    401, 403, 429 or 503;
+  - HTTPException / JSONResponse / Response / PlainTextResponse / _send_error
+    with status 401, 403, 429 or 503, also as one side of `403 if x else 409`;
   - `raise helper(...)`, where some function named `helper` returns one;
   - `raise NAME`, where NAME was assigned one in the same file;
   - `raise RuntimeError(...)` in config.py and startup.py (the server stops).
 
 A refusal no test can reach takes `guard-ok: <reason>` in a comment inside the
-statement or on the line above it.
+statement, or alone on the line above it.
 
 Usage, from the repo root, after a full pytest run with --cov=backend/app:
   backend/.venv/bin/python scripts/ci/untested_refusals.py [--data .coverage]
@@ -40,7 +43,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 APP = "backend/app"
 REFUSALS = {401, 403, 429, 503}
-RESPONSES = {"HTTPException", "JSONResponse", "Response", "PlainTextResponse"}
+# Each call that answers with a status, and where that status is when positional.
+RESPONSES = {
+    "HTTPException": 0,
+    "JSONResponse": 1,
+    "Response": 1,
+    "PlainTextResponse": 1,
+    "_send_error": 1,
+}
 STOPS_THE_SERVER = {f"{APP}/config.py", f"{APP}/startup.py"}
 ESCAPE = re.compile(r"#.*guard-ok:\s*\S+")
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -52,22 +62,23 @@ def _name(node: ast.AST) -> str:
     return getattr(node, "attr", None) or getattr(node, "id", "")
 
 
-def _status(node: ast.AST | None) -> int | None:
+def _statuses(node: ast.AST | None) -> set[int]:
+    if isinstance(node, ast.IfExp):
+        return _statuses(node.body) | _statuses(node.orelse)
     if isinstance(node, ast.Constant) and isinstance(node.value, int):
-        return node.value
+        return {node.value}
     found = re.match(r"HTTP_(\d{3})_", _name(node)) if node is not None else None
-    return int(found.group(1)) if found else None
+    return {int(found.group(1))} if found else set()
 
 
-def _is_refusal(node: ast.AST) -> bool:
+def _is_refusal(node: ast.AST | None) -> bool:
     if not isinstance(node, ast.Call) or _name(node.func) not in RESPONSES:
         return False
     given = next((k.value for k in node.keywords if k.arg == "status_code"), None)
-    if given is None and node.args:
-        # HTTPException(403, …); the response classes take the body first.
-        first = _name(node.func) == "HTTPException"
-        given = node.args[0] if first else (node.args[1:2] or [None])[0]
-    return _status(given) in REFUSALS
+    at = RESPONSES[_name(node.func)]
+    if given is None and len(node.args) > at:
+        given = node.args[at]
+    return bool(_statuses(given) & REFUSALS)
 
 
 def _holds_refusal(node: ast.AST) -> bool:
@@ -92,17 +103,21 @@ def refusal_helpers(trees: dict[str, ast.Module]) -> set[str]:
 
 
 def refusals_in(path: str, tree: ast.Module, helpers: set[str]) -> list[ast.stmt]:
+    built = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and _is_refusal(node.value)
+    ]
     held = {
         _name(target)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Assign) and _is_refusal(node.value)
-        for target in node.targets
+        for node in built
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
     }
     found: list[ast.stmt] = []
     for node in ast.walk(tree):
         if not isinstance(node, SIMPLE):
             continue
-        if isinstance(node, ast.Assign) and _is_refusal(node.value):
+        if node in built:
             continue  # building it is not refusing; `raise NAME` below is
         raised = node.exc if isinstance(node, ast.Raise) else None
         called = _name(raised.func) if isinstance(raised, ast.Call) else ""
@@ -130,7 +145,10 @@ def untested(
             end = node.end_lineno or node.lineno
             if executed.get(path, set()) & set(range(node.lineno, end + 1)):
                 continue
-            if any(ESCAPE.search(x) for x in lines[max(node.lineno - 2, 0) : end]):
+            note = lines[node.lineno - 1 : end]
+            if node.lineno > 1 and lines[node.lineno - 2].lstrip().startswith("#"):
+                note.append(lines[node.lineno - 2])
+            if any(ESCAPE.search(x) for x in note):
                 continue
             missed.append(f"{path}:{node.lineno}  {ast.unparse(node)[:110]}")
     return total, missed

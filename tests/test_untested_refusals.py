@@ -34,10 +34,13 @@ def _missed(code: str, ran: set[int] = frozenset(), path: str = FILE) -> list[in
         "raise HTTPException(status_code=403) from None",
         "return JSONResponse({'e': 1}, status_code=403)",
         "return JSONResponse({'e': 1}, 401)",
+        "raise HTTPException(status_code=status.HTTP_403_FORBIDDEN if x else 409)",
+        "raise HTTPException(status_code=404 if x else 503)",
+        "await _send_error(send, 503, 'busy')",
     ],
 )
 def test_each_way_to_refuse_is_seen(line):
-    code = f"def f():\n    {line}\n"
+    code = f"async def f():\n    {line}\n"
     assert _missed(code) == [2]
     assert _missed(code, {2}) == []
 
@@ -73,8 +76,9 @@ def test_every_call_to_a_helper_is_its_own_refusal():
 
 def test_a_refusal_built_once_counts_where_it_is_raised():
     # The first line runs on import, so counting it would always pass.
-    code = "NO = HTTPException(status_code=403)\ndef f():\n    raise NO\n"
-    assert _missed(code, {1}) == [3]
+    for name in ("NO", "NO: HTTPException"):
+        code = f"{name} = HTTPException(status_code=403)\ndef f():\n    raise NO\n"
+        assert _missed(code, {1}) == [3]
 
 
 def test_a_statement_over_several_lines_is_reached_by_any_of_them():
@@ -88,6 +92,8 @@ def test_an_exception_needs_a_reason():
     assert _missed(f"def f():\n{body}  # guard-ok: the driver never does this\n") == []
     assert _missed(f"def f():\n    # guard-ok: a race\n{body}\n") == []
     assert _missed(f"def f():\n{body}  # guard-ok:\n") == [2]
+    # A reason on one refusal does not cover the next one.
+    assert _missed(f"def f():\n{body}  # guard-ok: a race\n{body}\n") == [3]
 
 
 def _coverage(tmp_path, lines) -> str:
