@@ -106,7 +106,7 @@ export function useProducerData({ params, fetchPath, initialProducer, initialOth
       .then(({ data }) => {
         setProducer((/** @type {any} */ p) =>
           p?.id === testId
-            ? { ...p, takes_site_orders: data.takes_site_orders, custom_request_lead_days: data.custom_request_lead_days, locations: data.locations }
+            ? { ...p, takes_site_orders: data.takes_site_orders, custom_request_lead_days: data.custom_request_lead_days, popular_product_ids: data.popular_product_ids, locations: data.locations }
             : p,
         );
       })

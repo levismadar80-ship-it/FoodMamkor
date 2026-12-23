@@ -446,8 +446,14 @@ export async function loadOrderHistory(orderId) {
   return GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse.parse(data).events;
 }
 
-/** The slots a proposed change may move to (the business's own windows). */
+/**
+ * The slots a proposed change may move to (the business's own windows).
+ * Refs MEH-4467: the public menu of a hidden test business is a 404 to its
+ * owner, so a refused read asks the owner's own preview (the same slots).
+ */
 export async function offeredSlots(producerId) {
-  const { data } = await api.get(`/producers/${producerId}/order-menu`);
+  const { data } = await api
+    .get(`/producers/${producerId}/order-menu`)
+    .catch(() => api.get("/producers/me/order-menu/preview"));
   return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data).slots ?? [];
 }

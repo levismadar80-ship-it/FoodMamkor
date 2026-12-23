@@ -6,10 +6,17 @@ end, while no customer can see the business or order from it.
 import uuid
 
 import pytest
+from fastapi import HTTPException
 
 from app.config import settings
-from app.models.product_orders import ProductOrder
+from app.models.billing import BillableEvent
+from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.schemas.product_order_buy import OrderCreateIn
 from app.services import product_order_outbox as outbox
+from app.services.product_order_actions import business_hand_over
+from app.services.product_order_create import create_order
+from app.services.product_order_custom import custom_request_lead_days
+from app.services.product_order_state import Actor
 from tests import test_meh3263_order_route as route
 from tests.conftest import auth_header, make_user
 from tests.test_meh3263_order_route import PHONE, Shop, valid_order_payload
@@ -125,3 +132,50 @@ def test_a_test_account_as_owner_still_gets_no_message(db, monkeypatch, shop):
     owe_now(db, order, "new_order", "email")
     outbox.dispatch_due(db)
     assert [m[3] for m in wire.mail] == [True]
+
+
+def test_a_weekly_order_is_refused_and_a_running_one_makes_nothing(
+    client, db, flag_on, sent, shop
+):
+    """It would go on ordering, with real messages, after the test."""
+    admin = _user(db, "admin")
+    menu = client.get(f"/producers/{shop.id}/order-menu", headers=auth_header(admin))
+    pickup = [s for s in menu.json()["slots"] if s["fulfilment"] == "pickup"]
+    client.post(
+        "/product-orders/phone-code",
+        json={"producer_id": shop.id, "phone": PHONE},
+        headers=auth_header(admin),
+    )
+    body = valid_order_payload(shop, pickup[1]["start"], sent[-1][1])
+    weekly = client.post(
+        "/product-orders",
+        json={**body, "repeat_weekly": True},
+        headers=auth_header(admin),
+    )
+    assert weekly.status_code == 404, weekly.text
+    one = OrderCreateIn(**body)
+    with pytest.raises(HTTPException) as refused:
+        create_order(db, one, admin, repeat_id=uuid.uuid4())
+    assert refused.value.status_code == 404
+    db.rollback()
+    assert db.query(ProductOrder).filter_by(producer_id=shop.producer.id).count() == 0
+
+
+@pytest.mark.parametrize(("hidden", "rows"), [(True, 0), (False, 1)])
+def test_a_handed_test_order_is_not_billed(client, db, flag_on, shop, hidden, rows):
+    shop.producer.is_test = hidden
+    order = route.stored_order(db, shop, "confirmed")
+    db.commit()
+    business_hand_over(
+        db, order.id, Actor(kind="business", user_id=shop.owner.id), None
+    )
+    db.commit()
+    assert db.query(BillableEvent).filter_by(source_id=order.id).count() == rows
+
+
+@pytest.mark.parametrize(("role", "days"), [("admin", 3), ("consumer", None)])
+def test_custom_requests_open_for_an_admin_only(db, flag_on, shop, role, days):
+    row = db.get(ProducerOrderSettings, shop.producer.id)
+    row.custom_requests, row.custom_lead_days = True, 3
+    db.commit()
+    assert custom_request_lead_days(db, shop.producer, _user(db, role)) == days
