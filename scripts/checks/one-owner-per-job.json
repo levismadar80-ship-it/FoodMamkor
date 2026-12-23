@@ -85,16 +85,9 @@
     {
       "id": "map-tiles",
       "what": "the map tile source",
-      "owner": "frontend/components/MapComponent.jsx",
-      "signal": "tile\\.openstreetmap\\.org|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
-      "known": [
-        {
-          "file": "frontend/components/HomepageMiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        }
-      ]
+      "owner": "frontend/lib/basemap.js",
+      "signal": "tile\\.openstreetmap\\.org|tiles\\.openfreemap|mehamakor\\.co\\.il/tiles|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
+      "known": []
     },
     {
       "id": "distance",

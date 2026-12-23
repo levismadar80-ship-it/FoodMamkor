@@ -9,6 +9,7 @@ import { render } from "@testing-library/react";
 // navigation row.
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (key) => `t:${key}`,
 }));
 

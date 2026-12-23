@@ -132,6 +132,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Consent to a post about the business on Mehamakor's Instagram and Facebook: the optional box (register, claim), the owner's switch (dashboard), the admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
 | Several cities as chips (delivery areas, region chips, paste a whole list — MEH-3867) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
 | The site logo in the page's language (seeds + «מהמקור» in Rubik on /he, seeds + «Mehamakor» on /en; live text) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
+| Background of a react-leaflet map: our own quiet tiles, OpenStreetMap when they do not load (/map uses `lib/basemap.js` directly) | `BasemapTiles.jsx` | `basemap`, `scripts/checks/one-owner-per-job.sh` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
 | A product's square thumbnail, or its initial on a light tint when there is no photo or it fails (product row on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |

@@ -2,6 +2,7 @@
 // here verbatim from the former home.spec.ts (only `export` was added).
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { OWN_TILE, TILE_PNG } from "./_map-shared";
 import { layoutSettled } from "../_layout-settled";
 import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
@@ -482,7 +483,7 @@ export type Seen = { producers: URL[]; search: URL[]; stats: number };
 
 /** Stub the one incidental external host the home page hits (mini-map tiles). */
 export async function stubTiles(page: Page): Promise<void> {
-  await page.route(/tile\.openstreetmap\.org\//, (route: Route) => route.fulfill({ status: 204, body: "" }));
+  await page.route(OWN_TILE, (route: Route) => route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }));
 }
 
 /**

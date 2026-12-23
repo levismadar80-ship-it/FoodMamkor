@@ -662,13 +662,27 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   width: 100%;
   border-radius: 16px;
 }
-/* Warm map tiles — reduces the cold blue of OpenStreetMap to match the
-   site's cream/forest palette. Matches design system v2 specification.
-   saturate(0.85): gentle desaturation so tiles look warm without bleeding
-   into marker colors. Sepia removed — it was desaturating the overall
-   viewport enough to make colored category markers look gray/muted. */
-.leaflet-tile-pane {
+/* MEH-953: the ground before the tiles arrive is the land of our own tiles
+   (lib/basemap.js), so the map fills in without a grey flash. */
+:root .leaflet-container {
+  background: theme("colors.background");
+}
+/* OpenStreetMap's tiles show only when ours do not load: softened to sit
+   closer to the site's palette. */
+.basemap-osm {
   filter: saturate(0.85) brightness(1.02);
+}
+/* Dark mode: the same images turned dark (invert, then the hues back), so no
+   second set of tiles is kept. The land lands on the page's own dark ground. */
+:root[data-theme="dark"] .basemap-own,
+:root[data-theme="dark"] .basemap-osm {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.86) saturate(0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .basemap-own,
+  :root[data-theme="system"] .basemap-osm {
+    filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.86) saturate(0.7);
+  }
 }
 /* Defensive: ensure no filter ever reaches the marker pane (e.g. if a
    future Tailwind utility accidentally cascades into Leaflet's DOM). */
@@ -869,6 +883,37 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     width: 44px;
     height: 44px;
     line-height: 44px;
+  }
+}
+/* MEH-953: Leaflet paints its buttons and the credit strip white with fixed
+   colours, two white boxes on a dark map. Tokens, so both follow the theme.
+   Colour only; one step more specific than leaflet.css, which loads later. */
+:root .leaflet-bar a {
+  background-color: theme("colors.surface");
+  border-bottom-color: theme("borderColor.border");
+  color: theme("textColor.text");
+}
+:root .leaflet-bar a:hover,
+:root .leaflet-bar a:focus {
+  background-color: theme("colors.background");
+}
+:root .leaflet-bar a.leaflet-disabled {
+  background-color: theme("colors.background");
+  color: theme("textColor.fg-muted");
+}
+:root .leaflet-container .leaflet-control-attribution {
+  color: theme("textColor.fg-muted");
+  background: color-mix(in srgb, theme("colors.surface") 85%, transparent);
+}
+:root .leaflet-container .leaflet-control-attribution a {
+  color: theme("textColor.fg-muted");
+}
+/* On an English phone the «near me» button shares the credit's corner and
+   covered its end; there the credit moves to the free corner.
+   rtl-ok: Leaflet's own corner classes are physical. */
+@media (max-width: 1023.98px) {
+  html[dir="ltr"] .leaflet-bottom.leaflet-right {
+    inset-inline: 0 auto;
   }
 }
 /* MEH-15 + MEH-30 #2/#3: Leaflet attribution (© OpenStreetMap) is
