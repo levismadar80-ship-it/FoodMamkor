@@ -136,22 +136,26 @@ jobs:
       pull-requests: read
       checks: read
       statuses: read
-    name: Monthly MCP version + reminder
+    name: Monthly MCP version + quality report + reminder
     if: github.event.schedule == '23 6 1 * *' || inputs.job == 'monthly'
     # Always GitHub-hosted, also in private mode: about 25 min a month of the
     # 2,000 included, and Sapir's PC (the private-mode runner) may be asleep.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0             # the quality report compares with last month
       - name: MCP SDK major version
         id: mcp
         run: |
           set +e
           python3 scripts/ops/mcp_version_check.py | tee "$RUNNER_TEMP/mcp.txt"
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # MEH-4467: numbers against last month and the big files that change most.
+      - name: Code quality report
+        run: python3 scripts/ops/quality_report.py > "$RUNNER_TEMP/quality.md" 2> "$RUNNER_TEMP/quality.err" || cat "$RUNNER_TEMP/quality.err"
       - name: Issues
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -159,6 +163,8 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const read = (name) => { try { return fs.readFileSync(`${process.env.RUNNER_TEMP}/${name}`, 'utf8').trim(); } catch (e) { return ''; } };
+            const quality = read('quality.md') || `הדוח לא נוצר: ${read('quality.err') || 'בלי הודעת שגיאה'}`;
             const month = new Date().toISOString().slice(0, 7);
             await upsert(`בדיקות חודשיות עם AI — ${month}`, [
               'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
@@ -170,6 +176,10 @@ jobs:
               '- [ ] ציד בדיקות לא יציבות (`docs/testing/monthly-flaky-hunt.md`)',
               '',
               'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
+              '',
+              '## איכות הקוד',
+              '',
+              quality,
             ].join('\n'));
             // After the reminder, so a broken MCP step never costs the reminder.
             let mcp = '(mcp_version_check.py wrote no output)';

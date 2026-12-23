@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""The monthly code-quality report: today's numbers next to last month's, no AI.
+
+Sapir, 23/12/2026, approved it with the rest of the missing pieces (MEH-4467).
+Every number here is already guarded per PR somewhere; what no guard shows is
+the direction over a month, and which files are both big and changed all the
+time. It reads git only: the baselines the ratchets keep, and the source, at
+two commits. It blocks nothing and writes nothing.
+
+    python3 scripts/ops/quality_report.py [--days 30] [--today YYYY-MM-DD]
+
+Needs the full history (actions/checkout with fetch-depth: 0). Exit 0 = the
+report was printed, 2 = it could not be made (said on stderr).
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import datetime as dt
+import io
+import json
+import re
+import subprocess
+import sys
+import tarfile
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = re.compile(r"^(backend/app/.*\.py|frontend/(app|components|lib|hooks)/.*\.(jsx?|tsx?|mjs))$")
+GENERATED = "frontend/lib/generated/"
+BASELINES = "scripts/checks"
+COGNITIVE = "sonarjs/cognitive-complexity"
+BIG = 1000
+COMPLEX = 20
+CHURN_DAYS = 90
+TOP = 10
+
+Snapshot = dict[str, str]
+
+
+def git(*args: str) -> bytes:
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True).stdout
+
+
+def is_source(path: str) -> bool:
+    return bool(SOURCE.match(path)) and not path.startswith(GENERATED)
+
+
+def snapshot(commit: str) -> Snapshot:
+    """path -> text of the product source and the ratchet baselines at `commit`."""
+    paths = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", BASELINES, ".github/workflows/pr-checks.yml"]
+    there = [p for p in paths if git("ls-tree", "--name-only", commit, "--", p)]
+    out: Snapshot = {}
+    with tarfile.open(fileobj=io.BytesIO(git("archive", commit, "--", *there))) as tar:
+        for member in tar:
+            name = member.name
+            if member.isfile() and (is_source(name) or name.startswith(BASELINES + "/") or name.endswith("pr-checks.yml")):
+                out[name] = tar.extractfile(member).read().decode("utf-8", "replace")
+    return out
+
+
+def rows(snap: Snapshot, name: str) -> list[str] | None:
+    """The data lines of a baseline, or None when that baseline did not exist yet."""
+    text = snap.get(f"{BASELINES}/{name}")
+    return None if text is None else [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
+
+
+def by_rule(snap: Snapshot, name: str) -> dict[str, int] | None:
+    """rule -> total, from a `file<TAB>rule<TAB>count` baseline."""
+    data = rows(snap, name)
+    if data is None:
+        return None
+    totals: Counter[str] = Counter()
+    for line in data:
+        _, rule, count = line.split("\t")
+        totals[rule] += int(count)
+    return dict(totals)
+
+
+def complexity(tree: ast.AST) -> list[int]:
+    """Cyclomatic complexity per function, counted as radon does."""
+    scores = []
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        score = 1
+        for node in ast.walk(fn):
+            if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.ExceptHandler, ast.Assert, ast.match_case)):
+                score += 1
+            elif isinstance(node, ast.BoolOp):
+                score += len(node.values) - 1
+            elif isinstance(node, ast.comprehension):
+                score += 1 + len(node.ifs)
+        scores.append(score)
+    return scores
+
+
+def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
+    """`rules`: the ESLint rules the older snapshot already counted. A rule that
+    joined the ratchet since then brings its old debt with it, which is not a
+    rise (November to December 2026: 375 to 5,751, nearly all of it new rules)."""
+    source = {p: t for p, t in snap.items() if is_source(p)}
+    functions = [s for p, t in source.items() if p.endswith(".py") for s in complexity(ast.parse(t))]
+    clones = rows(snap, "clone-baseline.txt")
+    coverage = snap.get(f"{BASELINES}/coverage-ratchet-baseline.json")
+    floor = re.search(r"coverage report --fail-under=(\d+)", snap.get(".github/workflows/pr-checks.yml", ""))
+    eslint = by_rule(snap, "eslint-ratchet-baseline.tsv")
+    dead = by_rule(snap, "lint-ratchet-baseline.tsv")
+    return {
+        "lines": sum(t.count("\n") for t in source.values()),
+        "big": sum(t.count("\n") > BIG for t in source.values()),
+        "backend_complex": sum(s > COMPLEX for s in functions),
+        "frontend_complex": (eslint or {}).get(COGNITIVE),
+        "clones": None if clones is None else len(clones),
+        "eslint": None if eslint is None else sum(n for rule, n in eslint.items() if rule in rules),
+        "dead": None if dead is None else sum(dead.values()),
+        "frontend_coverage": json.loads(coverage)["globalPct"] if coverage else None,
+        "backend_coverage": int(floor.group(1)) if floor else None,
+    }
+
+
+# key, label, which direction is good (-1 down, +1 up, 0 neither)
+LABELS = [
+    ("lines", "שורות קוד באתר ובשרת", 0),
+    ("big", f"קבצים מעל {BIG:,} שורות", -1),
+    ("backend_complex", f"פונקציות מסובכות מאוד בשרת (מעל {COMPLEX} הסתעפויות)", -1),
+    ("frontend_complex", "נקודות סיבוך מעל המותר באתר", -1),
+    ("clones", "זוגות קבצים עם קוד מועתק", -1),
+    ("eslint", "חריגות ישנות מכללי הקוד באתר (רק כללים שנמדדו גם אז)", -1),
+    ("dead", "קוד שאף אחד לא משתמש בו באתר", -1),
+    ("frontend_coverage", "אחוז הקוד באתר שהבדיקות עוברות בו", 1),
+    ("backend_coverage", "רף הכיסוי בשרת, באחוזים", 1),
+]
+
+
+def show(value: float | None) -> str:
+    return "אין נתון" if value is None else f"{value:,}"
+
+
+def verdict(before: float | None, now: float | None, good: int) -> str:
+    if before is None or now is None:
+        return "אין למה להשוות"
+    diff = round(now - before, 2)
+    if not diff:
+        return "בלי שינוי"
+    size = f"{abs(diff):,}"
+    word = f"עלה ב-{size}" if diff > 0 else f"ירד ב-{size}"
+    if not good:
+        return word
+    return f"{word}, {'השתפר' if (diff > 0) == (good > 0) else 'הורע'}"
+
+
+def churn(head: str, since: str) -> Counter[str]:
+    """How many changes merged since `since` touched each file."""
+    log = git("-c", "core.quotePath=false", "log", "--first-parent", "-m", "--no-renames", f"--since={since}T00:00:00Z", "--format=", "--name-only", head)
+    return Counter(p for p in log.decode().splitlines() if is_source(p))
+
+
+def hot_files(snap: Snapshot, changes: Counter[str]) -> list[tuple[str, int, int]]:
+    """Files that still exist, by changes x lines: where a split pays back first."""
+    scored = [(p, n, snap[p].count("\n")) for p, n in changes.items() if p in snap]
+    return sorted(scored, key=lambda r: (-r[1] * r[2], r[0]))[:TOP]
+
+
+def releases(since: str) -> tuple[int, int] | None:
+    """(releases, of them hotfixes) on main. A hotfix is counted by its title only."""
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=ROOT, capture_output=True, check=False).returncode:
+        return None
+    log = git("log", "--first-parent", f"--since={since}T00:00:00Z", "--format=%s %b%x00", "origin/main").decode()
+    entries = [e for e in log.split("\0") if e.strip()]
+    return len(entries), sum("hotfix" in e.lower() for e in entries)
+
+
+def render(now: dict, before: dict, hot: list, rel: tuple[int, int] | None, days: int) -> str:
+    out = [f"דוח איכות קוד אוטומטי, בלי AI. ההשוואה היא למצב לפני {days} ימים.", "", "| מדד | לפני | עכשיו | שינוי |", "|---|---|---|---|"]
+    out += [f"| {label} | {show(before[key])} | {show(now[key])} | {verdict(before[key], now[key], good)} |" for key, label, good in LABELS]
+    out += ["", f"### קבצים גדולים שמשתנים הרבה ({CHURN_DAYS} ימים)", "", "כאן פיצול של קובץ חוסך הכי הרבה עבודה.", "", "| קובץ | שינויים | שורות |", "|---|---|---|"]
+    out += [f"| `{path}` | {n} | {lines:,} |" for path, n, lines in hot]
+    if rel:
+        out += ["", f"עליות לאוויר ב-{days} הימים האחרונים: {rel[0]}, מתוכן {rel[1]} שהכותרת שלהן אומרת שהן תיקון דחוף."]
+    return "\n".join(out)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=30)
+    ap.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(dt.timezone.utc).date())
+    args = ap.parse_args()
+    if git("rev-parse", "--is-shallow-repository").strip() == b"true":
+        print("quality report: this checkout is shallow, so last month cannot be read (use fetch-depth: 0)", file=sys.stderr)
+        return 2
+    since = (args.today - dt.timedelta(days=args.days)).isoformat()
+    head = git("rev-parse", "HEAD").decode().strip()
+    old = git("rev-list", "-1", "--first-parent", f"--before={since}T00:00:00Z", head).decode().strip()
+    if not old:
+        print(f"quality report: no commit older than {since}", file=sys.stderr)
+        return 2
+    now = snapshot(head)
+    hot = hot_files(now, churn(head, (args.today - dt.timedelta(days=CHURN_DAYS)).isoformat()))
+    before = snapshot(old)
+    rules = set(by_rule(before, "eslint-ratchet-baseline.tsv") or {}) - {COGNITIVE}
+    print(render(metrics(now, rules), metrics(before, rules), hot, releases(since), args.days))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

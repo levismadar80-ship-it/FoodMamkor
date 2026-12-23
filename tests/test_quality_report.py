@@ -1,0 +1,84 @@
+"""scripts/ops/quality_report.py: the monthly numbers, run on a real little repository."""
+import importlib.util
+import os
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("quality_report", ROOT / "scripts/ops/quality_report.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+ESLINT = "scripts/checks/eslint-ratchet-baseline.tsv"
+CLONES = "scripts/checks/clone-baseline.txt"
+
+
+def _commit(repo: Path, when: str, files: dict[str, str], message: str = "x") -> None:
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text, encoding="utf-8")
+    env = {**os.environ, "GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True, env=env)
+    who = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", *who, "commit", "-qm", message], cwd=repo, check=True, env=env)
+
+
+def _run(repo: Path, monkeypatch, capsys) -> tuple[int, str]:
+    monkeypatch.setattr(mod, "ROOT", repo)
+    monkeypatch.setattr("sys.argv", ["quality_report.py", "--today", "2026-12-31"])
+    return mod.main(), capsys.readouterr().out
+
+
+def _row(report: str, label: str) -> list[str]:
+    line = next(ln for ln in report.splitlines() if ln.startswith(f"| {label}"))
+    return [cell.strip() for cell in line.strip("|").split("|")][1:]
+
+
+def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    tangled = "def f(a):\n" + "".join(f"    if a == {i}:\n        return {i}\n" for i in range(21))
+    _commit(tmp_path, "2026-11-01T12:00:00Z", {
+        "backend/app/a.py": "x = 1\n",
+        "backend/app/gone.py": "x = 1\n",
+        CLONES: "# header\n2 a|b\n1 a|c\n",
+        ESLINT: "# header\na.js\told/rule\t4\nb.js\told/rule\t1\n",
+    })
+    _commit(tmp_path, "2026-12-20T12:00:00Z", {
+        "backend/app/a.py": tangled,
+        "frontend/app/big.jsx": "//\n" * 1001,
+        "frontend/lib/generated/api.ts": "//\n" * 5000,
+        CLONES: "# header\n2 a|b\n",
+        ESLINT: "a.js\told/rule\t3\na.js\tnew/rule\t90\na.js\tsonarjs/cognitive-complexity\t7\n",
+    }, "Hotfix v1.0.1")
+    subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=tmp_path, check=True)
+
+    code, report = _run(tmp_path, monkeypatch, capsys)
+
+    assert code == 0
+    assert _row(report, "קבצים מעל") == ["0", "1", "עלה ב-1, הורע"]  # the generated file is not counted
+    assert _row(report, "פונקציות מסובכות") == ["0", "1", "עלה ב-1, הורע"]
+    assert _row(report, "זוגות קבצים") == ["2", "1", "ירד ב-1, השתפר"]
+    assert _row(report, "חריגות ישנות") == ["5", "3", "ירד ב-2, השתפר"]  # new/rule brought its own debt
+    assert _row(report, "נקודות סיבוך") == ["אין נתון", "7", "אין למה להשוות"]
+    assert _row(report, "קוד שאף אחד") == ["אין נתון", "אין נתון", "אין למה להשוות"]
+    hot = [ln for ln in report.splitlines() if ln.startswith("| `")]
+    assert hot == ["| `frontend/app/big.jsx` | 1 | 1,001 |", "| `backend/app/a.py` | 2 | 43 |", "| `backend/app/gone.py` | 1 | 1 |"]
+    assert "עליות לאוויר ב-30 הימים האחרונים: 1, מתוכן 1" in report
+
+
+def test_a_shallow_checkout_says_so_instead_of_reporting(tmp_path, monkeypatch, capsys):
+    full, shallow = tmp_path / "full", tmp_path / "shallow"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(full)], check=True)
+    _commit(full, "2026-11-01T12:00:00Z", {"backend/app/a.py": "x = 1\n"})
+    _commit(full, "2026-12-20T12:00:00Z", {"backend/app/a.py": "x = 2\n"})
+    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{full}", str(shallow)], check=True)
+
+    assert _run(shallow, monkeypatch, capsys) == (2, "")
+
+
+def test_real_baselines_still_have_the_shape_the_report_reads():
+    snap = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in (ROOT / "scripts/checks").glob("*baseline*") if p.is_file()}
+    snap[".github/workflows/pr-checks.yml"] = (ROOT / ".github/workflows/pr-checks.yml").read_text(encoding="utf-8")
+    now = mod.metrics(snap, set(mod.by_rule(snap, "eslint-ratchet-baseline.tsv")))
+    missing = {k for k, v in now.items() if v is None} - {"frontend_complex"}  # its rows land with the complexity ratchet
+    assert not missing
