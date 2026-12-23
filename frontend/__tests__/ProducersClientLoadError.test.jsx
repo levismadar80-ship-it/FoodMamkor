@@ -140,10 +140,11 @@ const tooMany = () => Promise.reject(Object.assign(new Error("429"), { response:
 /** What GET /producers answers next; every other route answers with nothing. */
 let answer;
 let ioCallback;
+let watched; // the element the live observer watches
 beforeAll(() => {
   global.IntersectionObserver = class {
     constructor(cb) { this.cb = cb; }
-    observe() { ioCallback = this.cb; }
+    observe(el) { ioCallback = this.cb; watched = el; }
     unobserve() {}
     disconnect() { if (ioCallback === this.cb) ioCallback = null; }
   };
@@ -237,5 +238,35 @@ describe("ProducersClient: a failed list request", () => {
     expect(cards()).toBe(48);
     expect(screen.queryByTestId("producers-more-error")).toBeNull();
     expect(apiGet.mock.calls.filter(([url, cfg]) => url === "/producers" && cfg?.params).at(-1)[1].params.offset).toBe(24);
+  });
+
+  // The error unmounts the list, so the list that returns has a new sentinel.
+  it.each([
+    ["the retry", () => fireEvent.click(screen.getByTestId("producers-load-error-retry"))],
+    ["the default order", () => fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } })],
+  ])("after a failed sort, %s brings back a list that keeps loading", async (_name, recover) => {
+    answer = tooMany;
+    render(<ProducersClient {...PROPS} />);
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
+    await screen.findByTestId("producers-load-error");
+    answer = () => page(rows(24), 48);
+    recover();
+    expect(await screen.findAllByTestId("card")).toHaveLength(24);
+    expect(watched.isConnected).toBe(true);
+    answer = () => page(rows(24, 24), 48);
+    await act(async () => ioCallback([{ isIntersecting: true }]));
+    expect(cards()).toBe(48);
+  });
+
+  it("a next page asked in the old order changes nothing after a sort change", async () => {
+    let failLate;
+    answer = () => new Promise((_resolve, reject) => { failLate = reject; });
+    render(<ProducersClient {...PROPS} />);
+    await act(async () => ioCallback([{ isIntersecting: true }]));
+    answer = () => page(rows(24), 48);
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
+    await act(async () => failLate(new Error("network")));
+    expect(screen.queryByTestId("producers-more-error")).toBeNull();
+    expect(cards()).toBe(24);
   });
 });

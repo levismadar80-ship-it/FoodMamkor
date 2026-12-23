@@ -5,7 +5,7 @@ import { Leaf } from "@phosphor-icons/react";
 import MapProducerCard from "@/components/MapProducerCard";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonStyles } from "@/components/Skeleton";
-import LoadError from "@/components/ui/LoadError";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -76,7 +76,7 @@ export default function MapCardList({
   }
   if (loadError && visibleProducers.length === 0) {
     return (
-      <LoadError message={t("map.errors.load_failed")} onRetry={onRetry} testId="map-card-list-error" retryTestId="map-card-list-retry" />
+      <ListLoadError message={t("map.errors.load_failed")} onRetry={onRetry} testId="map-card-list-error" retryTestId="map-card-list-retry" />
     );
   }
   return (

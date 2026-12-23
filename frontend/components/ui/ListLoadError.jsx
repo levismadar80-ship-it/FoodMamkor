@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * Module:   LoadError
+ * Module:   ListLoadError
  * Purpose:  «This list did not load», with «נסו שוב», in the place the list
  *           would be. A failed request is not an empty list: `.catch(() =>
  *           setItems([]))` told a visitor «לא מצאנו בתי עסק» on a 429.
@@ -12,7 +12,7 @@
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  * @example
- * <LoadError message={t("map.errors.load_failed")} onRetry={retry} testId="producers-load-error" />
+ * <ListLoadError message={t("map.errors.load_failed")} onRetry={retry} testId="producers-load-error" />
  */
 
 import { useTranslations } from "next-intl";
@@ -23,7 +23,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
  * @param {{ message: import("react").ReactNode, onRetry?: (() => void) | null,
  *   testId: string, retryTestId?: string, className?: string }} props
  */
-export default function LoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12" }) {
+export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, className = "py-12" }) {
   const t = useTranslations("error");
   return (
     <div data-testid={testId} className={`text-center ${className}`}>

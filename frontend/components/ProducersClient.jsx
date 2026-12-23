@@ -68,7 +68,7 @@ import { readCorrectedQuery, readSearchRelated } from "@/lib/corrected-query"; /
 import SearchResultsTitle from "@/components/SearchResultsTitle";
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
-import LoadError from "@/components/ui/LoadError";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
@@ -172,7 +172,7 @@ export default function ProducersClient({
   const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams));
   const orderDateRef = useRef(orderDate); const [orderDateEpoch, bumpOrderDate] = useState(0); // remounts the row on clear / Back
   const [filteredItems, setFilteredItems] = useState(null);
-  // A failed request is an error with a retry, never an empty list (LoadError).
+  // A failed request is an error with a retry, never an empty list (ListLoadError).
   const [filterFailed, setFilterFailed] = useState(false);
   const [sortedPage, setSortedPage] = useState({ status: "ok", attempt: 0 }); // "ok" | "failed" | "retrying"
   const [moreFailed, setMoreFailed] = useState(false);
@@ -454,6 +454,9 @@ export default function ProducersClient({
   const loadNextPage = useCallback(() => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true); setMoreFailed(false);
+    // An answer that lands after the order changed belongs to the old list.
+    const order = JSON.stringify(sortRequestParams(sortOrderRef.current, locRef.current));
+    const isCurrent = () => order === JSON.stringify(sortRequestParams(sortOrderRef.current, locRef.current));
     api
       .get("/producers", {
         params: {
@@ -466,6 +469,7 @@ export default function ProducersClient({
         },
       })
       .then((r) => {
+        if (!isCurrent()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         // MEH-3810: by id, so a page that lands twice (an observer from before a
         // Back restore) is not drawn twice.
@@ -476,21 +480,21 @@ export default function ProducersClient({
         if (items.length < PAGE_SIZE) setHasMore(false);
         else setNextPage((p) => p + 1);
       })
-      .catch(() => setMoreFailed(true)) // there are more; asking again is the visitor's tap
+      .catch(() => { if (isCurrent()) setMoreFailed(true); }) // there are more; asking again is the visitor's tap
       .finally(() => setLoadingMore(false));
   }, [loadingMore, hasMore, nextPage]);
 
   // IntersectionObserver — fires when the sentinel enters the viewport.
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasMore || hasActiveChips || moreFailed) return;
+    if (!el || !hasMore || hasActiveChips || moreFailed || listFailed || listLoading) return;
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) loadNextPage(); },
       { rootMargin: "300px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, hasActiveChips, moreFailed, loadNextPage]);
+  }, [hasMore, hasActiveChips, moreFailed, listFailed, listLoading, loadNextPage]);
 
   // Effect event: the effects below read the filters, not keyed on them.
   const refetchActiveFilters = useEffectEvent(() => {
@@ -537,7 +541,8 @@ export default function ProducersClient({
       prevSortRef.current !== effectiveSort || prevOriginRef.current !== distanceOrigin;
     prevSortRef.current = effectiveSort;
     prevOriginRef.current = distanceOrigin;
-    const keepPages = !changed && restoredOnReturn.current;
+    if (changed) restoredOnReturn.current = false; // the restored pages went with the old order
+    const keepPages = restoredOnReturn.current;
     if (changed) refetchActiveFilters();
     if (effectiveSort === SORT_DEFAULT) return; // the render above restored the SSR page
     // No global `loading` flip here — keep the current grid + the sort select
@@ -1337,7 +1342,7 @@ export default function ProducersClient({
       {listLoading || products.pending ? (
         <SkeletonProducerGrid count={8} />
       ) : listFailed ? (
-        <LoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
+        <ListLoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
       ) : showFilterEmpty ? (
         <FilterEmptyState
           onClear={clearAll}
@@ -1398,7 +1403,7 @@ export default function ProducersClient({
                 </div>
               )}
               {moreFailed && (
-                <LoadError message={tLoad("load_failed")} onRetry={loadNextPage} testId="producers-more-error" className="py-8" />
+                <ListLoadError message={tLoad("load_failed")} onRetry={loadNextPage} testId="producers-more-error" className="py-8" />
               )}
               {!hasMore && appendItems.length > 0 && (
                 <p className="text-center text-fg-muted text-sm py-8">
