@@ -3051,10 +3051,10 @@
         "hide": "הסתרה מהעמוד",
         "show": "החזרה לעמוד",
         "hidden_badge": "מוסתר מהעמוד",
-        "hide_aria": "הסתרה של {name} מהעמוד",
-        "show_aria": "החזרה של {name} לעמוד",
+        "hide_aria": "הסתרה מהעמוד: {name}",
+        "show_aria": "החזרה לעמוד: {name}",
         "price": "מחיר",
-        "price_aria": "שינוי המחיר של {name}",
+        "price_aria": "שינוי מחיר: {name}",
         "no_price": "בלי מחיר"
       },
       "owner_invite": {

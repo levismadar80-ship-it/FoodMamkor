@@ -65,13 +65,13 @@ function summarize(routeLabel: string, results: AxeResults) {
 
 const ownTests = new Set<string>();
 /** A page with its own readiness wait; see OWN_TEST in ../axe-routes.ts. */
-function ownTest(route: string, body: (args: { page: Page }) => Promise<void>) {
+function own(route: string): string {
   ownTests.add(route);
-  test(route, async ({ page }) => body({ page }));
+  return route;
 }
 
 test.describe("axe a11y net (critical/serious = 0)", () => {
-  ownTest("/", async ({ page }) => {
+  test(`${own("/")}`, async ({ page }) => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -80,7 +80,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /").toEqual([]);
   });
 
-  ownTest("/producers", async ({ page }) => {
+  test(`${own("/producers")}`, async ({ page }) => {
     await page.goto("/producers");
     await page.waitForLoadState("domcontentloaded");
     // Let client-fetched cards render so axe scans the loaded state, not an
@@ -95,7 +95,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /producers").toEqual([]);
   });
 
-  ownTest("/producer/[id]", async ({ page }) => {
+  test(`${own("/producer/[id]")}`, async ({ page }) => {
     // MEH-1550: resolve the producer from the API, not from whichever card
     // renders first. The /producers feed is created_at DESC, so "first card"
     // moved onto a different business on every new approval (the MEH-1440
@@ -151,7 +151,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /producer/[id]").toEqual([]);
   });
 
-  ownTest("/map", async ({ page }) => {
+  test(`${own("/map")}`, async ({ page }) => {
     await page.goto("/map");
     await page.waitForLoadState("domcontentloaded");
     // Leaflet builds the map container in a useEffect; wait for it so axe scans
@@ -166,7 +166,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /map").toEqual([]);
   });
 
-  ownTest("/login", async ({ page }) => {
+  test(`${own("/login")}`, async ({ page }) => {
     await page.goto("/login");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -175,7 +175,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     expect(gateViolations(results), "critical/serious axe violations on /login").toEqual([]);
   });
 
-  ownTest("/register", async ({ page }) => {
+  test(`${own("/register")}`, async ({ page }) => {
     await page.goto("/register");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
@@ -218,7 +218,7 @@ function withoutPins(results: AxeResults): AxeResults {
 }
 
 /** Open the page, prove it is the page and not an error or a redirect, scan. */
-async function scan(page: Page, entry: ScanEntry, label: string) {
+async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   const target = await resolvePath(page, entry);
   const res = await page.goto(target);
   // A page that moved or 404s would scan clean and prove nothing.
@@ -236,7 +236,7 @@ async function scan(page: Page, entry: ScanEntry, label: string) {
 test.describe("axe a11y net — public pages", () => {
   for (const entry of SCANNED.guest) {
     test(entry.route, async ({ page }) => {
-      await scan(page, entry, entry.route);
+      await expectCleanScan(page, entry, entry.route);
     });
   }
 });
@@ -291,10 +291,10 @@ for (const role of Object.keys(AUTHED_PASSWORD_ENV) as (keyof typeof AUTHED_PASS
 
     for (const entry of SCANNED[role]) {
       test(entry.route, async ({ page }) => {
-        // A bounced session lands on /login, which the address check in scan()
+        // A bounced session lands on /login, which the address check in expectCleanScan()
         // refuses; the JWT the storageState injects is the second proof
         // (REUSES: flows/25-role-reachability.spec.ts assertAuthenticated).
-        await scan(page, entry, `${role} ${entry.route}`);
+        await expectCleanScan(page, entry, `${role} ${entry.route}`);
         const token = await page.evaluate(() => localStorage.getItem("token"));
         expect(token, `${role} storageState must carry a JWT`).toBeTruthy();
         await keepRefreshedSession(page, role, fixture);
