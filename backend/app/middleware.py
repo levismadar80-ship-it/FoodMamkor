@@ -428,9 +428,9 @@ def install_middlewares(app: FastAPI) -> None:
 # ---------------------------------------------------------------------------
 # Requests another site starts (MEH-4467, OWASP ASVS 5.0 V3.5.1 and V3.5.3).
 # Route dependencies, for the few routes that change something without a
-# bearer token: logout and verify-email in routers/auth.py. Every other write
-# needs a token or a JSON body, which another site cannot send without a CORS
-# preflight. They never replace a route's own checks.
+# bearer token: logout and verify-email in routers/auth.py. Every other
+# write to someone's data needs a bearer token or a JSON body, which another
+# site cannot send without a CORS preflight. They never replace a route's own checks.
 # ---------------------------------------------------------------------------
 def refuse_other_sites(request: Request) -> None:
     """403 when the browser says another site started the request. A caller
