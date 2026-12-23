@@ -57,7 +57,10 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const after = await bar.boundingBox();
     expect(Math.abs(after!.width - before!.width), "hydration must not resize the offer").toBeLessThanOrEqual(1);
     expect(new URL(page.url()).searchParams.get("city"), "offered, not applied").toBeNull();
-    expect(read.filter((u) => u.searchParams.has("city") || u.searchParams.has("delivery_city")).map(String)).toEqual([]);
+    // Only the list: the featured business lower down asks for the saved city
+    // on purpose (HomeFeaturedForPlace, with pickup points).
+    expect(read.filter((u) => (u.searchParams.has("city") || u.searchParams.has("delivery_city"))
+      && !u.searchParams.has("pickup_points")).map(String)).toEqual([]);
 
     await bar.click();
     await expect.poll(() => new URL(page.url()).searchParams.get("city")).toBe(city);
