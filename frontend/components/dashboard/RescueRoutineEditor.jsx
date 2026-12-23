@@ -207,7 +207,8 @@ function EditorTitle({ rows }) {
 function ProblemLine({ problem }) {
   const t = useTranslations("rescue.schedule");
   const longDays = useTranslations("product_weekdays")("days_long").split(",");
-  const why = t(problem.key, { max: RESCUE_MAX_QTY });
+  const tLine = useTranslations("producer.detail.order_sheet.free_line"); // the order sheet asks for a price in the same words
+  const why = problem.key === "bad_price" ? tLine("error_price") : t(problem.key, { max: RESCUE_MAX_QTY });
   return (
     <InlineMessage tone="error" data-testid="rescue-schedule-problem">
       {problem.weekday ? `${longDays[Math.log2(problem.weekday)]}: ${why}` : why}

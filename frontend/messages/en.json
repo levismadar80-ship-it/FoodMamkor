@@ -10713,8 +10713,7 @@
       "stops": "The schedule is paused, so no new bags will go up at these points either: {places}.",
       "starts": "Saving starts the schedule again at: {places}.",
       "bad_window": "Pickup has to end after it starts.",
-      "bad_qty": "The number of bags is a whole number, 1 to {max}.",
-      "bad_price": "Enter a price, 0 or more."
+      "bad_qty": "The number of bags is a whole number, 1 to {max}."
     },
     "share": {
       "button": "Send to a friend",

@@ -421,8 +421,8 @@ describe("a save that is off says why", () => {
     ["rescue-schedule-qty", "0", s.bad_qty.replace("{max}", "20")],
     ["rescue-schedule-qty", "2.5", s.bad_qty.replace("{max}", "20")],
     ["rescue-schedule-qty", "21", s.bad_qty.replace("{max}", "20")],
-    ["rescue-schedule-price", "", s.bad_price],
-    ["rescue-schedule-price", "-3", s.bad_price],
+    ["rescue-schedule-price", "", he.producer.detail.order_sheet.free_line.error_price],
+    ["rescue-schedule-price", "-3", he.producer.detail.order_sheet.free_line.error_price],
   ])("%s = «%s»", async (field, value, said) => {
     await openFirst();
     expect(screen.queryByTestId("rescue-schedule-problem")).toBeNull();
