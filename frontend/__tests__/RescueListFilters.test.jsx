@@ -34,12 +34,12 @@ vi.mock("@/lib/use-israel-today", async (importOriginal) => {
 });
 vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmit, onClear }) => (
   <div>
-    <input data-testid="rescue-city-draft" value={value} onChange={(e) => onChange(e.target.value)} />
+    {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
     // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
     <button type="button" data-testid="rescue-city-suggestion" onClick={() => {
       onChange("חיפה");
       onSubmit("חיפה");
-    }}>חיפה</button>
+    {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
     // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
     <button type="button" data-testid="rescue-city-clear" onClick={() => { onChange(""); onClear(); }}>ניקוי יעד</button>
   </div>
