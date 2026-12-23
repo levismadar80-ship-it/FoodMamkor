@@ -896,7 +896,7 @@ class ProducerOfferCreate(BaseModel):
         # Both-or-neither, same equality form as the DB CHECK.
         if (self.threshold_value is None) != (self.threshold_unit is None):
             raise ValueError(
-                "הסכום או הכמות ויחידת המידה נקבעים יחד — או שניהם או אף אחד"
+                "צריך למלא גם מספר (סכום או כמות) וגם יחידת מידה, או להשאיר את שניהם ריקים"
             )
         # Israel-tz "today", not server UTC — the MEH-1543 / _validate_vacation_until
         # precedent, so an owner in Israel isn't blocked on a date still valid

@@ -63,8 +63,8 @@ function LiveQuestionsPreview({ items, t }) {
           <span>{item.label}</span>{" "}
           <span className="text-xs text-fg-muted">
             {item.answered
-              ? `— ${t("live_answered")}`
-              : `— ${t("live_via", { channel: t(`live_channel.${item.channel}`) })}`}
+              ? t("live_answered")
+              : t("live_via", { channel: t(`live_channel.${item.channel}`) })}
           </span>
         </li>
       ))}

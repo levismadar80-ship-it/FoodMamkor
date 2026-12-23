@@ -39,9 +39,9 @@ TEXT = "#1c1a17"
 MUTED = "#5C584F"
 CARD_BORDER = "#e5dfd3"
 
-# A subject reads «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
+# A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
 # the logo already says «מהמקור», so the heading drops that prefix.
-_BRAND_PREFIX = re.compile(r"^\s*מהמקור\s*[—–-]\s*")
+_BRAND_PREFIX = re.compile(r"^\s*מהמקור\s*[:—–-]\s*")
 _URL = re.compile(r"https?://[^\s<>\"']+")
 # «לדף העסק: https://…» at the end of a line, optionally after a sentence
 # («…10:00–11:00. לאישור: https://…»): the words after the last sentence

@@ -33,7 +33,7 @@ const skipReason = "auth storageState is provisioned against staging only (globa
 
 // The visible account trigger — Header UserMenu on desktop (hidden md:block),
 // BottomNav account tab on mobile (md:hidden). Both carry aria-label
-// "תפריט — {name}"; :visible resolves to the one shown at the current viewport.
+// "תפריט של {name}"; :visible resolves to the one shown at the current viewport.
 const accountTrigger = 'button[aria-label^="תפריט"]:visible';
 
 /**
