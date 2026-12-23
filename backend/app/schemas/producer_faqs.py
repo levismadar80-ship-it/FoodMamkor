@@ -9,10 +9,12 @@ Related:  app/models/producer_faqs.py (the two lengths, the DB CHECKs).
 History:  MEH-3506 (creation).
 """
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.limits import MAX_FAQS
 from app.models.producer_faqs import FAQ_ANSWER_MAX, FAQ_QUESTION_MAX
 from app.services.sanitization import sanitize_text
 from app.services.unanswered_topics import Topic
@@ -56,6 +58,31 @@ class UnansweredTopicOut(BaseModel):
 
     topic: str
     asked: int
+
+
+class FaqConflictOut(BaseModel):
+    """An answer that contradicts the page, and what about
+    (services/faq_page_check.py SUBJECTS)."""
+
+    id: UUID
+    subject: str
+
+
+class SiteFaqOut(BaseModel):
+    """A question found on the business's own website, not saved yet."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    question: str
+    answer: str
+    shortened: bool  # the site's own answer is longer
+
+
+class SiteFaqsOut(BaseModel):
+    """services/faq_site_import.py Status says why the list is empty."""
+
+    status: Literal["found", "none", "all_here", "unread"]
+    items: list[SiteFaqOut] = Field(default_factory=list, max_length=MAX_FAQS)
 
 
 class ProducerFaqOut(BaseModel):

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-555 routes. admin: 175 · verified business owner: 13 · business owner: 110 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
+558 routes. admin: 175 · verified business owner: 16 · business owner: 110 · signed in: 110 · anyone (sign-in optional): 21 · anyone: 126
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -355,8 +355,11 @@
 | GET | `/producers/me/dashboard` | business owner | — |
 | PUT | `/producers/me/dismissed-hints` | business owner | 60 per 1 hour |
 | POST | `/producers/me/faqs` | verified business owner | 30 per 1 hour |
+| POST | `/producers/me/faqs/check` | verified business owner | 30 per 1 day; 20 per 1 hour |
+| POST | `/producers/me/faqs/from-site` | verified business owner | 6 per 1 hour; 20 per 1 day |
 | DELETE | `/producers/me/faqs/{faq_id}` | business owner | 60 per 1 hour |
 | PUT | `/producers/me/faqs/{faq_id}` | verified business owner | 60 per 1 hour |
+| POST | `/producers/me/faqs/{faq_id}/confirm` | verified business owner | 60 per 1 hour |
 | GET | `/producers/me/google-profile` | business owner | — |
 | PUT | `/producers/me/google-profile` | business owner | 10 per 1 hour |
 | GET | `/producers/me/google-profile/candidates` | business owner | 10 per 1 hour |

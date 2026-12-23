@@ -25,7 +25,7 @@ import api from "@/lib/api";
 import EditPage from "@/app/[locale]/producer/dashboard/edit/page";
 
 vi.mock("@/lib/api", () => ({
-  default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+  default: { get: vi.fn(), put: vi.fn(), post: vi.fn(() => Promise.resolve({ data: [] })) },
 }));
 const authStub = { user: { id: 1, role: "producer" }, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authStub }));
