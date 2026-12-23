@@ -372,6 +372,7 @@ EXEMPT_TABLES = {
     # visitor asks to wait; the demo group is never full.
     "group_buy_waitlist": f"consumer action on a full group buy (MEH-3592); {_SEEDED_MAY_BE_EMPTY}",
     "favorite_alerts": "consumer action — item 11 (out of scope)",
+    "favorite_share_links": "MEH-4783 link to a user's saved businesses, made only when they press «יצירת קישור לרשימה»; a seeded row would be a live token no one holds",
     # MEH-4650: a row is a real browser's Web Push subscription, made only when
     # an owner turns the switch on; a seeded endpoint would be a fake push URL.
     "business_push_subscriptions": "MEH-4650 a business browser's Web Push subscription, written only when the owner turns on new-order push; a seeded row would be a fake endpoint the outbox tries to push to",
