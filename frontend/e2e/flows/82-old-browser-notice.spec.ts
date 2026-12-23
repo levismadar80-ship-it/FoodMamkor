@@ -11,10 +11,12 @@
  */
 import type { Page } from "@playwright/test";
 import { expect, test } from "./_cloudinary-stub";
-import { OLD_BROWSER_CLEAR_SCRIPT } from "../../lib/old-browser-gate-inline";
 
 // The aborted bundles are the point of the spec, and each logs a console error.
 test.use({ loadGuard: "off" });
+
+/** How lib/old-browser-gate-inline.js opens its second script. */
+const NEW_SYNTAX = "(class{static{";
 
 const notice = (page: Page) => page.locator("[data-old-browser-notice]");
 
@@ -24,10 +26,9 @@ async function becomeOldBrowser(page: Page) {
     if (type === "script") return route.abort();
     if (type !== "document") return route.fallback();
     const response = await route.fetch();
-    const body = (await response.text()).replaceAll(
-      OLD_BROWSER_CLEAR_SCRIPT,
-      OLD_BROWSER_CLEAR_SCRIPT.replace("static{", "@@{"),
-    );
+    const html = await response.text();
+    expect(html).toContain(NEW_SYNTAX);
+    const body = html.replaceAll(NEW_SYNTAX, "(class{@@{");
     return route.fulfill({ response, body });
   });
 }
