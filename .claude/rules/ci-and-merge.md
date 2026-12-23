@@ -182,8 +182,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Then add the `merge-queue` label: Mergify squash-merges it when the
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
     «Merge queue»). The label goes on last, after all five and rules 39–40:
-    Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health` and
-    `Repo guards` on the PR, then `E2E gate` on its batch), never the
+    Mergify reads only checks (`CI gate`, `Deploy gate`, `Staging health`,
+    `Repo guards` and `Full checks` on the PR, then `E2E gate` and `Full
+    checks` on its batch), never the
     reviewer or the screenshots. `do-not-merge` keeps a
     PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
@@ -334,7 +335,7 @@ as-of claim here before acting on it.
 **Label and body events reuse the code run (MEH-4173).** On `labeled`,
 `unlabeled` and `edited`, the `reuse` step of `Paths filter` looks for a
 finished earlier `pr-checks.yml` run on the same head commit and the same base
-tip. When it has a success or failure for every heavy leg this stack enforces
+tip. When it has a success or failure for every leg this stack enforces in its tier (on a light run, MEH-4782, only the light legs)
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit, npm audit), those
 jobs skip and `CI gate` reads them from that run. A run whose own `Paths
 filter` failed is not read (MEH-4545: its skipped shards made the aggregators

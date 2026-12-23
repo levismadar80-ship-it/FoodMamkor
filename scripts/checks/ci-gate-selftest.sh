@@ -47,6 +47,18 @@ else
   echo "  MISSING   — the MEH-1582 fix is not in the workflow file. It was applied; this is a regression."
 fi
 
+# MEH-4782: the light tier is safe only while `Full checks` gates both doors
+# of the queue and runs only where the heavy legs had to run.
+MQ="$REPO_ROOT/.mergify.yml"
+if [ "$(grep -c '^      - check-success=Full checks$' "$MQ")" != "2" ]; then
+  echo "  MISSING   — .mergify.yml must require 'Full checks' in queue_conditions AND merge_conditions (MEH-4782)."
+  APPLIED=0
+fi
+if ! grep -q "needs.changes.outputs.full != 'false'" "$WF" || ! grep -q "needs.ci-gate.outputs.stale != 'true'" "$WF" || ! grep -q '^    name: Full checks$' "$WF"; then
+  echo "  MISSING   — the Full checks job or its light-run / stale-run skip is gone from the workflow (MEH-4782)."
+  APPLIED=0
+fi
+
 DRAFT_GATED=$(grep -c "github.event.pull_request.draft == false" "$WF")
 echo "  draft-gated jobs currently in the file: $DRAFT_GATED (expected 6)"
 

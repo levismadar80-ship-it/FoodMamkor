@@ -86,8 +86,8 @@ permissions:
 #     instead of every merge queueing 30 min behind the last one.
 concurrency:
   # MEH-4782: the `merge-queue` label event has a bucket of its own (it starts
-  # the burn-in), so Mergify's own `queued` label, which follows it at once,
-  # cannot cancel it, and it cannot cancel a code run's suite.
+  # the burn-in), so a later label (Mergify's `queued`, once Full checks is
+  # green) cannot cancel it, and it cannot cancel a code run's suite.
   group: e2e-${{ github.head_ref && format('{0}-{1}', github.head_ref, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 

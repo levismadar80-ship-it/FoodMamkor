@@ -184,7 +184,7 @@ never dropped.
 
 `npm run build → pytest tests/test_api.py → rule-5a reviewer → merge`.
 Never review before CI passes. Since MEH-4782 a push without `merge-queue`
-gets CI's light legs only: run `scripts/prepush.sh` before the reviewer
+gets CI's light legs only: run `npm run build` and `scripts/prepush.sh` first
 ([ci-and-merge.md](./ci-and-merge.md) «Required status checks»).
 
 ### Exception — central components

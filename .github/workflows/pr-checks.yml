@@ -1437,6 +1437,9 @@ jobs:
   ci-gate:
     name: CI gate (required)
     if: always()
+    # MEH-4782: `Full checks` must not trust a verdict this run only copied.
+    outputs:
+      stale: ${{ steps.stale.outputs.stale }}
     needs:
       - changes
       - do-not-merge-gate
@@ -1722,14 +1725,40 @@ jobs:
   # is not queued until its full run passed (.mergify.yml queue_conditions).
   full-checks:
     name: Full checks
-    if: ${{ always() && needs.changes.result == 'success' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
-    needs: [changes, ci-gate]
+    # Skips on a light run, and on a stale draft run whose CI gate only copied
+    # another run's verdict (that run may have been light, MEH-4178).
+    if: ${{ always() && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
+    needs: [changes, ci-gate, build, ai-artifact-scan, pytest, seed-coverage, frontend-vitest]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
-      - name: CI gate passed on a run that ran every heavy leg
+      - name: CI gate passed, and every heavy leg of the touched stack succeeded
         env:
           R_CI_GATE: ${{ needs.ci-gate.result }}
+          REUSE: ${{ needs.changes.outputs.reuse }}
+          PRIOR: ${{ needs.changes.outputs.prior }}
+          FE: ${{ needs.changes.outputs.frontend }}
+          BE: ${{ needs.changes.outputs.backend }}
+          WF: ${{ needs.changes.outputs.workflows }}
+          R_BUILD: ${{ needs.build.result }}
+          R_AI_SCAN: ${{ needs.ai-artifact-scan.result }}
+          R_PYTEST: ${{ needs.pytest.result }}
+          R_SEED_COVERAGE: ${{ needs.seed-coverage.result }}
+          R_FRONTEND_VITEST: ${{ needs.frontend-vitest.result }}
         run: |
+          set -uo pipefail
           echo "CI gate: $R_CI_GATE"
-          [ "$R_CI_GATE" = "success" ]
+          [ "$R_CI_GATE" = "success" ] || exit 1
+          # CI gate counts a cancelled leg as «superseded», not failed. Here a
+          # cancelled or skipped heavy leg is not a pass (MEH-4782 review F2).
+          # On a label / body event the legs were read from the earlier run.
+          if [ "$REUSE" = "true" ]; then
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_SEED_COVERAGE R_FRONTEND_VITEST; do
+              printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
+            done
+          fi
+          fail=0
+          need() { if [ "$2" = "success" ]; then echo "  OK   $1"; else echo "  FAIL $1: $2"; fail=1; fi; }
+          if [ "$BE" = "true" ] || [ "$WF" = "true" ]; then need pytest "$R_PYTEST"; need "seed coverage" "$R_SEED_COVERAGE"; fi
+          if [ "$FE" = "true" ] || [ "$WF" = "true" ]; then need build "$R_BUILD"; need "AI scan" "$R_AI_SCAN"; need vitest "$R_FRONTEND_VITEST"; fi
+          exit $fail

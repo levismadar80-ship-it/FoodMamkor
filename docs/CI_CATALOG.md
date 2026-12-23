@@ -20,8 +20,8 @@ python scripts/ci/ci_catalog.py
   ‏`protect-main` דורש את שני הראשונים (נבדק 03/12/2026).
 * **workflow כבוי** בלשונית Actions נראה בריפו כמו פעיל. העמודה «מצב» נבדקת
   מול GitHub עם `python scripts/ci/ci_catalog.py --live`.
-* **CodeQL** רץ ב-default setup של GitHub (סריקת אבטחה על כל PR), בלי קובץ
-  בריפו, ולכן אינו בטבלה.
+* **CodeQL** רץ מ-`codeql.yml` (בטבלה): על ה-batch של תור המיזוג, אחרי מיזוג
+  ל-staging ופעם בשבוע; לא על כל push ל-PR (MEH-4782).
 * תזמונים של משימות בשרת (APScheduler): [JOBS.md](./JOBS.md).
 * **שכבות הבדיקה בקוד** (vitest, pytest, Playwright, שומרים): הטבלה בסוף הדף,
   מ-`docs/ci/test-layers.tsv`. איך כותבים ומריצים כל סוג: [TESTING.md](./TESTING.md).
@@ -76,7 +76,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `backup-restore-verify.yml` | Backup restore drill | תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות. | תזמון `0 4 * * 1` UTC<br>ידני | 2 | לא | לא | thread תחזוקה | פעיל |
-| `codeql.yml` | CodeQL | סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על כל PR ל-staging שנוגע בקוד (לא על שינויי מסמכים בלבד), אחרי כל מיזוג אליו, ופעם בשבוע (ראשון 03:17 UTC). | push → staging רק כשקבצים מסוימים השתנו<br>PR → staging רק כשקבצים מסוימים השתנו<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | רק ב-PR | לא | ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning | פעיל |
+| `codeql.yml` | CodeQL | סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על ה-batch של תור המיזוג (לא על כל push ל-PR, מ-MEH-4782), אחרי כל מיזוג ל-staging שנוגע בקוד, ופעם בשבוע (ראשון 03:17 UTC). | push → staging רק כשקבצים מסוימים השתנו<br>PR → staging רק כשקבצים מסוימים השתנו<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | רק ב-PR | לא | ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning | פעיל |
 | `golden-path.yml` | Golden path | שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear. | ידני<br>תזמון `0 4 * * 1` UTC | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
 | `recurring-checks.yml` | Recurring checks | שבועי: כל שומרי הריפו והקטלוג מול ה-workflows. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `17 5 * * *` UTC<br>ידני | 6 | לא | לא | thread תחזוקה | פעיל |
@@ -129,9 +129,9 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |
 |---|---|---|---|---|---|---|
 | L0 | שומרי ריפו | כללי עבודה שאפשר לבדוק בקוד: שם ענף, גודל קובץ, מסמך שלא עודכן, שורת ראיה חסרה בתיאור ה-PR | `scripts/checks/*.sh` | 117 | `Repo guards` | כל PR, גם מסמכים בלבד |
-| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד |
-| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1649 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend |
-| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1035 | `Backend tests (pytest)` | PR שנוגע ב-backend |
+| L0 | בדיקה סטטית | שגיאות קוד בלי להריץ אותו: סגנון, טיפוסים, קוד מת, שבירת build | — | — | `Backend lint (ruff)` · `Backend mypy (ratchet)` · `Frontend tsc strict (ratchet)` · `Frontend Knip (dead-code ratchet)` · `Frontend build (Next.js)` | PR שנוגע בקוד (build: רק עם merge-queue / run-e2e ובתור, MEH-4782) |
+| L0 | יחידה בצד הלקוח (vitest) | רכיב או פונקציה אחת, בלי שרת ובלי דפדפן אמיתי | `frontend/__tests__/**/*.test.*` | 1649 | `Frontend unit tests (vitest)` | PR שנוגע ב-frontend, עם merge-queue / run-e2e ובתור (MEH-4782) |
+| L1 | שרת ומסד נתונים (pytest) | נתיבי API, הרשאות ולוגיקה, מול מסד נתונים אמיתי של בדיקות | `tests/test_*.py` | 1035 | `Backend tests (pytest)` | PR שנוגע ב-backend, עם merge-queue / run-e2e ובתור (MEH-4782) |
 | L2 | זרימות בדפדפן (Playwright) | מסלול שלם של משתמשת בדפדפן מול תצוגה מקדימה של Vercel: הרשמה, חיפוש, הזמנה | `frontend/e2e/flows/**/*.spec.ts` | 162 | `Playwright E2E (Vercel preview)` | PR שנוגע בקוד או עם run-e2e (לא בטיוטה), push ל-staging שנוגע ב-frontend, לילה. במצב פרטי: רק run-e2e ולילה |
 | L2 | השוואת מסכים (VRT) | שינוי ויזואלי לא מכוון מול תמונת בסיס | `frontend/e2e/visual/**/*.spec.ts` | 6 | `Playwright E2E (Vercel preview)` | יחד עם זרימות הדפדפן |
 | L2 | Safari (WebKit core) | באגים שמופיעים רק ב-Safari, ברשימת specs קבועה | `frontend/e2e/webkit-core.txt` | 65 | `Playwright E2E (WebKit core — blocking)` | PR עם run-e2e; push ל-staging רק במצב ציבורי |

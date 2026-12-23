@@ -88,6 +88,9 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=E2E gate
       - check-success=@github-actions/Repo guards
+      # MEH-4782: every heavy leg succeeded on the batch (a cancelled one does
+      # not fail CI gate, it fails this).
+      - check-success=Full checks
     merge_method: squash
     # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
     # 2 PRs when it is quiet, so a red batch splits fast; up to 5 when it backs up.

@@ -63,7 +63,7 @@ LOCK (שינוי רק ב-ADR חדש)
 - תוכנית ו-go: כלל 4 ו-«Risk-tiered review frequency» ב-.claude/rules/workflow.md
   (כרטיס מהתור הוא המפרט המאושר; RED לפי ADR-032).
 - Schema רק דרך Alembic. משתנה סביבה חדש — לשאול קודם.
-- DoD: CI gate + Deploy gate ירוקים; ל-UI צילומי 375/1440 שקראת, בתיקיית הראיות ב-Drive עם קישור ב-PR (לא בריפו, MEH-3534)
+- DoD: CI gate + Deploy gate ירוקים, ו-Full checks אחרי merge-queue; ל-UI צילומי 375/1440 שקראת, בתיקיית הראיות ב-Drive עם קישור ב-PR (לא בריפו, MEH-3534)
   בעצמך (אין בדיקה ידנית שלי בנייד); CHANGELOG/HANDOFF ב-PR docs נפרד.
 - קופי חדש למשתמשות — מאושר מילה במילה על ידי לפני שנכנס לקוד.
 - פיצ'ר UI חדש — מחקר מיקום לפני קוד (workflow.md כלל 37); אני בוחרת מיקום.
