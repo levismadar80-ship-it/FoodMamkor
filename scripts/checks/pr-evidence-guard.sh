@@ -95,7 +95,8 @@ base_range() {  # 1 no base declared; 2 declared base unavailable
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
   local oid
   oid="$(fetch_base_oid)" || oid=""
-  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  # Ask about the commit the diff will use, not the tracking ref, which can be older.
+  { [ -n "$oid" ] && git merge-base "$oid" HEAD >/dev/null 2>&1; } || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   if [ -z "$oid" ]; then
     # Retry only the failed explicit fetch; never trust an old tracking ref.
     oid="$(fetch_base_oid)" || return 2
@@ -472,6 +473,27 @@ check() {
 
 self_test() {
   local status=0
+  range_case() (
+    set -e  # not in force under `if`; the last line is the assertion
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+    d="$(mktemp -d)"; cd "$d"
+    git init -q --bare origin.git
+    git init -q work; cd work
+    g() { git commit-tree "$@" -m x; }
+    tree="$(git mktree </dev/null)"
+    old="$(g "$tree")"; feature="$(g "$tree" -p "$old")"; merge="$(g "$tree" -p "$old" -p "$feature")"
+    tip="$old"; for _ in $(seq 120); do tip="$(g "$tree" -p "$tip")"; done
+    git push -q ../origin.git "$tip:refs/heads/staging" "$merge:refs/pull/1/merge"
+    cd ..; git init -q clone; cd clone
+    git remote add origin "file://$d/origin.git"
+    git fetch -q --depth=2 origin refs/pull/1/merge
+    git checkout -q --detach FETCH_HEAD
+    git update-ref refs/remotes/origin/staging "$old"
+    # So the explicit fetch leaves that old tracking ref where it is.
+    git config remote.origin.fetch '+refs/pull/*:refs/remotes/pull/*'
+    range="$(GITHUB_BASE_REF=staging base_range)"
+    [ "$range" = "$tip...HEAD" ] && git merge-base "$tip" HEAD
+  )
   run_case() {  # name expect body labels files he_added [all_files incl. deleted/renamed]
     local got rc
     GITHUB_HEAD_REF= GITHUB_BASE_REF= GITHUB_EVENT_NAME= PR_EVIDENCE_TODAY="${CASE_TODAY:-$BLOCK_FROM}" PR_EVIDENCE_BODY="$3" PR_EVIDENCE_LABELS="$4" \
@@ -585,6 +607,10 @@ self_test() {
   PR_EVIDENCE_HEAD=dependabot/npm/x run_case "dependabot PR skipped" PASS "" "" "frontend/package-lock.json" ""
   run_case "he.json line moved, not new"            PASS "$ok" "run-e2e" "$ui" $'-  "x": "שלום"\n+  "x": "שלום",'
   run_case "he.json line changed = new copy"        FAIL "$ok" "run-e2e" "$ui" $'-  "x": "שלום"\n+  "x": "להתראות",'
+  # MEH-4467: an old tracking ref with a merge base must not skip the deepen the
+  # freshly fetched base needs (120 commits past it, more than --depth=100).
+  if range_case >/dev/null 2>&1; then echo "  [ok] base moved past the fetch depth → merge base found"
+  else echo "  [XX] base moved past the fetch depth → no merge base"; status=1; fi
   CASE_TODAY="2026-11-21" run_case "before BLOCK_FROM only warns" PASS "" "" "backend/app/main.py" ""
   local got; got="$(GITHUB_HEAD_REF= GITHUB_BASE_REF= GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/nonexistent PR_EVIDENCE_TODAY="$BLOCK_FROM" \
     PR_EVIDENCE_FILES="docs/a.md" PR_EVIDENCE_HE_ADDED="" check >/dev/null 2>&1; echo $?)"
