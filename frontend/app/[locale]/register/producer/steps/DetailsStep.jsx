@@ -94,7 +94,7 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                   {t("auth.register.producer.identity_check.phone_line")}{" "}
                   <Pressable
                     type="button"
-                    className="font-semibold text-primary underline underline-offset-2 focus-ring rounded-sm"
+                    className="relative after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] font-semibold text-primary underline underline-offset-2 focus-ring rounded-sm"
                     onClick={() => requestFocus("register-identity-check")}
                     data-testid="register-phone-existing-link"
                   >
