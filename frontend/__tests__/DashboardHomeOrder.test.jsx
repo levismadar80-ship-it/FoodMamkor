@@ -76,6 +76,9 @@ const MANY = { unreplied_reviews: 2, funded_group_buys: 1, products_no_allergens
 async function show() {
   render(<NextIntlClientProvider locale="he" messages={he}><ProducerDashboardPage /></NextIntlClientProvider>);
   await screen.findByTestId("producer-overview");
+  // findBy answers on the DOM change, before the effects of that render ran;
+  // the hash listener is one of them (red once in a full, loaded run).
+  await act(async () => {});
 }
 /** The test ids of `ids` in the order the page draws them; a missing one is left out. */
 const order = (...ids) =>
