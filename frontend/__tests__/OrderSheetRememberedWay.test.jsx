@@ -58,8 +58,8 @@ describe("the order sheet opens on the way she chose", () => {
   });
 
   it("a choice she takes back on the list is forgotten", () => {
-    const list = chooseOnList("delivery");
-    list.rerender({ mode: "all" });
+    const { rerender: showList } = chooseOnList("delivery");
+    showList({ mode: "all" });
     open("a");
     expect(option("pickup")).toBeChecked();
   });
@@ -72,13 +72,13 @@ describe("the order sheet opens on the way she chose", () => {
   });
 
   it("the way she picked in one order starts the next business's order; her own draft wins", () => {
-    const first = open("a");
+    const { unmount: leaveFirst } = open("a");
     fireEvent.click(option("delivery"));
-    first.unmount();
-    const second = open("b");
+    leaveFirst();
+    const { unmount: leaveSecond } = open("b");
     expect(option("delivery")).toBeChecked();
     fireEvent.click(option("pickup"));
-    second.unmount();
+    leaveSecond();
     open("a");
     expect(option("delivery")).toBeChecked();
   });
@@ -86,22 +86,22 @@ describe("the order sheet opens on the way she chose", () => {
   it("a list shown again on Back does not undo the way she picked since", () => {
     const List = () => { useNoteChosenWay("delivery"); return null; };
     const page = (mode) => <Activity mode={mode}><List /></Activity>;
-    const list = render(page("visible"));
-    list.rerender(page("hidden"));
-    const first = open("a");
+    const { rerender: showList } = render(page("visible"));
+    showList(page("hidden"));
+    const { unmount: leaveFirst } = open("a");
     fireEvent.click(option("pickup"));
-    first.unmount();
-    list.rerender(page("visible"));
+    leaveFirst();
+    showList(page("visible"));
     open("b");
     expect(option("pickup")).toBeChecked();
   });
 
   it("a list that is cleared does not forget a different way, picked in an order", () => {
-    const list = chooseOnList("pickup");
-    const first = open("a");
+    const { rerender: showList } = chooseOnList("pickup");
+    const { unmount: leaveFirst } = open("a");
     fireEvent.click(option("delivery"));
-    first.unmount();
-    list.rerender({ mode: "all" });
+    leaveFirst();
+    showList({ mode: "all" });
     open("b");
     expect(option("delivery")).toBeChecked();
   });
@@ -115,11 +115,11 @@ describe("the order sheet opens on the way she chose", () => {
 
   it("«לעבור לאיסוף עצמי» after a refused city counts as her pick", async () => {
     chooseOnList("delivery");
-    const first = open("a", ["pickup", "delivery"]);
+    const { unmount: leaveFirst } = open("a", ["pickup", "delivery"]);
     vi.mocked(api.post).mockRejectedValue({ response: { status: 422, data: { detail: { code: "city_not_served", message: "אין משלוח" } } } });
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "אילת" } });
     fireEvent.click(await screen.findByRole("button", { name: S.to_pickup }, { timeout: 3000 }));
-    first.unmount();
+    leaveFirst();
     open("b");
     expect(option("pickup")).toBeChecked();
   });
@@ -127,11 +127,11 @@ describe("the order sheet opens on the way she chose", () => {
   it("an order the owner adds neither uses it nor changes it", () => {
     chooseOnList("delivery");
     manual.on = true;
-    const own = open("a");
+    const { unmount: leaveOwn } = open("a");
     expect(option("pickup")).toBeChecked();
     fireEvent.click(option("delivery"));
     fireEvent.click(option("pickup"));
-    own.unmount();
+    leaveOwn();
     manual.on = false;
     open("b");
     expect(option("delivery")).toBeChecked();
