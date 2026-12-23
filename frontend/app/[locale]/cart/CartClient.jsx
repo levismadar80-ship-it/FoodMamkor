@@ -14,6 +14,7 @@
  * History:  MEH-4069 follow-up 14/12/2026 (Sapir «מאשרת»)
  */
 
+import { useEffect } from "react";
 import { ShoppingBag } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
@@ -22,7 +23,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useHydrated } from "@/lib/use-client-store";
 import { useSavedCarts } from "@/lib/use-saved-carts";
-import CartBusinessCard from "./CartBusinessCard";
+import CartBusinessCard, { dropCartUndo } from "./CartBusinessCard";
 
 export default function CartClient() {
   const t = useTranslations("cart");
@@ -30,6 +31,8 @@ export default function CartClient() {
   const tOrders = useTranslations("my_orders");
   const hydrated = useHydrated();
   const carts = useSavedCarts();
+  // «ביטול» belongs to this page: the business page keeps its own copy of the cart.
+  useEffect(() => dropCartUndo, []);
 
   let body;
   if (!hydrated) {

@@ -62,6 +62,23 @@ describe("toast store — semantic methods (MEH-685)", () => {
     expect(toast.getToasts()).toEqual([]);
   });
 
+  it("waits while a pointer or the focus is on it, then gives the whole time again", () => {
+    vi.useFakeTimers();
+    try {
+      toast.showToast.info("הוסר", { id: "y", duration: 1000 });
+      toast.holdToast("id:y");
+      vi.advanceTimersByTime(5000);
+      expect(toast.getToasts()).toHaveLength(1);
+      toast.releaseToast("id:y");
+      vi.advanceTimersByTime(999);
+      expect(toast.getToasts()).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      expect(toast.getToasts()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("drops an incomplete action (label without href)", () => {
     toast.showToast.success("x", { action: { label: "only" } });
     expect(toast.getToasts()[0].action).toBeNull();

@@ -25,22 +25,29 @@ const FOLD = { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 export function useListFold(keys, on) {
   const list = useRef(/** @type {HTMLUListElement | null} */ (null));
   const last = useRef(/** @type {{ height: number, tops: Map<string, number> } | null} */ (null));
+  const moving = useRef(/** @type {Animation[]} */ ([]));
   const joined = keys.join("|");
   useLayoutEffect(() => {
     const el = list.current;
     if (!el || !on) return;
+    // A line taken out while the last one still folds: measure the list at rest.
+    moving.current.forEach((animation) => animation.cancel());
+    moving.current = [];
     const box = el.getBoundingClientRect();
     const items = [...el.children];
     const tops = new Map(keys.map((key, i) => [key, (items[i]?.getBoundingClientRect().top ?? box.top) - box.top]));
     const before = last.current;
     last.current = { height: box.height, tops };
     if (!before || before.tops.size === keys.length || !canAnimate()) return;
-    el.animate([{ height: `${before.height}px`, overflow: "hidden" }, { height: `${box.height}px`, overflow: "hidden" }], FOLD);
+    const move = (/** @type {Element | undefined} */ node, /** @type {Keyframe[]} */ frames) => {
+      if (node) moving.current.push(node.animate(frames, FOLD));
+    };
+    move(el, [{ height: `${before.height}px`, overflow: "hidden" }, { height: `${box.height}px`, overflow: "hidden" }]);
     keys.forEach((key, i) => {
       const from = before.tops.get(key);
       const to = tops.get(key) ?? 0;
-      if (from === undefined) items[i]?.animate([{ opacity: 0 }, { opacity: 1 }], FOLD);
-      else if (from !== to) items[i]?.animate([{ transform: `translateY(${from - to}px)` }, { transform: "none" }], FOLD);
+      if (from === undefined) move(items[i], [{ opacity: 0 }, { opacity: 1 }]);
+      else if (from !== to) move(items[i], [{ transform: `translateY(${from - to}px)` }, { transform: "none" }]);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `joined` stands for `keys`
   }, [joined, on]);

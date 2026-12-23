@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
-import { dismissToast, getToasts, subscribe } from "@/lib/toast";
+import { dismissToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 
@@ -77,6 +77,10 @@ export default function Toaster() {
         return (
         <div
           key={t.id}
+          onPointerEnter={() => holdToast(t.key)}
+          onPointerLeave={() => releaseToast(t.key)}
+          onFocus={() => holdToast(t.key)}
+          onBlur={() => releaseToast(t.key)}
           className={[
             "pointer-events-auto w-fit min-w-[16rem] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex items-center gap-3",
             "animate-[toast-in_200ms_ease-out]",

@@ -64,9 +64,9 @@ export default function OrderBar({ producer, count, totalAgorot, minimumAgorot =
         <MinOrderProgress
           leaves
           total={totalAgorot}
-          minimum={minimumAgorot}
+          minimum={manual ? null : minimumAgorot}
           shortText={t("producer.detail.order_cart.min_short", { sum: formatAgorot((minimumAgorot ?? 0) - totalAgorot) })}
-          className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-lg"
+          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-lg"
         />
         <Button
           size="lg"

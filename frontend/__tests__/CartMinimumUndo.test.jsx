@@ -25,6 +25,7 @@ import {
   GetOrderMenuProducersProducerIdOrderMenuGetResponse as MenuSchema,
   GetProducerProducersProducerIdGetResponse as BusinessSchema,
 } from "@/lib/generated/api.zod";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import { readSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import CartClient from "@/app/[locale]/cart/CartClient";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
@@ -94,6 +95,9 @@ describe("the bar to the minimum order", () => {
     expect(screen.getByTestId("min-order").textContent).toContain("60");
     rerender(orderBar(null));
     expect(screen.queryByTestId("min-order")).toBeNull();
+    rerender(<PreviewModeProvider ownerOrderMenu manualOrder>{orderBar(10000)}</PreviewModeProvider>);
+    expect(screen.getByTestId("order-bar-open")).toBeTruthy();
+    expect(screen.queryByTestId("min-order")).toBeNull();
   });
 });
 
@@ -111,7 +115,10 @@ describe("«ביטול» after a product left the cart", () => {
   });
   const show = (picks) => {
     saveCart(BAKERY, picks);
-    render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>{withText(<><CartClient /><Toaster /></>)}</SWRConfig>);
+    const cache = new Map();
+    const page = (inCart) => <SWRConfig value={{ provider: () => cache, dedupingInterval: 0 }}>{withText(<>{inCart && <CartClient />}<Toaster /></>)}</SWRConfig>;
+    const { rerender } = render(page(true));
+    return { leave: () => rerender(page(false)) };
   };
   const lines = () => Object.entries(readSavedCart(BAKERY) ?? {});
   /** Take the nth line out, whatever its quantity. */
@@ -132,6 +139,23 @@ describe("«ביטול» after a product left the cart", () => {
     expect(lines()).toEqual([[BREAD, 1], [CAKE, 3]]);
     await waitFor(() => expect(screen.getAllByTestId("order-sheet-line")).toHaveLength(2));
     expect(screen.queryByText(he.cart.line_removed)).toBeNull();
+    // …and to the line that came back, not to the page's <body>.
+    await waitFor(() => expect(screen.getAllByTestId("order-minus")[0]).toHaveFocus());
+  });
+
+  it("the offer ends when the page is left, or the whole cart is emptied", async () => {
+    const { leave } = show({ [BREAD]: 1, [CAKE]: 1, [ROLL]: 1 });
+    await takeOut(0);
+    expect(await screen.findByTestId("toast-action")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("cart-clear"));
+    fireEvent.click(await screen.findByRole("button", { name: he.cart.clear_confirm_yes }));
+    await waitFor(() => expect(screen.queryByTestId("toast-action")).toBeNull());
+    expect(lines()).toEqual([]);
+    act(() => { saveCart(BAKERY, { [BREAD]: 1, [CAKE]: 1 }); });
+    await takeOut(0);
+    expect(await screen.findByTestId("toast-action")).toBeTruthy();
+    leave();
+    expect(screen.queryByTestId("toast-action")).toBeNull();
   });
 
   it("a lower quantity that is not a removal offers nothing", async () => {
@@ -175,7 +199,7 @@ describe("«ביטול» after a product left the cart", () => {
 
   it("the lines below slide up, and nothing moves under reduced motion", async () => {
     const moved = [];
-    Element.prototype.animate = function animate() { if (["UL", "LI"].includes(this.tagName)) moved.push(this); return { finished: Promise.resolve() }; };
+    Element.prototype.animate = function animate() { if (["UL", "LI"].includes(this.tagName)) moved.push(this); return { finished: Promise.resolve(), cancel() {} }; };
     Range.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 8, height: 20 });
     let y = 0;
     const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: (y += 10), left: 0, width: 10, height: y }));

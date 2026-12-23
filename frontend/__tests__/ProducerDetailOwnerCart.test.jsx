@@ -31,9 +31,9 @@ vi.mock("@/app/[locale]/producer/[id]/lib/section-nav", () => ({ getSectionNavIt
 vi.mock("@/app/[locale]/producer/[id]/components/StickyContactBar", () => ({
   default: () => <div data-testid="sticky-contact" />,
 }));
-vi.mock("@/components/public/OrderBar", () => ({ default: () => <div data-testid="order-bar" /> }));
+vi.mock("@/components/public/OrderBar", () => ({ default: ({ minimumAgorot }) => <div data-testid="order-bar" data-minimum={minimumAgorot} /> }));
 vi.mock("@/lib/use-order-cart", () => ({
-  useOrderCart: () => ({ menu: { products: [] }, byId: new Map(), picks: { a: 2 }, count: 2, totalAgorot: 5000 }),
+  useOrderCart: () => ({ menu: { products: [], min_order_agorot: 10000 }, byId: new Map(), picks: { a: 2 }, count: 2, totalAgorot: 5000 }),
 }));
 vi.mock("@/app/[locale]/producer/[id]/hooks/useProducerData", () => ({
   useProducerData: () => ({
@@ -83,7 +83,8 @@ describe("ProducerDetail — the owner's own page", () => {
     state.user = null;
     render(<ProducerDetail />);
     expect(sectionProps.at(-1).orderCart?.count).toBe(2);
-    expect(screen.getByTestId("order-bar")).toBeTruthy();
+    // The bar gets the business's minimum order (components/public/MinOrderProgress.jsx).
+    expect(screen.getByTestId("order-bar").dataset.minimum).toBe("10000");
   });
 
   // Train 3 (04/12): «הוספת הזמנה» renders this page for the owner inside

@@ -44,7 +44,7 @@ import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
 import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
-import { showToast } from "@/lib/toast";
+import { dismissToast, showToast } from "@/lib/toast";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
 import { shekelsText } from "@/lib/product-orders";
@@ -81,17 +81,21 @@ function cartLines(picks, menu) {
 // Long enough to read the line and reach the button (Gmail offers 5 to 30 s).
 const UNDO_MS = 8000;
 
+// Taken off when the cart is emptied and when /cart is left (CartClient): an
+// undo pressed later would write a cart no page shows, or bring back a sent one.
+const UNDO_ID = "cart-line-removed";
+export const dropCartUndo = () => dismissToast(`id:${UNDO_ID}`);
+
 /**
- * The bin that was pressed left with its line. A keyboard or screen reader
- * user goes to the line that took its place, else to the page title.
+ * The pressed button left the page. Focus goes to line `at` of this cart (the
+ * one that took the place, or the one that came back), else to the page title.
  * @param {string} producerId @param {number} at
  */
-function focusAfterRemoval(producerId, at) {
-  if (!document.activeElement?.closest(`[data-producer-id="${producerId}"]`)) return;
+function focusLine(producerId, at) {
   setTimeout(() => {
     const lines = document.querySelectorAll(`[data-producer-id="${producerId}"] [data-testid="order-sheet-line"]`);
     const next = lines[Math.min(at, lines.length - 1)]?.querySelector("button") ?? document.getElementById("cart-title");
-    /** @type {HTMLElement | null} */ (next)?.focus({ preventScroll: true });
+    /** @type {HTMLElement | null} */ (next)?.focus();
   }, 0);
 }
 
@@ -113,6 +117,7 @@ export default function CartBusinessCard({ producerId, picks }) {
   const usable = Boolean(priced && priced.lines.length > 0);
   const clear = () => {
     setAsking(false);
+    dropCartUndo();
     const cleared = clearSavedCart(producerId);
     setStorageFailed(!cleared);
     // The card, and the bin the dialog hands focus back to, leave with the
@@ -126,19 +131,22 @@ export default function CartBusinessCard({ producerId, picks }) {
     setStorageFailed(!saved);
     if (!saved || qty > 0) return;
     const line = { key, qty: picks[key], at: Object.keys(picks).indexOf(key) };
+    // Its place among the lines on the page: a product no longer sold has none.
+    const row = Object.keys(priced?.shown ?? {}).indexOf(key);
     showToast.info(t("line_removed"), {
-      id: "cart-line-removed",
+      id: UNDO_ID,
       duration: UNDO_MS,
       action: {
         label: tUndo("leftover_undo"),
         // This card may be gone by then (its last line was the one taken
         // out), so the undo reads the saved cart, not this render.
         onClick: () => {
-          if (!restoreCartLine(producerId, line)) showToast.error(tError("generic"));
+          if (restoreCartLine(producerId, line)) focusLine(producerId, row);
+          else showToast.error(tError("generic"));
         },
       },
     });
-    focusAfterRemoval(producerId, line.at);
+    if (document.activeElement?.closest(`[data-producer-id="${producerId}"]`)) focusLine(producerId, row);
   };
 
   return (

@@ -6,9 +6,9 @@
  *           (how much is missing, or that the minimum is reached) over a thin
  *           bar that fills with every product (Wolt and Shopify themes show
  *           the same bar).
- * Does NOT: stop an order below the minimum (the order sheet and the server
- *           do), or draw anything for a business without a minimum or a cart
- *           that was already at it when it opened.
+ * Does NOT: stop an order below the minimum (the server does, in words the
+ *           order sheet shows), or draw anything for a business without a
+ *           minimum or a cart that was already at it when it opened.
  * Related:  components/public/OrderBar.jsx (business page),
  *           app/[locale]/cart/CartBusinessCard.jsx (/cart)
  * History:  Sapir 23/12/2026, thread «Improve site design by Emil's skill»

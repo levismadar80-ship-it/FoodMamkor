@@ -59,6 +59,23 @@ export function dismissToast(key) {
   listeners.forEach((l) => l());
 }
 
+/** @param {string} key @param {number} duration */
+function startTimer(key, duration) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.set(key, setTimeout(() => dismissToast(key), duration));
+}
+
+/** A toast with a button waits while a pointer or the focus is on it (WCAG 2.2.1). @param {string} key */
+export function holdToast(key) {
+  clearTimeout(keyedTimers.get(key));
+}
+
+/** …and gets its whole time again when they leave. @param {string} key */
+export function releaseToast(key) {
+  const entry = toasts.find((t) => t.key === key);
+  if (entry) startTimer(key, entry.duration);
+}
+
 /**
  * enqueue — shared core for the semantic methods. Safe on the server (no-op).
  *
@@ -86,14 +103,12 @@ function enqueue(message, type, duration, options) {
   const icon = options && options.icon != null ? options.icon : null;
   // Keep the existing entry's React key so the Toaster updates it in place
   // (no exit/enter flicker) rather than remounting it.
-  const entry = { id: existing ? existing.id : id, key, message, type, icon, action };
+  const entry = { id: existing ? existing.id : id, key, message, type, icon, action, duration };
   toasts = existing
     ? toasts.map((t) => (t.key === key ? entry : t))
     : [...toasts, entry];
   listeners.forEach((l) => l());
-  clearTimeout(keyedTimers.get(key));
-  const timer = setTimeout(() => dismissToast(key), duration);
-  keyedTimers.set(key, timer);
+  startTimer(key, duration);
 }
 
 /**
