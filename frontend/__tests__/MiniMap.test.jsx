@@ -778,10 +778,10 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
   // MEH-2944: a pin dropped at the edge, or moved on the full-screen map, must
   // not end up outside the inline map, which cannot be panned.
   it("a moved pin is brought back into view, only on a draggable map", () => {
-    const first = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
-    first.rerender(<MiniMap lat={31.7} lng={35.2} name="א" draggableMarker />);
+    const { rerender, unmount } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
+    rerender(<MiniMap lat={31.7} lng={35.2} name="א" draggableMarker />);
     expect(leafletStubs.maps.at(-1).panInside).toHaveBeenLastCalledWith([31.7, 35.2], expect.anything());
-    first.unmount();
+    unmount();
 
     leafletStubs.maps.length = 0;
     render(<MiniMap lat={32.5} lng={34.9} name="א" />);
