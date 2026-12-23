@@ -494,6 +494,8 @@ test.describe("MEH-215 journey D — favourites", () => {
     expect([...store.ids]).toEqual([]);
 
     await stubSignedIn(page);
+    // Again, after stubSignedIn: its catch-all route would win over the first.
+    await mockFavorites(page, store);
     await page.goto("/favorites");
     await expect(page.getByTestId("producer-card")).toHaveCount(1);
     expect([...store.ids], "the save reached the account").toEqual([String(producer.id)]);
