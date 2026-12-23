@@ -77,7 +77,7 @@ export default function DiscoverySearchBar({
           className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
-          <SavedCityPlace place={place} offered={offered} pending={pending} maxWidth={wide ? "max-w-full" : "max-w-[4.5rem]"} />
+          <SavedCityPlace place={place} offered={offered} pending={pending} maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
         </Pressable>
       )}
       <Pressable

@@ -96,9 +96,13 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
     });
     publishToolbarState();
     const asked = pendingLocation.get(route);
-    if (asked !== undefined && hasLocation) {
+    // MEH-3080: the button may have shown «חיפה?» when it was tapped, so the tap
+    // does what it said. Wait until the page knows whether it offers a city.
+    if (asked !== undefined && hasLocation && (!offers || offerReady)) {
       pendingLocation.delete(route);
-      if (Date.now() - asked <= PENDING_MS) place.current?.();
+      const fresh = Date.now() - asked <= PENDING_MS;
+      if (fresh && offeredCity && !locationLabel) pickSaved.current?.(offeredCity);
+      else if (fresh) place.current?.();
     }
     return () => {
       if (entries.get(route)?.owner === key) {
