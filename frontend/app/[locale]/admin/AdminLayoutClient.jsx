@@ -31,6 +31,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
+import { publicHome } from "@/lib/admin-host";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
@@ -240,7 +241,7 @@ function AdminShell({ children }) {
           title={tDenied("heading")}
           description={tDenied("message")}
           ctaLabel={tDenied("home")}
-          ctaHref="/"
+          ctaHref={publicHome()}
         />
       </div>
     );
@@ -425,7 +426,7 @@ function AdminShell({ children }) {
           })}
         </nav>
         <div className="px-5 py-4 border-t border-border text-xs">
-          <BackLink href="/" label={t("common.back_home")} />
+          <BackLink href={publicHome()} label={t("common.back_home")} />
         </div>
       </aside>
 

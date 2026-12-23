@@ -34,7 +34,7 @@ vi.mock("next-intl", () => ({
       location: "מיקום או אזורי משלוח",
       email_verified: "אישור כתובת האימייל",
       // auth.verify (the site's own resend wording, MEH-3657)
-      sent: "✓ נשלח!",
+      sent: "✓ נשלח",
     };
     const raw = flat[key] ?? key;
     return raw.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
@@ -299,7 +299,7 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
     expect(keys.at(-1)).toBe("completeness-open-email_verified");
     fireEvent.click(screen.getByTestId("completeness-email-resend"));
     expect(post).toHaveBeenCalledWith("/auth/resend-verify");
-    expect(await screen.findByTestId("completeness-email-sent")).toHaveTextContent("✓ נשלח!");
+    expect(await screen.findByTestId("completeness-email-sent")).toHaveTextContent("✓ נשלח");
   });
 
   it("a failed resend shows why and keeps the button, so a second try sends again", async () => {

@@ -79,7 +79,7 @@ import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import LocationsEditor from "./LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
-import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, BusinessNameCard, ViewOnPageLink } from "./cards";
+import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import OrganizerCityCard from "./OrganizerCityCard";
 // MEH-2729: one «תגים» card holds the dietary scope (MEH-1508) and grass_fed
@@ -671,6 +671,9 @@ function EditPageInner() {
     images: t("images.heading"),
     categories: t("categories.heading"),
     license: t("license.heading"),
+    // MEH-4159: a half-filled certificate request is named in the banner too.
+    kashrut: t("kashrut.heading"),
+    certificates: t("certificates.heading"),
     bio: t("description_card.heading"),
     products: tProducts("section_heading"),
     contact: t("contact_channels.heading"),
@@ -690,7 +693,7 @@ function EditPageInner() {
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "kashrut", "certificates", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 
@@ -1309,6 +1312,18 @@ function EditPageInner() {
               reportDirty={reportDirty}
               onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             />
+          </div>
+
+          {/* ②d MEH-4159 — organic and olive-oil certificates: the same
+              request flow, each with its own expiry. */}
+          <div
+            id="certificates"
+            className="scroll-mt-24 mt-8 pt-6 border-t border-border"
+          >
+            <h3 className="font-headline-md text-sm font-bold text-text mb-3">
+              {t("certificates.heading")}
+            </h3>
+            <CertBadgesCard reportDirty={reportDirty} />
           </div>
         </EditAccordionCard>
       </div>

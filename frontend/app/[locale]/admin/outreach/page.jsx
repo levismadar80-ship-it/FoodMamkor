@@ -20,6 +20,7 @@ import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
+import { publicOrigin } from "@/lib/admin-host";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -150,7 +151,7 @@ export default function AdminOutreachPage() {
       setLeads((prev) => prev.map((l) => (l.id === id ? r.data : l)));
       // Copy the link to clipboard immediately so the admin can paste
       // it into WhatsApp / the phone call.
-      const url = `${window.location.origin}/register/producer?prefill=${r.data.prefill_token}`;
+      const url = `${publicOrigin()}/register/producer?prefill=${r.data.prefill_token}`;
       // The prefill was created either way; the toast says whether the link
       // really reached the clipboard (it used to say «הועתק» on a failed copy).
       if (await copyText(url)) showToast.success(t("outreach.toasts.link_copied"));
@@ -713,7 +714,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
 
   const openTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${window.location.origin}/register/producer?prefill=${fresh.prefill_token}`;
+    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
     // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
     const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
       .replaceAll("{name}", fresh.name)
@@ -725,7 +726,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
 
   const copyTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${window.location.origin}/register/producer?prefill=${fresh.prefill_token}`;
+    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
     // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
     const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
       .replaceAll("{name}", fresh.name)

@@ -41,6 +41,7 @@ import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
@@ -78,6 +79,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   const t = useTranslations("recipes.form");
   // MEH-848: shared generic error copy (collapsed from recipes.form.errors.generic).
   const tError = useTranslations("error");
+  const tProducts = useTranslations("settings.products.errors");
   // MEH-1096: per-instance id prefix so label↔control ids never collide if two
   // RecipeForms ever mount on one page (modal + inline, etc.).
   const uid = useId();
@@ -95,6 +97,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   const [unverifiedHits, setUnverifiedHits] = useState(0);
 
   // Producer's own products for the multi-select picker.
+  const [productsFailed, setProductsFailed] = useState(false);
+  const [productsAttempt, setProductsAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     api
@@ -103,7 +107,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         if (!cancelled) setProducts(r.data || []);
       })
       .catch(() => {
-        if (!cancelled) setProducts([]);
+        if (!cancelled) setProductsFailed(true);
       })
       .finally(() => {
         if (!cancelled) setProductsLoading(false);
@@ -111,7 +115,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [productsAttempt]);
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const help = (key) => t(`help.${key}`);
@@ -358,6 +362,17 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <p className="mb-1 text-xs text-fg-muted">{t("related_products_hint")}</p>
         {productsLoading ? (
           <SkeletonRows rowClassName="py-1" className="border border-border rounded-sm p-2 bg-green-50" label={t("products_loading")} />
+        ) : productsFailed ? (
+          <ListLoadError
+            message={tProducts("load_failed")}
+            onRetry={() => {
+              setProductsFailed(false);
+              setProductsLoading(true);
+              setProductsAttempt((n) => n + 1);
+            }}
+            testId="recipe-products-error"
+            className="py-2"
+          />
         ) : products.length === 0 ? (
           <p className="text-sm text-fg-muted">
             {t("no_products")}
