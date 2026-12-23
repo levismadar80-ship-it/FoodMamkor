@@ -238,7 +238,7 @@ export function HandedDialog({ order, onClose, onDone }) {
   const [code, setCode] = useState("");
   const submit = () => run({ action: "handed", body: code.trim() ? { pickup_code: code.trim() } : {} });
   return (
-    <FormDialog id="order-handed-dialog" title={t("handed")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-handed-dialog" title={t("handed")} submitLabel={t("handed")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       <Input label={t("pickup_code")} inputMode="numeric" dir="ltr" maxLength={SHARED.pickup_code_digits} value={code} onChange={(/** @type {any} */ e) => setCode(e.target.value)} />
     </FormDialog>
   );

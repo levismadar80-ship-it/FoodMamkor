@@ -89,6 +89,17 @@ export function cancelDeadline(slotStart, cutoffHours) {
   return new Date(start - cutoffHours * HOUR_MS).toISOString();
 }
 
+/**
+ * True when that moment is already behind her: ordering for tomorrow morning
+ * from a business with a 24-hour cutoff. The sheet then says so, and does not
+ * name a time that passed as one she can still cancel by.
+ * @param {string} deadline
+ * @param {number} [now] epoch ms
+ */
+export function cancelPassed(deadline, now = Date.now()) {
+  return Date.parse(deadline) <= now;
+}
+
 /** How close an order-by time must be before the sheet names it (MEH-4004). */
 const ORDER_BY_WINDOW_HOURS = 24;
 

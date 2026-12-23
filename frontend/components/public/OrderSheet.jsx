@@ -69,6 +69,7 @@ import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
 import {
   addOwnerOrder,
   cancelDeadline,
+  cancelPassed,
   fulfilmentsOffered,
   newOrderKey,
   onlyPickupPlace,
@@ -535,7 +536,9 @@ function sendLabel(quote, t, manual) {
 function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   const methods = producer?.payment_info?.methods ?? [];
   const payment = usePaymentText(methods, t);
-  const cancel = deadline ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
+  const passed = deadline ? cancelPassed(deadline) : false;
+  const until = deadline && !passed ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
+  const cancel = passed ? t("cancel_passed_line") : until;
   // MEH-3658: payment and cancel share one line; the seller and «not a party»
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.

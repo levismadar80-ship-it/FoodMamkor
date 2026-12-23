@@ -17,6 +17,8 @@ History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
 from app.market import MARKET  # MEH-4443
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
+DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
+FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"
 
 NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
