@@ -520,7 +520,7 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     [["verified", "grass_fed", "kosher"], ["kosher"]],
   ])("with %j on the panel, the full rows are %j", (keys, wide) => {
     const refinements = TOGGLE_CHIPS.filter((c) => FILTER_AXES[c.key]?.parent === "kosher");
-    renderSheet({ chips: [...TOGGLE_CHIPS.filter((c) => keys.includes(c.key)), ...refinements] });
+    renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
     expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-2"))).toEqual(wide);
   });
 
