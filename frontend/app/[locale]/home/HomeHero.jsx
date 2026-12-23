@@ -81,6 +81,27 @@ export const HERO_END_ID = "home-hero-end";
 // utility would tie with [data-greeting-word] and could show them all).
 
 /**
+ * MEH-4467: until the page knows whether it offers a city, the place button may
+ * already read «חיפה?» (globals.css), so a tap waits and then does what it said.
+ * @param {{ city: string | null, ready: boolean, onPick: (city: string) => void } | undefined} offer
+ * @param {string | null | undefined} label the place already chosen, if any
+ * @param {() => void} pickPlace opens the place dialog
+ */
+function usePlaceTap(offer, label, pickPlace) {
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!asked.current || !offer?.ready) return;
+    asked.current = false;
+    if (offer.city && !label) offer.onPick(offer.city);
+    else pickPlace();
+  });
+  return () => {
+    if (offer && !offer.ready) asked.current = true;
+    else pickPlace();
+  };
+}
+
+/**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
  *
  * Full-bleed Ken Burns produce photo, height-capped (mobile ~44svh ≤360px /
@@ -179,28 +200,21 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const toolbar = useDiscoveryToolbarState("/");
   const pickPlace = () => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"));
   const offer = discoveryEntry?.savedCity;
-  const askedPlace = useRef(false);
+  // From home's own state, not the toolbar's copy, which is registered later.
+  const locationLabel = discoveryEntry
+    ? discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : null)
+    : toolbar?.locationLabel;
+  const onLocation = usePlaceTap(offer, locationLabel, pickPlace);
   // One bar at both widths: what it shows and does is written once.
   const bar = {
     showLocation: Boolean(discoveryEntry),
-    // From home's own state, not the toolbar's copy, which is registered later.
-    locationLabel: discoveryEntry
-      ? discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : null)
-      : toolbar?.locationLabel,
+    locationLabel,
     locationAriaName: t("home.location.fulfillment_and_area"),
-    // MEH-4467: until the page knows whether it offers a city, the button may
-    // already read «חיפה?» (globals.css), so the tap waits and does what it said.
-    onLocation: () => { if (offer && !offer.ready) askedPlace.current = true; else pickPlace(); },
+    onLocation,
     onSearch: (/** @type {HTMLElement} */ target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target })),
     savedCity: offer,
     toolbar, reserveFilter: true, className: "shadow-sm",
   };
-  useEffect(() => {
-    if (!askedPlace.current || !offer?.ready) return;
-    askedPlace.current = false;
-    if (offer.city && !bar.locationLabel) offer.onPick(offer.city);
-    else pickPlace();
-  });
   const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
 
   // Where the search bar docks: the scroll offset at which its slot (28px
