@@ -15,7 +15,8 @@ const PRICING_PY = path.resolve(__dirname, "../../backend/app/pricing.py");
 
 /** The newest `year: agorot` row of the backend table. @param {string} src */
 function newestRow(src) {
-  const table = src.match(/^EXEMPT_DEALER_CEILINGS_AGOROT: [^=]+= \{([^}]*)\}/m);
+  // Comments out first: a commented-out row is not a row.
+  const table = src.replace(/#.*$/gm, "").match(/^EXEMPT_DEALER_CEILINGS_AGOROT: [^=]+= \{([^}]*)\}/m);
   expect(table, "EXEMPT_DEALER_CEILINGS_AGOROT not found in backend/app/pricing.py").not.toBeNull();
   const rows = [.../** @type {RegExpMatchArray} */ (table)[1].matchAll(/(\d{4}): ([\d_]+)/g)].map((m) => ({
     year: Number(m[1]),
