@@ -514,7 +514,10 @@ site picks a role, never a size:
 - `size="page"` (default) — a row on a front / landing page: home, `/about`,
   `/about/process`, `/join`. `headline-lg`, Frank Ruhl 900, 32px.
 - `size="content"` — a section inside a content page: business page, event,
-  experience, group buy, recipe, favourites, legal pages. Frank Ruhl 700, 24px.
+  experience, group buy, recipe, legal pages. Frank Ruhl 700, 24px.
+- `size="tool"` — a section or a card on a customer account page, under a 24px
+  `PageTitle kind="tool"`: `/favorites`, `/my-orders`, `/settings`. DM Sans 700,
+  18px, so no section reads as big as its page (approved mockup, 23/12/2026).
 
 Its `className` takes layout (margin, alignment, width, leading) and an optional
 colour, never a size, weight or family. Card, sheet, dialog, empty-state and
@@ -530,7 +533,9 @@ band, the closing CTA band) keep their own h2.
 `components/ui/PageTitle.jsx` owns the size of a page's h1 and replaces
 `<Heading level={1}>`; the call site picks a kind, never a size:
 - `kind="tool"` — a working screen: the owner dashboard, admin, account.
-  `headline-md`, Frank Ruhl 900, 24px.
+  `headline-md`, Frank Ruhl 900, 24px. The customer account pages
+  (`/favorites`, `/my-orders`, `/settings`) share it with `mb-6` under it, no
+  icon, and `py-8` around the page.
 - `kind="page"` (default) — a public content page. `headline-lg`, 32px.
 - `kind="hero"` — the home page and landing pages (`/about`, `/join`), and the
   imageless business masthead. `headline-lg` (32px) on a phone, `headline-display`

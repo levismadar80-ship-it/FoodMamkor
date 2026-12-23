@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import {
@@ -29,11 +29,12 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
-import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import AccountDeleteCard, { PROVIDER_LABEL } from "@/components/AccountDeleteCard"; // MEH-3248
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
 import PageTitle from "@/components/ui/PageTitle";
+import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 import Pressable from "@/components/ui/Pressable";
@@ -42,7 +43,7 @@ import { typedDir } from "@/lib/typed-dir";
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12 text-fg-muted">
+    <div className="max-w-3xl mx-auto px-4 py-8 text-fg-muted">
       {tCommon("loading")}
     </div>
   );
@@ -53,7 +54,7 @@ function SettingsLoadingFallback() {
  * Same class of fix as producer/dashboard/DashboardLayoutClient.jsx (PR #2300) but this page
  * sits OUTSIDE the dashboard layout, so it needs its own placeholder.
  * Shape-only, no text — mirrors the final geometry (heading mb-6 → pill tab
- * bar mb-8 → content card) so the real page swaps in without a shift.
+ * bar mb-6 → content card) so the real page swaps in without a shift.
  */
 function SettingsSkeleton({ label }) {
   return (
@@ -61,13 +62,13 @@ function SettingsSkeleton({ label }) {
       data-testid="settings-skeleton"
       role="status"
       aria-busy="true"
-      className="max-w-3xl mx-auto px-4 py-10"
+      className="max-w-3xl mx-auto px-4 py-8"
     >
       <span className="sr-only">{label}</span>
       {/* h1: text-3xl line ≈ h-9, mb-6 — same slot as the real heading */}
       <SkeletonBlock as="div" className="h-9 w-48 rounded-md mb-6" />
-      {/* tab bar: p-1 pill + py-2 buttons ≈ 46px, mb-8 */}
-      <SkeletonBlock as="div" className="h-[46px] w-full max-w-xs rounded-full mb-8" />
+      {/* tab bar: p-1 pill + py-2 buttons ≈ 46px, mb-6 */}
+      <SkeletonBlock as="div" className="h-[46px] w-full max-w-xs rounded-full mb-6" />
       <div className="space-y-4">
         <SkeletonBlock as="div" className="h-28 rounded-lg" />
         <SkeletonBlock as="div" className="h-28 rounded-lg" />
@@ -130,7 +131,7 @@ function SettingsPageBody() {
   if (!user) return null;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <div className="max-w-3xl mx-auto px-4 py-8">
       <PageTitle kind="tool" className="mb-6">
         {tCommon("page_heading")}
       </PageTitle>
@@ -141,7 +142,7 @@ function SettingsPageBody() {
         label={tCommon("tabs_aria")}
         value={tab}
         onChange={selectTab}
-        className="mb-8"
+        className="mb-6"
         tabs={[
           {
             value: "profile",
@@ -157,7 +158,7 @@ function SettingsPageBody() {
       />
 
       {tab === "profile" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <ProfileTab />
           <CartReminderSetting />
         </div>
@@ -216,7 +217,7 @@ export function ProfileTab() {
   const canSave = dirty && !!trimmedName && phoneValid;
 
   const isOAuth = !!user.is_oauth;
-  const oAuthProvider = user.google_id ? "Google" : user.apple_id ? "Apple" : null;
+  const oAuthProvider = PROVIDER_LABEL[user.oauth_provider];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -421,8 +422,8 @@ function SecurityTab() {
   const isOAuth = !!user.is_oauth;
 
   return (
-    <div className="space-y-6">
-      <PasswordChangeCard isOAuth={isOAuth} />
+    <div className="space-y-4">
+      <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
       <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />
@@ -430,7 +431,11 @@ function SecurityTab() {
   );
 }
 
-function PasswordChangeCard({ isOAuth }) {
+/**
+ * A closed row until its button is tapped (approved mockup, 23/12; the same
+ * shape as EmailChangeForm): three open fields read as something to fill in.
+ */
+function PasswordChangeCard({ isOAuth, provider }) {
   // MEH-628: scoped translator for password-policy failure copy.
   const tValidation = useTranslations("auth.passwordValidation");
   // MEH-629 item 2: re-uses the existing reset-flow key for the
@@ -438,6 +443,11 @@ function PasswordChangeCard({ isOAuth }) {
   const tReset = useTranslations("auth.passwordRecovery.reset");
   // MEH-475 S2-a: card-scoped translator (security.common reserved for S2-b/c).
   const t = useTranslations("settings.security.password");
+  const tCommon = useTranslations("settings.security.common");
+  const tProfile = useTranslations("settings.profile");
+  const [open, setOpen] = useState(false);
+  const cardRef = useRef(/** @type {HTMLElement | null} */ (null));
+  const moveFocus = useRef(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -445,6 +455,24 @@ function PasswordChangeCard({ isOAuth }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+
+  // Focus follows the row: the first field when the form opens, the button
+  // when it closes (the control that had focus is gone by then).
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    /** @type {HTMLElement | null | undefined} */ (
+      cardRef.current?.querySelector(open ? "#sec-current" : "button")
+    )?.focus();
+  }, [open]);
+
+  const toggle = (nextOpen) => {
+    moveFocus.current = true;
+    setCurrent(""); setNext(""); setConfirm(""); setNextOk(false);
+    setError(null);
+    setMessage(null);
+    setOpen(nextOpen);
+  };
 
   const mismatch = confirm.length > 0 && confirm !== next;
   // MEH-306: nextOk comes from <PasswordInput onValidityChange> (length OK
@@ -463,9 +491,8 @@ function PasswordChangeCard({ isOAuth }) {
       // 204 — backend reissued refresh + fingerprint cookies via Set-Cookie
       // (sub-A commit 52bb5f5). Browser auto-stores; /auth/refresh on this
       // device keeps working with the new cookies.
+      toggle(false);
       setMessage(t("save_toast"));
-      setCurrent(""); setNext(""); setConfirm("");
-      setTimeout(() => setMessage(null), 3000);
     } catch (err) {
       const status = err?.response?.status;
       const detail = err?.response?.data?.detail;
@@ -491,22 +518,34 @@ function PasswordChangeCard({ isOAuth }) {
   if (isOAuth) {
     return (
       <section role="tabpanel" aria-label={t("oauth_tabpanel_aria")} className="bg-surface border border-border rounded-lg p-6">
-        <h2 className="font-semibold text-text mb-2">{t("oauth_heading")}</h2>
-        <p className="text-sm text-fg-muted">{t("oauth_body")}</p>
+        <SectionHeading size="tool" className="mb-1">{t("oauth_heading")}</SectionHeading>
+        <p className="text-sm text-fg-muted">
+          {t("oauth_body", { provider: provider ?? tProfile("email_oauth_provider_fallback") })}
+        </p>
       </section>
     );
   }
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-semibold text-text">{t("heading")}</h2>
-        <Link href="/forgot-password" className="text-xs text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-          {t("forgot_link")}
-        </Link>
+    <section ref={cardRef} className="bg-surface border border-border rounded-lg p-6" data-testid="password-card">
+      <div className="flex items-center justify-between gap-4 min-h-touch">
+        <SectionHeading size="tool">{t("oauth_heading")}</SectionHeading>
+        {open ? (
+          <Link href="/forgot-password" className="tap-area text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+            {t("forgot_link")}
+          </Link>
+        ) : (
+          <Button variant="outlined" size="sm" aria-expanded={false} onClick={() => toggle(true)}>
+            {t("heading")}
+          </Button>
+        )}
+      </div>
+      {/* Always mounted, so a screen reader announces the text when it lands. */}
+      <div aria-live="polite">
+        {message && <InlineMessage tone="success" className="mt-3">{message}</InlineMessage>}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      {open && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         {/* Current password */}
         <PasswordField
           id="sec-current"
@@ -558,22 +597,21 @@ function PasswordChangeCard({ isOAuth }) {
           )}
         </div>
 
-        {message && (
-          <p className="text-sm text-primary inline-flex items-center gap-1" role="status">
-            <CheckCircle size={16} weight="fill" aria-hidden="true" />
-            {message}
-          </p>
-        )}
         {error && <InlineMessage>{error}</InlineMessage>}
 
-        <Button
-          type="submit"
-          disabled={!canSave || saving}
-          variant="primary" size="lg"
-        >
-          {saving ? t("submit_saving") : t("submit_cta")}
-        </Button>
-      </form>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="submit"
+            disabled={!canSave || saving}
+            variant="primary" size="lg"
+          >
+            {saving ? t("submit_saving") : t("submit_cta")}
+          </Button>
+          <Button variant="ghost" size="lg" disabled={saving} onClick={() => toggle(false)}>
+            {tCommon("cancel")}
+          </Button>
+        </div>
+      </form>}
     </section>
   );
 }
@@ -606,21 +644,24 @@ function LogoutAllDevicesCard() {
 
   return (
     <section className="bg-surface border border-border rounded-lg p-6">
-      <h2 className="font-semibold text-text mb-1">{t("heading")}</h2>
-      <p className="text-sm text-fg-muted mb-4">
-        {t("body")}
-      </p>
+      <div className="md:flex md:items-center md:justify-between md:gap-8">
+        <div>
+          <SectionHeading size="tool" className="mb-1">{t("heading")}</SectionHeading>
+          <p className="text-sm text-fg-muted">{t("body")}</p>
+        </div>
+        {!confirming && (
+          <Pressable
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
+          >
+            {t("heading")}
+          </Pressable>
+        )}
+      </div>
 
-      {!confirming ? (
-        <Pressable
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
-        >
-          {t("heading")}
-        </Pressable>
-      ) : (
-        <div className="rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
+      {confirming && (
+        <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
           <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
           <div className="flex gap-2">
             <Pressable

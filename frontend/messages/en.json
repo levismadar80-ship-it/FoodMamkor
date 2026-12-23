@@ -10042,9 +10042,9 @@
       "password": {
         "oauth_tabpanel_aria": "Change password",
         "oauth_heading": "Password",
-        "oauth_body": "Your account is signed in via OAuth, so no separate password needed.",
+        "oauth_body": "You sign in with your {provider} account, so there is no separate password here.",
         "heading": "Change password",
-        "forgot_link": "Forgot your current password?",
+        "forgot_link": "Forgot your password?",
         "current_label": "Current password",
         "eye_hide_current": "Hide current password",
         "eye_show_current": "Show current password",
@@ -10073,9 +10073,9 @@
         "empty_link": "How do I connect an AI assistant?"
       },
       "logout_all": {
-        "heading": "Log out of all devices",
-        "body": "Revokes all active sessions and reissues the token, including the current device.",
-        "confirm_prompt": "Confirm logging out of all devices?",
+        "heading": "Log out of all other devices",
+        "body": "You will be signed out on every other device, and AI assistants you connected will be disconnected. On this one you stay signed in.",
+        "confirm_prompt": "Log out of all other devices?",
         "confirm_submit": "Yes, log out",
         "confirm_submitting": "Logging out…"
       },
