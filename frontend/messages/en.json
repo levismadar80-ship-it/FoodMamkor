@@ -5452,7 +5452,7 @@
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
     "error_generic": "Something went wrong. Try again in a moment.",
     "own": {
-      "title": "We'll make you a page on Mehamakor",
+      "title": "We'll make you a site on Mehamakor",
       "subtitle": "You can send a link to your Instagram, Google Maps or website, which helps us. We'll build the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
       "field_city_label": "City (optional)",
       "field_instagram_label": "Instagram (optional)",
@@ -5868,8 +5868,8 @@
       "a_leave": "You remove your business with one message, no questions asked. Your customers and your contact with them stay yours."
     },
     "draft": {
-      "title": "No time for forms? We'll make you a page with its own address on Mehamakor",
-      "body": "Send us a link to your Instagram, Google Maps or the website you already have. From that link we build your page on Mehamakor, with your products, and you get a personal link to review, fix and approve it. Nothing is published without your approval.",
+      "title": "No time for forms? We'll make you a site with its own address on Mehamakor",
+      "body": "Send us a link to your Instagram, Google Maps or the website you already have. From that link we build your site on Mehamakor, with your products, and you get a personal link to review, fix and approve it. Nothing is published without your approval.",
       "cta": "Write to us",
       "cta_own": "Send a link"
     },

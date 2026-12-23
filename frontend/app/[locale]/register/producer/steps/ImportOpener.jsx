@@ -7,7 +7,7 @@
  *           «כבר יש לכם אתר או תפריט?» with four ways in: a link to the
  *           business's own website, a photo or PDF of its menu, screenshots
  *           of its own Wolt store (MEH-4590, Sapir 22/12), or the one
- *           «נכין לכם עמוד» request (/recommend?mine=1, Sapir 13/12: one
+ *           «נכין לכם אתר» request (/recommend?mine=1, Sapir 13/12: one
  *           place and one wording for that help). «הרשמה רגילה» skips it.
  *           Nothing is read until the ownership box is ticked; after a read
  *           the owner sees her page as a preview (ImportPreview), not a form.
