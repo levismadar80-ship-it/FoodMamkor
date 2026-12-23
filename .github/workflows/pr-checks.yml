@@ -83,6 +83,18 @@ concurrency:
   # only a code event (opened, synchronize, reopened) cancels.
   cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
 
+# MEH-4440 (23/12/2026): Mergify rewrites the body of a batch PR whenever the
+# queue around it moves, and each rewrite is an `edited` run of the same tested
+# commit. On 23/12 batch #7323 had every check green at 10:55:51, and in that
+# second a waiting `edited` run posted a new, queued «Repo guards», so the batch
+# could not merge until runners were free again. The body of a batch is Mergify's
+# own text and its commit is unchanged, so such a run now does nothing: every
+# root job carries the same `if`, and all others need one of them. A skipped job
+# still posts a check under its name, and Mergify does not count a skipped check
+# as a success, so the two names it waits for (.mergify.yml) change on such a
+# run. A label on a batch still runs everything (`fixes-staging-red`).
+# Test: tests/test_meh4440_batch_body_edit.py.
+
 jobs:
   branch-name-gate:
     name: Branch name gate
@@ -90,7 +102,7 @@ jobs:
     # Skip for staging → main release PRs (MEH-1105): the head branch is always
     # `staging`, which cannot match the feature/meh-* convention by design.
     # Feature-branch enforcement (the grep below) is untouched.
-    if: ${{ github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') }}
+    if: ${{ github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     steps:
       - name: Assert branch name matches the locked convention (MEH-1141)
         env:
@@ -105,6 +117,7 @@ jobs:
 
   do-not-merge-gate:
     name: DO-NOT-MERGE marker gate
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
@@ -176,7 +189,8 @@ jobs:
           echo "No marker label. OK."
 
   repo-guards:
-    name: Repo guards
+    name: Repo guards${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -195,6 +209,7 @@ jobs:
 
   qa-artifacts-size:
     name: qa-artifacts size cap
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -250,6 +265,7 @@ jobs:
   # ─────────────────────────────────────────────
   changes:
     name: Paths filter
+    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-4226: 45, not 5 — on a label or body event the reuse step may wait up
     # to 35 minutes for the code run of the same commit (see that step).
@@ -1010,7 +1026,7 @@ jobs:
   # ─────────────────────────────────────────────
   env-drift:
     name: Env drift (.env.example)
-    if: ${{ (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    if: ${{ (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
 
@@ -1403,8 +1419,8 @@ jobs:
         working-directory: frontend
 
   ci-gate:
-    name: CI gate (required)
-    if: always()
+    name: CI gate (required)${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
+    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     needs:
       - changes
       - do-not-merge-gate
