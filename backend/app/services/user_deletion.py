@@ -37,6 +37,7 @@ from app.models.models import (
     RescueOrder,
     ReviewPhoto,
 )
+from app.models.product_orders import ProductOrderPhoneCode  # MEH-3684
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 from app.services import retired_slugs  # MEH-2528
@@ -358,3 +359,8 @@ def _erase_contact_trail(
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )
+        # MEH-3684: the «הסר» that ended a remembered device was just erased
+        # above, so the code it cancelled goes too, or the device works again.
+        db.query(ProductOrderPhoneCode).filter(
+            ProductOrderPhoneCode.phone.in_(phones)
+        ).delete(synchronize_session=False)

@@ -20,12 +20,14 @@ from datetime import timedelta
 from http.cookies import SimpleCookie
 
 import pytest
+from fastapi import BackgroundTasks
 
 from app.models import InboundMessage
 from app.models.product_orders import ProductOrder, ProductOrderPhoneCode
 from app.services import product_order_device as device
 from app.services.product_order_create import create_order
 from app.services.product_order_privacy import release_buyer_orders
+from app.services.user_deletion import delete_user_and_data
 from app.schemas.product_order_buy import OrderCreateIn
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
@@ -264,6 +266,7 @@ def test_a_no_show_after_the_code_asks_for_a_code_again(client, db, remembered):
     [
         (("הסר", 1), False),
         ((" הסר ", 1), False),
+        (("הסר\n", 1), False),
         (("הסר", -1), True),
         (("תודה רבה", 1), True),
     ],
@@ -304,6 +307,29 @@ def test_deleting_another_account_leaves_the_device_remembered(client, db, remem
     release_buyer_orders(db, user.id)
     db.commit()
     assert _known(client, cookie) is True
+
+
+def test_erasing_the_opt_out_with_an_account_does_not_revive_the_device(
+    client, db, remembered
+):
+    """Deleting an account erases the messages from the number typed on it,
+    proved or not. The «הסר» that ended the device goes with them."""
+    _, cookie = remembered
+    db.add(
+        InboundMessage(
+            from_phone=PHONE_STORED,
+            body="הסר",
+            received_at=_spent(db).used_at + timedelta(minutes=1),
+            meta_message_id=f"wamid.{uuid.uuid4().hex}",
+        )
+    )
+    user = make_user(db)
+    user.phone = PHONE_STORED  # typed, never proved
+    db.commit()
+    assert _known(client, cookie) is False
+    delete_user_and_data(db, user, BackgroundTasks(), context="test")
+    assert db.query(InboundMessage).count() == 0
+    assert _known(client, cookie) is False
 
 
 def test_the_fourth_codeless_order_in_an_hour_asks_for_a_code(client, db, remembered):

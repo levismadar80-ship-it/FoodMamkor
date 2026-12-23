@@ -27,7 +27,6 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import Response
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -115,13 +114,9 @@ def _opt_out_since(db: Session, phone: str, since: Any) -> bool:
     """«הסר» after the code. One written BEFORE it does not count: she asked
     for a code since, and a rule on the latest message alone would ask for a
     code at every order from then on."""
-    return (
-        db.query(InboundMessage.id)
-        .filter(
-            InboundMessage.from_phone == phone,
-            InboundMessage.received_at >= since,
-            func.lower(func.trim(InboundMessage.body)).in_(sorted(OPTOUT_KEYWORDS)),
-        )
-        .first()
-        is not None
+    # Stripped here and not in SQL: trim() drops spaces only, and the webhook
+    # and is_opted_out read «הסר» with a line break after it as an opt-out.
+    bodies = db.query(InboundMessage.body).filter(
+        InboundMessage.from_phone == phone, InboundMessage.received_at >= since
     )
+    return any(str(body or "").strip().lower() in OPTOUT_KEYWORDS for (body,) in bodies)
