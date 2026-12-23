@@ -34,25 +34,32 @@ read through search results), for three quarters of real visits over 28 days:
 
 | What a visitor meets | Limit | Everyone, 28 days to 23/12 | Safari on iPhone |
 |---|---|---|---|
-| The main content is on the screen (LCP) | 2.5 s | 1.9 s | 1.4 s |
-| The page jumps while it loads (CLS) | 0.1 | 0.025 | 0.012 |
+| The main content is on the screen (LCP) | 2.5 s | 1.8 s | 1.3 s |
+| The page jumps while it loads (CLS) | 0.1 | 0.013 | too few readings (about 5) |
 | A tap or a key press shows something (INP) | 200 ms | 120 ms | **476 ms** |
 
 So the site meets all three, and Safari on iPhone misses the third. That row is
 only about 40 recorded taps from 26 visits. Among them, three taps on /producers
 that read 11 to 15 seconds, all on 09/12 and on one release, unexplained and not
 seen since. On the home page nearly all the slow taps read 430 to 530 ms, in
-several releases, and look like opening a business page from its card.
+several releases, and look like opening a business page from its card. In the
+ones that say where the time went, nearly all of it (440 to 500 ms) is after our
+code answered the tap, while the browser draws the new page.
 
-**What was measured about that tap (23/12, Chromium slowed 6 times, not an
-iPhone):** opening a business page is one block of work of about 650 ms, half of
-it the browser working out the layout three times over. Two of the three are our
-own code reading sizes right after the page is added (`useScrollAffordance`,
-`SectionAnchorNav`). Taking out those two reads did not shorten it: the next
-code that reads a size pays instead. Something keeps marking the whole page as
-changed between the reads; `--section-nav-h`, set on `<html>`, is one such
-change. A fix starts there and is judged on an iPhone.
+**The part of that wait we found (23/12, Chromium slowed 6 times, not an
+iPhone):** a value written on `<html>` makes the browser work out every element
+again. `--home-dock`, `--bottom-nav-clearance` and `--section-nav-h` were each
+written or removed there just after the new page was added, so the page was worked
+out up to three times. A value on `<html>` goes in the same step as the page it
+belongs to (a layout effect), or comes from globals.css and is not written at all.
+How much an iPhone gains is read here again after the release that carries the fix.
 
+- Each number is judged by its own readings, at least 200 by Sentry's estimate
+  (about 20 recorded). A browser that does not report one, or hardly does (Safari
+  and CLS), is not judged on it: NOT ENOUGH DATA, never MET. Page loads are not
+  the count: most of them carry no reading.
+- INP here is Google's own measure: Sentry takes it from the `web-vitals` library.
+  A visit is reported again when it leaves and returns to a slower tap.
 - Not counted: admin screens and headless browsers.
 - Before a release: `python scripts/release/reliability.py vitals --last28 …`,
   once for everyone and once for Safari on iPhone. `queries` prints the searches.
