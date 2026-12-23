@@ -22,6 +22,7 @@ import ImportOpener, { IMPORT_SCREENS, NOTHING_TYPED } from "./steps/ImportOpene
 import ImportEntry from "./steps/ImportEntry";
 import { claimPendingImport, clearPendingImport, formFromScan, importConsentFields, savePendingImport } from "@/lib/signup-import";
 import {
+  CROSS_STEP_REQUIRED,
   STEP,
   fulfilmentBooleans,
   marketStandsForPayload,
@@ -189,18 +190,13 @@ function RegisterProducerPageBody({ routeKind }) {
   const [showDraftBanner, setShowDraftBanner] = useState(false);
   const [form, setForm] = useState(() => ({ ...EMPTY_FORM, kind: routeKind }));
   const [stepError, setStepError] = useState("");
-  // MEH-2640: the fulfilment question's error lives in its OWN state, not in
-  // `fieldErrors`. That map is documented just below as holding ONLY the
-  // CROSS_STEP_REQUIRED fields, and `crossStepErrors` is derived from it — so
-  // a fulfilment key in there inflated the submit-gate summary to two
-  // offenders while listing one, which is exactly what
-  // RegisterProducerClient-01/-02.test.jsx caught.
-  const [fulfilmentError, setFulfilmentError] = useState("");
-  // MEH-1807: per-field messages for CROSS_STEP_REQUIRED, keyed by form field.
-  // Only ever holds those three, which is what lets the STORY summary below
-  // derive itself from this object instead of carrying its own state — an
-  // entry disappearing on-change (Baymard) removes the summary line too.
-  const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
+  // «הבא» was pressed on step 2: from here its marks follow the form, also after
+  // going back a step, a restored draft or an import.
+  const [detailsAttempted, setDetailsAttempted] = useState(false);
+  // The CROSS_STEP_REQUIRED fields a gate has already checked. Only the names
+  // are stored: `fieldErrors` below is derived from them and the form, so a
+  // message can neither outlive its cause nor vanish before it is fixed.
+  const [gatedFields, setGatedFields] = useState(/** @type {string[]} */ ([]));
   // MEH-1807: the element the NEXT render must focus. The id rides a ref and
   // only the sequence number is state, so requesting focus twice for the SAME
   // field still re-fires the effect and the effect never has to setState to
@@ -306,6 +302,16 @@ function RegisterProducerPageBody({ routeKind }) {
   // license_pending, so the backend's register-time 422 is skipped.
   const licenseRequired =
     !isOrganizer && licenseRequiringCategoryNames(categories, form.category_ids).length > 0;
+  // MEH-1807: per-field messages for CROSS_STEP_REQUIRED, keyed by form field.
+  // The fulfilment question is not in here: `crossStepErrors` below feeds the
+  // submit-gate summary, which lists only these fields (MEH-2640).
+  /** @type {Record<string, string>} */
+  const fieldErrors = {};
+  for (const c of CROSS_STEP_REQUIRED) {
+    if (!gatedFields.includes(c.field) || !c.isMissing(form)) continue;
+    const key = typeof c.messageKey === "function" ? c.messageKey(form) : c.messageKey;
+    fieldErrors[c.field] = t(`auth.register.producer.validation.${key}`);
+  }
   // MEH-1807: the phone field has two distinct error sources — the pre-existing
   // as-you-type format check (fires only once something is typed) and the new
   // required-gate message (fires on empty too). One derived string so the
@@ -326,6 +332,9 @@ function RegisterProducerPageBody({ routeKind }) {
   // fieldErrors rather than stored, so fixing a field removes its summary row
   // with no second piece of state to keep in sync.
   const crossStepErrors = Object.entries(fieldErrors);
+  // «הועברתם לשדה» is true only on the step that owns one of those fields.
+  const bounceShown =
+    submitBounced && CROSS_STEP_REQUIRED.some((c) => c.step === step && fieldErrors[c.field]);
   // MEH-759 Chunk C: the grower declaration line is shown (and required) only
   // for the two agricultural categories. Name-match mirrors requiresProducerLicense
   // (IDs are seed-ordering-dependent; names are stable). Source: seed_data.py:15-16.
@@ -685,26 +694,14 @@ function RegisterProducerPageBody({ routeKind }) {
   const handleCityKnownChange = (known) =>
     setAndSave((prev) => (prev.city_known === known ? prev : { ...prev, city_known: known }));
 
-  // MEH-1807 (Baymard inline-validation): the message goes away the moment the
-  // field is touched, not at the next gate — an error that outlives its cause
-  // reads as "still broken" and is a documented abandonment driver.
-  const clearFieldError = (field) =>
-    setFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-
   const requestFocus = (elementId) => {
     pendingFocusIdRef.current = elementId;
     setFocusRequestSeq((seq) => seq + 1);
   };
 
   // MEH-1807: run the CROSS_STEP_REQUIRED subset `candidates` against the
-  // current form. Writes a message for each offender and drops the message for
-  // each one that now passes, so a per-step gate never clears another step's
-  // error. Returns the offenders in wizard order; caller decides where to go.
+  // current form, and remember that these fields were checked (`fieldErrors`).
+  // Returns the offenders in wizard order; caller decides where to go.
   //
   // `isSubmit` owns the bounce flag on BOTH edges, which is why it lives here
   // rather than at the call sites: adversarial review found the flag latching
@@ -714,18 +711,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // the flag itself survived the fix that emptied it.
   const runRequiredGate = (candidates, { isSubmit = false } = {}) => {
     const offenders = candidates.filter((c) => c.isMissing(form));
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      candidates.forEach((c) => {
-        if (offenders.includes(c)) {
-          const key = typeof c.messageKey === "function" ? c.messageKey(form) : c.messageKey;
-          next[c.field] = t(`auth.register.producer.validation.${key}`);
-        } else {
-          delete next[c.field];
-        }
-      });
-      return next;
-    });
+    setGatedFields((prev) => [...new Set([...prev, ...candidates.map((c) => c.field)])]);
     setSubmitBounced(isSubmit && offenders.length > 0);
     if (offenders.length > 0) requestFocus(offenders[0].focusId);
     return offenders;
@@ -734,14 +720,10 @@ function RegisterProducerPageBody({ routeKind }) {
   const set = (field) => (e) => {
     const value = e.target.value;
     // MEH-328 Chunk D: emailExistsSubmitError clear removed with the state.
-    clearFieldError(field);
     setAndSave((prev) => ({ ...prev, [field]: value }));
   };
 
   const toggleCategory = (id) => {
-    // MEH-1807: same on-change clear as the text fields — picking anything
-    // satisfies "at least one category", so the message must not survive it.
-    clearFieldError("category_ids");
     setAndSave((prev) => ({
       ...prev,
       category_ids: prev.category_ids.includes(id)
@@ -1093,7 +1075,7 @@ function RegisterProducerPageBody({ routeKind }) {
             the summary the AC cites. Shown only after a SUBMIT bounce: a
             per-step block moves nobody, so "הועברתם לשדה" would be false there.
             Derived from fieldErrors, so it clears itself as the fields are fixed. */}
-        {submitBounced && crossStepErrors.length > 0 && step < STEP.CONFIRM && (
+        {bounceShown && (
           <div
             role="alert"
             data-testid="register-submit-gate-notice"
@@ -1165,7 +1147,7 @@ function RegisterProducerPageBody({ routeKind }) {
         {/* MEH-3656: the organizer door that sat on the removed pre-flight
             screen (MEH-2917). A link — the ROUTE decides the kind (MEH-2773). */}
         {step === STEP.ACCOUNT && !routeIsOrganizer && !submitted && (
-          <p className="mt-6 text-center text-sm" data-testid="register-organizer-door">
+          <p className="mt-2 text-center text-sm" data-testid="register-organizer-door">
             <Link
               href="/register/organizer"
               data-testid="register-preflight-organizer-link"
@@ -1181,23 +1163,24 @@ function RegisterProducerPageBody({ routeKind }) {
           <DetailsStep
             // MEH-4096: who «בקשת גישה» names to the owner (an upgrade has no account step).
             accountRequester={{ name: form.name || user?.name || "", email: form.email || user?.email || "" }}
-            clearFieldError={clearFieldError}
+            detailsAttempted={detailsAttempted}
             fieldErrors={fieldErrors}
             form={form}
             fulfilment={fulfilment}
-            fulfilmentError={fulfilmentError}
             handleCityKnownChange={handleCityKnownChange}
             isOrganizer={isOrganizer}
             isUpgrade={isUpgrade}
             numberedTitle={numberedTitle}
             phoneErrorMessage={phoneErrorMessage}
+            requestFocus={requestFocus}
             runRequiredGate={runRequiredGate}
             set={set}
             setAndSave={setAndSave}
             setError={setError}
-            setFulfilmentError={setFulfilmentError}
+            setDetailsAttempted={setDetailsAttempted}
             setStep={goToStep}
             setStepError={setStepError}
+            bounceShown={bounceShown}
             t={t}
           />
         )}
