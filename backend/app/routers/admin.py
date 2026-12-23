@@ -334,9 +334,14 @@ def admin_delete_producer(
     # MEH-3258: her reviews on other businesses stop being in conflict once
     # she is unlinked — read which ones now, recompute them after the commit.
     owner_reviewed = reviewed_by_owners_of(db, producer.id)
-    db.query(User).filter(User.producer_id == producer.id).update(
-        {"producer_id": None, "is_producer": False, "role": "consumer"},
-        synchronize_session=False,
+    linked = db.query(User).filter(User.producer_id == producer.id)
+    # Refs MEH-4467: an admin linked to the page (a legacy row) stays an admin.
+    # Deleting a business is not a way to take admin rights from someone.
+    linked.filter(User.role != "admin").update(
+        {"role": "consumer"}, synchronize_session=False
+    )
+    linked.update(
+        {"producer_id": None, "is_producer": False}, synchronize_session=False
     )
     db.flush()
 

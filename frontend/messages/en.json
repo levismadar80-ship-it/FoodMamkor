@@ -652,6 +652,8 @@
       "admin_suggestion_email_unverified": "The email on this suggestion doesn't belong to a verified account, so nothing was sent to it",
       "admin_suggestion_no_email": "This suggestion has no email address",
       "admin_suggestion_no_update_requested": "No update was requested on this suggestion",
+      "admin_owner_only": "Only the main admin can grant or remove admin permissions, or block admins.",
+      "admin_super_admin_block_refused": "The main admin can't be blocked",
       "admin_super_admin_permissions_protected": "The permissions of the main admin can't be changed",
       "admin_thank_you_already_sent": "The thank-you was already sent",
       "business_not_found": "Business not found",
@@ -4189,7 +4191,7 @@
         "users": {
           "q": "How do I grant or remove admin access?",
           "steps": [
-            "On “Users”, search by email or name.",
+            "Only the main admin can. On “Users”, search by email or name.",
             "In the ⋮ menu, “Make admin” or “Remove access”. Only after verifying identity outside the site.",
             "“Block” prevents login. “Unblock” reverses it.",
             "“Delete” removes the user and her business. Cannot be undone."

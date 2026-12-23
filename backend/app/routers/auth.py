@@ -41,6 +41,7 @@ from app.services.auth_emails import (
 from app.services.account_guards import (  # MEH-3248
     AccountDeleteRequest,
     assert_deletable,
+    can_manage_admins,
     is_super_admin,
     verify_deletion_credentials,
 )
@@ -643,6 +644,7 @@ def get_me(
     out = UserOut.model_validate(user)
     # MEH-3248: /settings explains instead of offering a delete button.
     out.is_super_admin = is_super_admin(user)
+    out.can_manage_admins = can_manage_admins(user)  # Refs MEH-4467
     # MEH-3526: order staff of a business (read per request, never in the JWT).
     staff = None if user.producer_id else staff_of(db, user)
     out.staff_of = StaffOfOut(**staff) if staff else None

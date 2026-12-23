@@ -40,7 +40,10 @@ from app.rate_limit import limiter
 # boundary, but the alternative is duplicating refresh + fingerprint
 # cookie attributes — the single-source-of-truth wins. Future refactor:
 # move both helpers to app/auth_cookies.py.
-from app.services.account_guards import is_super_admin  # MEH-3104, MEH-3248
+from app.services.account_guards import (  # MEH-3104, MEH-3248
+    is_owner_address,
+    is_super_admin,
+)
 from app.services import email_change_guard  # MEH-3425
 from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
@@ -116,7 +119,9 @@ def _change_email(
         current_password,
     )
     existing = user_by_email(db, new_email)
-    if existing and existing.id != user.id:
+    # Refs MEH-4467: the owner's address is what makes the owner account, so
+    # nobody moves onto it, also when no account holds it yet.
+    if (existing and existing.id != user.id) or is_owner_address(new_email):
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]

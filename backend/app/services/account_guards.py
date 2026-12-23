@@ -21,6 +21,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
+from app.api_errors import api_error_detail
 from app.auth import verify_password
 from app.config import settings
 from app.models import User
@@ -51,6 +52,50 @@ def is_super_admin(target: User) -> bool:
     protected = settings.super_admin_email
     stored = (target.email or "").strip()
     return bool(protected) and stored in (protected, protected.lower())
+
+
+OWNER_ONLY = "רק האדמין הראשי יכול לתת או להסיר הרשאות אדמין, ולחסום אדמינים."
+SUPER_ADMIN_BLOCK = "לא ניתן לחסום את האדמין הראשי"
+
+
+def is_owner_address(email: str) -> bool:
+    """Whether ``email`` is SUPER_ADMIN_EMAIL, in any letter case. Whoever holds
+    that address is the owner, so no other account may move onto it."""
+    protected = settings.super_admin_email.strip().lower()
+    return bool(protected) and email.strip().lower() == protected
+
+
+def can_manage_admins(actor: User) -> bool:
+    """Whether ``actor`` may decide who is an admin: only the protected owner
+    account (Refs MEH-4467, Sapir 23/12/2026; Shopify keeps staff permissions
+    with the store owner the same way). With no SUPER_ADMIN_EMAIL (dev, tests;
+    production refuses to boot without it) there is no owner, so any admin may."""
+    if actor.role != "admin":
+        return False
+    return is_super_admin(actor) or not settings.super_admin_email
+
+
+def assert_can_manage_admins(actor: User) -> None:
+    if not can_manage_admins(actor):
+        raise HTTPException(
+            status_code=403, detail=api_error_detail("admin_owner_only", OWNER_ONLY)
+        )
+
+
+def assert_can_toggle_block(actor: User, target: User) -> None:
+    """The owner account is never blocked: a blocked owner could not sign in,
+    and nobody else could undo it. Another admin is blocked or released by the
+    owner alone. An owner already blocked may be released by any admin."""
+    if is_super_admin(target):
+        if not target.is_blocked:
+            raise HTTPException(
+                status_code=403,
+                detail=api_error_detail(
+                    "admin_super_admin_block_refused", SUPER_ADMIN_BLOCK
+                ),
+            )
+    elif target.role == "admin":
+        assert_can_manage_admins(actor)
 
 
 def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:

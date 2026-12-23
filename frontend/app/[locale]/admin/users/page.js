@@ -126,6 +126,12 @@ export default function AdminUsersPage() {
   // One in-flight key per dialog action: role changes and deletes lock separately.
   const confirmKey = (c) => `${c.action === "delete" ? "delete" : "role"}:${c.userId}`;
   const isMe = (u) => me && u.id === me.id;
+  // Refs MEH-4467: only the main admin decides who is an admin and blocks one;
+  // the server refuses the rest (account_guards.can_manage_admins). A blocked
+  // main admin can still be released by anyone here.
+  const canManageAdmins = me?.can_manage_admins === true;
+  const canToggleBlock = (u) =>
+    isSuperAdmin(u) ? u.is_blocked : u.role !== "admin" || canManageAdmins;
 
   // MEH-1046: search submit (Enter / button) resets to page 1.
   const searchUsers = () => {
@@ -298,7 +304,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex items-center gap-2">
                         {/* Routine action stays inline */}
-                        <Pressable
+                        {canToggleBlock(u) && <Pressable
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
                           disabled={isBusy(`block:${u.id}`)}
@@ -309,7 +315,7 @@ export default function AdminUsersPage() {
                           }`}
                         >
                           {u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}
-                        </Pressable>
+                        </Pressable>}
                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
                         <AdminRowMenu
@@ -332,14 +338,14 @@ export default function AdminUsersPage() {
                             // MEH-3376: an account with a linked business is
                             // never offered «קידום לאדמין» — the server refuses
                             // it (409), and an owner must not become an admin.
-                            ...(u.role !== "admin" && !u.producer_id
+                            ...(canManageAdmins && u.role !== "admin" && !u.producer_id
                               ? [{
                                   key: "promote",
                                   label: t("users.actions.promote"),
                                   onSelect: () => setConfirm({ userId: u.id, userName: u.name, action: "promote" }),
                                 }]
                               : []),
-                            ...(u.role === "admin" && !isSuperAdmin(u) && !isMe(u)
+                            ...(canManageAdmins && u.role === "admin" && !isSuperAdmin(u) && !isMe(u)
                               ? [{
                                   key: "demote",
                                   label: t("users.actions.demote"),

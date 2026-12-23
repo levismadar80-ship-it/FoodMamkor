@@ -36049,6 +36049,11 @@
             ],
             "title": "Avatar Url"
           },
+          "can_manage_admins": {
+            "default": false,
+            "title": "Can Manage Admins",
+            "type": "boolean"
+          },
           "city": {
             "anyOf": [
               {
