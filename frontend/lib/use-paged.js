@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { clampPage } from "@/lib/pagination";
 
-export const PAGE_ROWS = 20;
+const PAGE_ROWS = 20;
 
 /**
  * The page is worked out while rendering, not reset in an effect: a new
