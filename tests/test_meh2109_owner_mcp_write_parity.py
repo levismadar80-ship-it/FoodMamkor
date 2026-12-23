@@ -21,8 +21,9 @@ from app.services.mcp_owner_profile import PROFILE_FIELDS
 # Fields decided against for the assistant, with the reason. A decision moves
 # a name from the frozen list below to here (or into PAGE_FIELDS /
 # PRODUCT_FIELDS); a new dashboard field goes straight to one of those.
-PAGE_NOT_WRITABLE: dict[str, str] = {}
-PRODUCT_NOT_WRITABLE: dict[str, str] = {}
+_SEEN = "MEH-3625: what a form was opened with, not a detail of the record"
+PAGE_NOT_WRITABLE: dict[str, str] = {"seen": _SEEN}
+PRODUCT_NOT_WRITABLE: dict[str, str] = {"seen": _SEEN}
 
 # The schema fields the assistant could not write on 14/12/2026 and that
 # nobody had decided for. Remove names as decisions land; never add one.

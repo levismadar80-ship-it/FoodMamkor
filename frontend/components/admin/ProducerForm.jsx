@@ -52,6 +52,7 @@ import SHARED from "@/lib/server-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import { withSeen } from "@/lib/use-seen";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -543,10 +544,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           // must not overwrite that with the value loaded at page open.
           const reservistChanged =
             !!form.reservist_owned !== !!initial?.reservist_owned;
-          await api.put(`/admin/producers/${producerId}`, {
+          // MEH-3625: this form resends nearly the whole business; `seen` keeps
+          // what the owner saved meanwhile in the fields nobody touched here.
+          await api.put(`/admin/producers/${producerId}`, withSeen({
             ...changedOnly(payload, form, seed),
             ...(reservistChanged && { reservist_owned: !!form.reservist_owned }),
-          });
+          }, initial));
         } else if (asDraft) {
           // MEH-2325: land on the draft's edit page, where the claim-link
           // panel lives — the next thing the admin does is mint the link.

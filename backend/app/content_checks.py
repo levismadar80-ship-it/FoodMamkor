@@ -36,7 +36,8 @@ from dataclasses import dataclass
 CHECKS = ("ai_text", "ai_read", "admin_review", "private", "not_content", "gap")
 
 # Field names that are never content anywhere in the app: secrets, tokens,
-# one-time codes, phone numbers and external ids. Dropped before the walk.
+# one-time codes, phone numbers, external ids and the opening values of an edit
+# form. Dropped before the walk.
 NOT_CONTENT_FIELDS = frozenset(
     {
         "token",
@@ -57,6 +58,9 @@ NOT_CONTENT_FIELDS = frozenset(
         "secondary_phone",
         "business_id_number",
         "group_id",
+        # MEH-3625: the values a form was opened with (schemas/seen.py SeenMixin):
+        # only compared, excluded from every dump, never stored or shown.
+        "seen",
     }
 )
 

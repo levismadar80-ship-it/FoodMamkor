@@ -101,6 +101,7 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         custom_questions: ["מה כשר אצלכם?"],
+        seen: expect.any(Object),
       }),
     );
     await waitFor(

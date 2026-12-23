@@ -29,6 +29,7 @@ import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
 import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
+import { useSeen } from "@/lib/use-seen";
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -90,6 +91,7 @@ export function ContactChannelsCard({
   productsCount = null,
 }) {
   const t = useTranslations("dashboard.producer.contact_channels");
+  const seen = useSeen(profile); // MEH-3625
   // MEH-1115: point-of-decision explainers (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
   // MEH-3999: a bare channel name already has a key (messages-hygiene).
@@ -171,7 +173,8 @@ export function ContactChannelsCard({
         reservation_url: form.reservation_url.trim() || null,
         primary_contact_method: form.primary_contact_method,
       };
-      const res = await api.put("/producers/me", payload);
+      const res = await api.put("/producers/me", seen.add(payload));
+      seen.saved(payload, res);
       // Grill B8: a changed number comes back unverified; carry that up so
       // the verify box below opens without a reload.
       const verified = res?.data?.phone_verified;

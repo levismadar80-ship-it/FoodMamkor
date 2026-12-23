@@ -30,6 +30,7 @@ import SHARED from "@/lib/server-constants.json";
 const ASSIST_MAX = SHARED.field_max.BioGenerateIn;
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -185,6 +186,7 @@ function LongDashOffer({ t, text, max, fieldId, onReplace }) {
 // Exported for isolation tests (EditTabDescriptionCard.test.jsx) — see CategoriesCard.
 export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.description_card");
+  const seen = useSeen(profile); // MEH-3625
   const descId = useId(); // MEH-3351: ties the visible label to its textarea
   const taglineId = useId();
   const [description, setDescription] = useState(profile.description || "");
@@ -258,10 +260,8 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
     setError("");
     const short_description = tagline.trim() ? tagline : null;
     try {
-      await api.put("/producers/me", {
-        description,
-        short_description,
-      });
+      const payload = { description, short_description };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ description, short_description });
       setSavedDescription(description);
       setSavedTagline(tagline);

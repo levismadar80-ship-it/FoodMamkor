@@ -58,6 +58,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { withSeen } from "@/lib/use-seen";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -508,10 +509,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       // owner's body plus `owner_consent: true`.
       const r = adminProducerId
         ? isEdit
-          ? await api.put(`/admin/experiences/${initial.id}`, { ...payload, owner_consent: true })
+          ? await api.put(`/admin/experiences/${initial.id}`, withSeen({ ...payload, owner_consent: true }, initial))
           : await api.post(`/admin/producers/${adminProducerId}/experiences`, { ...payload, owner_consent: true })
         : isEdit
-          ? await api.put(`/experiences/${initial.id}`, payload)
+          ? await api.put(`/experiences/${initial.id}`, withSeen(payload, initial))
           : await api.post("/experiences", payload);
       onSuccess?.(r.data);
     } catch (err) {
@@ -520,7 +521,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       else if (detail && typeof detail === "object" && detail.reason) setServerError(detail.reason);
       else if (typeof detail === "string") setServerError(detail);
       // MEH-2766: «איך נרשמים?» prerequisites answer {code, message}.
-      else if (detail && typeof detail === "object" && detail.message) setServerError(detail.message);
+      else if (detail && typeof detail === "object" && detail.message) setServerError(detailToMessage(detail) || detail.message);
       else setServerError(detailToMessage(detail) || t("error_generic"));
     } finally {
       setSubmitting(false);

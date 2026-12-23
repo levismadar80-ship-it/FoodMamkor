@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
+from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas.schemas import (
     SanitizedTitleField,
     _image_url_validator,
@@ -147,7 +148,7 @@ class EventCreate(BaseModel):
         return self
 
 
-class EventUpdate(BaseModel):
+class EventUpdate(SeenMixin):
     # MEH-1626 chunk 1: parity with the Create twin. Optional, so an omitted
     # title stays None via the union's None branch and never reaches the
     # validator.

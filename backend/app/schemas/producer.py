@@ -71,6 +71,7 @@ from app.schemas.schemas import (
     _url_scheme_validator,
     _whatsapp_group_validator,
 )
+from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.catalog import (
     DeliveryAreaCreate,
@@ -369,7 +370,7 @@ def normalize_google_place_id(v: str | None) -> str | None:
     return v
 
 
-class ProducerUpdate(BaseModel):
+class ProducerUpdate(SeenMixin):
     name: SanitizedBusinessNameField | None = None
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair

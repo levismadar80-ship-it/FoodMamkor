@@ -21,6 +21,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1242 PR3: producer-facing price-range editor.
@@ -44,6 +45,7 @@ import SHARED from "@/lib/server-constants.json";
 // Exported for isolation tests (EditTabPricingCard.test.jsx).
 export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.pricing");
+  const seen = useSeen(profile); // MEH-3625
   const seedPrice = profile?.price_range ?? "";
   const [priceRange, setPriceRange] = useState(seedPrice);
   const [saving, setSaving] = useState(false);
@@ -68,7 +70,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
       // untouched. Sending null here would silently CLEAR the owner's signature
       // product every time she saved a price.
       const payload = { price_range: priceRange.trim() || null };
-      await api.put("/producers/me", payload);
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave(payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);

@@ -53,6 +53,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { useSeen } from "@/lib/use-seen";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -179,6 +180,7 @@ export default function ProductsSection({
   const [error, setError] = useState("");
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [editingId, setEditingId] = useState(null);
+  const seen = useSeen(null); // MEH-3625: the product as it was when its edit form opened
   const [editForm, setEditForm] = useState(/** @type {Partial<ProductForm>} */ ({}));
   const [editFormErrors, setEditFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [savingEdit, setSavingEdit] = useState(false);
@@ -410,6 +412,7 @@ export default function ProductsSection({
   };
 
   const startEdit = (product) => {
+    seen.open(product);
     setEditingId(product.id);
     setEditForm({
       name: product.name,
@@ -477,9 +480,9 @@ export default function ProductsSection({
       // removal keeps the explicit-Save intent too).
       // REUSES: edit/cards.jsx ImagesCard uploadFiles (MEH-1236, PR #1787).
       try {
-        const saved = await api.put(`/producers/me/products/${editingId}`, {
-          image_url: r.data.url,
-        });
+        const image = { image_url: r.data.url };
+        const saved = await api.put(`/producers/me/products/${editingId}`, seen.add(image));
+        seen.saved(image, saved);
         setProducts((p) => p.map((x) => (x.id === editingId ? saved.data : x)));
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
@@ -538,7 +541,7 @@ export default function ProductsSection({
         no_allergens: !!editForm.no_allergens, // MEH-3445
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
       };
-      const r = await api.put(`/producers/me/products/${productId}`, body);
+      const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
       setEditingId(null);
       showToast.success(t("toast_updated")); // MEH-1446
