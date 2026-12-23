@@ -266,12 +266,12 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             # MEH-2952: is_business() above already drops a test row; the
             # flag is the send layer's own guard for the same rule.
             send_email(
-                entry.email,
+                entry.email,  # type: ignore[arg-type]
                 subject,
                 body,
                 test_cause=bool(producer.is_test),
                 kind="delivery_city_opened",
-            )  # type: ignore[arg-type]
+            )
         except Exception as exc:  # noqa: BLE001 — defence only; see docstring
             logger.warning(
                 "delivery_waitlist: send failed for entry %s: %s", entry.id, exc
