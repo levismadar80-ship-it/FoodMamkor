@@ -44,8 +44,9 @@ again by chance). For each line that fits the diff, say what the code does and
 cite it; «not checked» is an answer, a guess is not:
 - **The cookie question is still unanswered.** Most specs answer it first. Open
   every sheet and bar the diff touches: can its lowest button be pressed? A bar
-  at the bottom edge adds `--cookie-banner-h`; a sheet sits above
-  `cookie-banner` in `Z_INDEX`.
+  at the bottom edge adds `--cookie-banner-h`; a sheet that covers the page
+  sits above `cookie-banner` in `Z_INDEX` (`frontend/tailwind.config.js`). The
+  map's sheet is the exception: the banner hides while it is open.
 - **Back to a form after sending it.** Next keeps the page just left mounted,
   so what was typed, a «sent» message or a disabled button is still there.
 - **Sign-out on a shared device.** What the first person typed, searched or
@@ -57,5 +58,6 @@ cite it; «not checked» is an answer, a guess is not:
   retries: a retry on render can loop.
 - **The browser says it is offline and the server answers.** `navigator.onLine`
   is a hint; it must not block sign-in, a payment step or a delete.
-- **Keyboard and screen reader after a move.** Focus lands on the new content
+- **Keyboard and screen reader after a link to another page, or after a sheet
+  closes.** Focus lands on the new content
   or returns to the button that opened the sheet, not on something hidden.
