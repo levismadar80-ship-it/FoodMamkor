@@ -19,6 +19,7 @@ import CitySearch from "@/components/CitySearch";
 import AreaTermsRow from "@/components/AreaTermsRow";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { onlyPickupPlace, pickupPlaces } from "@/lib/order-sheet";
 import { typedDir } from "@/lib/typed-dir";
 
@@ -200,5 +201,14 @@ describe("the city of an earlier visit", () => {
     expect(place.getAttribute("aria-label")).toContain("Haifa");
     fireEvent.click(place);
     expect(onPick).toHaveBeenCalledExactlyOnceWith("חיפה");
+  });
+});
+
+describe("the home search bar with a town chosen", () => {
+  it.each([["en", "Haifa"], ["he", "חיפה"]])("on /%s it reads %s", (locale, shown) => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    show(<HomeHero locale={locale} discoveryEntry={{ city: "חיפה", onPick: () => {} }} />, locale);
+    expect(screen.getByTestId("home-entry-location")).toHaveTextContent(shown);
+    vi.unstubAllGlobals();
   });
 });
