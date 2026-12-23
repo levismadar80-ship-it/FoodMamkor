@@ -100,3 +100,26 @@ describe("use-israel-today: one timer for every card", () => {
     act(() => view.unmount());
   });
 });
+
+describe("intl-cache: a first URL segment that is not a language (MEH-4467, 23/12)", () => {
+  // /.well-known/mcp and /api_v1/mcp answered 500: the layout's 404 renders
+  // beside the page, and the page's formatter threw «Incorrect locale
+  // information provided» on params.locale first.
+  it.each([".well-known", "api_v1", ".zz", ""])("«%s» prints what the default language prints, and does not throw", async (segment) => {
+    const { pageUpdated } = await import("@/lib/page-dates");
+    const { formatAiAssistants } = await import("@/lib/ai-assistants");
+    const { MARKET } = await import("@/lib/site-region");
+    const { numberFormat, listFormat, collator } = await import("@/lib/intl-cache");
+    expect(pageUpdated("about", segment)).toBe(pageUpdated("about", "he"));
+    expect(formatAiAssistants(segment)).toContain("ו-");
+    expect(numberFormat(segment).format(2540)).toBe(numberFormat(MARKET.locale).format(2540));
+    expect(listFormat(segment).format(["א", "ב"])).toBe(listFormat(MARKET.locale).format(["א", "ב"]));
+    expect(collator(segment, { numeric: true }).compare("א2", "א10")).toBeLessThan(0);
+  });
+
+  it("a real locale is passed through unchanged", async () => {
+    const { pageUpdated } = await import("@/lib/page-dates");
+    expect(pageUpdated("about", "en")).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+    expect(dateTimeFormat("en-GB").resolvedOptions().locale).toBe("en-GB");
+  });
+});
