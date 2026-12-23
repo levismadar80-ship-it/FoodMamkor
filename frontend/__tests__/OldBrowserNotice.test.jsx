@@ -5,7 +5,6 @@
  * The gate is two inline scripts. Each runs here as the browser runs it: a
  * script that does not parse is skipped whole, and the others still run.
  */
-import { Script } from "node:vm";
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
@@ -15,15 +14,15 @@ const html = document.documentElement;
 
 /** Load the page's two inline scripts; one that does not parse is dropped. */
 function loadPage(scripts) {
+  const unparsed = (/** @type {Event} */ event) => event.preventDefault();
+  window.addEventListener("error", unparsed);
   for (const code of scripts) {
-    let run;
-    try {
-      run = new Script(code);
-    } catch {
-      continue;
-    }
-    run.runInThisContext();
+    const script = document.createElement("script");
+    script.textContent = code;
+    document.head.append(script);
+    script.remove();
   }
+  window.removeEventListener("error", unparsed);
 }
 
 /** What an old browser sees: syntax it has no grammar for. */
