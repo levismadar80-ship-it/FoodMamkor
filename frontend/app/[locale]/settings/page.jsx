@@ -324,8 +324,6 @@ export function ProfileTab() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          className="text-right"
-          dir="rtl"
         />
         <div>
           <label htmlFor="profile-city" className="block text-sm font-medium mb-1">

@@ -405,7 +405,6 @@ function RegisterPageBody() {
             required
             invalid={nameInvalid}
             error={nameInvalid && error !== nameMessage ? nameMessage : undefined}
-            dir="rtl"
           />
           <Input
             id="register-email"

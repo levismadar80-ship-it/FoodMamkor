@@ -55,7 +55,6 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
         value={form.name}
         onChange={set("name")}
         required
-        dir="rtl"
         // MEH-2481: without these, Chrome's autofill put the saved
         // EMAIL into the name field and the saved PASSWORD into the
         // new-password field (measured on staging, 28/10). The

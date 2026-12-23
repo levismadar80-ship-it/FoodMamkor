@@ -39,7 +39,6 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
               // pre-1807 code had available and never used.
               error={fieldErrors.producer_name}
               required
-              dir="rtl"
             />
             <RegisterNameCheck name={form.producer_name} />
 

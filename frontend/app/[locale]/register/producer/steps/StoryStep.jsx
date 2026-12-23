@@ -37,7 +37,6 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           onChange={set("short_description")}
           maxLength={TAGLINE_MAX}
           placeholder={t("auth.register.producer.fields.tagline_placeholder")}
-          dir="rtl"
         />
         <p className="text-xs text-fg-muted mt-1">{form.short_description.length}/{TAGLINE_MAX}</p>
       </div>
@@ -79,7 +78,6 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           maxLength={DESC_MAX}
           rows={6}
           className="w-full ps-3 pe-3 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed"
-          dir="rtl"
         />
         {!descriptionDisabled ? (
           <Pressable
