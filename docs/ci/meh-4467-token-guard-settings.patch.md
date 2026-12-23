@@ -5,7 +5,8 @@ were added on 23/12 with a file rebuilt from staging `668834772`, sha256
 `84878b0df1e3f56d943aa02e50cf01b7ebacfcd115ed998d0009088f3afc5960`, so the diff and the hash below are
 the 09/12 version). Sapir approved the change on her decision card «1+2+3»,
 09/12/2026 09:51 Israel; `.claude/settings.json` is hard-denied to agents, so
-she or Claude in Chrome commits it, workflow rule 32.
+Sapir pasted the file herself in the GitHub web editor (commit `75892bbb4`), and its
+sha256 was checked against the value above. The text below is the 09/12 record.
 
 **Apply only after the PR that adds `scripts/hooks/token_guard.py` is on
 staging.** The hook commands skip when the file is missing (`[ -f "$G" ] ||
@@ -25,10 +26,9 @@ What it adds, nothing else:
 4. `Edit` / `Write` / `MultiEdit` denies on `scripts/hooks/**`, so an agent
    cannot weaken the guard it is held by.
 
-The whole new file is in the project files
-(`token-rules/settings.json`, sha256 `50283b2607d3d0dfb8c46947c1a6a850c8626beb047c4284a1c9ead5a7912006`). After the commit, CC checks
-`sha256sum .claude/settings.json` on staging equals that value (if staging's
-settings.json changed in between, regenerate from this diff instead).
+The 09/12 file, superseded by the 23/12 one, was in the project files
+(`token-rules/settings.json`, sha256 `50283b2607d3d0dfb8c46947c1a6a850c8626beb047c4284a1c9ead5a7912006`). It was not the
+one applied, so staging does not match that value.
 
 Verified before handing over (09/12): `git apply --check` clean on staging
 `aeb38d1ff`; the JSON parses;
@@ -36,12 +36,15 @@ Verified before handing over (09/12): `git apply --check` clean on staging
 exits 2 on `sleep 120` and 0 when the script is absent;
 `tests/test_agent_guardrails.py` 55 passed against it.
 
-Also owed with this commit: a line for `scripts/hooks/token_guard.py` in
+Still owed after 23/12: a line for `scripts/hooks/token_guard.py` in
 `.claude/hooks/README.md` (that folder is hard-denied to agents too).
 
-For threads, this reaches nothing until the environment's setup script that
-installs the managed settings is put back (security.md «Runtime guardrails in
-threads», measured 09/12).
+In cloud threads this works only where the hooks load; the state and the probe
+are in security.md «Runtime guardrails in threads».
+
+Known false blocks (review, 23/12; `# wait-ok: <reason>` lets one run): any loop
+in a command that also has a `sleep` and a `gh` call, or a `sleep` of 20 s or
+more after an unrelated loop; and `<<\EOF` heredocs whose text holds a long `sleep`.
 
 ```diff
 --- a/.claude/settings.json

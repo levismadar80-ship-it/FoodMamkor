@@ -366,8 +366,8 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
 
 32. **CC מוסיפה אילוצים, לא מסירה — CC adds constraints, never removes or
     weakens one (MEH-1779).** Judge by outcome (the set of caught violations must
-    not shrink), not by whether the diff "adds". `.claude/settings.json` and
-    `.claude/hooks/**` are hard-denied — guardrail changes are Sapir-only in both
+    not shrink), not by whether the diff "adds". `.claude/settings.json`,
+    `.claude/hooks/**` and `scripts/hooks/**` are hard-denied — guardrail changes are Sapir-only in both
     directions.
 
     ### The parallel-actor case: the direction of the change is the test (11/08)
