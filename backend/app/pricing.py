@@ -53,8 +53,8 @@ class PriceList:
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
 # business may already have agreed to: add the next version with its own
 # `effective_from`, at least price_change_notice_days ahead (terms §11
-# «change»). Nothing else moves on the server: price_list_on() starts using it
-# on that day, and a booking counted before that day keeps its old rate.
+# «change»). Nothing else moves: price_list_on() starts using it on that day (the
+# site too, lib/pricing.js), and a booking counted before keeps its old rate.
 PRICE_LISTS: Final[dict[int, PriceList]] = {
     1: PriceList(
         version=1,
@@ -73,14 +73,6 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
 }
-
-# The version the SITE shows (generated into frontend/lib/server-constants.json).
-# The site does not follow the date yet: its prerendered pages may not read the
-# clock (Next.js «blocking-prerender-current-time»). Until it does, a second
-# version cannot be added at all (blocker "site-price-list-by-date", held by
-# tests/test_meh3413_terms11_enforcement.py), so the site can never show one
-# price while the server counts another.
-SITE_PRICE_LIST_VERSION: Final = 1
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
 # open to every business, whatever its billing state. "billing" = a business
@@ -102,9 +94,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # the change that rewrites or gates every one of them;
     # tests/test_meh4459_launch_copy_blocker.py keeps it here while any remains.
     "launch-copy-still-promises-launch",
-    # MEH-3180: the server changes price lists by date, the site by hand. See
-    # SITE_PRICE_LIST_VERSION.
-    "site-price-list-by-date",
     # A past paid event / experience can be given a future date and then
     # deleted; billing_ledger.void_item_registrations sees an upcoming item and
     # voids sign-ups that did take place. The ledger row does not hold the

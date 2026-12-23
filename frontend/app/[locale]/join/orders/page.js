@@ -10,7 +10,8 @@ import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDER_STYLE_IDS } from "@/lib/order-style";
-import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { PRICING_PATH } from "@/lib/pricing";
+import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -101,7 +102,7 @@ export default async function OrdersGuidePage({ params }) {
   const tActions = await getTranslations({ locale, namespace: "dashboard.producer.orders.actions" });
   const tFaq = await getTranslations({ locale, namespace: "join.faq" });
   const tBusiness = await getTranslations({ locale, namespace: "about_business" });
-  const v = { ...pricingCopyValues(), ...ORDERS_GUIDE_NUMBERS };
+  const v = { ...(await pricingCopyValuesToday()), ...ORDERS_GUIDE_NUMBERS };
   const tOrderStatus = await getTranslations({ locale, namespace: "order_status" });
   // Sapir 12/12: the three ways to take orders are the dashboard's own
   // «איך מזמינים אצלכם?» answers (lib/order-style.js), read with their own

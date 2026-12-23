@@ -166,20 +166,14 @@ def test_price_list_versions_are_contiguous_and_dated_in_order():
     # A newer version takes effect later, or price_list_on() could skip it.
     starts = [date.fromisoformat(pl.effective_from) for pl in lists]
     assert all(a < b for a, b in zip(starts, starts[1:]))
+    # The threshold is judged by the 1st of the month, so a change on another
+    # day would show a threshold on the site that is not in force yet.
+    assert [d for d in starts[1:] if d.day != 1] == []
     for pl in lists:
         # The subscription must lower the commission, or it has no point and
         # the site's break-even sentence divides by zero.
         assert 0 <= pl.subscriber_booking_percent < pl.paid_booking_percent
         assert 0 <= pl.subscriber_bag_fee_agorot < pl.rescue_bag_fee_agorot
-
-
-def test_no_second_price_list_until_the_site_follows_the_date():
-    """MEH-3180: the server switches lists by date, the site shows
-    SITE_PRICE_LIST_VERSION. With two lists the site could show one price while
-    the server counts another."""
-    assert pricing.SITE_PRICE_LIST_VERSION in pricing.PRICE_LISTS
-    if "site-price-list-by-date" in pricing.SWITCH_ON_BLOCKERS:
-        assert set(pricing.PRICE_LISTS) == {pricing.SITE_PRICE_LIST_VERSION}
 
 
 # ---------- the page stays free (terms §11 «free», «launch», «nochoice») ----------
