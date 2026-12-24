@@ -187,6 +187,7 @@ function OrderAgain({ order, primary }) {
  */
 function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
   const t = useTranslations("order_status");
+  const tErr = useTranslations("error");
   const id = "order-change-dialog";
   const [scope, setScope] = useState(/** @type {import("./OrderChangeScope").ChangeScope} */ ("once"));
   return (
@@ -198,7 +199,7 @@ function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2 justify-end">
           <Button variant="ghost" onClick={onClose} disabled={busy} data-autofocus>{t("back")}</Button>
-          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{t(onlyStop ? "change_retry" : "change_go")}</Button>
+          <Button onClick={() => onConfirm(scope)} loading={busy} data-testid="order-change-confirm">{onlyStop ? tErr("retry") : t("change_go")}</Button>
         </div>
       </div>
     </Dialog>
