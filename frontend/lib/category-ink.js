@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   category-ink
  * Purpose:  the inline style of a category glyph: its own colour by day, a

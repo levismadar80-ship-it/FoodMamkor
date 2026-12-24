@@ -129,6 +129,16 @@ frontend/lib/brand-seeds.js:hex:#e8823a
 frontend/lib/brand-seeds.js:hex:#e8c788
 frontend/lib/brand-seeds.js:hex:#eaa378
 frontend/lib/brand-seeds.js:hex:#f5f0e8
+frontend/lib/category-ink.js:hex:#3b72ad
+frontend/lib/category-ink.js:hex:#578fcc
+frontend/lib/category-ink.js:hex:#5d9780
+frontend/lib/category-ink.js:hex:#9b59b6
+frontend/lib/category-ink.js:hex:#a78746
+frontend/lib/category-ink.js:hex:#a8681a
+frontend/lib/category-ink.js:hex:#b471d0
+frontend/lib/category-ink.js:hex:#bf7d35
+frontend/lib/category-ink.js:hex:#c04040
+frontend/lib/category-ink.js:hex:#e4625e
 frontend/lib/category-registry.js:hex:#3b72ad
 frontend/lib/category-registry.js:hex:#4a90d9
 frontend/lib/category-registry.js:hex:#9b59b6
