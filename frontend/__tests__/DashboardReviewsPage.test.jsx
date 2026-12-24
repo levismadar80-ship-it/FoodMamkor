@@ -89,6 +89,20 @@ describe("dashboard reviews page (MEH-3107)", () => {
     expect(within(rows[0]).getByRole("textbox")).toBeInTheDocument();
   });
 
+  // 23/12: dir="ltr" on the element that carries the margin put the gap on the
+  // far side, so the name and the date ran together.
+  it("the date's gap is on the name's side: only the date itself is left-to-right", async () => {
+    reviewsRef.current = [review("a")];
+    renderPage();
+    const row = await screen.findByTestId("owner-review");
+    const date = within(row).getByText(/2026/);
+    expect(date).toHaveAttribute("dir", "ltr");
+    const gap = within(row).getByText((_, el) => el.matches(".ms-2") && el.textContent.includes("2026"));
+    expect(gap).toContainElement(date);
+    expect(gap).not.toBe(date);
+    expect(gap).not.toHaveAttribute("dir");
+  });
+
   it("many: unanswered first, newest first inside each group", async () => {
     // API order = newest first: c (answered), b (open), a (answered), d (open)
     reviewsRef.current = [review("c", "תודה"), review("b"), review("a", "תודה"), review("d")];

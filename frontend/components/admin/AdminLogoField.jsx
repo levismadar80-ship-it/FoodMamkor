@@ -110,7 +110,7 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
             disabled={busy}
             data-testid="admin-logo-input"
           />
-          <span className="cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm">
+          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm">
             {busy ? t("uploading") : url ? t("replace_cta") : t("cta")}
           </span>
         </label>

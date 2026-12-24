@@ -67,9 +67,11 @@ from app.schemas.schemas import (
     _special_hours_validator,
     _extra_hours_validator,
     EXTRA_HOURS_KINDS,
+    _tiktok_validator,
     _url_scheme_validator,
     _whatsapp_group_validator,
 )
+from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.catalog import (
     DeliveryAreaCreate,
@@ -117,6 +119,7 @@ class ProducerAdminCreate(BaseModel):
     contact_email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     # MEH-296 3d: admin parity with ProducerUpdate's contact channels.
     facebook: str | None = Field(default=None, max_length=200)
+    tiktok: str | None = Field(default=None, max_length=200)  # MEH-4564
     external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
@@ -214,6 +217,11 @@ class ProducerAdminCreate(BaseModel):
     @classmethod
     def _validate_primary_contact_method(cls, v: str) -> str | str | None:
         return _contact_method_validator(v)
+
+    @field_validator("tiktok")
+    @classmethod
+    def _validate_tiktok(cls, v: str | None) -> str | None:
+        return _tiktok_validator(v)
 
     @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
@@ -362,7 +370,7 @@ def normalize_google_place_id(v: str | None) -> str | None:
     return v
 
 
-class ProducerUpdate(BaseModel):
+class ProducerUpdate(SeenMixin):
     name: SanitizedBusinessNameField | None = None
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair
@@ -389,6 +397,7 @@ class ProducerUpdate(BaseModel):
     contact_email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
     # MEH-296: extra contact channels (http(s) URL-guarded below).
     facebook: str | None = Field(default=None, max_length=200)
+    tiktok: str | None = Field(default=None, max_length=200)  # MEH-4564
     external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
@@ -741,6 +750,11 @@ class ProducerUpdate(BaseModel):
     def _validate_primary_contact_method(cls, v: str | None) -> str | None:
         return _contact_method_validator(v)
 
+    @field_validator("tiktok")
+    @classmethod
+    def _validate_tiktok(cls, v: str | None) -> str | None:
+        return _tiktok_validator(v)
+
     @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
     def _validate_contact_urls(cls, v: str | None) -> str | None:
@@ -865,8 +879,7 @@ class ProducerUpdate(BaseModel):
             raise ValueError("ערך לא תקין לרשימת החנויות")
         return normalize_partner_stores(v)
 
-    @model_validator(mode="after")
-    def _validate_location_mode(self) -> Self:
+    def _check_places(self) -> None:
         hp = self.has_physical_location
         od = self.offers_delivery
         # Only validate when both are explicitly set (partial updates allowed)
@@ -904,6 +917,9 @@ class ProducerUpdate(BaseModel):
         # never outlives the place it described.
         if hp is False and "by_arrangement" not in self.model_fields_set:
             self.by_arrangement = False
+
+    def _check_delivery_reach(self) -> None:
+        od = self.offers_delivery
         dn = self.delivery_nationwide
         # MEH-903 A: XOR now guards delivery_area_cities (the delivery_areas store)
         # instead of the legacy delivery_cities column — same nationwide-XOR-cities
@@ -929,6 +945,11 @@ class ProducerUpdate(BaseModel):
         # (services/delivery_validation.py), not this one.
         if dn and od is False:
             raise ValueError(NATIONWIDE_REQUIRES_DELIVERY_MESSAGE)
+
+    @model_validator(mode="after")
+    def _validate_location_mode(self) -> Self:
+        self._check_places()
+        self._check_delivery_reach()
         return self
 
     @model_validator(mode="after")

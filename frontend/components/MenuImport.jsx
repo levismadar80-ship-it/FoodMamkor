@@ -49,6 +49,10 @@ import {
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
 
+// The ways to import are equal choices: one look, and on a phone each row of
+// them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
+// the next button of the group is CatalogSync's.
+const ENTRY_ROW = "flex flex-wrap items-center gap-2 [&>button]:flex-auto sm:[&>button]:flex-none";
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
@@ -148,15 +152,17 @@ async function readBatch(batch, source, tooBig) {
  * `onDelivery` / `onOpenDelivery` (MEH-4590): the host's delivery card takes
  * the catalog's delivery rows, and shows them; without them the result only
  * says where delivery is set.
+ * `beforeWrite`: called before the menu is read against the list and before it
+ *   is published (a delete that waits for its undo goes first, MEH-4467).
  * `onClosed`: the review ended (published or cancelled).
  * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots, and
  * `initialReadInfo` how that read went (MEH-4590).
  * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
  *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean } | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
- *   onOpenDelivery?: (() => void) | null, onClosed?: () => void }} props
+ *   onOpenDelivery?: (() => void) | null, onClosed?: () => void, beforeWrite?: () => Promise<void> | null }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -189,6 +195,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setError("");
     setDone(null);
     setPhase("reading");
+    await beforeWrite?.();
     /** @type {import("@/lib/menu-delivery").DeliveryRow[]} */
     const seen = [];
     const out = await readMenuInBatches(files, async (batch) => {
@@ -213,6 +220,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     setPhase("publishing");
     const sent = rows.filter((r) => r.action !== "skip");
     try {
+      await beforeWrite?.();
       const res = await api.post("/producers/me/menu-import/publish", { products: sent.map(toPayload) });
       // The products exist once the server said 201; a body we can't parse
       // still reloads the list, which is the source of truth.
@@ -251,12 +259,10 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const strip = productCount <= STRIP_UNTIL;
   const entry = (
     <>
-      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"}
+      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={t("reading")}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
-        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}
-        // the shared loading label is generic; this one says what is happening
-        aria-label={phase === "reading" ? t("reading") : undefined}>
-        {phase === "reading" ? t("reading") : t("button")}
+        onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
+        {t("button")}
       </Button>
       <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
@@ -271,10 +277,10 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
         <section data-testid="menu-strip" className="border border-primary/30 bg-primary/5 rounded-lg p-4 mb-4">
           <p className="text-sm font-semibold text-text">{t("strip_title")}</p>
           <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
-          <div className="flex flex-wrap items-center gap-2">{entry}</div>
+          <div className={ENTRY_ROW}>{entry}</div>
         </section>
       ) : (
-        <div data-testid="menu-button" className="mb-4 flex flex-wrap items-center gap-2">{entry}</div>
+        <div data-testid="menu-button" className={`mb-2 ${ENTRY_ROW}`}>{entry}</div>
       )}
     </>
   );

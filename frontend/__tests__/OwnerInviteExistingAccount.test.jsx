@@ -151,10 +151,12 @@ describe("owner invite — signed in", () => {
     expect(await screen.findByTestId("owner-invite-invalid")).toBeInTheDocument();
   });
 
-  it("does not submit before a code was asked for", async () => {
+  it("a press before a code was asked for says to write the code and sends nothing", async () => {
     authUser = CONSUMER;
     wrap(<OwnerInviteClient />);
-    expect(await screen.findByTestId("owner-invite-existing-submit")).toBeDisabled();
+    fireEvent.click(await screen.findByTestId("owner-invite-existing-submit"));
+    expect(screen.getByTestId("owner-invite-existing-error")).toHaveTextContent(he.owner_invite.code_required);
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
 

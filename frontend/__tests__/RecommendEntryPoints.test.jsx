@@ -42,7 +42,7 @@ vi.mock("framer-motion", () => ({
   motion: { div: ({ children, initial, whileInView, viewport, transition, ...p }) => <div {...p}>{children}</div> },
 }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="card" /> }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div />, SkeletonStyles: () => null }));
+vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div /> }));
 vi.mock("@/components/SheetListSkeleton", () => ({ default: () => <div /> }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/components/CitySearch", () => ({

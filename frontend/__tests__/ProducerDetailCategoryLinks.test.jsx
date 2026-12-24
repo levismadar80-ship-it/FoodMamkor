@@ -11,7 +11,7 @@ import { render, screen, within } from "@testing-library/react";
 const state = { producer: null };
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }) }));
-vi.mock("next-intl", () => ({
+vi.mock("next-intl", () => ({ useLocale: () => "he",
   // `has` → false: categoryLabel shows the row's own name (a slug is set below).
   useTranslations: () => Object.assign((key) => key, { has: () => false }),
 }));

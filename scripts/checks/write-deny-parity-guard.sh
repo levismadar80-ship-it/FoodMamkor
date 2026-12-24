@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Fail when a file is denied to Edit in .claude/settings.json but
+#           not to Write and MultiEdit (MEH-1500).
+#
 # write-deny-parity-guard.sh — MEH-1500 Phase B gate.
 #
 # WHAT: every `Edit(<path>)` entry in `.claude/settings.json`'s

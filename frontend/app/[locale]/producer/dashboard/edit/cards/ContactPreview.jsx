@@ -122,7 +122,6 @@ export default function ContactPreview({ producer, productsCount = null }) {
           <ContactCard producer={shown} />
         </PreviewModeProvider>
       </div>
-      <p className="mt-2 text-xs text-fg-muted">{t("preview_note")}</p>
       {offerTry && (
         <OrdersTry on={tryOrders} onToggle={() => setTryOrders((v) => !v)} hasProducts={count > 0} />
       )}

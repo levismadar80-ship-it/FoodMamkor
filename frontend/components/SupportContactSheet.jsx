@@ -36,14 +36,14 @@ export default function SupportContactSheet({ onClose }) {
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop-click dismiss; Escape (useDialogEscape) and the close button are the keyboard path
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 px-4"
+      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 enter-scrim px-4"
       role="dialog"
       aria-modal="true"
       aria-label={t("section_aria")}
       data-testid="support-contact-sheet"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="vv-pin bg-surface rounded-t-xl sm:rounded-xl w-full max-w-sm p-6 space-y-4">
+      <div className="vv-pin enter-sheet sm:enter-dialog bg-surface rounded-t-xl sm:rounded-xl w-full max-w-sm p-6 space-y-4">
         <h2 className="font-semibold text-text text-lg">{t("heading")}</h2>
         <p className="text-sm text-fg-muted">{t("body")}</p>
         <ExternalLink
@@ -74,7 +74,7 @@ export default function SupportContactSheet({ onClose }) {
         <Pressable
           type="button"
           onClick={onClose}
-          className="w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
+          className="min-h-touch md:min-h-0 w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
         >
           {t("close_cta")}
         </Pressable>

@@ -185,11 +185,11 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 <Pressable
                   type="button"
                   data-testid="draft-product-delete"
-                  aria-label={tProducts("card.delete_aria_template", { name: p.name })}
                   onClick={() => setConfirmId(p.id)}
                   className="min-h-touch px-4 rounded-md border border-border text-sm hover:bg-background"
                 >
                   {tConfirm("confirm")}
+                  <span className="sr-only"> {p.name}</span>
                 </Pressable>
               )}
               {/* Last in the row, so its editor opens under every button

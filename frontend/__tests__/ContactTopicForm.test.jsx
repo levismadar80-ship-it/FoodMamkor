@@ -139,7 +139,7 @@ describe("one whitelist, one set of words", () => {
 });
 
 describe("/about section 08 — a signpost, not a form", () => {
-  it("no form, keeps #contact + heading + /messages link, and links to /contact", () => {
+  it("no form, keeps #contact + heading, and the ways on after /contact", () => {
     const { container } = render(
       <NextIntlClientProvider locale="he" messages={he}>
         <AboutClient />
@@ -150,7 +150,7 @@ describe("/about section 08 — a signpost, not a form", () => {
     expect(section.querySelector("form")).toBeNull();
     expect(container.querySelector("form")).toBeNull();
     expect(section.querySelector("h2").textContent).toBe(he.about.consumer.contact.heading);
-    expect(section.querySelector('a[href="/messages"]')).not.toBeNull();
+    expect([...section.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/contact", "/recommend", "/about/why-local"]);
     const link = section.querySelector('[data-testid="about-contact-link"]');
     expect(link.getAttribute("href")).toBe("/contact");
     expect(link.textContent).toBe(he.nav.footer.contact);

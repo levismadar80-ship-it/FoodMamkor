@@ -77,8 +77,13 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
 ### Duplicates
 
 - **One search per screen.** Two visible search fields is a finding. *script*
-  (`Search shown twice`). Source: Nielsen #8 (minimalist design); the 15/12 home
-  page.
+  (`Search shown twice`; the header's search button counts as a field). Source:
+  Nielsen #8 (minimalist design); the 15/12 home page. **Which one stays** (Sapir
+  23/12, the /help page): the search that fits the page. A page with a field of
+  its own goes in `frontend/lib/page-search.js` and the header leaves its search
+  out (Airbnb's help center does this); a list or a business page keeps the
+  header's field and changes what it searches (`SEARCH_SCOPES`, as a Wolt
+  venue page).
 - **One label, one control.** The same words on two or three controls in the
   page body, less than a screen apart (not on every card of a list, and not a
   call to action repeated at the bottom of a long page). *script* (`Same label
