@@ -424,7 +424,7 @@
     "steward": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "1c0a896ca7333b9864973ac3e4c2caf0361781ca60602d57dc8ad378e88468cc"
+      "computedHash": "49ea823c1a53dbaeec59eb7bf48572c161c0f2dc536bdb6c614d16ea192a50c1"
     },
     "emil-design-eng": {
       "source": "emilkowalski/skills",
