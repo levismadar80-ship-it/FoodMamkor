@@ -32,6 +32,11 @@ import en from "../messages/en.json";
 import {
   CORE_NAMESPACES,
   CORE_SUBTREES,
+  CUSTOMER_PAGE_KEEPS,
+  CUSTOMER_PAGE_OMITS,
+  CUSTOMER_PAGE_ROUTES,
+  routeMessages,
+  routePageMessages,
   PAGE_NAMESPACES,
   ROUTE_NAMESPACES,
   ROUTE_SCOPED_NAMESPACES,
@@ -137,8 +142,8 @@ function fileReads(f) {
   return perFile.get(f);
 }
 
-/** Client namespaces read by these files and everything they import. */
-function reads(entry) {
+/** These files and everything they import. */
+function reach(entry) {
   const seen = new Set();
   const stack = [...entry];
   while (stack.length) {
@@ -147,6 +152,12 @@ function reads(entry) {
     seen.add(f);
     stack.push(...(imports.get(f) ?? []));
   }
+  return seen;
+}
+
+/** Client namespaces read by these files and everything they import. */
+function reads(entry) {
+  const seen = reach(entry);
   const found = new Set();
   for (const f of seen) for (const ns of fileReads(f)) found.add(ns);
   return found;
@@ -333,5 +344,47 @@ describe("route message namespaces (MEH-4088)", () => {
       expect(en, ns).toHaveProperty(ns);
       expect(NOT_CLIENT.has(ns), ns).toBe(false);
     }
+  });
+
+  it("a customer page ships no owner-only strings", () => {
+    for (const route of CUSTOMER_PAGE_ROUTES) {
+      const pick = route in PAGE_NAMESPACES ? routePageMessages(route) : routeMessages(route);
+      const got = pick(he);
+      expect(got.rescue, route).not.toHaveProperty("dashboard");
+      expect(got.group_buys, route).not.toHaveProperty("dashboard");
+      expect(Object.keys(got.settings), route).toEqual(["products"]);
+      expect(Object.keys(got.settings.products), route).toEqual(["form"]);
+      expect(got.settings.products.form.allergen_milk, route).toBeTruthy();
+      expect(got.rescue.home, route).toBeTruthy();
+    }
+    expect(routeMessages("rescue")(he).rescue, "other routes keep the whole namespace").toEqual(he.rescue);
+  });
+
+  // Source text on purpose, as above: a removed key renders as its own name.
+  it("nothing a customer page reaches reads what was left out", () => {
+    const dirs = routeDirs.filter((d) => CUSTOMER_PAGE_ROUTES.some((r) => `${key(d)}/`.startsWith(`${r}/`)));
+    const seen = reach(dirs.flatMap(boundaryFiles));
+    const bad = [];
+    for (const f of seen) {
+      if (f.endsWith("client-messages.js")) continue;
+      // A key named in a comment is not a read.
+      const text = src.get(f).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+      for (const [ns, keys] of Object.entries(CUSTOMER_PAGE_OMITS)) {
+        // Full path, or a key under a `useTranslations("<ns>")` in the same file.
+        const whole = new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`).test(text);
+        for (const k of keys) {
+          if (new RegExp(`["'\`]${ns}\\.${k}\\b`).test(text) || (whole && new RegExp(`["'\`]${k}\\.`).test(text))) {
+            bad.push(`${path.relative(ROOT, f)}: ${ns}.${k}`);
+          }
+        }
+      }
+      for (const [ns, kept] of Object.entries(CUSTOMER_PAGE_KEEPS)) {
+        for (const [, p] of text.matchAll(new RegExp(`["'\`]${ns}\\.([A-Za-z_][A-Za-z0-9_.]*)`, "g"))) {
+          if (p.split(".")[0] in he[ns] && !kept.some((k) => p.startsWith(`${k}.`))) bad.push(`${path.relative(ROOT, f)}: ${ns}.${p}`);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(100);
+    expect(bad).toEqual([]);
   });
 });
