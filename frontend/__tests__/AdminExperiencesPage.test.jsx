@@ -179,11 +179,14 @@ describe("AdminExperiencesPage — queue rendering (MEH-2280)", () => {
     });
   });
 
-  it("a load failure surfaces the backend detail and still shows the empty state", async () => {
+  it("a load failure surfaces the backend detail  with a retry, never the empty state", async () => {
     apiMock.state.getError = { response: { data: { detail: "אין הרשאה" } } };
     await renderWith([]);
-    expect(screen.getByText("אין הרשאה")).toBeInTheDocument();
-    expect(screen.getByText(X.empty)).toBeInTheDocument();
+    expect(screen.getByTestId("admin-experiences-load-error")).toHaveTextContent("אין הרשאה");
+    expect(screen.queryByText(X.empty)).toBeNull();
+    apiMock.state.getError = null;
+    fireEvent.click(screen.getByTestId("admin-experiences-load-error-retry"));
+    expect(await screen.findByText(X.empty)).toBeInTheDocument();
   });
 });
 

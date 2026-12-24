@@ -13,6 +13,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -134,14 +135,10 @@ export default function AdminExperiencesPage() {
         ))}
       </div>
 
-      {error && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">
-          {error}
-        </div>
-      )}
-
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
+      ) : error ? (
+        <AdminLoadError testId="admin-experiences-load-error" message={error} onRetry={() => load()} />
       ) : rows.length === 0 ? (
         <div className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted">
           {t("experiences.empty")}

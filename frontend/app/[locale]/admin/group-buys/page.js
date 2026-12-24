@@ -14,6 +14,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import StruckPrice from "@/components/ui/StruckPrice";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -86,9 +87,9 @@ export default function AdminGroupBuysPage() {
         </div>
       </div>
 
-      {(error || loadErrorText) && (
+      {error && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md px-4 py-3 mb-4 text-sm">
-          {error || loadErrorText}
+          {error}
         </div>
       )}
 
@@ -115,7 +116,9 @@ export default function AdminGroupBuysPage() {
         ))}
       </div>
 
-      {items === null ? (
+      {loadErrorText ? (
+        <AdminLoadError testId="admin-group-buys-load-error" message={loadErrorText} onRetry={() => list.reload()} />
+      ) : items === null ? (
         <SkeletonList count={4} label={t("common.loading_f")} />
       ) : items.length === 0 ? (
         <div className="text-center py-16 text-fg-muted">

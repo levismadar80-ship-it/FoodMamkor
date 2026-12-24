@@ -143,7 +143,7 @@ describe("admin social posts", () => {
   it("a failed load says so, never «no posts»", async () => {
     apiMock.failLoad = true;
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", he.admin.social_posts.load_error);
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.admin.social_posts.load_error);
     expect(screen.queryByText(he.admin.social_posts.empty_open)).toBeNull();
   });
 

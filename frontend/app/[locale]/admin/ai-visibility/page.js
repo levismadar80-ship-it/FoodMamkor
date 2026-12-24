@@ -24,6 +24,7 @@ import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 const Count = z.number().int().nonnegative();
@@ -85,6 +86,7 @@ export default function AdminAiVisibilityPage() {
   const [slugs, setSlugs] = useState("");
   const [repeats, setRepeats] = useState(2);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
     api
@@ -93,9 +95,10 @@ export default function AdminAiVisibilityPage() {
         const parsed = Payload.safeParse(r.data); // rule 19
         if (!parsed.success) throw new Error("bad ai-visibility payload");
         setData(parsed.data);
+        setLoadFailed(false);
       })
-      .catch(() => showToast.error(t("load_error")));
-  }, [t]);
+      .catch(() => setLoadFailed(true));
+  }, []);
 
   useEffect(load, [load]);
 
@@ -165,6 +168,10 @@ export default function AdminAiVisibilityPage() {
         </Button>
       </section>
 
+      {loadFailed ? (
+        <AdminLoadError testId="ai-visibility-load-error" message={t("load_error")} onRetry={load} />
+      ) : null}
+
       {data ? (
         <section className="space-y-2" data-testid="ai-visibility-usage">
           <p className="text-sm" data-testid="ai-visibility-usage-month">
@@ -200,7 +207,9 @@ export default function AdminAiVisibilityPage() {
                   )}
                 </p>
                 <ul className="text-fg-muted">
-                  {modelLines(run).map((line) => (
+                  {/* The rates are worked out when the run ends. Until then
+                      a model has no rate, which is not «no answers». */}
+                  {(run.status === "done" || run.status === "failed" ? modelLines(run) : []).map((line) => (
                     <li key={line.name} data-testid={`ai-visibility-run-${line.name}`}>
                       {line.pct === null
                         ? t("model_line_no_answers", { model: line.model, calls: line.calls })
