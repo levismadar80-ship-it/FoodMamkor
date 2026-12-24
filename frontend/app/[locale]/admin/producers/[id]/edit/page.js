@@ -233,13 +233,15 @@ export default function EditProducerPage() {
           Every panel stays mounted (hidden), so switching tabs keeps what was
           typed and not saved yet. The tools live in their own tab. */}
       <div ref={tabsAnchor} className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px))]" />
-      <div className="sticky top-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px))] z-30 -mx-4 px-4 py-2 mb-4 bg-background">
+      {/* Eight sections: on a phone they wrap so none is off screen, and scroll away. */}
+      <div className="md:sticky md:top-[var(--chrome-top,82px)] z-30 -mx-4 px-4 py-2 mb-4 bg-background">
         <PillTabs
           label={t("producers.edit.nav_label")}
           idPrefix={TAB_PREFIX}
           tabs={TABS.map((value) => ({ value, label: t(`producers.edit.nav_${value}`) }))}
           value={tab}
           onChange={pickTab}
+          className="flex-wrap !rounded-lg md:flex-nowrap md:!rounded-full"
         />
       </div>
       {draftImport.notice}
