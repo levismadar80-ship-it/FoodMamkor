@@ -59,8 +59,11 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // are already done and naming them here would re-open a settled step.
     // MEH-4320: the gate also blocks on email verification
     // (backend/app/services/submission_gate.py MISSING_EMAIL_VERIFIED), so it is named too.
+    // MEH-4467 (Sapir 23/12, on the real-screens report): a business that only
+    // delivers can leave the form with no location and no delivery area, and
+    // the dashboard asks for that first. So it is named, with «if not yet».
     expect(S_HE.next).toBe(
-      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
+      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
     );
     expect(S_HE.cta).toBe("ללוח הבקרה");
   });
@@ -73,7 +76,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
       "Next step: complete your profile in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
-      "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
     );
     expect(S_EN.cta).toBe("To my dashboard");
   });

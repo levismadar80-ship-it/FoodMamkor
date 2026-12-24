@@ -67,7 +67,7 @@ function ApproveConfirmDialog({ approveConfirm, onConfirm, onCancel }) {
           </Button>
           <Pressable data-autofocus
             onClick={onCancel}
-            className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
+            className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
           >
             {t("cancel")}
           </Pressable>

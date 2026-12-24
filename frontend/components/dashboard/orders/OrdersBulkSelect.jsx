@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrdersBulkSelect
- * Purpose:  «בחירת כמה הזמנות» in the «מחכות לטיפול» and «מאושרות» lists
+ * Purpose:  «בחירת כמה הזמנות» in «מחכות לטיפול» and in the «מאושרות» list
  *           (MEH-4296): tick several orders, then «לאשר» or «מוכנה לאיסוף»
  *           for all of them at once. While it is on, each order is a short
  *           row (name, time, total) with a box; the full cards come back
@@ -14,7 +14,7 @@
  *           order, with the same messages as each card's own button). A row
  *           the move is never open to here (BULK_MOVES.fits) is not offered;
  *           one the server still refuses stays ticked and is counted.
- * Related:  OrdersBoard.jsx, ProductsBulkBar.jsx (the products card's bar),
+ * Related:  OrdersWaiting.jsx, OrdersBoard.jsx, ProductsBulkBar.jsx (the products card's bar),
  *           backend/app/routers/product_order_business.py (bulk_action)
  * History:  MEH-4296 (creation, 16/12/2026)
  */
@@ -141,11 +141,9 @@ function BulkSwitch({ list, orders, on, setOn }) {
   const tOrganize = useTranslations("settings.products.organize");
   if (!on && movableOrders(list, orders).length < 2) return null;
   return (
-    <div className="flex justify-end">
-      <Button size="sm" variant={on ? "primary" : "outlined"} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
-        {on ? tOrganize("done_cta") : t("bulk.select_many")}
-      </Button>
-    </div>
+    <Button size="sm" variant={on ? "primary" : "outlined"} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
+      {on ? tOrganize("done_cta") : t("bulk.select_many")}
+    </Button>
   );
 }
 
@@ -181,14 +179,18 @@ function BulkRows({ list, orders, onChanged }) {
 /**
  * The board's open list with «בחירת כמה הזמנות» above it: off, the list as
  * the board draws it (children); on, the ticked rows and the bar. Give it
- * `key={list}` so another tab starts with the switch off.
- * @param {{ list: string, orders: any[], onChanged: (order: any) => void, children: any }} props
+ * `key={list}` so another tab starts with the switch off. `heading`: the
+ * list's own title, on one row with the switch («מחכות לטיפול»).
+ * @param {{ list: string, orders: any[], onChanged: (order: any) => void, heading?: any, children: any }} props
  */
-export default function OrdersBulkSelect({ list, orders, onChanged, children }) {
+export default function OrdersBulkSelect({ list, orders, onChanged, heading = null, children }) {
   const [on, setOn] = useState(false);
   return (
     <>
-      <BulkSwitch list={list} orders={orders} on={on} setOn={setOn} />
+      <div className={`flex flex-wrap items-center gap-2 empty:hidden ${heading ? "justify-between" : "justify-end"}`}>
+        {heading}
+        <BulkSwitch list={list} orders={orders} on={on} setOn={setOn} />
+      </div>
       {on ? <BulkRows list={list} orders={orders} onChanged={onChanged} /> : children}
     </>
   );

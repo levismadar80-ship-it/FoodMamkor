@@ -9,7 +9,7 @@
  */
 import { createHash, webcrypto } from "node:crypto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -139,6 +139,26 @@ describe("OrdersPushRow", () => {
     expect(screen.getByTestId("orders-push-unavailable").textContent).toBe(MSG.push_unavailable);
     expect(theSwitch().hasAttribute("disabled")).toBe(true);
     expect(apiMock.get).not.toHaveBeenCalled();
+  });
+
+  it("on an iPhone tab with no PushManager, the add-to-home-screen steps show the share icon", () => {
+    browser({ supported: false });
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
+    try {
+      render(intl(<OrdersPushRow />));
+      const steps = screen.getByTestId("orders-push-ios-steps");
+      expect(within(steps).getByRole("img", { name: "שיתוף" })).toBeTruthy();
+      expect(steps.textContent).toContain("הוסף למסך הבית");
+    } finally {
+      delete navigator.userAgent;
+    }
+  });
+
+  it("off an iPhone, the unsupported line shows without the iPhone steps", () => {
+    browser({ supported: false });
+    render(intl(<OrdersPushRow />));
+    expect(screen.getByTestId("orders-push-unavailable")).toBeTruthy();
+    expect(screen.queryByTestId("orders-push-ios-steps")).toBeNull();
   });
 
   it("a refused permission shows the line and saves nothing", async () => {

@@ -48,6 +48,7 @@ import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
 import Button from "@/components/ui/Button";
+import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
 // «שיתוף» heading below already used this h2.
@@ -130,9 +131,7 @@ export default function ProducerDashboardToolsPage() {
 
   if (!data) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center text-fg-muted">
-        {t("loading_data")}
-      </div>
+      <SkeletonDashboardPage label={t("loading_data")} />
     );
   }
 

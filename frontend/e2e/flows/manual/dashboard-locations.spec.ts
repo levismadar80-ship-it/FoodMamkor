@@ -232,6 +232,122 @@ test.describe("locations editor — list, add, primary", () => {
   });
 });
 
+// ── MEH-2944 — an address that is not found is marked by dragging the pin ───
+// Two input types, because Leaflet drags through different listeners: the
+// mouse on `desktop`, touch on `mobile` (hasTouch), sent as real CDP touches.
+type Point = { x: number; y: number };
+async function dragAlong(page: Page, isMobile: boolean, from: Point, steps: Point[]) {
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+    for (const p of steps) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (const p of steps) await page.mouse.move(p.x, p.y);
+    await page.mouse.up();
+  }
+}
+
+test.describe("locations editor — dragging the pin", () => {
+  test("a dragged pin fills the coordinates and is what gets saved", async ({ page, isMobile }) => {
+    const writes: Rec[] = [];
+    await stubEdit(page, { writes });
+    await page.route("**/cities/center**", (r) =>
+      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ center: { lat: 32.9278, lng: 35.0817 } }) }));
+    await page.route("**/nominatim.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+    await openLocations(page);
+    await startAdding(page, "עכו");
+    const lookup = page.waitForResponse("**/nominatim.openstreetmap.org/**");
+    await form(page).getByTestId("location-address-field").getByRole("combobox").fill("דרך הכרמים");
+    await lookup;
+    // The map waits until she leaves the address field.
+    await page.getByTestId("location-details-toggle").focus();
+
+    const map = form(page).locator(".leaflet-container");
+    const pin = map.locator(".leaflet-marker-icon");
+    await expect(form(page).getByText("אפשר לגרור את הסיכה כדי לדייק את המיקום")).toBeVisible();
+    await expect(pin).toBeVisible();
+    await expect(form(page).getByTestId("location-address-unresolved")).toContainText("או לסמן את הנקודה על המפה");
+    // One line says the address was not found, not the search field's as well.
+    await expect(form(page).getByTestId("address-search-no-results-hint")).toHaveCount(0);
+    await map.scrollIntoViewIfNeeded();
+    await layoutSettled(map);
+    // Shorter on a phone, so the save button is not a screen away (frame borders: 2px).
+    expect(Math.round((await map.boundingBox())!.height)).toBe(isMobile ? 206 : 298);
+
+    const box = (await pin.boundingBox())!;
+    // Wide enough for a finger, while the drawing keeps its own size.
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(await pin.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), el.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)];
+    })).toEqual([25, 41]);
+    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const steps = [1, 2, 3, 4, 5, 6].map((n) => ({ x: from.x + n * 10, y: from.y + n * 5 }));
+    await dragAlong(page, isMobile, from, steps);
+
+    await expect(form(page).getByText("המיקום עודכן ידנית על המפה")).toBeVisible();
+    // The map stayed put: the pin is where she let go, not back in the middle.
+    const after = (await pin.boundingBox())!;
+    expect(Math.abs(after.x - box.x - 60)).toBeLessThan(4);
+    expect(Math.abs(after.y - box.y - 30)).toBeLessThan(4);
+
+    await saveBtn(page).click();
+    await expect(form(page)).toHaveCount(0);
+    const body = writes.find((w) => w.method === "POST")!.body as Loc;
+    // East and south of the town centre, by less than a kilometre.
+    expect(body.lng! - 35.0817).toBeGreaterThan(0.001);
+    expect(body.lng! - 35.0817).toBeLessThan(0.01);
+    expect(32.9278 - body.lat!).toBeGreaterThan(0.0005);
+    expect(32.9278 - body.lat!).toBeLessThan(0.01);
+    expect(body.location_precision).toBe("exact");
+  });
+
+  test("while the lookup is still running, leaving the address field takes its «…» away", async ({ page }) => {
+    await stubEdit(page);
+    await page.route("**/cities/center**", (r) =>
+      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ center: { lat: 32.9278, lng: 35.0817 } }) }));
+    // A geocoder that never answers, so the search stays «running» all along.
+    await page.route("**/nominatim.openstreetmap.org/**", () => {});
+    await openLocations(page);
+    await startAdding(page, "עכו");
+    const address = form(page).getByTestId("location-address-field").getByRole("combobox");
+    await address.fill("דרך הכרמים");
+    const searching = form(page).getByTestId("address-search-searching");
+    await expect(searching).toBeVisible();
+    // The whole height of the field answers a finger, not only the text line.
+    expect((await address.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.getByTestId("location-details-toggle").focus();
+    await expect(form(page).locator(".leaflet-container")).toBeVisible();
+    await expect(searching).toBeHidden();
+  });
+
+  test("a slow press on a button right after typing the address is not lost to the opening map", async ({ page }) => {
+    await stubEdit(page);
+    await page.route("**/cities/center**", (r) =>
+      r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ center: { lat: 32.9278, lng: 35.0817 } }) }));
+    await page.route("**/nominatim.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+    await openLocations(page);
+    await startAdding(page, "עכו");
+    const address = form(page).getByTestId("location-address-field").getByRole("combobox");
+    const lookup = page.waitForResponse("**/nominatim.openstreetmap.org/**");
+    await address.fill("דרך הכרמים");
+    await lookup;
+    await expect(form(page).getByTestId("location-address-unresolved")).toBeVisible();
+    // The town's centre is known from here on, so nothing but the wait holds the map back.
+    await page.getByTestId("location-details-toggle").focus();
+    await expect(form(page).locator(".leaflet-container")).toBeVisible();
+    await address.focus();
+    await expect(form(page).locator(".leaflet-container")).toHaveCount(0);
+
+    await page.getByTestId("location-details-toggle").click({ delay: 150 });
+    await expect(labelInput(page)).toBeVisible();
+  });
+});
+
 test.describe("locations editor — the same-town label rule", () => {
   // MT:MEH-1421:4 · MT:MEH-1421:5 (a) — the existing location has a label: it is named.
   test("a second location in the same town without a label is refused, naming the existing label", async ({ page }) => {

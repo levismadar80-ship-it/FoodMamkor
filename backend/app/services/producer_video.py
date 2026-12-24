@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import SplitResult, parse_qs, urlsplit
 
 YOUTUBE = "youtube"
 INSTAGRAM = "instagram"
@@ -99,34 +99,30 @@ def _instagram(path: str) -> str | None:
     return None
 
 
+def _video_key_if(shape: re.Pattern[str], prefix: str, video_id: str) -> str | None:
+    """`prefix/id` when the id has the provider's shape."""
+    return f"{prefix}/{video_id}" if shape.match(video_id) else None
+
+
 def _facebook(host: str, path: str, query: str) -> str | None:
     segs = _segments(path)
     if host in _FB_SHORT_HOSTS:
-        code = segs[0] if segs else ""
-        return f"fbw/{code}" if _FB_CODE.match(code) else None
+        return _video_key_if(_FB_CODE, "fbw", segs[0] if segs else "")
     if segs[:1] == ["share"] and len(segs) >= 3 and segs[1] in {"v", "r"}:
-        return f"share/{segs[1]}/{segs[2]}" if _FB_CODE.match(segs[2]) else None
+        return _video_key_if(_FB_CODE, f"share/{segs[1]}", segs[2])
     if segs[:1] == ["watch"]:
-        vid = (parse_qs(query).get("v") or [""])[0]
-        return f"v/{vid}" if _FB_NUM.match(vid) else None
+        return _video_key_if(_FB_NUM, "v", (parse_qs(query).get("v") or [""])[0])
     if segs[:1] == ["reel"] and len(segs) >= 2:
-        return f"v/{segs[1]}" if _FB_NUM.match(segs[1]) else None
+        return _video_key_if(_FB_NUM, "v", segs[1])
     # /<page>/videos/<id> and /<page>/videos/<title>/<id>
     if len(segs) >= 3 and segs[1] == "videos":
-        vid = segs[-1]
-        return f"v/{vid}" if _FB_NUM.match(vid) else None
+        return _video_key_if(_FB_NUM, "v", segs[-1])
     return None
 
 
-def parse_video_url(raw: str | None) -> ParsedVideo | None:
-    """Return the video a link points at, or None for anything else.
-
-    https (or http, rebuilt as https), a closed host list, a strict id shape per provider. A link
-    to a profile, a channel or a playlist is None: the page shows one video.
-    """
-    if not raw:
-        return None
-    text = raw.strip()
+def _web_address(raw: str | None) -> tuple[str, SplitResult] | None:
+    """(host, parts) of an http(s) link with no user name or port."""
+    text = (raw or "").strip()
     if not text or len(text) > MAX_URL_LENGTH or any(c.isspace() for c in text):
         return None
     if "://" not in text:
@@ -140,6 +136,19 @@ def parse_video_url(raw: str | None) -> ParsedVideo | None:
         return None
     if parts.scheme.lower() not in {"https", "http"} or bad_authority:
         return None
+    return host, parts
+
+
+def parse_video_url(raw: str | None) -> ParsedVideo | None:
+    """Return the video a link points at, or None for anything else.
+
+    https (or http, rebuilt as https), a closed host list, a strict id shape per provider. A link
+    to a profile, a channel or a playlist is None: the page shows one video.
+    """
+    address = _web_address(raw)
+    if address is None:
+        return None
+    host, parts = address
     key: str | None
     if host in _YT_HOSTS or host in _YT_SHORT_HOSTS:
         key, provider = _youtube(host, parts.path, parts.query), YOUTUBE

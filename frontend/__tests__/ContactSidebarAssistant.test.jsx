@@ -123,11 +123,11 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
     }
   });
 
-  it("rechecks fit when only the live section tab offset changes", async () => {
+  it("rechecks fit when only the live header height changes", async () => {
     const realComputedStyle = window.getComputedStyle.bind(window);
     const root = document.documentElement;
-    const previousOffset = root.style.getPropertyValue("--section-nav-h");
-    const previousPriority = root.style.getPropertyPriority("--section-nav-h");
+    const previousOffset = root.style.getPropertyValue("--chrome-top");
+    const previousPriority = root.style.getPropertyPriority("--chrome-top");
     const originalHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
     const observe = vi.fn();
     vi.stubGlobal("ResizeObserver", class {
@@ -144,21 +144,21 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
       vi.spyOn(stack, "getBoundingClientRect").mockImplementation(() => ({ height: 390 }));
       vi.spyOn(window, "getComputedStyle").mockImplementation((node, ...options) =>
         node === stack
-          ? { top: `${100 + Number.parseInt(root.style.getPropertyValue("--section-nav-h") || "68", 10)}px` }
+          ? { top: `${100 + Number.parseInt(root.style.getPropertyValue("--chrome-top") || "68", 10)}px` }
           : realComputedStyle(node, ...options),
       );
 
       // Guarantee the first offset differs from the observer's initial value.
       const fittingOffset = previousOffset === "68px" ? "67px" : "68px";
-      root.style.setProperty("--section-nav-h", fittingOffset);
+      root.style.setProperty("--chrome-top", fittingOffset);
       await waitFor(() => expect(stack).toHaveAttribute("data-sticky-fit"));
       // No window resize or stack ResizeObserver callback occurs here.
-      root.style.setProperty("--section-nav-h", `${window.innerHeight - 390 - 100 + 10}px`);
+      root.style.setProperty("--chrome-top", `${window.innerHeight - 390 - 100 + 10}px`);
       await waitFor(() => expect(stack).not.toHaveAttribute("data-sticky-fit"));
     } finally {
       unmount?.();
-      if (previousOffset) root.style.setProperty("--section-nav-h", previousOffset, previousPriority);
-      else root.style.removeProperty("--section-nav-h");
+      if (previousOffset) root.style.setProperty("--chrome-top", previousOffset, previousPriority);
+      else root.style.removeProperty("--chrome-top");
       if (originalHeight) Object.defineProperty(window, "innerHeight", originalHeight);
       vi.restoreAllMocks();
       vi.unstubAllGlobals();

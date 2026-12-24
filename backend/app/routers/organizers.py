@@ -102,6 +102,7 @@ def get_organizer(
         instagram=organizer.instagram,
         website=organizer.website,
         facebook=organizer.facebook,
+        tiktok=organizer.tiktok,
         # MEH-2475: the profile + contact fields the dashboard collects.
         owner_bio=organizer.owner_bio,
         owner_photo_url=organizer.owner_photo_url,

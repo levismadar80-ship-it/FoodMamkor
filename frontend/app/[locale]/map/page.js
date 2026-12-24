@@ -8,6 +8,7 @@ import { fetchProducersForSSR } from "@/lib/map-ssr-producers";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import { cityLabelFor } from "@/lib/city-label-server";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -85,7 +86,7 @@ export default async function MapPage({ params }) {
           {producers.map((p) => (
             <li key={p.id}>
               <Link href={`/${p.slug}`}>
-                {p.name}{p.city ? ` | ${p.city}` : ""}
+                {p.name}{p.city ? ` | ${cityLabelFor(locale, p.city)}` : ""}
               </Link>
             </li>
           ))}

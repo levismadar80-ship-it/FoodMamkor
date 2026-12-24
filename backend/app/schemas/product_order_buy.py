@@ -80,6 +80,18 @@ class PhoneCodeIn(BaseModel):
     phone: str = Field(..., min_length=9, max_length=20)
 
 
+class PhoneKnownIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: str = Field(..., min_length=9, max_length=20)
+
+
+class PhoneKnownOut(BaseModel):
+    """MEH-3684: whether this browser may order to the phone without a code."""
+
+    known: bool
+
+
 class OrderLineIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

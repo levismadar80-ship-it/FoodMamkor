@@ -120,6 +120,9 @@ function InviteForm({ onSend, busy, full }) {
   );
 }
 
+/** The card's address: /producer/dashboard/tools#staff (lib/whats-new.js UPDATE_LINKS). */
+const STAFF_ANCHOR = "staff";
+
 export default function StaffCard() {
   const t = useTranslations("dashboard.producer.staff");
   const tErr = useTranslations("dashboard.producer.section_errors");
@@ -145,6 +148,13 @@ export default function StaffCard() {
   };
   const send = (/** @type {string} */ email) => run(() => inviteStaff(email), t("sent", { email }));
 
+  // The card mounts after its read, past the browser's own jump to the hash
+  // («מה חדש» links here).
+  const shown = Boolean(state?.on);
+  useEffect(() => {
+    if (shown && window.location.hash === `#${STAFF_ANCHOR}`) document.getElementById(STAFF_ANCHOR)?.scrollIntoView({ block: "start" });
+  }, [shown]);
+
   if (!state || !state.on) return null;
   // An expired invite stops counting toward the cap (producer_staff.py `_counted`).
   const counted = state.staff.filter((row) => !row.expired).length;
@@ -152,7 +162,7 @@ export default function StaffCard() {
     // MEH-4031: its own «צוות» group on the tab, so it no longer reads as part
     // of «תוכן» above it. The heading lives here, not in the page, so it hides
     // with the card (organizer, ordering off) and never stands alone.
-    <section data-testid="tools-group-staff" className="mt-8">
+    <section id={STAFF_ANCHOR} data-testid="tools-group-staff" className="mt-8 scroll-mt-40">
       <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
       <div data-testid="staff-card" className="bg-surface border border-border rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

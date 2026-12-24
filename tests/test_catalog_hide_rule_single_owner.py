@@ -348,7 +348,7 @@ def test_every_converted_reader_composes_the_helper():
     "I refactored" and "I dropped a reader" produce the same red.
     """
     expected = {
-        "services/producer_listing.py": 2,  # q + count_q
+        "services/producer_listing.py": 1,  # one list of conditions, applied to q and count_q
         # MEH-3559: the handlers moved from routers/producers.py.
         "services/producer_catalog.py": 2,  # /count, /random (/cities deleted, MEH-3527)
         "routers/marketing.py": 1,  # /stats
