@@ -505,7 +505,7 @@ describe("MEH-2461 organizer page", () => {
       respond(200, { ...ORG, images: [IMG(1), IMG(2)] });
       await renderPage();
       fireEvent.click(screen.getByTestId("gallery-view-all"));
-      expect(screen.getByTestId("lightbox-counter").textContent).toContain("2");
+      expect((await screen.findByTestId("lightbox-counter")).textContent).toContain("2");
       fireEvent.click(screen.getByTestId("lightbox-next"));
       expect(screen.getByRole("dialog").querySelector("img").getAttribute("src")).toContain("p2.jpg");
     });
@@ -514,7 +514,7 @@ describe("MEH-2461 organizer page", () => {
       await renderPage();
       const pill = screen.getByTestId("gallery-view-all");
       fireEvent.click(pill);
-      const dialog = screen.getByRole("dialog");
+      const dialog = await screen.findByRole("dialog");
       expect(dialog.querySelector("img").getAttribute("src")).toContain("p1.jpg");
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
