@@ -10,7 +10,7 @@ OK is her approval. The right column still waits for her, and so does going live
 
 | A model decides | Stays with Sapir |
 |---|---|
-| A look she already approved, on more screens (link her approval) | A new page, a new look, a new term, marketing text |
+| Every design, new pages and new looks too (Fable only) | A new term, marketing text, a page she did not ask for |
 | Layout fixes, a missing error or empty state | Money, terms, privacy |
 | Generic copy in buttons, errors and empty screens | The database, deleting, sign-in, security |
 | Tests and internal docs | Messages to businesses or customers |
@@ -45,18 +45,26 @@ from that account cancels the OK, because it may be an objection. Any later push
 a merge from staging too, needs a new verdict. GitHub does not check this after
 the label is gone, so a thread that pushes puts the label back first.
 
-## A new page or a new look (Sapir decides)
+## Designs: Fable decides
 
-A model gives an opinion here and never the approval. PR 7643 was approved from
-one long picture on 24/12 and withdrawn two minutes later, once it was seen on a
-phone. So, before the card reaches Sapir:
+Sapir, 24/12/2026: «פייבל מאשר לבד יכול להיות עוד עיצובים שאישרתי ולא בדקתי». So
+Fable approves every design without her, and a design she approved earlier goes
+through the same round and is not passed on that approval. All designs go through the thread
+"Improve site design by Emil's skill", which runs the round:
 
 1. The page starts from two different directions, not one that is polished.
 2. A page that explains a feature shows the real thing on its first screen.
-3. A model that did not build it looks at the screenshots and names the weakest
-   point. What it calls broken is fixed first.
-4. The card shows the phone screen by screen (390x844), next to a good page of
-   ours, with that weakest point in one line.
+3. Pictures as image files: the phone screen by screen (390x844), the desktop,
+   every changed state, next to a good page of ours. Not one long picture: PR
+   7643 was approved from one on 24/12 and withdrawn minutes later.
+4. A PR on the model's side: the steps above. A PR that `check` calls SAPIR:
+   one fresh Fable subagent gets the text of `… look <pr>`, and its three lines
+   go on the PR as a comment. FIX goes back to the thread that built it.
+5. A look OK answers the look and nothing else. If `check` named something that
+   is hers, the label stays until she has said yes to that too, and the card asks
+   only about that. Her earlier yes on a card about the same PR still counts for
+   its words and subjects, as long as those did not change since; it does not
+   count for the look. Any later push needs a new look verdict.
 
 Screens that repair a fault she pointed at, new or not, come with one more line:
 where else on the site the same fault was looked for, what was found, and which
@@ -95,4 +103,5 @@ Read 24/12/2026 in the owner's Chrome, as notes: Cursor's approval-agent docs
 - **Why the list stays narrow:** Rootly tried a wide rule, with no kept subjects,
   on its history. Of 8 PRs where a person had raised something real, the model
   fully raised 1, partly 4, and missed 3, two of them in migrations or sign-in.
-- None of them says a model approves design, so the design rows here are ours.
+- None of them says a model approves design, so the design rows here are ours, and
+  the weekly report shows Sapir what Fable approved and what it sent back.

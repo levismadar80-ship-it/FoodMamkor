@@ -83,3 +83,27 @@ def test_report_sees_a_revert_in_the_forms_the_repo_uses(monkeypatch, capsys, ti
     monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
     assert model_approval.report("2026-12-24") == 0
     assert f"#12 OK: {what}\n" in capsys.readouterr().out
+
+
+def test_look_gives_the_design_brief_even_when_sapir_keeps_the_pr(tmp_path, monkeypatch, capsys):
+    switch = tmp_path / "switch.txt"
+    switch.write_text("on")
+    monkeypatch.setattr(model_approval, "SWITCH", switch)
+    hers = {**HARMLESS, "filename": "frontend/app/[locale]/login/LoginClient.jsx"}
+    monkeypatch.setattr(model_approval, "read_pr", lambda n: ({"state": "open", "base": {"ref": "staging"}, "head": {"sha": "a" * 40}}, [hers]))
+    assert model_approval.run("look", ["1"]) == 0
+    assert "Look verdict: OK | FIX" in capsys.readouterr().out
+    assert model_approval.run("answer", ["1"]) == 1
+    assert "SAPIR" in capsys.readouterr().out
+
+
+def test_report_counts_what_the_model_sent_back(monkeypatch, capsys):
+    sha = "a" * 40
+    monkeypatch.setattr(model_approval, "search", lambda q: {
+        "total_count": 0 if "in:title" in q else 1, "items": [] if "in:title" in q else [{"number": 12}]})
+    notes = [{"body": f"Look verdict: {v}\nCommit: {sha}\nWhy: x", "author_association": "OWNER"} for v in ("FIX", "FIX", "OK")]
+    monkeypatch.setattr(model_approval, "comments_of", lambda n: notes)
+    monkeypatch.setattr(model_approval, "all_pages", lambda path: [{"sha": sha}])
+    monkeypatch.setattr(model_approval, "api", lambda path: {"merged": True, "state": "closed"})
+    assert model_approval.report("2026-12-24") == 0
+    assert "#12 look OK: merged as judged, sent back 2 times\n" in capsys.readouterr().out
