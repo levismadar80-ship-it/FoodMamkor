@@ -3,14 +3,20 @@
 Module:   billing_track
 Purpose:  Which track a business is on after its notice (terms §11): what it
           may choose, the choice it made, and what happens when the notice
-          runs out. The only writer of `business_billing.state`.
+          runs out without one. The only writer of `business_billing.state`.
 Touches:  billing_tracks, billing_notices (read, locked), business_billing,
           billing_state_changes. The caller commits.
 Does NOT: send anything (services/billing_notice.py), charge, or take a card.
           Cancelling or changing a track that already runs is stage 6.
 Related:  app/models/billing_accounts.py · app/pricing.py ·
           app/services/billing_statement.py · app/services/capabilities.py.
-History:  MEH-3180 (stage 3, 2026-12-23).
+History:  MEH-3180 (stage 3, 2026-12-23; no approval, no charge, 2026-12-24).
+
+A row in billing_tracks is an approval: the owner picked a track and ticked the
+updated terms (`chosen_at`, `chosen_by_user_id`; the terms version is on the
+user). Nothing else opens one, so a day with no row carries no commission
+(Sapir, 24/12/2026: a business that did not answer is not charged). The shop
+stays free and paid orders stop until it approves.
 
 A choice made during the notice is one row that starts the day after it, and
 changing one's mind before that day rewrites the row: a business cannot grow
@@ -23,6 +29,7 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app import pricing
@@ -34,21 +41,23 @@ from app.models.billing_accounts import (
 )
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
-from app.services.capabilities import LAUNCH_STATE, billing_state
+from app.services.capabilities import (
+    LAUNCH_STATE,
+    NOTICE_CAN_STOP,
+    TRACK_NOTICES,
+    billing_state,
+)
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
-# The notices that end in a track.
-TRACK_NOTICES = ("start", "joiner_end")
-# What a business may choose. The database also allows «page_only»: Sapir
-# dropped it on 24/12/2026, before anyone was on it, because it cost the same
-# as no subscription and allowed less. Nothing writes it.
+# What a business may choose. The database also allows «page_only» as a track:
+# Sapir dropped it on 24/12/2026, before anyone was on it. Nothing writes it.
 OFFERED_TRACKS = ("monthly", "yearly", "commission")
-# The track of a business that chose nothing (§11 «nochoice», «early»).
-DEFAULT_TRACK = "commission"
+# The state of a business whose notice ended and that approved nothing.
+STOPPED_STATE = "page_only"
 
 
 class NoOpenNotice(Exception):
-    """There is no notice, or its last day has passed."""
+    """There is nothing to approve now: no notice runs and nothing stopped."""
 
 
 class TrackNotOffered(Exception):
@@ -67,17 +76,16 @@ def is_launch_joiner(producer: Producer) -> bool:
     return as_utc(created).astimezone(ISRAEL_TZ).date() < pricing.LAUNCH_OVER_FROM
 
 
-def must_choose(kind: str, producer: Producer) -> bool:
-    """A launch joiner's first notice asks for nothing: it goes on at the
-    reduced rate by itself. After every other notice a business that did not
-    answer goes on without a subscription (§11 «nochoice»)."""
-    return kind != "start" or not is_launch_joiner(producer)
+def joiner_notice(kind: str, producer: Producer) -> bool:
+    """A launch joiner's first notice: the reduced rate, with no track to pick
+    (§11 «early»). It still has to approve the terms."""
+    return kind == "start" and is_launch_joiner(producer)
 
 
-def offered_tracks(kind: str, producer: Producer) -> tuple[str, ...]:
-    """Nothing for a launch joiner: it already pays the subscriber's rate and
-    no subscription fee (§11 «early»), so no other track is worth offering."""
-    return OFFERED_TRACKS if must_choose(kind, producer) else ()
+def offered_tracks(*, reduced: bool) -> tuple[str, ...]:
+    """A launch joiner already gets the subscriber's rate with no subscription
+    fee, so no other track is worth offering."""
+    return ("commission",) if reduced else OFFERED_TRACKS
 
 
 def first_day(notice: BillingNotice) -> date:
@@ -149,7 +157,7 @@ def at_reduced_rate(
     During a notice: the tracks on offer. Otherwise: the track that runs,
     until the notice that ends the joiner's months has itself ended."""
     if notice is not None:
-        return not must_choose(str(notice.kind), producer)
+        return joiner_notice(str(notice.kind), producer)
     if not is_launch_joiner(producer):
         return False
     ended = db.query(BillingNotice.id).filter(
@@ -168,9 +176,17 @@ def chosen_for(db: Session, notice: BillingNotice) -> str | None:
     return str(row.track)
 
 
-def last_notice(db: Session, producer_id: Any) -> BillingNotice | None:
+def _approved_after(db: Session, notice: BillingNotice) -> bool:
+    """Was a track approved for the days after this notice, also a late one?"""
+    row: Any = running_track(db, notice.producer_id)
+    return row is not None and row.starts_on >= first_day(notice)
+
+
+def last_notice(
+    db: Session, producer_id: Any, *, lock: bool = False
+) -> BillingNotice | None:
     """The newest notice that ends in a track, also when its last day passed."""
-    return (
+    query = (
         db.query(BillingNotice)
         .filter(
             BillingNotice.producer_id == producer_id,
@@ -178,26 +194,44 @@ def last_notice(db: Session, producer_id: Any) -> BillingNotice | None:
             BillingNotice.ends_on.isnot(None),
         )
         .order_by(BillingNotice.ends_on.desc())
-        .first()
     )
+    return (query.with_for_update() if lock else query).first()
+
+
+def stopped_since(
+    db: Session, producer: Producer, *, lock: bool = False
+) -> date | None:
+    """The first day without paid orders, for a business whose notice ended and
+    that approved nothing. None = not stopped.
+
+    A notice ends at midnight and the daily run records it in the morning, or
+    after Shabbat. In between this already says so, and she can approve."""
+    notice = last_notice(db, producer.id, lock=lock)
+    if notice is None or first_day(notice) > israel_today():
+        return None
+    state = billing_state(db, producer.id)
+    waits = state in NOTICE_CAN_STOP and not _approved_after(db, notice)
+    return first_day(notice) if waits or state == STOPPED_STATE else None
 
 
 def current_track(db: Session, producer: Producer) -> tuple[str, date] | None:
-    """The track that runs, or the one chosen to start, and its first day.
-
-    A notice ends at midnight and the daily run records it in the morning, or
-    after Shabbat. In between a business that chose nothing is already on the
-    track §11 gives it, so this says so and never «everything is free»."""
+    """The track that runs, or the one approved to start, and its first day."""
     row: Any = running_track(db, producer.id)
-    notice = last_notice(db, producer.id)
-    waits = (
-        notice is not None
-        and first_day(notice) <= israel_today()
-        and billing_state(db, producer.id) == "notice"
-    )
-    if waits and notice is not None and chosen_for(db, notice) is None:
-        return DEFAULT_TRACK, first_day(notice)
     return (str(row.track), row.starts_on) if row is not None else None
+
+
+def approved_on(db: Session, producer_id: Any, day: date) -> bool:
+    """Did an approved track cover this day? Without one nothing is owed."""
+    return (
+        db.query(BillingTrack.id)
+        .filter(
+            BillingTrack.producer_id == producer_id,
+            BillingTrack.starts_on <= day,
+            or_(BillingTrack.ends_before.is_(None), BillingTrack.ends_before > day),
+        )
+        .first()
+        is not None
+    )
 
 
 def move_state(
@@ -222,74 +256,82 @@ def move_state(
     )
 
 
-def _open_track(  # noqa: PLR0913 — the columns of one consent
-    db: Session,
-    notice: BillingNotice,
-    track: str,
-    *,
-    chosen_by: str,
-    user_id: UUID | None = None,
-) -> BillingTrack:
-    """Write the track that starts after `notice`. An earlier track is closed
-    on that day; a choice that has not started yet is rewritten."""
-    starts: date = first_day(notice)
-    row: Any = running_track(db, notice.producer_id)
-    if row is not None and row.starts_on < starts:
-        row.ends_before = starts
+def _close_track(db: Session, producer_id: Any, day: date) -> None:
+    """End the running track before `day`, if one started earlier."""
+    row: Any = running_track(db, producer_id)
+    if row is not None and row.starts_on < day:
+        row.ends_before = day
         db.flush()
-        row = None
-    if row is None:
-        row = BillingTrack(producer_id=notice.producer_id, starts_on=starts)
-        db.add(row)
-    row.track = track
-    row.price_list_version = notice.price_list_version
-    row.chosen_by = chosen_by
-    row.chosen_by_user_id = user_id
-    row.chosen_at = utc_now()
-    db.flush()
-    return row  # type: ignore[no-any-return]
 
 
 def choose_track(
     db: Session, producer: Producer, track: str, version: int, user_id: UUID
 ) -> tuple[BillingTrack, bool]:
-    """Record the owner's choice. (row, whether it changed anything)."""
+    """Record the owner's approval of a track. (row, whether it changed
+    anything). During a notice it starts the day after it, and choosing again
+    before that day rewrites the row. After one that ended without an approval
+    it starts today, and paid orders open again."""
     notice = open_notice(db, producer.id, lock=True)
-    if notice is None:
+    if notice is not None:
+        starts, prices_version = first_day(notice), int(notice.price_list_version)  # type: ignore[arg-type]
+    elif (stopped := stopped_since(db, producer, lock=True)) is not None:
+        # The days between are nobody's: an earlier track ends where they start.
+        _close_track(db, producer.id, stopped)
+        starts = israel_today()
+        prices_version = price_list_for(db, producer.id, starts).version
+    else:
         raise NoOpenNotice
-    if track not in offered_tracks(str(notice.kind), producer):
+    reduced = at_reduced_rate(db, producer, notice)
+    if track not in offered_tracks(reduced=reduced):
         raise TrackNotOffered
-    if version != notice.price_list_version:
+    if version != prices_version:
         raise PriceListChanged
-    now = running_track(db, producer.id)
-    if now is not None and now.track == track and now.starts_on == first_day(notice):
-        return now, False
-    return _open_track(db, notice, track, chosen_by="owner", user_id=user_id), True
+    row: Any = running_track(db, producer.id)
+    if row is not None and row.starts_on < starts:
+        _close_track(db, producer.id, starts)
+        row = None
+    if row is not None and row.track == track:
+        return row, False
+    if row is None:
+        row = BillingTrack(producer_id=producer.id, starts_on=starts)
+        db.add(row)
+    row.track = track
+    row.price_list_version = prices_version
+    row.chosen_by = "owner"
+    row.chosen_by_user_id = user_id
+    row.chosen_at = utc_now()
+    db.flush()
+    if notice is None and billing_state(db, producer.id) != "unpaid":
+        move_state(db, producer.id, "active", "approved_late", prices_version)
+    return row, True
 
 
-def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> str | None:
-    """The notice ran out: apply what was chosen, or what §11 says when
-    nothing was. Returns the track nobody chose, or None when one was chosen."""
-    row = running_track(db, producer.id)
-    chosen = row is not None and row.starts_on == first_day(notice)
-    by_default: str | None = None
-    if not chosen:
-        by_default = DEFAULT_TRACK
-        _open_track(db, notice, by_default, chosen_by="notice_ended")
-    # `joiner_end` runs while the business is charged as usual, or owes.
-    if billing_state(db, producer.id) != "notice":
-        return by_default
-    version: Any = notice.price_list_version
-    reason = "track_chosen" if chosen else "notice_ended"
-    move_state(db, producer.id, "active", reason, version)
-    return by_default
+def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> bool:
+    """The notice ran out. Was a track approved? If not, nothing is charged
+    from its first day on, and paid orders stop until one is.
+
+    She may have approved since the caller read its list: the notice is locked
+    as choose_track() locks it, and the track is read after that."""
+    last_notice(db, producer.id, lock=True)
+    approved = _approved_after(db, notice)
+    if not approved:
+        _close_track(db, producer.id, first_day(notice))
+    # A business that owes stays `unpaid`, which is closed too.
+    if billing_state(db, producer.id) in ("notice", "active"):
+        to_state = "active" if approved else STOPPED_STATE
+        reason = "track_chosen" if approved else "notice_ended"
+        move_state(db, producer.id, to_state, reason, notice.price_list_version)  # type: ignore[arg-type]
+    return approved
 
 
 __all__ = [
+    "STOPPED_STATE",
+    "TRACK_NOTICES",
     "LAUNCH_STATE",
     "NoOpenNotice",
     "PriceListChanged",
     "TrackNotOffered",
+    "approved_on",
     "choose_track",
     "current_track",
     "end_notice",
@@ -297,10 +339,11 @@ __all__ = [
     "is_launch_joiner",
     "every_list_told",
     "lists_told",
+    "joiner_notice",
     "move_state",
-    "must_choose",
     "offered_tracks",
     "open_notice",
     "price_list_for",
     "running_track",
+    "stopped_since",
 ]

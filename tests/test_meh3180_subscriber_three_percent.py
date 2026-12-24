@@ -38,6 +38,7 @@ def test_every_business_pays_three_percent_whenever_it_joined(joined, plan):
         launch_over_from=date(2027, 5, 2),
         joiner_months_used=V2.launch_joiner_months if plan else 0,
         subscriptions=[Subscription(plan, date(2027, 5, 1))] if plan else [],
+        approved=[(date(2027, 5, 1), None)],
     )
     when = datetime(2027, 6, 10, 9, 0, tzinfo=timezone.utc)
     booking = Booking("product_order", when, 1, 200_000, 10_000, 2)

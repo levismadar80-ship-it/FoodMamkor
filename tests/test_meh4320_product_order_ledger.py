@@ -115,7 +115,7 @@ def test_a_ledger_failure_does_not_fail_the_handover(client, db, monkeypatch):
     def broken(*_args):
         raise RuntimeError("price list unavailable")
 
-    monkeypatch.setattr(billing_ledger, "price_list_for", broken)
+    monkeypatch.setattr(billing_ledger.billing_track, "price_list_for", broken)
     shop = Shop(db)
     order = stored_order(db, shop, "ready", pickup_code="4821")
     res = _hand_over(client, shop, order)

@@ -17,7 +17,6 @@ from app.models.billing_accounts import (
     BillingNotice,
     BillingStatement,
     BillingTrack,
-    BillingTrack,
 )
 from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
@@ -62,6 +61,27 @@ def switched_on(monkeypatch, clock, mail):
     monkeypatch.setattr(pricing, "LAUNCH_OVER_FROM", date(2020, 1, 1))
 
 
+def approve(db, producer_id, track, starts_on, ends_before=None):
+    """The owner approved `track` from a day; what ran before it ends there."""
+    db.query(BillingTrack).filter_by(
+        producer_id=producer_id, starts_on=starts_on
+    ).delete()
+    db.query(BillingTrack).filter_by(producer_id=producer_id, ends_before=None).update(
+        {"ends_before": starts_on}
+    )
+    db.add(
+        BillingTrack(
+            producer_id=producer_id,
+            track=track,
+            starts_on=starts_on,
+            ends_before=ends_before,
+            price_list_version=VERSION,
+            chosen_by="owner",
+        )
+    )
+    db.commit()
+
+
 def billed(db, name="משק הדגן", email="owner@farm.co.il", state="active"):
     producer = make_producer(db, name=name)
     producer.created_at = datetime(2026, 6, 1, tzinfo=timezone.utc)
@@ -78,6 +98,8 @@ def billed(db, name="משק הדגן", email="owner@farm.co.il", state="active")
         )
     )
     db.commit()
+    if state in ("active", "unpaid"):
+        approve(db, producer.id, "commission", BILLED_FROM)
     return user
 
 
@@ -237,6 +259,53 @@ def test_a_business_that_is_not_billed_gets_no_summary(db, switched_on, mail, st
     assert db.query(BillingStatement).count() == 0
 
 
+def test_days_with_no_approved_track_are_in_no_sum(client, db, owner, switched_on):
+    """§11 «nochoice»: approved until 10/3 and again from 20/3. What was counted
+    in between carries no commission, and does not help reach the threshold."""
+    approve(db, owner.producer_id, "commission", BILLED_FROM, date(2027, 3, 10))
+    approve(db, owner.producer_id, "commission", date(2027, 3, 20))
+    first = book(db, owner, 700, date(2027, 3, 9))
+    between = book(db, owner, 5000, date(2027, 3, 10))
+    last = book(db, owner, 400, date(2027, 3, 20))
+    run()
+    row = statement(db, owner)
+    assert (row.bookings, row.value_agorot) == (2, 1100 * SHEKEL)
+    assert row.commission_agorot == first.fee_agorot + last.fee_agorot
+    detail = client.get(
+        f"/producers/me/billing/statements/{row.id}", headers=auth_header(owner)
+    ).json()
+    assert [r["value_agorot"] for r in detail["rows"]] == [70000, 40000]
+    refused = report(client, owner, row.id, between.id)
+    assert code(refused) == "billing_report_no_booking"
+
+
+def test_an_unapproved_booking_does_not_take_a_month_over_the_threshold(
+    db, owner, switched_on, mail
+):
+    approve(db, owner.producer_id, "commission", BILLED_FROM, date(2027, 3, 10))
+    book(db, owner, 999, date(2027, 3, 9))
+    book(db, owner, 5000, date(2027, 3, 11))
+    run()
+    assert statement(db, owner).status == "nothing_due"
+    assert mail["sent"] == []
+
+
+def test_a_business_that_stopped_gets_the_summary_of_its_approved_days_only(
+    db, owner, switched_on, clock
+):
+    """Its track ended on 1/4 with no approval: March is summed up, April not."""
+    approve(db, owner.producer_id, "commission", BILLED_FROM, date(2027, 4, 1))
+    db.get(BusinessBilling, owner.producer_id).state = "page_only"
+    db.commit()
+    book(db, owner, 2000)
+    book(db, owner, 3000, date(2027, 4, 10))
+    clock(date(2027, 5, 3))
+    run()
+    months = [m for (m,) in db.query(BillingStatement.month)]
+    assert months == [BILLED_FROM]
+    assert statement(db, owner).total_agorot == 10000
+
+
 def test_missed_months_are_all_written_and_the_running_one_is_not(
     db, owner, switched_on, clock
 ):
@@ -258,6 +327,7 @@ def test_nothing_goes_out_on_shabbat(db, owner, switched_on, clock, mail):
 
 def test_one_business_that_fails_does_not_stop_the_next(db, owner, switched_on, mail):
     # Two subscriptions that overlap are refused, not guessed.
+    db.query(BillingTrack).delete()
     for plan, start in (("yearly", date(2027, 3, 1)), ("monthly", date(2027, 3, 5))):
         db.add(
             BillingTrack(
@@ -281,16 +351,7 @@ def test_one_business_that_fails_does_not_stop_the_next(db, owner, switched_on, 
 def test_a_subscription_month_is_charged_the_fee_and_the_lower_rate(
     db, owner, switched_on, mail
 ):
-    db.add(
-        BillingTrack(
-            producer_id=owner.producer_id,
-            track="monthly",
-            starts_on=BILLED_FROM,
-            price_list_version=VERSION,
-            chosen_by="owner",
-        )
-    )
-    db.commit()
+    approve(db, owner.producer_id, "monthly", BILLED_FROM)
     book(db, owner, 2000)
     run()
     row = statement(db, owner)
@@ -299,16 +360,7 @@ def test_a_subscription_month_is_charged_the_fee_and_the_lower_rate(
 
 
 def test_a_fee_with_no_booking_offers_no_report(db, owner, switched_on, mail):
-    db.add(
-        BillingTrack(
-            producer_id=owner.producer_id,
-            track="monthly",
-            starts_on=BILLED_FROM,
-            price_list_version=VERSION,
-            chosen_by="owner",
-        )
-    )
-    db.commit()
+    approve(db, owner.producer_id, "monthly", BILLED_FROM)
     run()
     [(_, _, body)] = mail["sent"]
     assert "סך הכול לתשלום: 49 ₪" in body
@@ -363,16 +415,7 @@ def test_the_reduced_rate_does_not_end_without_a_notice(
     db.query(BillingStatement).filter(
         BillingStatement.month >= date(2026, 12, 1)
     ).update({"uses_joiner_month": False})
-    db.add(
-        BillingTrack(
-            producer_id=owner.producer_id,
-            track="monthly",
-            starts_on=date(2027, 4, 1),
-            price_list_version=VERSION,
-            chosen_by="owner",
-        )
-    )
-    db.commit()
+    approve(db, owner.producer_id, "monthly", date(2027, 4, 1))
     april = billing_month.compute(db, producer, billing_month.Month(2027, 4))
     assert (april.commission_agorot, april.subscription_fee_agorot) == (6000, 4900)
 

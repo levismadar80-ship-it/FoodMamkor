@@ -42,6 +42,7 @@ from app.database import get_db
 from app.models import Event, Experience, Producer, Registration, User
 from app.rate_limit import email_from_body, limiter
 from app.services import billing_ledger  # MEH-3179
+from app.services import capabilities  # MEH-3180
 from app.services.producer_listing import is_live_owner_row  # MEH-2952
 from app.routers.experiences import _publicly_visible_query
 from app.schemas.schemas import (
@@ -94,6 +95,19 @@ def _has_started(day: date, at: time | None) -> bool:
     return at is not None and israel_now().time() >= at
 
 
+def _paid_stopped(db: Session, item: Event | Experience) -> bool:
+    """MEH-3180: a paid sign-up with a business that did not approve the
+    payment terms. A free one goes on, and so does a host with no business."""
+    if isinstance(item, Event):
+        price, producer_id = item.price, item.producer_id
+    else:
+        price = item.price_per_person
+        producer_id = item.host.producer_id if item.host is not None else None
+    return capabilities.is_paid_site_signup(
+        price, item.registration_method, on_request=item.price_on_request
+    ) and capabilities.orders_stopped(db, producer_id)
+
+
 def _places_to_offer(
     db: Session, item: Event | Experience, reg: Registration | None = None
 ) -> int | None:
@@ -103,6 +117,8 @@ def _places_to_offer(
     tally of off-site sign-ups shares it). Mirrors the sign-up gates above.
     MEH-3315: how many places are free (0 = offer nothing, None = no cap)."""
     if not item.is_active or item.registration_method != "site_form":
+        return 0
+    if _paid_stopped(db, item):
         return 0
     recurring = bool(getattr(item, "is_recurring", False))
     if _has_started(item.event_date, item.event_time) and not recurring:  # type: ignore[arg-type]
@@ -145,7 +161,7 @@ def _event_for_signup(db: Session, event_id: UUID) -> Event:
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
     if not event.is_active or _has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
         raise HTTPException(status_code=409, detail=_CLOSED)
-    if event.registration_method != "site_form":
+    if event.registration_method != "site_form" or _paid_stopped(db, event):
         raise HTTPException(status_code=409, detail=_CLOSED)
     return event
 
@@ -172,7 +188,7 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     started = _has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
     if not ex.is_active or (started and not ex.is_recurring):
         raise HTTPException(status_code=409, detail=_CLOSED)
-    if ex.registration_method != "site_form":
+    if ex.registration_method != "site_form" or _paid_stopped(db, ex):
         raise HTTPException(status_code=409, detail=_CLOSED)
     return ex
 

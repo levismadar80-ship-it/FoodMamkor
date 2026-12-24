@@ -4,9 +4,10 @@
 /**
  * Module:   producer/dashboard/billing/page
  * Purpose:  «המסלול שלכם»: where the business stands in billing. While a
- *           written notice runs it chooses how to go on; before one it reads
- *           that everything is free; after one it reads the track that runs
- *           (MEH-3180 stage 3, terms §11).
+ *           written notice runs it approves the payment terms; before one it
+ *           reads that everything is free; after one it reads the track that
+ *           runs, or that paid orders stopped until it approves (MEH-3180
+ *           stage 3, terms §11).
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
  *           BillingTrackChoice.jsx), charge, or hold the monthly summaries
@@ -16,11 +17,13 @@
  *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
  * History:  MEH-3180 (creation, 2026-12-23).
  *
- * States: loading · error with a retry · no notice · must choose · launch
- * joiner (nothing to do) · chosen, can still change · a track that runs.
+ * States: loading · error with a retry · no notice · a notice (several tracks
+ * · a launch joiner's one track; each waiting or approved) · a track that runs
+ * · stopped with no approval (never charged · the reduced months ended) ·
+ * opened again just now.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -36,6 +39,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import BillingTrackChoice, { TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 
 /** @typedef {import("@/components/producer/BillingTrackChoice").BillingAccount} BillingAccount */
@@ -44,41 +48,92 @@ import Link from "@/components/ui/Link";
 function Threshold({ account }) {
   const t = useTranslations("dashboard.producer.billing");
   return (
-    <p className="mb-6 text-text" data-testid="billing-threshold">
+    <p className="my-4 text-text" data-testid="billing-threshold">
       {t("threshold", { amount: formatAgorot(account.prices.threshold_paid_bookings_agorot) })}
     </p>
   );
 }
 
+/**
+ * A saved approval takes the form away, so the message that replaces it takes
+ * the focus. @param {{ focus: boolean, [key: string]: any }} props
+ */
+function SavedMessage({ focus, ...rest }) {
+  const message = useRef(/** @type {HTMLElement | null} */ (null));
+  useEffect(() => {
+    if (focus) message.current?.focus();
+  }, [focus]);
+  return <InlineMessage ref={message} tabIndex={-1} tone="success" {...rest} />;
+}
+
 /** @param {{ account: BillingAccount, onSaved: (account: BillingAccount) => void }} props */
 function NoticeState({ account, onSaved }) {
+  const [savedNow, setSavedNow] = useState(false);
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   const until = /** @type {string} */ (account.choose_until);
   const startsOn = addDays(until, 1);
   const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale), percent: account.prices.subscriber_booking_percent };
+  const joiner = account.offered.length === 1;
   // Charged already: this notice is the end of a launch joiner's reduced rate.
   const reducedEnds = account.state !== "notice";
   const lead = reducedEnds ? "notice_lead_reduced_ends" : "notice_lead";
   return (
     <>
       <p className="mb-3 text-text" data-testid="billing-notice-lead">
-        {t(account.must_choose ? lead : "notice_lead_joiner", dates)}
+        {t(joiner ? "notice_lead_joiner" : lead, dates)}
       </p>
       {!reducedEnds && (
         <p className="mb-3 text-text" data-testid="billing-counted">
           {t("counted", { bags: rescueBagsEnabled() ? "on" : "off" })}
         </p>
       )}
-      <Threshold account={account} />
-      {account.must_choose ? (
-        <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
+      {joiner && (
+        // «המסלול שלכם מ-…» only once it is approved.
+        <TrackCard account={account} track={account.offered[0]} startsOn={account.approved ? startsOn : null} />
+      )}
+      {joiner && account.approved ? (
+        // One track: once approved there is nothing left to change.
+        <>
+          <SavedMessage focus={savedNow} className="mt-4" data-testid="billing-track-saved">
+            {t("saved_joiner", dates)}
+          </SavedMessage>
+          <Threshold account={account} />
+        </>
       ) : (
         <>
-          <TrackCard account={account} track="commission" startsOn={startsOn} />
-          <p className="mt-4 text-text" data-testid="billing-nothing-to-do">{t("no_choice_joiner")}</p>
+          {joiner && <ApproveOnly />}
+          <BillingTrackChoice account={account} startsOn={startsOn} onSaved={(next) => { setSavedNow(true); onSaved(next); }} />
         </>
       )}
+    </>
+  );
+}
+
+/** A launch joiner picks no track, only ticks. */
+function ApproveOnly() {
+  const t = useTranslations("dashboard.producer.billing");
+  return <p className="mt-4 text-text" data-testid="billing-approve-only">{t("no_choice_joiner")}</p>;
+}
+
+/** No approval by the last day: paid orders wait for one. @param {{ account: BillingAccount, onSaved: (account: BillingAccount) => void }} props */
+function StoppedState({ account, onSaved }) {
+  const t = useTranslations("dashboard.producer.billing");
+  const locale = useLocale();
+  const since = /** @type {string} */ (account.stopped_since);
+  const joiner = account.offered.length === 1;
+  return (
+    <>
+      <p className="mb-3 text-text" data-testid="billing-stopped">
+        {t(account.reduced_ended ? "stopped_reduced_ended" : "stopped", {
+          since: formatDate(since, locale),
+          last: formatDate(addDays(since, -1), locale),
+        })}
+      </p>
+      <p className="mb-6 text-text">{t("stopped_reopen")}</p>
+      {joiner && <TrackCard account={account} track={account.offered[0]} startsOn={null} />}
+      {joiner && <ApproveOnly />}
+      <BillingTrackChoice account={account} startsOn={null} onSaved={onSaved} />
     </>
   );
 }
@@ -89,9 +144,11 @@ function TrackCard({ account, track, startsOn }) {
   const locale = useLocale();
   return (
     <section className="rounded-lg border border-border bg-surface p-4" data-testid="billing-running">
-      <p className="text-sm text-fg-muted">
-        {t("running_since", { start: formatDate(startsOn, locale) })}
-      </p>
+      {startsOn && (
+        <p className="text-sm text-fg-muted">
+          {t("running_since", { start: formatDate(startsOn, locale) })}
+        </p>
+      )}
       <h2 className="mt-1 text-lg font-semibold text-text">
         <TrackLabel account={account} track={track} />
       </h2>
@@ -106,12 +163,24 @@ function TrackCard({ account, track, startsOn }) {
 function AccountState({ account, onSaved }) {
   const t = useTranslations("dashboard.producer.billing");
   const charged = account.state !== "launch";
+  // The form is gone once a late approval is saved, so its message lives here.
+  const [reopened, setReopened] = useState(false);
   let body = (
     <p className="text-text" data-testid="billing-free">
       {t("free")}
     </p>
   );
   if (account.choose_until) body = <NoticeState account={account} onSaved={onSaved} />;
+  else if (account.stopped_since)
+    body = (
+      <StoppedState
+        account={account}
+        onSaved={(next) => {
+          setReopened(true);
+          onSaved(next);
+        }}
+      />
+    );
   else if (charged && account.track)
     body = (
       <>
@@ -121,6 +190,11 @@ function AccountState({ account, onSaved }) {
     );
   return (
     <div data-testid="billing-content">
+      {reopened && (
+        <SavedMessage focus className="mb-4" data-testid="billing-reopened">
+          {t("saved_late")}
+        </SavedMessage>
+      )}
       {body}
       {/* Nothing was ever charged at «launch», so there is no summary to read. */}
       {charged && <BillingStatements />}

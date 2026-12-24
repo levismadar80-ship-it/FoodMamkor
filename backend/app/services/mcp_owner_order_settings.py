@@ -43,6 +43,7 @@ from app.schemas.product_orders import (
     ProducerOrderSettingsIn,
 )
 from app.services import product_lead_days, product_restock
+from app.services.capabilities import orders_stopped
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
@@ -160,6 +161,11 @@ def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> lis
         reasons.append(
             "No hand-over times yet: customers have no time to pick. Set them "
             "in the dashboard, under orders."
+        )
+    if orders_stopped(ctx.db, producer.id):
+        reasons.append(
+            "Paid orders are stopped until the owner approves the payment terms "
+            "in the dashboard, on the page «המסלול שלכם»."
         )
     if not reasons and not takes_orders(producer, _settings_row(ctx.db, producer.id)):
         reasons.append(

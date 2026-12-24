@@ -7,7 +7,8 @@ Purpose:  Terms §11 «change»: a new price list applies to a business only
           prices apply to it.
 Touches:  billing_notices (kind `price_change`), through the claim-and-send of
           services/billing_notice.py; reads billing_tracks.
-Does NOT: change a price or a track. Who pays by which list is read back from
+Does NOT: raise a price: a list with a higher price is not sent, because a
+          rise needs the owner's new approval. Change a price or a track. Who pays by which list is read back from
           the same rows (services/billing_track.py lists_told), so a business
           that could not be told goes on paying the prices it knows.
 Related:  app/pricing.py (PRICE_LISTS, PRICE_CHANGES_TO_ANNOUNCE) ·
@@ -211,6 +212,11 @@ def _tell(db: Session, producer: Any) -> bool:
     for new in _to_announce(told, today) if told else ():
         starts = first_day_of(new, today)
         old = pricing.price_list_told(told, starts)
+        if pricing.raises_a_price(old, new):
+            # Only with a new approval, which is not built (§11 «change»).
+            # Unsent, so the business stays on the prices it knows.
+            logger.error("[BILLING-NOTICE] a list that raises a price was not sent")
+            return False
         lines = changed_lines(old, new)
         if lines:
             break
