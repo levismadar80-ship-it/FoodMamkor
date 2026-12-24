@@ -21,7 +21,7 @@ export default function SentAddress({ email, onEdit }) {
         className="flex items-center justify-between gap-2 min-h-touch border border-border rounded-md bg-surface-card ps-3 pe-1"
         data-testid="sent-address"
       >
-        <bdi dir="ltr" className="min-w-0 break-all py-2 text-text">{email}</bdi>
+        <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] py-2 text-text">{email}</bdi>
         {onEdit && (
           <Button variant="text" size="sm" className="shrink-0" onClick={onEdit} aria-label={t("edit_label")} data-testid="sent-address-edit">
             {t("edit")}
