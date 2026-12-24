@@ -107,10 +107,18 @@ def _tell_bag_business(
     order: RescueOrder,
     background_tasks: BackgroundTasks,
 ) -> None:
-    """Fail-open, in a savepoint: a note never stops an account's deletion."""
+    """Fail-open, in a savepoint: a note never stops an account's deletion.
+
+    Once the pickup is over the bag was collected or not come for: nothing to
+    return, so nothing is sent. After `cancel_until` the note says so."""
+    now = utc_now()
+    if offer.pickup_end <= now:
+        return
     try:
         with db.begin_nested():
-            queue_business_refund_email(background_tasks, db, offer, order)
+            queue_business_refund_email(
+                background_tasks, db, offer, order, late=bool(offer.cancel_until <= now)
+            )
     except Exception as exc:  # noqa: BLE001 — fail-open, as every other email
         capture_background_exception(exc, task="prepay_refund_email")
         logger.exception("[user-deletion] refund note not queued")

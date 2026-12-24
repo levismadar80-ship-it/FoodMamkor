@@ -27,7 +27,7 @@ from datetime import datetime
 from typing import Any, Callable, TypeVar
 
 from fastapi import BackgroundTasks
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -47,6 +47,7 @@ from app.models.models import (
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
 from app.schemas.payment_link import refund_timing
+from app.utils.clock import utc_now
 from app.utils.money import agorot_from_shekels, shekels_text
 
 logger = logging.getLogger(__name__)
@@ -161,18 +162,45 @@ def _gb_items(gb: GroupBuy, commits: list[GroupBuyCommit]) -> list[Item]:
 
 GB_PATH = "/producer/dashboard/group-buys"
 
+# MEH-4467: what is returned once the free cancel is over, or when only part
+# of it is owed, is the business's own terms and the law, not ours to say.
+BY_YOUR_TERMS = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+
+
+def _late_leave_body(title: str, code: str, item: Item) -> str:
+    _code, agorot, deposit = item
+    paid = (
+        "אם המקדמה כבר התקבלה"
+        if deposit
+        else f"אם התשלום מראש כבר התקבל ({shekels_text(agorot)} ₪)"
+    )
+    return (
+        "שלום,\n\n"
+        f'הצטרפות לקבוצה "{title}" בוטלה עכשיו, אחרי המועד האחרון{code}.\n'
+        f"{paid}, {BY_YOUR_TERMS}\n\n"
+        f"אפשר לראות הכל בלוח הבקרה:\n{settings.frontend_url}{GB_PATH}\n\n"
+        "צוות מהמקור"
+    )
+
 
 @_fail_open
 def group_buy_leave_mails(
-    db: Session, gb: GroupBuy, commit: GroupBuyCommit
+    db: Session, gb: GroupBuy, commit: GroupBuyCommit, late: bool = False
 ) -> list[Mail]:
-    """Read BEFORE the commit row is deleted."""
+    """Read BEFORE the commit row is deleted. `late`: after the deadline, when
+    a buyer can no longer leave on her own (only her account's deletion can)."""
     items = _gb_items(gb, [commit]) if _gb_could_be_paid(gb) else []
     if not items:
         return []
     title = " ".join(str(gb.title or "").split())
     code = f" (קוד האיסוף {commit.pickup_code})" if commit.pickup_code else ""
-    body = _refund_body(f'הצטרפות לקבוצה "{title}" בוטלה עכשיו{code}.', items, GB_PATH)
+    body = (
+        _late_leave_body(title, code, items[0])
+        if late
+        else _refund_body(
+            f'הצטרפות לקבוצה "{title}" בוטלה עכשיו{code}.', items, GB_PATH
+        )
+    )
     return _mails(db, gb.producer, f'בוטלה הצטרפות לקבוצה "{title}"', body)
 
 
@@ -180,18 +208,27 @@ def group_buy_leave_mails(
 def user_leaving_mails(db: Session, user_id: Any) -> list[Mail]:
     """MEH-4467: an account that is deleted leaves its live group buys, and
     each business hears what a leave tells it. Read BEFORE the user row goes:
-    the commits cascade away with it. Closed groups are a record."""
+    the commits cascade away with it. Closed groups are a record, and once the
+    pickup is over there is nothing left to return."""
+    now = utc_now()
     commits = (
         db.query(GroupBuyCommit)
         .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
         .filter(
             GroupBuyCommit.user_id == user_id,
             GroupBuy.status.in_(("open", "funded")),
+            or_(GroupBuy.pickup_ends_at.is_(None), GroupBuy.pickup_ends_at > now),
         )
         .order_by(GroupBuyCommit.id)
         .all()
     )
-    return [m for c in commits for m in group_buy_leave_mails(db, c.group_buy, c)]
+    return [
+        m
+        for c in commits
+        for m in group_buy_leave_mails(
+            db, c.group_buy, c, late=c.group_buy.deadline < now
+        )
+    ]
 
 
 @_fail_open
@@ -217,12 +254,12 @@ def group_buy_lowered_mails(
     ask = (
         "אם המקדמה כבר התקבלה, ייתכן שצריך להחזיר חלק ממנה."
         if timing == "deposit"
-        else f"אם התשלום מראש כבר התקבל, ההפרש ששולם הוא {shekels_text(agorot_from_shekels(owed))} ₪."
+        else f"אם התשלום מראש על {before} כבר התקבל, ההפרש הוא {shekels_text(agorot_from_shekels(owed))} ₪."
     )
     body = (
         "שלום,\n\n"
         f'הכמות בהצטרפות אחת לקבוצה "{title}"{code} ירדה מ-{before} ל-{now}.\n'
-        f"{ask} ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n\n"
+        f"{ask} {BY_YOUR_TERMS}\n\n"
         f"אפשר לראות הכל בלוח הבקרה:\n{settings.frontend_url}{GB_PATH}\n\n"
         "צוות מהמקור"
     )
