@@ -4,7 +4,9 @@
  * some screens drew «13 ₪» with the sign right of the number and others left).
  *
  * Fails a JSX element that forces dir="ltr" (also `cond ? "ltr" : …`) around a
- * formatter call or a price value. Source-text guard: nothing runs a layout
+ * formatter call or a price value, a <bdi> with no dir around one (a price has
+ * no letters, so «auto» is left-to-right), and a price wrapped in FSI (\u2068)
+ * inside a sentence, for the same reason. Source-text guard: nothing runs a layout
  * here. Fields (<input>, <Input>) keep ltr for typing digits and are skipped.
  *
  * Blind spot: a price passed in under another name (`{value}`), and CSS
@@ -19,24 +21,33 @@ import traverseMod from "@babel/traverse";
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 const PRICE_CALL = /^(formatPrice|formatPriceRange|formatAgorot|shekels)$/;
-const PRICE_NAME = /^(price|numericPrice|worth)$/;
+const PRICE_NAME = /^(price|numericPrice|worth|amount)$/;
 const FIELD = /^(input|Input|textarea|Textarea)$/;
 
 export function forcedLtrPrices(src) {
   const ast = parse(src, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true });
   const hits = [];
   traverse(ast, {
+    TemplateLiteral(p) {
+      const { quasis, expressions, loc } = p.node;
+      expressions.forEach((x, i) => {
+        const priced = x.type === "CallExpression" && PRICE_CALL.test(x.callee.name ?? "");
+        if (priced && quasis[i].value.cooked?.endsWith("\u2068")) hits.push(loc?.start.line);
+      });
+    },
     JSXElement(p) {
       const op = p.node.openingElement;
       const name = op.name.type === "JSXIdentifier" ? op.name.name : "";
       if (FIELD.test(name)) return;
       const dir = op.attributes.find((a) => a.type === "JSXAttribute" && a.name?.name === "dir");
-      if (!dir?.value || !/["']ltr["']/.test(src.slice(dir.value.start, dir.value.end))) return;
+      const autoBdi = name === "bdi" && !dir;
+      if (!autoBdi && (!dir?.value || !/["']ltr["']/.test(src.slice(dir.value.start, dir.value.end)))) return;
       let price = false;
       for (const child of p.get("children")) {
         if (child.type !== "JSXExpressionContainer") continue;
         const x = child.node.expression;
-        if (x.type === "Identifier" && PRICE_NAME.test(x.name)) price = true;
+        const named = x.type === "MemberExpression" ? x.property : x;
+        if (named.type === "Identifier" && PRICE_NAME.test(named.name)) price = true;
         const look = (n) => {
           if (n?.type !== "CallExpression" || n.callee.type !== "Identifier") return;
           const a0 = n.arguments[0];
@@ -68,10 +79,17 @@ describe("forcedLtrPrices (self-test)", () => {
     expect(forcedLtrPrices(`const a = <span dir={x ? "ltr" : undefined}>{price}</span>;`)).toHaveLength(1);
   });
 
+  it("sees a price in a <bdi> with no dir, and one wrapped in FSI", () => {
+    expect(forcedLtrPrices(`const a = <bdi>{formatPrice(4)}</bdi>;`)).toHaveLength(1);
+    expect(forcedLtrPrices(`const a = <bdi>{seg.amount}</bdi>;`)).toHaveLength(1);
+    expect(forcedLtrPrices("const a = t('k', { price: `\\u2068${formatPrice(4)}\\u2069` });")).toHaveLength(1);
+  });
+
   it("leaves fields, phone numbers and unforced prices alone", () => {
     expect(forcedLtrPrices(`const a = <Input dir="ltr" value={price} />;`)).toHaveLength(0);
     expect(forcedLtrPrices(`const a = <bdi dir="ltr">{phone}</bdi>;`)).toHaveLength(0);
     expect(forcedLtrPrices(`const a = <span>{formatPrice(4)}</span>;`)).toHaveLength(0);
+    expect(forcedLtrPrices(`const a = <bdi>{name}</bdi>;`)).toHaveLength(0);
   });
 });
 

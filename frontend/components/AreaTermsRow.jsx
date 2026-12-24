@@ -32,7 +32,7 @@ function withAmount(text, amount) {
   return (
     <>
       {before}
-      <bdi>{formatPrice(amount)}</bdi>
+      <span className="[unicode-bidi:isolate]">{formatPrice(amount)}</span>
       {after}
     </>
   );

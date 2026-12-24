@@ -32,10 +32,9 @@ export default function CardBulkOffer({ offer, t }) {
           product: offer.product_name || "",
           units,
           unit: offer.unit || t("producer.card.bulk_unit_fallback"),
-          // docs/audits/meh999-feature-matrix.md: a price on a card is
-          // direction-isolated inside the Hebrew sentence (FSI … PDI, the
-          // text form of <bdi>; t() takes strings only).
-          price: `\u2068${formatPrice(price)}\u2069`,
+          // No isolate: FSI around «13 ₪» (no letters) reads left-to-right and
+          // puts ₪ on the other side from every other price (24/12).
+          price: formatPrice(price),
         })}
       </span>
     </p>
