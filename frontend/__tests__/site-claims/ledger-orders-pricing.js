@@ -8,12 +8,6 @@
  * History:  MEH-3200 (split out when ledger.js passed 1,500 lines).
  */
 export const ORDER_AND_PRICE_CLAIMS = {
-  "pricing.page.stay_price": {
-    sha: "2333ffa4e60e",
-    claims: [
-      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-    ],
-  },
   "pricing.page.results_title": {
     sha: "f6ff5982a33c",
     noClaim: "a heading: names the section on what is paid for after the launch",
@@ -25,10 +19,6 @@ export const ORDER_AND_PRICE_CLAIMS = {
   "pricing.page.fee_more": {
     sha: "ed9928c846cc",
     noClaim: "a row label: opens the list of what carries the commission",
-  },
-  "pricing.page.stay_more": {
-    sha: "e6579ebc99e7",
-    noClaim: "a row label: opens stay_body",
   },
   "pricing.page.notes_title": {
     sha: "73167f4142c4",

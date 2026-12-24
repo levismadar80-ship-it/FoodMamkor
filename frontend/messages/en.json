@@ -4228,7 +4228,7 @@
         "error": "The notice wasn't sent. Please try again.",
         "state": {
           "active": "Billing has started for this business.",
-          "page_only": "This business is on the “Just the shop” plan.",
+          "page_only": "The paid tools are closed for this business.",
           "unpaid": "There is an unpaid charge."
         }
       }
@@ -6645,13 +6645,13 @@
       "pricing": {
         "title": "11. Prices and payment for businesses",
         "free": "Joining the site and the business page are free. The prices of the paid tools are published on <pricinglink>the price list</pricinglink>.",
-        "launch": "During the launch period businesses are not charged. A business is charged only after written notice, {noticeDays} days ahead. A business may choose to keep the page only, without paid tools: the page stays on the site free, with no time limit, also after the notice.",
+        "launch": "During the launch period businesses are not charged. A business is charged only after written notice, {noticeDays} days ahead. The page stays on the site free, with no time limit, also after the notice and also if the business stops taking paid bookings through the site.",
         "scope": "The commission applies only to bookings recorded in the site's tools. Direct contact between a business and its customers, on WhatsApp, by phone or by email, is not charged. Customers pay the business directly. The commission is a payment from the business to the site for using the tools, and does not change the section «Nature of the service»: the site is not a party to the transaction between a business and its customers.",
         "dispute": "Once a month, before the charge, the business receives a summary of the bookings that were counted. The business may tell us, within {disputeDays} days of receiving the summary, about a booking that did not take place. Such a booking is not charged until it is checked, and if it did not take place it is removed from the charge.",
         "early": "A business that registered on the site before the end of the launch period receives the reduced-commission subscription without a subscription fee, for the first {earlyMonths} months in which it is charged, with no need to choose a track. During this time it pays the reduced commission that subscribers pay, as published on the price list (currently {subPercent}% of a paid booking). {noticeDays} days before the period ends, the business will be notified in writing and will choose a track. The launch period lasts until the site starts charging businesses. Its end date will be published on the price list {priceChangeDays} days ahead.",
         "change": "Despite the section «Changes to these terms», a change to the price list is published on the price list and sent in writing to businesses, and takes effect only {priceChangeDays} days after the notice. A yearly subscription keeps the price it was bought at until it renews.",
         "threshold": "A business is charged a commission only for a calendar month in which the paid bookings recorded in the site's tools totalled ₪{threshold} or more. A free registration is not counted.",
-        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a subscription, monthly or yearly, with a subscription fee and a lower commission on bookings; a commission on bookings, without a subscription; or the page only, free. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then keeps the page only, and cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site, but keeps receiving order requests from its page. Customers can still sign up for registrations and join group buys opened earlier, bookings already made go ahead as usual, and direct contact with customers carries on. On the page-only track the page itself is free, but paid bookings recorded in the site's tools, including product orders from the page, carry the commission paid by a business without a subscription, as published on the price list. On this track too, the commission applies only to a month in which paid bookings reached the amount set in this section.",
+        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a monthly subscription and a yearly subscription, with a subscription fee and a lower commission on bookings; and «No subscription», with a commission on bookings and no subscription fee. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then moves to the «No subscription» track, and all the site's tools stay open to it. Bookings already made go ahead as usual, and direct contact with customers carries on. On the «No subscription» track the page itself is free, and the commission applies to paid bookings recorded in the site's tools, including product orders, group-buy orders and paid sign-ups, as published on the price list, and only to a month in which they reached the amount set in this section.",
         "trial": "A business that registers on the site after the end of the launch period is not charged a commission in its first {trialDays} days on the site, and is not asked for a payment method in that period.",
         "cancel": "A subscription can be cancelled at any time. A monthly subscription stays in force until the end of the paid month. When a yearly subscription is cancelled, the share of the full months that remain is refunded.",
         "unpaid": "If a charge is not paid by the date stated on it, the business is sent a reminder. If the charge is not settled within {unpaidDays} days of the day the reminder was sent, the business cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site until it is, but keeps receiving order requests from its page. The page stays on the site, customers can still sign up for registrations and join group buys opened earlier, and bookings already made go ahead as usual. A business that disputes a charge may write about it to the address in the «Contact» section before the settling date passes. The undisputed part is settled by the end of the {unpaidDays} days from the reminder. The site answers about the disputed amount in writing within {unpaidDays} days of receiving the request, and until then the amount is not treated as owed. If the amount is found wrong, it is corrected or cancelled. If it is found correct, it can be settled up to {unpaidDays} days after the answer, and a further request about the same charge does not postpone that date. This right is in addition to the right to report, before the charge, a booking that did not take place (see the paragraph on the monthly summary).",
@@ -9601,8 +9601,8 @@
         "free": "Everything is free right now, with no commission and no subscription fee. Before we start charging a commission on paid bookings we'll email you, and here you'll see when it starts and what you'll pay.",
         "notice_lead": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free, and you have until then to choose how to continue.",
         "notice_lead_joiner": "From {start} there will be a commission on paid bookings made through Mehamakor. Until {until}, inclusive, everything is still free. You joined during the launch period, so your commission is reduced.",
+        "counted": "Your shop stays free. The commission is only on paid orders customers place with you through Mehamakor: products, group buys{bags, select, on {, surprise bags} other {}} and paid sign-ups for an event, a workshop or an experience.",
         "legend": "How would you like to continue?",
-        "legend_joiner": "Want to change? You don't have to",
         "track": {
           "monthly": "Monthly subscription",
           "yearly": "Yearly subscription",
@@ -9611,11 +9611,10 @@
         "hint": {
           "monthly": "{price} a month, plus a commission of {commission}. The subscription fee is also paid in a month with no bookings.",
           "yearly": "{price} a year, plus a commission of {commission}. The subscription fee is also paid if there are no bookings.",
-          "commission": "A commission of {commission}.",
-          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. A month without commission doesn't count. Before the reduced commission ends we'll email you, and you'll choose how to continue.",
-          "page_only": "The shop itself is free, and you can keep taking product orders. You can't open new paid sign-ups or group buys{bags, select, on {, or publish a new surprise bag} other {}}. Sign-ups and group buys that are already open go on as usual; they and product orders carry a commission: {commission}."
+          "commission": "A commission of {commission}, and no subscription fee. In a month with no bookings you pay nothing.",
+          "commission_reduced": "{commission}, with no subscription fee, for {months, plural, one {the first month} other {the first # months}} in which you pay commission. A month without commission doesn't count. Before the reduced commission ends we'll email you, and you'll choose how to continue."
         },
-        "no_choice": "If you don't choose by {until}, you'll move to the “Just the shop” plan, with a {percent}% commission on paid bookings, and you won't be able to open new paid sign-ups or group buys.",
+        "no_choice": "If you don't choose by {until}, you'll go on without a subscription, with a {percent}% commission on paid bookings. All the tools stay open.",
         "pick_first": "Choose one of the options.",
         "save": "Save my choice",
         "saved": "Your choice is saved and starts on {start}. You can change it until {until}, inclusive. We've emailed you a confirmation.",
@@ -9624,7 +9623,7 @@
         "threshold": "In a month in which paid bookings through Mehamakor add up to less than {amount}, there is no commission. From {amount} up, the commission is on the whole amount.",
         "all_prices": "All prices",
         "load_error": "We couldn't load your plan.",
-        "no_choice_joiner": "There is nothing you need to choose or do. Without a choice you'll go on with the reduced commission.",
+        "no_choice_joiner": "There is nothing you need to do.",
         "commission": "{percent}% on paid bookings{bags, select, on { and {fee} per collected surprise bag} other {}}"
       }
     },
@@ -11943,10 +11942,10 @@
       "counted_body": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed, a product order that was handed over and a surprise bag that was collected. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
       "counted_body_no_rescue": "Counted: a paid sign-up that was not cancelled, an order in a group buy that closed and a product order that was handed over. Not counted: a cancellation, a customer who did not come, a free sign-up, and a message on WhatsApp, by phone or by email.",
       "notice_title": "Before the first charge",
-      "notice_body": "We will tell you {noticeDays} days ahead, in writing. Whoever joined during the launch gets the gift subscription and does not need to choose. Everyone else chooses how to continue, and whoever does not choose moves to “Just the shop”: the shop and product orders go on, and you cannot open a new paid sign-up or group buy.",
+      "notice_body": "We will tell you {noticeDays} days ahead, in writing. Whoever joined during the launch gets the gift subscription and does not need to choose. Everyone else chooses how to continue, and whoever does not choose goes on without a subscription, with a {percent}% commission on paid bookings. All the tools stay open.",
       "early_title": "If you join during the launch period",
-      "early_body": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
-      "early_body_no_rescue": "For the first {earlyMonths} months of billing, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body": "For the first {earlyMonths} months in which you pay commission, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
+      "early_body_no_rescue": "For the first {earlyMonths} months in which you pay commission, the reduced-commission subscription is a gift, with no need to choose a plan. You do not pay ₪{monthly} a month, only a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "dispute_title": "If a booking that did not happen was counted",
       "dispute_body": "Before each charge we send a summary of the bookings. You have {disputeDays} days from receiving it to write to us, and we do not charge for that booking until we have checked.",
       "change_title": "If the price list changes",
@@ -11971,6 +11970,7 @@
       "sub_example": "For product orders and sign-ups, the subscription pays off from ₪{breakEven} a month. For example: on ₪{bigMonth} of orders you pay ₪{bigMonthSub} with a subscription, and ₪{bigMonthPlain} without one.",
       "fee_fit": "A fit for a business that is starting out or has few bookings.",
       "fee_note": "In a month with less than ₪{threshold} there is no commission. From that amount up, the commission is on all of the month's orders. For example: on ₪{monthBelow} you pay nothing, and on ₪{monthAbove} you pay ₪{monthAboveFee}.",
+      "fee_off": "Prefer no commission? You can stop taking orders through Mehamakor at any time, and your shop stays free.",
       "fee_example": "For example: on a ₪{examplePrice} booking, the fee is ₪{exampleFee} and you keep ₪{exampleKeep}.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
@@ -11979,13 +11979,8 @@
       "step2_body": "You can take paid orders and sign-ups through Mehamakor, or keep just the shop. Your choice.",
       "step3_title": "A commission only after written notice",
       "step3_body": "A commission applies only to paid orders through Mehamakor, and only in a month when they add up to ₪{threshold} or more. We tell you {noticeDays} days ahead.",
-      "stay_title": "Just the shop",
-      "stay_price": "No fixed payment",
-      "stay_body": "Your shop stays live, for free, and customers keep ordering products in it and contacting you directly. You cannot open a new paid sign-up or group buy. Orders already placed go ahead as usual.",
-      "stay_note": "There is a commission here too, the same as without a subscription, in a month when your paid orders through Mehamakor add up to ₪{threshold} or more. Prefer no commission on product orders? You can turn them off at any time, and your shop stays.",
       "sub_more": "When the subscription pays off",
       "fee_more": "What the commission applies to",
-      "stay_more": "What continues and what closes",
       "notes_title": "Questions about payment",
       "cta": "Open a shop"
     }

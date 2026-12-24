@@ -29,6 +29,7 @@ import { formatDate } from "@/lib/format-date";
 import { MyBillingAccountProducersMeBillingAccountGetResponse as AccountOut } from "@/lib/generated/api.zod";
 import { formatAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
+import { rescueBagsEnabled } from "@/lib/rescue";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -60,8 +61,18 @@ function NoticeState({ account, onSaved }) {
       <p className="mb-3 text-text" data-testid="billing-notice-lead">
         {t(account.must_choose ? "notice_lead" : "notice_lead_joiner", dates)}
       </p>
+      <p className="mb-3 text-text" data-testid="billing-counted">
+        {t("counted", { bags: rescueBagsEnabled() ? "on" : "off" })}
+      </p>
       <Threshold account={account} />
-      <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
+      {account.must_choose ? (
+        <BillingTrackChoice account={account} startsOn={startsOn} onSaved={onSaved} />
+      ) : (
+        <>
+          <TrackCard account={account} track="commission" startsOn={startsOn} />
+          <p className="mt-4 text-text" data-testid="billing-nothing-to-do">{t("no_choice_joiner")}</p>
+        </>
+      )}
     </>
   );
 }

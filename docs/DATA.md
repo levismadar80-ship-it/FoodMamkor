@@ -87,7 +87,7 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
-> **MEH-3180 (2026-12-23) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» says that a business on the page-only track still pays the commission on paid bookings made through the site, product orders included, above the monthly threshold. The billing code already did this. No re-consent screen, as with v3–v6.
+> **MEH-3180 (2026-12-23, rewritten 2026-12-24) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» has three tracks (monthly, yearly, «without a subscription»): the page-only track is gone, and a business that picks nothing goes on without a subscription, with every tool open. It also says that the commission is on paid bookings recorded in the site's tools, product orders included, above the monthly threshold. Same unreleased v7, so no v8. No re-consent screen, as with v3–v6.
 >
 > **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §11 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
 
@@ -831,7 +831,7 @@ gallery images.
 ```sql
 business_billing (                -- migration f7d1b4c8e563; one row per business that left the launch default
   producer_id uuid PK FK producers ON DELETE CASCADE,
-  state: launch|notice|active|page_only|unpaid,   -- no row = launch
+  state: launch|notice|active|page_only|unpaid,   -- no row = launch; page_only is written by nothing since 24/12/2026
   state_since timestamptz,
   price_list_version int NULL,    -- the list the business joined billing under (app/pricing.py)
   subscribed bool NOT NULL DEFAULT false,
@@ -854,7 +854,7 @@ billing_notices (       -- a written notice terms §11 requires; UNIQUE (produce
   price_list_version
 )
 billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
-  track: monthly|yearly|commission|page_only,
+  track: monthly|yearly|commission|page_only,   -- page_only: dropped 24/12/2026, never written
   starts_on, ends_before NULL, price_list_version,
   chosen_by: owner|admin|notice_ended, chosen_at, chosen_by_user_id FK users SET NULL
 )

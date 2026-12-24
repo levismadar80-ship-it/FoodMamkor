@@ -55,11 +55,11 @@ const NOTICE = {
   ...LAUNCH,
   state: "notice",
   choose_until: "2027-02-28",
-  offered: ["monthly", "yearly", "commission", "page_only"],
+  offered: ["monthly", "yearly", "commission"],
   must_choose: true,
   reduced_rate: false,
 };
-const JOINER = { ...NOTICE, offered: ["commission", "page_only"], must_choose: false, reduced_rate: true };
+const JOINER = { ...NOTICE, offered: [], must_choose: false, reduced_rate: true };
 
 const show = async (account, { locale = "he", messages = he } = {}) => {
   server.account = account;
@@ -98,18 +98,18 @@ describe("a notice that asks for a choice", () => {
     const content = await show(NOTICE);
     expect(screen.getByTestId("billing-notice-lead")).toHaveTextContent("מ-01.03.2027 מתחילה עמלה");
     expect(screen.getByTestId("billing-notice-lead")).toHaveTextContent("עד 28.02.2027, כולל");
-    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(screen.getByTestId("billing-counted")).toHaveTextContent("החנות שלכם נשארת בחינם. העמלה היא רק על");
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
     const words = content.textContent;
     expect(words).toMatch(/55\s?₪ לחודש, ועמלה של 1\.5%/);
     expect(words).toMatch(/550\s?₪ לשנה, ועמלה של 1\.5%/);
-    expect(words).toContain("בלי מנויעמלה של 4.5% על הזמנה בתשלום.");
-    expect(words).toContain("ועל הזמנות מוצרים יש עמלה: 4.5%"); // page only is not commission-free
+    expect(words).toContain("בלי מנויעמלה של 4.5% על הזמנה בתשלום, ובלי דמי מנוי.");
   });
 
   it("picks nothing for her, and says what happens without a choice", async () => {
     await show(NOTICE);
     for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
-    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("תעברו למסלול «רק החנות», עם עמלה של 4.5%");
+    expect(screen.getByTestId("billing-no-choice")).toHaveTextContent("תמשיכו בלי מנוי, עם עמלה של 4.5%");
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("צריך לבחור אחת מהאפשרויות");
     expect(server.posts).toEqual([]);
@@ -131,7 +131,7 @@ describe("a notice that asks for a choice", () => {
   it("a refusal is shown and nothing reads as saved", async () => {
     server.answer = () => Promise.reject({ response: { data: { detail: "המחירים השתנו" } } });
     await show(NOTICE);
-    fireEvent.click(screen.getByRole("radio", { name: /^רק החנות/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^בלי מנוי/ }));
     save();
     expect(await screen.findByRole("alert")).toHaveTextContent("המחירים השתנו");
     expect(screen.queryByTestId("billing-track-saved")).toBeNull();
@@ -144,12 +144,12 @@ describe("a notice that asks for a choice", () => {
 });
 
 describe("rescue bags", () => {
-  it("their fee and their closing are named only while the pilot is on", async () => {
+  it("their fee, and that they count, are named only while the pilot is on", async () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
     const content = await show(NOTICE);
     expect(content).toHaveTextContent(/1\.5% על הזמנה בתשלום ו-1\s?₪ על סל הפתעה שנאסף/);
     expect(content).toHaveTextContent(/עמלה של 4\.5% על הזמנה בתשלום ו-3\s?₪ על סל הפתעה שנאסף/);
-    expect(content).toHaveTextContent("או לפרסם סל הפתעה חדש");
+    expect(content).toHaveTextContent("קבוצות רכישה, סלי הפתעה והרשמות");
   });
 
   it("nothing about them while it is off", async () => {
@@ -175,10 +175,12 @@ it("a track that already runs is not shown as the choice for after this notice",
 describe("a launch joiner", () => {
   it("is on the reduced rate already and has nothing to do", async () => {
     const content = await show(JOINER);
-    expect(screen.getByRole("radio", { name: /^מנוי עמלה מופחתת במתנה/ })).toBeChecked();
-    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.getByTestId("billing-running")).toHaveTextContent("מנוי עמלה מופחתת במתנה");
+    expect(screen.getByTestId("billing-counted")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: he.dashboard.producer.billing.save })).toBeNull();
     expect(content).toHaveTextContent("1.5% על הזמנה בתשלום, בלי דמי מנוי, ב-12 החודשים הראשונים");
-    expect(content).toHaveTextContent("אין צורך לבחור או לעשות דבר");
+    expect(content).toHaveTextContent("אין צורך לעשות דבר");
     expect(content).not.toHaveTextContent("איך ממשיכים?");
     expect(content).not.toHaveTextContent("4.5%");
   });
@@ -188,7 +190,6 @@ describe("after the notice", () => {
   it.each([
     [{ track: "commission", reduced_rate: true }, "מנוי עמלה מופחתת במתנה", "1.5%"],
     [{ track: "commission", reduced_rate: false }, "בלי מנוי", "4.5%"],
-    [{ track: "page_only", reduced_rate: false, state: "page_only" }, "רק החנות", "4.5%"],
   ])("shows the track that runs: %o", async (extra, name, percent) => {
     await show({ ...LAUNCH, state: "active", track_starts_on: "2027-03-01", ...extra });
     const card = screen.getByTestId("billing-running");
@@ -203,5 +204,5 @@ describe("after the notice", () => {
 it("reads the same in English", async () => {
   const content = await show(NOTICE, { locale: "en", messages: en });
   expect(content).toHaveTextContent("a commission of 1.5% on paid bookings");
-  expect(screen.getAllByRole("radio")).toHaveLength(4);
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
 });
