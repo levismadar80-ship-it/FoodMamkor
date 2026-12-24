@@ -242,7 +242,7 @@ export default async function OrganizerPage(props) {
             </p>
           )}
           {organizer.description && (
-            <p className="text-base leading-relaxed text-text whitespace-pre-line" lang={hebrewLang(organizer.description)}>
+            <p className="max-w-read text-base leading-relaxed text-text whitespace-pre-line" lang={hebrewLang(organizer.description)}>
               {organizer.description}
             </p>
           )}

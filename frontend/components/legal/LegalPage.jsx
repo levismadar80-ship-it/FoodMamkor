@@ -26,7 +26,7 @@ import PageTitle from "@/components/ui/PageTitle";
 export default function LegalPage({ testId, heading, dateLines, sections }) {
   return (
     <section className="min-h-svh" data-testid={testId}>
-      <div className="max-w-3xl mx-auto px-4 py-16">
+      <div className="read-lines max-w-read-page mx-auto px-4 py-16">
         <PageTitle kind="page" className="mb-2">
           {heading}
         </PageTitle>
@@ -49,7 +49,7 @@ export default function LegalPage({ testId, heading, dateLines, sections }) {
               <SectionHeading size="content" className="mb-3">
                 {section.title}
               </SectionHeading>
-              <div className="text-text/85 leading-relaxed">{section.body}</div>
+              <div className="max-w-read text-text/85 leading-relaxed">{section.body}</div>
             </section>
           ))}
         </div>

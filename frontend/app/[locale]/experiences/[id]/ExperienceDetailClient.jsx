@@ -542,7 +542,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
           {ex.description && (
             <div className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              {ex.description}
+              <div className="max-w-read">{ex.description}</div>
             </div>
           )}
 

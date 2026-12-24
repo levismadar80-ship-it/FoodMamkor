@@ -116,14 +116,14 @@ export default async function PricingPage({ params }) {
 
   return (
     <div className="min-h-svh bg-background text-text" data-testid="pricing-page">
-      <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
+      <div className="read-lines mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center sm:mb-10">
           <SeedMark size={56} className="mx-auto mb-4" />
           <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
           <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
             {t("h1")}
           </PageTitle>
-          <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
+          <p className="mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
           <p className="mt-6">
             <BusinessCtaLink
               href="/register/producer"

@@ -736,6 +736,16 @@ is 16px on mobile, 24px on desktop. Desktop content sits in a fixed max-width
 column; mobile is fluid. Whitespace is a feature, not waste — the editorial
 feel comes from letting content breathe.
 
+**Line length (24/12/2026).** Running text stays under 75 characters a line on
+a computer (GOV.UK and Cedar, REI's design system, both name 75). The class is
+`max-w-read` (31em, `tailwind.config.js`), measured on every page in Hebrew and
+English. Never `ch` or `max-w-prose` for text: `ch` is the width of a zero, and
+`max-w-[56ch]` gave Hebrew lines of 83 characters. A page that is all text
+(guide, story, terms, badges) also narrows its column with `max-w-read-page`,
+so headings and cards share the text's edge; a page with cards or tables keeps
+its width and puts `read-lines` (`globals.css`) on the column. Check:
+`node scripts/qa/line-length.mjs --routes <file>`.
+
 Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.

@@ -377,7 +377,7 @@ export default function ProducerHeader({
           adversarial-review fix (imageless-desktop overlap). */}
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
+        <p className={`max-w-read text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
           {producer.short_description}
         </p>
       )}
@@ -538,7 +538,7 @@ export default function ProducerHeader({
           (ProducerSections) — here only for a business with no products. */}
       {!(producer.products?.length > 0) && producer.gluten_free_facility === "shared" && (
         <p
-          className="text-xs text-fg-muted leading-relaxed max-w-prose mt-2"
+          className="text-xs text-fg-muted leading-relaxed max-w-read mt-2"
           data-testid="gluten-facility-shared"
         >
           {t("producer.detail.header.gluten_facility.shared")}
@@ -546,7 +546,7 @@ export default function ProducerHeader({
       )}
       {!(producer.products?.length > 0) && producer.gluten_free_facility === "dedicated" && (
         <p
-          className="text-xs text-fg-muted leading-relaxed max-w-prose mt-2"
+          className="text-xs text-fg-muted leading-relaxed max-w-read mt-2"
           data-testid="gluten-facility-dedicated"
         >
           {t("producer.detail.header.gluten_facility.dedicated")}

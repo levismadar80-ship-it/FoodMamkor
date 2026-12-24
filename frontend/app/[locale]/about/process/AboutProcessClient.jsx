@@ -149,7 +149,7 @@ export default function AboutProcessClient() {
       <section className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
           <Marker>{t("steps.marker")}</Marker>
-          <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-[48ch]">
+          <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-read">
             {t("steps.lead")}
           </p>
           <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -192,7 +192,7 @@ export default function AboutProcessClient() {
                       {t(`steps.s${i + 1}_title`)}
                     </h3>
                   </div>
-                  <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-[50ch]">
+                  <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-read">
                     {t(`steps.s${i + 1}_body`)}
                   </p>
                 </div>
@@ -206,7 +206,7 @@ export default function AboutProcessClient() {
               <div className="font-body-md font-semibold text-sm text-text mb-1">
                 {t("steps.badge_aside_title")}
               </div>
-              <p className="font-body-md text-sm leading-relaxed text-fg-muted">
+              <p className="max-w-read font-body-md text-sm leading-relaxed text-fg-muted">
                 {t("steps.badge_aside_body")}
               </p>
             </div>
@@ -221,7 +221,7 @@ export default function AboutProcessClient() {
           <SectionHeading className="leading-tight">
             {t("everyone.h2")}
           </SectionHeading>
-          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-[52ch]">
+          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
             {t("everyone.intro")}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mt-8">
@@ -279,7 +279,7 @@ export default function AboutProcessClient() {
               <h3 className="font-headline-md font-bold text-text text-xl leading-tight mb-2.5">
                 {t("badge.absence_h3")}
               </h3>
-              <p className="font-body-md text-base leading-relaxed text-text max-w-[52ch] mb-3">
+              <p className="font-body-md text-base leading-relaxed text-text max-w-read mb-3">
                 {t("badge.absence_body")}
               </p>
               <p className="font-english italic font-medium text-lg text-primary-dark">
@@ -297,7 +297,7 @@ export default function AboutProcessClient() {
           <SectionHeading className="leading-tight">
             {t("matrix.h2")}
           </SectionHeading>
-          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-[54ch]">
+          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
             {t("matrix.intro")}
           </p>
 
@@ -308,7 +308,7 @@ export default function AboutProcessClient() {
                 <Certificate size={18} className="text-accent shrink-0" aria-hidden />
                 {t("matrix.groupA_title")}
               </div>
-              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-[56ch]">
+              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
                 {t.rich("matrix.groupA_desc", {
                   b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
                 })}
@@ -344,7 +344,7 @@ export default function AboutProcessClient() {
                 <Leaf size={18} className="text-accent shrink-0" aria-hidden />
                 {t("matrix.groupB_title")}
               </div>
-              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-[56ch]">
+              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
                 {t.rich("matrix.groupB_desc", {
                   b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
                 })}
@@ -393,7 +393,7 @@ export default function AboutProcessClient() {
           {/* personal-process caveat */}
           <div className="mt-9 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-primary/20 bg-primary/5 p-5">
             <HandHeart size={20} className="text-primary mt-0.5 shrink-0" aria-hidden />
-            <p className="font-body-md text-sm leading-relaxed text-text max-w-[62ch]">
+            <p className="font-body-md text-sm leading-relaxed text-text max-w-read">
               {t("matrix.caveat")}
             </p>
           </div>

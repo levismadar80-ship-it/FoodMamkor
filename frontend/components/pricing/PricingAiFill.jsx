@@ -175,7 +175,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
         <NotePencil size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
         <span className="min-w-0">
           <span className="block font-semibold text-text underline-offset-4 group-hover:underline">{t("ai_fill.title")}</span>
-          <span className="block text-sm text-fg-muted">{t("ai_fill.intro")}</span>
+          <span className="block max-w-read text-sm text-fg-muted">{t("ai_fill.intro")}</span>
         </span>
       </summary>
       <div className="space-y-3 px-3 pb-3">
