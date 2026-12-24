@@ -137,6 +137,7 @@ function SignupCountField({ ex, t, onSaved, label, max }) {
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tAsk = useTranslations("ask_first");
+  const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
@@ -200,7 +201,7 @@ export default function ManageExperiencesPage() {
       id: ex.id,
       url: `/experiences/${ex.id}`,
       message: t("toast_deleted"),
-      failed: t("toast_delete_error"),
+      failed: tPosts("delete_error"),
       after: () => setItems((list) => list.filter((other) => other.id !== ex.id)),
     });
   };

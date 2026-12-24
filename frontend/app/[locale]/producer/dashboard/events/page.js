@@ -47,6 +47,7 @@ const NOT_LIVE_NOTE_KEY = {
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
   const tAsk = useTranslations("ask_first");
+  const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tList = useTranslations("registration.list");
   const today = useIsraelToday(); // MEH-3861: same day in both renders
@@ -105,7 +106,7 @@ export default function ManageEventsPage() {
       id: ev.id,
       url: `/events/${ev.id}`,
       message: t("toast_deleted"),
-      failed: t("toast_delete_error"),
+      failed: tPosts("delete_error"),
       after: () => setItems((list) => list.filter((other) => other.id !== ev.id)),
     });
   };
