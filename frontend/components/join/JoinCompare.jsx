@@ -96,9 +96,9 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
   if (embedded) {
     return (
       <div data-testid="join-compare">
-        <p className="mb-3 text-text/85 leading-relaxed">{t("heading")}</p>
+        <p className="mb-3 max-w-[31em] text-text/85 leading-relaxed">{t("heading")}</p>
         {list(shown)}
-        <p className="mt-4 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+        <p className="mt-4 max-w-[31em] text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
       </div>
     );
   }
@@ -111,7 +111,7 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
           <CompareRows keys={more} t={t} />
         </MoreDetails>
       )}
-      <p className="mt-6 max-w-xl leading-relaxed text-text/85" data-testid="join-compare-note">{t("note")}</p>
+      <p className="mt-6 max-w-[31em] leading-relaxed text-text/85" data-testid="join-compare-note">{t("note")}</p>
     </section>
   );
 }

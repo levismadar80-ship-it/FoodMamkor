@@ -34,7 +34,7 @@ export default function GuideCard({ guide, minutes, title, preview, headingLevel
     >
       <span className="min-w-0 flex-1">
         <Heading className="font-headline-md text-lg font-bold leading-snug text-text underline-offset-4 group-hover:underline">{title}</Heading>
-        <span className="mt-1 block max-w-[34rem] leading-relaxed text-text/85">{preview}</span>
+        <span className="mt-1 block max-w-[31em] leading-relaxed text-text/85">{preview}</span>
         <span className="mt-1.5 block text-sm text-fg-muted">{minutes}</span>
       </span>
       <ArrowLeft size={20} aria-hidden="true" className="mt-1 shrink-0 text-primary ltr:rotate-180" />

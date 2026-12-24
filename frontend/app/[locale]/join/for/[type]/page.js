@@ -90,7 +90,7 @@ function TypeHero({ t, tJoin, placement, photos }) {
     <div className={`${WRAP} grid items-center gap-x-14 gap-y-12 pb-14 pt-10 md:pb-24 md:pt-16 ${photos.length ? "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : ""}`}>
       <header data-testid="join-type-hero">
         <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
-        <p className="mt-5 max-w-xl leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
+        <p className="mt-5 max-w-[31em] leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
         <p className="mt-7">
           <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
             {tJoin("cta")}
@@ -115,7 +115,7 @@ function TypePoints({ t, tShared, screen, sampleLabel }) {
             {JOIN_TYPE_POINTS.map((key) => (
               <li key={key} className="py-5 md:py-6" data-testid="join-type-point">
                 <Heading level={3}>{t(`${key}_title`)}</Heading>
-                <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`)}</p>
+                <p className="mt-1 max-w-[31em] leading-relaxed text-text/85">{t(`${key}_body`)}</p>
               </li>
             ))}
           </ul>
@@ -134,7 +134,7 @@ function TypeFaq({ t, tShared }) {
         {JOIN_TYPE_FAQ.map((key) => (
           <div key={key} data-testid="join-type-faq-item">
             <dt className="text-lg font-semibold leading-snug">{t(`${key}_q`)}</dt>
-            <dd className="mt-2 leading-relaxed text-text/85">{t(`${key}_a`)}</dd>
+            <dd className="mt-2 max-w-[31em] leading-relaxed text-text/85">{t(`${key}_a`)}</dd>
           </div>
         ))}
       </dl>

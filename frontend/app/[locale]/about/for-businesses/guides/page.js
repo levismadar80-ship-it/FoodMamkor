@@ -83,7 +83,7 @@ export default async function GuidesIndexPage({ params }) {
       <header className={`${WRAP} pb-10 pt-10 md:pb-16 md:pt-16`}>
         {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
         <PageTitle kind="hero" className="text-balance">{ti("heading")}</PageTitle>
-        <p className="mt-4 max-w-xl text-lg leading-relaxed text-text/90">{ti("intro")}</p>
+        <p className="mt-4 max-w-[31em] text-lg leading-relaxed text-text/90">{ti("intro")}</p>
       </header>
 
       <div className={`${WRAP} flex flex-col gap-14 pb-14 md:gap-20 md:pb-20`}>

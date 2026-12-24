@@ -129,7 +129,7 @@ function Showcase({ t, tJoin }) {
       <div className={`${WRAP} grid items-center gap-x-16 gap-y-10 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:py-24`}>
         <div>
           <SectionHeading id="showcase-heading">{t("showcase.heading")}</SectionHeading>
-          <p className="mt-4 max-w-[34rem] text-base leading-relaxed text-text/90">{t("showcase.intro")}</p>
+          <p className="mt-4 max-w-[31em] text-base leading-relaxed text-text/90">{t("showcase.intro")}</p>
           <ul className="mt-6 divide-y divide-text/15 border-y border-text/15">
             {SHOWCASE_ITEMS.map((key) => (
               <li key={key} className="py-4">
@@ -138,7 +138,7 @@ function Showcase({ t, tJoin }) {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
+          <p className="mt-5 max-w-[31em] text-sm leading-relaxed text-fg-muted">{t("showcase.nudge")}</p>
         </div>
         <SampleScreen screen={SHOP_SCREENS.products} alt={t("showcase.products_alt")} label={tJoin("features.sample_label")} />
       </div>
@@ -206,7 +206,7 @@ export default async function FaqForBusinessesPage({ params }) {
                           className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary"
                         />
                       </summary>
-                      <div className="max-w-[38rem] pb-6 text-base leading-relaxed text-text/90">
+                      <div className="max-w-[31em] pb-6 text-base leading-relaxed text-text/90">
                         {/* MEH-3166: price numbers come from lib/pricing.js; the
                             cost answer links to the full price list. */}
                         {renderAnswer(

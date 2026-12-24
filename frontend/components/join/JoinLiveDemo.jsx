@@ -41,7 +41,7 @@ export default async function JoinLiveDemo() {
     <section className="grid items-center gap-x-14 gap-y-8 md:grid-cols-2" data-testid="join-live-demo">
       <div>
         <SectionHeading className="mb-3 text-balance">{t("demo.heading")}</SectionHeading>
-        <p className="max-w-xl leading-relaxed text-text/85">{t("demo.body")}</p>
+        <p className="max-w-[31em] leading-relaxed text-text/85">{t("demo.body")}</p>
       </div>
       <div className="mx-auto w-full max-w-56">
         <SearchProductCard card={card} demo />

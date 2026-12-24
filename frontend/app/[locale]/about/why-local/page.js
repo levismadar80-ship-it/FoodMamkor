@@ -73,7 +73,7 @@ const HERO_SHOP = { type: "farm", slug: "farmerim" };
 const PROVENANCE_SHOP = { type: "dairy-eggs", slug: "ilanhalulan" };
 
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
-const BODY = "max-w-[34rem] text-base leading-[1.8] text-text/90 sm:text-lg";
+const BODY = "max-w-[31em] text-base leading-[1.8] text-text/90 sm:text-lg";
 const SOURCE_LINK = "underline hover:text-primary focus-ring rounded-sm";
 
 /** @param {{ type: string, slug: string }} pick */
@@ -99,7 +99,7 @@ function WhyHeader({ t, shop }) {
     <header className={`${WRAP} grid items-center gap-x-16 gap-y-10 pb-14 pt-10 md:pb-24 md:pt-16 ${shop ? "md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" : ""}`}>
       <div>
         <PageTitle kind="hero">{t("h1")}</PageTitle>
-        <p className="mt-5 max-w-[34rem] text-lg leading-[1.8] text-text/90 sm:text-xl">{t("intro")}</p>
+        <p className="mt-5 max-w-[31em] text-lg leading-[1.8] text-text/90 sm:text-xl">{t("intro")}</p>
       </div>
       {shop ? (
         <BusinessPhoto biz={shop} width={PHOTO_LARGE_PX} priority imgClassName="aspect-[4/3] md:aspect-[4/5]" data-testid="why-local-shop" />
@@ -130,13 +130,15 @@ function Changes({ t }) {
 function Sources({ t }) {
   return (
     <footer data-testid="why-local-sources" className={`${WRAP} pb-12`}>
-      <p className="border-t border-border pt-6 text-sm leading-relaxed text-fg-muted">
-        {t("sources_prefix")}{" "}
-        <ExternalLink href={NEF_URL} newTab className={SOURCE_LINK}>{t("source_sustain")}</ExternalLink>{" "}
-        (2025) <span aria-hidden="true">·</span>{" "}
-        <ExternalLink href={COLLECTIVECROP_URL} newTab className={SOURCE_LINK}>{t("source_collectivecrop")}</ExternalLink>{" "}
-        (2026)
-      </p>
+      <div className="border-t border-border pt-6">
+        <p className="max-w-[31em] text-sm leading-relaxed text-fg-muted">
+          {t("sources_prefix")}{" "}
+          <ExternalLink href={NEF_URL} newTab className={SOURCE_LINK}>{t("source_sustain")}</ExternalLink>{" "}
+          (2025) <span aria-hidden="true">·</span>{" "}
+          <ExternalLink href={COLLECTIVECROP_URL} newTab className={SOURCE_LINK}>{t("source_collectivecrop")}</ExternalLink>{" "}
+          (2026)
+        </p>
+      </div>
     </footer>
   );
 }
