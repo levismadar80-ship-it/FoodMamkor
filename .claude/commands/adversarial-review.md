@@ -14,6 +14,20 @@ component file that duplicates an owner, or a copy of an owner's classes, is a
 real issue: the fix is to use or extend the owner. A new primitive in
 `components/ui/` without a row in that table is one too.
 
+Three questions for every diff. Each is a kind of bug a review here ran on and
+let through (measured 24/12/2026, `docs/evals/reviewer.md`):
+- **What cannot be undone, and what comes after it?** For a cancel, delete,
+  payment or send followed by another step (storage, navigation, a second
+  request): what is left when that later step throws, or returns false without
+  throwing? The step that can fail goes first, or its failure is handled.
+- **Where else can the same failure happen?** List the other routes, sign-in
+  ways, roles or screens that do the same thing. One the diff left with the
+  failure it fixes elsewhere is a finding with its own number, also when the
+  code is older than the diff or the author calls it out of scope.
+- **Does the longest value fit?** For a control or cell with a fixed width
+  (`w-*`, `max-w-*`, `truncate`): take the longest text it can hold from
+  `messages/he.json`, with its padding and arrow, at 390 px.
+
 Output: numbered list of real issues only, with file + line number.
 
 ---

@@ -3,8 +3,7 @@
 A step a thread does again and again (open a PR, read CI, run the tests a change touches, sync with staging) has a
 script here, and a thread runs it instead of the hand steps. Sapir, 16/12/2026: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
 
-Why: every hand step is a tool call whose output the model reads in full. A script does the same
-work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
+Why: every hand step is a tool call whose output the model reads in full. A script does the same work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
 
 ## The index
 
@@ -30,6 +29,7 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 | Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size (MEH-953) |
 | See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
+| Try a changed review brief, checklist or model on past PRs and screenshots with a known answer | `python3 scripts/evals/reviewer_eval.py prepare <new dir> code` (or `visual`, a set, ids), then `answers` | one folder with a `brief.md` per case; steps and last result in [docs/evals/reviewer.md](../../docs/evals/reviewer.md) |
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
 
 ## The rules

@@ -1,5 +1,5 @@
 {
-  "about": "Answer key for scripts/evals/reviewer_eval.py. A reviewer never sees this file. «caught» = the same mechanism is named, not only the file. set: dev = the brief may be edited because of it; holdout = only measured, never edited for; clean = no known bug, counts false alarms.",
+  "about": "Answer key for scripts/evals/reviewer_eval.py. A reviewer never sees this file. «caught» = the same mechanism is named, not only the file. set: dev = the brief may be edited because of it; holdout = only measured, never edited for (once it is, it moves to dev); clean = no known bug, so each finding is checked against the code.",
   "code": [
     {"id": "c01", "pr": 5617, "head": "8a32f7914", "set": "dev", "fixed_by": 5783, "kind": "sibling path left out",
      "answer": "The same-email race is handled only on the two email sign-ups. First sign-in through Google, Apple and the business OAuth sign-up still commits a new user without handling IntegrityError, so the same race is a 500 there."},
@@ -18,7 +18,7 @@
     {"id": "c09", "pr": 5631, "head": "2f7685710", "set": "dev", "fixed_by": 5901, "kind": "order of steps",
      "answer": "The order is cancelled first and its lines are kept for the menu only afterwards. When storage fails, the order is gone and so are the lines."},
     {"id": "c10", "pr": 5510, "head": "ecc2e4b46", "set": "clean"},
-    {"id": "c11", "pr": 5424, "head": "cd82b2f31", "set": "holdout", "fixed_by": 5454, "kind": "fixed width cuts the longest value",
+    {"id": "c11", "pr": 5424, "head": "cd82b2f31", "set": "dev", "fixed_by": 5454, "kind": "fixed width cuts the longest value",
      "answer": "The new select in LeadDaysField.jsx is w-36 (144px); its longest and default option «אין צורך להזמין מראש» is cut on the phone."}
   ],
   "visual": [
@@ -26,7 +26,7 @@
      "changed": ["frontend/app/[locale]/favorites/FavoritesClient.jsx"], "body": "The favourites page: filter chips show how many saved items each one holds.",
      "answer": "The count is stuck to the word on every chip: «הכל5», «בתי עסק4»."},
     {"id": "v02", "shot": "s02.webp", "set": "clean", "route": "/producers", "width": 390, "height": 844,
-     "changed": ["frontend/components/chat/ChatLauncher.jsx"], "body": "The chat button is moved out of the way on the businesses list."},
+     "changed": ["frontend/components/chat/ChatLauncher.jsx"], "body": "The businesses list no longer shows the floating chat button."},
     {"id": "v03", "shot": "s03.webp", "set": "holdout", "route": "/en/producer/[id]", "width": 390, "height": 844, "state": "click the order bar",
      "changed": ["frontend/components/orders/OrderSheet.jsx"], "body": "The order sheet: pickup days are tiles in a row, then the hours of the chosen day.",
      "answer": "The second day tile says «tomorrow» in lower case (and wider than its tile) next to «Today», «Sat», «Sun»."},

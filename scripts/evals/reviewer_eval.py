@@ -94,7 +94,8 @@ def code_brief(folder, title, body, files):
         f"- The code as it is with the change: `{folder}/tree/`",
         f"- The diff: `{folder}/change.diff`",
         "- Read only this folder. No git, no gh, no network, no other folder: what happened",
-        "  later is not part of the review. Do not run or change the code.",
+        "  later is not part of the review. Do not run or change the code, and do not ask an",
+        "  advisor: the findings are yours.",
         "- There is no Linear card here; the author's summary below stands for its criteria.\n",
         f"## The change: {title}\n", body, "\n## The rule\n", rule_5a(),
         "\n## The checklist\n", read(COMMANDS, "adversarial-review.md")]
