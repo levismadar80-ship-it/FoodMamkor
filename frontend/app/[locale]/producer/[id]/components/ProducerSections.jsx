@@ -14,7 +14,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
-import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
+import { hasNumericPrice } from "@/lib/product-price";
+import { isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import { badgeIcon } from "@/lib/chip-icons";
 import { formatDate } from "@/lib/format-date";
@@ -386,10 +387,7 @@ export default function ProducerSections({
   // product. Numeric price → canonical formatPriceRange (MEH-1140) with
   // dir="ltr" bidi isolation; free-text labels are DATA (MEH-1305 F) rendered
   // in natural direction.
-  const signatureNumericPrice =
-    signatureProduct?.price_min != null
-      ? formatPriceRange(signatureProduct.price_min, signatureProduct.price_max)
-      : null;
+  const signatureNumericPrice = signatureProduct ? hasNumericPrice(signatureProduct) : false;
   // MEH-3973: a signature that IS a product row with no price and no
   // business-wide label says «מחיר בפנייה», like its grid row and its sheet,
   // instead of no price line at all.
@@ -554,10 +552,7 @@ export default function ProducerSections({
                 // bare number or range, MEH-3076 priceLabelText) and renders
                 // in the natural direction, since forcing dir="ltr" corrupts a
                 // Hebrew-bearing label like "מ-30₪" / "30₪ לחבילה".
-                const numericPrice =
-                  product.price_min != null
-                    ? formatPriceRange(product.price_min, product.price_max)
-                    : null;
+                const numericPrice = hasNumericPrice(product);
                 // MEH-2924 / MEH-3973: no price at all = «מחיר בפנייה».
                 const freeTextPrice = numericPrice
                   ? null

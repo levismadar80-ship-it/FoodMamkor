@@ -46,7 +46,8 @@ import Breadcrumb from "@/components/Breadcrumb"; // MEH-3080: one trail owner
 import { seedColorFor } from "@/lib/brand-seeds";
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
-import { formatPriceRange, priceLabelText } from "@/lib/utils";
+import { hasNumericPrice } from "@/lib/product-price";
+import { priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
@@ -345,8 +346,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       legacy price_range, so any product priced via price_min
                       showed no price at all. */}
                   {relatedProducts.map((p) => {
-                    const numericPrice =
-                      p.price_min != null ? formatPriceRange(p.price_min, p.price_max) : null;
+                    const numericPrice = hasNumericPrice(p);
                     return (
                     <li key={p.id}>
                     <Link

@@ -10,6 +10,7 @@
  *           same list; tests/test_meh2936_product_unit.py compares them).
  * History:  MEH-2936 (creation).
  */
+import { variantPrice } from "@/lib/product-variants";
 import { formatPriceRange } from "@/lib/utils";
 
 /** The order is the order the owner sees them in the form. */
@@ -40,6 +41,16 @@ function showsUnit(unit) {
  */
 export function productUnitLabel(product, tUnit) {
   return showsUnit(product.price_unit) ? tUnit(String(product.price_unit)) : null;
+}
+
+/**
+ * Whether the product has a price to show as a number: its own, or that of a
+ * size. A product priced only per size is not «מחיר בפנייה» (MEH-4467).
+ * @param {any} product
+ * @returns {boolean}
+ */
+export function hasNumericPrice(product) {
+  return productNumericPrice(product) !== null || variantPrice(product) !== null;
 }
 
 /**

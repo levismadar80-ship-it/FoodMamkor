@@ -100,12 +100,13 @@ export function badgeSnippet(slug, alt) {
 /**
  * «לחם כפרי (28₪), באגט (14₪)» — the products line inside a caption.
  * @param {PostProduct[]} items
+ * @param {string} from  as in priceLabel
  * @returns {string}
  */
-export function itemsLine(items) {
+export function itemsLine(items, from) {
   return items
     .map((p) => {
-      const price = priceLabel(p);
+      const price = priceLabel(p, from);
       return price ? `${p.name} (${price})` : p.name;
     })
     .join(", ");

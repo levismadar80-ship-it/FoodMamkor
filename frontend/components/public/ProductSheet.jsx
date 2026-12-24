@@ -26,10 +26,10 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { tabStops } from "@/lib/tab-stops";
 import {
-  formatPriceRange,
   getWhatsAppHref,
   normalizePhone,
   priceLabelText,
@@ -332,10 +332,7 @@ export default function ProductSheet({
   // bare number or range, MEH-3076 priceLabelText) and renders
   // in the natural direction, since forcing dir="ltr" corrupts a
   // Hebrew-bearing label like "מ-30₪" / "30₪ לחבילה".
-  const numericPrice =
-    product.price_min != null
-      ? formatPriceRange(product.price_min, product.price_max)
-      : null;
+  const numericPrice = hasNumericPrice(product);
   // MEH-2924: no price at all = a seasonal price, said in words — never «₪».
   const freeTextPrice = numericPrice
     ? null

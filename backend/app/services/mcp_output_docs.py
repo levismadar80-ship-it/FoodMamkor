@@ -501,7 +501,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products": "What can be ordered.",
         "products[].id": "Pass as product_id to quote_order and send_order.",
         "products[].name": "Product name (Hebrew).",
-        "products[].price_ils": "Price in shekels (lowest, when it has sizes).",
+        "products[].price_ils": "Price in shekels (the lowest size in stock, when it has sizes).",
         "products[].price_max_ils": "Highest price in shekels, over the sizes in stock.",
         "products[].price_unit": "What the price is per.",
         "products[].price_is_estimate": "True when the final price depends on weight.",

@@ -29117,7 +29117,7 @@
         "type": "object"
       },
       "ProductCardOut": {
-        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row.",
+        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row;\n`variants` are its sizes, so two prices read «מ-» here too.",
         "properties": {
           "can_add": {
             "default": false,
@@ -29207,6 +29207,14 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [

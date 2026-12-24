@@ -49,6 +49,7 @@ import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
 import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
 import { orderProducts } from "@/lib/product-display-order";
+import { hasNumericPrice } from "@/lib/product-price";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
@@ -901,7 +902,7 @@ export default function ProductsSection({
                   </p>
                 )}
                 {(() => {
-                  if (product.price_min != null)
+                  if (hasNumericPrice(product))
                     return <p className="text-xs text-accent"><ProductPrice product={product} /></p>;
                   if (product.price_range)
                     return <p className="text-xs text-accent">{priceLabelText(product.price_range)}</p>;

@@ -51,6 +51,7 @@ import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import { orderProducts } from "@/lib/product-display-order";
 import { SEARCH_FROM, visibleProducts } from "@/lib/product-menu-filter";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { hasNumericPrice } from "@/lib/product-price";
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";
 import { MissingStepLine, useMissingStep } from "../preview/OrderPreviewClient";
 
@@ -106,7 +107,7 @@ function ManualOrderForm({ producer }) {
                   {variantsOf(product).length > 0 && (
                     <p className="text-xs text-fg-muted mt-0.5">{variantNamesLine(product)}</p>
                   )}
-                  {product.price_min != null && (
+                  {hasNumericPrice(product) && (
                     <p className="text-sm text-accent font-medium mt-0.5"><ProductPrice product={product} /></p>
                   )}
                 </div>

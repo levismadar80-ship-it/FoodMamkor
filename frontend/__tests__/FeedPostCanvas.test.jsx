@@ -62,7 +62,9 @@ describe("lib/share-post", () => {
     expect(url.searchParams.get("utm_medium")).toBe("owner_share");
   });
   it("writes a product without a price by name only", () => {
-    expect(itemsLine([product("a", "לחם", 28), { name: "עוגה" }])).toBe("לחם (28\u00A0₪), עוגה");
+    expect(itemsLine([product("a", "לחם", 28), { name: "עוגה" }], "מ-")).toBe("לחם (28\u00A0₪), עוגה");
+    const sizes = [{ id: "s", name: "קטן", price_agorot: 5500, in_stock: true }, { id: "l", name: "גדול", price_agorot: 7500, in_stock: true }];
+    expect(itemsLine([{ ...product("b", "מארז", 55), variants: sizes }], "מ-")).toBe("מארז (מ-55\u00A0₪)");
   });
 });
 
