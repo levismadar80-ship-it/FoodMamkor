@@ -11,7 +11,7 @@ import logging
 from html import escape as _html_escape
 
 from app.config import settings
-from app.services.email_layout import frame, greeting_html
+from app.services.email_layout import button, frame, greeting_html
 from app.services.onboarding_followup import SITE_DOMAIN
 
 logger = logging.getLogger(__name__)
@@ -358,11 +358,13 @@ def _producer_rejected_html(
         'margin:0 0 24px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.</p>\n"
         f"{reason_block}"
-        '<p style="margin:0 0 24px;direction:rtl;">'
-        "אפשר לתקן ולשלוח שוב מלוח הבקרה: "
-        f'<a href="{_html_escape(link)}" style="color:#2e6853;'
-        'font-size:15px;text-decoration:underline;direction:rtl;">'
-        f"{_html_escape(link)}</a></p>\n"
+        '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        'margin:0 0 12px;direction:rtl;">'
+        "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n"
+        # MEH-4467: a button like the other emails, not the raw address.
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        'style="margin:0 0 16px;">'
+        f"{button(link, 'ללוח הבקרה')}</table>\n"
         '<hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">\n'
         '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'

@@ -3,19 +3,19 @@
 
 /**
  * Module:   SubmitCancelRow
- * Purpose:  The submit + cancel pair at the end of the event and experience
- *           forms, so the two cannot drift apart again (MEH-4467).
+ * Purpose:  The submit + cancel pair at the end of the event, experience and
+ *           recipe forms: side by side, wrapping only when they do not fit
+ *           (large text), so the three cannot drift apart again (MEH-4467).
  * Does NOT: submit or navigate by itself — the form and the caller do.
  * Related:  components/EventForm.jsx, components/ExperienceForm.jsx,
- *           components/ui/ActionRow.jsx (the shared layout).
+ *           components/RecipeForm.jsx.
  */
 
 import { Link } from "@/i18n/navigation";
-import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 
 /**
- * Cancel is a button when `onCancel` is given (the admin panel), else a link.
+ * Cancel is a button when `onCancel` is given, a link with `cancelHref`, else absent.
  * @param {{ submitLabel: string, disabled?: boolean, cancelLabel: string, onCancel?: () => void, cancelHref?: string }} props
  */
 export default function SubmitCancelRow({
@@ -26,7 +26,7 @@ export default function SubmitCancelRow({
   cancelHref,
 }) {
   return (
-    <ActionRow className="mt-4">
+    <div className="flex flex-wrap items-center gap-3 pt-4">
       <Button type="submit" disabled={disabled} variant="primary" size="lg">
         {submitLabel}
       </Button>
@@ -34,11 +34,11 @@ export default function SubmitCancelRow({
         <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
           {cancelLabel}
         </Button>
-      ) : (
+      ) : cancelHref ? (
         <Link href={cancelHref} className={buttonLook("outlined", "lg")}>
           {cancelLabel}
         </Link>
-      )}
-    </ActionRow>
+      ) : null}
+    </div>
   );
 }

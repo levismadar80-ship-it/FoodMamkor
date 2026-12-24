@@ -41,7 +41,7 @@ function Action({ action, className }) {
     );
   }
   return (
-    <Pressable type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
+    <Pressable type="button" onClick={action.onClick} disabled={action.disabled} data-testid={action.testid} className={`${className} disabled:opacity-50`}>
       {action.label}
     </Pressable>
   );
@@ -53,7 +53,7 @@ function Action({ action, className }) {
 const SEED_ICON = "seed";
 const SEED_MARK_PX = 76;
 
-/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string }} props */
+/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string }} props */
 export default function StatusPage({
   icon: Icon,
   eyebrow,
