@@ -41,7 +41,7 @@ import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import Button from "@/components/ui/Button";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
-import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
+import { MISSING_EMAIL_VERIFIED, hasWorkshops, submissionMissingItems } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
 // MEH-1267: canonical public domain (MEH-1242 PR4) — mehamakor.online is the
 // staging alias, never public-facing. SITE_URL is the mehamakor.co.il origin.
 import { SITE_URL } from "@/lib/env";
@@ -144,6 +144,9 @@ export default function ProducerDashboardPage() {
   // firstPaintReady (a retried profile resets welcome.ready for a render)
   // never sends the page back to the loading line.
   const [paintedOnce, setPaintedOnce] = useState(false);
+  // MEH-4467: where the availability card sits, set once at the first paint: a
+  // card that moved on «שמרו» would close and lose what she typed in it.
+  const [openedOnBreak, setOpenedOnBreak] = useState(false);
   const [analyticsAnswered, setAnalyticsAnswered] = useState(false);
   const [profileAnswered, setProfileAnswered] = useState(false);
   // MEH-3817: the order settings decide the top slot's card (OrdersIntroCard),
@@ -381,7 +384,10 @@ export default function ProducerDashboardPage() {
   // created_at is in) opens the top slot, so it gates the paint as well:
   // without it the welcome card landed 50 ms after the paint, above every card.
   const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready;
-  if (data && firstPaintReady && !paintedOnce) setPaintedOnce(true);
+  if (data && firstPaintReady && !paintedOnce) {
+    setPaintedOnce(true);
+    setOpenedOnBreak(data.producer.availability_state === "on_vacation");
+  }
   if (authLoading || !user || user.role !== "producer") return null;
   // MEH-956: graceful state on a failed dashboard fetch (404 / non-2xx).
   // Mirrors the status-banner cards in the main return. Must precede the
@@ -495,11 +501,11 @@ export default function ProducerDashboardPage() {
   const stopped = Boolean(profile?.requested_changes) || ["rejected", "inactive"].includes(producer.status);
   const welcomeShown = slotOpen && welcome.show && !stopped;
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
-  // Changes requested: the changes banner speaks; the welcome claims no stage,
-  // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
-  const welcomeStage = profile?.requested_changes
-    ? null
-    : ({ draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null);
+  const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
+  // A stopped page keeps its checklist while a detail or a submit-gate item (a
+  // product, the WhatsApp code) is missing. The email has its own bar.
+  const nothingToFix = stopped && isComplete
+    && submissionMissingItems(profile).every((item) => item === MISSING_EMAIL_VERIFIED);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
 
   /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */
@@ -645,7 +651,6 @@ export default function ProducerDashboardPage() {
   const tasksWait = hasAttention(data?.attention, profile, { isOrganizer, hasWorkshops: hasWorkshops(profile) });
   const numbersFirst = isApproved && !tasksWait;
 
-  const onBreak = savedAvailability === "on_vacation";
   const availability = !isOrganizer && isApproved && (
         <AvailabilityStatusCard
           saved={savedAvailability}
@@ -840,8 +845,8 @@ export default function ProducerDashboardPage() {
       )}
 
       {/* MEH-4467: a shop on a break says so before anything else. */}
-      {onBreak && availability}
-      {!isApproved && !(stopped && isComplete) && setup}
+      {openedOnBreak && availability}
+      {!isApproved && !nothingToFix && setup}
 
       {/* MEH-3108: what is waiting for the owner; nothing when nothing is. */}
       <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
@@ -919,7 +924,7 @@ export default function ProducerDashboardPage() {
           could not use or understand (new-business walkthrough 18/11). */}
       {/* MEH-4569: id="availability" so «מצב חופשה» in the updates card
           (offer/PostsCard.jsx) can link here. */}
-      {!onBreak && availability}
+      {!openedOnBreak && availability}
 
       {/* MEH-3767: the always-on rescue-bags card (MEH-2884) and «הלינק
           שלי» (MEH-53) left the home. Live bags are a row of «מה ממתין לטיפול»
@@ -939,7 +944,7 @@ export default function ProducerDashboardPage() {
 
       {/* MEH-4463: the questions customers ask, one closed row while one is
           still open on the page. Until 24/12 the checklist held them open. */}
-      {producer.status !== "draft" && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} besideChecklist={completenessFirst} />}
+      {producer.status !== "draft" && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} besideChecklist={completenessFirst && !nothingToFix} />}
       {profile && !isOrganizer && <PresenceGaps producer={profile} ordersOn={ordersSettings?.ok === true && Boolean(ordersSettings.value)} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —

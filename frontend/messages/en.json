@@ -7616,7 +7616,6 @@
         "cta": "Complete the details",
         "aria": "Completion request from the Mehamakor team",
         "resubmit_cta": "I'm done, send for review",
-        "resubmit_sending": "Sending…",
         "resubmit_error": "Couldn't send. Please try again.",
         "sent_title": "Sent for review",
         "sent_body": "Your details were sent. We'll update you after the Mehamakor team reviews them."

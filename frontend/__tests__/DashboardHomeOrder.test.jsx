@@ -44,9 +44,10 @@ vi.mock("@/lib/api", () => {
     if (url === "/producers/me") return Promise.resolve({ data: { ...st.profile, status } });
     return Promise.reject(new Error(`not mocked: ${url}`));
   };
-  return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: {} })) } };
+  return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: { dismissed_hints: [], customer_questions_missing: [] } })) } };
 });
 
+import api from "@/lib/api";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
@@ -211,6 +212,36 @@ describe("a page that stopped: one card says what to do (MEH-4467)", () => {
     Object.assign(st, state, { profile: { ...NEW, images: [], ...over } });
     await show();
     expect(order("owner-welcome", "profile-completeness-card", card)).toEqual([card, "profile-completeness-card"]);
+  });
+
+  it.each([
+    ["no product", { products: [] }],
+    ["Instagram only, the WhatsApp number not verified", { phone: null, instagram: "ruach", phone_verified: false }],
+  ])("rejected, %s: the checklist stays, since sending again would be refused", async (_n, over) => {
+    Object.assign(st, { status: "rejected", profile: { ...COMPLETE, ...over } });
+    await show();
+    expect(screen.getByTestId("profile-completeness-card")).toBeInTheDocument();
+  });
+
+  it("no checklist on the screen: the questions card brings back every hidden tip", async () => {
+    const hidden = ["checklist:owner_photo", "question:kosher"];
+    Object.assign(st, { status: "inactive", profile: { ...COMPLETE, dismissed_hints: hidden } });
+    api.put.mockClear();
+    await show();
+    fireEvent.click(within(screen.getByTestId("customer-questions-card")).getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(api.put.mock.calls.map(([, body]) => body.key)).toEqual(hidden));
+  });
+
+  it("ending the break keeps the availability card where it is, open", async () => {
+    Object.assign(st, { attention: ONE, producer: { availability_state: "on_vacation", vacation_until: "2026-12-30" } });
+    await show();
+    const card = screen.getByTestId("availability-card");
+    card.open = true;
+    fireEvent.click(within(card).getByRole("button", { name: he.dashboard.producer.availability.resume }));
+    await waitFor(() => expect(within(screen.getByTestId("availability-card")).getByTestId("availability-status")).toHaveTextContent("פתוח להזמנות"));
+    expect(screen.getByTestId("availability-card")).toBe(card);
+    expect(card.open).toBe(true);
+    expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
   });
 
   it("not live yet: the customer questions are one closed row; a draft has none", async () => {

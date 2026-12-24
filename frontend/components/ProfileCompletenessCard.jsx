@@ -537,7 +537,6 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
             {t("green_headline")}
           </p>
         </div>
-        {/* MEH-4463: what customers ask and the page does not answer yet. */}
         {extras}
         {footer && <div className="mt-4">{footer}</div>}
       </div>
