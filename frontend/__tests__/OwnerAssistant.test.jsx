@@ -8,7 +8,7 @@
  * conversation survives a reload and «שיחה חדשה» clears it; an unanswered
  * question is counted by screen only; the home nudge opens it on a question.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -68,6 +68,43 @@ describe("ownerSectionFor", () => {
     expect(ownerSectionFor("/producer/dashboard/events/new")).toBe("/producer/dashboard/events");
     expect(ownerSectionFor("/producer/dashboard/recipes/0b8c1f7e-3a2d-4c5e-9f10-1a2b3c4d5e6f/edit")).toBe("/producer/dashboard/recipes");
     expect(ownerSectionFor("/admin")).toBeNull();
+  });
+});
+
+describe("where the button sits (seven names did not fit the row at 390)", () => {
+  const withWidth = (phone) =>
+    vi.stubGlobal("matchMedia", (query) => ({
+      matches: query === "(max-width: 639px)" ? phone : false,
+      media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+  const renderWithHeader = () =>
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <span id="header-owner-tools" data-testid="header-slot" />
+        <nav data-testid="row"><OwnerAssistant /></nav>
+      </NextIntlClientProvider>,
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("on a phone: in the site header, named, one button only, and it opens and closes the panel", () => {
+    withWidth(true);
+    renderWithHeader();
+    const button = screen.getByTestId("owner-assistant-open");
+    expect(screen.getByTestId("header-slot")).toContainElement(button);
+    expect(screen.getByTestId("row")).toBeEmptyDOMElement();
+    expect(button).toHaveAccessibleName(A.button);
+    fireEvent.click(button);
+    expect(screen.getByTestId("owner-assistant-input")).toBeInTheDocument();
+    expect(button).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("from sm: in the tab row, with its word", () => {
+    withWidth(false);
+    renderWithHeader();
+    const button = screen.getByTestId("owner-assistant-open");
+    expect(screen.getByTestId("row")).toContainElement(button);
+    expect(button).toHaveTextContent(A.button);
+    expect(screen.getByTestId("header-slot")).toBeEmptyDOMElement();
   });
 });
 

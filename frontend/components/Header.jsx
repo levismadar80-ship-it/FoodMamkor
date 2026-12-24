@@ -618,6 +618,9 @@ export default function Header() {
                 per breakpoint). Before the cart, so the cart keeps its place on
                 a business page too. */}
             {assistantButton}
+            {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
+                place and shape (OwnerAssistant portals it in). */}
+            <span id="header-owner-tools" className="contents" />
             {/* The cart closes the row on a phone on every page (Sapir 22/12, as
                 decided 14/12); on desktop the account follows it. */}
             <HeaderCartLink />

@@ -356,15 +356,16 @@ export default function ProducerDashboardLayout({ children }) {
               // MEH-3745: below sm the label sits under the icon like the tabs
               // beside it (MEH-2429 had dropped it; a bare eye was not read as
               // "my page"). sm+ keeps the inline row.
-              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch sm:px-3 py-2 sm:py-3 text-compact max-[359px]:min-w-0 max-[359px]:text-2xs sm:text-sm font-medium text-fg-muted hover:text-primary transition-colors focus-ring"
+              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch sm:px-3 py-2 sm:py-3 text-compact max-[359px]:min-w-0 max-[359px]:text-2xs sm:text-sm font-medium text-fg-muted hover:text-primary border-b-2 border-transparent transition-colors focus-ring"
             >
-              <Eye size={20} aria-hidden="true" />
+              <Eye size={18} aria-hidden="true" />
               <span data-testid="dashboard-view-page-label">{t("view_page")}</span>
             </Link>
           )}
           {/* MEH-3902: the dashboard assistant — the owner only (staff see one
-              screen, and the route is require_producer). After «צפייה בעמוד»
-              so the tabs keep their places. */}
+              screen, and the route is require_producer). From sm after «צפייה
+              בעמוד»; on a phone it sits in the site header, so six names share
+              the row and not seven. */}
           {user.role === "producer" && user.producer_id && (
             <OwnerAssistant className={isOrganizer ? "sm:ms-auto" : ""} />
           )}
