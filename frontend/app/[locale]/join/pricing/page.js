@@ -1,7 +1,6 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
-  CaretDown,
   Check,
   Gift,
   Prohibit,
@@ -10,6 +9,7 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
+import FaqRow from "@/components/FaqRow";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
@@ -239,19 +239,11 @@ export default async function PricingPage({ params }) {
         {/* ── Questions about being charged ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-notes">
           <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
-          <div className="divide-y divide-border rounded-lg border border-border bg-surface-card">
+          <div className="flex flex-col gap-2">
             {NOTES.map((key) => (
-              <details key={key} className="group" data-testid="pricing-note">
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                  <h3 className="font-headline-md text-lg font-bold text-primary-dark">{t(`${key}_title`)}</h3>
-                  <CaretDown
-                    aria-hidden="true"
-                    size={20}
-                    className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
-                  />
-                </summary>
-                <p className="px-5 pb-5 leading-relaxed text-text/85">{t(pricingCopyKey(`${key}_body`, bags), v)}</p>
-              </details>
+              <FaqRow key={key} question={t(`${key}_title`)} asHeading testId="pricing-note">
+                {t(pricingCopyKey(`${key}_body`, bags), v)}
+              </FaqRow>
             ))}
           </div>
         </section>

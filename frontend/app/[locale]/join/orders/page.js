@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import FaqRow from "@/components/FaqRow";
 import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -294,12 +295,9 @@ export default async function OrdersGuidePage({ params }) {
           <SectionHeading className="mb-4">{t("faq_title")}</SectionHeading>
           <div className="flex flex-col gap-2">
             {FAQ.map((key) => (
-              <details key={key} className={`${CARD} group`} data-testid="orders-guide-faq-item">
-                <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
-                <p className="mt-2 leading-relaxed text-text/85">
-                  {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
-                </p>
-              </details>
+              <FaqRow key={key} question={t(`faq_${key}_q`)} testId="orders-guide-faq-item">
+                {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
+              </FaqRow>
             ))}
           </div>
         </section>
