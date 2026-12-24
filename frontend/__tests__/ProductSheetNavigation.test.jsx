@@ -253,6 +253,17 @@ describe("MEH-2562 — swipe pages, mapped like the chevrons", () => {
     expect(onPrev).not.toHaveBeenCalled();
   });
 
+  it("two fingers zoom the photo, they never page (MEH-4467)", () => {
+    const { onPrev, onNext } = renderAt(1);
+    const media = screen.getByTestId("product-sheet-media");
+    fireEvent.touchStart(media, { touches: [{ clientX: 180, clientY: 200 }] });
+    fireEvent.touchStart(media, { touches: [{ clientX: 180, clientY: 200 }, { clientX: 220, clientY: 200 }] });
+    fireEvent.touchEnd(media, { changedTouches: [{ clientX: 320, clientY: 200 }] });
+    fireEvent.touchEnd(media, { changedTouches: [{ clientX: 80, clientY: 200 }] });
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onPrev).not.toHaveBeenCalled();
+  });
+
   it("the ends are dead for the gesture too", () => {
     const first = renderAt(0);
     swipe(-80);

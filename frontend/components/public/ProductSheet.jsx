@@ -207,7 +207,8 @@ export default function ProductSheet({
   // mostly-horizontal move of 50px+ counts, so scrolling the sheet never pages.
   const onTouchStart = (e) => {
     const p = e.touches[0];
-    touchRef.current = { x: p.clientX, y: p.clientY };
+    // A second finger is a zoom, not a swipe (same rule as lib/use-photo-swipe.js).
+    touchRef.current = e.touches.length > 1 ? null : { x: p.clientX, y: p.clientY };
   };
   const onTouchEnd = (e) => {
     const start = touchRef.current;
