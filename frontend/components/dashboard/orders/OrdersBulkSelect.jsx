@@ -163,6 +163,10 @@ function BulkRows({ list, orders, onChanged }) {
   return (
     <div className="space-y-3" data-testid="orders-bulk">
       <BulkBar list={list} orders={rows} selected={selectedShown} setSelected={setSelected} onChanged={onChanged} />
+      {/* MEH-4467: the heading counts them all, so say where the rest went. */}
+      {rows.length > 0 && orders.length > rows.length && (
+        <p className="text-sm text-fg-muted" data-testid="orders-bulk-left-out">{t("bulk.left_out", { n: orders.length - rows.length })}</p>
+      )}
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-bulk-empty">{t("bulk.none_left")}</p>
       ) : (

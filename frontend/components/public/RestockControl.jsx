@@ -20,6 +20,8 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useRestockRequest } from "@/lib/restock-requests";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
 
@@ -32,14 +34,17 @@ export default function RestockControl({ producerId, productId, productName, wid
   const signedIn = Boolean(auth?.user);
   const { waits, ask, cancel } = useRestockRequest(producerId, productId, signedIn);
   const [busy, setBusy] = useState(false);
+  // MEH-4467: a 403 for an unverified address never succeeds on a retry.
+  const [unverified, setUnverified] = useState(false);
 
   /** @param {() => Promise<void>} action */
   const run = async (action) => {
     setBusy(true);
     try {
       await action();
-    } catch {
-      showToast.error(t("error"));
+    } catch (err) {
+      if (isUnverifiedEmailError(err)) setUnverified(true);
+      else showToast.error(t("error"));
     } finally {
       setBusy(false);
     }
@@ -80,6 +85,7 @@ export default function RestockControl({ producerId, productId, productName, wid
           <span className="sr-only"> {productName}</span>
         </Button>
       )}
+      {unverified && <UnverifiedEmailNotice className="mt-1 text-start" text={t("needs_verified")} />}
     </span>
   );
 }

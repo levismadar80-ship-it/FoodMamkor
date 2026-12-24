@@ -23,6 +23,8 @@ import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { MySlotAlertsSchema } from "@/lib/api-responses";
 import { useOptionalAuth } from "@/lib/auth-context";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
 import { useKeyedRead } from "@/lib/use-keyed-read";
@@ -57,6 +59,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     return new Set(parsed.success ? parsed.data.alerts.map(slotAlertKey) : []);
   });
   const [busy, setBusy] = useState(false);
+  const [unverified, setUnverified] = useState(false); // MEH-4467: as RestockControl.
   const mine = slotAlertKey(slot);
   const waits = Boolean(data?.has(mine));
   // Signed in: wait for /mine before a tap, or its answer would land after
@@ -80,8 +83,9 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
         else next.delete(mine);
         return next;
       });
-    } catch {
-      showToast.error(tSave("error"));
+    } catch (err) {
+      if (isUnverifiedEmailError(err)) setUnverified(true);
+      else showToast.error(tSave("error"));
     } finally {
       setBusy(false);
     }
@@ -98,8 +102,11 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     );
   }
   return (
-    <Button variant="outlined" size="sm" disabled={busy || reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
-      {t("slot_alert_ask")}
-    </Button>
+    <>
+      <Button variant="outlined" size="sm" disabled={busy || reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
+        {t("slot_alert_ask")}
+      </Button>
+      {unverified && <UnverifiedEmailNotice className="w-full" text={tSave("needs_verified")} />}
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 const auth = { current: null };
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.current }));
+vi.mock("@/lib/use-resend-verification", () => ({ useResendVerification: () => ({ resendSent: false, resendSending: false, resendError: "", handleResend: () => {} }) }));
 vi.mock("@/lib/toast", () => ({ showToast: { info: vi.fn(), error: vi.fn() } }));
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
@@ -68,6 +69,15 @@ describe("RestockControl", () => {
     render(<RestockControl producerId={PRODUCER} productId={PRODUCT} productName="עוגה" wide />);
     const button = await screen.findByTestId("restock-ask");
     expect(button.textContent).toContain("ask_wide");
+  });
+
+  it("an unverified address says what to do, not «try again»", async () => {
+    api.put.mockRejectedValue({ response: { status: 403, data: { detail: { code: "email_unverified" } } } });
+    const { showToast } = await import("@/lib/toast");
+    control();
+    await act(async () => fireEvent.click(await screen.findByTestId("restock-ask")));
+    expect(showToast.error).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("unverified-email-notice")).toBeTruthy();
   });
 
   it("a refused ask (unverified email, 403) keeps the button and says so", async () => {

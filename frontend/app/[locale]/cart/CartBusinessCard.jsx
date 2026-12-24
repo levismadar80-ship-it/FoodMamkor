@@ -105,6 +105,7 @@ export default function CartBusinessCard({ producerId, picks }) {
   const tUndo = useTranslations("common"); // one «ביטול» that undoes, as in DismissHintNotice
   const tShare = useTranslations("share");
   const tError = useTranslations("error");
+  const tSheet = useTranslations("producer.detail.order_sheet");
   const [storageFailed, setStorageFailed] = useState(false);
   const [asking, setAsking] = useState(false);
   const { data: producer, isLoading: businessLoading } = useOrderBusiness(producerId);
@@ -190,6 +191,8 @@ export default function CartBusinessCard({ producerId, picks }) {
             {/* − to 0 takes the line out; the last line out removes the cart. */}
             <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={change} />
           </div>
+          {/* MEH-4467: on vacation or with no window, said here and not only in the order window. */}
+          {menu.slots?.length === 0 && !menu.full_slots?.length && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-no-slots">{tSheet("no_slots")}</p>}
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
           <MinOrderProgress className="mt-2" total={priced.total} minimum={priced.minimum} shortText={t("min_short", { sum: formatAgorot(priced.short) })} />
         </>

@@ -49,6 +49,12 @@ beforeEach(() => {
 });
 
 describe("«בחירת כמה הזמנות»", () => {
+  it("open with one order it cannot take: the line says where it went", () => {
+    wrap(<OrdersWaiting orders={[order("pending", "דנה"), order("pending", "רון"), { ...order("pending", "טל"), has_estimate: true }]} onChanged={() => {}} />);
+    fireEvent.click(modeButton());
+    expect(screen.getByTestId("orders-bulk-left-out").textContent).toBe("הזמנה אחת לא מופיעה כאן, ומטפלים בה בכרטיס שלה.");
+  });
+
   it("0 movable orders (a price by weight, a custom request): no switch", () => {
     wrap(<OrdersWaiting orders={[{ ...order("pending", "דנה"), has_estimate: true }, { ...order("pending", "רון"), is_custom: true }]} onChanged={() => {}} />);
     expect(screen.getByTestId("orders-waiting")).toBeInTheDocument();
