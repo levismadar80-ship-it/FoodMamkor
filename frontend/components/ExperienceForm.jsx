@@ -52,7 +52,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import { EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
@@ -990,16 +990,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2">
-        {onCancel ? (
-          <Button type="button" variant="outlined" onClick={onCancel}>
-            {t("cancel")}
-          </Button>
-        ) : (
-          <Link href={cancelHref} className="tap-area text-sm text-fg-muted hover:text-primary">
-            {t("cancel")}
-          </Link>
-        )}
+      {/* Same row as the event form: save first, an outlined cancel beside it. */}
+      <div className="flex gap-3 pt-4">
         <Button
           type="submit"
           // MEH-2012: `uploading` joins the gate. Submitting mid-upload would
@@ -1018,6 +1010,15 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                   ? t("save_cta")
                   : t("submit_cta")}
         </Button>
+        {onCancel ? (
+          <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        ) : (
+          <Link href={cancelHref} className={buttonLook("outlined", "lg")}>
+            {t("cancel")}
+          </Link>
+        )}
       </div>
     </form>
   );

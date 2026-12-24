@@ -203,9 +203,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       onSubmit={handleSubmit}
       className="space-y-4 bg-surface rounded-lg border border-border p-6"
     >
-      <h2 className="font-headline-md text-lg font-bold text-text">
-        {mode === "edit" ? t("heading_edit") : t("heading_create")}
-      </h2>
+      {/* The edit page's title already says «עריכת מתכון». */}
+      {mode !== "edit" && <h2 className="font-headline-md text-lg font-bold text-text">{t("heading_create")}</h2>}
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (

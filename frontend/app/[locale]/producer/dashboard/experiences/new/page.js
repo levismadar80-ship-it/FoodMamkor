@@ -23,7 +23,6 @@ const LIST_HREF = "/producer/dashboard/experiences";
 
 export default function NewExperiencePage() {
   const t = useTranslations("experiences.new");
-  const tCrumb = useTranslations("sweep_tail.event_new");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   // MEH-3438: «שכפול» lands here with ?from=<id>; the form opens pre-filled.
@@ -59,7 +58,7 @@ export default function NewExperiencePage() {
   return (
     <DashboardPage
       template="form"
-      back={{ href: LIST_HREF, label: tCrumb("crumb_dashboard") }}
+      back={{ href: LIST_HREF, label: tDup("back") }}
       title={t("title")}
       description={t("subtitle")}
     >
