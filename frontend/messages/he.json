@@ -10210,7 +10210,9 @@
         "error_fallback": "שגיאה בעדכון הסיסמה",
         "submit_cta": "עדכנו סיסמה",
         "submit_saving": "בשמירה…",
-        "new_missing": "בחרו סיסמה שעומדת בכל הדרישות"
+        "new_missing": "בחרו סיסמה שעומדת בכל הדרישות",
+        "new_empty": "כתבו סיסמה חדשה",
+        "confirm_empty": "כתבו שוב את הסיסמה החדשה"
       },
       "connected_apps": {
         "heading": "עוזרי AI מחוברים",

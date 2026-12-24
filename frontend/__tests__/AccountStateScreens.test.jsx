@@ -132,7 +132,10 @@ describe("settings: changing the password", () => {
     fireEvent.click(screen.getByRole("button", { name: S.password.submit_cta }));
     expect(api.patch).not.toHaveBeenCalled();
     expect(screen.getByText(he.forms.missing.password)).toBeInTheDocument();
-    expect(screen.getByText(S.password.new_missing)).toBeInTheDocument();
+    // The list of requirements shows only once she types: an empty field is
+    // asked for a password, not for "the requirements".
+    expect(screen.getByText(S.password.new_empty)).toBeInTheDocument();
+    expect(screen.getByText(S.password.confirm_empty)).toBeInTheDocument();
     expect(document.getElementById("sec-current")).toHaveFocus();
   });
 

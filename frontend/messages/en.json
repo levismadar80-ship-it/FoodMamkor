@@ -10216,7 +10216,9 @@
         "error_fallback": "Error updating password",
         "submit_cta": "Update password",
         "submit_saving": "Saving…",
-        "new_missing": "Choose a password that meets all the requirements"
+        "new_missing": "Choose a password that meets all the requirements",
+        "new_empty": "Enter a new password",
+        "confirm_empty": "Enter the new password again"
       },
       "connected_apps": {
         "heading": "Connected AI assistants",

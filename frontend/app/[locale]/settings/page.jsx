@@ -485,8 +485,8 @@ function PasswordChangeCard({ isOAuth, provider }) {
   // MEH-4467: the button stays pressable and the press says what is missing.
   const missing = useMissingFields([
     { id: "sec-current", problem: !current && tMissing("password") },
-    { id: "pw-new", problem: !nextOk && t("new_missing") },
-    { id: "sec-confirm", problem: next !== confirm && t("mismatch_error") },
+    { id: "pw-new", problem: !nextOk && t(next ? "new_missing" : "new_empty") },
+    { id: "sec-confirm", problem: (!confirm && t("confirm_empty")) || (next !== confirm && t("mismatch_error")) },
   ]);
   // MEH-306: nextOk comes from <PasswordInput onValidityChange> (length OK
   // + breach not detected). Reuse (same_as_current) is enforced server-side
