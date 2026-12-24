@@ -155,7 +155,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
       )}
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
-      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5 md:py-3" />
+      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5" />
     </div>
   );
 }
