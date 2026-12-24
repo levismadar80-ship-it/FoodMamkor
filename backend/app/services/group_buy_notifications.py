@@ -548,13 +548,15 @@ def notify_pickup_changed(  # noqa: PLR0913 — plain data for a BackgroundTasks
     if not window:
         news = f"בית העסק הסיר את מועד האיסוף בקבוצת הרכישה «{title}». את מועד האיסוף מתאמים ישירות מול בית העסק.\n"
     elif first:
-        news = f"בית העסק קבע מועד איסוף לקבוצת הרכישה «{title}»: {window}.\n"
+        news = f"בית העסק קבע מועד איסוף לקבוצת הרכישה «{title}».\n"
     else:
-        news = f"בית העסק שינה את מועד האיסוף בקבוצת הרכישה «{title}». המועד החדש: {window}.\n"
+        news = f"בית העסק שינה את מועד האיסוף בקבוצת הרכישה «{title}».\n"
+    # The same card as the reminder: where, when, how (pickup_text's order).
+    facts = place + (f"מועד איסוף: {window}\n" if window else "") + notes
     subject = f"מהמקור: מועד האיסוף בקבוצה «{title}» עודכן"
     body = (
         f"שלום,\n\n{news}"
-        + (f"\n{place}{notes}" if place or notes else "")
+        + (f"\n{facts}" if facts else "")
         + f"\nלדף הקבוצה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )

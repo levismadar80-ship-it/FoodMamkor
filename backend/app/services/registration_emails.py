@@ -108,6 +108,9 @@ def _page_label(item_url: str) -> str:
     return "לדף האירוע" if _is_event(item_url) else "לדף הסדנה"
 
 
+COURSE_LABEL = "לדף הקורס"
+
+
 def _page_button(item_url: str) -> str:
     return _button(item_url, _page_label(item_url), primary=True) if item_url else ""
 
@@ -275,6 +278,7 @@ class RegistrantEmail:
     cancel_url: str  # used only by the «moved» email
     item_url: str = ""  # MEH-4357: the reminder links to the item's page
     host_url: str = ""  # MEH-4467: the business's page, "" for a private host
+    was: str = ""  # MEH-4467: the day and hour before a move, for the «moved» email
 
 
 def _on(date_text: str, prefix: str) -> str:
@@ -336,6 +340,7 @@ def send_registrant_moved(
     host = _one_line(m.host_name)
     subject = f"המועד של «{title}» השתנה"
     when = m.date_text + (f", {m.time_text}" if m.time_text else "")
+    when += f" (במקום {m.was})" if when and m.was else ""
     rows = [("המועד החדש", when), ("איפה", m.place)]
     rows = [(k, v) for k, v in rows if v]
     intro = f"{host} שינה את המועד של «{title}»."
@@ -387,14 +392,17 @@ def send_registrant_course_changed(
         f"{subject}\n\n{GREETING}\n{intro}\n"
         + "\n".join(rows)
         + f"\n\n{outro}\n"
-        + (f"{_page_label(m.item_url)}: {m.item_url}\n" if m.item_url else "")
+        + (f"{COURSE_LABEL}: {m.item_url}\n" if m.item_url else "")
         + f"{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
+    course_button = (
+        _button(m.item_url, COURSE_LABEL, primary=True) if m.item_url else ""
+    )
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(e(r) for r in rows)
     rows_html += f"<br><br>\n{e(outro)}"
     html = customer_shell(
-        e(subject), rows_html, _page_button(m.item_url) + _quiet_link(m.cancel_url)
+        e(subject), rows_html, course_button + _quiet_link(m.cancel_url)
     )
     send_email(
         to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"

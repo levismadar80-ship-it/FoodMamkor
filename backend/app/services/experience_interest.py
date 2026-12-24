@@ -180,7 +180,7 @@ class DateOpenedEmail:
 def compose_date_opened(m: DateOpenedEmail) -> Mail:
     """Copy approved 29/11 (MEH-4018 table): subject «נפתח מועד ל{שם החוויה}»,
     body «בית העסק {שם העסק} פתח מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
-    footer «לא רוצים עוד עדכונים על החוויה הזו? הסרה». No text a visitor
+    footer «לא רוצים עוד עדכונים על החוויה הזו? להסרה מהעדכונים». No text a visitor
     typed goes in it (registrations.py, MEH-3373)."""
     title = " ".join((m.title or "").split())
     subject = f"נפתח מועד ל«{title}»"
@@ -188,12 +188,12 @@ def compose_date_opened(m: DateOpenedEmail) -> Mail:
     footer = "לא רוצים עוד עדכונים על החוויה הזו?"
     body = (
         f"{GREETING}\n\n{line}\n\nלהרשמה: {m.item_url}\n\n"
-        f"{footer} הסרה: {m.remove_url}\n\nצוות מהמקור"
+        f"{footer}\nלהסרה מהעדכונים: {m.remove_url}\n\nצוות מהמקור"
     )
     e = html_escape
     quiet = (
         '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:#5c584f;">'
-        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#5c584f;">הסרה</a></td></tr>'
+        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#5c584f;">להסרה מהעדכונים</a></td></tr>'
     )
     button = _button(m.item_url, "להרשמה", primary=True)
     return Mail(subject, body, customer_shell(e(subject), e(line), button + quiet))

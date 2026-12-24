@@ -36,7 +36,8 @@ from app.data.cities import city_key
 from app.database import end_transaction
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.services.email import send_email
-from app.services.email_layout import MAX_LABEL, MUTED, button, frame, greeting_html
+from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
+from app.services.registration_emails import _button
 from app.services.producer_listing import is_business
 from app.utils.clock import utc_now
 from app.models.utc_datetime import as_utc
@@ -217,12 +218,14 @@ def _email_copy(
     body = f"שלום,\n\n{news}\n\n{order}: {page}\n\n{opt_out}: {off}\n\n{about}"
     e = html_escape
     quiet = (
-        f'<tr><td style="padding:14px 22px 22px;text-align:right;font-size:13px;color:{MUTED};line-height:1.7;">'
+        f'<tr><td style="padding:6px 22px 24px;text-align:right;font-size:13px;color:{MUTED};line-height:1.7;">'
         f'<a href="{e(off)}" style="color:{MUTED};text-decoration:underline;">{opt_out}</a>'
         f'<div style="margin:14px 0 0;">{e(about)}</div></td></tr>'
     )
     html = frame(
-        e(subject), greeting_html("שלום,") + e(news), button(page, order) + quiet
+        e(subject),
+        greeting_html("שלום,") + e(news),
+        _button(page, order, primary=True) + quiet,
     )
     return subject, body, html
 

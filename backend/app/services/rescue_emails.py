@@ -172,7 +172,7 @@ def render_reservation_email(
         subject_html,
         "",
         f"""\
-          <tr><td style="padding:22px 22px 6px;text-align:center;">
+          <tr><td style="padding:2px 22px 6px;text-align:center;">
             <div style="font-size:14px;color:#5c584f;margin:0 0 8px;">הקוד שלכם:</div>
             <div style="display:inline-block;background:#eaf3de;border:2px dashed #2e6853;border-radius:12px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:#1c1a17;direction:ltr;">{e(m.pickup_code)}</div>
 {pay_html}

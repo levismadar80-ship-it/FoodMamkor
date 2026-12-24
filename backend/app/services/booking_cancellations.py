@@ -29,6 +29,7 @@ History:  MEH-3227 (creation); MEH-3310 (leaving site_form tells registrants);
 from __future__ import annotations
 
 from datetime import date, time
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
@@ -65,7 +66,7 @@ from app.services.product_order_actions import (  # MEH-3768
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
-from app.services.email_dates import day_he
+from app.services.email_dates import day_he, day_time_he
 from app.services.social_post_queue import cancel_queued  # MEH-3327
 
 
@@ -611,17 +612,18 @@ def cancel_session_signups(
     )
 
 
-def notify_item_moved(
+def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
     db: Session,
     item: Event | Experience,
     background_tasks: BackgroundTasks,
     test_cause: bool,
     sender: Any = None,
+    was: str = "",
 ) -> int:
     """The business moved ``item``'s date or time (already applied): each
     active registrant gets the new time and her cancel link. Sign-ups stay.
     MEH-3310: the same walk with ``send_registrant_method_changed`` when the
-    business stops taking sign-ups on the site."""
+    business stops taking sign-ups on the site. ``was`` = the old day and hour."""
     if not _is_upcoming(item):
         return 0
     sender = sender or send_registrant_moved  # resolved per call (tests patch it)
@@ -642,7 +644,7 @@ def notify_item_moved(
             background_tasks.add_task(
                 sender,
                 str(reg.email),
-                _message(reg, item, host_name),
+                replace(_message(reg, item, host_name), was=was),
                 test_cause=test_cause,
             )
     return len(regs)
@@ -735,7 +737,13 @@ def after_item_edit(
     # A past item moved forward: its registrants were for the old, past date.
     was_upcoming = bool(old_date and old_date >= israel_today())
     if item.is_active and moved and was_upcoming:
-        sent += notify_item_moved(db, item, background_tasks, test_cause)
+        sent += notify_item_moved(
+            db,
+            item,
+            background_tasks,
+            test_cause,
+            was=day_time_he(old_date, old_time),
+        )
     left_site_form = (
         old_method == "site_form" and item.registration_method != "site_form"
     )
