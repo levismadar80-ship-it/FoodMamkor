@@ -435,7 +435,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
           </p>
         </div>
-        <div className="rounded-lg border border-border px-3 py-2.5" data-testid="group-buy-price-regular">
+        {/* 1px more top padding: the paid tile's border is 2px. */}
+        <div className="rounded-lg border border-border px-3 pb-2.5 pt-[11px]" data-testid="group-buy-price-regular">
           <p className="text-xs font-medium text-fg-muted">{tForm("price_regular_label")}</p>
           {/* The paid price's font and size set this line too, so the two
               numbers stand on one baseline (skills sweep finding 17). */}

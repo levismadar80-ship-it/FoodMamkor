@@ -212,13 +212,26 @@ describe("EventEntryRow", () => {
     free.unmount();
     const paid = render(<EventEntryRow entry={toEventEntry({ ...EVENT, price: 60 }, "events", t)} freeLabel="כניסה חופשית" />);
     const paidEl = paid.container.querySelector('[data-testid="event-row-price"]');
-    expect(paidEl.getAttribute("dir")).toBe("ltr");
+    // No forced direction: ₪ sits where it does in every price (24/12).
+    expect(paidEl.hasAttribute("dir")).toBe(false);
     expect(paidEl.className.split(/\s+/).sort()).toEqual(freeCls);
     for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-primary"]) {
       expect(freeCls, want).toContain(want);
     }
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);
     paid.unmount();
+  });
+
+  it("a priced workshop says the price is per person; an event and a free workshop do not", () => {
+    const price = (row, kind) => {
+      const { container, unmount } = render(<EventEntryRow entry={toEventEntry(row, kind, t)} freeLabel="חינם" />);
+      const text = container.querySelector('[data-testid="event-row-price"]').textContent;
+      unmount();
+      return text;
+    };
+    expect(price(EXPERIENCE, "experiences")).toBe("80\u00A0₪ person");
+    expect(price({ ...EXPERIENCE, price_per_person: 0 }, "experiences")).toBe("חינם");
+    expect(price({ ...EVENT, price: 60 }, "events")).toBe("60\u00A0₪");
   });
 
   // MEH-4487 (Sapir 08/12): the time on the date rail is upright Frank Ruhl

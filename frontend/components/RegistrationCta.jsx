@@ -225,7 +225,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         ))}
       </Select>
       {/* Several people: what they pay together (skills sweep 24/12, finding 4). */}
-      {!waitlist && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
+      {!waitlist && !canWait && !interest && Number(pricePerPerson) > 0 && Number(form.party) > 1 && (
         <p className="text-sm font-semibold text-text" data-testid="registration-total">
           {t("total_line", {
             qty: form.party,

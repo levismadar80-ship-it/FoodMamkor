@@ -165,7 +165,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
                 </StruckPrice>
               )}
               <span
-                dir="ltr"
+               
                 aria-hidden={worth !== null ? "true" : undefined}
                 className="font-headline-display font-bold text-primary numeric"
                 data-testid="rescue-row-price"

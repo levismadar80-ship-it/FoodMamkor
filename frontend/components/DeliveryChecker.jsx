@@ -321,7 +321,7 @@ export default function DeliveryChecker({
                 {day && price ? <span aria-hidden="true"> · </span> : null}
                 {price && (
                   <>
-                    {t("min_order")} <span dir="ltr">{price}</span>
+                    {t("min_order")} <span>{price}</span>
                   </>
                 )}
               </p>

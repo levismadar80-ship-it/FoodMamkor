@@ -62,23 +62,23 @@ describe("public price", () => {
     expect(screen.queryByTestId("product-price-unit")).toBeNull();
   });
 
-  it("per bottle adds «לבקבוק» outside the ltr price span", () => {
+  it("per bottle adds «לבקבוק» outside the price span", () => {
     renderPrice({ price_min: 80, price_max: null, price_unit: "bottle" });
     const unit = screen.getByTestId("product-price-unit");
     expect(unit.textContent.trim()).toBe("לבקבוק");
-    expect(unit.closest("[dir='ltr']")).toBeNull();
-    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toBe("80\u00A0₪");
+    expect(screen.getByText("80 ₪").contains(unit)).toBe(false);
+    expect(screen.getByTestId("price").querySelector("[dir]")).toBeNull();
   });
 
   it("per pack (MEH-3474) adds «למארז»", () => {
     renderPrice({ price_min: 79, price_max: null, price_unit: "pack" });
     expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe("למארז");
-    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toBe("79\u00A0₪");
+    expect(screen.getByText("79 ₪")).toBeInTheDocument();
   });
 
   it("a range per kg keeps the range and adds «לק״ג»", () => {
     renderPrice({ price_min: 35, price_max: 60, price_unit: "kg" });
-    expect(screen.getByTestId("price").querySelector("[dir='ltr']").textContent).toContain("35");
+    expect(screen.getByTestId("price").textContent).toContain("35\u00A0₪–60\u00A0₪");
     expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe(U.kg);
   });
 

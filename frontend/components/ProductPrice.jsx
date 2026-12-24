@@ -2,8 +2,8 @@
 /**
  * Module:   ProductPrice
  * Purpose:  A product's numeric price with what it is per (MEH-2936):
- *           «80₪ לבקבוק». The price sits in its own dir="ltr" span (MEH-1140
- *           bidi isolation); the unit label follows in natural direction.
+ *           «80 ₪ לבקבוק». The price has its own span and no forced direction,
+ *           so ₪ sits where it does in every other price (24/12/2026).
  * Does NOT: render a free-text `price_range` label — callers keep that path.
  * Related:  frontend/lib/product-price.js (productNumericPrice, productUnitLabel).
  * History:  MEH-2936 (creation); MEH-3617 (with variants: one shows its
@@ -27,7 +27,7 @@ export default function ProductPrice({ product }) {
   return (
     <>
       {variant?.from && <span data-testid="product-price-from">{t("from")}</span>}
-      <span dir="ltr">{price}</span>
+      <span>{price}</span>
       {unit && <span data-testid="product-price-unit"> {unit}</span>}
     </>
   );

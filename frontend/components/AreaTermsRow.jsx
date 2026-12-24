@@ -62,7 +62,7 @@ export default function AreaTermsRow({ rows, fee = null, next = null }) {
     ),
     da.min_order ? (
       <span key="min">
-        {t("min_order")} <span dir="ltr">{formatPrice(da.min_order)}</span>
+        {t("min_order")} <span>{formatPrice(da.min_order)}</span>
       </span>
     ) : null,
     ...deliveryTermTexts({ daysMin: da.delivery_days_min, daysMax: da.delivery_days_max, cutoffRow: da, t, tWeekdays }).map(
