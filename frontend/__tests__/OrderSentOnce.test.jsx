@@ -21,7 +21,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth }));
 import api from "@/lib/api";
 import CustomRequestSheet from "@/components/public/CustomRequestSheet";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { SEND_KEY_MAX_AGE_MS, withSendKey } from "@/lib/send-once";
+import { SEND_KEY_MAX_AGE_MS, forgetSendMemory, sendOnce } from "@/lib/send-once";
 import { addDays } from "@/lib/order-date";
 import { israelToday } from "@/lib/israel-date";
 
@@ -55,6 +55,7 @@ async function send() {
 beforeEach(() => {
   localStorage.clear();
   forgetOrderDrafts();
+  forgetSendMemory();
   push.mockReset();
   vi.mocked(api.post).mockReset();
   vi.mocked(api.post).mockImplementation(async (url) => {
@@ -133,21 +134,71 @@ describe("an order whose answer got lost", () => {
   });
 });
 
-describe("withSendKey", () => {
-  const body = { producer_id: PRODUCER, phone: "0501234567", customer_name: "דנה", code: "111111" };
+describe("sendOnce", () => {
+  const body = { producer_id: PRODUCER, phone: "0501234567", customer_name: "דנה", code: "111111", items: [{ product_id: "a", qty: 1 }, { product_id: "b", qty: 2 }] };
+  const fails = (status) => Object.assign(new Error("x"), status ? { response: { status } } : {});
+  /** Send and give back the key the server saw; `error` is what it answered. */
+  async function keyOf(change = {}, { error = fails(), now } = {}) {
+    let key = "";
+    const post = async (sent) => {
+      key = sent.idempotency_key;
+      if (error) throw error;
+    };
+    await sendOnce({ kind: "order", body: { ...body, ...change }, now }, post).catch(() => {});
+    return key;
+  }
+  beforeEach(forgetSendMemory);
 
-  it("matches the same order with a fresh WhatsApp code", () => {
-    expect(withSendKey("order", { ...body, code: "222222" }).idempotency_key).toBe(withSendKey("order", body).idempotency_key);
+  it("matches the same order with a fresh code, the phone written another way, or the products picked in another order", async () => {
+    const first = await keyOf();
+    expect(await keyOf({ code: "222222" })).toBe(first);
+    expect(await keyOf({ phone: "+972 50-123-4567" })).toBe(first);
+    expect(await keyOf({ items: body.items.toReversed() })).toBe(first);
+    expect(await keyOf({ customer_name: "רות" })).not.toBe(first);
   });
 
-  it("drops a key the server would no longer match", () => {
+  it("survives a reload", async () => {
+    const first = await keyOf();
+    forgetSendMemory();
+    expect(await keyOf()).toBe(first);
+  });
+
+  it("still matches when the browser blocks storage", async () => {
+    const blocked = () => {
+      throw new Error("blocked");
+    };
+    const spies = ["getItem", "setItem", "removeItem"].map((name) => vi.spyOn(Storage.prototype, name).mockImplementation(blocked));
+    const first = await keyOf();
+    expect(await keyOf()).toBe(first);
+    for (const spy of spies) spy.mockRestore();
+  });
+
+  it("keeps the key past the server's ten minutes, so the server can say «already sent»; a day later it is a new order", async () => {
     const now = Date.now();
-    const old = withSendKey("order", body, now).idempotency_key;
-    expect(withSendKey("order", body, now + SEND_KEY_MAX_AGE_MS).idempotency_key).not.toBe(old);
+    const first = await keyOf({}, { now });
+    expect(await keyOf({}, { now: now + 11 * 60_000 })).toBe(first);
+    expect(await keyOf({}, { now: now + SEND_KEY_MAX_AGE_MS })).not.toBe(first);
   });
 
-  it("keeps nothing personal in the browser", () => {
-    withSendKey("order", body);
+  it("drops the key after an answer or a 409, and keeps it after any other failure", async () => {
+    const first = await keyOf();
+    for (const status of [401, 422, 429, 500]) expect(await keyOf({}, { error: fails(status) })).toBe(first);
+    expect(await keyOf({}, { error: fails(409) })).toBe(first);
+    const second = await keyOf({}, { error: null });
+    expect(second).not.toBe(first);
+    expect(await keyOf()).not.toBe(second);
+  });
+
+  it("does not drop the key of a newer order that another tab is waiting on", async () => {
+    let settled = "";
+    await sendOnce({ kind: "order", body }, async () => {
+      settled = await keyOf({ customer_name: "רות" });
+    });
+    expect(await keyOf({ customer_name: "רות" })).toBe(settled);
+  });
+
+  it("keeps nothing personal in the browser", async () => {
+    await keyOf();
     expect(JSON.stringify({ ...localStorage })).not.toMatch(/0501234567|דנה|111111/);
   });
 });

@@ -62,7 +62,7 @@ import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliver
 import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
-import { answerLost, forgetSendKey, withSendKey } from "@/lib/send-once"; // MEH-4467
+import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
@@ -306,7 +306,6 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Not for the business adding an order: she knows where she delivers.
   const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
 
-  const sendKind = manual ? "manual" : "order";
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     if (inert || !slot || !quote || submitting.current) return;
@@ -315,14 +314,14 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setError(null);
     try {
       const send = manual ? addOwnerOrder : sendOrder; // MEH-4200
-      const href = await send(
-        withSendKey(sendKind, orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free })), // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+      const href = await sendOnce(
+        { kind: manual ? "manual" : "order", body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        send,
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
         saveDeliveryAddress(addressAccount, currentAddress);
       }
       drafts.delete(producer.id);
-      forgetSendKey(sendKind, producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
       sentRef.current = true;

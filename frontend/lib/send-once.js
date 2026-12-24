@@ -1,33 +1,67 @@
 // @ts-check
 /**
  * Module:   send-once
- * Purpose:  The key that lets the server recognise the same order sent again.
- *           The answer to a sent order can get lost (a dropped connection, a
- *           server error after it was saved): the buyer reads «did not go
- *           through» while the order exists. The key therefore belongs to
- *           what is sent, not to the open window: the same order sent again,
- *           after closing the sheet, after a reload or from a second tab,
- *           carries the same key and stays one order. Another cart, time or
- *           address gets a new key, so an edited order never comes back as
- *           the old one.
+ * Purpose:  Sends an order so that the server recognises it when it comes
+ *           again. The answer to a sent order can get lost (a dropped
+ *           connection, a server error after it was saved): the buyer reads
+ *           that it is not clear whether it was sent, while the order exists.
+ *           The key therefore belongs to what is sent, not to the open
+ *           window: the same order sent again, after closing the sheet, after
+ *           a reload or from a second tab, carries the same key and stays one
+ *           order. Another cart, time or address gets a new key, so an edited
+ *           order never comes back as the old one.
  * Touches:  localStorage `meh_send_<kind>_<producerId>`: the key, when it was
  *           made and a short number computed from the content. Never the
- *           content itself (it holds a name, a phone and an address).
+ *           content itself (it holds a name, a phone and an address). With
+ *           storage blocked the same is kept in memory, until a reload.
  * Does NOT: decide that two orders are the same; the server does, by the key,
- *           for the same phone and business and for 10 minutes
- *           (backend/app/services/product_order_create.py REPLAY_WINDOW).
+ *           for the same phone and business
+ *           (backend/app/services/product_order_create.py `_replayed`): for
+ *           10 minutes it answers with the first order, later it refuses and
+ *           says that the order was already sent.
+ * Blind spot: details typed differently after a reload (another spelling of
+ *           the name) are another order here.
  * Related:  components/public/OrderSheet.jsx, components/public/CustomRequestSheet.jsx
  * History:  MEH-4467 (creation, 24/12/2026)
  */
 
+import { nationalFor } from "@/lib/phone";
+
 const PREFIX = "meh_send_";
-const MINUTE_MS = 60_000;
-/** Under the server's 10 minutes: an older key would be refused, not matched. */
-const KEEP_MINUTES = 9;
-export const SEND_KEY_MAX_AGE_MS = KEEP_MINUTES * MINUTE_MS;
+const DAY_MS = 86_400_000;
+/** The same basket a day later is a new order, not a lost answer. */
+export const SEND_KEY_MAX_AGE_MS = DAY_MS;
 
 const HASH_START = 5381;
 const HASH_STEP = 33;
+
+/** @type {Map<string, string>} */
+const memory = new Map();
+
+/** Tests only: what a reload does to this module. */
+export const forgetSendMemory = () => memory.clear();
+
+/** @param {string} slot */
+function readKept(slot) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- read when she taps send; never painted
+    return JSON.parse(localStorage.getItem(slot) ?? memory.get(slot) ?? "null");
+  } catch {
+    return JSON.parse(memory.get(slot) ?? "null");
+  }
+}
+
+/** @param {string} slot @param {{ key: string, at: number, what: string } | null} kept */
+function writeKept(slot, kept) {
+  if (kept) memory.set(slot, JSON.stringify(kept));
+  else memory.delete(slot);
+  try {
+    if (kept) localStorage.setItem(slot, JSON.stringify(kept));
+    else localStorage.removeItem(slot);
+  } catch {
+    // Blocked or full: the copy in memory holds until a reload.
+  }
+}
 
 /**
  * A short number for a text (djb2): equal texts give equal numbers, and the
@@ -41,38 +75,51 @@ function numberOf(text) {
 }
 
 /**
- * The body with its `idempotency_key`. The WhatsApp code is left out of the
- * comparison: a second try may need a fresh code for the same order.
- * @template {{ producer_id: string }} Body
- * @param {string} kind "order" | "custom": two kinds never share a key
- * @param {Body} body
- * @param {number} [now]
- * @returns {Body & { idempotency_key: string }}
+ * What makes two sends the same order. Left out: the WhatsApp code (a second
+ * try may need a fresh one), how the phone is written, and the order in which
+ * the products were picked.
+ * @param {any} body
  */
-export function withSendKey(kind, body, now = Date.now()) {
-  const content = { .../** @type {any} */ (body), code: undefined };
-  const what = numberOf(JSON.stringify(content));
-  const slot = `${PREFIX}${kind}_${body.producer_id}`;
-  let key = null;
-  try {
-    // eslint-disable-next-line no-restricted-syntax -- read when she taps send; never painted
-    const kept = JSON.parse(localStorage.getItem(slot) ?? "null");
-    if (kept?.what === what && now - kept.at < SEND_KEY_MAX_AGE_MS) key = kept.key;
-  } catch {
-    // Unreadable: a fresh key.
-  }
-  if (typeof key !== "string") {
-    key = crypto.randomUUID();
-    try {
-      localStorage.setItem(slot, JSON.stringify({ key, at: now, what }));
-    } catch {
-      // Storage full: this send still has its own key.
-    }
-  }
-  return { ...body, idempotency_key: key };
+function whatIsSent(body) {
+  const items = (body.items ?? []).map((/** @type {any} */ item) => JSON.stringify(item)).toSorted();
+  return numberOf(JSON.stringify({ ...body, code: undefined, items, phone: nationalFor(body.phone, "mobile") ?? body.phone }));
 }
 
+const CONFLICT = 409;
 const SERVER_ERROR = 500;
+
+/**
+ * Post `body` with its `idempotency_key`. The key is dropped once the server
+ * settled the matter: it answered with the order, or refused with a 409,
+ * which it does only after it looked for an order under this key. Any other
+ * failure keeps the key, since an earlier try may have been saved.
+ * @template {{ producer_id: string }} Body
+ * @template Result
+ * @param {{ kind: "order" | "manual" | "custom", body: Body, now?: number }} what `kind`: two kinds never share a key
+ * @param {(body: Body & { idempotency_key: string }) => Promise<Result>} post
+ * @returns {Promise<Result>}
+ */
+export async function sendOnce({ kind, body, now = Date.now() }, post) {
+  const slot = `${PREFIX}${kind}_${body.producer_id}`;
+  const what = whatIsSent(body);
+  const kept = readKept(slot);
+  // `abs`: a device clock moved back must not keep a key for ever.
+  const same = kept?.what === what && Math.abs(now - kept.at) < SEND_KEY_MAX_AGE_MS;
+  const key = same ? kept.key : crypto.randomUUID();
+  if (!same) writeKept(slot, { key, at: now, what });
+  // Another tab may be waiting on a newer order by now: only this key goes.
+  const settle = () => {
+    if (readKept(slot)?.key === key) writeKept(slot, null);
+  };
+  try {
+    const result = await post({ ...body, idempotency_key: key });
+    settle();
+    return result;
+  } catch (error) {
+    if (/** @type {any} */ (error)?.response?.status === CONFLICT) settle();
+    throw error;
+  }
+}
 
 /**
  * A send that ended with no answer, or with a server error: the order may
@@ -81,17 +128,4 @@ const SERVER_ERROR = 500;
  */
 export function answerLost(response) {
   return !response || response.status >= SERVER_ERROR;
-}
-
-/**
- * The server answered with the order: the next one, even an equal one, is new.
- * @param {string} kind
- * @param {string} producerId
- */
-export function forgetSendKey(kind, producerId) {
-  try {
-    localStorage.removeItem(`${PREFIX}${kind}_${producerId}`);
-  } catch {
-    // Nothing kept.
-  }
 }

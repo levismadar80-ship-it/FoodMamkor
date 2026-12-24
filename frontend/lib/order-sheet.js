@@ -224,8 +224,8 @@ export function pickupPlaces(slots, points, cityLabel) {
 }
 
 /**
- * The order request. The idempotency key is made once per sheet, so a double
- * tap or a retry after a lost answer is one order on the server.
+ * The order request, without its idempotency key: lib/send-once.js adds one
+ * that belongs to this content, so a retry after a lost answer is one order.
  * @param {{
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,

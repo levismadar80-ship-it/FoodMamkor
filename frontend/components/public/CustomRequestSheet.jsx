@@ -39,7 +39,7 @@ import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { sameIlPhone } from "@/lib/order-sheet";
-import { answerLost, forgetSendKey, withSendKey } from "@/lib/send-once";
+import { answerLost, sendOnce } from "@/lib/send-once";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
@@ -121,8 +121,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
     setError(null);
     try {
       const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code });
-      const href = await sendCustomRequest(withSendKey("custom", body));
-      forgetSendKey("custom", producer.id);
+      const href = await sendOnce({ kind: "custom", body }, sendCustomRequest);
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
       markOrderSent(href);

@@ -126,6 +126,8 @@ export function useOrderCart(producer) {
   // The saved cart is read once, on the first menu load of this business;
   // until then nothing is written, or the empty first render would erase it.
   const restoredFor = useRef(/** @type {string | null} */ (null));
+  // The business whose cart the browser holds: from then on storage decides.
+  const stored = useRef(/** @type {string | null} */ (null));
 
   // MEH-4575: how she reached this business (?src=, its QR, Instagram), kept
   // for the order she sends from here. Never in the owner's own preview.
@@ -207,12 +209,17 @@ export function useOrderCart(producer) {
   // second tab kept the cart after the first one sent it, and could send it again.
   useEffect(() => {
     if (!producerId || preview || !menu) return undefined;
+    const read = () => setPicks(keepOrderable(readSavedCart(producerId) ?? {}, menu.products));
     const follow = (/** @type {StorageEvent} */ event) => {
-      if (!isSavedCartChange(event, producerId)) return;
-      setPicks(keepOrderable(readSavedCart(producerId) ?? {}, menu.products));
+      if (isSavedCartChange(event, producerId)) read();
     };
-    window.addEventListener("storage", follow);
-    return () => window.removeEventListener("storage", follow);
+    // A page kept alive in the background hears nothing, and Back after a sent
+    // order returns to it with the picks still in memory: catch up on return.
+    // With storage blocked nothing is ever held there, so memory stays.
+    if (stored.current === producerId) read();
+    else if (readSavedCart(producerId)) stored.current = producerId;
+    globalThis.addEventListener("storage", follow);
+    return () => globalThis.removeEventListener("storage", follow);
   }, [producerId, preview, menu]);
 
   const open = takesOrders ? menu : null;
@@ -224,7 +231,10 @@ export function useOrderCart(producer) {
         const next = setQty(current, { id, qty });
         // Her own change is what is saved (an empty cart removes the entry);
         // never from the owner's preview, never before this business's menu.
-        if (producerId && !preview && restoredFor.current === producerId) saveCart(producerId, next);
+        if (producerId && !preview && restoredFor.current === producerId) {
+          saveCart(producerId, next);
+          if (readSavedCart(producerId)) stored.current = producerId;
+        }
         return next;
       });
     },

@@ -6,7 +6,8 @@
  * preview, and two businesses side by side.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { Activity } from "react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -259,5 +260,23 @@ describe("pending — the menu read has not ended yet", () => {
     saveCart(SHOP, { [CHEESE]: 3 });
     otherTab(`meh_cart_${SHOP}`);
     expect(view.result.current.picks).toEqual({ [CHEESE]: 3 });
+  });
+
+  it("Back to a page kept alive after the order was sent: the cart is empty (MEH-4467)", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    let cart = null;
+    function Page() {
+      cart = useOrderCart(takes(SHOP));
+      return null;
+    }
+    const page = (mode) => <Activity mode={mode}><Page /></Activity>;
+    const view = render(page("visible"), { wrapper });
+    await waitFor(() => expect(cart.menu).toBeTruthy());
+    act(() => cart.change(BREAD, 2));
+    expect(cart.count).toBe(2);
+    view.rerender(page("hidden"));
+    clearSavedCart(SHOP); // what OrderSheet does once the server answered
+    view.rerender(page("visible"));
+    await waitFor(() => expect(cart.count).toBe(0));
   });
 });
