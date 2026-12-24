@@ -26,6 +26,7 @@ vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: fa
 import JoinComparePage from "@/app/[locale]/join/compare/page";
 import { latestPriceList } from "@/lib/pricing";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
+import { numberFormat } from "@/lib/intl-cache";
 
 const renderPage = async () => render(await JoinComparePage({ params: Promise.resolve({ locale: "he" }) }));
 
@@ -92,7 +93,7 @@ describe("/join/compare", () => {
     // What a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
     expect(cost).toHaveTextContent(`נודיע ${list.noticeDays} יום לפני שמתחילים לגבות`);
-    expect(cost).toHaveTextContent(`מסתכמות ב-${list.thresholdPaidBookingsPerMonth.toLocaleString("en-US")} ₪`);
+    expect(cost).toHaveTextContent(`מסתכמות ב-${numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth)} ₪`);
     // Paid workshops and events are billed too, so the sentence names sign-ups.
     expect(cost).toHaveTextContent("הזמנות והרשמות בתשלום");
     // The commission is named here; its rates stay in the price list, the one place that prints them.

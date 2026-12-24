@@ -16,6 +16,7 @@ import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, SAMPLE, hasFeature } from "./helpers";
+import { numberFormat } from "@/lib/intl-cache";
 
 // The page prints the newest price list, not today's.
 const VALUES = pricingCopyValues(latestPriceList());
@@ -360,7 +361,7 @@ export const COMPARE_CLAIMS = {
     sha: "3421a7d515d8",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
-      { says: "{threshold} and {noticeDays} are the price list's numbers", check: () => VALUES.threshold === latestPriceList().thresholdPaidBookingsPerMonth.toLocaleString("en-US") && VALUES.noticeDays === String(latestPriceList().noticeDays) && latestPriceList().noticeDays > 0 },
+      { says: "{threshold} and {noticeDays} are the price list's numbers", check: () => VALUES.threshold === numberFormat("en-US").format(latestPriceList().thresholdPaidBookingsPerMonth) && VALUES.noticeDays === String(latestPriceList().noticeDays) && latestPriceList().noticeDays > 0 },
       { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
     ],
   },
