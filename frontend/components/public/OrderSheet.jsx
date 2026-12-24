@@ -402,9 +402,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
-            {cityFirst && <p className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
+            {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
             {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
             {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}

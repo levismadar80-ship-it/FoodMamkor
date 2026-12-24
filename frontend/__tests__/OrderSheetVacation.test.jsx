@@ -18,6 +18,11 @@ describe("OrderSheetVacation", () => {
     expect(screen.getByTestId("order-sheet-vacation").textContent).toMatch(/^בחופשה · חוזרים ב/);
   });
 
+  it("no return date: «סגור זמנית»", () => {
+    show({ availability_state: "on_vacation", vacation_until: null });
+    expect(screen.getByTestId("order-sheet-vacation").textContent).toBe("סגור זמנית");
+  });
+
   it("accepting orders: no line", () => {
     show({ availability_state: "accepting_orders", vacation_until: null });
     expect(screen.queryByTestId("order-sheet-vacation")).toBeNull();

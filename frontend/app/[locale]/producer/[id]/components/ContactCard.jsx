@@ -388,8 +388,8 @@ export default function ContactCard({ producer, isVacation }) {
 
   return (
     <div className="bg-surface rounded-lg p-6 border border-border [container-type:inline-size]" data-testid="contact-card">
-      {/* MEH-4467: a business that takes orders for after its return works, so it must not look dead. */}
-      <div className={isVacation && !takesSiteOrdersFirst(producer) ? "opacity-50 pointer-events-auto" : ""}>
+      {/* MEH-4467: a business with a return date that takes site orders works, so it must not look dead. */}
+      <div className={isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? "opacity-50 pointer-events-auto" : ""}>
         {/* MEH-1334: the "פתוח להזמנות" status line moved to the header meta
             line (3 states, one status home per page — revision-2 #2). */}
 
