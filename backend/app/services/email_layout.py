@@ -30,6 +30,7 @@ from html import escape as html_escape
 
 from app.market import MARKET
 from app.services.email_branding import email_logo_html, email_signoff_html
+from app.services.hour_ranges import html_ranges_ltr, text_ranges_ltr
 
 # The site palette (frontend/tailwind.tokens.json), same values the
 # hand-built templates use since the 17/11 frame audit.
@@ -63,6 +64,8 @@ _OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה)")
 # Copy for an address that had no words of its own in the text body.
 BARE_URL_LABEL = "לפתיחה"
 INLINE_URL_LABEL = "לקישור"
+# Longer than this, the words that lead into a link are a paragraph.
+MAX_LINK_WORDS = 70
 # The frame's footer already signs «צוות מהמקור»; a text body that ends with
 # the same sign-off would print it twice in the HTML part.
 _SIGNOFF = "צוות מהמקור"
@@ -80,7 +83,11 @@ def frame(
     `rows_html` is the body text cell; pass "" when the email brings its own
     `<tr>` rows in `button_html` (a code box, a table). `footer_html` sits above
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
+    Hour ranges are kept in reading order here, for every email (MEH-4467).
     """
+    heading, rows_html, button_html, footer_html = map(
+        html_ranges_ltr, (heading, rows_html, button_html, footer_html)
+    )
     body_row = (
         f'<tr><td style="padding:18px 22px 6px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
         if rows_html
@@ -124,7 +131,7 @@ def _preheader_html(text: str) -> str:
     return (
         '<div style="display:none;max-height:0;overflow:hidden;opacity:0;'
         f'mso-hide:all;font-size:1px;line-height:1px;color:{PAGE_BG};">'
-        f"{html_escape(text)}</div>\n"
+        f"{html_escape(text_ranges_ltr(text))}</div>\n"
     )
 
 
@@ -271,15 +278,32 @@ def _split_url(token: str) -> tuple[str, str]:
     return stripped, token[len(stripped) :]
 
 
+def _link_words(before: str) -> tuple[str, str]:
+    """The words that say what a link opens: the sentence that leads into it
+    («…נעצרה. אפשר להזמין שוב בעמוד של בית העסק: URL», «לא רוצים עדכונים?
+    URL»). Returns (text before them, the words); no such sentence → «לקישור»,
+    which says nothing about where it goes (WCAG 2.4.4)."""
+    lead = before.rstrip()
+    if not lead.endswith((":", "：", "?")):
+        return before, INLINE_URL_LABEL
+    start = max((m.end() for m in _SENTENCE_BREAK.finditer(lead)), default=0)
+    words = lead[start:].rstrip(":：").strip()
+    if not 2 <= len(words) <= MAX_LINK_WORDS:
+        return before, INLINE_URL_LABEL
+    return lead[:start], words
+
+
 def _inline(line: str) -> str:
-    """Escape a line; any URL inside a sentence becomes a short link."""
+    """Escape a line; any URL inside a sentence becomes a link on the words
+    that lead into it."""
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        out.append(html_escape(line[last : m.start()]))
+        before, words = _link_words(line[last : m.start()])
+        out.append(html_escape(before))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
-            f"{INLINE_URL_LABEL}</a>{html_escape(tail)}"
+            f"{html_escape(words)}</a>{html_escape(tail)}"
         )
         last = m.end()
     out.append(html_escape(line[last:]))

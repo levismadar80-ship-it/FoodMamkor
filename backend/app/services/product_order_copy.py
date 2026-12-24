@@ -35,7 +35,7 @@ BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
 BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
 BUYER_CANT_COME_BODY = (
     "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
-    "כדאי לחזור לתיאום: {link}"
+    "כדאי לחזור לתיאום. לפרטי ההזמנה: {link}"
 )
 # Email-structure doc 13/12: the inbox line says the sum and the day, and the
 # first line says what is needed (Postmark / Litmus order-email practice).

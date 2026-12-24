@@ -17,7 +17,6 @@ from app.services import group_buy_notifications
 from app.services.email_branding import EMAIL_LOGO_WIDTH
 from app.services.email_layout import (
     BARE_URL_LABEL,
-    INLINE_URL_LABEL,
     heading_from_subject,
     text_to_html,
 )
@@ -100,7 +99,7 @@ def test_text_to_html_shapes():
         ("https://x.example/b", BARE_URL_LABEL),
     ]
     assert (
-        f'<a href="https://x.example/c" style="color:#2e6853;font-weight:bold;">{INLINE_URL_LABEL}</a>.'
+        '<a href="https://x.example/c" style="color:#2e6853;font-weight:bold;">לא רוצה עדכונים?</a>.'
         in html
     )
     assert "פסקה ראשונה<br>שורה שנייה" in html
@@ -152,7 +151,7 @@ def test_a_label_ending_a_sentence_becomes_a_button():
         "הזמנה חדשה ממהמקור: דנה, 2 פריטים, 80 ₪, איסוף בשני 10:00–11:00. לאישור: https://x.example/o#t=abc",
     )
     assert _buttons(html) == [("https://x.example/o#t=abc", "לאישור")]
-    assert "10:00–11:00." in _visible_text(html)
+    assert "10:00–11:00 ." in _visible_text(html)
 
 
 def test_only_the_signoff_line_is_dropped():

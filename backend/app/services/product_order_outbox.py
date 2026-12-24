@@ -689,7 +689,7 @@ def _business_text(
         )
         body = (
             f"הזמנה מחכה לתשובה כבר {REMIND_BUSINESS_AFTER_HOURS} שעות. "
-            f"אם לא תענו עד {deadline}, היא תתבטל. {link}"
+            f"אם לא תענו עד {deadline}, היא תתבטל. לאישור ההזמנה: {link}"
         )
         return template, WAITING_SUBJECT, body
     # buyer_cancelled, buyer_cant_come — email only; the template slot is unused.
