@@ -86,7 +86,7 @@ def verify_email_session(
     user: User,
     verify_token: str,
     cookie_setters: tuple[
-        Callable[[Response, User], None], Callable[[Response, str], None]
+        Callable[[Response, User], UUID], Callable[[Response, str], None]
     ],
 ) -> dict[str, str]:
     """Ack for a freshly verified user, plus a session when it is safe to give one.
@@ -114,7 +114,7 @@ def verify_email_session(
     # REUSES: backend/app/routers/users_me.py:171 — the same session shape.
     set_refresh_cookie, set_fingerprint_cookie = cookie_setters
     fingerprint = generate_fingerprint()
-    set_refresh_cookie(response, user)
+    session_id = set_refresh_cookie(response, user)
     set_fingerprint_cookie(response, fingerprint)
     response.delete_cookie(
         SIGNUP_MARKER, path="/api/auth", httponly=True, secure=True, samesite="lax"
@@ -126,6 +126,7 @@ def verify_email_session(
             cast(UUID, user.id),
             cast(int, user.token_version),
             fingerprint_hash=hash_fingerprint(fingerprint),
+            session_id=session_id,
         ),
         "token_type": "bearer",
     }

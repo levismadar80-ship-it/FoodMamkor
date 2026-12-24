@@ -194,6 +194,13 @@ sequenceDiagram
 account holds at once. Writers: `POST /auth/logout-all-devices`, owner-invite accept on an existing account
 (MEH-3256 D8; proved by the emailed code or, MEH-3675, a Google sign-in of the linked identity ≤ 5 min old), an email change (`PATCH /users/me`, MEH-3425), an admin adding a passkey (`POST /auth/passkey/register/verify`, MEH-3305), and admin «ניתוק בעלים» (`POST /admin/producers/{id}/detach-owner`, MEH-3256 D9).
 
+**`sid` ends one session (MEH-4467).** Every access and refresh token also names its
+sign-in session. `POST /auth/refresh` carries the id forward, so copies made before or after a
+rotation share it. `POST /auth/logout`, and a new sign-in over an old one, write the id to
+`ended_sessions`; `get_current_user` and `/auth/refresh` answer 401 for it. The row is deleted
+15 days later, when no token of the session can still be valid. A token with no `sid` (minted
+before the change) is accepted and gets one at its next refresh.
+
 **Email change (MEH-3425).** A successful `PATCH /users/me` that changes the
 email bumps `token_version` (same effect as logout-all): every other device's
 access and refresh tokens fail the `tv` check above. The device that made the

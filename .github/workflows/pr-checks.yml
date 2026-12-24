@@ -451,7 +451,7 @@ jobs:
           BATCH_FULL_TESTS: ${{ vars.BATCH_FULL_TESTS }}
         run: |
           set -uo pipefail
-          [ "$BATCH_FULL_TESTS" = "off" ] && HEAD_REF=""
+          if [ "${BATCH_FULL_TESTS:-}" = "off" ]; then HEAD_REF=""; fi
           if [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
             FE=true; BE=true
             echo "Batch or release PR: every stack runs, whatever paths changed."

@@ -1396,6 +1396,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         status pending|active|revoked, created_at,
                         accepted_at, revoked_at;
                         UNIQUE (user_id) WHERE status='active')     -- MEH-3526
+ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
+                        created_at, updated_at)                     -- MEH-4467
 ```
 
 > **MEH-3911 — English category slugs (26/11/2026):** revision `b3d5f7a9c1e2` on `a9c3e5f7b1d2`, data only: renames the slugs of the three admin-created categories by their old slug (`kph`→`coffee`, `byshvl-lpy-hzmnh`→`cooked-to-order`, `avgvt-vkynvchym`→`cakes-desserts`; reversible, fail-loud if a target is taken). `POST /admin/categories` takes an optional `slug` (`^[a-z0-9]+(-[a-z0-9]+)*$`, max 50; a taken one is 400); the admin screen requires it, so a new category no longer falls back to a letter-by-letter transliteration. `/admin/pages/{slug}` accepts English slugs only (422 otherwise).
@@ -4108,8 +4110,10 @@ POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie 
 
 POST   /auth/logout              public, 30/min. No body. 204, clears the refresh cookie. No auth on
                                  purpose: a holder of an expired access token must still be able to
-                                 log out. Also clears the fingerprint cookie. (MEH-326) 403 when
-                                 another site started the request. (MEH-4467)
+                                 log out. Also clears the fingerprint cookie. (MEH-326) Ends this one
+                                 session on the server: every token of it gets 401 from then on, other
+                                 devices stay signed in. 403 when another site started the request.
+                                 (MEH-4467)
 
 POST   /auth/logout-all-devices  any logged-in user, 5/hour. No body. Increments token_version, so every
                                  other session gets 401 on its next request. 200 → Token for this session.

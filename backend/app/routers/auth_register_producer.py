@@ -27,10 +27,8 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 from app.auth import (
-    create_access_token,
-    generate_fingerprint,
+    end_presented_session,
     get_current_user_optional,
-    hash_fingerprint,
     hash_password,
 )
 from app.config import settings
@@ -86,8 +84,7 @@ from app.utils.clock import utc_now
 from app.utils.db_worker import run_db_worker_for_session
 from app.routers.auth import (
     _REGISTER_ACK_DETAIL,
-    _set_fingerprint_cookie,
-    _set_refresh_cookie,
+    issue_session,
 )
 from app.services.staff_membership import end_staff_membership
 
@@ -226,7 +223,7 @@ async def register_producer(
     # Optional category and market-stand checks can leave a fresh Session
     # untouched. Use the checkout lane unless auth or a check opened a transaction.
     if upgrade_path:
-        return await run_db_worker_for_session(
+        upgraded = await run_db_worker_for_session(
             db,
             _upgrade_rows,
             db,
@@ -234,6 +231,9 @@ async def register_producer(
             (cast(User, current_user), method, farmer_stamp),
             (response, background_tasks),
         )
+        # MEH-4467: the reply carries a new session; the one she came with ends.
+        await run_db_worker_for_session(db, end_presented_session, request, db)
+        return upgraded
 
     # ---- NON-UPGRADE PATH (MEH-328 OWASP anti-enumeration) -------------
     # 422 cases below are body-shape validation, not enumeration:
@@ -469,15 +469,8 @@ def _upgrade_rows(
     whatsapp_expected = bool(
         p_phone and settings.whatsapp_phone_number_id and settings.whatsapp_access_token
     )
-    fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
-    _set_fingerprint_cookie(response, fp)
     return ProducerRegistrationResponse(
-        access_token=create_access_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-        ),
+        access_token=issue_session(response, user),
         whatsapp_sent=whatsapp_expected,
     )
 
@@ -817,14 +810,8 @@ def register_producer_oauth(
     # longer exists. The field has no reader today (no frontend use, no test),
     # which is exactly why a stale `True` could have sat there indefinitely.
     email_expected = False
-    fp = generate_fingerprint()
-    _set_refresh_cookie(response, user)
-    _set_fingerprint_cookie(response, fp)
+    end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     return ProducerOAuthSignupResponse(
-        access_token=create_access_token(
-            user.id,  # type: ignore[arg-type]
-            user.token_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-        ),
+        access_token=issue_session(response, user),
         email_sent=email_expected,
     )
