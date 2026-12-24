@@ -66,6 +66,7 @@ duplicate	2	במחיקה…
 duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
+duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
@@ -122,13 +123,12 @@ duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאר�
 duplicate	2	הפרטים נשמרו בחנות שלכם.
 duplicate	2	הצגה במפה
 duplicate	2	הצגת תוצאות
-duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
 duplicate	2	הקישור לרשימה כבר לא פעיל
 duplicate	2	הקלידו שם עיר…
-duplicate	2	הרשמה למהמקור
+duplicate	2	הרשמה
 duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
 duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
@@ -318,6 +318,7 @@ duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
+duplicate	2	צפייה בחנות שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
 duplicate	2	קבוצת הרכישה לא נמצאה
@@ -366,7 +367,6 @@ duplicate	2	תבלינים וצמחי תיבול
 duplicate	2	תגובת בית העסק
 duplicate	2	תגים
 duplicate	2	תדעו מה עובד
-duplicate	2	תהליך הקבלה
 duplicate	2	תהליך הקבלה של בתי עסק
 duplicate	2	תיאור
 duplicate	2	תיאור העסק
@@ -389,7 +389,6 @@ duplicate	3	איפוס סיסמה
 duplicate	3	בחירת עיר
 duplicate	3	בטלו
 duplicate	3	ביצים
-duplicate	3	ברוכים הבאים למהמקור
 duplicate	3	דירוג
 duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
@@ -411,6 +410,7 @@ duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
+duplicate	3	הרשמה למהמקור
 duplicate	3	חובה
 duplicate	3	חפשו עיר…
 duplicate	3	חקלאות
@@ -462,7 +462,6 @@ duplicate	3	ערים
 duplicate	3	פחות
 duplicate	3	פעולה
 duplicate	3	פרופיל
-duplicate	2	צפייה בחנות שלכם
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
@@ -515,8 +514,8 @@ duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
 duplicate	4	צמחוני
-duplicate	4	קרוב לבית
 duplicate	4	רכיבים
+duplicate	4	שאלות נפוצות
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
@@ -537,7 +536,6 @@ duplicate	5	סגרו
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
-duplicate	5	שאלות נפוצות
 duplicate	5	שולחים…
 duplicate	5	שליחה
 duplicate	5	תזונה
@@ -548,13 +546,13 @@ duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
+duplicate	6	סיסמה
 duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	אישור
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
-duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	עריכה
 duplicate	7	קטגוריות

@@ -261,7 +261,7 @@ async function renderWizard({ as = "producer" } = {}) {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
   await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
 }

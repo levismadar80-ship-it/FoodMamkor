@@ -267,7 +267,7 @@ async function renderWizard() {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
   await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
 }
@@ -1049,8 +1049,8 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
     expect(ph("name").value).toBe("טסט");
     expect(ph("email").value).toBe("t@example.com");
-    expect(ph("password").value, "the password is re-typed").toBe("");
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    expect(screen.getByTestId("register-account-password").value, "the password is re-typed").toBe("");
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     await screen.findByText(`${K}.steps.business.title`);
     expect(ph("phone").value).toBe("0546077823");
@@ -1087,10 +1087,10 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     );
     await renderWizard();
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
-    expect(ph("password").value).toBe("");
+    expect(screen.getByTestId("register-account-password").value).toBe("");
     fireEvent.change(ph("name"), { target: { value: "טסט" } });
     fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     await screen.findByText(`${K}.steps.business.title`);
     expect(ph("producer_name").value).toBe("");

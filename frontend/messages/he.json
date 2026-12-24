@@ -325,7 +325,6 @@
           "name_label": "שם מלא",
           "email": "name@example.com",
           "email_label": "מייל",
-          "password": "לפחות 12 תווים",
           "password_label": "סיסמה",
           "producer_name": "לדוגמה: מאפיית רותי",
           "producer_name_label": "שם העסק",
