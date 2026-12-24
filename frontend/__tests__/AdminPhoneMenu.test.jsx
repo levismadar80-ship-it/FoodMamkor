@@ -1,5 +1,5 @@
 // Design review 24/12: the admin phone tab strip cut its third tab to one letter.
-// One «תפריט» button opens the sidebar's grouped list; the bar names the page.
+// One «תפריט» button, drawn into the site header, opens the sidebar's grouped list.
 // Cells: queues 0 / many × menu closed / open.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
@@ -28,6 +28,10 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 
+// Header.jsx draws this on every admin path; the shell portals its button in.
+const headerSlot = () => document.getElementById("admin-header-slot");
+document.body.appendChild(Object.assign(document.createElement("div"), { id: "admin-header-slot" }));
+
 async function renderAt(pathname, stats) {
   nav.pathname = pathname;
   apiMock.get.mockImplementation(() => Promise.resolve({ data: { stats, pending_producers: [] } }));
@@ -44,9 +48,11 @@ const hrefs = () =>
 describe("admin phone menu", () => {
   beforeEach(() => apiMock.get.mockReset());
 
-  it("closed: the bar names the current page and no sheet is drawn", async () => {
+  it("closed: the button sits in the header, with no second bar and no sheet", async () => {
     await renderAt("/admin/outreach", ZERO);
-    expect(screen.getByTestId("admin-phone-current")).toHaveTextContent("admin.layout.nav.outreach");
+    // eslint-disable-next-line testing-library/no-node-access -- where the portal landed is the claim
+    expect(headerSlot().contains(screen.getByTestId("admin-menu-toggle"))).toBe(true);
+    expect(screen.queryByTestId("admin-phone-bar")).toBeNull();
     expect(screen.queryByTestId("admin-menu")).toBeNull();
     expect(screen.getByTestId("admin-menu-toggle")).toHaveAttribute("aria-expanded", "false");
   });
@@ -73,11 +79,6 @@ describe("admin phone menu", () => {
     await open();
     await act(async () => fireEvent.click(screen.getByTestId("admin-menu").querySelector('a[href="/admin/users"]')));
     expect(screen.queryByTestId("admin-menu")).toBeNull();
-  });
-
-  it("a screen with no menu entry is not named as another screen", async () => {
-    await renderAt("/admin/group-buys", ZERO);
-    expect(screen.getByTestId("admin-phone-current")).toHaveTextContent("admin.common.brand_admin");
   });
 
   it("has a close button", async () => {
