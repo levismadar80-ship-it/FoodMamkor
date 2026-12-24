@@ -22,8 +22,8 @@ import he from "../../messages/he.json";
  * so it cannot trip this; field labels (<label>, <legend>) are skipped, since a
  * label sits next to every field by design. A button or link that a list draws
  * once in each row is that row's own action («תזכורת תשלום בוואטסאפ» on every
- * unpaid order), so rows do not add up for it; twice in one row still does. A
- * sentence on every row is still a repeat.
+ * unpaid order), so the rows of <main> count once for it; a second one inside a
+ * row still adds up. A sentence on every row is still a repeat.
  *
  * CONTROL. Before trusting a green, the first test injects one of our strings
  * MAX_TIMES times into a real page and requires the collector to report it.
@@ -104,7 +104,7 @@ async function blockCounts(page: Page): Promise<Record<string, number>> {
       // An inline button's block is its parent, so look inside `el` too.
       const action = el.closest("button, a[href]") ?? el.querySelector<HTMLElement>("button, a[href]");
       const isAction = action instanceof HTMLElement && action.innerText.replace(/\s+/g, " ").trim() === text;
-      const row = isAction ? action.closest("li") : null;
+      const row = isAction ? action.closest("main li") : null;
       if (!row) {
         counts[text] = (counts[text] ?? 0) + 1;
         continue;
@@ -113,10 +113,11 @@ async function blockCounts(page: Page): Promise<Record<string, number>> {
       own[text] = (own[text] ?? 0) + 1;
       rowActions.set(row, own);
     }
-    const mostInOneRow: Record<string, number> = {};
+    // All rows together say it once; every extra time inside a row adds one.
+    const fromRows: Record<string, number> = {};
     for (const own of rowActions.values())
-      for (const [text, n] of Object.entries(own)) mostInOneRow[text] = Math.max(mostInOneRow[text] ?? 0, n);
-    for (const [text, n] of Object.entries(mostInOneRow)) counts[text] = (counts[text] ?? 0) + n;
+      for (const [text, n] of Object.entries(own)) fromRows[text] = (fromRows[text] ?? 1) + n - 1;
+    for (const [text, n] of Object.entries(fromRows)) counts[text] = (counts[text] ?? 0) + n;
     return counts;
   });
 }
@@ -156,7 +157,8 @@ test.describe("repeated copy — control (MEH-4451)", () => {
   for (const [what, tag, perRow, reported] of [
     ["a button once in each row is not a repeat", "button", 1, false],
     ["a sentence once in each row is a repeat", "p", 1, true],
-    ["a button three times in one row is a repeat", "button", MAX_TIMES, true],
+    ["a link once in each row is not a repeat", "a", 1, false],
+    ["a button twice in each row is a repeat", "button", 2, true],
   ] as const) {
     test(what, async ({ page }) => {
       const [sample] = OURS.keys();
@@ -167,15 +169,18 @@ test.describe("repeated copy — control (MEH-4451)", () => {
           for (let i = 0; i < rows; i++) {
             const row = document.createElement("li");
             for (let k = 0; k < each; k++) {
+              // Flex, as on the order card: the button is its own block there.
               const box = document.createElement("div");
+              if (name === "button") box.style.display = "flex";
               const said = document.createElement(name);
               said.textContent = text;
+              if (said instanceof HTMLAnchorElement) said.href = "/about";
               box.appendChild(said);
               row.appendChild(box);
             }
             list.appendChild(row);
           }
-          document.body.appendChild(list);
+          document.querySelector("main")!.appendChild(list);
         },
         [sample, tag, perRow, MAX_TIMES] as const,
       );
