@@ -41,7 +41,7 @@ function strings(node, key = "", out = []) {
   return out;
 }
 
-const plain = (s) => s.replace(/<[^>]+>|[\u2066-\u2069]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
+const plain = (s) => s.replace(/<[^<>]+>|[\u2066-\u2069]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
 
 /** The texts the site shows, and the titles of the guides themselves. */
 function shownTexts(messages) {
@@ -59,7 +59,7 @@ function unknownNames(messages) {
   const shown = shownTexts(messages);
   return strings(messages)
     .filter(([k]) => GUIDE.test(k) && !EXAMPLE_KEYS.test(k))
-    .flatMap(([k, v]) => [...v.matchAll(/«([^»]+)»/g)].map((m) => [k, m[1]]))
+    .flatMap(([k, v]) => [...v.matchAll(/«([^«»]+)»/g)].map((m) => [k, m[1]]))
     .filter(([, name]) => !name.startsWith("{") && !NOT_A_NAME_ON_THE_SITE.has(name) && !isShown(name, shown))
     .map(([k, name]) => `${k}: «${name}»`);
 }
@@ -104,7 +104,7 @@ describe("buttons the AI helper names", () => {
   it("every «name» in its facts is on the site", () => {
     // The facts only: the comments and the code around them quote other things.
     const facts = ["SYSTEM_PROMPT", "RESCUE_KNOWLEDGE_TEMPLATE"].map((name) => prompt.split(`${name} = """`)[1].split('"""')[0]).join("\n");
-    const names = [...facts.matchAll(/«([^»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
+    const names = [...facts.matchAll(/«([^«»]+)»/g)].map((m) => m[1]).filter((n) => !HELPER_EXAMPLES.has(n));
     expect(names.length).toBeGreaterThan(10);
     expect(names.filter((n) => !isShown(n, shown))).toEqual([]);
   });
