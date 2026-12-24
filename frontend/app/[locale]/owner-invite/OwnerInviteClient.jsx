@@ -28,12 +28,12 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
-import SHARED from "@/lib/server-constants.json";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -490,20 +490,12 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
         {codeIsLive && (
           <div>
-            <Input
+            <OneTimeCodeInput
               label={t("code_label")}
               id="owner-invite-code"
               data-testid="owner-invite-code"
-              // `inputMode` + `autoComplete` so a phone offers the digit pad and
-              // the OS one-time-code suggestion, the same affordances the phone
-              // OTP field in the dashboard relies on.
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              // 6-digit code; the server (OwnerInviteAccept.code) takes up to 12 so a pasted spaced code still arrives.
-              maxLength={SHARED.one_time_code_digits}
-              dir="ltr"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={setCode}
               className="tracking-[0.3em]"
             />
           </div>

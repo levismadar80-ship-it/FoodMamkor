@@ -170,26 +170,16 @@
     {
       "id": "otp-field",
       "what": "the one-time code input",
-      "owner": "frontend/components/PhoneVerifyCard.jsx",
+      "owner": "frontend/components/ui/OneTimeCodeInput.jsx",
       "signal": "one-time-code",
       "known": [
         {
-          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx"
+          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx",
+          "note": "a passkey recovery code (letters and digits), not the six digits we send."
         },
         {
-          "file": "frontend/app/[locale]/claim/ClaimPhoneCode.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/owner-invite/OwnerInviteExistingAccount.jsx"
-        },
-        {
-          "file": "frontend/components/PasskeyRecoveryPanel.jsx"
-        },
-        {
-          "file": "frontend/components/public/OrderSheetPhone.jsx"
+          "file": "frontend/components/PasskeyRecoveryPanel.jsx",
+          "note": "a passkey recovery code (letters and digits), not the six digits we send."
         }
       ]
     },

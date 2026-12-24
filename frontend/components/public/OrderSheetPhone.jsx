@@ -23,12 +23,12 @@ import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { askPhoneCode } from "@/lib/order-sheet";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
-import SHARED from "@/lib/server-constants.json";
 
 /**
  * @param {{
@@ -105,17 +105,13 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
       {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{t("phone_help")}</p>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       {sentTo && !verified && (
-        <Input
+        <OneTimeCodeInput
           label={t("code")}
           helperText={t("code_sent")}
           required
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={SHARED.one_time_code_digits}
-          dir="ltr"
+          pattern={`[0-9]{${CODE_DIGITS}}`}
           value={code}
-          onChange={(e) => onChange({ code: e.target.value.replace(/\D/g, "") })}
+          onChange={(next) => onChange({ code: next })}
           data-testid="order-sheet-code"
         />
       )}

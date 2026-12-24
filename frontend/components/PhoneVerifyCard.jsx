@@ -9,7 +9,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
+import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import Link from "@/components/ui/Link";
 import Pressable from "@/components/ui/Pressable";
 
@@ -29,7 +29,7 @@ import Pressable from "@/components/ui/Pressable";
  */
 // MEH-4370: shared with app/[locale]/claim/ClaimPhoneCode.jsx.
 export const RESEND_COOLDOWN_SECONDS = 60;
-export const OTP_LENGTH = 6;
+export const OTP_LENGTH = CODE_DIGITS;
 // MEH-2481: mirrors the server's token TTL (producer_me.py send_phone_otp,
 // `timedelta(minutes=10)`). After that the stored code is dead anyway.
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -180,10 +180,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   };
 
   // MEH-3126: typing or pasting the 6th digit verifies on its own (no tap).
-  // Digits are filtered BEFORE the length cap, so a pasted «123 456» or
-  // «123-456» keeps all six (a maxLength attribute would cut it at the space).
-  const handleCodeChange = (e) => {
-    const next = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
+  const handleCodeChange = (next) => {
     setCode(next);
     setError("");
     if (next.length === OTP_LENGTH && next !== lastAutoRef.current && !confirming) {
@@ -253,14 +250,10 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
             {t("code_label")}
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <Input
+            <OneTimeCodeInput
               inline
               size="sm"
               id="otp-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              dir="ltr"
               value={code}
               onChange={handleCodeChange}
               placeholder={t("code_placeholder")}
