@@ -12243,6 +12243,7 @@
   },
   "order_status": {
     "instead_of": "Instead of {value}",
+    "instead_of_total": "Instead of ₪{total}",
     "title": "Your order",
     "progress": {
       "label": "Order progress",

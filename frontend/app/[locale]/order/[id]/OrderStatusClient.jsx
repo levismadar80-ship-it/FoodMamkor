@@ -160,7 +160,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
         <p>{t("to_pay", { total: shekelsText(total ?? 0) })}</p>
       )}
       {totalBefore !== null && (
-        <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of", { value: `${shekelsText(totalBefore)} ₪` })}</p>
+        <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
       {p.note && <p className="text-fg-muted">{p.note}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
