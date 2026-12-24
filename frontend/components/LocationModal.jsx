@@ -200,7 +200,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
+      className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >

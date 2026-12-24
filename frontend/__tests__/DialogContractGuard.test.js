@@ -20,8 +20,8 @@ import traverseMod from "@babel/traverse";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-// The products thread (MEH-3021) owns these; lift when its PRs land.
-const EXEMPT = new Set(["components/public/ProductSheet.jsx", "components/ProductsSection.jsx"]);
+// The products thread (MEH-3021) owns this one; lift when its PR lands.
+const EXEMPT = new Set(["components/public/ProductSheet.jsx"]);
 
 export function dialogIssues(src) {
   if (!src.includes("aria-modal") && !src.includes("<Dialog")) return [];
@@ -104,9 +104,7 @@ describe("MEH-3093 — modal dialog contract", () => {
 // phone bottom sheet) outside the shell is a second copy of it.
 const OVERLAY_OWNERS = new Map([
   ["components/ui/Dialog.jsx", "the shell itself"],
-  ["components/LoginPromptModal.jsx", "interrupt tier, stacks above ordinary modals"],
   ["components/Lightbox.jsx", "full-bleed image viewer, bg-black/95"],
-  ["components/ProductsSection.jsx", "products thread (MEH-3021) owns it; lift when it lands"],
 ]);
 
 export function centredOverlays(src) {

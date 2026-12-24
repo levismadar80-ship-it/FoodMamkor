@@ -52,16 +52,7 @@
           "file": "frontend/components/LocationModal.jsx"
         },
         {
-          "file": "frontend/components/LoginPromptModal.jsx"
-        },
-        {
-          "file": "frontend/components/ProductsSection.jsx"
-        },
-        {
           "file": "frontend/components/public/ProductSheet.jsx"
-        },
-        {
-          "file": "frontend/components/SupportContactSheet.jsx"
         },
         {
           "file": "frontend/components/ui/Popover.jsx"

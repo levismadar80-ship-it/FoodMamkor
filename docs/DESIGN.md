@@ -1450,16 +1450,21 @@ Every modal (`aria-modal="true"`) keeps one contract: an accessible name
 returns to what opened it (`hooks/useDialogFocus.js`; mark the safe button
 `data-autofocus`), and Escape closes it (each dialog owns its Escape rule, e.g.
 not mid-request). `DialogContractGuard.test.js` enforces it.
+Whatever covers the page on a phone also closes on the phone's Back
+(`lib/use-back-closes.js`, MEH-4467): a dialog, a sheet, a panel over a dimmed
+page. ESLint `structural/dialog-contract` refuses a file that has one without
+it; it does not see a bottom panel with neither a dialog role nor a scrim, nor a
+second overlay in a file whose first one has it. The chat panel
+(`ChatWidget.jsx`) does not have it yet; PR #7540 changes that file.
 
 **One shell (MEH-3096).** A centred modal is `components/ui/Dialog.jsx`:
 `bg-black/40` scrim at `z-[9000]`, `rounded-xl` `bg-surface` panel (`sm` /
 `md` / `lg` widths, `max-h-[90dvh]` scroll), the focus contract above, a body
 scroll lock, backdrop + Escape dismiss unless `dismissible={false}` (pass it
 while a request is in flight), and `as="form"` for a dialog that submits. The
-guard fails on a new hand-built centred overlay; the four that stay on their
-own shell (LoginPromptModal interrupt tier, Lightbox, ProductsSection's
-confirms, and the phone bottom sheets) are listed with their reason in
-`OVERLAY_OWNERS`.
+guard fails on a new hand-built centred overlay; Lightbox and the phone bottom
+sheets stay on their own shell, with the reason in `OVERLAY_OWNERS`. The
+sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
 
 ## Icons (MEH-3089)
 

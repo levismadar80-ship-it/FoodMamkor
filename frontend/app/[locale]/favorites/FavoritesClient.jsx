@@ -31,6 +31,7 @@ import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useBackClosesBelow } from "@/lib/use-back-closes";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -67,6 +68,9 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
       window.removeEventListener("keydown", handleKey);
     };
   }, [open, onClose]);
+  // MEH-4467: below sm the panel is a sheet over the page, so the phone's Back
+  // closes it. From sm it is a menu under its bell.
+  useBackClosesBelow(640, open, onClose);
 
   return (
     // MEH-1142: h-full + flex-col so the card fills the grid cell (equal row
