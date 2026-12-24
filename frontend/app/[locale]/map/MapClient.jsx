@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import PageTitle from "@/components/ui/PageTitle"; // MEH-4467
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -1123,7 +1124,7 @@ export default function MapPage({ initialChipGate = null }) {
       {/* =================== MOBILE (below lg) — full map + sheet =================== */}
       <div ref={mobileShellRef} data-testid="map-mobile-shell" data-chat-hide="" data-map-shell="mobile" data-pick={showPickCard ? "on" : undefined} className="group/mapshell lg:hidden flex flex-col" style={{ height: `calc(100dvh - ${mobileTopOffset}px)`, position: "relative" }}>
         {/* The desktop layout holds the visible h1; this one is display:none there. */}
-        <h1 className="sr-only">{t("map.client.title")}</h1>
+        <PageTitle kind="tool" className="sr-only">{t("map.client.title")}</PageTitle>
         {/* In-flow category/service rail and active tags. The shared Header
             owns the phone filter trigger; city search opens within its sheet.
             This cream bar is opaque and adds no extra Header offset. */}
