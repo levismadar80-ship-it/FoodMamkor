@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import {
   EXTRA_HOURS_KINDS,
@@ -172,6 +173,7 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
   const t = useTranslations("producer.extra_hours");
   const tSave = useTranslations("dashboard.producer.order_window");
   const items = extraHoursOf(profile);
+  const seen = useSeen(profile, profile?.extra_hours); // MEH-3625
   // null = no form; -1 = adding; n = editing row n.
   const [editing, setEditing] = useState(/** @type {number|null} */ (null));
   const [saving, setSaving] = useState(false);
@@ -195,8 +197,7 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
     setError(null);
     try {
       const payload = { extra_hours: next.length ? next : null };
-      await api.put(saveUrl, payload);
-      onSave(payload);
+      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
       setEditing(null);
       setSaved(true);
     } catch (err) {

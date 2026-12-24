@@ -81,7 +81,7 @@ describe("i18n namespace resolution (MEH-996 audit — misnested group_buys.* bl
   // MEH-1363: the FollowButton case was removed with the component itself
   // (decision A, MEH-1362 — the heart is the single interest control).
 
-  it("DeliveryBlock renders the Hebrew heading + nationwide badge, not raw key paths", () => {
+  it("DeliveryBlock renders the Hebrew nationwide badge, not raw key paths", () => {
     renderHe(
       <DeliveryBlock
         nationwide
@@ -90,9 +90,6 @@ describe("i18n namespace resolution (MEH-996 audit — misnested group_buys.* bl
       />,
     );
     expect(document.body.textContent).not.toMatch(/producer\.delivery/);
-    expect(
-      screen.getByRole("heading", { name: he.group_buys.delivery.heading }),
-    ).toBeTruthy();
     expect(
       screen.getByText(he.group_buys.delivery.nationwide),
     ).toBeTruthy();

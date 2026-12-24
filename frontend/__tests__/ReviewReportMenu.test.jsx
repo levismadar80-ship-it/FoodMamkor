@@ -1,8 +1,8 @@
 /**
  * MEH-3260 — «דיווח על ביקורת»: the ⋮ on a review card and its dialog.
  *
- * Cells: menu closed / open; dialog closed / open; no reason (submit off),
- * a reason (submit on), "other" without / with details; success closes and
+ * Cells: menu closed / open; dialog closed / open; no reason (submit says so),
+ * a reason (it sends), "other" without / with details; success closes and
  * toasts; failure keeps the dialog; the author sees no menu; a guest does;
  * the card list with 0 / 1 / many reviews renders one ⋮ per review.
  */
@@ -23,6 +23,8 @@ const he = {
   "reviews.report.details_label": "פרטים נוספים (לא חובה)",
   "reviews.report.details_required": "ספרו לנו בכמה מילים מה הבעיה",
   "reviews.report.success_toast": "תודה, הדיווח הגיע אלינו. נבדוק אותו בהקדם.",
+  "forms.missing.reason": "בחרו סיבה",
+  "forms.missing.details": "כתבו בכמה מילים מה הבעיה",
   "modals.report_info.email_label": "מייל לעדכון חוזר (לא חובה)",
   "modals.report_info.submit": "שליחה",
   "modals.report_info.submit_loading": "בשליחה…",
@@ -108,28 +110,30 @@ describe("MEH-3260 review report menu", () => {
     expect(kebab()).toBeTruthy();
   });
 
-  it("dialog open: title, intro, five reasons; submit off until a reason", async () => {
+  it("dialog open: title, intro, five reasons; a press with no reason asks for one", async () => {
     renderMenu();
     const d = await openDialog();
     expect(within(d).getByRole("heading", { name: "דיווח על ביקורת" })).toBeTruthy();
     expect(within(d).getByText("מה הבעיה בביקורת? נבדוק ונחליט אם להסיר אותה.")).toBeTruthy();
     expect(within(d).getAllByRole("radio")).toHaveLength(5);
-    expect(submit(d).disabled).toBe(true);
+    fireEvent.click(submit(d));
+    expect(within(d).getByText("בחרו סיבה")).toBeTruthy();
     fireEvent.click(within(d).getByLabelText("פוגענית או בוטה"));
-    expect(submit(d).disabled).toBe(false);
+    expect(within(d).queryByText("בחרו סיבה")).toBeNull();
   });
 
-  it("“other” needs details: the label switches and submit waits for text", async () => {
+  it("“other” needs details: the label switches and a blank text is named", async () => {
     renderMenu();
     const d = await openDialog();
     expect(within(d).getByLabelText("פרטים נוספים (לא חובה)")).toBeTruthy();
     fireEvent.click(within(d).getByLabelText("סיבה אחרת"));
     const details = within(d).getByLabelText(/ספרו לנו בכמה מילים מה הבעיה/);
-    expect(submit(d).disabled).toBe(true);
     fireEvent.change(details, { target: { value: "   " } });
-    expect(submit(d).disabled).toBe(true);
+    fireEvent.click(submit(d));
+    expect(within(d).getByText("כתבו בכמה מילים מה הבעיה")).toBeTruthy();
+    expect(details).toHaveFocus();
     fireEvent.change(details, { target: { value: "זו לא לקוחה" } });
-    expect(submit(d).disabled).toBe(false);
+    expect(within(d).queryByText("כתבו בכמה מילים מה הבעיה")).toBeNull();
   });
 
   it("success posts the report, toasts and closes the dialog", async () => {

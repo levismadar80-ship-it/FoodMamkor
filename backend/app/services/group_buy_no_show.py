@@ -272,6 +272,7 @@ def send_group_buy_no_show_email(
         "\n\n".join(lines),
         html=_shell(html_escape(subject), body_html),
         test_cause=test_cause,
+        kind="group_buy_no_show",
     )
 
 

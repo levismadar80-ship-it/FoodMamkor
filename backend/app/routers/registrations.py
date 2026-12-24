@@ -398,6 +398,103 @@ def register_for_event(
     return RegistrationCreatedOut()
 
 
+def _experience_places(
+    db: Session, ex: Experience, data: RegistrationCreate
+) -> tuple[dict[str, Any], int]:
+    """(the date booked, for a workshop with dates; the places already taken)."""
+    # MEH-3441: a workshop with dates books one date; its places are its own.
+    chosen = sessions_svc.require_choice(ex, data.session_date, data.session_time)
+    if chosen is not None:
+        key = (data.session_date, data.session_time.replace(second=0, microsecond=0))  # type: ignore[union-attr]
+        taken = sessions_svc.taken(db, ex).get(key, 0)  # type: ignore[arg-type]
+        on = {"session_date": key[0], "session_time": key[1]}
+        return on, chosen["participants_count"] + taken
+    # Capacity first, for the same reason as register_for_event.
+    taken = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+    # The host's own tally (WhatsApp / phone sign-ups) shares the cap.
+    return {}, (ex.participants_count or 0) + taken
+
+
+def _session_when(ex: Experience, on: dict[str, Any]) -> tuple[str, str]:
+    """The date and the time the visitor's email names."""
+    if on:
+        return _date_text(on["session_date"]), _time_text(on["session_time"])
+    # MEH-3250: a recurring experience's event_date is its FIRST
+    # occasion, often long past — the email gives the host's schedule
+    # (approved page copy «מתקיימת באופן קבוע» when she left none).
+    time_text = "" if ex.is_recurring else _time_text(ex.event_time)  # type: ignore[arg-type]
+    return _experience_when(ex), time_text
+
+
+def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it is with
+    db: Session,
+    ex: Experience,
+    reg: Registration,
+    host: User | None,
+    *,
+    on: dict[str, Any],
+    full: bool,
+) -> None:
+    business = host.producer if host else None
+    host_name = (business.name if business else None) or (host.name if host else "")
+    # A home address is private (MEH-1417): the waitlist email names the city
+    # only. A registered visitor gets the full address (MEH-4361).
+    place = experience_place(ex, registered=not full)
+    date_text, time_text = _session_when(ex, on)
+    # MEH-3535: queued in the sign-up's transaction, as in register_for_event.
+    _queue_mail(
+        db,
+        "waitlist_confirmation" if full else "visitor_confirmation",
+        reg.email,  # type: ignore[arg-type]
+        VisitorEmail(
+            title=ex.title,  # type: ignore[arg-type]
+            date_text=date_text,
+            time_text=time_text,
+            place=place,
+            host_name=host_name,  # type: ignore[arg-type]
+            item_url=f"{settings.frontend_url}/experiences/{ex.id}",
+            cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
+        ),
+        # MEH-2952: caused by the host (or her business).
+        test_cause=host_test_cause(host),
+    )
+
+
+def _queue_host_mail(  # noqa: PLR0913 — the sign-up and who it is with
+    db: Session,
+    ex: Experience,
+    reg: Registration,
+    host: User,
+    *,
+    on: dict[str, Any],
+    occupied: int,
+) -> None:
+    spots = (
+        ex.max_participants - (occupied + reg.party_size)
+        if ex.max_participants is not None
+        else None
+    )
+    _queue_mail(
+        db,
+        "owner_new_registration",
+        host.email,  # type: ignore[arg-type]
+        OwnerNewEmail(
+            title=ex.title,  # type: ignore[arg-type]
+            name=reg.name,  # type: ignore[arg-type]
+            phone=reg.phone,  # type: ignore[arg-type]
+            email=reg.email,  # type: ignore[arg-type]
+            spots_left=spots,  # type: ignore[arg-type]
+            party_size=int(reg.party_size or 1),  # MEH-3315
+            session_text=(  # MEH-3441
+                sessions_svc.text(on["session_date"], on["session_time"]) if on else ""
+            ),
+            # MEH-2884: experiences tab, where the host sees this registration.
+            manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
+        ),
+        test_cause=host_test_cause(host),  # MEH-2952
+    )
+
+
 @router.post(
     "/experiences/{experience_id}/registrations",
     response_model=RegistrationCreatedOut,
@@ -415,19 +512,7 @@ def register_for_experience(
     # MEH-4019: «בתיאום מראש» with no date yet — an interest, not a place.
     if interest.takes_interest(ex):
         return interest.sign_up(db, ex, data)
-    # MEH-3441: a workshop with dates books one date; its places are its own.
-    chosen = sessions_svc.require_choice(ex, data.session_date, data.session_time)
-    on: dict[str, Any] = {}
-    if chosen is not None:
-        key = (data.session_date, data.session_time.replace(second=0, microsecond=0))  # type: ignore[union-attr]
-        on = {"session_date": key[0], "session_time": key[1]}
-        taken = sessions_svc.taken(db, ex).get(key, 0)  # type: ignore[arg-type]
-        occupied = chosen["participants_count"] + taken
-    else:
-        # Capacity first, for the same reason as register_for_event.
-        taken = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
-        # The host's own tally (WhatsApp / phone sign-ups) shares the cap.
-        occupied = (ex.participants_count or 0) + taken
+    on, occupied = _experience_places(db, ex, data)
     left = _left(ex.max_participants, occupied)  # type: ignore[arg-type]
     full = left is not None and data.party_size > left
     _gate(data, full=full, left=left)
@@ -443,67 +528,12 @@ def register_for_experience(
         )
 
     host = db.get(User, ex.host_user_id)
-    business = host.producer if host else None
-    host_name = (business.name if business else None) or (host.name if host else "")
-    # A home address is private (MEH-1417): the waitlist email names the city
-    # only. A registered visitor gets the full address (MEH-4361).
-    place = experience_place(ex, registered=not full)
-    # MEH-3535: queued in the sign-up's transaction, as in register_for_event.
-    _queue_mail(
-        db,
-        "waitlist_confirmation" if full else "visitor_confirmation",
-        reg.email,  # type: ignore[arg-type]
-        VisitorEmail(
-            title=ex.title,  # type: ignore[arg-type]
-            # MEH-3250: a recurring experience's event_date is its FIRST
-            # occasion, often long past — the email gives the host's schedule
-            # (approved page copy «מתקיימת באופן קבוע» when she left none).
-            date_text=(_date_text(on["session_date"]) if on else _experience_when(ex)),
-            time_text=(
-                _time_text(on["session_time"])
-                if on
-                else ""
-                if ex.is_recurring
-                else _time_text(ex.event_time)  # type: ignore[arg-type]
-            ),
-            place=place,
-            host_name=host_name,  # type: ignore[arg-type]
-            item_url=f"{settings.frontend_url}/experiences/{ex.id}",
-            cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
-        ),
-        # MEH-2952: caused by the host (or her business).
-        test_cause=host_test_cause(host),
-    )
+    _queue_experience_visitor_mail(db, ex, reg, host, on=on, full=full)
     if full:
         db.commit()
         return waitlist.WAITLISTED
     if host and host.email:
-        spots = (
-            ex.max_participants - (occupied + reg.party_size)
-            if ex.max_participants is not None
-            else None
-        )
-        _queue_mail(
-            db,
-            "owner_new_registration",
-            host.email,  # type: ignore[arg-type]
-            OwnerNewEmail(
-                title=ex.title,  # type: ignore[arg-type]
-                name=reg.name,  # type: ignore[arg-type]
-                phone=reg.phone,  # type: ignore[arg-type]
-                email=reg.email,  # type: ignore[arg-type]
-                spots_left=spots,
-                party_size=int(reg.party_size or 1),  # MEH-3315
-                session_text=(  # MEH-3441
-                    sessions_svc.text(on["session_date"], on["session_time"])
-                    if on
-                    else ""
-                ),
-                # MEH-2884: experiences tab, where the host sees this registration.
-                manage_url=f"{settings.frontend_url}/producer/dashboard/experiences",
-            ),
-            test_cause=host_test_cause(host),  # MEH-2952
-        )
+        _queue_host_mail(db, ex, reg, host, on=on, occupied=occupied)
     db.commit()
     return RegistrationCreatedOut()
 
@@ -650,6 +680,34 @@ def get_registration(
     )
 
 
+def _tell_owner_of_cancel(
+    db: Session, background_tasks: BackgroundTasks, reg: Any, item: Any
+) -> None:
+    if reg.event_id:
+        owner_email = _owner_email_for_event(db, item)
+        owner = db.get(Producer, item.producer_id)
+        test_cause = bool(owner and owner.is_test)  # MEH-2952
+    else:
+        host = db.get(User, item.host_user_id)
+        owner_email = host.email if host else None  # type: ignore[assignment]
+        test_cause = host_test_cause(host)  # MEH-2952
+    if owner_email:
+        background_tasks.add_task(
+            send_owner_cancellation,
+            owner_email,
+            OwnerCancelEmail(
+                title=item.title,
+                name=reg.name,
+                # MEH-2884: the tab that lists this item's registrations.
+                manage_url=(
+                    f"{settings.frontend_url}/producer/dashboard/"
+                    + ("events" if reg.event_id else "experiences")
+                ),
+            ),
+            test_cause=test_cause,
+        )
+
+
 @router.post("/registrations/{token}/cancel", response_model=RegistrationCancelInfoOut)
 @limiter.limit("10/minute")
 def cancel_registration(
@@ -703,29 +761,7 @@ def cancel_registration(
         )
 
     if was_active and is_upcoming:
-        if reg.event_id:
-            owner_email = _owner_email_for_event(db, item)
-            owner = db.get(Producer, item.producer_id)
-            test_cause = bool(owner and owner.is_test)  # MEH-2952
-        else:
-            host = db.get(User, item.host_user_id)
-            owner_email = host.email if host else None  # type: ignore[assignment]
-            test_cause = host_test_cause(host)  # MEH-2952
-        if owner_email:
-            background_tasks.add_task(
-                send_owner_cancellation,
-                owner_email,
-                OwnerCancelEmail(
-                    title=item.title,
-                    name=reg.name,  # type: ignore[arg-type]
-                    # MEH-2884: the tab that lists this item's registrations.
-                    manage_url=(
-                        f"{settings.frontend_url}/producer/dashboard/"
-                        + ("events" if reg.event_id else "experiences")
-                    ),
-                ),
-                test_cause=test_cause,
-            )
+        _tell_owner_of_cancel(db, background_tasks, reg, item)
     return RegistrationCancelInfoOut(
         kind="event" if reg.event_id else "experience",
         item_id=item.id,

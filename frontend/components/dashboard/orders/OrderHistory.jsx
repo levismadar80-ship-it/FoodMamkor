@@ -21,6 +21,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {any} event @param {(key: string) => string} t */
 function who(event, t) {
@@ -87,7 +88,7 @@ export default function OrderHistory({ orderId, open, panelId }) {
       <div id={panelId} className="pt-1" hidden={!open}>
         {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.events && (
-          <InlineMessage tone="info">{tA11y("loading")}</InlineMessage>
+          <SkeletonRows count={2} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
         )}
         {open && state.events && <HistoryRows events={state.events} />}
       </div>

@@ -24,6 +24,7 @@ from app.services.request_photos import (
     NOT_OURS_DETAIL as REQUEST_PHOTO_NOT_OURS,
     is_request_photo,
 )
+from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     PhoneNumberField,
@@ -98,7 +99,7 @@ class ProducerRecipeCreate(ProducerRecipeBase):
     pass
 
 
-class ProducerRecipeUpdate(BaseModel):
+class ProducerRecipeUpdate(SeenMixin):  # MEH-3625
     """PATCH body — every field Optional so partial updates work
     (REUSES: ExperienceUpdate pattern schemas.py:885-922)."""
 

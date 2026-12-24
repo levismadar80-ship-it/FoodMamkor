@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 // MEH-2497: EventEntryRow moved out of EventsClient into components/ so the
 // home preview can reuse it. Guard the shared row directly, not only through
 // a consumer: 0/1 image, free/paid, the experience branch, and `compact`.
-vi.mock("next-intl", () => ({ useLocale: () => "he" }));
+vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: () => (/** @type {string} */ key) => key }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => (
     <a href={href} {...props}>

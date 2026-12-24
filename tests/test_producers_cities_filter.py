@@ -26,7 +26,7 @@ DISCRIMINATION — each case fails against a plausible wrong implementation:
 from __future__ import annotations
 
 from app.models import ProducerLocation
-from app.services.producer_listing import MAX_CITIES_PER_QUERY
+from app.services.listing_delivery_filters import MAX_CITIES_PER_QUERY
 from tests.conftest import make_category, make_producer
 
 HAIFA = "חיפה"

@@ -18,6 +18,7 @@ import { useNow } from "@/lib/use-israel-today";
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import { useCityLabel } from "@/lib/place-names-context";
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
 // MEH-4320: a business that takes payment ahead (or a deposit) through its own
@@ -51,11 +52,12 @@ function rescueHowSteps(producer, isItem = false) {
  */
 export default function RescueOfferDetails({ offer }) {
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const now = useNow(); // MEH-3987: never the clock in a component body
   const p = offer.producer;
   const cancelUntil = israelTime(offer.cancel_until);
   const cutoffPassed = new Date(offer.cancel_until) <= now;
-  const address = addressLine(p.location_address, p.location_city);
+  const address = addressLine(p.location_address, p.location_address ? p.location_city : cityLabel(p.location_city));
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;
   const nav = hasCoords ? null : addressNavLinks(p.location_address, p.location_city);
   const items = (offer.typical_items || []).filter(Boolean);

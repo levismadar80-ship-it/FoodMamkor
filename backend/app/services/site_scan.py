@@ -451,15 +451,11 @@ def _read_link(scan: SiteScan, link: str, source: str) -> None:
             scan.put("facebook", url[:200], source)  # MEH-4443: column is String(200)
 
 
-def read_html(url: str, html: str) -> SiteScan:
-    """Everything the page states about the business. Pure: no network."""
-    reader = _PageReader()
-    reader.feed(html)
-    reader.close()
-    nodes = [n for raw in reader.json_ld for n in _json_nodes(raw)]
-    scan = SiteScan(url=url, ok=True)
+def _own_business_node(
+    nodes: list[dict[str, Any]], site_name: str
+) -> dict[str, Any] | None:
+    """The page's business node, unless it names the platform and not the site."""
     business = _business_node(nodes)
-    site_name = (reader.meta.get("og:site_name") or "").strip()
     if business and not _types(business) & _BUSINESS_TYPES and site_name:
         # MEH-297: a site built on an ordering platform carries the platform's
         # own Organization node (nuna-rest.co.il, on QuickFood, names
@@ -467,7 +463,27 @@ def read_html(url: str, html: str) -> SiteScan:
         # plain Organization names the business only when it agrees with
         # og:site_name; a LocalBusiness node is always the business's own.
         if _ld_text(business.get("name"), _TEXT_CAP["name"]) != site_name:
-            business = None
+            return None
+    return business
+
+
+def _store_builder(html: str) -> str | None:
+    lower = html.lower()
+    return next(
+        (name for name, marks in _PLATFORM_MARKS if any(m in lower for m in marks)),
+        None,
+    )
+
+
+def read_html(url: str, html: str) -> SiteScan:
+    """Everything the page states about the business. Pure: no network."""
+    reader = _PageReader()
+    reader.feed(html)
+    reader.close()
+    nodes = [n for raw in reader.json_ld for n in _json_nodes(raw)]
+    scan = SiteScan(url=url, ok=True)
+    site_name = (reader.meta.get("og:site_name") or "").strip()
+    business = _own_business_node(nodes, site_name)
     if business:
         _read_business(scan, business)
     _read_meta(scan, reader.meta, reader.title)
@@ -477,11 +493,9 @@ def read_html(url: str, html: str) -> SiteScan:
     # MEH-3457: which store builder made the page, so a caller can ask that
     # builder's own product list (services/store_products.py). Marks the
     # builders print on every page; a site that names none is "".
-    lower = html.lower()
-    for platform, marks in _PLATFORM_MARKS:
-        if any(m in lower for m in marks):
-            scan.put("platform", platform, "page")
-            break
+    platform = _store_builder(html)
+    if platform is not None:
+        scan.put("platform", platform, "page")
     if "/" in (website_key(url) or ""):
         # MEH-297: on an ordering platform where the business is the path
         # (mypips.app/sandraperot), the title and meta description are the

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a backend test takes the date from the runner's clock
+#           where the code uses Israel's date (MEH-2382).
+#
 # test-clock-guard.sh — BLOCKING guard (MEH-3160; warn-only until 14/11/2026)
 # against a backend test that reads the
 # RUNNER's calendar date where the code reads Israel's (MEH-2382).

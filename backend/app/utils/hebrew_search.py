@@ -155,6 +155,19 @@ def tokenize(query: str) -> list[str]:
     return normalise(query).split()[:MAX_TOKENS]
 
 
+def _typed_on_latin_keys(text: str) -> bool:
+    """A Latin letter somewhere, and every key makes a Hebrew character."""
+    return any(ch in _LATIN_LETTERS for ch in text) and all(
+        ch == " " or ch in _LATIN_TO_HEBREW for ch in text
+    )
+
+
+def _typed_on_hebrew_keys(text: str) -> bool:
+    return all(
+        ch == " " or ch in _HEBREW_TO_LATIN or ch in _FINAL_TO_REGULAR for ch in text
+    )
+
+
 def layout_alternative(query: str) -> str | None:
     """MEH-3415 — the query re-read on the other keyboard layout, or None.
 
@@ -173,13 +186,9 @@ def layout_alternative(query: str) -> str | None:
     if any(len(token) < 2 for token in tokens):
         return None
     lowered = text.lower()
-    if any(ch in _LATIN_LETTERS for ch in lowered) and all(
-        ch == " " or ch in _LATIN_TO_HEBREW for ch in lowered
-    ):
+    if _typed_on_latin_keys(lowered):
         return "".join(_LATIN_TO_HEBREW.get(ch, ch) for ch in lowered)
-    if all(
-        ch == " " or ch in _HEBREW_TO_LATIN or ch in _FINAL_TO_REGULAR for ch in text
-    ):
+    if _typed_on_hebrew_keys(text):
         # Final letters sit on their own keys (o i . ; l), already in the map.
         return "".join(_HEBREW_TO_LATIN.get(ch, ch) for ch in text)
     return None
