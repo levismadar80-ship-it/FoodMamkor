@@ -20,7 +20,8 @@ from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid  # MEH-2480
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
-from app.models import Producer, ProducerLocation, User
+from app.utils.clock import utc_now
+from app.models import Producer, ProducerLocation, RescueOffer, RescueOrder, User
 import logging
 from app.schemas.schemas import (
     ProducerLocationCreate,
@@ -113,6 +114,52 @@ def _reject_last_market_stand(
     )
     if other_stand is None:
         raise HTTPException(status_code=409, detail=LAST_MARKET_STAND_DETAIL)
+
+
+# MEH-4467: rescue_offers and their orders go with the point (ON DELETE
+# CASCADE), so a customer on the way to collect would lose the reservation and
+# its code with no email. The copy lives in
+# settings.locations.errors.location_has_reserved_bags; `message` is the fallback.
+RESERVED_BAGS_DETAIL = {
+    "code": "location_has_reserved_bags",
+    "message": "לקוחות שריינו סל לאיסוף מהמיקום הזה. אפשר למחוק אותו אחרי האיסוף, או לבטל קודם את הסל ב«סלי הפתעה»",
+    "params": {},
+}
+
+
+def _reject_point_with_reserved_bags(db: Session, loc: ProducerLocation) -> None:
+    """409 while a customer still holds a reservation to collect at `loc`.
+
+    Only a pickup window that has not ended counts: a past bag nobody marked
+    must not hold the point forever. The point is locked, then its offers (the
+    order rescue_routine_writes takes them in): reserving locks the offer too, so
+    a reservation made in the same instant is seen here or finds the bag gone.
+    """
+    db.query(ProducerLocation.id).filter(
+        ProducerLocation.id == loc.id
+    ).with_for_update().first()
+    offers = (
+        db.query(RescueOffer.id)
+        .filter(
+            RescueOffer.producer_location_id == loc.id,
+            RescueOffer.pickup_end > utc_now(),
+        )
+        .order_by(RescueOffer.id)
+        .with_for_update()
+        .all()
+    )
+    if not offers:
+        return
+    reserved = (
+        db.query(RescueOrder.id)
+        .filter(
+            RescueOrder.offer_id.in_([row.id for row in offers]),
+            RescueOrder.status == "reserved",
+        )
+        .first()
+    )
+    if reserved is not None:
+        raise HTTPException(status_code=409, detail=RESERVED_BAGS_DETAIL)
 
 
 SAME_CITY_NEEDS_LABEL_CODE = "location_same_city_needs_label"
@@ -640,6 +687,7 @@ def delete_my_location(
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
     _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
+    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
 
     # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
     # location becomes primary — the OWNER chooses. This used to promote the

@@ -56,7 +56,13 @@ import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 // MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
-const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch", "last_market_stand"]);
+// MEH-4467: location_has_reserved_bags (409 while a customer holds a bag to collect there).
+const LOCATION_ERROR_CODES = new Set([
+  "one_primary_required",
+  "primary_must_be_branch",
+  "last_market_stand",
+  "location_has_reserved_bags",
+]);
 import { showToast } from "@/lib/toast";
 import { CoordSchema, LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
