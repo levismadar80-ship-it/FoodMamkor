@@ -40,7 +40,9 @@ from app.services import billing_ledger, billing_month
 from app.services.billing_notice import (
     _notice_day,  # noqa: PLC2701 — one way to write a date in the billing emails
 )
+from app.services.billing_track import price_list_for
 from app.services.email_outbox import enqueue_email
+from app.services.product_daily_stock import israel_day
 from app.services.product_order_actions import ACCEPTED_ORDER_STATUSES
 from app.services.product_order_clock import active_deadline
 from app.services.product_order_handover import agreed_end
@@ -65,16 +67,12 @@ def _row_id(producer_id: Any, day: date) -> uuid.UUID:
     return uuid.uuid5(_ROW_NAMESPACE, f"{producer_id}:{day.isoformat()}")
 
 
-def _israel_day(at: datetime) -> date:
-    return as_utc(at).astimezone(ISRAEL_TZ).date()
-
-
 def _open_orders(db: Session, producer: Any, now: datetime) -> list[Any]:
     """The business's site orders whose time passed, still not marked."""
     charged_from = billing_month.billed_from(db, producer.id)
     if charged_from is None:
         return []
-    first = max(charged_from, _israel_day(now) - timedelta(days=LOOKBACK_DAYS))
+    first = max(charged_from, israel_day(now) - timedelta(days=LOOKBACK_DAYS))
     since = datetime.combine(first, time.min, tzinfo=ISRAEL_TZ)
     ends = func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
     return (
@@ -93,7 +91,7 @@ def _open_orders(db: Session, producer: Any, now: datetime) -> list[Any]:
 
 def _reminders(db: Session, producer_id: Any, now: datetime) -> list[Any]:
     """The reminders this business was owed in the window, oldest first."""
-    today = _israel_day(now)
+    today = israel_day(now)
     ids = [
         _row_id(producer_id, today - timedelta(days=n))
         for n in range(LOOKBACK_DAYS + 1)
@@ -127,46 +125,39 @@ def _orders_text(count: int) -> str:
     return {1: "הזמנה אחת", 2: "שתי הזמנות"}.get(count, f"{count} הזמנות")
 
 
-def build_reminder_email(
-    business: str, days: Counter[date], mark_by: datetime
+def build_unmarked_orders_email(
+    business: str, days: Counter[date], mark_by: datetime, dispute_days: int
 ) -> tuple[str, str]:
     """(subject, body). `days`: how many open orders each day has."""
     total = sum(days.values())
     one = total == 1
     local = as_utc(mark_by).astimezone(ISRAEL_TZ)
     until = f"{_notice_day(local.date())} בשעה {local:%H:%M}"
-    rows = "\n".join(
-        f"- {_notice_day(day)}: {_orders_text(count)}"
-        for day, count in sorted(days.items())
-    )
-    what = f"{_orders_text(total)} {'מחכה' if one else 'מחכות'}"
-    passed = (
-        "המועד של הזמנה אחת עבר, והיא עוד לא סומנה:"
-        if one
-        else f"המועד של {_orders_text(total)} עבר, והן עוד לא סומנו:"
-    )
-    counted = (
-        f"אם לא תסמנו אותה עד {until}, נספור אותה כהזמנה שנמסרה, "
-        "והיא תיכנס לסיכום החודשי שלפיו מחושבת העמלה."
-        if one
-        else f"הזמנה שלא תסמנו עד {until} תיספר כהזמנה שנמסרה, "
-        "ותיכנס לסיכום החודשי שלפיו מחושבת העמלה."
-    )
+    if one:
+        opening = f"עוד לא עדכנתם מה קרה עם ההזמנה של {_notice_day(min(days))}."
+        counted = f"בלי עדכון עד {until}, ההזמנה תיספר כהזמנה שנמסרה ותיכלל"
+    else:
+        rows = "\n".join(
+            f"- {_notice_day(day)}: {_orders_text(count)}"
+            for day, count in sorted(days.items())
+        )
+        opening = f"עוד לא עדכנתם מה קרה עם {_orders_text(total)}:\n{rows}"
+        counted = f"הזמנה שלא תעודכן עד {until} תיספר כהזמנה שנמסרה ותיכלל"
     body = (
         f"שלום {business},\n\n"
-        f"{passed}\n{rows}\n\n"
-        "מה לסמן:\n"
-        "- ההזמנה נמסרה או נשלחה: «נמסרה ללקוח»\n"
-        "- הלקוח לא בא לאסוף: «הלקוח לא הגיע»\n"
-        "- ההזמנה לא יצאה לפועל מסיבה אחרת: «לבטל את ההזמנה»\n\n"
-        f"{counted}\n\n"
-        "גם אחרי זה אפשר לתקן: מסמנים שהלקוח לא הגיע או מבטלים את ההזמנה, "
-        "וכל עוד הסיכום החודשי לא נסגר היא יורדת ממנו. אפשר גם לדווח מתוך "
-        "הסיכום על הזמנה שלא התקיימה.\n\n"
-        f"לסימון ההזמנות: {settings.frontend_url}/he/producer/dashboard/orders\n\n"
+        f"{opening}\n\n"
+        f"לעדכון ההזמנות: {settings.frontend_url}/he/producer/dashboard/orders\n\n"
+        "איך מעדכנים (כל הזמנה בנפרד):\n"
+        "- מסרתם או שלחתם את ההזמנה? לוחצים «נמסרה ללקוח»\n"
+        "- הלקוח לא בא לאסוף? לוחצים «הלקוח לא הגיע»\n"
+        "- ההזמנה לא יצאה לפועל מסיבה אחרת? לוחצים «לבטל את ההזמנה»\n\n"
+        f"{counted} בחישוב העמלה של החודש.\n\n"
+        "אחרי המועד הזה אפשר עדיין לתקן באותם כפתורים, עד שהסיכום החודשי נסגר: "
+        f"{dispute_days} ימים אחרי שהוא נשלח אליכם.\n\n"
         "צוות מהמקור"
     )
-    return f"מהמקור: {what} לסימון", body
+    waiting = "מחכה" if one else "מחכות"
+    return f"מהמקור: {_orders_text(total)} {waiting} לעדכון", body
 
 
 def _follow_up(db: Session, producer: Any, now: datetime) -> tuple[int, int]:
@@ -199,9 +190,11 @@ def _follow_up(db: Session, producer: Any, now: datetime) -> tuple[int, int]:
                 continue
             billing_ledger.record_product_order_handed(db, locked)
             counted += 1
-    if not unnamed:
+    # One still waiting to leave may yet fail, and a later one would then pass
+    # for the reminder of orders it does not name. Its end comes first.
+    if not unnamed or any(r.outcome == "pending" for r in reminders):
         return 0, counted
-    row_id = _row_id(producer.id, _israel_day(now))
+    row_id = _row_id(producer.id, israel_day(now))
     if db.query(EmailOutbox.id).filter_by(id=row_id).first() is not None:
         return 0, counted  # told today already; tomorrow's names the rest
     owner = _owner(db, producer.id)
@@ -209,11 +202,19 @@ def _follow_up(db: Session, producer: Any, now: datetime) -> tuple[int, int]:
         logger.error("[BILLING-UNMARKED] no owner email for a reminder")
         return 0, counted
     # Only the ones nobody was told about: the others keep the date they got.
-    days = Counter(_israel_day(agreed_end(o)) for o in unnamed)
-    subject, body = build_reminder_email(
-        str(producer.name), days, active_deadline(now, HOURS_TO_MARK)
+    days = Counter(israel_day(agreed_end(o)) for o in unnamed)
+    prices = price_list_for(db, producer.id, israel_day(now))
+    subject, body = build_unmarked_orders_email(
+        str(producer.name),
+        days,
+        active_deadline(now, HOURS_TO_MARK),
+        prices.dispute_days,
     )
     enqueue_email(db, KIND, str(owner.email), subject, body, row_id=row_id)
+    # The moment the orders were read, so one that ended since is not taken for
+    # an order this email named.
+    db.flush()
+    db.query(EmailOutbox).filter_by(id=row_id).update({"created_at": now})
     return 1, counted
 
 

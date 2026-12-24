@@ -814,6 +814,12 @@ charge, and `dispute_days` to report a booking that did not take place.
   month with nothing to pay is `nothing_due` and gets no email. A summary that did
   not leave stays `draft`, is counted again and retried the next day. At the close,
   bookings cancelled since the summary come off; the total never rises.
+- Before that, the same job follows up on confirmed product orders the business
+  never marked (`services/billing_unmarked_orders.py`): one email a day, and 48
+  hours without Shabbat or a festival after it left, a ledger row. The order
+  itself does not move. A no-show or a cancel takes the row back until its month
+  closes; after that the charge stands. Nothing while
+  `pricing.UNMARKED_ORDERS_COUNT` is False.
 - 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
   summaries, newest first, drafts left out.
 - 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,

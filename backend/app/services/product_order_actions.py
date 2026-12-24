@@ -446,12 +446,6 @@ def business_hand_over(
     return order
 
 
-def _take_back(db: Session, order: ProductOrder) -> None:
-    """The order did not take place: if it was counted while it was unmarked
-    (services/billing_unmarked_orders.py), the count goes too."""
-    billing_ledger.void(db, kind="product_order", source_id=order.id)
-
-
 def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     """Two of these close ordering to the buyer's phone for ninety days, so
     it can only be said once the slot has actually passed."""
@@ -465,7 +459,7 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )
     _move(db, order, "no_show", actor, None)
-    _take_back(db, order)
+    billing_ledger.take_back_product_order(db, order.id)
     return order
 
 
@@ -498,7 +492,7 @@ def business_simple_move(
     order = lock_order(db, order_id)
     _move(db, order, to_status, actor, note)
     if to_status == "cancelled":
-        _take_back(db, order)
+        billing_ledger.take_back_product_order(db, order.id)
     clear_proposal(order)
     return order
 

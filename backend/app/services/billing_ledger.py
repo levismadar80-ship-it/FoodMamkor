@@ -30,7 +30,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.billing import BillableEvent
-from app.models.billing_accounts import BillingAdjustment
+from app.models.billing_accounts import BillingAdjustment, BillingStatement
 from app.pricing import (
     AGOROT_PER_SHEKEL,
     PriceList,
@@ -45,7 +45,8 @@ from app.services.group_buy_pricing import (
     participant_unit_price,
 )
 from app.models.models import Registration
-from app.utils.clock import israel_today
+from app.models.utc_datetime import as_utc
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 logger = logging.getLogger(__name__)
 
@@ -131,13 +132,15 @@ def _record(db: Session, booking: _Booking) -> None:
         capture_background_exception(exc, task="billing_ledger.record")
 
 
-def _reported(db: Session, event_id: Any) -> bool:
-    """The business reported this row, and the admin answers or answered."""
+def _report_stands(db: Session, event_id: Any) -> bool:
+    """The business reported this row, and the admin accepted or did not answer
+    yet. A report that was turned down holds nothing back."""
     return (
         db.query(BillingAdjustment.id)
         .filter(
             BillingAdjustment.billable_event_id == event_id,
             BillingAdjustment.kind == "dispute",
+            BillingAdjustment.status.in_(("open", "accepted")),
         )
         .first()
         is not None
@@ -156,7 +159,7 @@ def _count_again(db: Session, booking: _Booking) -> None:
         )
         .first()
     )
-    if row is None or _reported(db, row.id):
+    if row is None or _report_stands(db, row.id):
         return
     prices = price_list_for(db, booking.producer_id, israel_today())
     row.status, row.voided_at = "counted", None
@@ -176,7 +179,7 @@ def product_order_is_settled(db: Session, order_id: Any) -> bool:
         )
         .first()
     )
-    return row is not None and (row.status == "counted" or _reported(db, row.id))
+    return row is not None and (row.status == "counted" or _report_stands(db, row.id))
 
 
 def record_event_registration(db: Session, registration: Any, event: Any) -> None:
@@ -301,6 +304,49 @@ def void(db: Session, *, kind: str, source_id: Any) -> None:
     except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
         logger.exception("billing ledger: could not void %s %s", kind, source_id)
         capture_background_exception(exc, task="billing_ledger.void")
+
+
+def _month_is_closed(db: Session, event: Any) -> bool:
+    """Its summary can no longer change. Locked, so the daily close and a late
+    mark cannot each decide without the other."""
+    day = as_utc(event.occurred_at).astimezone(ISRAEL_TZ).date()
+    statement: Any = (
+        db.query(BillingStatement)
+        .filter(
+            BillingStatement.producer_id == event.producer_id,
+            BillingStatement.month == day.replace(day=1),
+        )
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    return statement is not None and statement.status not in ("draft", "sent")
+
+
+def take_back_product_order(db: Session, order_id: Any) -> None:
+    """An order counted while it was unmarked did not take place after all.
+
+    After its month closed the row stays counted: the charge stands, and a row
+    taken back then could be counted, and charged, once more in a later month.
+    """
+    db.flush()  # see _record: the caller's errors stay the caller's
+    try:
+        with db.begin_nested():
+            event: Any = (
+                db.query(BillableEvent)
+                .filter(
+                    BillableEvent.kind == "product_order",
+                    BillableEvent.source_id == order_id,
+                    BillableEvent.status == "counted",
+                )
+                .first()
+            )
+            if event is not None and not _month_is_closed(db, event):
+                event.status, event.voided_at = "voided", _now()
+                db.flush()
+    except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
+        logger.exception("billing ledger: could not take back order %s", order_id)
+        capture_background_exception(exc, task="billing_ledger.take_back")
 
 
 def void_reported(db: Session, event: Any) -> None:

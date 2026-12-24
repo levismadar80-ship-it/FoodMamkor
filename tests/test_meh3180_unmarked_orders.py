@@ -17,8 +17,8 @@ from app.models.billing_accounts import (
     BillingStatement,
 )
 from app.models.email_outbox import EmailOutbox
-from app.models.product_orders import ProductOrderEvent
-from app.services import billing_report
+from app.models.product_orders import ProductOrder, ProductOrderEvent
+from app.services import billing_report, product_order_privacy
 from app.services import billing_unmarked_orders as unmarked
 from app.services import product_order_actions as actions
 from app.services.product_order_state import Actor
@@ -108,9 +108,10 @@ def test_the_email_says_which_orders_and_until_when(db, shop, run):
     run()
     (mail,) = db.query(EmailOutbox).all()
     assert mail.to_email == shop.owner.email
-    assert mail.subject == "מהמקור: 3 הזמנות מחכות לסימון"
+    assert mail.subject == "מהמקור: 3 הזמנות מחכות לעדכון"
     assert "- 10/04/2027: הזמנה אחת\n- 11/04/2027: שתי הזמנות\n" in mail.body
-    assert "14/04/2027 בשעה 09:20" in mail.body
+    assert "הזמנה שלא תעודכן עד 14/04/2027 בשעה 09:20 תיספר" in mail.body
+    assert "14 ימים אחרי שהוא נשלח אליכם" in mail.body
     assert "דנה" not in mail.body  # no customer is named
 
 
@@ -118,8 +119,8 @@ def test_one_order_reads_in_the_singular(db, shop, run):
     past_order(db, shop)
     run()
     (mail,) = db.query(EmailOutbox).all()
-    assert mail.subject == "מהמקור: הזמנה אחת מחכה לסימון"
-    assert "המועד של הזמנה אחת עבר, והיא עוד לא סומנה:" in mail.body
+    assert mail.subject == "מהמקור: הזמנה אחת מחכה לעדכון"
+    assert "עוד לא עדכנתם מה קרה עם ההזמנה של 11/04/2027." in mail.body
 
 
 def test_shabbat_does_not_eat_the_two_days(db, shop, run):
@@ -145,6 +146,56 @@ def test_an_email_still_waiting_to_leave_counts_nothing(db, shop, run):
     past_order(db, shop)
     run(outcome="pending")
     assert run(RUN + timedelta(days=3)) == (0, 0)
+
+
+@pytest.mark.parametrize("outcome", ["skipped", "failed"])
+def test_a_later_email_does_not_pass_for_one_that_never_left(db, shop, run, outcome):
+    """The second email names only the second order, so it proves nothing about
+    the first one: no email is written until the first one's end is known."""
+    first = past_order(db, shop)
+    run(outcome="pending")
+    second = past_order(db, shop, ended=RUN + timedelta(hours=5))
+    assert run(RUN + timedelta(days=1)) == (0, 0)
+    db.query(EmailOutbox).one().outcome = outcome
+    db.commit()
+    assert run(RUN + timedelta(days=2)) == (1, 0)
+    mail = db.query(EmailOutbox).filter_by(outcome="sent").one()
+    assert "שתי הזמנות" in mail.body
+    assert run(RUN + timedelta(days=3)) == (0, 0)
+    assert run(RUN + timedelta(days=4)) == (0, 2)
+    assert counted(db) == {first.id, second.id}
+
+
+def test_the_two_days_start_when_the_email_left(db, shop, run):
+    past_order(db, shop)
+    run()
+    db.query(EmailOutbox).one().sent_at = RUN + timedelta(minutes=5)
+    db.commit()
+    assert run(RUN + timedelta(days=2)) == (0, 0)
+    assert run(RUN + timedelta(days=3)) == (0, 1)
+
+
+def test_the_reminder_carries_the_moment_the_orders_were_read(db, shop, monkeypatch):
+    monkeypatch.setattr(unmarked, "utc_now", lambda: RUN)
+    past_order(db, shop)
+    assert unmarked.follow_up_unmarked_orders(db) == (1, 0)
+    db.expire_all()
+    assert db.query(EmailOutbox).one().created_at == RUN
+
+
+def test_one_business_failing_does_not_stop_the_next(db, shop, run, monkeypatch):
+    other = charged_shop(db)
+    past_order(db, shop)
+    past_order(db, other)
+    real = unmarked._follow_up
+
+    def broken(session, producer, now):
+        if producer.id == shop.producer.id:
+            raise RuntimeError("one business")
+        return real(session, producer, now)
+
+    monkeypatch.setattr(unmarked, "_follow_up", broken)
+    assert run() == (1, 0)
 
 
 def test_no_verified_owner_no_count(db, shop, run):
@@ -210,13 +261,7 @@ def _counted_order(db, shop, run, **over):
 
 def test_a_no_show_marked_late_takes_the_count_back(db, shop, run):
     order = _counted_order(db, shop, run)
-    order.slot_start, order.slot_end = (
-        datetime(2026, 1, 1, 10, tzinfo=UTC),
-        datetime(2026, 1, 1, 11, tzinfo=UTC),
-    )
-    db.commit()
-    actions.business_no_show(db, order.id, BUSINESS)
-    db.commit()
+    _marked_no_show(db, order)
     assert counted(db) == set()
 
 
@@ -258,37 +303,113 @@ def test_the_summary_names_the_order_by_its_own_day(db, shop, run):
     }
 
 
-def test_an_order_removed_on_a_report_stays_removed(db, shop, run):
-    order = _counted_order(db, shop, run)
-    row = db.query(BillableEvent).one()
+def _statement(db, shop, row, status):
+    """The summary of the month the order was counted in."""
+    owed = 0 if status == "nothing_due" else 280  # 0: under the threshold
     statement = BillingStatement(
         producer_id=shop.producer.id,
-        month=date(2027, 4, 1),
+        month=row.occurred_at.date().replace(day=1),
         price_list_version=2,
         bookings=1,
         value_agorot=5600,
-        threshold_agorot=0,
-        commission_agorot=280,
+        threshold_agorot=0 if owed else 100_000,
+        commission_agorot=owed,
         subscription_fee_agorot=0,
         adjustment_agorot=0,
-        total_agorot=280,
-        status="sent",
+        total_agorot=owed,
+        status=status,
         sent_at=RUN,
         dispute_until=date(2027, 5, 15),
     )
     db.add(statement)
-    db.flush()
+    db.commit()
+    return statement
+
+
+def _marked_no_show(db, order):
+    """The real clock is before the test's days, so the slot moves back."""
+    order.slot_start, order.slot_end = (
+        datetime(2026, 1, 1, 10, tzinfo=UTC),
+        datetime(2026, 1, 1, 11, tzinfo=UTC),
+    )
+    db.commit()
+    actions.business_no_show(db, order.id, BUSINESS)
+    db.commit()
+
+
+@pytest.mark.parametrize(
+    ("status", "stays"),
+    [
+        ("draft", False),
+        ("sent", False),
+        ("due", True),
+        ("paid", True),
+        ("nothing_due", True),
+    ],
+)
+def test_a_mark_after_the_month_closed_does_not_open_a_second_charge(
+    db, shop, run, status, stays
+):
+    order = _counted_order(db, shop, run)
+    row = db.query(BillableEvent).one()
+    when = row.occurred_at
+    _statement(db, shop, row, status)
+    _marked_no_show(db, order)
+    assert counted(db) == ({order.id} if stays else set())
+    actions.business_undo_no_show(db, order.id, BUSINESS)
+    db.commit()
+    actions.business_hand_over(db, order.id, BUSINESS, None)
+    db.commit()
+    assert counted(db) == {order.id}
+    again = db.query(BillableEvent).one()
+    assert (again.occurred_at == when) is stays  # charged in its own month only
+
+
+def test_a_buyer_who_deletes_the_account_takes_the_count_back(
+    db, shop, run, monkeypatch
+):
+    order = _counted_order(db, shop, run)
+    monkeypatch.setattr(
+        product_order_privacy,
+        "own_orders_clause",
+        lambda _user: ProductOrder.id == order.id,
+    )
+    product_order_privacy.release_buyer_orders(db, shop.owner.id)
+    db.commit()
+    assert counted(db) == set()
+
+
+def test_a_report_that_was_turned_down_holds_nothing_back(db, shop, run):
+    order = _counted_order(db, shop, run)
+    row = db.query(BillableEvent).one()
+    _report(db, _statement(db, shop, row, "sent"), row, "rejected")
+    _marked_no_show(db, order)
+    actions.business_undo_no_show(db, order.id, BUSINESS)
+    db.commit()
+    actions.business_hand_over(db, order.id, BUSINESS, None)
+    db.commit()
+    assert counted(db) == {order.id}
+
+
+def _report(db, statement, row, status):
     db.add(
         BillingAdjustment(
-            producer_id=shop.producer.id,
+            producer_id=statement.producer_id,
             statement_id=statement.id,
             kind="dispute",
-            status="accepted",
+            status=status,
             billable_event_id=row.id,
             reason="לא בא",
             answered_at=RUN,
         )
     )
+    db.commit()
+
+
+def test_an_order_removed_on_a_report_stays_removed(db, shop, run):
+    order = _counted_order(db, shop, run)
+    row = db.query(BillableEvent).one()
+    _report(db, _statement(db, shop, row, "sent"), row, "accepted")
     row.status, row.voided_at = "voided", RUN
     db.commit()
     assert run(RUN + timedelta(days=3)) == (0, 0)
@@ -332,3 +453,23 @@ def test_the_monthly_job_follows_up_before_it_writes(db, monkeypatch):
     )
     billing_month.run_billing_month_job.__wrapped__()
     assert order == ["unmarked", "write"]
+
+
+def test_a_failing_follow_up_does_not_hold_the_summaries(db, monkeypatch):
+    from app import database
+    from app.services import billing_month
+
+    monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr(billing_month, "israel_today", lambda: date(2027, 4, 12))
+    monkeypatch.setattr(database, "SessionLocal", lambda: db)
+
+    def broken(_db):
+        raise RuntimeError("the follow-up")
+
+    written = []
+    monkeypatch.setattr(unmarked, "follow_up_unmarked_orders", broken)
+    monkeypatch.setattr(
+        billing_month, "write_statements", lambda _db: written.append(1) or 0
+    )
+    billing_month.run_billing_month_job.__wrapped__()
+    assert written == [1]

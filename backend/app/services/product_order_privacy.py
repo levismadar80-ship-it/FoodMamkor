@@ -6,7 +6,8 @@ Purpose:  What happens to a buyer's orders when she deletes her account: the
           and so are the businesses' private notes about her (MEH-4038).
 Touches:  DB tables product_orders (the personal columns),
           product_order_repeats and producer_customer_notes (deleted) and, through
-          product_order_state, the status and the event log of open orders.
+          product_order_state, the status and the event log of open orders;
+          a count of such an order comes off billable_events (MEH-3180).
           Does not commit — the account deletion owns the transaction.
 Does NOT: delete an order row: the business's record that it handed
           something over (and what a commission was computed on) stays,
@@ -39,6 +40,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderPhoneCode,
 )
+from app.services import billing_ledger
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
@@ -70,6 +72,7 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
             # «cancel», and a packed (`ready`) order is one she could not
             # cancel herself — her deletion does not wait for the business.
             apply_transition(db, order, "cancelled", SYSTEM, ACCOUNT_DELETED_NOTE)
+            billing_ledger.take_back_product_order(db, order.id)
         order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
         order.customer_phone = ""  # type: ignore[assignment]
         order.delivery_address = None  # type: ignore[assignment]

@@ -442,7 +442,12 @@ def run_billing_month_job() -> None:
         return
     db = SessionLocal()
     try:
-        reminded, counted = follow_up_unmarked_orders(db)
+        reminded = counted = 0
+        try:
+            reminded, counted = follow_up_unmarked_orders(db)
+        except Exception as exc:  # noqa: BLE001 — the summaries go out regardless
+            db.rollback()
+            capture_background_exception(exc, task="billing_unmarked_orders")
         written = write_statements(db)
         sent = send_summaries(db)
         closed = close_summaries(db)
