@@ -152,6 +152,14 @@ def is_evening_hour(local: datetime, ordinary: int, late: int = 0) -> bool:
     return 0 <= local.hour - evening_hour(local.date(), ordinary) <= late
 
 
+def is_evening_run(ordinary: int, late: int = 0) -> bool:
+    """is_evening_hour for right now: what a job on the evening crons (12, 17
+    or 18, and 21) asks before it sends."""
+    from app.utils import clock
+
+    return is_evening_hour(clock.israel_now(), ordinary, late)
+
+
 def rest_windows(start: date, end: date) -> list[tuple[datetime, datetime]]:
     """The rest windows touching [start, end], as naive Israel-clock datetimes,
     merged where they meet (Yom Kippur next to Shabbat, Rosh Hashana's two

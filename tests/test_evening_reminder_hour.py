@@ -5,7 +5,6 @@ Purpose:  The evening-before emails (a registration, a group-buy pickup, the
           when a working hour lies before it, and each day has exactly one run
           that sends.
 Related:  backend/app/services/hebrew_calendar.py (evening_hour),
-          backend/app/startup.py (_evening_run),
           backend/app/services/job_heartbeat.py (the three crons)
 History:  MEH-4467 (creation; Friday's reminders left at 17:00, after Shabbat
           began in winter)
@@ -15,8 +14,12 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from app import startup
-from app.services import job_heartbeat, owner_tomorrow_email
+from app.services import (
+    group_buy_pickup_reminder,
+    job_heartbeat,
+    owner_tomorrow_email,
+    registration_reminders,
+)
 from app.services.hebrew_calendar import evening_hour, is_evening_hour, is_rest_day
 
 
@@ -87,13 +90,13 @@ def test_every_day_of_two_years_has_exactly_one_run(cron, ordinary, late):
     ("job", "module", "service"),
     [
         (
-            "_run_registration_reminder_job",
-            "app.services.registration_reminders",
+            "run_registration_reminder_job",
+            registration_reminders,
             "send_registration_reminders",
         ),
         (
-            "_run_group_buy_pickup_reminder_job",
-            "app.services.group_buy_pickup_reminder",
+            "run_group_buy_pickup_reminder_job",
+            group_buy_pickup_reminder,
             "send_pickup_reminders",
         ),
     ],
@@ -104,6 +107,6 @@ def test_the_job_sends_only_at_the_hour_of_the_day(  # noqa: PLR0913
 ):
     sent = []
     monkeypatch.setattr("app.utils.clock.israel_now", lambda: now)
-    monkeypatch.setattr(f"{module}.{service}", lambda db: sent.append(1) or 0)
-    getattr(startup, job)()
+    monkeypatch.setattr(module, service, lambda db: sent.append(1) or 0)
+    getattr(module, job)()
     assert bool(sent) is runs
