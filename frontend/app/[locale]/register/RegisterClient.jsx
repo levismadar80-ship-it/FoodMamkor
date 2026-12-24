@@ -461,32 +461,35 @@ function RegisterPageBody() {
               error={passwordInvalid ? passwordMessage : undefined}
             />
           </div>
-          <Checkbox
-            className="flex items-start gap-2 text-sm"
-            boxClassName="mt-0.5"
-            data-testid="register-terms"
-            checked={agreedToTerms}
-            onChange={(e) => setAgreedToTerms(e.target.checked)}
-            required
-            invalid={termsInvalid}
-            aria-describedby={termsInvalid ? "register-terms-error" : undefined}
-          >
-            <span className="leading-relaxed">
-              {t("auth.register.consumer.terms.intro")}{" "}
-              <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-                {t("auth.register.consumer.terms.tos_link")}
-              </Link>{" "}
-              {t("auth.register.consumer.terms.and")}
-              <Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-                {t("auth.register.consumer.terms.privacy_link")}
-              </Link>
-            </span>
-          </Checkbox>
-          {termsInvalid && (
-            <p id="register-terms-error" className="-mt-2 text-xs text-error">
-              {termsMessage}
-            </p>
-          )}
+          {/* One group: the error sits right under its box, not a form row below. */}
+          <div>
+            <Checkbox
+              className="flex items-start gap-2 text-sm"
+              boxClassName="mt-0.5"
+              data-testid="register-terms"
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              required
+              invalid={termsInvalid}
+              aria-describedby={termsInvalid ? "register-terms-error" : undefined}
+            >
+              <span className="leading-relaxed">
+                {t("auth.register.consumer.terms.intro")}{" "}
+                <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                  {t("auth.register.consumer.terms.tos_link")}
+                </Link>{" "}
+                {t("auth.register.consumer.terms.and")}
+                <Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                  {t("auth.register.consumer.terms.privacy_link")}
+                </Link>
+              </span>
+            </Checkbox>
+            {termsInvalid && (
+              <p id="register-terms-error" className="-mt-2 text-xs text-error">
+                {termsMessage}
+              </p>
+            )}
+          </div>
           {/* MEH-328 Chunk D: "האימייל כבר רשום" inline warning removed.
               Duplicate-attempt email (Chunks A+B) is the only signal. */}
           {error && <InlineMessage data-testid="register-error" className={errorOnField ? "sr-only" : ""}>{error}</InlineMessage>}
