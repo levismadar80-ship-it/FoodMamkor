@@ -28,7 +28,7 @@ import re
 import subprocess
 import sys
 
-DEFAULT = ["frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", "backend/app"]
+DEFAULT = ["frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", "frontend/messages", "frontend/middleware.js", "backend/app"]
 SKIP = re.compile(r"(__tests__|/tests/|\.spec\.|\.test\.|/e2e/|frontend/lib/generated/|\.(png|jpe?g|webp|woff2?|ico|svg)$)")
 
 

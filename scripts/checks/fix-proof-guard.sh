@@ -91,7 +91,7 @@ siblings_problem() {
     echo " No 'Siblings:' line: run python scripts/pr/variant-hunt.py '<the wrong code as a regex>' and paste what it prints, or 'one of a kind, <why>'."; return 0
   fi
   left="$(printf '%s' "$1" | grep -oiE ', left [0-9]+' | tail -n 1 | grep -oE '[0-9]+')"
-  if [ "$left" -gt 0 ] && ! printf '%s' "$1" | grep -qiE ', left [0-9]+: *[^<[:space:]].{9,}'; then
+  if [ "$left" -gt 0 ] && ! printf '%s' "$1" | grep -qiE ', left [0-9]+: *([^<[:space:]].{9,}|.*(#[0-9]+|MEH-[0-9]+))'; then
     echo " 'Siblings:' leaves $left place(s) and does not say why each is right as it is, or which card or PR fixes it."
   fi
 }
