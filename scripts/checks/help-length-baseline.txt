@@ -20,7 +20,7 @@ admin.kashrut.reminders.subtitle	15
 admin.kashrut.revoke_modal.body	15
 admin.kashrut.stamps.subtitle	17
 admin.kashrut.subtitle	17
-admin.outreach.wa_templates.signup_body	45
+admin.outreach.wa_templates.signup_body	48
 admin.passkeys.codes_body	18
 admin.passkeys.subtitle	24
 admin.producers.about_hints.intro	19
