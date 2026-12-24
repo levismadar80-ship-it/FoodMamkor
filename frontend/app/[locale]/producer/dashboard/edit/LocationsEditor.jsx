@@ -215,6 +215,12 @@ function toEditForm(loc) {
   };
 }
 
+/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel */
+function locationLabel(loc, kindLabel) {
+  const name = loc.label || kindLabel;
+  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${loc.city}` : name;
+}
+
 // MEH-3333: the admin edit page mounts this editor against
 // /admin/producers/{id}/locations; the owner dashboard keeps the default.
 const OWNER_BASE = "/producers/me/locations";
@@ -231,12 +237,6 @@ const noopReport = () => {};
 // (`exclude_unset`), so a form opened before an hours save cannot write the
 // old value back. `refreshKey` lets that card make this list re-read after it
 // saves. The admin page passes neither and keeps the field.
-/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel */
-function locationLabel(loc, kindLabel) {
-  const name = loc.label || kindLabel;
-  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${loc.city}` : name;
-}
-
 export default function LocationsEditor({
   basePath = OWNER_BASE,
   onLocationsChange,
