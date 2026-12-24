@@ -121,7 +121,14 @@ def send_visitor_confirmation(
     to: str, m: VisitorEmail, test_cause: bool = False
 ) -> None:
     mail = compose_visitor_confirmation(m)
-    send_email(to, mail.subject, mail.body, html=mail.html, test_cause=test_cause)
+    send_email(
+        to,
+        mail.subject,
+        mail.body,
+        html=mail.html,
+        test_cause=test_cause,
+        kind="visitor_confirmation",
+    )
 
 
 @dataclass(frozen=True)
@@ -179,7 +186,7 @@ def send_owner_new_registration(
         mail.body,
         html=mail.html,
         test_cause=test_cause,
-        kind="registration_new",
+        kind="owner_new_registration",
     )
 
 
@@ -244,7 +251,13 @@ def send_registrant_delisted(
         f'ל-"{title}"{_on(m.date_text, "ב-")} בוטלה.',
         "אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.",
     ]
-    _send_lines(to, subject, lines, test_cause=test_cause)
+    _send_lines(
+        to,
+        subject,
+        lines,
+        kind="registration_dropped",
+        test_cause=test_cause,
+    )
 
 
 def send_registrant_cancelled(
@@ -259,7 +272,13 @@ def send_registrant_cancelled(
         "בוטלה. אין צורך להגיע.",
         f"לשאלות אפשר לפנות ישירות ל{host}.",
     ]
-    _send_lines(to, subject, lines, test_cause=test_cause)
+    _send_lines(
+        to,
+        subject,
+        lines,
+        kind="registration_dropped",
+        test_cause=test_cause,
+    )
 
 
 def send_registrant_moved(
@@ -285,7 +304,9 @@ def send_registrant_moved(
     )
     rows_html += f"<br><br>\n{e(outro)}"
     html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
-    send_email(to, subject, body, html=html, test_cause=test_cause)
+    send_email(
+        to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"
+    )
 
 
 def send_registrant_course_changed(
@@ -315,7 +336,9 @@ def send_registrant_course_changed(
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(e(r) for r in rows)
     rows_html += f"<br><br>\n{e(outro)}"
     html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
-    send_email(to, subject, body, html=html, test_cause=test_cause)
+    send_email(
+        to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"
+    )
 
 
 def send_registration_reminder(
@@ -345,7 +368,14 @@ def send_registration_reminder(
             f'<br>\n<a href="{e(m.item_url)}" style="color:#2e6853;">{e(title)}</a>'
         )
     html = _shell(e(subject), rows_html, _quiet_link(m.cancel_url))
-    send_email(to, subject, body, html=html, test_cause=test_cause)
+    send_email(
+        to,
+        subject,
+        body,
+        html=html,
+        test_cause=test_cause,
+        kind="registration_reminder",
+    )
 
 
 def send_registrant_method_changed(
@@ -361,14 +391,22 @@ def send_registrant_method_changed(
         f"לשאלות אפשר לפנות ישירות ל{host}.",
         f"{CANCEL_LABEL}: {m.cancel_url}",
     ]
-    _send_lines(to, subject, lines, test_cause=test_cause)
+    _send_lines(
+        to,
+        subject,
+        lines,
+        kind="registration_updated",
+        test_cause=test_cause,
+    )
 
 
-def _send_lines(to: str, subject: str, lines: list[str], *, test_cause: bool) -> None:
+def _send_lines(
+    to: str, subject: str, lines: list[str], *, kind: str, test_cause: bool
+) -> None:
     body = f"{subject}\n\n" + "\n".join(lines) + "\n\nצוות מהמקור"
     e = html_escape
     html = _shell(e(subject), "<br>\n".join(e(x) for x in lines))
-    send_email(to, subject, body, html=html, test_cause=test_cause)
+    send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
 
 
 # ---------- MEH-3314: the waitlist ----------
@@ -403,7 +441,14 @@ def send_waitlist_confirmation(
     to: str, m: VisitorEmail, test_cause: bool = False
 ) -> None:
     mail = compose_waitlist_confirmation(m)
-    send_email(to, mail.subject, mail.body, html=mail.html, test_cause=test_cause)
+    send_email(
+        to,
+        mail.subject,
+        mail.body,
+        html=mail.html,
+        test_cause=test_cause,
+        kind="waitlist_confirmation",
+    )
 
 
 def send_waitlist_offer(
@@ -436,4 +481,6 @@ def send_waitlist_offer(
         "יציאה מרשימת ההמתנה</a></td></tr>"
     )
     html = _shell(e(subject), rows_html, _button(item_url, "להרשמה") + quiet)
-    send_email(to, subject, body, html=html, test_cause=test_cause)
+    send_email(
+        to, subject, body, html=html, test_cause=test_cause, kind="waitlist_offer"
+    )

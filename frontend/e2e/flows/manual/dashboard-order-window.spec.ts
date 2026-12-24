@@ -191,7 +191,7 @@ test.describe("order-window card — several ranges per day", () => {
     await clickSaveAfterEdit(page, saveBtn(page));
     await expect.poll(() => puts.length, { message: "the PUT never left the browser" }).toBe(1);
     await expect(page.getByTestId("order-window-save-success")).toHaveText("שעות ההזמנה נשמרו");
-    expect(puts[0]).toEqual({ order_window: { sunday: [{ open: "09:00", close: "13:00" }, { open: "16:00", close: "20:00" }] } });
+    expect(puts[0]).toEqual({ order_window: { sunday: [{ open: "09:00", close: "13:00" }, { open: "16:00", close: "20:00" }] }, seen: { order_window: ONE_RANGE.order_window } });
 
     // MEH-3153: openWindow() is itself a full document load (page.goto), so it is
     // the reload. A page.reload() right before it raced two navigations: on
@@ -284,7 +284,7 @@ test.describe("order-window card — several ranges per day", () => {
     await expect(alerts(page)).toHaveCount(0);
     await clickSaveAfterEdit(page, saveBtn(page));
     await expect.poll(() => puts.length, { message: "the PUT never left the browser" }).toBe(1);
-    expect(puts[0]).toEqual({ order_window: { sunday: [{ open: "09:00", close: "13:00" }, { open: "13:00", close: "17:00" }] } });
+    expect(puts[0]).toEqual({ order_window: { sunday: [{ open: "09:00", close: "13:00" }, { open: "13:00", close: "17:00" }] }, seen: { order_window: ONE_RANGE.order_window } });
   });
 
   // MT:MEH-1869:7 — a pre-array record loads as one range, clean and not dirty.

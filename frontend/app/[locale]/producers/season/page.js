@@ -192,7 +192,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         <SectionHeading id="season-owners">{tAccount("biz_cta")}</SectionHeading>
         <p className="mt-2 text-base text-fg">{t("owners_text")}</p>
         <p className="mt-3">
-          <Link href={GUIDE_PATH} className="text-sm font-semibold text-primary underline underline-offset-4">
+          <Link href={GUIDE_PATH} className="tap-area text-sm font-semibold text-primary underline underline-offset-4">
             {t("owners_link")}
           </Link>
         </p>

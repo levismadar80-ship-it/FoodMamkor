@@ -31,6 +31,7 @@ from app.config import settings
 from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_orders import (
+    CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
     PRODUCT_ORDER_HORIZON_MIN_DAYS,
     PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
@@ -87,6 +88,8 @@ def _defaults(db: Session, producer_id: Any) -> dict[str, Any]:
         "horizon_days": PRODUCT_ORDER_HORIZON_MIN_DAYS,
         "alcohol_licensed": False,
         "business_id_number": None,
+        "custom_requests": False,
+        "custom_lead_days": CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     }
 
 

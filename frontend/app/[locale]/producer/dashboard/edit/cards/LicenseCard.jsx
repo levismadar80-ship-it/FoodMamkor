@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import { Warning, CheckCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { useSeen } from "@/lib/use-seen";
 import { requiresProducerLicense, hasLicenseFormatWarning } from "@/lib/license-required-categories";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -45,6 +46,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
   // (same reuse idiom as MEH-1237's heading strings).
   const tAdmin = useTranslations("admin.producers.form.fields");
   const seed = profile?.producer_license_number ?? "";
+  const seen = useSeen(profile); // MEH-3625
   const [value, setValue] = useState(seed);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -71,7 +73,7 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
     setErrorMsg(null);
     try {
       const payload = { producer_license_number: value.trim() || null };
-      await api.put("/producers/me", payload);
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave(payload);
       // MEH-1270: persist the success signal until the next edit (onChange
       // resets it) — the prior 3s auto-hide made a real save read as a failed

@@ -120,7 +120,8 @@ from conftest import auth_header, make_producer, make_user
 # branch moved ahead of the ownership guard, a stranger sending
 # `{"product_ids": []}` wiped the victim's links and got a 404, and all
 # 32 tests passed.
-_WRITABLE = tuple(ProducerRecipeUpdate.model_fields)
+# `seen` (MEH-3625) is what the form was opened with: compared, never written.
+_WRITABLE = tuple(f for f in ProducerRecipeUpdate.model_fields if f != "seen")
 _COLUMN_FIELDS = tuple(f for f in _WRITABLE if f != "product_ids")
 # EVERY mapped column, read off the model rather than listed here. The
 # previous revision snapshotted 11 of the 15 columns, and the four it
@@ -256,7 +257,6 @@ def test_patch_someone_elses_recipe_404_and_changes_nothing(client, db, monkeypa
     queued: list = []
     real_add_task = BackgroundTasks.add_task
 
-
     def recording_add_task(self, func, *args, **kwargs):
         queued.append(getattr(func, "__name__", repr(func)))
         return real_add_task(self, func, *args, **kwargs)
@@ -265,11 +265,13 @@ def test_patch_someone_elses_recipe_404_and_changes_nothing(client, db, monkeypa
     monkeypatch.setattr(
         recipes_mod,
         "validate_producer_recipe",
-        lambda payload: moderation_calls.append(payload)
-        # A distinctive reason, so `moderation_notes` actually moves if the
-        # content branch runs. `None` over the victim's `None` was a cell
-        # that could not discriminate.
-        or {"status": "APPROVED", "reason": "נבדק על ידי הטסט"},
+        lambda payload: (
+            moderation_calls.append(payload)
+            # A distinctive reason, so `moderation_notes` actually moves if the
+            # content branch runs. `None` over the victim's `None` was a cell
+            # that could not discriminate.
+            or {"status": "APPROVED", "reason": "נבדק על ידי הטסט"}
+        ),
     )
     monkeypatch.setattr(
         recipes_mod,
@@ -296,9 +298,7 @@ def test_patch_someone_elses_recipe_404_and_changes_nothing(client, db, monkeypa
     assert moderation_calls == [], (
         "the refused PATCH sent another business's content to the moderator"
     )
-    assert pings == [], (
-        "the refused PATCH called the admin notification synchronously"
-    )
+    assert pings == [], "the refused PATCH called the admin notification synchronously"
     # NOTHING queued, rather than "no task named X": the recorder sees
     # whatever object the route passes, and the admin ping is patched
     # above, so a name match would be looking for `<lambda>`. That is the
@@ -383,9 +383,9 @@ def test_patch_cannot_link_another_businesss_product(client, db, monkeypatch):
     # where the owner filter is gone and a different branch answers.
     # Measured by a reviewer: `foreign = []` plus a `missing` computation
     # that fires instead left this test passing.
-    assert resp.json()["detail"] == (
-        "כל המוצרים המקושרים חייבים להיות שייכים לעסק"
-    ), resp.text
+    assert resp.json()["detail"] == ("כל המוצרים המקושרים חייבים להיות שייכים לעסק"), (
+        resp.text
+    )
     after = _touchable_snapshot(db, recipe_id)
     assert after == before, (
         "the rejected PATCH still moved the recipe: "

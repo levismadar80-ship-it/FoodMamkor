@@ -7,7 +7,7 @@ Touches:  one read: the business's pickup location (MEH-4337). No send. Builds a
           is never added to a session.
 Does NOT: send anything (services/product_order_outbox.py), or hold any copy of
           its own: the text comes from whatsapp_template_bodies.META_BODIES and
-          product_order_outbox.REVIEW_REQUEST_BODY, so a change there shows here.
+          product_order_copy.REVIEW_REQUEST_BODY, so a change there shows here.
 Related:  app/services/product_order_outbox.py (_buyer_template, buyer_link),
           app/routers/product_order_business.py (GET /customer-messages)
 History:  MEH-4034 (creation; Shopify «customer notifications» preview);
@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.services import product_order_copy
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
@@ -118,11 +119,13 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # (MEH-4034). The page part of the link is the same; the token is dropped.
     page = review_invite_url(producer).split("?", 1)[0]
     # The email subject (REVIEW_REQUEST_SUBJECT) is not shown: the row is the body only.
-    review = outbox.REVIEW_REQUEST_BODY.format(business_name=name, link=page)
+    review = product_order_copy.REVIEW_REQUEST_BODY.format(
+        business_name=name, link=page
+    )
     rows.append({"kind": "review_request", "channel": "email", "text": review})
     # MEH-4066: the «נשלחה» email a buyer with an account gets, filled the
     # same way the sender fills it.
-    received = outbox.RECEIVED_BODY.format(
+    received = product_order_copy.RECEIVED_BODY.format(
         business_name=name,
         fulfilment=outbox._FULFILMENT[str(order.fulfilment)],  # noqa: SLF001
         day=outbox._day(order.slot_start),  # noqa: SLF001

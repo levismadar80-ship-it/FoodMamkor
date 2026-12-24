@@ -14,6 +14,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
@@ -110,7 +111,7 @@ export default function AdminExperiencesPage() {
         <Link
           href="/experiences"
           target="_blank"
-          className="text-primary text-sm hover:underline"
+          className="tap-area text-primary text-sm hover:underline"
         >
           {t("experiences.public_link")}
         </Link>
@@ -122,7 +123,7 @@ export default function AdminExperiencesPage() {
           <Pressable
             key={value}
             onClick={() => setTab(value)}
-            className={`px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
+            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
               tab === value
                 ? "bg-primary text-white"
                 : "bg-surface border border-border text-text hover:bg-green-50"
@@ -150,41 +151,45 @@ export default function AdminExperiencesPage() {
         // columns can still outgrow the card, and -hidden clipped the actions
         // column out of reach. Below md the table is one card per row
         // (`.table-stack`, globals.css), so nothing scrolls sideways at all.
-        <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-green-50 text-fg-muted text-xs">
-              <tr>
-                <th className="text-start p-3 font-medium">{t("experiences.columns.title")}</th>
-                <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
-                <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
-                <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
-                <th className="text-start p-3 font-medium">
-                  {t("experiences.columns.claude")}
-                  <InfoTooltip
-                    content={t("experiences.claude_tooltip")}
-                    label={t("experiences.claude_tooltip_label")}
-                    position="bottom"
-                  />
-                </th>
-                <th className="text-start p-3 font-medium">{t("experiences.columns.actions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((ex) => (
-                <ExperienceRow
-                  key={ex.id}
-                  ex={ex}
-                  busy={busy}
-                  t={t}
-                  locale={locale}
-                  onApprove={approve}
-                  onChanges={(row) => openModal(row, "changes")}
-                  onReject={(row) => openModal(row, "reject")}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminPagedList rows={rows} resetKey={tab}>
+          {(shown) => (
+            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-green-50 text-fg-muted text-xs">
+                  <tr>
+                    <th className="text-start p-3 font-medium">{t("experiences.columns.title")}</th>
+                    <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
+                    <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
+                    <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
+                    <th className="text-start p-3 font-medium">
+                      {t("experiences.columns.claude")}
+                      <InfoTooltip
+                        content={t("experiences.claude_tooltip")}
+                        label={t("experiences.claude_tooltip_label")}
+                        position="bottom"
+                      />
+                    </th>
+                    <th className="text-start p-3 font-medium">{t("experiences.columns.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((ex) => (
+                    <ExperienceRow
+                      key={ex.id}
+                      ex={ex}
+                      busy={busy}
+                      t={t}
+                      locale={locale}
+                      onApprove={approve}
+                      onChanges={(row) => openModal(row, "changes")}
+                      onReject={(row) => openModal(row, "reject")}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminPagedList>
       )}
 
       {/* Feedback modal — MEH-3623: shared with the other admin queue */}
@@ -237,7 +242,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="font-medium text-text hover:text-primary text-start"
+            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
           </Pressable>

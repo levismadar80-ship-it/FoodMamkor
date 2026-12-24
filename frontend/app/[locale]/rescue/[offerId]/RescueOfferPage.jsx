@@ -25,6 +25,7 @@ import useRescueReservation from "@/lib/use-rescue-reservation";
 import RescueOfferAction from "./RescueOfferAction";
 import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   RescueOfferPage
@@ -45,6 +46,7 @@ import PageTitle from "@/components/ui/PageTitle";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
@@ -171,7 +173,7 @@ export default function RescueOfferPage({ offerId }) {
               </span>
             )}
             <span className="flex items-center gap-2 text-sm text-fg-muted">
-              {town && <span>{town}</span>}
+              {town && <span>{cityLabel(town)}</span>}
               {producer.reviews_count > 0 && typeof producer.avg_rating === "number" && (
                 <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-offer-rating" />
               )}

@@ -15,6 +15,7 @@ vi.mock("@/i18n/navigation", () => ({
   // The real Link's viewport prefetch cannot run in jsdom, so the prop it
   // receives is the observable: rendered as data-prefetch.
   Link: ({ children, href, prefetch: p, ...props }) => (
+    // eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
     <a href={href} data-prefetch={String(p)} {...props}>{children}</a>
   ),
   useRouter: () => ({ prefetch, push: vi.fn(), replace: vi.fn() }),

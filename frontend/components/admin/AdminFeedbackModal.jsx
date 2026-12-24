@@ -66,7 +66,7 @@ export default function AdminFeedbackModal({
           <Pressable
             onClick={onClose}
             disabled={busy}
-            className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50"
+            className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50"
           >
             {t("common.cancel")}
           </Pressable>

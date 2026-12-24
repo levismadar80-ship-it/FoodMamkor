@@ -3,6 +3,7 @@ import { request, type Browser, type BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { expectSeen } from "./_seen";
 import { pickDay, israelDayPlus } from "./_delivery-days-shared";
+import { orderCardOf, waitingCardOf } from "./_manual-order";
 import { ensureFreshFixture, fixtureExists, fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
@@ -58,12 +59,12 @@ test.describe("order journey (MEH-4084)", () => {
     try {
       const board = await owner.newPage();
       await board.goto("/producer/dashboard/orders?tab=orders");
-      const card = board.getByTestId("order-card").filter({ hasText: buyerName });
-      await expect(card).toHaveAttribute("data-status", "pending", { timeout: 20_000 });
-      await card.getByTestId("order-action-confirm").click();
+      const waiting = await waitingCardOf(board, buyerName);
+      await waiting.getByTestId("order-action-confirm").click();
       // Confirmed, it leaves «מחכות לטיפול» for «מאושרות».
-      await expect(card).toHaveCount(0);
+      await expect(waiting).toHaveCount(0);
       await board.getByTestId("orders-tab-confirmed").click();
+      const card = orderCardOf(board, buyerName);
       await expect(card).toHaveAttribute("data-status", "confirmed");
     } finally {
       await owner.close();

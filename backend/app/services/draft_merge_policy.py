@@ -52,6 +52,7 @@ OWNER_WINS = (
     "whatsapp_group",
     "contact_email",
     "facebook",
+    "tiktok",
     "external_order_form",
     "reservation_url",
     "established_year",
@@ -89,8 +90,6 @@ OWNER_WINS = (
     # the kashrut WhatsApp last went: hers, like the weekly-summary switch.
     "email_opt_outs",
     "kashrut_reminder_sent_at",
-    "is_available_today",
-    "availability_status",
     "availability_state",
     "availability_confirmed_at",
     "vacation_until",
@@ -136,7 +135,6 @@ DELIVERY_COLUMNS = (
     "has_delivery",
     "offers_delivery",
     "delivery_nationwide",
-    "delivery_cities",
     "delivery_excluded_cities",
     "delivery_zones",
     "delivery_days_min",
@@ -240,10 +238,16 @@ APPEND_TABLES = frozenset(
         "group_buys",
         "producer_recipes",
         "producer_posts",  # MEH-4569: her page updates join the draft's
+        "producer_faqs",  # MEH-3506: her questions and answers, the same
         "kashrut_badge_requests",
         "producer_name_change_requests",
         "category_requests",
         "billable_events",
+        # MEH-3180: what billing wrote about her, kept like the ledger.
+        "billing_notices",
+        "billing_statements",
+        "billing_adjustments",
+        "billing_state_changes",
         # MEH-4572: her add-on groups follow her dishes, which move to the
         # draft linked to them; the draft's own groups stay with its dishes.
         "product_option_groups",
@@ -264,6 +268,7 @@ REPLACE_TABLES = frozenset(
         "producer_order_settings",
         "producer_order_windows",
         "business_billing",
+        "billing_tracks",  # MEH-3180: one running track per business
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",
@@ -285,6 +290,7 @@ REPLACE_TABLES = frozenset(
         "producer_agent_daily",
         "producer_item_clicks_daily",
         "producer_search_terms_monthly",
+        "producer_unanswered_topics_monthly",  # MEH-3506: counts, the same
         # AI-visibility test: her page's results, like her analytics rows.
         "ai_visibility_runs",
         "producer_page_views",

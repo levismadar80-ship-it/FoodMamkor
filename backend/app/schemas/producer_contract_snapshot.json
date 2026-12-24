@@ -43,6 +43,7 @@
     "free_delivery_above",
     "gluten_free_facility",
     "grass_fed",
+    "has_current_kashrut",
     "has_delivery",
     "has_gluten_free_products",
     "has_lactose_free_products",
@@ -147,11 +148,13 @@
     "external_order_form",
     "extra_hours",
     "facebook",
+    "faqs",
     "favorites_count",
     "free_delivery_above",
     "gluten_free_facility",
     "google_place_id",
     "grass_fed",
+    "has_current_kashrut",
     "has_delivery",
     "has_gluten_free_products",
     "has_lactose_free_products",
@@ -223,6 +226,7 @@
     "story_card_url",
     "takes_site_orders",
     "testimonial_images",
+    "tiktok",
     "top_product_id",
     "top_product_name",
     "trust_tier",
@@ -277,6 +281,11 @@
       "order_cutoff_time",
       "upcoming",
       "zone_name"
+    ],
+    "ProducerDetailOut.faqs": [
+      "answer",
+      "id",
+      "question"
     ],
     "ProducerDetailOut.kashrut_certs": [
       "badge_code"

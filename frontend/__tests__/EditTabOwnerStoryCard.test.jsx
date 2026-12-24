@@ -71,6 +71,7 @@ describe("Edit-tab OwnerStoryCard (isolation)", () => {
         owner_bio: null,
         contact_name: null,
         established_year: null,
+        seen: expect.any(Object),
       }),
     );
   });
@@ -86,6 +87,7 @@ describe("Edit-tab OwnerStoryCard (isolation)", () => {
         owner_bio: "ביו קיים",
         contact_name: "נועה כהן",
         established_year: null,
+        seen: expect.any(Object),
       }),
     );
     expect(onSave).toHaveBeenCalledWith({
@@ -107,6 +109,7 @@ describe("Edit-tab OwnerStoryCard (isolation)", () => {
         owner_bio: "ביו קיים",
         contact_name: null,
         established_year: 1940,
+        seen: expect.any(Object),
       }),
     );
     expect(onSave).toHaveBeenCalledWith({

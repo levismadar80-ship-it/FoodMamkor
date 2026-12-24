@@ -6,6 +6,8 @@ their node ids stay `tests/test_api.py::...`. Run them with
 `pytest tests/test_api.py` (add `-k <ClassName>` to narrow).
 """
 
+from sqlalchemy import text
+
 from app.models.models import Producer
 from app.models.models import User
 from conftest import auth_header
@@ -699,7 +701,11 @@ class TestAuth:
         assert producer.offers_delivery is True
         assert producer.delivery_nationwide is False
         # The dead column stays empty — proves the write did NOT go there.
-        assert producer.delivery_cities == []
+        old = db.scalar(
+            text("SELECT delivery_cities FROM producers WHERE id = :id"),
+            {"id": producer.id},
+        )
+        assert old == []
         assert {da.city for da in producer.delivery_areas} == {"חיפה", "ירושלים"}
 
     def test_register_producer_nationwide_and_city_list_both_set_422(self, client):

@@ -438,7 +438,11 @@ def business_hand_over(
             status_code=status.HTTP_409_CONFLICT, detail=WRONG_PICKUP_CODE_DETAIL
         )
     _move(db, order, "handed", actor, None)
-    billing_ledger.record_product_order_handed(db, order)  # MEH-4320
+    # A test business's order is never billed, also after the business is shown
+    # again: the summaries read `is_test` as it is on the day (refs MEH-4467).
+    hidden = db.query(Producer.is_test).filter(Producer.id == order.producer_id)
+    if not hidden.scalar():
+        billing_ledger.record_product_order_handed(db, order)  # MEH-4320
     return order
 
 

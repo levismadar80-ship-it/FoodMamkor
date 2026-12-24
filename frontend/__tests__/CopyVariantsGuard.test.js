@@ -26,6 +26,8 @@ export const normalize = (s) =>
 const DIFFERENT_ROLES = [
   ["registration.signup.session_placeholder", "registration.signup.session_required"],
   ["events.list.subtitle_experiences", "seo.experiences.og_description"],
+  // A heading, and the same words as a sentence with a link after it.
+  ["auth.register.producer.identity_check.phone_line", "auth.register.producer.identity_check.title"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");
