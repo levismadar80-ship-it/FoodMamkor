@@ -3291,7 +3291,7 @@
         "intro": "Other pages with the same phone, email, website, Instagram or Facebook. An unpublished page that has an owner can be merged into this one.",
         "check": "Check for similar pages",
         "loading": "Checking…",
-        "load_error": "The check failed..",
+        "load_error": "The check failed.",
         "empty": "No other page shares a phone, email, website, Instagram or Facebook with this one.",
         "merge": "Merge into this page",
         "confirm_fill": "Merge «{other}» into this page? What is already here stays. Only details missing here, products not here, and pickup or delivery set-up if there is none here move over. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
