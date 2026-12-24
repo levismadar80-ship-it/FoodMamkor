@@ -75,6 +75,32 @@ describe("lib/daily-stock: what is left", () => {
     expect(mostLeft(open, P1)).toBeNull();
   });
 
+  // MEH-4467: a day the product cannot be ordered for lent it its stock, so
+  // «+» stayed on for a product the order sheet then refused.
+  const at = new Date("2026-12-04T06:00:00Z"); // Friday morning in Israel
+  const roomy = {
+    slots: [slot(FRI), slot(SAT)],
+    stock: [
+      { day: FRI, product_id: P1, variant_id: null, left: 9 },
+      { day: SAT, product_id: P1, variant_id: null, left: 0 },
+    ],
+  };
+
+  it("a day too close for the product's notice lends it no stock", () => {
+    expect(mostLeft({ ...roomy, products: [{ id: P1, lead_days: 1 }] }, P1, null, at)).toBe(0);
+    expect(mostLeft({ ...roomy, products: [{ id: P1, lead_days: null }] }, P1, null, at)).toBe(9);
+  });
+
+  it("an unlimited day the product is not made on does not lift the cap", () => {
+    const FRIDAY = 1 << 5;
+    const open = { slots: [slot(FRI), slot(SAT)], stock: [{ day: FRI, product_id: P1, variant_id: null, left: 2 }], products: [{ id: P1, available_weekdays: FRIDAY }] };
+    expect(mostLeft(open, P1, null, at)).toBe(2);
+  });
+
+  it("a product no offered day takes keeps the cap of the offered days: the sheet names why", () => {
+    expect(mostLeft({ ...roomy, products: [{ id: P1, lead_days: 20 }] }, P1, null, at)).toBe(9);
+  });
+
   it("the cart is checked per variant and summed per product", () => {
     expect(shortOn(menu, { [P1]: 4 }, SAT)).toBeNull();
     expect(shortOn(menu, { [P1]: 5 }, SAT)).toEqual({ productId: P1, variantId: null, left: 4 });

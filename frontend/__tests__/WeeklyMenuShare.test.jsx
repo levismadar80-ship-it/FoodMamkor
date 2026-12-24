@@ -16,6 +16,7 @@ import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard
 const NOW = new Date("2026-11-27T08:00:00Z"); // Friday 27.11, Israel
 const PID = "11111111-1111-4111-8111-111111111111";
 const PID2 = "22222222-2222-4222-8222-222222222222";
+const PID3 = "77777777-7777-4777-8777-777777777777";
 
 function product(over = {}) {
   return {
@@ -102,7 +103,7 @@ describe("weekMenuText", () => {
   it("a product made on some days only says so, and one made on none is left out", () => {
     const FRIDAY = 1 << 5;
     const SUNDAY = 1;
-    const m = menu({ products: [product({ name: "חלה", available_weekdays: FRIDAY }), product({ id: PID2, name: "בגט", available_weekdays: SUNDAY })] });
+    const m = menu({ products: [product({ name: "חלה", available_weekdays: FRIDAY }), product({ id: PID2, name: "בגט", available_weekdays: SUNDAY }), product({ id: PID3, name: "לחמנייה" })] });
     const text = weekMenuText(args(m)) ?? "";
     expect(text).toMatch(/חלה.*רק ליום שישי 27\.11/);
     expect(text).not.toContain("בגט");
@@ -121,6 +122,69 @@ describe("weekMenuText", () => {
   it("is null with no product in stock, or with no open day this week", () => {
     expect(weekMenuText(args(menu({ products: [product({ in_stock: false })] })))).toBeNull();
     expect(weekMenuText(args(menu({ slots: [slot("2026-12-10T10:00:00Z")] })))).toBeNull();
+  });
+});
+
+// MEH-4467: the message offers a product only on days the order route would
+// take it. NOW is Friday 27.11; the open days are Friday 27.11 and Tuesday 1.12.
+describe("weekMenuText offers only what can still be ordered", () => {
+  const FRI = "2026-11-27";
+  const TUE = "2026-12-01";
+  const bread = product({ id: PID2, name: "לחמנייה" });
+  /** The line of one product, or "" when it is not in the message. */
+  const line = (m, name) => (weekMenuText(args(m)) ?? "").split("\n").find((l) => l.startsWith("•") && l.includes(name)) ?? "";
+
+  it("a product ordered days ahead leaves out the days that are too close", () => {
+    const m = menu({ products: [product({ name: "עוגה", lead_days: 3 }), bread] });
+    expect(line(m, "עוגה")).toMatch(/רק ליום שלישי 1\.12$/);
+    expect(line(m, "לחמנייה")).not.toContain("רק");
+  });
+  it("lead_days counts the day itself: 4 days ahead still takes Tuesday, 5 takes nothing", () => {
+    expect(line(menu({ products: [product({ name: "עוגה", lead_days: 4 }), bread] }), "עוגה")).toContain("1.12");
+    expect(line(menu({ products: [product({ name: "עוגה", lead_days: 5 }), bread] }), "עוגה")).toBe("");
+  });
+  it("the days line names only days some product can be ordered for, and does not repeat them on each line", () => {
+    const text = weekMenuText(args(menu({ products: [product({ lead_days: 3 })] }))) ?? "";
+    expect(text).toContain("שלישי 1.12");
+    expect(text).not.toContain("27.11");
+    expect(text).not.toContain("רק");
+  });
+  it("is null when every product needs more notice than the week has", () => {
+    expect(weekMenuText(args(menu({ products: [product({ lead_days: 10 })] })))).toBeNull();
+  });
+  it("a day the product is sold out is left out", () => {
+    const stock = [{ day: FRI, product_id: PID, variant_id: null, left: 0 }, { day: TUE, product_id: PID, variant_id: null, left: 2 }];
+    expect(line(menu({ products: [product(), bread], stock }), "לחם שאור")).toMatch(/רק ליום שלישי 1\.12$/);
+    const gone = stock.map((r) => ({ ...r, left: 0 }));
+    expect(line(menu({ products: [product(), bread], stock: gone }), "לחם שאור")).toBe("");
+  });
+  it("a day all its sizes are sold out is left out, and a size sold out all week sets no price", () => {
+    const v = (id, price) => ({ id, name: id, price_agorot: price, price_is_estimate: false, in_stock: true });
+    const row = (day, variant_id, left) => ({ day, product_id: PID, variant_id, left });
+    const m = menu({
+      products: [product({ variants: [v("small", 3000), v("big", 9000)] }), bread],
+      stock: [row(FRI, "small", 0), row(FRI, "big", 0), row(TUE, "small", 5), row(TUE, "big", 0)],
+    });
+    expect(line(m, "לחם שאור")).toMatch(/רק ליום שלישי 1\.12$/);
+    expect(line(m, "לחם שאור")).toContain("30");
+    expect(line(m, "לחם שאור")).not.toContain("90");
+  });
+  it("a dish served at some hours needs an open time inside them", () => {
+    // 10:00Z is 12:00 in Israel: inside 08:00–13:00, outside 18:00–22:00.
+    expect(line(menu({ products: [product({ serve_hours: { start: "08:00", end: "13:00" } }), bread] }), "לחם שאור")).not.toBe("");
+    expect(line(menu({ products: [product({ serve_hours: { start: "18:00", end: "22:00" } }), bread] }), "לחם שאור")).toBe("");
+  });
+  it("alcohol is offered only for times that may carry it", () => {
+    const slots = [slot(`${FRI}T10:00:00Z`), { ...slot(`${TUE}T10:00:00Z`), alcohol_ok: true }];
+    expect(line(menu({ products: [product({ contains_alcohol: true }), bread], slots }), "לחם שאור")).toMatch(/רק ליום שלישי 1\.12$/);
+  });
+  it("a shipping day counts only for a product that is shipped, whatever its serving hours", () => {
+    const slots = [slot(`${FRI}T10:00:00Z`), { ...slot(`${TUE}T06:00:00Z`), fulfilment: "shipping" }];
+    const shipped = product({ ships: true, serve_hours: { start: "11:00", end: "13:00" } });
+    const text = weekMenuText(args(menu({ products: [shipped, bread], slots }))) ?? "";
+    expect(line(menu({ products: [shipped, bread], slots }), "לחם שאור")).not.toContain("רק");
+    expect(line(menu({ products: [shipped, bread], slots }), "לחמנייה")).toMatch(/רק ליום שישי 27\.11$/);
+    expect(text).toContain("שלישי 1.12");
   });
 });
 

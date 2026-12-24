@@ -78,7 +78,7 @@ describe("FeedPostCanvas", () => {
     render(<FeedPostCanvas producer={producer} />);
     fireEvent.click(await screen.findByRole("button", { name: /retry/ }));
     expect(await screen.findByTestId("feed-post-canvas")).toBeTruthy();
-    expect(apiMock.get).toHaveBeenCalledTimes(2);
+    expect(apiMock.get.mock.calls.filter(([url]) => url === "/producers/me/products")).toHaveLength(2);
   });
 
   it("1 product: week caption lists it; «מוצר חדש» shows no picker", async () => {
@@ -110,6 +110,40 @@ describe("FeedPostCanvas", () => {
     fireEvent.click(screen.getByTestId("feed-post-moment-new"));
     fireEvent.change(screen.getByTestId("feed-post-product"), { target: { value: "id4" } });
     expect(screen.getByTestId("feed-post-caption").textContent).toContain('"item":"מוצר4"');
+  });
+
+  // MEH-4467: the week post listed products marked sold out in «הזמנות».
+  const ordering = (...rows) => ({ data: { products: rows.map(([id, in_stock]) => ({
+    id, name: id, has_price: true, is_orderable: true, in_stock, price_unit: "unit", contains_alcohol: false,
+    daily_limit: null, lead_days: null, ships: false, variants: [], restock_waiting: 0,
+  })) } });
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  /** @param {any} stock the answer of the ordering route, or an Error */
+  const answer = (stock) => (url) => url.endsWith("/ordering")
+    ? (stock instanceof Error ? Promise.reject(stock) : Promise.resolve(stock))
+    : Promise.resolve({ data: [product(A, "לחם", 28), product(B, "עוגה", 90)] });
+
+  it("a product marked sold out is not in the week post", async () => {
+    apiMock.get.mockImplementation(answer(ordering([A, false], [B, true])));
+    render(<FeedPostCanvas producer={producer} />);
+    const caption = await screen.findByTestId("feed-post-caption");
+    expect(caption.textContent).toContain("עוגה");
+    expect(caption.textContent).not.toContain("לחם");
+  });
+
+  it("all sold out: no week post is offered, the others still are", async () => {
+    apiMock.get.mockImplementation(answer(ordering([A, false], [B, false])));
+    render(<FeedPostCanvas producer={producer} />);
+    const caption = await screen.findByTestId("feed-post-caption");
+    expect(caption.textContent).toContain("caption_new");
+    expect(screen.queryByTestId("feed-post-moment-week")).toBeNull();
+  });
+
+  it("a business with no ordering on the site (the stock read fails) gets every product", async () => {
+    apiMock.get.mockImplementation(answer(new Error("404")));
+    render(<FeedPostCanvas producer={producer} />);
+    expect((await screen.findByTestId("feed-post-caption")).textContent).toContain("לחם");
   });
 
   it("the holiday moment exists only while a holiday is near", async () => {

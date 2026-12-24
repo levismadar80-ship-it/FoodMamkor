@@ -8,7 +8,8 @@
  *           holiday), sees the 4:5 post built from her page, and shares it
  *           through the phone's share sheet, downloads it, or copies a caption
  *           with a tracked link.
- * Touches:  GET /producers/me/products (read only).
+ * Touches:  GET /producers/me/products and /producers/me/products/ordering
+ *           (what she marked sold out), read only.
  * Does NOT: draw (feed-post-draw.js), pick products or build links
  *           (lib/share-post.js), or own navigator.share (lib/share-link.js,
  *           shareFile).
@@ -25,6 +26,7 @@ import { copyText } from "@/lib/clipboard";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
+import { loadProductsOrdering } from "@/lib/orderable-products";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
 import { shareFile } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
@@ -40,7 +42,22 @@ import Pressable from "@/components/ui/Pressable";
 const HOLIDAY_AHEAD_DAYS = 21;
 const COPIED_MS = 2500;
 
-/** The owner's products in her own order; null while loading. */
+/**
+ * The ids she marked sold out in «הזמנות». A business without ordering on the
+ * site has no such answer: nothing is known to be sold out, and the post is
+ * offered as before.
+ * @returns {Promise<Set<string>>}
+ */
+async function loadSoldOut() {
+  try {
+    const rows = await loadProductsOrdering();
+    return new Set(rows.filter((r) => !r.in_stock).map((r) => String(r.id)));
+  } catch {
+    return new Set();
+  }
+}
+
+/** The owner's products in her own order, each with `soldOut`; null while loading. */
 function useOwnerProducts() {
   const [products, setProducts] = useState(/** @type {any[]|null} */ (null));
   const [failed, setFailed] = useState(false);
@@ -49,7 +66,11 @@ function useOwnerProducts() {
     let live = true;
     api
       .get("/producers/me/products")
-      .then((r) => live && setProducts(orderProducts(Array.isArray(r.data) ? r.data : [])))
+      .then(async (r) => {
+        const own = orderProducts(Array.isArray(r.data) ? r.data : []);
+        const soldOut = own.length > 0 ? await loadSoldOut() : new Set();
+        if (live) setProducts(own.map((p) => ({ ...p, soldOut: soldOut.has(String(p.id)) })));
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -63,22 +84,24 @@ function useOwnerProducts() {
 }
 
 /**
- * The moments on offer: the holiday one only while a holiday is near.
+ * The moments on offer: the week one only while something is in stock, the
+ * holiday one only while a holiday is near.
  * @param {(k: string, v?: object) => string} t
  * @param {(k: string) => string} tHoliday
+ * @param {boolean} hasStock
  */
-function useMoments(t, tHoliday) {
+function useMoments(t, tHoliday, hasStock) {
   return useMemo(() => {
     // eslint-disable-next-line no-restricted-syntax, clock/no-clock-in-render -- MEH-3861: the share kit draws from the profile fetched in the browser; the server never renders it
     const holiday = getUpcomingHoliday(HOLIDAY_AHEAD_DAYS);
     const name = holiday ? tHoliday(`${holiday.key}.name`) : null;
     const list = [
-      { id: "week", label: t("moment_week") },
+      ...(hasStock ? [{ id: "week", label: t("moment_week") }] : []),
       { id: "new", label: t("moment_new") },
     ];
     if (name) list.push({ id: "holiday", label: t("moment_holiday", { holiday: name }) });
     return { list, holidayName: name };
-  }, [t, tHoliday]);
+  }, [t, tHoliday, hasStock]);
 }
 
 /**
@@ -93,13 +116,14 @@ function contentFor({ moment, products, pickedId, holidayName, t }) {
       caption: t("caption_new", { item: item.name }),
     };
   }
-  const items = weekItems(products);
   if (moment === "holiday" && holidayName) {
+    const items = weekItems(products);
     return {
       draw: { kind: "list", kicker: t("kicker_holiday", { holiday: holidayName }), items },
       caption: t("caption_holiday", { holiday: holidayName, items: itemsLine(items) }),
     };
   }
+  const items = weekItems(products.filter((p) => !p.soldOut));
   return {
     draw: { kind: "list", kicker: t("kicker_week"), items },
     caption: t("caption_week", { items: itemsLine(items) }),
@@ -192,8 +216,9 @@ export default function FeedPostCanvas({ producer }) {
   const tHoliday = useTranslations("holidays");
   const tError = useTranslations("error");
   const { products, failed, retry } = useOwnerProducts();
-  const { list: moments, holidayName } = useMoments(t, tHoliday);
-  const [moment, setMoment] = useState("week");
+  const { list: moments, holidayName } = useMoments(t, tHoliday, (products ?? []).some((p) => !p.soldOut));
+  const [picked, setMoment] = useState("week");
+  const moment = moments.some((m) => m.id === picked) ? picked : moments[0].id;
   const [pickedId, setPickedId] = useState("");
   const [rendered, setRendered] = useState(false);
   const [copied, setCopied] = useState(false);
