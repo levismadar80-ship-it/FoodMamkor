@@ -330,6 +330,8 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     ["ended", "rescue.offer_page.state_ended"],
   ])("%s says why, offers other bags, and has no reserve button", async (state, key) => {
     await renderWith(offer({ state, qty_left: state === "sold_out" ? 0 : 2 }));
+    // Nothing to reserve, so no rule about cancelling a reservation.
+    expect(screen.queryByTestId("rescue-offer-cancel")).toBeNull();
     const box = screen.getByTestId("rescue-offer-unavailable");
     expect(box.textContent).toContain(lookup(key));
     expect(box.querySelector("a").getAttribute("href")).toBe("/rescue");

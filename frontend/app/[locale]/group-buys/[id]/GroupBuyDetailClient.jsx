@@ -711,7 +711,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               )}
 
               {/* MEH-3949: the rest of the questions live on the hub page. */}
-              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-4" />
+              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5" />
             </div>
 
             {/* MEH-4182: last, small and grey. */}

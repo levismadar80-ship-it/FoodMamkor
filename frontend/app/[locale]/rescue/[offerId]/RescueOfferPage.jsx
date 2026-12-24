@@ -195,7 +195,9 @@ export default function RescueOfferPage({ offerId }) {
         </aside>
 
         <div className="lg:col-start-1">
-          <RescueOfferDetails offer={offer} />
+          {/* A bag that can't be reserved has no cancel rule to read, except
+              for the buyer who already holds one. */}
+          <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || Boolean(reservation.order)} />
         </div>
       </div>
     </div>

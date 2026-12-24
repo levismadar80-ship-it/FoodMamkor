@@ -50,7 +50,7 @@ function rescueHowSteps(producer, isItem = false) {
  *
  * @param {{ offer: any }} props
  */
-export default function RescueOfferDetails({ offer }) {
+export default function RescueOfferDetails({ offer, showCancel }) {
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -144,16 +144,18 @@ export default function RescueOfferDetails({ offer }) {
         </ol>
       </section>
 
-      <section aria-labelledby="rescue-cancel" data-testid="rescue-offer-cancel">
-        <SectionHeading size="content" id="rescue-cancel" className="mb-3">{t("offer_page.cancel_title")}</SectionHeading>
-        <p className="text-base text-text">
-          {cutoffPassed ? t("offer_page.cancel_passed") : t("offer_page.cancel_body", { time: cancelUntil })}
-        </p>
-        <p className="text-sm text-fg-muted mt-1">{t("offer_page.no_show")}</p>
-      </section>
+      {showCancel && (
+        <section aria-labelledby="rescue-cancel" data-testid="rescue-offer-cancel">
+          <SectionHeading size="content" id="rescue-cancel" className="mb-3">{t("offer_page.cancel_title")}</SectionHeading>
+          <p className="text-base text-text">
+            {cutoffPassed ? t("offer_page.cancel_passed") : t("offer_page.cancel_body", { time: cancelUntil })}
+          </p>
+          <p className="text-sm text-fg-muted mt-1">{t("offer_page.no_show")}</p>
+        </section>
+      )}
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
-      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-4" />
+      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5" />
     </div>
   );
 }
