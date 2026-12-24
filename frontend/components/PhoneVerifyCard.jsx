@@ -100,7 +100,7 @@ function failureLine(err, t, keyByStatus) {
 }
 
 /** What the send button says. */
-function sendLabel(t, { cooldown, sending, codeSent }) {
+function sendCodeLabel(t, { cooldown, sending, codeSent }) {
   if (cooldown > 0) return t("resend_in", { seconds: cooldown });
   if (sending) return t("sending");
   // MEH-3567: once a code has gone out, the idle button says so — it used to
@@ -315,7 +315,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       size={codeSent ? "sm" : "md"}
       className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
     >
-      {sendLabel(t, { cooldown, sending, codeSent })}
+      {sendCodeLabel(t, { cooldown, sending, codeSent })}
     </Button>
   );
 
