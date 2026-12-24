@@ -922,7 +922,8 @@ first and «ביטול» after it, both one width; red only when something is de
 removed or stopped, and the focus starts on «ביטול». A delete that can be taken
 back does not ask (Apple HIG «Alerts»): the row goes at once, and «ביטול המחיקה»
 in the toast brings it back for 8 s. `lib/use-undo-rows.js` does it for a list of
-rows (recipes, events, workshops), `lib/use-undo-delete.js` for anything else. An
+rows (recipes, events, workshops), `lib/use-undo-delete.js` for anything else
+(the products list, which also keeps its short question from before). An
 event or a workshop still ahead that takes sign-ups on the site asks first, because
 deleting it mails whoever signed up (`deleteMayMail`, `lib/owner-lists.js`). The browser's own grey box
 (`alert`, `confirm`, `prompt`) is a lint error (`no-alert`); the one exception

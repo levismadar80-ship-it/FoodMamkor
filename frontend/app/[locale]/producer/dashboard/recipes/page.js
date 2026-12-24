@@ -48,7 +48,7 @@ export default function ProducerRecipesPage() {
   // effect calls; `reload` after a write. A failed read shows the empty
   // state, as before.
   const list = useAdminList(isProducer ? "/producers/me/recipes" : null);
-  const { shown, remove } = useUndoRows(list.rows);
+  const { shown, remove, flush } = useUndoRows(list.rows);
   /** @type {any[] | null} null = no answer yet (skeleton) */
   const items = list.loading ? null : shown;
   const load = list.reload;
@@ -91,6 +91,7 @@ export default function ProducerRecipesPage() {
         <div className="mb-8">
           <RecipeForm
             mode="create"
+            beforeCreate={flush} // a recipe she just deleted still counts toward the 50 until it leaves
             emailUnverified={user?.email_verified === false}
             onSaved={() => {
               setShowForm(false);

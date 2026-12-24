@@ -16,7 +16,7 @@ const auth = vi.hoisted(() => ({ user: { id: "u1", role: "producer", email_verif
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
 const router = vi.hoisted(() => ({ push: () => {} }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...rest }) => <a {...rest}>{children}</a>, useRouter: () => router }));
-const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), delete: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: api }));
 
 const OWNER = he.dashboard.producer;
@@ -122,7 +122,7 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
     expect(screen.queryByText(failed)).toBeNull();
   });
 
-  it("leaving the screen sends the delete, and the list opened next does not show the row", async () => {
+  it("leaving the screen sends the delete, and once it is answered the list opened next has no such row", async () => {
     let answer;
     api.delete.mockImplementation(() => new Promise((res) => { answer = () => { rows = rows.filter((item) => item.id !== "r2"); res({ status: 204 }); }; }));
     await open(name);
@@ -134,6 +134,26 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
     await tick(50);
     expect(shown()).toEqual(["ראשון", "שלישי"]);
   });
+});
+
+it("a new recipe waits for the deleted one to leave, so the cap of 50 does not count it", async () => {
+  let answer;
+  api.delete.mockImplementation(() => new Promise((res) => { answer = () => res({ status: 204 }); }));
+  api.post.mockResolvedValue({ data: {} });
+  await open("recipes");
+  fireEvent.click(screen.getByRole("button", { name: he.recipes.dashboard.btn_open_form }));
+  const field = (name) => screen.getByRole("textbox", { name: (label) => label.startsWith(name) });
+  fireEvent.change(field(he.recipes.form.title_label), { target: { value: "מרק עדשים" } });
+  fireEvent.change(field(he.recipes.form.ingredients_label), { target: { value: "עדשים" } });
+  fireEvent.change(field(he.recipes.form.instructions_label), { target: { value: "מבשלים שעה" } });
+  remove("recipes");
+  fireEvent.click(screen.getByRole("button", { name: he.recipes.form.submit }));
+  await tick();
+  expect(api.delete).toHaveBeenCalledTimes(1);
+  expect(api.post).not.toHaveBeenCalled();
+  answer();
+  await tick(50);
+  expect(api.post).toHaveBeenCalledWith("/producers/me/recipes", expect.objectContaining({ title: "מרק עדשים" }));
 });
 
 describe.each(["events", "experiences"])("people signed up: %s", (name) => {

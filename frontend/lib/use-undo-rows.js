@@ -10,6 +10,8 @@
  *           can be undone.
  * Does NOT: decide who asks first. An event with sign-ups still asks, because
  *           deleting it mails other people (the pages, lib/use-ask-first.jsx).
+ *           `flush` sends a waiting delete now: await it before a write that
+ *           must not meet the row on the server (the cap on recipes).
  * Related:  lib/use-undo-delete.js (the timer and the toast),
  *           lib/reveal-row.js, __tests__/OwnerListsUndo.test.jsx.
  *
@@ -73,5 +75,5 @@ export function useUndoRows(items) {
     });
   };
 
-  return { shown: items && items.filter((row) => !gone.includes(row.id)), remove };
+  return { shown: items && items.filter((row) => !gone.includes(row.id)), remove, flush: undo.flush };
 }
