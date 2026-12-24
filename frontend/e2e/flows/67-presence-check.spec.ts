@@ -131,6 +131,9 @@ test.describe("presence check (/join/check)", () => {
     // no details can differ: neither is asked.
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "ai");
     await expect(page.getByTestId("presence-progress")).toContainText("מתוך 11");
+    // The new question's heading takes the focus one frame after the swap. A
+    // fill that starts before that types into the heading and is lost.
+    await expect(page.locator("#presence-q-title")).toBeFocused();
     // ChatGPT is asked about the town she types, not the one it guesses.
     await page.getByTestId("presence-ask-ai-city").fill("צפת");
     const ask = page.getByTestId("presence-ask-ai-open");
