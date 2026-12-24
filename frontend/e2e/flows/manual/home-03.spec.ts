@@ -538,7 +538,9 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(first).toBeVisible(FIRST_PAINT);
     await first.scrollIntoViewIfNeeded();
     await layoutSettled(first);
-    await first.click();
+    // The name, not the middle of the card: with the taller photo the middle can
+    // be a badge, and a tap on a badge opens its explanation, not the page.
+    await first.getByRole("heading", { level: 3 }).click();
     await expect(page).not.toHaveURL(/\/$/);
     // The business page records its view here; written by hand because the feed is stubbed.
     await page.evaluate((v) => localStorage.setItem("recently_viewed", v), stamped([P5.id, P1.id, P2.id]));
