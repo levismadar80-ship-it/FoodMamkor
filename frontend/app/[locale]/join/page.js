@@ -252,8 +252,8 @@ export default async function JoinPage({ params }) {
         </section>
         {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
-          <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("how.eyebrow")}</p>
-          <SectionHeading className="text-center mb-10">
+          <p className="text-sm font-medium text-fg-muted sm:text-center mb-2">{t("how.eyebrow")}</p>
+          <SectionHeading className="sm:text-center mb-10">
             {t("how.heading")}
           </SectionHeading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 sm:gap-y-10">
@@ -278,7 +278,7 @@ export default async function JoinPage({ params }) {
               </div>
             ))}
           </div>
-          <p className="mt-8 text-center">
+          <p className="mt-8 sm:text-center">
             <Link href="/about/process" className={LINK_CLASS}>
               {t("how.process_link")}
               <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -289,8 +289,8 @@ export default async function JoinPage({ params }) {
         {/* ── FAQ — the price answer lives here (Etsy pattern), not in the
                hero. Since MEH-3166 a_cost follows ADR-042 and links to /join/pricing. ── */}
         <section className="pb-14 sm:pb-20" data-testid="join-faq">
-          <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("faq.eyebrow")}</p>
-          <SectionHeading className="text-center mb-8">
+          <p className="text-sm font-medium text-fg-muted sm:text-center mb-2">{t("faq.eyebrow")}</p>
+          <SectionHeading className="sm:text-center mb-8">
             {t("faq.heading")}
           </SectionHeading>
           <div className="flex flex-col gap-3">
@@ -325,7 +325,7 @@ export default async function JoinPage({ params }) {
               </JoinFaqRow>
             ))}
           </div>
-          <p className="mt-8 text-center">
+          <p className="mt-8 sm:text-center">
             <Link href="/about/for-businesses" className={LINK_CLASS}>
               {t("faq.all_link")}
               <ArrowRight size={16} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
