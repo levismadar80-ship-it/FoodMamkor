@@ -60,7 +60,7 @@ const MAPS_QUESTIONS = ["maps", "photos"];
 function Intro({ last, canResume, onStart, onResume, onForget }) {
   const t = useTranslations("presence_check");
   return (
-    <div className="text-center" data-testid="presence-intro">
+    <div className="sm:text-center" data-testid="presence-intro">
       <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
       <PageTitle kind="hero" id="presence-q-title" tabIndex={-1} className="mb-4 text-balance focus:outline-none">{t("h1")}</PageTitle>
       <p className="mx-auto mb-4 max-w-read leading-relaxed text-text/85" data-testid="presence-why">{t("why")}</p>

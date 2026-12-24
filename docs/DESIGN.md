@@ -746,6 +746,10 @@ so headings and cards share the text's edge; a page with cards or tables keeps
 its width and puts `read-lines` (`globals.css`) on the column. Check:
 `node scripts/qa/line-length.mjs --routes <file>`.
 
+**Centred text (24/12/2026).** Text of three lines or more is aligned to the
+start, heading and button included. An opening that is short on a computer and
+long on a phone is `sm:text-center`: start-aligned under 640px.
+
 Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.

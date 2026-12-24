@@ -1637,7 +1637,7 @@ body:has([aria-modal="true"]:not(
   .max-w-read {
     text-wrap: pretty;
   }
-  .read-lines :where(p.text-center, .text-center > p) {
+  .read-lines :where(p.text-center, .text-center > p, .sm\:text-center > p) {
     margin-inline: auto;
   }
 }
