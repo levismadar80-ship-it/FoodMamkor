@@ -1,6 +1,4 @@
 // @ts-check
-import Checkbox from "@/components/ui/Checkbox";
-
 /**
  * RadioCard — one option of a radio group, as a bordered row (MEH-3180).
  *
@@ -18,7 +16,11 @@ import Checkbox from "@/components/ui/Checkbox";
  *
  * @example
  * <RadioCard id="a" name="how" value="a" label="..." hint="..." checked onPick={pick} />
- *
+ */
+
+import Checkbox from "@/components/ui/Checkbox";
+
+/**
  * @param {{
  *   id: string,
  *   name: string,

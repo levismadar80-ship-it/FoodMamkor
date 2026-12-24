@@ -342,7 +342,11 @@ def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
     subject, body = build_notice_email(str(producer.name), ends_on, pl, joiner=joiner)
     address = str(owner.email)
     notice = _claim_notice(db, producer_id, pl.version, now)
-    outcome = send_email_result(address, subject, body, kind=KIND_NOTICE)
+    # Always False here (the two checks above); the send layer asks every caller.
+    test = bool(owner.is_test or producer.is_test)
+    outcome = send_email_result(
+        address, subject, body, kind=KIND_NOTICE, test_cause=test
+    )
     if outcome != "sent":
         logger.error("[BILLING-NOTICE] not sent: %s", outcome)
         db.delete(notice)
