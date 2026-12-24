@@ -106,6 +106,12 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   the staging server says 404: a route this
 //                                   PR adds is not there before the merge. A
 //                                   route that exists keeps its real answer.
+//   pretend <path> with <json>      GET <path> answers this always. For a screen
+//                                   behind a switch that is off on staging (#7281,
+//                                   24/12: the billing choice), which nobody can
+//                                   reach there. The reader is told the answer was
+//                                   written in the PR, so it proves how the screen
+//                                   looks and nothing about the server.
 // A state that types sends no write to the server: only the screen is captured.
 // A part that is none of these fails the state: a dropped `fill` would let the next
 // click run on an empty form and pass for the screen that was asked.
@@ -131,12 +137,13 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|hold\s+/)|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/)|\s*$)`;
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
   [`^answer\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
+  [`^pretend\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2], always: true })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
   [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
 ].map(([source, step]) => [new RegExp(source), step]);
@@ -154,7 +161,7 @@ function stepText(s) {
   if (s.fill) return `fill ${s.fill} with "${s.value}"`;
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
-  if (s.answer) return `answer ${s.answer} with ${s.json}`;
+  if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer} with ${s.json}`;
   if (s.show) return `show ${s.show}`;
   return s.unread || `click ${s.click}`;
 }
@@ -396,15 +403,26 @@ async function holdRequests(page, path) {
   };
 }
 
-async function runStep(page, step) {
-  if (step.answer) {
-    JSON.parse(step.json); // bad JSON fails the step here, not inside the page
-    await page.route((url) => url.pathname === step.answer, async (route) => {
-      if (route.request().method() !== "GET") return route.fallback();
+// Answers GETs to one path from the PR's line; returns the way to stop. JSON that
+// cannot be parsed fails the state here, not inside the page.
+async function answerRequests(page, { answer, json, always }) {
+  JSON.parse(json);
+  const asked = (url) => url.pathname === answer;
+  await page.route(asked, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    if (!always) {
       const response = await route.fetch();
       if (response.status() !== 404) return route.fulfill({ response });
-      return route.fulfill({ status: 200, contentType: "application/json", body: step.json });
-    });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: json });
+  });
+  return () => page.unroute(asked);
+}
+
+async function runStep(page, step) {
+  if (step.always) return; // already in place: the page asks while it loads
+  if (step.answer) {
+    await answerRequests(page, step);
     return;
   }
   const target = page.locator(step.fill || step.type || step.drag || step.show || step.click).first();
@@ -483,11 +501,13 @@ async function shootState(page, name, used, st, i) {
   userState = st.as?.error ? null : st.as;
   userStateSeen = false;
   const usual = page.viewportSize();
+  const undo = []; // a pretended answer must not reach the next shot in this tab
   try {
     if (st.at) await page.setViewportSize({ ...usual, width: st.at });
     const unread = st.steps.find((s) => s.unread);
     if (types) await page.route("**/*", noWrites);
     if (st.hold) held = await holdRequests(page, st.hold);
+    for (const step of st.steps.filter((s) => s.always)) undo.push(await answerRequests(page, step));
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
@@ -524,6 +544,7 @@ async function shootState(page, name, used, st, i) {
     }
   }
   await held?.release();
+  for (const stop of undo) await stop();
   userState = null;
   manifest.push({
     route: st.route,

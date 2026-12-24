@@ -44,7 +44,8 @@ CHECKLIST = """\
    shows it, or a `Screenshot state: <route> click <selector>` line that opens
    it. A step can also be `fill <selector> with "<text>"`; `<route> hold <api
    path>` shows a loading state (that shot is meant to show placeholders),
-   `<route> at 320 show <selector>` a narrower or wider screen, and
+   `<route> at 320 show <selector>` a narrower or wider screen,
+   `<route> pretend <api path> with <json>` a screen behind a switch that is off, and
    `<route> as phone_verified=false click ...` a state only another kind of
    customer sees.
 2. Layout: anything cut off, overlapping, squeezed, on two lines where it
@@ -190,6 +191,9 @@ def brief(folder, body, out_path):
         if re.match(r"(at \d+ )?as ", str(s.get("state") or "")):
             lines.append("  - the browser was told this about the signed-in user; the account and every other "
                          "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
+        if re.search(r"(^| )pretend /", str(s.get("state") or "")):
+            lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
+                         "that is off on staging: judge how the screen looks, and take no fact about the server from it")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -414,6 +418,15 @@ def self_test():
     ok = "- 1 score; 2 why; 3 act" in text and "15. The whole screen" in text
     status |= 0 if ok else 1
     print(f"  [{'ok' if ok else 'XX'}] the Screen order line is in the brief")
+    # 24/12: the reader is told when a shot's answer was written in the PR, and only then.
+    told = []
+    for state in ("at 320 pretend /api/x with {}", "answer /api/x with {}"):
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump([dict(shot[0], state=state)], f)
+        told.append("was written in the PR body" in brief(d, "", "-"))
+    status |= 0 if told == [True, False] else 1
+    print(f"  [{'ok' if told == [True, False] else 'XX'}] a pretended answer is named in the brief")
     # 21/12: the reviewer's own error reaches the status, a token never does.
     d = tempfile.mkdtemp()
     log = os.path.join(d, "claude-execution-output.json")

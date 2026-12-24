@@ -64,6 +64,7 @@ const browser = (name) => ({
               url = new URL(destination);
               if (url.origin !== ORIGIN) throw new Error("not a fixture URL");
               me = clicked = "";
+              if (routes.some(([m]) => typeof m === "function" && m(new URL(ORIGIN + "/api/new")))) log("open " + url.pathname + " answered");
               // STUB_ONCE: the page reads the user on its first opening only.
               const skip = env.STUB_NO_ME || (env.STUB_ONCE && opened++ > 0);
               // Another answer with the same field, which must reach the page as it is.
@@ -168,7 +169,7 @@ function capture(t, body, extra = {}) {
     .map((m) => ({ ...m, shot: readFileSync(path.join(dir, m.file), "utf8") }));
   // One browser's steps, up to the shot of the state.
   const lines = readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("webkit ")).map((l) => l.slice(7));
-  return { shots, steps: lines.slice(0, lines.findIndex((l) => l.startsWith("shot ")) + 1) };
+  return { shots, steps: lines.slice(0, lines.findIndex((l) => l.startsWith("shot ")) + 1), lines };
 }
 const captureStates = (t, body, extra = {}) =>
   capture(t, body, { DEMO_CONSUMER_PASSWORD: "stub", STUB_ME: "1", ...extra }).shots;
@@ -219,6 +220,15 @@ test("an answer step fills in only for a route the server does not have", (t) =>
   const { shots, steps } = runState(t, '/map answer /api/new with {"center":{"lat":32.9,"lng":35}} click #go', { STUB_ANSWER: "1" });
   assert.equal(shots[0].error, null);
   assert.deepEqual(steps.slice(0, 3), ['server 404 -> {"center":{"lat":32.9,"lng":35}}', "server 200 -> its own answer", "click #go"]);
+});
+
+test("a pretended answer is in place before the page opens, replaces a real one, and ends with its shot", (t) => {
+  const line = 'pretend /api/new with {"open":true} click #go';
+  const { shots, lines } = capture(t, `Screenshot pages: /map\nScreenshot state: /map ${line}`, { STUB_ANSWER: "1" });
+  assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
+  assert.deepEqual(lines, [
+    'server 404 -> {"open":true}', 'server 200 -> {"open":true}', "open /map answered", "click #go", "photos", "shot one screen", "shot whole page",
+  ]);
 });
 
 test("an answer step with broken JSON is reported", (t) => {
