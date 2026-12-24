@@ -13,6 +13,7 @@
  * @param {{ title: string, steps: string[], headingId: string, testId?: string }} props
  */
 import SectionHeading from "@/components/ui/SectionHeading";
+import StepNumber from "@/components/ui/StepNumber";
 
 export default function HowSteps({ title, steps, headingId, testId }) {
   if (!steps.length) return null;
@@ -22,9 +23,7 @@ export default function HowSteps({ title, steps, headingId, testId }) {
       <ol className="grid gap-3">
         {steps.map((line, i) => (
           <li key={line} className="flex items-start gap-3 text-base text-text">
-            <span aria-hidden="true" className="w-7 h-7 rounded-full bg-green-50 text-primary font-bold grid place-items-center shrink-0 numeric">
-              {i + 1}
-            </span>
+            <StepNumber n={i + 1} />
             <span className="pt-0.5">{line}</span>
           </li>
         ))}

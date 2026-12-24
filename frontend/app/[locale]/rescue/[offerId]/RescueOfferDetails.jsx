@@ -7,6 +7,7 @@ import { Bread, Info, MapPin } from "@phosphor-icons/react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
+import HowSteps from "@/components/offer-detail/HowSteps";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { addressNavLinks } from "@/lib/nav-links";
 import { israelTime } from "@/lib/rescue";
@@ -130,19 +131,11 @@ export default function RescueOfferDetails({ offer }) {
           The block is shared with the group buy (MEH-3610). */}
       <AllergenSection allergens={offer.allergens} headingId="rescue-allergens" testId="rescue-offer-allergens" askAtPickup />
 
-      <section aria-labelledby="rescue-how">
-        <SectionHeading size="content" id="rescue-how" className="mb-3">{t("offer_page.how_title")}</SectionHeading>
-        <ol className="grid gap-3">
-          {rescueHowSteps(p, isItem).map((key, i) => (
-            <li key={key} className="flex items-start gap-3 text-base text-text">
-              <span aria-hidden="true" className="w-7 h-7 rounded-full bg-green-50 text-primary font-bold grid place-items-center shrink-0 numeric">
-                {i + 1}
-              </span>
-              <span className="pt-0.5">{t(`offer_page.${key}`)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowSteps
+        headingId="rescue-how"
+        title={t("offer_page.how_title")}
+        steps={rescueHowSteps(p, isItem).map((key) => t(`offer_page.${key}`))}
+      />
 
       <section aria-labelledby="rescue-cancel" data-testid="rescue-offer-cancel">
         <SectionHeading size="content" id="rescue-cancel" className="mb-3">{t("offer_page.cancel_title")}</SectionHeading>

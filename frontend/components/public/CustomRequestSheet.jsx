@@ -28,6 +28,7 @@ import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
+import StepNumber from "@/components/ui/StepNumber";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
@@ -75,7 +76,7 @@ function FormPart({ n, title, testId, children }) {
     <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
       <fieldset className="space-y-4" data-testid={testId}>
         <legend className="flex items-center gap-2 text-base font-semibold text-text">
-          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-background">{n}</span>
+          <StepNumber n={n} size="sm" />
           {title}
         </legend>
         {children}

@@ -9,6 +9,7 @@
  * Related:  components/FaqRow.jsx — the same <details>/<summary> pattern.
  */
 import { CaretDown } from "@phosphor-icons/react";
+import StepNumber from "@/components/ui/StepNumber";
 
 /**
  * @param {{ n: number, title: string, summary: string, open?: boolean,
@@ -19,9 +20,7 @@ export default function PricingStep({ n, title, summary, open = false, testId, c
     <details open={open} data-testid={testId} className="group rounded-lg border border-border bg-surface">
       {/* REUSES: components/FaqRow.jsx — summary row look + focus ring */}
       <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-          {n}
-        </span>
+        <StepNumber n={n} size="sm" />
         <span className="shrink-0 font-semibold text-text">{title}</span>
         <span className="ms-auto min-w-0 truncate text-sm text-primary" data-testid={`${testId}-summary`}>{summary}</span>
         <CaretDown aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180" />

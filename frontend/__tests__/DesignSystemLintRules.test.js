@@ -69,6 +69,22 @@ tester.run("no-html-date", rule("no-html-date"), {
   invalid: [bad("<input type='date' />"), bad("<Input type=\"date\" />"), bad("<Input type={'date'} />"), bad("<input type='DATE' />")],
 });
 
+// The six circles it replaced were written in these shapes.
+tester.run("no-html-step-number", rule("no-html-step-number"), {
+  valid: [
+    "<StepNumber n={i + 1} />",
+    "<span className='rounded-full'>{count}</span>",
+    "<span className='rounded-full'>{i + 1} מתוך 3</span>",
+    "<span className='font-bold'>{i + 1}</span>",
+    "<span className='rounded-full'><Check /></span>",
+    "<span className='rounded-full'>3</span>", // a sample marker in the map legend
+  ],
+  invalid: [
+    bad("<span className='h-7 w-7 rounded-full bg-green-50'>{i + 1}</span>", "hand"),
+    bad("<span className={`rounded-full ${tone}`}>\n  {n}\n</span>", "hand"),
+  ],
+});
+
 tester.run("no-html-anchor", rule("no-html-anchor"), {
   valid: ["<Link href='/'>בית</Link>"],
   invalid: [bad("<a href='https://x.example'>x</a>")],
@@ -164,6 +180,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/ui/Button.jsx", "design-system/no-html-button"],
     ["components/ui/OfferCard.jsx", "design-system/no-html-heading"],
     ["components/ui/Select.jsx", "design-system/no-html-select"],
+    ["components/ui/StepNumber.jsx", "design-system/no-html-step-number"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
   ])("the owner %s is exempt from %s", async (file, ruleId) => {
     expect(await rulesIn(file)).not.toContain(ruleId);
