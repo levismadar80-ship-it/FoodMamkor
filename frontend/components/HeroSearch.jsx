@@ -28,6 +28,7 @@ import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -64,7 +65,7 @@ const MAX_TOTAL_MOBILE = 8;
 const MAX_TOTAL_DESKTOP = 10;
 // MEH-1685: thumbnail renders at 40px; 80px delivered = 2× for retina.
 const THUMB_PX = 80;
-const EMPTY_RESULT = { producers: [], products: [], offers: [], cities: [], categories: [], forQuery: null, forAsTyped: false };
+const EMPTY_RESULT = { producers: [], products: [], offers: [], cities: [], categories: [], forQuery: null, forAsTyped: false, failed: false };
 
 /**
  * MEH-1685: split a total budget across sections round-robin, so each
@@ -178,6 +179,7 @@ export default function HeroSearch({
   // MEH-3415: «לחפש בכל זאת» — re-run the query with no keyboard-layout
   // re-read. Any new keystroke clears it (see onChange).
   const [asTyped, setAsTyped] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bumped by «נסו שוב» after a failed search
   // MEH-4467: storage read as a store (empty on the server and while
   // hydrating); a write here replaces it for the rest of the visit.
   const storedRecentRaw = useStoredValue(readRecentRaw, null);
@@ -230,8 +232,9 @@ export default function HeroSearch({
         .then((r) => {
           if (!controller.signal.aborted) setResults({ ...(r.data || EMPTY_RESULT), forQuery: q, forAsTyped: asTyped });
         })
+        // A failed request is marked, so it never reads as «אין תוצאות».
         .catch(() => {
-          if (!controller.signal.aborted) setResults({ ...EMPTY_RESULT, forQuery: q, forAsTyped: asTyped });
+          if (!controller.signal.aborted) setResults({ ...EMPTY_RESULT, forQuery: q, forAsTyped: asTyped, failed: true });
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
@@ -241,7 +244,13 @@ export default function HeroSearch({
       clearTimeout(handle);
       controller.abort();
     };
-  }, [value, asTyped]);
+  }, [value, asTyped, attempt]);
+
+  const retrySearch = () => {
+    setResults(EMPTY_RESULT);
+    setAttempt((n) => n + 1);
+    inputRef.current?.focus();
+  };
 
   // Outside-click closes dropdown.
   useEffect(() => {
@@ -317,7 +326,9 @@ export default function HeroSearch({
   // Sapir 22/12 (Baymard «no results»: offer related paths, not only advice):
   // a search that found nothing offers the same five categories and the first
   // businesses of the catalog, read only then. A failed read offers nothing.
-  const foundNothing = isOpen && isAutocomplete && !loading && resultsAreCurrent && !hasAutoResults;
+  const answered = isOpen && isAutocomplete && !loading && resultsAreCurrent;
+  const searchFailed = answered && Boolean(results.failed);
+  const foundNothing = answered && !results.failed && !hasAutoResults;
   const { data: catalogData } = useApi(foundNothing ? `/producers?limit=${NO_RESULTS_BUSINESSES}` : null);
   const suggestRows = useMemo(
     () => [
@@ -541,6 +552,14 @@ export default function HeroSearch({
               here and submitted lands on /producers, which already does this
               well (FilterEmptyState: category chips + clear-all), so the way
               out is simply a door to that surface rather than a new pattern. */}
+          {searchFailed && (
+            <div className="px-3 py-3" role="alert">
+              <p className="text-xs text-fg-muted">{t("search_failed")}</p>
+              <Button type="button" variant="text" size="sm" className="-ms-3" onClick={retrySearch}>
+                {tRoot("error.retry")}
+              </Button>
+            </div>
+          )}
           {foundNothing && (
             <div className="px-3 py-3">
               <p className="text-xs text-fg-muted">
