@@ -385,6 +385,7 @@ describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
 
   it("MEH-4467: a save the server accepted stays saved when the browser blocks storage", async () => {
     const { showToast } = await import("@/lib/toast");
+    showToast.error.mockClear();
     const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<FavoriteButton producerId={10} />);
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
