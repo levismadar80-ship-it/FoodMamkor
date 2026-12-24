@@ -8754,7 +8754,9 @@
         "signed_up_label": "Signed up so far",
         "signed_up_hint": "Shown on the experience page when 3 spots or fewer are left",
         "action_duplicate": "Duplicate",
-        "copied_from": "Details copied from \"{title}\". Just pick a date."
+        "copied_from": "Details copied from \"{title}\". Just pick a date.",
+        "count_of": "of {cap}",
+        "count_full": "Full"
       },
       "name_change": {
         "heading": "Change business name",
