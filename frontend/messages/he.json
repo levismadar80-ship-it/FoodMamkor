@@ -4777,8 +4777,7 @@
       "when_this_week": "השבוע",
       "past_notice": "האירוע הזה כבר התקיים.",
       "past_next": "האירוע הבא של {name}:",
-      "cancelled_notice": "האירוע בוטל.",
-      "spots_left_few": "{n, plural, one {נשאר מקום אחרון} two {נשארו # מקומות} other {נשארו # מקומות}}"
+      "cancelled_notice": "האירוע בוטל."
     },
     "calendar": {
       "previous_month": "חודש קודם",

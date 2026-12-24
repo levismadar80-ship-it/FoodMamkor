@@ -76,6 +76,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -349,7 +350,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                 <span className={infoIcon}><UsersThree size={18} aria-hidden="true" /></span>
                 <p className={fewLeft ? "font-semibold text-text" : "text-text"}>
                   {/* As on a workshop page: the free places are named only when few are left. */}
-                  {fewLeft ? t("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
+                  {fewLeft ? tWorkshop("spots_left_few", { n: event.spots_left }) : t("participants_limit", { n: event.max_participants })}
                 </p>
               </div>
             )}

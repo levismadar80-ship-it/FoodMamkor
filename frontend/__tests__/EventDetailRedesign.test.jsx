@@ -346,7 +346,7 @@ describe("a cancelled event says so", () => {
 
 describe("few places left", () => {
   it.each([
-    [2, "events.detail.spots_left_few"],
+    [2, "experiences.detail.spots_left_few"],
     [12, "events.detail.participants_limit"],
   ])("%i free → %s", async (spots_left, key) => {
     await renderEvent({ max_participants: 20, spots_left });
