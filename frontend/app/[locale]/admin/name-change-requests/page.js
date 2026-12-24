@@ -33,6 +33,8 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -209,7 +211,7 @@ export default function AdminNameChangeRequestsPage() {
           <Textarea
             label={t("note_label")}
             value={note}
-            maxLength={500}
+            {...serverTextLimit(SHARED.name_change_note_max)}
             onChange={(e) => setNote(e.target.value)}
           />
           <div className="flex gap-3 justify-end mt-4">

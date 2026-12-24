@@ -463,6 +463,11 @@ class CategoryRequestUpdate(BaseModel):
         return sanitize_text(v, max_length=1000)
 
 
+# The admin's internal note on a name-change decision; the reject window reads
+# it through lib/server-constants.json.
+NAME_CHANGE_NOTE_MAX = 1000
+
+
 # --- Producer name-change request (MEH-1872) ---
 # The owner-writable path for `name` that MEH-1851 removed. Shapes mirror
 # CategoryRequest* directly above — same status/admin_notes/reviewed_at triple.
@@ -510,4 +515,4 @@ class ProducerNameChangeRequestUpdate(BaseModel):
     @field_validator("admin_notes")
     @classmethod
     def _sanitize_admin_notes(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=1000)
+        return sanitize_text(v, max_length=NAME_CHANGE_NOTE_MAX)
