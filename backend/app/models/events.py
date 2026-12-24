@@ -84,6 +84,10 @@ class Event(Base):
             "NOT price_on_request OR COALESCE(price, 0) = 0",
             name="events_price_on_request_check",
         ),
+        CheckConstraint(
+            "price >= 0 AND max_participants >= 0",
+            name="ck_events_amounts",
+        ),
     )
 
 
@@ -243,6 +247,12 @@ class Experience(Base):
         CheckConstraint(
             "NOT price_on_request OR COALESCE(price_per_person, 0) = 0",
             name="experiences_price_on_request_check",
+        ),
+        CheckConstraint(
+            "price_per_person >= 0 AND duration_minutes >= 0 AND "
+            "min_participants >= 0 AND max_participants >= 0 AND "
+            "participants_count >= 0",
+            name="ck_experiences_amounts",
         ),
     )
 
@@ -458,6 +468,11 @@ class GroupBuy(Base):
             "AND bulk_price_per_unit < price_per_unit_group)",
             name="group_buys_bulk_price_check",
         ),
+        CheckConstraint(
+            "price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND "
+            "min_participants >= 0 AND max_participants >= 0 AND max_units >= 0",
+            name="ck_group_buys_amounts",
+        ),
     )
 
     # MEH-2503: passive_deletes defers to the DB ON DELETE CASCADE. Without it
@@ -526,6 +541,10 @@ class GroupBuyCommit(Base):
             "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
             name="group_buy_commits_prepay_timing_check",
         ),
+        CheckConstraint(
+            "quantity >= 1",
+            name="ck_group_buy_commits_amounts",
+        ),
     )
 
     group_buy = relationship("GroupBuy", back_populates="commits")
@@ -566,6 +585,10 @@ class GroupBuyWaitlist(Base):
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_waitlist_user"),
+        CheckConstraint(
+            "quantity >= 1",
+            name="ck_group_buy_waitlist_amounts",
+        ),
     )
 
     # Same as GroupBuyCommit: the DB cascades, so deleting a user or a group

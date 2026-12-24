@@ -1071,22 +1071,16 @@ class Producer(ProducerNotificationColumns, Base):
             name="delivery_nationwide_xor_cities",
         ),
         # MEH-1849: nationwide scope without the delivery switch is a
-        # contradiction — the strongest delivery configuration on a business
-        # that declares it does not deliver. Mirrors CHECK
-        # producer_nationwide_requires_delivery, added in d8c3f1a75e29.
-        # The write-path half of MEH-1848, which made producer_listing.py's
-        # two delivery predicates consult offers_delivery: that stops the row
-        # being SHOWN, this stops it EXISTING (seeds, imports, psql).
-        # NOTE: a CHECK cannot span tables, so the sibling contradiction
-        # "delivery_areas rows + offers_delivery=false" is enforced ONLY in
-        # the query layer.
+        # contradiction (CHECK added in d8c3f1a75e29). producer_listing.py stops
+        # the row being SHOWN (MEH-1848); this stops it EXISTING (seeds, imports).
+        # A CHECK cannot span tables, so "delivery_areas rows +
+        # offers_delivery=false" is enforced only in the query layer.
         CheckConstraint(
             "NOT (delivery_nationwide AND NOT offers_delivery)",
             name="producer_nationwide_requires_delivery",
         ),
-        # MEH-1255: an exclusion list without nationwide mode is contradictory.
-        # Column is NOT NULL so the equality form is NULL-free (no
-        # array_length three-valued-logic edge). Added in e7c4b1f95a2d.
+        # MEH-1255: an exclusion list needs nationwide mode (e7c4b1f95a2d). The
+        # column is NOT NULL, so the equality form is NULL-free.
         CheckConstraint(
             "delivery_nationwide OR delivery_excluded_cities = '{}'::text[]",
             name="delivery_excluded_requires_nationwide",
@@ -1097,6 +1091,12 @@ class Producer(ProducerNotificationColumns, Base):
             " AND (social_consent_source IS NULL OR social_consent_source IN"
             " ('register', 'claim', 'dashboard', 'whatsapp_admin'))",
             name="producers_social_consent_check",
+        ),
+        CheckConstraint(
+            "delivery_min_order >= 0 AND delivery_fee >= 0 AND "
+            "free_delivery_above >= 0 AND delivery_days_min >= 0 AND "
+            "delivery_days_max >= 0",
+            name="ck_producers_amounts",
         ),
     )
 

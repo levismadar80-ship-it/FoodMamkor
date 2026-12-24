@@ -360,6 +360,10 @@ class Product(Base):
                 "OR is_no_added_sugar OR is_low_carb"
             ),
         ),
+        CheckConstraint(
+            "price_min >= 0 AND price_max >= 0",
+            name="ck_products_amounts",
+        ),
     )
 
 
@@ -553,6 +557,14 @@ class ProductTag(Base):
 
 class DeliveryArea(Base):
     __tablename__ = "delivery_areas"
+    __table_args__ = (
+        CheckConstraint(
+            "min_order >= 0 AND delivery_fee >= 0 AND "
+            "free_delivery_above >= 0 AND delivery_days_min >= 0 AND "
+            "delivery_days_max >= 0",
+            name="ck_delivery_areas_amounts",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     producer_id = Column(

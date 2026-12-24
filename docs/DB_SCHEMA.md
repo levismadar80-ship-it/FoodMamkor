@@ -645,6 +645,10 @@
 | `order_cutoff_day` | `VARCHAR(10)` | yes |  |  | business |
 | `order_cutoff_time` | `VARCHAR(5)` | yes |  |  | business |
 
+**CHECK**
+
+- `ck_delivery_areas_amounts`: `min_order >= 0 AND delivery_fee >= 0 AND free_delivery_above >= 0 AND delivery_days_min >= 0 AND delivery_days_max >= 0`
+
 **Indexes**
 
 - `ix_delivery_areas_producer_id` (producer_id)
@@ -793,6 +797,7 @@
 
 **CHECK**
 
+- `ck_events_amounts`: `price >= 0 AND max_participants >= 0`
 - `events_price_on_request_check`: `NOT price_on_request OR COALESCE(price, 0) = 0`
 
 **Indexes**
@@ -842,6 +847,7 @@
 
 **CHECK**
 
+- `ck_experiences_amounts`: `price_per_person >= 0 AND duration_minutes >= 0 AND min_participants >= 0 AND max_participants >= 0 AND participants_count >= 0`
 - `experiences_price_on_request_check`: `NOT price_on_request OR COALESCE(price_per_person, 0) = 0`
 
 **Indexes**
@@ -917,6 +923,7 @@
 
 **CHECK**
 
+- `ck_group_buy_commits_amounts`: `quantity >= 1`
 - `group_buy_commits_one_outcome_check`: `handed_at IS NULL OR no_show_at IS NULL`
 - `group_buy_commits_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `group_buy_commits_prepay_timing_check`: `prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')`
@@ -941,6 +948,10 @@
 | `quantity` | `INTEGER` | NOT NULL | app: `1` |  | orders |
 | `offered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+
+**CHECK**
+
+- `ck_group_buy_waitlist_amounts`: `quantity >= 1`
 
 **UNIQUE**
 
@@ -989,6 +1000,7 @@
 
 **CHECK**
 
+- `ck_group_buys_amounts`: `price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND min_participants >= 0 AND max_participants >= 0 AND max_units >= 0`
 - `group_buys_bulk_price_check`: `(bulk_min_units IS NULL AND bulk_price_per_unit IS NULL) OR (bulk_min_units IS NOT NULL AND bulk_price_per_unit IS NOT NULL AND bulk_min_units >= 2 AND bulk_price_per_unit > 0 AND bulk_price_per_unit < price_per_unit_group)`
 - `group_buys_final_price_check`: `final_price_per_unit IS NULL OR final_price_per_unit > 0`
 - `group_buys_price_tiers_check`: `price_tiers IS NULL OR jsonb_typeof(price_tiers) = 'array'`
@@ -1045,6 +1057,10 @@
 | `stars` | `INTEGER` | NOT NULL |  |  | ugc |
 | `comment` | `VARCHAR(100)` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_home_product_ratings_amounts`: `stars BETWEEN 1 AND 5`
 
 **UNIQUE**
 
@@ -1110,6 +1126,10 @@
 | `moderation_reason` | `TEXT` | yes |  |  | ugc |
 | `moderation_suggestion` | `TEXT` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_home_products_amounts`: `price >= 0`
 
 **Indexes**
 
@@ -1739,6 +1759,7 @@
 **CHECK**
 
 - `ck_producer_reviews_ai_moderation_status`: `ai_moderation_status IN ('APPROVED', 'FLAGGED')`
+- `ck_producer_reviews_amounts`: `stars BETWEEN 1 AND 5`
 - `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
 - `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
@@ -1983,6 +2004,7 @@
 
 **CHECK**
 
+- `ck_producers_amounts`: `delivery_min_order >= 0 AND delivery_fee >= 0 AND free_delivery_above >= 0 AND delivery_days_min >= 0 AND delivery_days_max >= 0`
 - `delivery_excluded_requires_nationwide`: `delivery_nationwide OR delivery_excluded_cities = '{}'::text[]`
 - `delivery_nationwide_xor_cities`: `NOT (delivery_nationwide AND array_length(delivery_cities, 1) > 0)`
 - `producer_cuisine_styles_cap`: `cardinality(cuisine_styles) <= 3`
@@ -2314,6 +2336,7 @@
 
 **CHECK**
 
+- `ck_product_orders_amounts`: `proposed_total_agorot >= 0`
 - `ck_product_orders_note_len`: `char_length(note) <= 500`
 - `ck_product_orders_proposal_note_len`: `char_length(proposal_note) <= 500`
 - `product_orders_amounts_check`: `estimated_total_agorot >= 0 AND delivery_fee_agorot >= 0 AND (final_total_agorot IS NULL OR final_total_agorot >= 0)`
@@ -2458,6 +2481,7 @@
 
 **CHECK**
 
+- `ck_products_amounts`: `price_min >= 0 AND price_max >= 0`
 - `products_available_weekdays_check`: `available_weekdays >= 1 AND available_weekdays <= 127`
 - `products_cost_labour_agorot_check`: `cost_labour_agorot >= 0 AND cost_labour_agorot <= 1000000`
 - `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000`
@@ -2593,6 +2617,7 @@
 
 **CHECK**
 
+- `ck_rescue_offers_amounts`: `value_min_agorot >= 0 AND value_max_agorot >= 0`
 - `rescue_offers_item_product_check`: `product_id IS NULL OR item_name IS NOT NULL`
 - `rescue_offers_pickup_window_check`: `pickup_end > pickup_start`
 - `rescue_offers_price_check`: `price_agorot >= 0`

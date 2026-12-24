@@ -466,6 +466,10 @@ class ProducerReview(Base):
         CheckConstraint(
             "char_length(reply) <= 1000", name="ck_producer_reviews_reply_len"
         ),
+        CheckConstraint(
+            "stars BETWEEN 1 AND 5",
+            name="ck_producer_reviews_amounts",
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

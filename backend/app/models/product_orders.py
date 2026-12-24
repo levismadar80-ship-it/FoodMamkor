@@ -531,6 +531,10 @@ class ProductOrder(OrderBuyerColumns, Base):
             unique=True,
             postgresql_where=text("status_token_hash IS NOT NULL"),
         ),
+        CheckConstraint(
+            "proposed_total_agorot >= 0",
+            name="ck_product_orders_amounts",
+        ),
     )
 
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:

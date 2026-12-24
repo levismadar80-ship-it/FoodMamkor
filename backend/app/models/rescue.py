@@ -132,6 +132,10 @@ class RescueOffer(Base):
             "product_id",
             postgresql_where=text("product_id IS NOT NULL"),
         ),
+        CheckConstraint(
+            "value_min_agorot >= 0 AND value_max_agorot >= 0",
+            name="ck_rescue_offers_amounts",
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

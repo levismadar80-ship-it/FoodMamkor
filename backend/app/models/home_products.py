@@ -10,6 +10,7 @@ every name is still importable from app.models.models.
 import uuid
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     Date,
     ForeignKey,
@@ -37,6 +38,12 @@ from app.utils.clock import utc_now
 
 class HomeProduct(Base):
     __tablename__ = "home_products"
+    __table_args__ = (
+        CheckConstraint(
+            "price >= 0",
+            name="ck_home_products_amounts",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
@@ -124,7 +131,13 @@ class HomeProductWhatsAppClick(Base):
 
 class HomeProductRating(Base):
     __tablename__ = "home_product_ratings"
-    __table_args__ = (UniqueConstraint("click_id", name="uq_one_rating_per_click"),)
+    __table_args__ = (
+        UniqueConstraint("click_id", name="uq_one_rating_per_click"),
+        CheckConstraint(
+            "stars BETWEEN 1 AND 5",
+            name="ck_home_product_ratings_amounts",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     click_id = Column(
