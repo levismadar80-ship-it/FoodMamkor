@@ -656,6 +656,7 @@ events (
   price int,                         -- 0 = free, unless price_on_request
   price_on_request bool NOT NULL DEFAULT false, -- MEH-4423: «מחיר בפנייה»; CHECK events_price_on_request_check: then price NULL/0
   max_participants int,
+  participants_count int NOT NULL DEFAULT 0, -- MEH-4800: signed up off the site, typed by the owner; shares max_participants
   registration_url text,             -- external signup link
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',
                                      -- MEH-2763 «איך נרשמים?»: site_form|whatsapp|phone|external_url (CHECK)
@@ -2752,9 +2753,15 @@ would pass the 30 upcoming events (none created). Followers get one new-event al
 (`registration_external_needs_url`). On PUT they are checked only when the
 edit touches the method or the URL. `EventOut` adds `registration_method`,
 `registered_count` (active on-site sign-ups) and `spots_left`
-(`max_participants − registered_count`, null without a cap). Same fields on
-experiences, where `spots_left` also subtracts the host's own
-`participants_count`, and a method change does not re-moderate.
+(`max_participants − registered_count − participants_count`, null without a
+cap). Same fields on experiences, where a method change does not re-moderate.
+**MEH-4800 (revision `c8e2a5d1f7b3`):** `participants_count` on an event is the
+owner's own count of people who signed up off the site (WhatsApp, phone). `PUT
+/events/{id}` takes it (0–10000, null = unchanged, trimmed to the cap; not in
+`EventCreate`, so a new, copied or weekly event starts at 0; «בלי הרשמה» clears
+it). A lower number offers the freed places to the waitlist
+(`registration_waitlist.offer_after_outside_drop`). A `max_participants` below
+site sign-ups + this count is 422 while the owner's list shows the field.
 **MEH-2768:** `EventOut.producer_phone` — the owning business's phone (the
 number its public page already shows), for the event page's WhatsApp / phone
 CTA and «או שאלה למארחת». Experiences already carry it as `host.producer_phone`.

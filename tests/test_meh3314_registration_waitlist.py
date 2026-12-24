@@ -250,7 +250,7 @@ def test_no_offer_once_the_event_has_started_today(client, db, mail, monkeypatch
     ev = _full_event(client, db, mail)
     _join(client, ev, "w1@example.com")
     first = db.query(Registration).filter_by(email="first@example.com").one()
-    monkeypatch.setattr(r, "_has_started", lambda day, at: True)
+    monkeypatch.setattr(wl, "has_started", lambda day, at: True)
     mail.clear()
     client.post(f"/registrations/{first.cancel_token}/cancel")
     assert [m for m in mail if m[0] == "offer"] == []

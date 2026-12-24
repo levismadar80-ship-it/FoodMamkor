@@ -258,6 +258,7 @@ events.lat	business	an event a business publishes
 events.lng	business	an event a business publishes
 events.location	business	an event a business publishes
 events.max_participants	business	an event a business publishes
+events.participants_count	business	how many people signed up off the site, a number only
 events.price	business	an event a business publishes
 events.price_on_request	business	an event a business publishes
 events.producer_id	business	an event a business publishes

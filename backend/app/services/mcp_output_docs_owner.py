@@ -214,6 +214,7 @@ _EVENT: Docs = {
     "registration_method": "How people sign up: site_form, whatsapp, phone, external_url or none.",
     "registration_url": "The outside sign-up link; null if none.",
     "registered_count": "How many signed up on the site.",
+    "participants_count": "Her own count of people who signed up off the site.",
     "spots_left": "Places left; null for no limit.",
     "is_active": "False when the event was cancelled.",
     "url": "The event's page on the site.",

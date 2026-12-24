@@ -823,6 +823,7 @@ erDiagram
         int capacity
         string city
         string status "pending|approved|rejected"
+        int participants_count "MEH-4800 signed up off the site, typed by the owner"
         string registration_method "MEH-2763 site_form|whatsapp|phone|external_url, MEH-4080 +none (events only)"
     }
 

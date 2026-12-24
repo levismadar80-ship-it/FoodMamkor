@@ -30,6 +30,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
+import SignupCountField from "@/components/dashboard/SignupCountField";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
@@ -41,6 +42,16 @@ const NOT_LIVE_NOTE_KEY = {
   rejected: "rejected_note",
   inactive: "inactive_note",
 };
+
+/**
+ * MEH-4800: the row shows «נרשמו מחוץ לאתר» only where the number changes what
+ * the site sells: a running event with the on-site form and a set number of
+ * places (events.py _outside_in_new_cap reads the same condition).
+ * @param {any} ev @param {string} today
+ */
+function countsOutsideSignups(ev, today) {
+  return ev.is_active && !eventPast(ev, today) && ev.registration_method === "site_form" && ev.max_participants != null;
+}
 
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
@@ -67,6 +78,18 @@ export default function ManageEventsPage() {
       showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
     } finally {
       setBusyId(null);
+    }
+  };
+
+  // MEH-4800: a bare {participants_count} PUT, so the save touches nothing else.
+  const saveOutsideCount = async (ev, n) => {
+    try {
+      const { data } = await api.put(`/events/${ev.id}`, { participants_count: n });
+      setItems((list) => list.map((e) => (e.id === ev.id ? { ...e, ...data } : e)));
+      return data.participants_count ?? n;
+    } catch (err) {
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
+      throw err;
     }
   };
 
@@ -131,6 +154,19 @@ export default function ManageEventsPage() {
           busy={busyId === ev.id}
         />
       </div>
+      {countsOutsideSignups(ev, today) && (
+        <SignupCountField
+          id={`signed-up-${ev.id}`}
+          label={tList("offline_label")}
+          value={ev.participants_count ?? 0}
+          max={Math.max(0, ev.max_participants - (ev.registered_count ?? 0))}
+          cap={ev.max_participants}
+          onSave={(n) => saveOutsideCount(ev, n)}
+          className="mt-3 pt-3 border-t border-border flex-wrap"
+          labelClassName="font-medium"
+          data-testid="event-signup-count"
+        />
+      )}
       {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
       {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (
         <RegistrationsList kind="events" itemId={ev.id} count={ev.registered_count ?? 0} />
