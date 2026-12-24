@@ -77,12 +77,21 @@ async function settle(page: Page, path: string, { phone = false } = {}) {
     await expect
       .poll(
         async () => {
-          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-          return rootVar(page, "--chat-fab-clearance");
+          // MEH-4467: with the shorter phone footer, the contact block of
+          // /he/about (data-chat-hide) is still on screen at the end of the
+          // page, so there the launcher stays aside and the reserve is unset.
+          const aside = await page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            return [...document.querySelectorAll("[data-chat-hide]")].some((el) => {
+              const box = el.getBoundingClientRect();
+              return box.height > 0 && box.bottom > 0 && box.top < innerHeight;
+            });
+          });
+          return ((await rootVar(page, "--chat-fab-clearance")) === "") === aside;
         },
-        { timeout: 10_000 },
+        { timeout: 10_000, message: "the reserve is set exactly when nothing on screen puts the launcher aside" },
       )
-      .not.toBe("");
+      .toBe(true);
   let last = -1;
   let lastFab = "";
   let lastNav = "";

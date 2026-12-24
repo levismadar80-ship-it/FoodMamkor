@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 import asyncio
 import os
 from typing import Any
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -590,12 +590,9 @@ def _run_analytics_rollup_job() -> None:
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("retention-purge-daily", cron_monitor_config(RETENTION_PURGE_CRON))
 def _run_retention_purge_job() -> None:
-    """MEH-2079 chunk C (MEH-2303): daily purge of raw analytics rows past
-    the 90-day window that the roll-up already owns, and alert_log rows past
-    30 days; also erases a suggester's details 180 days after the lead
-    closes (MEH-2638), and deletes old messages, contact-form texts, searches,
-    answered waits and catalogue sync runs (MEH-4467,
-    services/retention_messages.py; every window: docs/data/retention.tsv).
+    """MEH-2079 chunk C (MEH-2303): daily purge of every row past its window
+    (docs/data/retention.tsv): raw analytics the roll-up already owns, alert_log,
+    a closed lead's suggester (MEH-2638), old messages (MEH-4467).
     Same shape as _run_analytics_rollup_job: fresh session, the
     service rolls back before re-raising, own Sentry tag, exception swallowed
     so the scheduler thread never dies. A crashed run costs nothing: the next
@@ -959,23 +956,26 @@ def _run_product_order_jobs() -> None:
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_slot_alerts import notify_freed
     from app.services.product_order_sweeper import expire_due
+    from app.services.product_order_unreached_alert import alert_unreached
 
     # Each step on its own session and its own guard: an expiry that keeps
     # failing must not stop every message. MEH-4424: the business's extra
     # destinations go after the owner's own route, on the same tick.
     # MEH-3216 follow-up: after expiry (which can free a full slot), the
     # «לעדכן אותי אם יתפנה» emails are owed to the outbox.
-    for step in (expire_due, notify_freed, dispatch_due, dispatch_destinations):
+    # MEH-4467: last, an order nobody at the business heard about (admin email).
+    # MEH-4146: the named steps are the cron's own doing, not a request's, so
+    # outside production they run where nothing is queued or sent.
+    own = {
+        expire_due: "product-orders-expiry",
+        notify_freed: "product-orders-slot-alerts",
+        alert_unreached: "product-orders-unreached",
+    }
+    lanes = (dispatch_due, dispatch_destinations)
+    for step in (expire_due, notify_freed, *lanes, alert_unreached):
         db = SessionLocal()
         try:
-            if step is expire_due:
-                # MEH-4146: an expiry is the cron's own doing, not a request's.
-                with scheduled_job("product-orders-expiry"):
-                    step(db)
-            elif step is notify_freed:
-                with scheduled_job("product-orders-slot-alerts"):
-                    step(db)
-            else:
+            with scheduled_job(own[step]) if step in own else nullcontext():
                 step(db)
         except Exception as exc:
             capture_background_exception(exc, task="product_orders")
@@ -1328,15 +1328,20 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     # (One import for the four, to stay under ruff's 50-statement cap.)
     from app.services import (
+        billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
         document_expiry_email,
         holiday_campaigns_job,
     )
 
-    holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
-    document_expiry_email.register_document_expiry(followup_scheduler)
-    cart_reminder_job.register_cart_reminders(followup_scheduler)
+    for register in (
+        holiday_campaigns_job.register_holiday_campaigns,
+        document_expiry_email.register_document_expiry,
+        billing_notice.register_billing_notice,
+        cart_reminder_job.register_cart_reminders,
+    ):
+        register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge

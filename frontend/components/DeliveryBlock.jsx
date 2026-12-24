@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/utils";
 import { labelNamesCity } from "@/lib/address-line";
 import { telHref } from "@/lib/contact-method";
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
+import { daysText } from "@/lib/delivery-days";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
 import { getSingleOrderCutoff } from "@/lib/order-window-status";
 import DeliveryChecker from "@/components/DeliveryChecker";
@@ -27,7 +28,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
-import { useCityLabel } from "@/lib/place-names-context";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { pickupPointsOf } from "@/lib/producer-points";
 
 // MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
@@ -543,6 +544,7 @@ export default function DeliveryBlock({
   const tMap = useTranslations("map.mini");
   // MEH-1646 (a): weekday labels for the cutoff day ("יום רביעי").
   const tWeekdays = useTranslations("opening_hours.weekdays");
+  const locale = useNamesLocale();
   // MEH-1903: one expansion state for the whole area section — the cap is on
   // the TOTAL row count across modes, so a per-group state would be a different
   // feature (and is explicitly out of scope).
@@ -661,7 +663,7 @@ export default function DeliveryBlock({
             // arranged bucket — delivery_day is owner-entered text, not an enum.
             ...grouped.groups.map((g) => ({
               key: `day:${g.day}`,
-              label: t("delivery_day_group", { day: g.day }),
+              label: t("delivery_day_group", { day: daysText(daysOfRow(g.rows[0]), locale) }),
               rows: g.rows,
               // MEH-3485: every row of a group shares its day set.
               days: daysOfRow(g.rows[0]),
@@ -811,9 +813,9 @@ export default function DeliveryBlock({
                   ? t("order_cutoff_with_day", {
                       day: cutoffDayLabel,
                       time: cutoff.close,
-                      delivery_day: grouped.day,
+                      delivery_day: daysText(daysOfRow(grouped.rows[0]), locale),
                     })
-                  : t("dispatch_days", { day: grouped.day })}
+                  : t("dispatch_days", { day: daysText(daysOfRow(grouped.rows[0]), locale) })}
               </FactLine>
               {/* MEH-3485: one shared day set → one next-run date. */}
               {groupNext(grouped.rows, daysOfRow(grouped.rows[0]), producer, "-mt-1 mb-2")}

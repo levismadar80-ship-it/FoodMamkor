@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown, ChatCircle, Wallet } from "@phosphor-icons/react";
 import { normalizePhone, getWhatsAppHref, formatPrice } from "@/lib/utils";
 import { buildDeliveryAnswer, hasDeliverySection } from "@/lib/quick-answers";
+import { deliveryDayText } from "@/lib/delivery-days";
 import { answeredByOwner, ownerFaqs, ownerQuestionPairs, CITY_PLACEHOLDER } from "@/lib/resolved-questions";
 import { isWhatsAppPrimary } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-tracking";
@@ -15,7 +16,7 @@ import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
-import { useCityLabel } from "@/lib/place-names-context";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -212,6 +213,7 @@ function WaItem({ href, question, onTrack }) {
 /** Render the delivery descriptor into localized disclosure content. */
 function DeliveryContent({ answer, t }) {
   const cityLabel = useCityLabel();
+  const locale = useNamesLocale();
   switch (answer.kind) {
     case "nationwide":
       return <p>{t("delivery_nationwide")}</p>;
@@ -224,7 +226,7 @@ function DeliveryContent({ answer, t }) {
           : t("delivery_areas", { cities: answer.cities.map(cityLabel).join(", ") });
       const subs = [];
       if (answer.minOrder != null) subs.push(t("delivery_sub_min", { min: formatPrice(answer.minOrder) }));
-      if (answer.deliveryDay) subs.push(t("delivery_sub_day", { day: answer.deliveryDay }));
+      if (answer.deliveryDay) subs.push(t("delivery_sub_day", { day: answer.deliveryDay.split(", ").map((/** @type {string} */ d) => deliveryDayText(d, locale)).join(", ") }));
       return (
         <>
           <p>{label}</p>

@@ -184,7 +184,6 @@ frontend/components/admin/PublishWithConsentPanel.jsx
 frontend/components/admin/TestBusinessTag.jsx
 frontend/components/admin/TestBusinessToggle.jsx
 frontend/components/auth/AuthSplitLayout.jsx
-frontend/components/dashboard/RescueTab.jsx
 frontend/components/i18n/MergeMessagesProvider.jsx
 frontend/components/i18n/RouteMessagesProvider.jsx
 frontend/components/join/FeatureTip.jsx

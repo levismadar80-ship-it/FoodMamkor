@@ -19,7 +19,8 @@
  *           text (lib/prehydration-capture-inline.js), or a button without the
  *           mark. DO NOT mark a button that saves, sends, orders or deletes: a
  *           delayed press there is worse than a second tap.
- * Related:  components/ImageGallery.jsx (the marked buttons);
+ * Related:  components/ImageGallery.jsx and the main phone buttons (grep
+ *           data-replay-tap; e2e/flows/87-finger-tap-main-buttons.spec.ts);
  *           __tests__/PrehydrationTap.test.js; e2e/flows/85-tap-before-ready.spec.ts.
  * History:  MEH-4467 (creation, 23/12).
  *

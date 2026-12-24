@@ -115,7 +115,7 @@ export default function ContactChannelFields({
     <>
       {fields.map((field) => {
         const { helperText, ...rest } = props[field];
-        // A caller's own label for one field (the «הכינו לי עמוד» form marks
+        // A caller's own label for one field (the «הכינו לי אתר» form marks
         // each optional field «(לא חובה)», Sapir 22/12).
         if (labels[field]) rest.label = labels[field];
         const Icon = CHANNEL_ICONS[FIELD_CHANNEL[field] || field];

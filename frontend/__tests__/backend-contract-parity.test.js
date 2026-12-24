@@ -119,7 +119,6 @@ const KNOWN_UNDECLARED = {
     "phone_verified",
     "pickup_points",
     "status",
-    "vacation_until",
     // MEH-1508 chunk 3ב-2 removed `vegan_scope` / `vegetarian_scope` — now
     // declared on ProducerListSchema (the «טבעוני/צמחוני» badge + chip
     // gate read them), so the baseline shrinks rather than drifts.
@@ -157,7 +156,6 @@ const KNOWN_UNDECLARED = {
     "status",
     "story_card_url",
     // MEH-4455: updated_at declared on ProducerListSchema (sitemap lastmod).
-    "vacation_until",
     // MEH-1508 chunk 3ב-2: vegan_scope / vegetarian_scope declared (inherited
     // from ProducerListSchema) — removed here for the same reason.
     "whatsapp_group",

@@ -118,6 +118,7 @@ function RegisterPageBody() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const formElement = e.currentTarget;
     setError("");
     setOauthError(""); // a stale Google/Apple failure must not sit over a new attempt
 
@@ -171,7 +172,7 @@ function RegisterPageBody() {
         ...form,
         terms_accepted: agreedToTerms,
         ...(claimCode && { claim_code: claimCode }),
-      });
+      }, formElement);
       // MEH-3661: the verification link brings her back here, not to "/".
       rememberReturnPath(redirectTo);
       trackEvent("consumer_signup_submitted", { method: "email", has_redirect: isReturnablePath(redirectTo) });

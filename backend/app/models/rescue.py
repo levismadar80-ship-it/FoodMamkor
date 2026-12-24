@@ -24,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -66,7 +66,7 @@ def _check_in(column: str, values: tuple[str, ...]) -> str:
     return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
 
 
-class RescueOffer(Base):
+class RescueOffer(UpdatedAt, Base):
     """MEH-2644 — one day's rescue bags at one physical pickup point.
 
     Hangs off `producer_locations`, not `producers`: a bag is collected at a
@@ -131,6 +131,10 @@ class RescueOffer(Base):
             "ix_rescue_offers_product_id",
             "product_id",
             postgresql_where=text("product_id IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "value_min_agorot >= 0 AND value_max_agorot >= 0",
+            name="ck_rescue_offers_amounts",
         ),
     )
 
@@ -203,7 +207,7 @@ class RescueOffer(Base):
     )
 
 
-class RescueNoShowTombstone(Base):
+class RescueNoShowTombstone(UpdatedAt, Base):
     """MEH-3225 — one no-show of a deleted account, so the two-no-shows block
     survives deleting the account. Only a keyed hash of the email
     (services/rescue_no_show.py::email_hash) and the bag's pickup_end: no
@@ -224,7 +228,7 @@ class RescueNoShowTombstone(Base):
     created_at = Column(UtcDateTime, nullable=False, default=utc_now)
 
 
-class RescueOrder(Base):
+class RescueOrder(UpdatedAt, Base):
     """MEH-2644 — one buyer's reservation of one offer's bags.
 
     `pickup_code` is four digits the buyer reads aloud at the counter.
@@ -313,7 +317,7 @@ class RescueOrder(Base):
     )
 
 
-class RescueReview(Base):
+class RescueReview(UpdatedAt, Base):
     """MEH-2644 — the buyer's review of one collected bag. One per order.
 
     `contents_tags` / `highlight_tags` are JSONB (not JSON) so a later

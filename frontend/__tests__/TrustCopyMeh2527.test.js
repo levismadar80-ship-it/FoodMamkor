@@ -121,7 +121,7 @@ describe("MEH-2527 trust copy", () => {
   });
 
   it("dashboard FAQ: cities come only from signed-in visitors", () => {
-    expect(he.about_business.faq.analytics.a).toContain("המבקרים שמחוברים לאתר");
+    expect(he.about_business.faq.analytics.a).toContain("המבקרים שמחוברים לחשבון");
   });
 
   it("grass-fed tooltip states it is the business's own declaration", () => {

@@ -145,12 +145,18 @@ def main() -> int:
     with engine.begin() as conn:
         for row_id, _, canonical in mapped:
             conn.execute(
-                text("UPDATE delivery_areas SET delivery_day = :d WHERE id = :i"),
+                text(
+                    "UPDATE delivery_areas SET delivery_day = :d, updated_at = now() "
+                    "WHERE id = :i"
+                ),
                 {"d": canonical, "i": row_id},
             )
         for row_id, _ in to_null:
             conn.execute(
-                text("UPDATE delivery_areas SET delivery_day = NULL WHERE id = :i"),
+                text(
+                    "UPDATE delivery_areas SET delivery_day = NULL, updated_at = now() "
+                    "WHERE id = :i"
+                ),
                 {"i": row_id},
             )
     print(f"\napplied: {len(mapped)} mapped + {len(to_null)} nulled; "

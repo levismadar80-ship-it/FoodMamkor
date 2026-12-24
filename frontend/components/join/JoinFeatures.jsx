@@ -552,7 +552,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
         </p>
 
         <div className="min-[700px]:grid min-[700px]:grid-cols-[minmax(200px,260px)_minmax(0,1fr)] min-[700px]:items-start min-[700px]:gap-8">
-          <div className="min-w-0 min-[700px]:sticky min-[700px]:top-24">
+          <div className="min-w-0 min-[700px]:sticky min-[700px]:top-24 min-[700px]:[&_button]:scroll-mt-0">
             <div
               ref={shelfRef}
               role="group"

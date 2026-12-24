@@ -44,7 +44,8 @@ to another channel, or propose a WhatsApp template. Do not ask Sapir again.
 - **Admin email: urgent now, the rest in the morning digest (MEH-4148,
   Sapir 02/12/2026).** Its own email only for what needs her action now: a
   business waiting for approval (new, ready for review, resubmitted), a
-  report, the contact form, a sensitive edit, a claim-link request. Anything
+  report, the contact form, a sensitive edit, a claim-link request, a new
+  order that reached its business on no channel (Sapir 23/12/2026). Anything
   else is one line in the 08:00 Israel digest: `admin_digest.defer(APPROVE |
   CHECK | AUTO, line)` (AUTO: content the AI published on its own, MEH-4188) in `backend/app/services/admin_digest.py`. Pure FYI (a draft
   claimed, an invite accepted with the page live) is no email; it is in

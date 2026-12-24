@@ -46,6 +46,8 @@ function tiles(m) {
 
 export default function AdminRescueMetrics() {
   const t = useTranslations("admin.analytics.rescue");
+  // REUSES: rescue.dashboard — the button the business marks these bags with (MEH-4480).
+  const tBags = useTranslations("rescue.dashboard");
   const [state, setState] = useState(/** @type {{ kind: string, data?: any }} */ ({ kind: "loading" }));
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function AdminRescueMetrics() {
       <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {tiles(state.data).map(([key, value]) => (
           <div key={key} className="bg-bg-subtle border border-border rounded-md p-3">
-            <dt className="text-xs text-muted">{t(`tiles.${key}`)}</dt>
+            <dt className="text-xs text-muted">{key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}</dt>
             <dd className="text-xl font-bold mt-1" data-testid={`rescue-metric-${key}`}>
               {value}
             </dd>

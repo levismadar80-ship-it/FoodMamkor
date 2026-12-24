@@ -26,6 +26,7 @@ import {
 } from "@/lib/fulfillment-tags";
 import { COLOR } from "@/lib/color-tokens";
 import { producerPath } from "@/lib/producer-path";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 // MEH-1133: aspect at/above which a thumbnail source is treated as "logo-like"
 // (wide banner/logo) and letterboxed (object-contain) instead of cropped
@@ -185,7 +186,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
 
       {/* Text content — center column. Three fixed-height rows → uniform cards. */}
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-        <h3 className="font-headline-md font-bold text-text line-clamp-1" style={{ fontSize: "17px" }}>
+        <h3 className="font-headline-md font-bold text-text line-clamp-1" style={{ fontSize: "17px" }} lang={hebrewLang(p.name)}>
           {p.name}
         </h3>
 
@@ -197,7 +198,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
           {metaLabel && (
             <span className="inline-flex items-center gap-1 min-w-0">
               <CategoryIcon size={14} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted" />
-              <span dir="auto" className="truncate" data-testid={tagline ? "map-card-tagline" : undefined}>{metaLabel}</span>
+              <span dir="auto" className="truncate" data-testid={tagline ? "map-card-tagline" : undefined} lang={hebrewLang(metaLabel)}>{metaLabel}</span>
             </span>
           )}
           {distanceLabel && (

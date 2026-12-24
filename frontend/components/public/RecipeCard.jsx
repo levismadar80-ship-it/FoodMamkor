@@ -27,6 +27,7 @@ import { Clock, Users } from "@phosphor-icons/react";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 export default function RecipeCard({ slug, recipe, byline = null }) {
   const t = useTranslations("recipes.card");
@@ -77,13 +78,14 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
             <span
               className="relative font-headline-lg font-bold text-xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
               data-testid="recipe-name-plate"
+              lang={hebrewLang(recipe.title)}
             >
               {recipe.title}
             </span>
           </div>
         )}
       </div>
-      <h3 className="mt-2 font-headline-md font-bold text-lg text-text leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+      <h3 className="mt-2 font-headline-md font-bold text-lg text-text leading-snug line-clamp-2 group-hover:text-primary transition-colors" lang={hebrewLang(recipe.title)}>
         {recipe.title}
       </h3>
       {/* MEH-4447: on the home page the card names its business. */}

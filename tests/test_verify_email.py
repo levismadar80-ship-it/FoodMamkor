@@ -3,12 +3,13 @@ Tests for the email-verification flow (MEH-198, diagnostics added in MEH-320).
 
 Coverage:
 - POST /auth/register: stores email_verify_token + expiry, fires _send_verify_email
-- GET /auth/verify-email: valid token = 200 + clears token, expired = 410,
+- POST /auth/verify-email: valid token = 200 + clears token, expired = 410,
   invalid = 404, single-use (second call = 404)
 
 Modeled after tests/test_forgot_password.py — reset-password got the same
 404/410 split + structured logging treatment in MEH-304.
 """
+
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -36,7 +37,7 @@ class TestVerifyEmail:
     def test_valid_token_verifies_email(self, client, db):
         user = make_user(db, email="alice@test.com", email_verified=False)
         token = self._plant_token(db, user)
-        resp = client.get("/auth/verify-email", params={"token": token})
+        resp = client.post("/auth/verify-email", json={"token": token})
         assert resp.status_code == 200
         db.refresh(user)
         assert user.email_verified is True
@@ -46,34 +47,36 @@ class TestVerifyEmail:
     def test_token_is_single_use(self, client, db):
         user = make_user(db, email="bob@test.com", email_verified=False)
         token = self._plant_token(db, user)
-        client.get("/auth/verify-email", params={"token": token})
-        resp2 = client.get("/auth/verify-email", params={"token": token})
+        client.post("/auth/verify-email", json={"token": token})
+        resp2 = client.post("/auth/verify-email", json={"token": token})
         assert resp2.status_code == 404
 
     def test_expired_token_rejected(self, client, db):
         user = make_user(db, email="carol@test.com", email_verified=False)
         token = self._plant_token(db, user, expired=True)
-        resp = client.get("/auth/verify-email", params={"token": token})
+        resp = client.post("/auth/verify-email", json={"token": token})
         assert resp.status_code == 410
         # Expired-but-known token should NOT flip email_verified.
         db.refresh(user)
         assert user.email_verified is False
 
     def test_invalid_token_rejected(self, client):
-        resp = client.get(
-            "/auth/verify-email", params={"token": "totally-invalid-token"}
+        resp = client.post(
+            "/auth/verify-email", json={"token": "totally-invalid-token"}
         )
         assert resp.status_code == 404
 
 
 class TestRegisterFiresVerifyEmail:
     def test_register_stores_token_and_sends_email(self, client, db):
-        with patch("app.routers.auth._send_verify_email") as mock_send, patch(
-            "app.routers.auth._send_welcome_email"
+        with (
+            patch("app.routers.auth._send_verify_email") as mock_send,
+            patch("app.routers.auth._send_welcome_email"),
         ):
             resp = client.post(
                 "/auth/register",
-                json={"terms_accepted": True,
+                json={
+                    "terms_accepted": True,
                     "email": "dave@test.com",
                     "name": "Dave",
                     "password": "SecurePass123!",
@@ -113,9 +116,11 @@ class TestVerifyLinkSignsIn:
 
     def _register(self, client, db, **over):
         """Register for real; return (marker cookie, emailed token)."""
-        with patch("app.routers.auth._send_verify_email") as send, patch(
-            "app.routers.auth._send_welcome_email"
-        ), patch("app.routers.auth._send_duplicate_attempt_email"):
+        with (
+            patch("app.routers.auth._send_verify_email") as send,
+            patch("app.routers.auth._send_welcome_email"),
+            patch("app.routers.auth._send_duplicate_attempt_email"),
+        ):
             resp = client.post("/auth/register", json={**self.PAYLOAD, **over})
         assert resp.status_code == 200, resp.text
         marker = resp.cookies.get(SIGNUP_MARKER)
@@ -129,8 +134,8 @@ class TestVerifyLinkSignsIn:
 
     def _verify(self, client, token, cookies=None):
         client.cookies.clear()
-        return client.get(
-            "/auth/verify-email", params={"token": token}, cookies=cookies or {}
+        return client.post(
+            "/auth/verify-email", json={"token": token}, cookies=cookies or {}
         )
 
     def test_same_browser_gets_a_working_session(self, client, db):
@@ -141,7 +146,7 @@ class TestVerifyLinkSignsIn:
         assert body["token_type"] == "bearer"
         assert resp.headers["cache-control"] == "no-store"
         cookies = resp.headers.get_list("set-cookie")
-        assert any(c.startswith("refresh_token=") for c in cookies)
+        assert any(c.startswith("__Secure-Refresh=") for c in cookies)
         # The marker is spent: the reply deletes it.
         assert any(
             c.startswith(f"{SIGNUP_MARKER}=") and "max-age=0" in c.lower()
@@ -171,9 +176,7 @@ class TestVerifyLinkSignsIn:
         db.refresh(user)
         assert user.email_verified is True
 
-    def test_a_marker_from_a_different_registration_does_not_sign_in(
-        self, client, db
-    ):
+    def test_a_marker_from_a_different_registration_does_not_sign_in(self, client, db):
         other_marker, _, _ = self._register(client, db, email="mallory@example.com")
         _, token, _ = self._register(client, db)
         resp = self._verify(client, token, {SIGNUP_MARKER: other_marker})
@@ -195,7 +198,7 @@ class TestVerifyLinkSignsIn:
     def test_a_browser_with_a_session_keeps_it(self, client, db):
         marker, token, _ = self._register(client, db)
         resp = self._verify(
-            client, token, {SIGNUP_MARKER: marker, "refresh_token": "someone-else"}
+            client, token, {SIGNUP_MARKER: marker, "__Secure-Refresh": "someone-else"}
         )
         assert resp.status_code == 200
         assert "access_token" not in resp.json()
@@ -220,8 +223,9 @@ class TestVerifyLinkSignsIn:
         assert again.headers.get_list("set-cookie") == []
 
     def test_register_reply_carries_the_marker_and_no_session(self, client, db):
-        with patch("app.routers.auth._send_verify_email"), patch(
-            "app.routers.auth._send_welcome_email"
+        with (
+            patch("app.routers.auth._send_verify_email"),
+            patch("app.routers.auth._send_welcome_email"),
         ):
             resp = client.post("/auth/register", json=self.PAYLOAD)
         assert "access_token" not in resp.json()
@@ -248,9 +252,9 @@ class TestVerifyLinkSignsIn:
     def test_a_junk_marker_is_no_match_not_a_500(self, client, db):
         _, token, user = self._register(client, db)
         client.cookies.clear()
-        resp = client.get(
+        resp = client.post(
             "/auth/verify-email",
-            params={"token": token},
+            json={"token": token},
             headers={"cookie": f"{SIGNUP_MARKER}=\u05e9\u05dc\u05d5\u05dd".encode()},
         )
         assert resp.status_code == 200

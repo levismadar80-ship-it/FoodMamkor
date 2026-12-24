@@ -685,6 +685,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "test_cause = producer.is_test or buyer.is_test (MEH-2952)",
     ),
+    # --- Refs MEH-4467 (23/12): a new order nobody at the business heard about ---
+    ("services/product_order_unreached_alert.py", "_alert_one", "enqueue_email"): (
+        1,
+        BUS,
+        "order_people(): producer.is_test or owner.is_test or buyer.is_test",
+    ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
         1,
@@ -956,6 +962,22 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
+    ),
+    # --- MEH-3180: the notice before a business is charged, and its reminders ---
+    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
+        1,
+        NONE,
+        "an admin's click; a test owner is refused before it (NoOwnerEmail)",
+    ),
+    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
     ),
     # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
     # about storage, not about any business or user, so no test cause.

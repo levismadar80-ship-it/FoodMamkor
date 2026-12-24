@@ -152,6 +152,7 @@ host:oauth-redirect-test.googleusercontent.com	ai_clients	Gemini's OAuth redirec
 host:oauth-redirect.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
 host:oauth2.googleapis.com	google	Google sign-in token check
 host:openfreemap.org	none	the map's credit link (attribution text); the background images come from our own domain, nothing is sent
+host:ora.ai	none	a link to our public score page there; opened by the visitor, nothing is sent
 host:orders.co.il	none	example of an ordering-site address in a pattern
 host:places.googleapis.com	google	address search and business ratings
 host:pusher.com	none	CSP allowance for the Vercel preview toolbar

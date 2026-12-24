@@ -244,10 +244,10 @@ describe("share page — redirects and recovery (MEH-3749 review)", () => {
   });
 });
 
-// MEH-4386: «האתר של העסק» says the page is the website, and names «הזמנות»
+// MEH-4386: «החנות של העסק» says the page is the website, and names «הזמנות»
 // only for a business that takes site orders. The t() stub returns keys, so the
 // key is what is asserted. Discrimination: a fixed key → one of the two goes red.
-describe("«שיתוף» — «האתר של העסק» line follows site orders (MEH-4386)", () => {
+describe("«שיתוף» — «החנות של העסק» line follows site orders (MEH-4386)", () => {
   it("a business that takes site orders gets the line that names orders", async () => {
     stateRef.current = { ...stateRef.current, takesOrders: true };
     render(<SharePage />);

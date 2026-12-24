@@ -35,9 +35,7 @@
  * what the dialog is about while it stays open.
  */
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
-
-const FOCUSABLE =
-  'button:not([disabled]), [href], input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+import { tabStops } from "@/lib/tab-stops";
 
 export default function useDialogFocus(ref, open, fallback) {
   useEffect(() => {
@@ -46,7 +44,7 @@ export default function useDialogFocus(ref, open, fallback) {
     // Tab on the page until reload.
     if (!open || !ref.current) return undefined;
     const trigger = document.activeElement;
-    const focusables = () => Array.from(ref.current?.querySelectorAll(FOCUSABLE) ?? []);
+    const focusables = () => tabStops(ref.current);
     const initial = ref.current?.querySelector("[data-autofocus]:not([disabled])") ?? focusables()[0];
     initial?.focus();
 
