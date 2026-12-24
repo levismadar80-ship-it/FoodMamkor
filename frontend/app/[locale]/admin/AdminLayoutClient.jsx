@@ -258,7 +258,8 @@ function AdminShell({ children }) {
   // «עוד» opened a loose wrap. One button now opens the sidebar's own grouped
   // list, and the bar names the page the admin is on.
   const allItems = NAV_SECTIONS.flatMap((section) => section.items);
-  const current = allItems.find((item) => isActive(item.href)) || allItems[0];
+  // A screen with no nav entry (/admin/group-buys) is not labelled as another one.
+  const current = allItems.find((item) => isActive(item.href));
   // The closed menu hides every queue's own badge, so the button carries the
   // sum: new businesses plus every queue with something waiting.
   const waiting = [allItems[0], ...QUEUES].reduce((sum, item) => sum + (queueCount(stats, item) ?? 0), 0);
@@ -284,6 +285,8 @@ function AdminShell({ children }) {
       <Link
         key={n.href}
         href={n.href}
+        // The phone menu closes on a pick, the current screen's included.
+        onClick={() => setMenuOpenOn(null)}
         className={`flex items-center gap-2.5 min-h-touch md:min-h-0 px-3 py-2.5 rounded-sm text-sm transition ${
           active
             ? "bg-primary text-white"
@@ -369,7 +372,7 @@ function AdminShell({ children }) {
           LIVE header height (`--chrome-top`, published by Header.jsx). */}
       <div ref={stripBoxRef} data-top-bar="always" data-testid="admin-phone-bar" className="md:hidden w-full flex items-center justify-between gap-3 px-3 py-2 bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         <p className="min-w-0 text-sm font-semibold text-text" data-testid="admin-phone-current">
-          {t(`layout.nav.${current.key}`)}
+          {current ? t(`layout.nav.${current.key}`) : t("common.brand_admin")}
         </p>
         <Pressable
           type="button"

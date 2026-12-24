@@ -68,6 +68,18 @@ describe("admin phone menu", () => {
     expect(screen.getByTestId("admin-menu-toggle").querySelector("span")).toHaveTextContent(/^5$/);
   });
 
+  it("a pick of the screen she is on closes it too", async () => {
+    await renderAt("/admin/users", ZERO);
+    await open();
+    await act(async () => fireEvent.click(screen.getByTestId("admin-menu").querySelector('a[href="/admin/users"]')));
+    expect(screen.queryByTestId("admin-menu")).toBeNull();
+  });
+
+  it("a screen with no menu entry is not named as another screen", async () => {
+    await renderAt("/admin/group-buys", ZERO);
+    expect(screen.getByTestId("admin-phone-current")).toHaveTextContent("admin.common.brand_admin");
+  });
+
   it("closes on the next page and stays closed back on the first", async () => {
     const { rerender, AdminLayout } = await renderAt("/admin", ZERO);
     await open();
