@@ -578,6 +578,22 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "OwnerToTell.test_cause (note_failure; always False today, since note_failure returns None for a test business or owner first)",
     ),
+    # MEH-3180: the billing notice, its reminders and the track confirmation.
+    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (always False: a test one is refused first)",
+    ),
+    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (test)",
+    ),
+    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (test)",
+    ),
     # MEH-3962: the owner's «tomorrow's orders» email, queued per business.
     ("services/owner_tomorrow_email.py", "send_tomorrow_emails", "enqueue_email"): (
         1,
