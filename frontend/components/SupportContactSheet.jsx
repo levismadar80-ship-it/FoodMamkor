@@ -20,6 +20,7 @@ import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
+import HoursText from "@/components/HoursText";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 
@@ -55,7 +56,7 @@ export default function SupportContactSheet({ onClose }) {
           <WhatsappLogo size={24} weight="fill" className="text-[#25D366] shrink-0" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t("whatsapp_label")}</p>
-            <p className="text-xs text-fg-muted">{t("whatsapp_hours")}</p>
+            <p className="text-xs text-fg-muted"><HoursText text={t("whatsapp_hours")} /></p>
           </div>
         </ExternalLink>
         <ExternalLink href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>

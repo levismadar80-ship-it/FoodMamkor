@@ -77,7 +77,9 @@ import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 function WhenLine({ start, end, kind, address, where, open = false }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
-  const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
+  const { from, until } = rangeEnds(start, end);
+  // U+2060 after the dash: «08:00–09:00» never breaks in the middle.
+  const values = { day: dayLabel(start, locale), from, until: `\u2060${until}` };
   // MEH-4231: «· {where}», as the confirmed line carries «· {address}».
   const at = where ? ` · ${isolate(where)}` : "";
   // MEH-4293: a parcel has a dispatch day and no hour.

@@ -140,7 +140,7 @@ describe("what each status shows", () => {
     show(order({ pickup_address: "הרצל 12, רחובות" }));
     const asked = screen.getByTestId("order-requested").textContent;
     // The whole line, isolates included, so a dropped placeholder goes red.
-    expect(asked).toMatch(/^ביקשתם איסוף ביום \S+ \d{1,2}\.\d{1,2}, \u206609:00–10:00\u2069$/);
+    expect(asked).toMatch(/^ביקשתם איסוף ביום \S+ \d{1,2}\.\d{1,2}, \u206609:00–\u206010:00\u2069$/);
     expect(asked).not.toContain("הרצל");
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
   });
@@ -155,7 +155,7 @@ describe("what each status shows", () => {
   it("pending pickup at a point: the line ends with the point she chose", () => {
     show(order({ place_label: "גינת השכונה, גבעתיים", pickup_address: "הרצל 12, רחובות" }));
     const asked = screen.getByTestId("order-requested").textContent;
-    expect(asked).toMatch(/09:00–10:00\u2069 · \u2068גינת השכונה, גבעתיים\u2069$/);
+    expect(asked).toMatch(/09:00–\u206010:00\u2069 · \u2068גינת השכונה, גבעתיים\u2069$/);
     expect(asked).not.toContain("הרצל");
   });
 

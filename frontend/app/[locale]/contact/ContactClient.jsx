@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import HoursText from "@/components/HoursText";
 import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
@@ -161,7 +162,7 @@ export default function ContactClient() {
               >
                 {t("whatsapp_label")}
               </ExternalLink>
-              <span className="text-fg-muted">{t("whatsapp_hours")}</span>
+              <span className="text-fg-muted"><HoursText text={t("whatsapp_hours")} /></span>
             </p>
             <p className="flex items-center gap-2 flex-wrap">
               <Envelope size={16} className="text-primary" aria-hidden="true" />

@@ -794,7 +794,12 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29 ₪ · איסוף עצמי · חנות");
+    const line = screen.getByTestId("card-fulfillment");
+    expect(line).toHaveTextContent("משלוח: 29 ₪ איסוף עצמי חנות");
+    // MEH-4467: each fact draws its dot before it, and the box clips the first
+    // dot of every row, so no row starts or ends with one.
+    expect(line.parentElement.className).toContain("overflow-x-clip");
+    expect([...line.children].map((fact) => fact.className.includes("before:content-['·']"))).toEqual([true, true, true]);
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);

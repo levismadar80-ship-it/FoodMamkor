@@ -940,6 +940,7 @@
     },
     "location": {
       "choose_locality": "בחרו עיר",
+      "choose_locality_short": "בחרו עיר",
       "fulfillment_prompt": "איך מקבלים?",
       "fulfillment_delivery_only": "משלוח בלבד",
       "fulfillment_pickup_only": "איסוף עצמי בלבד",

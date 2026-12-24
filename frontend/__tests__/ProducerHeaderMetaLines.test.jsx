@@ -88,6 +88,14 @@ function freezeInsideWindow() {
   afterEach(() => vi.useRealTimers());
 }
 
+// MEH-4467: every fact draws its own dot before it, and the box around the line
+// clips the first one of each row. N facts → N dots drawn, N−1 seen.
+const factsWithDot = (meta) => {
+  expect(meta.parentElement.className).toContain("overflow-x-clip");
+  expect(meta.className).toContain("-ms-5");
+  return [...meta.children].filter((fact) => fact.className.includes("before:content-['·']") && fact.className.includes("ps-5"));
+};
+
 describe("ProducerHeader facts line (MEH-2592)", () => {
   it("category + city: «category · city» with the category linking to its listing, the status outside", () => {
     render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
@@ -106,7 +114,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     expect(within(meta).queryByTestId("trust-strip-rating")).toBeNull();
     expect(meta.textContent).not.toContain("producer.detail.header.new_mark");
     expect(meta.textContent.trim().startsWith("חלב וגבינות")).toBe(true);
-    expect(meta.textContent.match(/·/g)).toHaveLength(1);
+    expect(factsWithDot(meta)).toHaveLength(2);
   });
 
   it("with reviews the #reviews anchor opens the line, separated from the category by one «·»", () => {
@@ -121,7 +129,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     const anchor = within(meta).getByTestId("trust-strip-rating");
     expect(anchor).toHaveAttribute("href", "#reviews");
     // rating · category · city → exactly two separators.
-    expect(meta.textContent.match(/·/g)).toHaveLength(2);
+    expect(factsWithDot(meta)).toHaveLength(3);
     expect(meta.textContent.indexOf("4.8")).toBeLessThan(meta.textContent.indexOf("חלב וגבינות"));
   });
 
@@ -174,7 +182,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     render(<ProducerHeader producer={{ ...baseProducer, city: null }} primaryCategory={category} hasImages />);
     const meta = screen.getByTestId("producer-header-meta");
     expect(within(meta).getByRole("link", { name: "חלב וגבינות" })).toHaveAttribute("href", "/producers?category=12");
-    expect(meta.textContent).not.toContain("·");
+    expect(factsWithDot(meta)).toHaveLength(1);
     expect(meta.textContent.trim()).toBe("חלב וגבינות");
   });
 
@@ -201,7 +209,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     );
     const meta = screen.getByTestId("producer-header-meta");
     expect(within(meta).getByTestId("trust-strip-rating")).toBeInTheDocument();
-    expect(meta.textContent).not.toContain("·");
+    expect(factsWithDot(meta)).toHaveLength(1);
   });
 });
 
