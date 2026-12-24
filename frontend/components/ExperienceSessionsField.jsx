@@ -105,8 +105,8 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
             value={s.date}
             onChange={(v) => edit(i, "date")({ target: { value: v } })}
             disabled={held(s)}
-            // Below 360px the date has its own line: beside the time it wrapped.
-            className="grow basis-full min-[360px]:basis-0 min-w-0"
+            // On a phone the date has its own line: beside the time it wrapped.
+            className="grow basis-full sm:basis-0 min-w-0"
           />
           {/* MEH-3955: 24-hour selects; optional, since a half-filled row is
               what the form flags. */}
