@@ -40,7 +40,7 @@ beforeAll(() => {
   HTMLCanvasElement.prototype.toBlob = (cb) => cb(new Blob(["x"], { type: "image/jpeg" }));
 });
 beforeEach(() => {
-  clip.copyOrThrow.mockClear();
+  clip.copyText.mockClear();
   apiMock.get.mockReset();
 });
 
@@ -72,8 +72,8 @@ describe("ready captions tag Mehamakor's Instagram", () => {
     const btn = await screen.findByTestId("review-card-copy-caption");
     await waitFor(() => expect(btn).not.toBeDisabled());
     fireEvent.click(btn);
-    await waitFor(() => expect(clip.copyOrThrow).toHaveBeenCalled());
-    expect(clip.copyOrThrow.mock.calls[0][0].endsWith(TAG)).toBe(true);
+    await waitFor(() => expect(clip.copyText).toHaveBeenCalled());
+    expect(clip.copyText.mock.calls[0][0].endsWith(TAG)).toBe(true);
   });
 
   it("feed post: the copied text and the share-sheet text end with the tag, after the link", async () => {

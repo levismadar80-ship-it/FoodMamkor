@@ -196,42 +196,9 @@
     {
       "id": "copied-state",
       "what": "the «הועתק» flip after copying",
-      "owner": "frontend/components/ui/CopyButton.jsx",
+      "owner": "frontend/lib/use-copied.js",
       "signal": "set\\w*Copied\\w*\\(",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/admin/producers/ReviewEvidence.jsx"
-        },
-        {
-          "file": "frontend/components/ReviewCardCanvas.jsx",
-          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
-        },
-        {
-          "file": "frontend/components/StoryCardCanvas.jsx",
-          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
-        },
-        {
-          "file": "frontend/components/admin/AdminLinkPanel.jsx"
-        },
-        {
-          "file": "frontend/components/admin/OwnerInvitePanel.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/google-profile/GoogleProfileGuide.jsx"
-        },
-        {
-          "file": "frontend/components/producer/FeedPostCanvas.jsx"
-        },
-        {
-          "file": "frontend/components/producer/LinkEverywhere.jsx"
-        },
-        {
-          "file": "frontend/components/producer/RequestReviewCard.jsx"
-        },
-        {
-          "file": "frontend/components/producer/VanityLinkCard.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "image-upload",

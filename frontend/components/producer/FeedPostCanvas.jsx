@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
@@ -196,7 +196,7 @@ export default function FeedPostCanvas({ producer }) {
   const [moment, setMoment] = useState("week");
   const [pickedId, setPickedId] = useState("");
   const [rendered, setRendered] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copy: copyIt, copied } = useCopied({ ms: COPIED_MS });
   const canvasRef = useRef(/** @type {HTMLCanvasElement|null} */ (null));
   const { download, share } = usePostActions({ producer });
 
@@ -219,10 +219,8 @@ export default function FeedPostCanvas({ producer }) {
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>
-    copyText(`${content?.caption || ""}\n${link}\n${tag}`).then((ok) => {
-      if (!ok) return showToast.error(tError("generic"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_MS);
+    copyIt(`${content?.caption || ""}\n${link}\n${tag}`).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
     });
 
   return (

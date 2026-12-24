@@ -11,20 +11,16 @@
  *           text it copies (the caller's box does).
  * Related:  lib/clipboard.js (the site's one copy helper; called straight
  *           from the tap, no await before it), components/mcp/ServerUrl.jsx
- *           (first caller). The same copied / copy-failed state is still
- *           hand-written in components/admin/AdminLinkPanel.jsx,
- *           components/producer/VanityLinkCard.jsx and two owner panels;
- *           they move here as they are next touched.
+ *           (first caller). The copied / copy-failed state is
+ *           lib/use-copied.js, shared with the buttons that need their own
+ *           layout or failure message.
  * History:  MEH-2109 (Sapir 11/12/2026, a copy button under each MCP server
  *           address on /mcp).
  */
-import { useEffect, useRef, useState } from "react";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CopyLabel from "@/components/ui/CopyLabel";
-
-export const COPIED_MS = 2000;
 
 /**
  * @param {{
@@ -37,24 +33,7 @@ export const COPIED_MS = 2000;
  * }} props
  */
 export default function CopyButton({ value, testId, labels, describedBy, variant = "outlined", className = "" }) {
-  const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = () => {
-    clearTimeout(timer.current);
-    copyOrThrow(value)
-      .then(() => {
-        setFailed(false);
-        setCopied(true);
-        timer.current = setTimeout(() => setCopied(false), COPIED_MS);
-      })
-      .catch(() => {
-        setCopied(false);
-        setFailed(true);
-      });
-  };
+  const { copy, copied, failed } = useCopied();
 
   return (
     <>
@@ -62,7 +41,7 @@ export default function CopyButton({ value, testId, labels, describedBy, variant
         type="button"
         variant={variant}
         size="sm"
-        onClick={copy}
+        onClick={() => copy(value)}
         aria-describedby={describedBy}
         data-testid={`${testId}-copy`}
         className={className}
