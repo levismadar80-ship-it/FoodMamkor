@@ -129,7 +129,7 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   );
 }
 
-function renderBlock(block, i) {
+function renderBlock(block, i, PartHeading = "h3") {
   const key = `b-${i}`;
   switch (block.type) {
     case "dashboard":
@@ -154,13 +154,13 @@ function renderBlock(block, i) {
       );
     case "h3":
       return (
-        <h3
+        <PartHeading
           key={key}
           className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
         >
           {block.text}
           {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
-        </h3>
+        </PartHeading>
       );
     case "p":
       return (
@@ -224,10 +224,10 @@ function renderBlock(block, i) {
       // MEH-2833 (seed layer, board 2): a section break between two parts of
       // a guide is a small centred bloom instead of a hairline — the magazine
       // dinkus. Decoration only (aria-hidden, as the card asks): a screen
-      // reader no longer hears a separator. The next part opens with an <h3>
+      // reader no longer hears a separator. The next part opens with a heading
       // in business-story, and with a bold numbered paragraph in the other
       // two guides. `[&+*]:mt-4` sets the next block's top margin to 16px
-      // (an <h3> has mt-8 of its own), so the mark sits midway: the prose
+      // (a heading has mt-8 of its own), so the mark sits midway: the prose
       // above ends with mb-4, and py-7 adds 28px on each side.
       return (
         <div key={key} aria-hidden="true" data-testid="seed-dinkus" className="flex justify-center py-7 [&+*]:mt-4">
@@ -266,12 +266,15 @@ export function GuideBlocks({ blocks }) {
   // (SectionAnchorNav watches its targets), not only the heading line.
   const out = [];
   let open = null;
+  // MEH-4467: the page title is the h1. With no h2 part, an h3 would skip a
+  // level for a screen reader that moves by headings; the look is the same.
+  const partHeading = blocks.some((b) => b.type === "h2") ? "h3" : "h2";
   blocks.forEach((block, i) => {
     if (block.type === "h3" && block.id) {
       open = { id: block.id, children: [] };
       out.push({ section: open });
     }
-    const node = renderBlock(block, i);
+    const node = renderBlock(block, i, partHeading);
     if (open) open.children.push(node);
     else out.push({ node });
   });
