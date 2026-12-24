@@ -25,7 +25,7 @@ from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
-from app.services.email_layout import escape_ranges, frame
+from app.services.email_layout import button_table, escape_ranges, frame
 from app.services.prepay_copy import Prepay, buyer_pay_lines
 from app.utils.money import shekels_text
 from app.models.utc_datetime import as_utc
@@ -199,7 +199,7 @@ def _prepay_html(p: Prepay, code: str, price: str) -> str:
     ask, via_line, counter = buyer_pay_lines(p, code, price)
     return f"""\
             <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
-            <div style="margin:12px 0 0;"><a href="{e(p.link)}" style="display:inline-block;background:#2e6853;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:11px 28px;border-radius:10px;">לתשלום</a></div>
+            <div style="margin:12px 0 0;">{button_table(p.link, "לתשלום")}</div>
             <div style="font-size:13px;color:#5c584f;margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
             <div style="font-size:15px;color:#1c1a17;margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
