@@ -42,7 +42,7 @@ import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -64,6 +64,7 @@ import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
+import OrderAnswer from "./OrderAnswer";  // MEH-3180
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
@@ -301,6 +302,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
       </div>
       {/* MEH-4119: where the order is, in four steps. */}
       <OrderProgress status={order.status} fulfilment={order.fulfilment} dotRef={dotRef} />
+      {/* MEH-3180: «הגעתי», «קיבלתי» or not; drawn only when the server asks. */}
+      <OrderAnswer order={order} busy={Boolean(state.busy)} onAnswer={(answer) => run((ref) => reportOrder(ref, answer))} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>

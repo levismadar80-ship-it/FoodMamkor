@@ -62,7 +62,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
 | Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement»; `layout="strip"` = one row of compact two-line tiles (the order sheet's days, MEH-4600) | `ui/PillChoice.jsx` | — |
-| One choice among a few, each with a line of explanation: bordered radio rows inside a `<fieldset>` (how to sign up, the billing track) | `ui/RadioCard.jsx` | — |
+| One choice among a few, each with a line of explanation: bordered radio rows inside a `<fieldset>`, all of them staying on screen (the billing track) | `ui/RadioCard.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place, how people sign up), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host (MEH-4467) | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | A titled part of a long owner form (one page, a few parts, everything on screen) (MEH-4467) | `ui/FormSection.jsx` | `ExperienceFormSections` |

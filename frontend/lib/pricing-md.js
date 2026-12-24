@@ -13,7 +13,7 @@
  * Related:  app/[locale]/join/pricing/page.js · lib/pricing.js · ADR-042.
  * History:  MEH-2109 (creation).
  */
-import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
+import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/env";
 
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
@@ -26,10 +26,13 @@ const NOTES = ["early", "counted", "notice", "money", "dispute", "change", "tria
  * @param {(key: string, values?: Record<string, string>) => string} t a translator for `pricing.page`
  * @param {boolean} bagsOn whether rescue bags are on (the page hides their prices when off)
  * @param {Record<string, string>} v the list's copy values (lib/pricing-today.js)
+ * @param {ReturnType<typeof import("@/lib/pricing").comingPrices>} [coming] what the next list changes
  * @returns {string}
  */
-export function buildPricingMd(t, bagsOn, v) {
+export function buildPricingMd(t, bagsOn, v, coming = null) {
   const say = (/** @type {string} */ key) => t(pricingCopyKey(key, bagsOn), v);
+  const bodyOf = (/** @type {string} */ k) =>
+    k === "counted" && UNMARKED_ORDERS_COUNT ? `${say("counted_body")} ${say("counted_unmarked")}` : say(`${k}_body`);
   const list = (/** @type {string[]} */ keys) => keys.map((k) => `- ${say(k)}`);
   const feeItems = FEE_ITEMS.filter((k) => bagsOn || !BAG_ONLY_ITEMS.includes(k));
   const lines = [
@@ -63,15 +66,19 @@ export function buildPricingMd(t, bagsOn, v) {
     "",
     ...list(feeItems),
     "",
-    `${say("fee_note")} ${say("fee_example")} ${say("fee_fit")}`,
+    `${say("fee_note")} ${say("fee_example")} ${say("fee_fit")} ${say("fee_off")}`,
     "",
-    `### ${say("stay_title")}: ${say("stay_price")}`,
-    "",
-    say("stay_body"),
-    "",
-    say("stay_note"),
-    "",
-    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", say(`${k}_body`), ""]),
+    ...(coming
+      ? [
+          `### ${t("coming_title", { from: coming.from })}`,
+          "",
+          t("coming_lead"),
+          "",
+          ...coming.lines.map(({ key, to, was }) => `- ${t(`coming_${key}`, { to, was })}`),
+          "",
+        ]
+      : []),
+    ...NOTES.flatMap((k) => [`## ${say(`${k}_title`)}`, "", bodyOf(k), ""]),
     `## ${say("never_title")}`,
     "",
     say("never_body"),

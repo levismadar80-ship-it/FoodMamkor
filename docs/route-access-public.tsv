@@ -65,6 +65,7 @@ POST /product-orders/phone-known	a read sent as POST so the phone stays out of t
 POST /product-orders/quote	price preview for the order form; stores nothing	bots no: stores nothing, sends nothing, costs nothing
 POST /product-orders/status	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/accept-change	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
+POST /product-orders/status/report	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/cancel	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/repeat/stop	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /registrations/{token}/cancel	the registration token in the path is the credential	bots no: the caller must already hold a token, a cookie or a signature

@@ -39,7 +39,11 @@ from app.models.models import (
 )
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
-from app.services import email_log, retired_slugs  # MEH-3404, MEH-2528
+from app.services import (
+    billing_report,
+    email_log,  # MEH-3404
+    retired_slugs,  # MEH-2528
+)
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
@@ -281,6 +285,7 @@ def _delete_own_producer(
         # MEH-2528: her business's URL stays reserved after she leaves, so
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
+        billing_report.forget_words(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()
     if producer is not None:

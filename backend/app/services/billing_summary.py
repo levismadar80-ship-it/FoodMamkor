@@ -15,6 +15,7 @@ History:  MEH-3181 (creation, 2026-11-14); MEH-3189 (year-to-date income
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -28,7 +29,11 @@ from app.models.billing_accounts import BillingNotice
 from app import pricing
 from app.models.models import Producer
 from app.pricing import PriceList, subscriber_fee_agorot
+from app.services import billing_track
 from app.utils.clock import ISRAEL_TZ, israel_today
+
+# billing_track.every_list_told()
+ToldLists = Mapping[UUID, Sequence[tuple[int, date]]]
 
 # How far back the admin view looks when it counts months in a row.
 STREAK_LOOKBACK_MONTHS = 6
@@ -91,12 +96,13 @@ class Month:
         """The first instant of the month on the Israel clock."""
         return datetime(self.year, self.month, 1, tzinfo=ISRAEL_TZ)
 
-    def price_list(self) -> PriceList:
-        """The list the threshold is judged by: the one in force on the 1st. A
-        change mid-month waits a month. The subscription fee in summarize() is
-        an estimate by the same list; what a subscriber owes is by the day its
-        paid period begins (services/billing_statement.py)."""
-        return pricing.price_list_on(self.start().date())
+    def price_list(self, told: Sequence[tuple[int, date]] = ()) -> PriceList:
+        """The list the threshold is judged by: the one in force on the 1st, or
+        the one a business was `told` of. A change mid-month waits a month. The
+        subscription fee in summarize() is an estimate by the same list; what a
+        subscriber owes is by the day its paid period begins, and a yearly plan
+        keeps its own list (services/billing_statement.py)."""
+        return pricing.price_list_told(told, self.start().date())
 
     def label(self) -> str:
         return f"{self.year:04d}-{self.month:02d}"
@@ -123,7 +129,7 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
         .filter(BillableEvent.producer_id == producer_id, *_in_month(month))
         .all()
     )
-    pl = month.price_list()
+    pl = month.price_list(billing_track.lists_told(db, producer_id))
     per_kind = {kind: {"bookings": 0, "value_agorot": 0} for kind in BILLABLE_KINDS}
     plain_fee = 0
     reduced_fee = 0
@@ -188,11 +194,9 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         months.append(months[-1].previous())
     by_month = {m.label(): _bookings_by_business(db, m) for m in months}
     this_month = by_month[month.label()]
-    # Each month is judged by the amount that was in force in it (MEH-3180).
-    thresholds = {
-        m.label(): m.price_list().threshold_paid_bookings_agorot for m in months
-    }
-    threshold = thresholds[month.label()]
+    # Each month is judged by the amount that applied to the business in it
+    # (MEH-3180): a price change it was not told about does not count for it.
+    told = billing_track.every_list_told(db)
 
     # Months in a row at or over the threshold, ending with `month`.
     streak = {pid: 0 for pid in this_month}
@@ -202,7 +206,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         still_running = {
             pid
             for pid in still_running
-            if counts.get(pid, (0, 0, 0))[1] >= thresholds[cursor.label()]
+            if counts.get(pid, (0, 0, 0))[1] >= _threshold(told, pid, cursor)
         }
         if not still_running:
             break
@@ -215,16 +219,12 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             "businesses": len(by_month[m.label()]),
             "businesses_over_threshold": sum(
                 1
-                for _, value, _ in by_month[m.label()].values()
-                if value >= thresholds[m.label()]
+                for pid, (_, value, _) in by_month[m.label()].items()
+                if value >= _threshold(told, pid, m)
             ),
             "value_agorot": sum(value for _, value, _ in by_month[m.label()].values()),
             # The same rule as a row's would_pay_agorot, summed over the month.
-            "would_pay_total_agorot": sum(
-                fee
-                for _, value, fee in by_month[m.label()].values()
-                if value >= thresholds[m.label()]
-            ),
+            "would_pay_total_agorot": _would_pay(by_month[m.label()], told, m),
         }
         for m in months
     ]
@@ -242,11 +242,11 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             "name": names.get(pid, ""),
             "bookings": bookings,
             "value_agorot": value,
-            "over_threshold": value >= threshold,
+            "over_threshold": value >= _threshold(told, pid, month),
             "months_over_in_a_row": streak[pid],
             # What the month WOULD cost without a subscription. A month under
             # the threshold is not billed, so it would cost nothing.
-            "would_pay_agorot": fee if value >= threshold else 0,
+            "would_pay_agorot": fee if value >= _threshold(told, pid, month) else 0,
             **_notice_facts(notices.get(pid)),
         }
         for pid, (bookings, value, fee) in this_month.items()
@@ -254,7 +254,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
     rows.sort(key=lambda r: (-r["value_agorot"], r["name"]))
     return {
         "month": month.label(),
-        "threshold_agorot": threshold,
+        "threshold_agorot": month.price_list().threshold_paid_bookings_agorot,
         "businesses_over_threshold": sum(1 for r in rows if r["over_threshold"]),
         "businesses_over_two_months": sum(
             1 for r in rows if r["months_over_in_a_row"] >= START_BILLING_MONTHS
@@ -267,7 +267,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         # MEH-3180: may the admin send the written notice? Off = no button.
         "notices_open": pricing.BILLING_NOTICES_OPEN,
         "notice_days": pricing.price_list_on(israel_today()).notice_days,
-        "year": year_to_date(db, month, known=by_month),
+        "year": year_to_date(db, month, told, known=by_month),
         "history": history,
         "rows": rows,
     }
@@ -299,14 +299,26 @@ def _notice_facts(found: tuple[str, date | None] | None) -> dict[str, Any]:
     return {"billing_state": state, "notice_ends_on": ends_on}
 
 
-def _would_pay(counts: dict[UUID, tuple[int, int, int]], threshold: int) -> int:
+def _threshold(told: ToldLists, producer_id: UUID, month: Month) -> int:
+    """The month's threshold for one business."""
+    return month.price_list(told.get(producer_id, ())).threshold_paid_bookings_agorot
+
+
+def _would_pay(
+    counts: dict[UUID, tuple[int, int, int]], told: ToldLists, month: Month
+) -> int:
     """A month's commission: only businesses at or over the threshold pay."""
-    return sum(fee for _, value, fee in counts.values() if value >= threshold)
+    return sum(
+        fee
+        for pid, (_, value, fee) in counts.items()
+        if value >= _threshold(told, pid, month)
+    )
 
 
 def year_to_date(
     db: Session,
     month: Month,
+    told: ToldLists | None = None,
     known: dict[str, dict[UUID, tuple[int, int, int]]] | None = None,
 ) -> dict[str, Any]:
     """MEH-3189: what the site brings in from January to `month`, against the
@@ -319,6 +331,8 @@ def year_to_date(
     Sapir's other income is not here either; the ceiling counts all of it.
     """
     known = known or {}
+    if told is None:
+        told = billing_track.every_list_told(db)
     income = 0
     for number in range(1, month.month + 1):
         cursor = Month(month.year, number)
@@ -326,7 +340,7 @@ def year_to_date(
         counts = known.get(cursor.label())
         if counts is None:
             counts = _bookings_by_business(db, cursor)
-        income += _would_pay(counts, cursor.price_list().threshold_paid_bookings_agorot)
+        income += _would_pay(counts, told, cursor)
     ceiling_year, ceiling = pricing.exempt_dealer_ceiling(month.year)
     percent = income * 100 // ceiling
     passed = [p for p in pricing.EXEMPT_DEALER_ALERT_PERCENTS if percent >= p]

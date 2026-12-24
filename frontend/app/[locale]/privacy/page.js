@@ -6,6 +6,7 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { pageUpdated } from "@/lib/page-dates";
+import SHARED from "@/lib/server-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 
@@ -101,6 +102,8 @@ function renderBody(id, t) {
               <li key={k}>
                 <strong>{t(`sections.data.items.${k}.label`)}</strong>{" "}
                 {t(`sections.data.items.${k}.value`)}
+                {/* MEH-3180: with the question on the order page (pricing.py BUYER_REPORTS_OPEN) */}
+                {k === "orders" && SHARED.buyer_reports_open && ` ${t("sections.data.items.orders.answer")}`}
               </li>
             ))}
           </ul>

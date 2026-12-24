@@ -103,6 +103,59 @@ export function currentPriceList() {
   return priceListOn(israelToday());
 }
 
+/**
+ * The list that will replace today's, or null. Terms §11 «change» promise it on
+ * the price page before it applies.
+ * @param {string} day `YYYY-MM-DD`, Israel
+ */
+function nextPriceList(day, lists = PRICE_LISTS) {
+  return lists.find((pl) => pl.effectiveFrom > day) ?? null;
+}
+
+/** «2027-07-01» as «1.7.2027». */
+function listDay(/** @type {string} */ iso) {
+  const [year, month, day] = iso.split("-");
+  return `${Number(day)}.${Number(month)}.${year}`;
+}
+
+// Every value of a list a business may read about, and its line in
+// `pricing.page` (`coming_<key>`). PricingNextList.test.jsx fails when a value
+// of the list has no line here.
+const SHOWN_VALUES = [
+  "percent",
+  "subPercent",
+  "monthly",
+  "yearly",
+  "threshold",
+  "bagFee",
+  "subBagFee",
+  "disputeDays",
+  "trialDays",
+  "earlyMonths",
+  "noticeDays",
+  "priceChangeDays",
+];
+const BAG_VALUES = ["bagFee", "subBagFee"];
+
+/**
+ * What the coming list changes, for the price page.
+ * @param {string} day `YYYY-MM-DD`, Israel
+ * @param {boolean} bagsOn `rescueBagsEnabled()`
+ * @returns {{ from: string, lines: { key: string, to: string, was: string }[] } | null}
+ */
+export function comingPrices(day, bagsOn, lists = PRICE_LISTS) {
+  const next = nextPriceList(day, lists);
+  if (!next) return null;
+  /** @type {Record<string, string>} */
+  const was = pricingCopyValues(priceListOn(day, lists));
+  /** @type {Record<string, string>} */
+  const to = pricingCopyValues(next);
+  const lines = SHOWN_VALUES.filter((key) => was[key] !== to[key] && (bagsOn || !BAG_VALUES.includes(key))).map(
+    (key) => ({ key, to: to[key], was: was[key] }),
+  );
+  return lines.length > 0 ? { from: listDay(next.effectiveFrom), lines } : null;
+}
+
 /** A percent or a shekel fee as whole hundredths: in JS 3 − 2.6 is not 0.4. */
 const hundredths = (/** @type {number} */ n) => Math.round(n * 100);
 
@@ -144,10 +197,9 @@ export function pricingCopyValues(list = currentPriceList()) {
   const monthAbove = list.thresholdPaidBookingsPerMonth * 1.2;
   // A busy month, where the subscription is the cheaper track.
   const bigMonth = list.thresholdPaidBookingsPerMonth * 3;
-  const [year, month, day] = list.effectiveFrom.split("-");
   return {
     // «14.11.2026» — the day this list took effect, shown on the price list.
-    asOf: `${Number(day)}.${Number(month)}.${year}`,
+    asOf: listDay(list.effectiveFrom),
     examplePrice: String(list.exampleBookingPrice),
     exampleFee: String((list.exampleBookingPrice * list.commission.paidBookingPercent) / 100),
     monthly: String(list.subscription.monthly),
@@ -230,6 +282,9 @@ export const PRICING_COPY_KEYS = Object.freeze([
  * fails when a `pricing.page` sentence mentions bags and is not listed here.
  */
 export const RESCUE_COPY_KEYS = Object.freeze(["sub_fee", "counted_body", "early_body"]);
+
+/** Is «an order you did not mark is counted» on the price page and its .md (MEH-3180)? */
+export const UNMARKED_ORDERS_COUNT = SHARED.unmarked_orders_count;
 
 /**
  * @param {string} key a key under `pricing.page`

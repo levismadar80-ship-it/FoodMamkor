@@ -13,8 +13,8 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
-import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
-import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
+import { comingPricesToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
@@ -112,6 +112,7 @@ export default async function PricingPage({ params }) {
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
+  const coming = await comingPricesToday(bags);
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
@@ -203,6 +204,7 @@ export default async function PricingPage({ params }) {
             </p>
             <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
               <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
+              <p className="leading-relaxed text-text" data-testid="pricing-fee-off">{t("fee_off")}</p>
               <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("fee_fit")}</p>
                 <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
@@ -212,18 +214,18 @@ export default async function PricingPage({ params }) {
               </div>
             </OptionCard>
           </div>
-          <div
-            className="mt-3 flex flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4"
-            data-testid="pricing-stay-free"
-          >
-            <p className="font-headline-md text-lg font-bold text-primary-dark">
-              {t("stay_title")}: {t("stay_price")}
-            </p>
-            <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
-            <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("stay_more")} testId="pricing-stay-more">
-              <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
-            </MoreDetails>
-          </div>
+          {/* Terms §11 «change»: a new list is on this page before it applies. */}
+          {coming && (
+            <div className={`${CARD} mt-4`} data-testid="pricing-next">
+              <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("coming_title", { from: coming.from })}</h3>
+              <p className="mb-3 leading-relaxed text-text/85">{t("coming_lead")}</p>
+              <ul className="list-disc space-y-2 ps-5 leading-relaxed text-text">
+                {coming.lines.map(({ key, to, was }) => (
+                  <li key={key}>{t(`coming_${key}`, { to, was })}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}
           </p>
@@ -250,7 +252,10 @@ export default async function PricingPage({ params }) {
                     className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
                   />
                 </summary>
-                <p className="px-5 pb-5 leading-relaxed text-text/85">{t(pricingCopyKey(`${key}_body`, bags), v)}</p>
+                <p className="px-5 pb-5 leading-relaxed text-text/85">
+                  {t(pricingCopyKey(`${key}_body`, bags), v)}
+                  {key === "counted" && UNMARKED_ORDERS_COUNT && ` ${t("counted_unmarked")}`}
+                </p>
               </details>
             ))}
           </div>

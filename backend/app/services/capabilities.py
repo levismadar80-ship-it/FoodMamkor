@@ -39,7 +39,8 @@ LAUNCH_STATE: Final = "launch"
 # launch    — the default; the business has not been asked to pay.
 # notice    — it reached the amount and got its written notice; still open.
 # active    — it chose a track and pays.
-# page_only — it chose (or let the notice run out into) the free page only.
+# page_only — not used: the track was dropped before billing began (Sapir
+#             24/12/2026). The database still allows the word, so it has an answer.
 # unpaid    — a charge was not paid after the reminder.
 CLOSED_STATES: Final = frozenset({"page_only", "unpaid"})
 
