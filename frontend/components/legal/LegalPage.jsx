@@ -12,6 +12,8 @@
  * History:  MEH-3623 (creation: the three pages carried the same 20-line
  *           shell; clone-baseline listed privacy↔terms at 18 windows).
  */
+import { useTranslations } from "next-intl";
+import { CaretDown } from "@phosphor-icons/react/ssr";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -24,6 +26,7 @@ import PageTitle from "@/components/ui/PageTitle";
  * }} props
  */
 export default function LegalPage({ testId, heading, dateLines, sections }) {
+  const t = useTranslations("common");
   return (
     <section className="min-h-svh" data-testid={testId}>
       <div className="max-w-3xl mx-auto px-4 py-16">
@@ -39,12 +42,40 @@ export default function LegalPage({ testId, heading, dateLines, sections }) {
           </p>
         ))}
 
+        {/* Long documents: jump to a section instead of scrolling past them all. */}
+        {sections.length > 4 && (
+          <details className="group mb-4 bg-surface rounded-lg border border-border" data-testid="legal-contents">
+            <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 px-7 py-3 font-semibold text-text rounded-lg focus-ring [&::-webkit-details-marker]:hidden">
+              {t("contents")}
+              <CaretDown
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-primary transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <nav aria-label={t("contents")} className="px-7 pb-3">
+              <ul>
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${section.id}`}
+                      className="flex min-h-touch items-center text-primary underline underline-offset-4"
+                    >
+                      {section.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        )}
+
         <div className="space-y-4">
           {sections.map((section) => (
             <section
               key={section.id}
               id={section.id}
-              className="bg-surface rounded-lg p-7 border border-border shadow-sm"
+              className="scroll-mt-24 bg-surface rounded-lg p-7 border border-border shadow-sm"
             >
               <SectionHeading size="content" className="mb-3">
                 {section.title}

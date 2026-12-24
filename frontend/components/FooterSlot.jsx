@@ -9,6 +9,17 @@ import { usePathname } from "@/i18n/navigation";
 import Footer from "@/components/Footer";
 import DashboardFooter from "@/components/DashboardFooter";
 
+const SINGLE_TASK = [
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/account-deleted",
+  "/newsletter",
+  "/unsubscribe",
+  "/oauth",
+];
+
 /**
  * MEH-30 #6 — the /map page fills the viewport with the Leaflet map +
  * bottom sheet; the site footer below it would eat vertical space and
@@ -32,6 +43,11 @@ export default function FooterSlot({ year }) {
   // as the producer dashboard above (the consumer footer is public navigation
   // + newsletter signup under an approvals queue).
   if (pathname === "/admin" || pathname?.startsWith("/admin/")) {
+    return <DashboardFooter year={year} />;
+  }
+  // Sign-in, unsubscribe and e-mailed-link pages do one thing: the full footer
+  // (with its newsletter sign-up) was more than half of them on a phone.
+  if (SINGLE_TASK.some((path) => pathname === path || pathname?.startsWith(`${path}/`))) {
     return <DashboardFooter year={year} />;
   }
   return <Footer year={year} />;
