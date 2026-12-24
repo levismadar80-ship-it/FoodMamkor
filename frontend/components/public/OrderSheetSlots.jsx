@@ -163,8 +163,9 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         options={day.slots.map((slot) => {
           const ends = rangeEnds(slot.start, slot.end);
           // MEH-4004: the full «day, from–until» stays the button's name.
-          const label = t(slot.full ? "slot_time_full" : "slot_time", ends);
-          return { value: slot.start, group: one ? name(slot) : undefined, label, ariaLabel: t(slot.full ? "slot_full" : "slot", { day: name(slot), ...ends }), muted: slot.full };
+          const label = t("slot_time", ends);
+          const sub = slot.full ? t("day_full_short") : undefined;
+          return { value: slot.start, group: one ? name(slot) : undefined, label, sub, ariaLabel: t(slot.full ? "slot_full" : "slot", { day: name(slot), ...ends }), muted: slot.full };
         })}
         onChange={pickTime}
         testId="order-sheet-slot"
