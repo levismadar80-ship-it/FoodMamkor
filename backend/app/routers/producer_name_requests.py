@@ -3,7 +3,7 @@ Module:   producer_name_requests
 Purpose:  The re-moderated route for changing a business name — owner files a
           request, the public name holds still, an admin approves or rejects.
 Touches:  producer_name_change_requests (read/write), producers.name (write,
-          ONLY inside an admin approval).
+          ONLY inside an admin approval). Emails the owner the decision.
 Does NOT: expose `name` on the owner's ordinary edit path. That was removed in
           MEH-1851 and stays removed — see producer_me.py
           `_PRODUCER_WRITABLE_FIELDS`. Nothing here re-opens it.
@@ -15,7 +15,7 @@ History:  MEH-1872 (creation) — reopens the gap MEH-1851 left when it closed
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
@@ -27,6 +27,12 @@ from app.schemas.schemas import (
     ProducerNameChangeRequestOut,
     ProducerNameChangeRequestUpdate,
 )
+from app.services.content_notifications import (
+    notify_name_approved,
+    notify_name_rejected,
+)
+from app.services.content_publish import owner_email
+from app.services.submission_gate import is_host_page
 from app.utils.clock import utc_now
 
 router = APIRouter(tags=["producer-name-requests"])
@@ -131,15 +137,46 @@ def list_name_change_requests(
     )
 
 
+def _mail_decision(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    row: ProducerNameChangeRequest,
+    reason: str | None,
+) -> None:
+    """MEH-4467: the form promises «נשלח עדכון כשהשם החדש יאושר», and nothing
+    was sent. After the commit: a mail problem never undoes the decision."""
+    producer = db.get(Producer, row.producer_id)
+    email = owner_email(db, row.producer_id)  # type: ignore[arg-type]
+    if producer is None or not email:
+        return
+    name = str(row.requested_name)
+    test_cause = bool(producer.is_test)
+    if row.status == "rejected":
+        background_tasks.add_task(
+            notify_name_rejected, email, name, reason, test_cause=test_cause
+        )
+        return
+    public = producer.status == "approved" and producer.slug
+    background_tasks.add_task(
+        notify_name_approved,
+        email,
+        name,
+        f"/p/{producer.slug}" if public else None,
+        host_page=is_host_page(producer),
+        test_cause=test_cause,
+    )
+
+
 @router.patch(
     "/admin/name-change-requests/{request_id}",
     response_model=ProducerNameChangeRequestOut,
 )
 @limiter.limit("60/minute")
-def review_name_change_request(
+def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     request_id: UUID,
     body: ProducerNameChangeRequestUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ) -> ProducerNameChangeRequestOut | ProducerNameChangeRequest:
@@ -162,7 +199,11 @@ def review_name_change_request(
     row.status = body.status  # type: ignore[assignment]
     if body.admin_notes is not None:
         row.admin_notes = body.admin_notes  # type: ignore[assignment]
+    elif body.status == "rejected" and body.reason_for_business:
+        # Kept with the decision, so the team can see later what it told her.
+        row.admin_notes = body.reason_for_business  # type: ignore[assignment]
     row.reviewed_at = utc_now()  # type: ignore[assignment]
     db.commit()
     db.refresh(row)
+    _mail_decision(background_tasks, db, row, body.reason_for_business)
     return row

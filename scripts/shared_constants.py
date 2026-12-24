@@ -300,6 +300,9 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
     },
     "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
+    "app.schemas.group_buys_requests": {
+        "ProducerNameChangeRequestUpdate": ("reason_for_business",)
+    },
     "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
     "app.schemas.admin_passkey": {"RegisterVerify": ("name",)},
     "app.schemas.admin_review": {"AdminChecklistItemIn": ("label", "hint")},

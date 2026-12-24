@@ -4,7 +4,8 @@
 /**
  * Module:   admin/name-change-requests/page
  * Purpose:  Admin moderation queue for business-name change requests — old
- *           name and requested name side by side, approve or reject.
+ *           name and requested name side by side, approve or reject, with an
+ *           optional reason that the business reads in the email (MEH-4467).
  * Touches:  GET /admin/name-change-requests?status=pending (read);
  *           PATCH /admin/name-change-requests/{id} (write — the ONLY path that
  *           moves producers.name).
@@ -21,6 +22,7 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -31,6 +33,8 @@ import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -39,6 +43,7 @@ export default function AdminNameChangeRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const [reasons, setReasons] = useState(/** @type {Record<string, string>} */ ({}));
 
   const STATUS_LABELS = {
     pending: t("status.pending"),
@@ -64,7 +69,11 @@ export default function AdminNameChangeRequestsPage() {
   const review = async (requestId, status) => {
     setActionLoading(requestId);
     try {
-      await api.patch(`/admin/name-change-requests/${requestId}`, { status });
+      const reason = (reasons[requestId] || "").trim();
+      await api.patch(
+        `/admin/name-change-requests/${requestId}`,
+        status === "rejected" && reason ? { status, reason_for_business: reason } : { status }
+      );
       // Drop the row rather than recolour it: this queue is filtered to
       // ?status=pending, so a decided request no longer belongs to the list
       // being displayed. Leaving it would show a row the next reload won't.
@@ -155,6 +164,17 @@ export default function AdminNameChangeRequestsPage() {
                   </span>
                 )}
               </div>
+
+              {r.status === "pending" && (
+                <Textarea
+                  label={t("reject_reason_label")}
+                  value={reasons[r.id] || ""}
+                  onChange={(e) => setReasons((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                  rows={2}
+                  data-testid="name-change-reject-reason"
+                  {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestUpdate.reason_for_business)}
+                />
+              )}
 
               {r.status === "pending" && (
                 <div className="flex gap-3 flex-wrap">
