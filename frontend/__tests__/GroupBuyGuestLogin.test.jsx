@@ -94,9 +94,9 @@ describe("GroupBuyDetailClient — guest join (MEH-2982)", () => {
     render(<GroupBuyDetailClient id="gb-1" />);
     const [submit] = await screen.findAllByRole("button", { name: "submit_login" });
     fireEvent.click(submit);
-    // The locale prefix comes from @/i18n/navigation's Link (mocked here).
+    // The sign-in window's link is a plain <a>, so it carries the language.
     const login = await screen.findByRole("link", { name: "login_cta" });
-    expect(login).toHaveAttribute("href", "/login?redirect=%2Fen%2Fgroup-buys%2Fgb-1");
+    expect(login).toHaveAttribute("href", "/en/login?redirect=%2Fen%2Fgroup-buys%2Fgb-1");
     window.history.pushState({}, "", "/");
   });
 });
