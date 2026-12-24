@@ -126,7 +126,7 @@ export const GUIDE_CLAIMS = {
       },
     ],
   },
-  "about_business.faq.new_site.q": { sha: "8e3a907a211b", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.new_site.q": { sha: "d047f4121b44", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.new_site.a": {
     sha: "4fc175e148e1",
     claims: [

@@ -46,7 +46,7 @@ import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";
 import JoinPage from "@/app/[locale]/join/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
-const Q = "מהמקור באמת יביא לי לקוחות?";
+const Q = "מהמקור באמת תביא לי לקוחות?";
 const A =
   "החנות שלכם עובדת מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, וקישור אחד לשלוח במקום לענות על אותן שאלות. אם אתם מסכימים, נספר עליכם באינסטגרם ובפייסבוק של מהמקור. החנות שלכם פתוחה לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו אליה וכמה פנו אליכם.";
 const TOOLS = he.pricing.page.tools_link;
