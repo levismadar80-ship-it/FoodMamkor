@@ -104,7 +104,9 @@ for (const route of ["/", "/about", "/help", "/terms"]) {
         return false;
       };
       const targets = Array.from(document.querySelectorAll("main :is(section, article, details, div, form, h1, h2, h3)[id]"))
-        .filter((el) => el.getClientRects().length > 0 && !el.closest("[role=dialog], .leaflet-container"));
+        // An empty element is a mount point (home's filter panel, inside the sticky
+        // search bar on a desktop), not a place a link leads to.
+        .filter((el) => el.getBoundingClientRect().height > 0 && !el.closest("[role=dialog], .leaflet-container"));
       const under: string[] = [];
       for (const el of targets) {
         el.scrollIntoView({ block: "start", behavior: "instant" });
