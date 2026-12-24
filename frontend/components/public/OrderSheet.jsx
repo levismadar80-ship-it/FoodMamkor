@@ -484,7 +484,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-40">
+          <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-[min(10rem,100%)]">
             {busy && <ButtonSpinner />}
             {inert ? t("preview_send") : sendLabel(quote, t, manual)}
           </Button>

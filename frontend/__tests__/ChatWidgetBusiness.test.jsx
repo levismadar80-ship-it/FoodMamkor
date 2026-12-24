@@ -75,6 +75,17 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("a link inside the chat closes the panel on a phone only", async () => {
+    post.mockResolvedValue({ data: { reply: "הכול כאן: /map" } });
+    renderPage();
+    fireEvent.click(screen.getByTestId("business-chat-open"));
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: B.prompts.delivery }));
+    });
+    fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("link")[0]);
+    expect(Boolean(screen.queryByRole("dialog"))).toBe(desktop);
+  });
+
   it("shows no floating launcher and no panel until the page's button is tapped", () => {
     renderPage();
     expect(screen.getByTestId("business-chat-prompt")).toHaveTextContent(B.page_title.replace("{name}", PRODUCER.name));

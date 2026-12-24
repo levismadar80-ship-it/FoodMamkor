@@ -505,6 +505,8 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           style={panelStyle}
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
+          // MEH-4467: on a phone the panel covers the page a chat link opens.
+          onClick={(e) => { if (!isDesktop && e.target.closest("a[href]")) setOpen(false); }}
           aria-modal="false"
           data-yield-to-modal=""
           aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_label")}

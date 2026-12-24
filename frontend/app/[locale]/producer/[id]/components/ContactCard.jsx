@@ -404,7 +404,7 @@ export default function ContactCard({ producer, isVacation }) {
             <Button
               variant="primary"
               size="lg"
-              className="flex-1 min-w-40"
+              className="flex-1 min-w-[min(10rem,100%)]"
               onClick={scrollToProducts}
               data-testid="site-order-cta"
             >
