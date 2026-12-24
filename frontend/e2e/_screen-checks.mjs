@@ -907,7 +907,9 @@ export async function numberRowChecks(page) {
  *
  * Phone widths only (under 768). A WARN: a row of its own can be the right
  * choice (a reply link under a review), so the eye decides.
- * Not seen: a card shown once, a wide button, a control inside a dialog.
+ * Not seen: a card shown once or under LONE_MIN_ITEM px high, cards whose
+ * classes differ by state, a wide button, a control inside a dialog or the
+ * card's own header or footer, and a button beside a photo as tall as the card.
  * @param {import("@playwright/test").Page} page
  */
 export async function loneButtonChecks(page) {
@@ -928,11 +930,26 @@ export async function loneButtonChecks(page) {
       return s.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(s.borderTopWidth) > 0 || s.textDecorationLine.includes("underline");
     };
     const main = document.querySelector("main") || document.body;
+    // Sections and forms that share a class are parts of a page, not cards.
+    const canBeCard = (el) => !/^(SECTION|FORM|FIELDSET)$/.test(el.tagName);
+    // Counted once per parent, so a list of thousands stays linear.
+    const twinsByParent = new Map();
+    const twinsOf = (el) => {
+      const parent = el.parentElement;
+      if (!twinsByParent.has(parent)) {
+        const counts = new Map();
+        for (const x of parent.children) {
+          if (!shown(x)) continue;
+          const kind = `${x.tagName}|${x.className}`;
+          counts.set(kind, (counts.get(kind) || 0) + 1);
+        }
+        twinsByParent.set(parent, counts);
+      }
+      return twinsByParent.get(parent).get(`${el.tagName}|${el.className}`) || 0;
+    };
     const itemOf = (el) => {
       for (let p = el.parentElement; p && p !== main && p.parentElement; p = p.parentElement) {
-        if (p.getBoundingClientRect().height <= LONE_MIN_ITEM) continue;
-        const twins = [...p.parentElement.children].filter((x) => x.tagName === p.tagName && x.className === p.className && shown(x));
-        if (twins.length >= 2) return p;
+        if (canBeCard(p) && p.getBoundingClientRect().height > LONE_MIN_ITEM && twinsOf(p) >= 2) return p;
       }
       return null;
     };
@@ -975,7 +992,7 @@ export async function loneButtonChecks(page) {
     const out = hits.length
       ? [{
           severity: "WARN",
-          checkName: "Small button alone on a row in every card",
+          checkName: "Small button alone on a row, card after card",
           detail: hits.slice(0, 3).map((f) => `"${f.text}" ${f.w}px of ${f.card}px, ${f.h}px high, in ${f.items.size} cards from y=${f.y}`).join(" | "),
         }]
       : [];

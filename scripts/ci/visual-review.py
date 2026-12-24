@@ -63,7 +63,8 @@ CHECKLIST = """\
 8. The measured lines under each shot come from screenChecks. Each one is a
    finding unless the image shows it is harmless; say which. «not run on this
    head» is not a finding: it only means you have no measurements for that
-   shot, so look harder.
+   shot, so look harder. «Small button alone on a row» is harmless for a reply
+   link under a review, or where a mistaken tap would do harm.
 
 The design skills, run here on every screen PR instead of trusted from a
 Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).

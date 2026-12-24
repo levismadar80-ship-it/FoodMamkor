@@ -462,14 +462,14 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     .join("")}</div>`;
   const add = (i: number, width: string) => `<button aria-label="הוספה מוצר ${i}" style="width:${width};height:44px">הוספה</button>`;
 
-  test("a small button alone on a row of every card is flagged; beside the price, wide, or in one card it is not", async ({ page }) => {
+  test("a small button alone on a row, card after card, is flagged; beside the price, wide, in one card or in a page section it is not", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
     const bad = await loneButtonChecks(page);
     expect(bad.metrics).toEqual({ measured: true, controls: 2 });
     expect(bad.out).toHaveLength(1);
     expect(bad.out[0].detail).toContain("in 2 cards");
-    expect((await screenChecks(page, "lone-button")).problems.join("\n")).toContain("Small button alone on a row in every card");
+    expect((await screenChecks(page, "lone-button")).problems.join("\n")).toContain("Small button alone on a row, card after card");
 
     const clean = [
       cards((i) => `<div style="display:flex;justify-content:space-between;align-items:center"><span>₪ 2${i}</span>${add(i, "65px")}</div>`),
@@ -481,6 +481,14 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
       const good = await loneButtonChecks(page);
       expect(good.metrics.controls, html).toBeGreaterThan(0);
       expect(good.out, html).toEqual([]);
+    }
+    // Two page sections with one class are not two cards, and a dialog is left out.
+    for (const html of [
+      cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`).replaceAll("article", "section"),
+      `<div role="dialog">${cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)}</div>`,
+    ]) {
+      await load(page, doc(html));
+      expect(await loneButtonChecks(page), html).toEqual({ out: [], metrics: { measured: true, controls: 0 } });
     }
 
     await page.setViewportSize({ width: 1280, height: 800 });
