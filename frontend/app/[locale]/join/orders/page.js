@@ -145,7 +145,7 @@ export default async function OrdersGuidePage({ params }) {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: linkTo("/register/producer", "orders-guide-register") })}</p>
+          <p className="mt-5 text-sm text-text/85 sm:max-w-none">{t.rich("fit", { link: linkTo("/register/producer", "orders-guide-register") })}</p>
           <p className="mt-5">
             <Link href={DASHBOARD_ORDERS} className={CTA} data-testid="orders-guide-cta">{t("cta")}</Link>
           </p>
