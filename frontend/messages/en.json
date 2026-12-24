@@ -5625,7 +5625,7 @@
   "delivery_waitlist_host_confirm": {
     "meta_title": "Pickup point confirmation",
     "loading": "Confirming…",
-    "success_title": "Thanks! Your email was passed to {producer}",
+    "success_title": "Thanks! Your email address was passed to {producer}",
     "error_title": "This link is no longer active",
     "cta_home": "Back to home",
     "expired_resent_body": "We've emailed you a new one.",
@@ -10709,7 +10709,7 @@
       "switch_account": "Switch account"
     },
     "has_business": {
-      "body": "Each account runs one business, and this one already has one. Is this shop yours? <contact>Write to us</contact> and we'll move it. Is it another business's? Sign in with another account.",
+      "body": "Each account runs one business, and this one already has one. Is this shop yours too? <contact>Write to us</contact> and we'll help. Is it another business's? Sign in with another account.",
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
