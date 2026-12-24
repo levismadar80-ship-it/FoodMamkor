@@ -6205,7 +6205,6 @@
       "col_social": "Instagram or WhatsApp",
       "col_site": "The site you already have",
       "col_page": "Mehamakor",
-      "legend": "The green line shows who has the advantage on each topic. A row with no green line has no clear advantage.",
       "stronger": "Advantage",
       "social": {
         "answer_title": "Are Instagram or WhatsApp enough?",
@@ -6320,7 +6319,7 @@
           "cost": {
             "topic": "What it costs",
             "other": "Depends on the system you chose",
-            "ours": "The shop is free. Later there will be a commission, only on orders and paid sign-ups through Mehamakor"
+            "ours": "The shop is free. Later there will be a commission, only on orders and paid sign-ups that came through Mehamakor"
           },
           "update": {
             "topic": "Updating prices",

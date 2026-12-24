@@ -59,15 +59,15 @@ describe("/join/instagram", () => {
     const rows = within(table).getAllByTestId("join-compare-row");
     const read = rows.map((row) => [
       within(row).getByRole("rowheader", { hidden: true }).textContent,
-      ...within(row).getAllByRole("cell", { hidden: true }).map((el) => el.textContent.replace(`${copy.stronger}: `, "")),
+      ...within(row).getAllByRole("cell", { hidden: true }).map((el) => el.lastChild.textContent),
     ]);
     expect(read).toEqual(Object.values(words.rows).map((row) => [row.topic, row.other, row.ours]));
     // A page that wins every topic is not believed: the other side takes at least two.
     const wins = rows.map((row) => row.dataset.wins);
     expect(wins.filter((w) => w === "other").length).toBeGreaterThanOrEqual(2);
-    // The mark is drawn, and said in words to a screen reader, in the winning cell only.
+    // The word «יתרון» stands in the winning cell only.
     rows.forEach((row) => {
-      const marked = within(row).getAllByRole("cell", { hidden: true }).map((el) => el.textContent.startsWith(`${copy.stronger}: `) && Boolean(within(el).queryByTestId("join-compare-mark")));
+      const marked = within(row).getAllByRole("cell", { hidden: true }).map((el) => within(el).queryByTestId("join-compare-mark")?.textContent === copy.stronger);
       expect(marked).toEqual([row.dataset.wins === "other", row.dataset.wins === "ours"]);
     });
   });

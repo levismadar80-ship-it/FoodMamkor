@@ -117,8 +117,7 @@ function Comparison({ comparison, t, sampleLabel }) {
         <Scene t={tOne} tag={sampleLabel} />
       </section>
       <section>
-        <SectionHeading id={headingId} className="mb-2 text-balance">{tOne("table_title")}</SectionHeading>
-        <p className="mb-5 text-fg-muted">{t("legend")}</p>
+        <SectionHeading id={headingId} className="mb-5 text-balance">{tOne("table_title")}</SectionHeading>
         <JoinCompareTable
           labelledBy={headingId}
           columns={{ topic: t("col_topic"), other: t(`col_${value}`), ours: t("col_page") }}
