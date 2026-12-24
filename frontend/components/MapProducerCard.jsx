@@ -2,9 +2,8 @@
 "use client";
 
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";

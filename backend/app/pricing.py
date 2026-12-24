@@ -142,22 +142,37 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
 )
 
 
-# MEH-3189: the exempt-dealer (עוסק פטור) turnover ceiling, in agorot.
-# 122,833 ₪ in force from 1/1/2026: the Tax Authority's VAT amounts table
-# (gov.il/he/departments/general/vat-rate-amount-new, read 21/11/2026). The
-# amount is updated every January; update the amount AND the year together.
+# MEH-3189: the exempt-dealer (עוסק פטור) turnover ceiling, in agorot, by the
+# year it is in force. One row per year, never edited afterwards (MEH-3739):
+# the 2027 row must not change what December 2026 is measured against.
+# Source: the Tax Authority's VAT amounts table
+# (gov.il/he/pages/vat-rate-amount-new; 2026 read 21/11 and 23/12/2026, when
+# 2027 was not there yet). Every January add the new year's row, on or after
+# 1 January, with the amount from that table.
 # MEH-4406: nobody has to remember it. LEGACY(2027-01-31, MEH-4406): the
-# 2027 amount replaces this one; from 1/2/2027 scripts/checks/legacy-expiry-check.sh
+# 2027 row is added here; from 1/2/2027 scripts/checks/legacy-expiry-check.sh
 # fails CI until it does, and the new date moves the marker a year on.
 # The admin screen shows the year next to it, so a stale amount is visible.
-# frontend/lib/pricing-calculator.js holds the same two values for the pricing
+# frontend/lib/pricing-calculator.js holds the newest row for the pricing
 # calculator (MEH-3739); frontend/__tests__/PricingCeilingSync.test.js fails
 # when they differ.
 # A constant on purpose, not an env var (same reason as BILLING_PHASE).
-EXEMPT_DEALER_CEILING_AGOROT: Final = 12_283_300
-EXEMPT_DEALER_CEILING_YEAR: Final = 2026
+EXEMPT_DEALER_CEILINGS_AGOROT: Final[dict[int, int]] = {
+    2026: 12_283_300,
+}
 # The admin is warned at these shares of the ceiling, lowest first.
 EXEMPT_DEALER_ALERT_PERCENTS: Final[tuple[int, ...]] = (70, 90)
+
+
+def exempt_dealer_ceiling(year: int) -> tuple[int, int]:
+    """The (year, agorot) row that applies to `year`.
+
+    A year whose amount is not published yet gets the last one before it; the
+    returned year lets the screen say so. A year before the table gets the first.
+    """
+    table = EXEMPT_DEALER_CEILINGS_AGOROT
+    row = max((y for y in table if y <= year), default=min(table))
+    return row, table[row]
 
 
 def billing_is_on() -> bool:

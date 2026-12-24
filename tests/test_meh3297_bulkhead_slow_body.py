@@ -357,8 +357,35 @@ def test_disconnect_mid_body_releases_budget(monkeypatch):
             headers=[(b"content-length", b"100")],
             drop_mid_body=True,
         )
-        assert status is None  # nothing sent to a client that is gone
+        assert status == 499  # as nginx logs it; the client is gone
         assert gated.buffered == 0
+
+    anyio.run(main)
+
+
+def test_disconnect_mid_body_is_not_a_server_error():
+    """MEH-3625: with no answer at all, the BaseHTTPMiddleware around the gate
+    raised «No response returned.», a 500 for every visitor who left mid-send
+    (603 of them on staging in one week)."""
+    from starlette.middleware.base import BaseHTTPMiddleware
+
+    async def passthrough(request, call_next):
+        return await call_next(request)
+
+    stack = BaseHTTPMiddleware(
+        DbBulkheadMiddleware(_app(), limit=1), dispatch=passthrough
+    )
+
+    async def main():
+        status, _ = await _call(
+            stack,
+            "POST",
+            "/echo",
+            body_chunks=[b"x" * 30],
+            headers=[(b"content-length", b"100")],
+            drop_mid_body=True,
+        )
+        assert status == 499
 
     anyio.run(main)
 

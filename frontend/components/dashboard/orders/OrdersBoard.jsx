@@ -3,9 +3,12 @@
 
 /**
  * Module:   OrdersBoard
- * Purpose:  The four order lists of the «הזמנות» tab — מחכות לטיפול /
- *           מאושרות / היום / הסתיימו — with a count on each tab, and the
- *           empty states: no order ever (approved copy) and an empty list.
+ * Purpose:  The order lists of the «הזמנות» tab — מאושרות / היום / הסתיימו,
+ *           and first «מחכות לתשובת הלקוח» while the business has a proposal
+ *           out — with a count on each tab, and the empty states: no order
+ *           ever (approved copy) and an empty list.
+ * Does NOT: show the orders that wait for the business's answer; those are
+ *           the section above it (OrdersWaiting.jsx).
  * Touches:  nothing — the page loads the orders; a changed order comes back
  *           through onChanged and moves list by itself (grouping is derived).
  * Related:  lib/product-orders.js (groupOrders), OrderCard.jsx
@@ -19,7 +22,8 @@
  *           MEH-4464 («היום» and «הסתיימו» also hold group buys and bags,
  *           with a type filter); MEH-4296 («בחירת כמה הזמנות», OrdersBulkSelect);
  *           MEH-4774 (the «עבר המועד» filter: orders whose window is over and
- *           nobody closed)
+ *           nobody closed); 23/12 (Sapir: «מחכות לטיפול» left the tabs for
+ *           a section of its own at the top of the page)
  */
 
 import { useState } from "react";
@@ -46,27 +50,31 @@ const tabId = (/** @type {string} */ key) => `orders-tab-btn-${key}`;
 
 const NO_TOOLS = { today: [], done: [] };
 
+/** The tabs on screen: «מחכות לתשובת הלקוח» only while it holds an order. @param {Record<string, any[]>} lists */
+const tabKeys = (lists) => LIST_KEYS.filter((key) => key !== "proposed" || lists.proposed.length > 0);
+
 /** @param {{ lists: Record<string, any[]>, current: string, onPick: (key: string) => void }} props  lists: what each tab counts */
 function ListTabs({ lists, current, onPick }) {
-  const t = useTranslations("dashboard.producer.orders.tabs");
+  const t = useTranslations("dashboard.producer.orders");
+  const keys = tabKeys(lists);
   // Roving tabindex (WAI-ARIA tabs): arrows move between tabs. The page is
   // RTL, so ArrowLeft is the NEXT tab. The handler sits on each tab, the
   // element that holds focus, not on the tablist (jsx-a11y
   // interactive-supports-focus, MEH-4467).
   const onKeyDown = (/** @type {React.KeyboardEvent<HTMLButtonElement>} */ e) => {
-    const at = LIST_KEYS.indexOf(/** @type {any} */ (current));
-    const last = LIST_KEYS.length - 1;
+    const at = keys.indexOf(/** @type {any} */ (current));
+    const last = keys.length - 1;
     const moves = { ArrowLeft: at + 1, ArrowRight: at - 1, Home: 0, End: last };
     const to = /** @type {Record<string, number>} */ (moves)[e.key];
     if (to === undefined) return;
     e.preventDefault();
-    const key = LIST_KEYS[(to + LIST_KEYS.length) % LIST_KEYS.length];
+    const key = keys[(to + keys.length) % keys.length];
     onPick(key);
     document.getElementById(tabId(key))?.focus();
   };
   return (
-    <div role="tablist" aria-label={t("aria")} className="flex gap-1 overflow-x-auto border-b border-border">
-      {LIST_KEYS.map((key) => (
+    <div role="tablist" aria-label={t("tabs.aria")} className="flex gap-1 overflow-x-auto border-b border-border">
+      {keys.map((key) => (
         <Pressable
           key={key}
           id={tabId(key)}
@@ -78,11 +86,11 @@ function ListTabs({ lists, current, onPick }) {
           data-testid={`orders-tab-${key}`}
           onClick={() => onPick(key)}
           onKeyDown={onKeyDown}
-          className={`flex-1 min-w-0 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
+          className={`flex-auto min-w-0 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
             current === key ? "border-primary text-primary" : "border-transparent text-fg-muted"
           }`}
         >
-          {`${t(key)} (${lists[key].length})`}
+          {`${t(`tabs.${key}`)} (${lists[key].length})`}
         </Pressable>
       ))}
     </div>
@@ -166,7 +174,7 @@ function OnlyFilters({ picks, only, onOnly }) {
 /**
  * MEH-4200: the list the owner's just-added order sits in, once per order.
  * The board may have been drawn before the order loaded (or kept from an
- * earlier visit), so its first pick («מחכות לטיפול») would hide it.
+ * earlier visit), so its first pick could hide it.
  * @param {Record<string, any[]>} lists
  * @param {(key: string) => void} setCurrent
  */
@@ -195,7 +203,11 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
   const picks = { past: pastDueOrders(orders), owed: owedOrders(orders) };
-  const [current, setCurrent] = useState(lists.waiting.length || !lists.confirmed.length ? "waiting" : "confirmed");
+  const [current, setCurrent] = useState(lists.proposed.length && !lists.confirmed.length ? "proposed" : "confirmed");
+  // The customer answered the last proposal: its tab is gone, so the list the
+  // order most likely moved to is open instead of a panel with no tab. Set, not
+  // derived: a later proposal must not pull her back out of «מאושרות».
+  if (current === "proposed" && lists.proposed.length === 0) setCurrent("confirmed");
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const search = useOrderSearch();
   const [kind, setKind] = useState("all");
@@ -204,7 +216,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   // itself, for good: the next window that passes must not bring it back.
   if (picked && picks[picked].length === 0) setPicked(null);
   const toolsOf = (/** @type {string} */ key) => /** @type {any[]} */ (/** @type {any} */ (tools)[key] ?? []);
-  const counted = Object.fromEntries(Object.keys(lists).map((key) => [key, [...lists[key], ...toolsOf(key)]]));
+  const counted = Object.fromEntries(LIST_KEYS.map((key) => [key, [...lists[key], ...toolsOf(key)]]));
   const pick = (/** @type {string} */ key) => {
     setCurrent(key);
     setKind("all");
@@ -222,7 +234,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
     <section className="space-y-3" data-testid="orders-board">
       <OrderSearchField search={search} />
       {search.active ? (
-        <OrderSearchResults search={search} onChanged={onChanged} payLink={payLink} />
+        <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (
         <BoardLists
           {...{ counted, picks, only, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver }}

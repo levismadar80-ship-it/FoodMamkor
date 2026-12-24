@@ -35,6 +35,15 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   if (!user) return null;
 
+  // Any way out of the thank-you (the button, Escape, the backdrop) leaves an
+  // empty form for the next report; an unsent text is kept.
+  const close = () => {
+    setShowModal(false);
+    if (!submitted) return;
+    setSubmitted(false);
+    setReason("");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!reason.trim()) return;
@@ -69,13 +78,13 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       </Pressable>
 
       {showModal && (
-        <Dialog labelledBy="report-dialog-title" onClose={() => setShowModal(false)}>
+        <Dialog labelledBy="report-dialog-title" onClose={close}>
             {submitted ? (
               <div className="text-center">
                 <p className="text-lg font-semibold mb-2">{t("success_title")}</p>
                 <p className="text-muted mb-4">{t("success_message")}</p>
                 <Button
-                  onClick={() => { setShowModal(false); setSubmitted(false); setReason(""); }}
+                  onClick={close}
                   variant="primary" size="lg"
                 >
                   {t("success_close")}
@@ -100,7 +109,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   </Button>
                   <Pressable
                     type="button"
-                    onClick={() => setShowModal(false)}
+                    onClick={close}
                     className="text-muted hover:text-text"
                   >
                     {t("cancel")}

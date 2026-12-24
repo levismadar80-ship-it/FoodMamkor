@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when frontend code uses `break-all`, which splits an email or
+#           a web address after any letter, or when a new page sends people to
+#           our mailbox instead of /contact (MEH-2109).
+#
 # text-wrap-guard.sh — BLOCKING guard (MEH-2109) for two things a phone
 # showed on /mcp (Sapir 11/12/2026):
 #

@@ -86,7 +86,7 @@ def send_billing_start_signal(db: Session, *, month: Month | None = None) -> boo
         logger.warning("[BILLING-SIGNAL] ADMIN_EMAIL not set — signal not sent")
         return False
     subject, body = build_email(view)
-    send_email(settings.admin_email, subject, body)
+    send_email(settings.admin_email, subject, body, kind="admin_ops_alert")
     _sent_months.add(target.label())
     logger.info("[BILLING-SIGNAL] sent for %s", target.label())
     return True

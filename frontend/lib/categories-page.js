@@ -2,9 +2,10 @@
 /**
  * Module:   categories-page
  * Purpose:  The groups of the «כל הקטגוריות» page (/categories, MEH-4615):
- *           every category with at least one approved business, under the six
- *           department groups of the /map and /producers chip row, each with
- *           its business count and its link.
+ *           every category with at least one approved business, ordered by the
+ *           six department groups of the /map and /producers chip row, each
+ *           with its business count and its link. The page draws the groups as
+ *           one grid with no headings (Sapir 23/12/2026); they set the order.
  * Touches:  nothing — pure data in, data out (no React, no fetch).
  * Does NOT: own the groups or their order (lib/map-chips.js CATEGORY_CHIPS,
  *           built from lib/category-taxonomy.js), the threshold of a category

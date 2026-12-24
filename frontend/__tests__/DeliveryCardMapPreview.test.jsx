@@ -87,6 +87,12 @@ describe("DeliveryCard map-tag preview (MEH-2561)", () => {
     expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
   });
 
+  it("site orders collected at the main address, no pickup point → «איסוף עצמי» (MEH-4786)", () => {
+    renderCard({ offers_pickup: true, locations: [{ kind: "primary", is_primary: true }] });
+    expect(keys()).toEqual(["pickup_only"]);
+    expect(screen.queryByTestId("delivery-map-preview-hint")).toBeNull();
+  });
+
   it("delivery areas only → «משלוח»", () => {
     renderCard({ offers_delivery: true, delivery_areas: [{ city: "חיפה" }] });
     expect(keys()).toEqual(["delivery_only"]);

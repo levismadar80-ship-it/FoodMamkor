@@ -23,6 +23,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
+/** @param {{ content: import("react").ReactNode, label?: string, className?: string, testId?: string }} props */
 export default function WhatsThis({ content, label, className = "", testId }) {
   const t = useTranslations("whats_this");
   const [open, setOpen] = useState(false);
@@ -39,7 +40,7 @@ export default function WhatsThis({ content, label, className = "", testId }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="min-h-touch min-w-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition"
+        className="min-h-touch min-w-touch md:min-w-0 inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition"
       >
         {t("trigger")}
       </Pressable>

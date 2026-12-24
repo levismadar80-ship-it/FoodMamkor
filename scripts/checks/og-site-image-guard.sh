@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a page's link preview has no image, or names the site
+#           image by its path instead of the shared constant (MEH-3590).
+#
 # og-site-image-guard.sh — every link preview has an image, and the site image
 # is named in one place (MEH-3590).
 #

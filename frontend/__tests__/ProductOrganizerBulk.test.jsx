@@ -170,6 +170,7 @@ describe("«הצעת קבוצות» (MEH-3478)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenNthCalledWith(1, "/producers/me/product-groups", {
         groups: [{ id: "g1", name: "לחמים" }, { name: "עוגות בית" }],
+        seen: { groups: [{ id: "g1", name: "לחמים" }] },
       }),
     );
     await waitFor(() =>
@@ -189,10 +190,26 @@ describe("«הצעת קבוצות» (MEH-3478)", () => {
       }),
     );
     await waitFor(() =>
-      expect(api.put).toHaveBeenNthCalledWith(4, "/producers/me/product-groups", { groups: GROUPS }),
+      expect(api.put).toHaveBeenNthCalledWith(4, "/producers/me/product-groups", {
+        groups: GROUPS,
+        seen: { groups: [...GROUPS, { id: "g2", name: "עוגות בית" }] },
+      }),
     );
     await waitFor(() => expect(screen.queryByText(O.suggest_saved)).toBeNull());
     expect(onChange.mock.calls.at(-1)[0].find((p) => p.id === "d").group_id).toBeNull();
+  });
+
+  it("a failed re-read of the groups saves nothing: the page's older list could delete a newer group", async () => {
+    mount();
+    await ready(2);
+    api.post.mockResolvedValueOnce({ data: SUGGESTION });
+    fireEvent.click(screen.getByRole("button", { name: O.suggest_cta }));
+    const preview = await screen.findByTestId("group-suggestion");
+    api.get.mockRejectedValueOnce({ response: { status: 503, data: {} } });
+    fireEvent.click(within(preview).getByRole("button", { name: O.suggest_save }));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalled());
+    expect(api.put).not.toHaveBeenCalled();
+    expect(screen.getByTestId("group-suggestion")).toBeInTheDocument();
   });
 
   // Review findings (rule 5a): «ביטול» must not undo the owner's own work, and
@@ -226,6 +243,7 @@ describe("«הצעת קבוצות» (MEH-3478)", () => {
     await applied();
     expect(api.put).toHaveBeenNthCalledWith(1, "/producers/me/product-groups", {
       groups: [{ id: "g1", name: "לחמים" }, { id: "gx", name: "מארזים" }, { name: "עוגות" }],
+      seen: { groups: [{ id: "g1", name: "לחמים" }, { id: "gx", name: "מארזים" }] },
     });
     api.put.mockClear();
     api.put.mockResolvedValueOnce({ data: [] }).mockResolvedValueOnce({ data: GROUPS });

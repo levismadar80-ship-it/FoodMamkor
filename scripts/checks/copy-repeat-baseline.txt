@@ -58,7 +58,6 @@ pair	shopper_faq.items.my_area.a
 pair	shopper_faq.items.pay.a
 pair	shopper_faq.items.pickup.a
 pair	shopper_faq.items.who.a
-pair	sweep_tail.messages.intro
 pair	terms.meta_description
 pair	terms.sections.age.body
 pair	terms.sections.ai_orders.p1
@@ -170,21 +169,14 @@ sibling	guides.index.heading	guides.index.og_description
 sibling	guides.index.meta_title	guides.index.intro
 sibling	guides.index.meta_title	guides.index.meta_description
 sibling	guides.index.meta_title	guides.index.og_description
-sibling	mcp_docs.sections.data.title	mcp_docs.sections.data.body
-sibling	my_orders.guest_link.title	my_orders.guest_link.verify_description
 sibling	orders_guide.after_steps.day_before.title	orders_guide.after_steps.day_before.body
 sibling	phone_verify.code_label	phone_verify.description
 sibling	phone_verify.reverify_title	phone_verify.description
 sibling	phone_verify.title	phone_verify.description
-sibling	pricing.page.fee_title	pricing.page.early_body
 sibling	pricing.page.h1	pricing.page.free_lead
 sibling	pricing.page.notice_title	pricing.page.dispute_body
 sibling	pricing.page.notice_title	pricing.page.early_body
-sibling	pricing.page.step2_title	pricing.page.launch_body
-sibling	pricing.page.step2_title	pricing.page.step2_body
-sibling	pricing.page.step2_title	pricing.page.step3_body
 sibling	pricing.page.sub_title	pricing.page.early_body
-sibling	pricing.page.sub_title	pricing.page.step3_body
 sibling	privacy.heading	privacy.meta_description
 sibling	privacy.meta_title	privacy.meta_description
 sibling	process.meta.og_title	process.meta.description

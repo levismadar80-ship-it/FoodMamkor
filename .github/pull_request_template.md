@@ -68,6 +68,7 @@ remembering.
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
 - [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
 - [ ] UI change: a `Screenshots:` link: the artifact link from the `PR screenshots` comment (390 WebKit + 1280 Chromium, captured by CI) (rules 23, 38). Skip for docs-only
+- [ ] A part added to an existing screen: a `Screen order:` line with the whole screen's order (docs/DESIGN.md «Screen order»)
 - [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary

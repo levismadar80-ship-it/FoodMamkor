@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { PendingProductStampsSchema } from "@/lib/api-responses";
@@ -62,11 +63,15 @@ export default function AdminPackagingStamps() {
       {failed && <InlineMessage tone="error">{t("load_error")}</InlineMessage>}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
       {rows && rows.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border">
-          {rows.map((row) => (
-            <StampItem key={row.product_id} row={row} onDone={() => drop(row.product_id)} t={t} />
-          ))}
-        </ul>
+        <AdminPagedList rows={rows}>
+          {(shown) => (
+            <ul className="divide-y divide-border border-y border-border">
+              {shown.map((row) => (
+                <StampItem key={row.product_id} row={row} onDone={() => drop(row.product_id)} t={t} />
+              ))}
+            </ul>
+          )}
+        </AdminPagedList>
       )}
     </section>
   );

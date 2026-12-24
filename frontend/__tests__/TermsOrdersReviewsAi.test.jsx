@@ -45,7 +45,7 @@ describe("terms page — §12–14", () => {
 });
 
 describe("privacy page — what the browser keeps", () => {
-  it.each(["he", "en"])("%s lists the six items between intro and outro", async (locale) => {
+  it.each(["he", "en"])("%s lists every item between intro and outro", async (locale) => {
     const page = await PrivacyPage({ params: Promise.resolve({ locale }) });
     render(
       <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]}>
@@ -54,7 +54,7 @@ describe("privacy page — what the browser keeps", () => {
     );
     const c = MESSAGES[locale].privacy.sections.cookies;
     expect(screen.getByText(c.storage_intro)).toBeTruthy();
-    const items = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => screen.getByText(c[`storage_${n}`]));
+    const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => screen.getByText(c[`storage_${n}`]));
     expect(items.every((el) => el.tagName === "LI")).toBe(true);
     expect(screen.getByText(c.storage_outro)).toBeTruthy();
   });

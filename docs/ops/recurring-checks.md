@@ -17,7 +17,8 @@
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
 | זמינות האתר | שהאתר והשרת עונים | `.github/workflows/uptime.yml` | GitHub | פעילה | issue ב-GitHub כשנופל |
-| זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | ממתינה להעלאה | issue ב-GitHub כשנופל |
+| זמינות האתר מ-Cloudflare | אותן בדיקות בלי מסע המשתמש ובלי Google Places, בלי תור של GitHub, ומהן נבנה גם עמוד המצב הציבורי `status.mehamakor.co.il`. ה-workflow נשאר הגיבוי | `infra/cloudflare/uptime-probe/` (Worker, cron :15/:45) | Cloudflare | ממתינה להעלאה | issue ב-GitHub כשנופל |
+| האתר איטי או מחזיר שגיאות | 100+ קריאות של מבקרים מעל 2 שניות בחצי שעה, או 50+ תשובות 5xx ברבע שעה (ספים והסבר: [SLO.md](../SLO.md)) | Sentry, monitors 11362896 ו-11362901, רצים כל הזמן | Sentry | פעילה (23/12) | מייל לחשבון ה-Sentry (levismadar80) |
 
 ## כל יום
 
@@ -48,6 +49,7 @@
 | התאמת PR | PR שמצבם לא תואם ל-Linear | `.github/workflows/pr-reconcile.yml`, א׳ 08:00 | GitHub | פעילה | GitHub |
 | PR ירוקים שלא בתור | PR ל-staging שעברו CI, Deploy ו-Repo guards ואין עליהם merge-queue | `recurring-checks.yml` (job ready_not_queued), כל יום 07:17 | GitHub | פעילה | issue «PR ירוקים שלא נכנסו לתור», נסגר כשאין |
 | **תחזוקה שבועית** | בריאות הריפו (קבצים יתומים, כללים שמפנים לקבצים שאינם, ושורות ב-`docs/ACCESS.md` שלא נבדקו מול הדף החי 120 יום, `scripts/checks/access-staleness.sh`) ותיקון חולשות בספריות, וסריקת זיכרון הפרויקט של החשבון לכללים שלא עברו לריפו (`scripts/ops/memory_rules_sweep.py`, MEH-4604) | `.github/workflows/recurring-checks.yml` (job weekly), ב׳ 06:40, בלי AI. סריקת הזיכרון נשארת ידנית בסבב החודשי | GitHub | פעילה | issue «בדיקה שבועית: אזהרות בריפו» כשיש ממצא |
+| דוח כניסות שבועי | תזכורת להכין דוח: כניסות מגוגל, צפיות, הדרך להזמנה ולהצטרפות, עד שלוש מסקנות (MEH-4733) | `recurring-checks.yml` (job traffic_report), ב׳ 06:40, בלי AI. הדוח עצמו בשיחה בפרויקט, לפי [weekly-traffic-report.md](./weekly-traffic-report.md) | GitHub | פעילה מהמיזוג | issue «תזכורת: דוח כניסות שבועי» |
 | סקירת רשתות | ביצועי הפוסטים ותוכנית לשבוע | משימה מתוזמנת, א׳ 10:40 | א׳ | מושהית | הודעה בפרויקט |
 | בדיקה שבועית על בתי עסק חיים | ה-golden set של קוראי ה-AI, ופיצ'ר אחד בשבוע על נתונים אמיתיים (מחירים, חיפוש, «פתוח עכשיו», מיילים, צ'אט, דשבורד, קורא מסך) | משימה מתוזמנת, א׳ 10:13 | ב׳ | **כובתה 16/12**, להקים בא׳ ([ההוראה](./scheduled-tasks-account-b.md#weekly-dogfooding)) | הערה ב-MEH-4554, PR לתיקונים |
 
@@ -59,6 +61,7 @@
 
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
+| איכות הקוד | המדדים שהשומרים כבר סופרים (קבצים גדולים, פונקציות מסובכות, קוד מועתק, קוד מת, כיסוי בדיקות) מול המצב לפני חודש, ועשרת הקבצים הגדולים שמשתנים הכי הרבה (`scripts/ops/quality_report.py`) | `recurring-checks.yml` (job monthly), בלי AI | GitHub | פעילה (הראשונה 1/1/2027) | בתוך ה-issue החודשי |
 | גרסת MCP | גרסה ראשית חדשה של `mcp` ב-PyPI מול `backend/uv.lock` | `recurring-checks.yml` (job monthly), בלי AI | GitHub | פעילה | issue כשיש גרסה ראשית חדשה |
 | בדיקת מוטציות | מכניסה כ-1,700 באגים מכוונים לקוד הכסף וההרשאות, ובודקת שהטסטים תופסים אותם (`scripts/mutation/run.sh`) | `recurring-checks.yml` (job mutation), ב-4 לחודש 00:17, בערך שעתיים, בלי AI | GitHub | פעילה (הראשונה 4/1/2027) | issue כשיש באג שאף טסט לא תפס, או כשההרצה לא הושלמה |
 | כלי שרת ה-MCP | כל 10 הכלים הציבוריים נקראים ב-production, והתשובה נבדקת: מחיר לסל, קישורים לאתר, ספירות שמתאימות (`scripts/checks/mcp_journey.py`) | `uptime.yml`, כל 30 דקות, דרך `smoke_production.py`, בלי AI | GitHub | פעילה | issue אחרי שני כישלונות |

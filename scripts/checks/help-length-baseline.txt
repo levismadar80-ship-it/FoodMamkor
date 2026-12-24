@@ -12,6 +12,8 @@ admin.billing.year_note	18
 admin.business_events.intro	18
 admin.business_experiences.intro	29
 admin.category_requests.subtitle	19
+admin.emails.resend_hint	20
+admin.emails.subtitle	19
 admin.kashrut.reminders.subtitle	15
 admin.kashrut.revoke_modal.body	15
 admin.kashrut.stamps.subtitle	17
@@ -59,9 +61,11 @@ auth.register.producer.name_check.body	15
 auth.register.producer.preflight.after_body	26
 auth.register.producer.preflight.group_buy_note	19
 auth.register.producer.submit_next_hint	18
+auth.register.producer.success.inbox_body	17
 dashboard.producer.availability.intro	19
 dashboard.producer.certificates.intro	39
 dashboard.producer.contact_channels.subtitle	15
+dashboard.producer.custom_questions.subtitle	23
 dashboard.producer.days_share.intro	23
 dashboard.producer.delivery.catalog_intro	24
 dashboard.producer.delivery.fill_intro	29
@@ -69,6 +73,8 @@ dashboard.producer.delivery.map_preview_arranged_hint	15
 dashboard.producer.delivery.order_lead_hint	28
 dashboard.producer.dietaryScope.scope_helper	17
 dashboard.producer.draft.body	16
+dashboard.producer.faq.intro	24
+dashboard.producer.faq.unanswered_intro	26
 dashboard.producer.grassFed.scope_helper	15
 dashboard.producer.kashrut.intro	17
 dashboard.producer.kashrut.none_helper	22
@@ -128,6 +134,7 @@ settings.locations.form.pickup_days_hint	15
 settings.locations.form.pickup_note_hint	19
 settings.locations.intro	18
 settings.products.catalog_sync.intro	22
+settings.products.delete_confirm.body	15
 settings.products.empty.description	17
 settings.products.form.cost_help	19
 settings.products.form.stamp_help	25

@@ -52,7 +52,7 @@ export function ScreenshotEntries({ busy, onFiles }) {
   return (
     <>
       {SOURCES.map(({ source, Icon }) => (
-        <Button key={source} type="button" variant="text" size="sm" aria-expanded={open === source}
+        <Button key={source} type="button" variant="outlined" size="sm" aria-expanded={open === source}
           aria-controls={panelId} data-testid={`${source}-entry`}
           leadingIcon={<Icon size={16} aria-hidden="true" />}
           onClick={() => setOpen((o) => (o === source ? null : source))}>
@@ -63,9 +63,9 @@ export function ScreenshotEntries({ busy, onFiles }) {
         <div id={panelId} data-testid={`${open}-panel`} className="basis-full rounded-lg bg-primary/5 p-3">
           <p className="text-sm font-semibold text-text">{t(`${open}_title`)}</p>
           <p className="text-sm text-fg-muted mt-1 mb-3">{ts(`${open}_how`)}</p>
-          <Button type="button" variant="outlined" size="sm" loading={busy} disabled={busy}
+          <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={t("reading")} disabled={busy}
             onClick={() => inputRef.current?.click()}>
-            {busy ? t("reading") : ts("pick")}
+            {ts("pick")}
           </Button>
           <input ref={inputRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only"
             tabIndex={-1} aria-hidden="true" data-testid={`${open}-file-input`}

@@ -49,7 +49,7 @@ describe("LogoCard", () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ logo_url: "https://cdn/logo.png" }));
     expect(api.post).toHaveBeenCalledWith("/upload/image", expect.anything());
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { logo_url: "https://cdn/logo.png" });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { logo_url: "https://cdn/logo.png", seen: { logo_url: null } });
     expect(screen.getByTestId("logo-preview").getAttribute("src")).toBe("https://cdn/logo.png");
     expect(screen.getByText(L.replace_cta)).toBeTruthy();
   });
@@ -59,7 +59,7 @@ describe("LogoCard", () => {
     fireEvent.click(screen.getByTestId("logo-remove"));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ logo_url: null }));
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { logo_url: null });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { logo_url: null, seen: { logo_url: "https://cdn/old.png" } });
     expect(screen.queryByTestId("logo-preview")).toBeNull();
   });
 

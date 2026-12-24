@@ -22,6 +22,7 @@ import { SkeletonForm } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 // ============================================================
 // MEH-1872 — business-name editor with re-moderation.
@@ -45,6 +46,7 @@ import SHARED from "@/lib/server-constants.json";
 // ============================================================
 export function BusinessNameCard({ profile }) {
   const t = useTranslations("dashboard.producer.name_change");
+  const tMissing = useTranslations("forms.missing");
   const [requestedName, setRequestedName] = useState("");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(null);
@@ -79,11 +81,13 @@ export function BusinessNameCard({ profile }) {
 
   const trimmed = requestedName.trim();
   const unchanged = trimmed === (profile?.name || "").trim();
-  const canSubmit = trimmed.length >= 2 && !unchanged && !saving;
+  const missing = useMissingFields([
+    { id: "name-change-input", problem: trimmed.length < 2 ? tMissing("business_name") : unchanged && t("same_name_hint") },
+  ]);
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (saving || missing.stop()) return;
     setSaving(true);
     setError("");
     try {
@@ -145,6 +149,8 @@ export function BusinessNameCard({ profile }) {
       ) : (
         <form onSubmit={submit} className="space-y-3" data-testid="name-change-form">
           <Input
+            id="name-change-input"
+            error={missing.of("name-change-input")}
             label={t("requested_label")}
             helperText={t("requested_where")}
             value={requestedName}
@@ -162,7 +168,7 @@ export function BusinessNameCard({ profile }) {
             {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestCreate.reason)}
             data-testid="name-change-reason"
           />
-          {unchanged && trimmed.length > 0 && (
+          {unchanged && trimmed.length > 0 && !missing.of("name-change-input") && (
             <p className="text-sm text-fg-muted">{t("same_name_hint")}</p>
           )}
           {error && (
@@ -172,7 +178,7 @@ export function BusinessNameCard({ profile }) {
           )}
           <Button
             type="submit"
-            disabled={!canSubmit}
+            disabled={saving}
             variant="primary" size="sm"
             data-testid="name-change-submit"
           >

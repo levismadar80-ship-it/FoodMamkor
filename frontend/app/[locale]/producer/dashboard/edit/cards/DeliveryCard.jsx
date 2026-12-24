@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { fulfillmentTags, FULFILLMENT_WASH_GREEN, FULFILLMENT_WASH_NEUTRAL, FULFILLMENT_ICON_PX } from "@/lib/fulfillment-tags";
@@ -24,7 +25,7 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import DeliveryBulkDay from "./DeliveryBulkDay";
 import DeliveryZonesEditor, {
@@ -140,6 +141,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         .map((d) => [d.city, d.delivery_days ?? []]),
     ),
   };
+  const seen = useSeen(profile); // MEH-3625
   const [baseline, setBaseline] = useState(initial);
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -199,7 +201,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const mapTags = fulfillmentTags(
     {
       delivers: form.offersDelivery && (form.nationwide || form.cities.length > 0),
-      offersPickup: (profile?.locations ?? []).some(
+      // MEH-4786: or site orders collected at the main address (from the server).
+      offersPickup: !!profile?.offers_pickup || (profile?.locations ?? []).some(
         (loc) => loc?.kind === "pickup" || loc?.kind === "market_stand",
       ),
       storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),
@@ -277,7 +280,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       delivery_fee: toNullableInt(normalized.fees[c] ?? ""),
     }));
     try {
-      await api.put(saveUrl, {
+      const payload = {
         has_physical_location: normalized.hasPhysical,
         by_arrangement: normalized.byArrangement,
         offers_delivery: normalized.offersDelivery,
@@ -293,24 +296,15 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_days_min: normalized.dmin,
         delivery_days_max: normalized.dmax,
         delivery_zones: zones,
-      });
+      };
+      const res = await api.put(saveUrl, seen.add(payload));
+      seen.saved(payload, res);
       // Patch the parent profile so LocationCard gating + re-seeds stay in sync.
+      // Rows and zones as stored: the server copies a zone's terms onto its cities.
       onSave({
-        has_physical_location: normalized.hasPhysical,
-        by_arrangement: normalized.byArrangement,
-        offers_delivery: normalized.offersDelivery,
-        delivery_nationwide: normalized.nationwide,
-        delivery_areas: rows,
-        delivery_excluded_cities: normalized.excluded,
-        partner_stores: normalized.partnerStores,
-        sells_at_markets: normalized.sellsAtMarkets,
-        order_lead_days: normalized.leadDays,
-        delivery_fee: normalized.fee,
-        free_delivery_above: normalized.freeAbove,
-        delivery_min_order: normalized.minOrder,
-        delivery_days_min: normalized.dmin,
-        delivery_days_max: normalized.dmax,
-        delivery_zones: zones,
+        ...payload,
+        delivery_areas: res?.data?.delivery_areas ?? rows,
+        delivery_zones: res?.data?.delivery_zones ?? zones,
       });
       // MEH-1577: back to "" for the inputs — normalized carries null, and a
       // null <input value> makes React warn about an uncontrolled component.
@@ -701,15 +695,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty || blocked}
-        variant="primary" size="sm" className="mt-4"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} className="mt-4" />
     </div>
   );
 }

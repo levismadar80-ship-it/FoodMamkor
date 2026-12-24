@@ -873,6 +873,24 @@ def _kept_images(
     return kept
 
 
+def _store_pictures(
+    logo: str | None, add: list[str], user: Any, stored: list[str]
+) -> str | None:
+    """Copy the pictures in and return the new logo. Each copy is listed in
+    `stored` at once, so a failure half-way can still drop it."""
+    new_logo = _store_remote_image(logo, user) if logo else None
+    if new_logo:
+        stored.append(new_logo)
+    for url in add:
+        stored.append(_store_remote_image(url, user))
+    return new_logo
+
+
+def _picture_change(args: dict[str, Any], remove: list[str]) -> str:
+    fields = ", ".join(k for k in args if k != "business_id")
+    return fields + (" (removed pictures are deleted for good)" if remove else "")
+
+
 def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     """Set the logo and add or remove gallery pictures of a draft, from links
     to pictures on the web (a shop, an Instagram post's image)."""
@@ -896,8 +914,7 @@ def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
             ctx,
             tool,
             f"Change the pictures of the draft «{producer.name}»: "
-            + ", ".join(k for k in args if k != "business_id")
-            + (" (removed pictures are deleted for good)" if remove else ""),
+            + _picture_change(args, remove),
             args,
             before,
             {
@@ -915,11 +932,7 @@ def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     stored: list[str] = []
 
     def save(tasks: Any) -> Any:
-        new_logo = _store_remote_image(logo, user) if logo else None
-        if new_logo:
-            stored.append(new_logo)
-        for url in add:
-            stored.append(_store_remote_image(url, user))
+        new_logo = _store_pictures(logo, add, user, stored)
         update: dict[str, Any] = {}
         if new_logo:
             update["logo_url"] = new_logo

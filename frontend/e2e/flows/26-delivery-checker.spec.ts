@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
+import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 
 /**
@@ -65,6 +66,7 @@ const nationwidePlain = (ps: Producer[]) =>
 // only one copy to resolve to.
 async function openProducer(page: import("@playwright/test").Page, id: string | number) {
   await page.goto(`/producer/${id}`);
+  await openInfoRow(page, "delivery");
 }
 
 const input = (page: import("@playwright/test").Page) =>

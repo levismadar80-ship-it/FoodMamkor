@@ -55,6 +55,10 @@ function readOtpSentAt(key = SENT_AT_KEY) {
   }
 }
 
+/** Is a code for the shopper's own phone still waiting to be typed in this
+ *  tab? For a caller that keeps the `user` card closed until it is asked for. */
+export const isUserOtpPending = () => readOtpSentAt(USER_SENT_AT_KEY) > 0;
+
 function rememberOtpSent(key = SENT_AT_KEY) {
   try {
     globalThis.sessionStorage?.setItem(key, String(Date.now()));
@@ -72,7 +76,7 @@ function forgetOtpSent(key = SENT_AT_KEY) {
 }
 
 /**
- * @param {{ onVerified?: () => void, variant?: "submit" | "reverify" | "user" | "inline", title?: string, description?: string, phone?: string | null }} props
+ * @param {{ onVerified?: () => void, variant?: "submit" | "reverify" | "user" | "inline", title?: string, description?: string, phone?: string | null, bare?: boolean }} props
  * `phone` (MEH-3868): the business number the code goes to. When given, the
  * card names it and links to where it is changed. Not passed under the phone
  * field itself, nor for the `user` flow.
@@ -82,8 +86,10 @@ function forgetOtpSent(key = SENT_AT_KEY) {
  * `user` (MEH-3302): a shopper's OWN phone, for WhatsApp alerts. Posts to
  * /users/me/verify-phone*, takes its title and description from the caller,
  * and shows no toast — the caller's paused notice disappears on success.
+ * `bare`: the caller already draws the box and the title (the row on
+ * «ההזמנות שלי»), so only the description and the controls are drawn.
  */
-export default function PhoneVerifyCard({ onVerified, variant = "submit", title, description, phone = null }) {
+export default function PhoneVerifyCard({ onVerified, variant = "submit", title, description, phone = null, bare = false }) {
   const reverify = variant === "reverify";
   const userFlow = variant === "user";
   // MEH-3659: inside the draft checklist's WhatsApp row, which already names
@@ -144,7 +150,12 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   };
 
   const handleConfirm = async (value = code) => {
-    if (confirming || value.length !== OTP_LENGTH) return;
+    if (confirming) return;
+    if (value.length !== OTP_LENGTH) {
+      setError(t("code_missing"));
+      document.getElementById("otp-code")?.focus();
+      return;
+    }
     setConfirming(true);
     setError("");
     try {
@@ -174,6 +185,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   const handleCodeChange = (e) => {
     const next = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setCode(next);
+    setError("");
     if (next.length === OTP_LENGTH && next !== lastAutoRef.current && !confirming) {
       lastAutoRef.current = next;
       handleConfirm(next);
@@ -193,9 +205,9 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   return (
     <div
       data-testid={reverify ? "phone-reverify-card" : userFlow ? "user-phone-verify-card" : undefined}
-      className={inline ? "" : "mt-3 bg-surface border border-primary/20 rounded-md p-4"}
+      className={inline || bare ? "" : "mt-3 bg-surface border border-primary/20 rounded-md p-4"}
     >
-      {!inline && (
+      {!inline && !bare && (
         <p className={`font-semibold text-text flex items-center gap-1.5 ${reverify ? "mb-3" : "mb-1"}`}>
           <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
           {userFlow ? title : reverify ? t("reverify_title") : t("title")}
@@ -204,7 +216,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       {/* MEH-2926: «נשלח קוד» only once a code has actually gone out. Before
           the tap the line says what the tap will do. */}
       {!reverify && !inline && !(codeSent && !userFlow) && (
-        <p className="text-xs text-fg-muted mb-3">{userFlow ? description : t("description")}</p>
+        <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : t("description")}</p>
       )}
       {codeSent && !userFlow && (
         <p role="status" data-testid="phone-verify-code-sent" className="text-xs text-text mb-3">
@@ -259,7 +271,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
             <Button
               type="button"
               onClick={() => handleConfirm()}
-              disabled={confirming || code.length !== OTP_LENGTH}
+              disabled={confirming}
               variant="primary" size="sm"
             >
               {confirming ? t("confirming") : t("confirm_cta")}

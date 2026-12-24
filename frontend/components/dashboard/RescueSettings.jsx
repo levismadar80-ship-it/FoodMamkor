@@ -19,6 +19,7 @@ import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 
@@ -40,6 +41,8 @@ function LinkRow({ href, title, sub, testId, onLeave }) {
 /**
  * @param {{
  *   contents: import("./RescueBagContents").BagContents | null,
+ *   contentsFailed: boolean,
+ *   onRetryContents: () => void,
  *   savedItems: string,
  *   onSave: () => void,
  *   onLeave: () => void,
@@ -47,9 +50,9 @@ function LinkRow({ href, title, sub, testId, onLeave }) {
  *   scheduleLabel: string,
  *   guideLabel: string,
  *   notice: import("./RescueNotice").Notice,
- * }} props contents: null hides the first row (the publish form shows it, or it was not read); savedItems: what buyers read now; onLeave: a link here leaves the screen
+ * }} props contents: null hides the first row (the publish form shows it, or it was not read); contentsFailed: that read failed, so the row says so instead; savedItems: what buyers read now; onLeave: a link here leaves the screen
  */
-export default function RescueSettings({ contents, savedItems, onSave, onLeave, schedules, scheduleLabel, guideLabel, notice }) {
+export default function RescueSettings({ contents, contentsFailed, onRetryContents, savedItems, onSave, onLeave, schedules, scheduleLabel, guideLabel, notice }) {
   const t = useTranslations("rescue.dashboard");
   const tShared = useTranslations();
   const [open, setOpen] = useState(false);
@@ -70,6 +73,12 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
                 <RescueNotice notice={notice} at="items" />
               </div>
             </RescueDisclosure>
+          </li>
+        )}
+        {contentsFailed && (
+          <li className="px-4 py-3">
+            <p className="text-sm font-medium text-text">{t("items_title")}</p>
+            <ListLoadError message={tShared("dashboard.producer.section_errors.tools")} onRetry={onRetryContents} testId="rescue-items-error" className="py-2" />
           </li>
         )}
         <LinkRow href="/producer/dashboard/rescue/schedule" title={scheduleLabel} sub={scheduleSub} testId="rescue-schedule-edit-link" onLeave={onLeave} />

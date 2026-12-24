@@ -126,6 +126,38 @@ def public_offers_query(
     )
 
 
+def _typical_by_producer(db: Session, producer_ids: set[Any]) -> dict[Any, Any]:
+    """producer id -> (what is usually in the bag, the declared allergens)."""
+    # MEH-2752: the row carries both «בדרך כלל» and the declared allergens, so
+    # one query serves both. `allergens` stays None when the business declared
+    # nothing — it is NOT coerced to [], because the card has to tell the buyer
+    # "not declared" rather than show an empty list that reads as "none".
+    return (
+        {
+            row.producer_id: (row.items or [], row.allergens)
+            for row in db.query(RescueTypicalItems)
+            .filter(RescueTypicalItems.producer_id.in_(producer_ids))
+            .all()
+        }
+        if producer_ids
+        else {}
+    )
+
+
+def _public_distance(
+    lat: float | None, lng: float | None, location: ProducerLocation
+) -> float | None:
+    """Kilometres from the visitor to the bag's public pickup point."""
+    if lat is None or lng is None or not location.lat or not location.lng:
+        return None
+    # MEH-4423: measured to the public (~1 km) point of an approximate
+    # location, or three distances from known spots find the door.
+    p_lat, p_lng = float(location.lat), float(location.lng)
+    if location.location_precision != "exact":
+        p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
+    return round(haversine_km(lat, lng, p_lat, p_lng), 2)
+
+
 def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (MEH-3541)
     db: Session,
     *,
@@ -162,20 +194,7 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     offers = q.order_by(RescueOffer.pickup_start.asc()).all()
 
     producer_ids = {o.location.producer_id for o in offers if o.location is not None}
-    # MEH-2752: the row carries both «בדרך כלל» and the declared allergens, so
-    # one query serves both. `allergens` stays None when the business declared
-    # nothing — it is NOT coerced to [], because the card has to tell the buyer
-    # "not declared" rather than show an empty list that reads as "none".
-    typical: dict[Any, Any] = (
-        {
-            row.producer_id: (row.items or [], row.allergens)
-            for row in db.query(RescueTypicalItems)
-            .filter(RescueTypicalItems.producer_id.in_(producer_ids))
-            .all()
-        }
-        if producer_ids
-        else {}
-    )
+    typical = _typical_by_producer(db, producer_ids)
 
     out: list[dict[str, Any]] = []
     for offer in offers:
@@ -183,20 +202,12 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         producer = location.producer if location else None
         if not location or not producer:
             continue
-        distance = None
-        if lat is not None and lng is not None and location.lat and location.lng:
-            # MEH-4423: measured to the public (~1 km) point of an approximate
-            # location, or three distances from known spots find the door.
-            p_lat, p_lng = float(location.lat), float(location.lng)
-            if location.location_precision != "exact":
-                p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
-            distance = round(haversine_km(lat, lng, p_lat, p_lng), 2)
         row = _public_row(
             offer,
             location,
             producer,
             typical.get(producer.id) or ([], None),
-            distance,
+            _public_distance(lat, lng, location),
         )
         # The pickup pin, by the bag page's rule (exact point only). The list
         # route's schema has no lat/lng and drops them; the MCP map reads them.
@@ -692,6 +703,32 @@ def business_offer_history(
     return rows
 
 
+def _order_numbers(orders: list[RescueOrder]) -> dict[str, Any]:
+    """What became of the reservations, and how many buyers came back."""
+    orders_total = len(orders)
+    orders_cancelled = sum(1 for o in orders if o.status == "cancelled")
+    # The no-show rate is the prepay decision's input (>1/7 → deposit), so its
+    # denominator is the reservations that stood — a cancelled one could not
+    # have been a no-show, and counting it made the rate read low (MEH-2737).
+    stood = [o for o in orders if o.status != "cancelled"]
+    no_shows = sum(1 for o in stood if o.status == "no_show")
+
+    # "Repeat" means a buyer with more than one reservation in the window —
+    # the number the pilot is actually asking about (did anyone come back?).
+    # Cancelled reservations bought nothing and do not count.
+    per_buyer: dict[UUID, int] = {}
+    for order in stood:
+        per_buyer[order.user_id] = per_buyer.get(order.user_id, 0) + 1  # type: ignore[call-overload,index]
+    return {
+        "orders_total": orders_total,
+        "orders_cancelled": orders_cancelled,
+        "no_shows": no_shows,
+        "no_show_rate": round(no_shows / len(stood), 4) if stood else None,
+        "buyers_total": len(per_buyer),
+        "repeat_buyers": sum(1 for n in per_buyer.values() if n > 1),
+    }
+
+
 def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
     """The pilot's four numbers, read-only.
 
@@ -718,20 +755,7 @@ def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
         if offer_ids
         else []
     )
-    orders_total = len(orders)
-    orders_cancelled = sum(1 for o in orders if o.status == "cancelled")
-    # The no-show rate is the prepay decision's input (>1/7 → deposit), so its
-    # denominator is the reservations that stood — a cancelled one could not
-    # have been a no-show, and counting it made the rate read low (MEH-2737).
-    stood = [o for o in orders if o.status != "cancelled"]
-    no_shows = sum(1 for o in stood if o.status == "no_show")
-
-    # "Repeat" means a buyer with more than one reservation in the window —
-    # the number the pilot is actually asking about (did anyone come back?).
-    # Cancelled reservations bought nothing and do not count.
-    per_buyer: dict[UUID, int] = {}
-    for order in stood:
-        per_buyer[order.user_id] = per_buyer.get(order.user_id, 0) + 1  # type: ignore[call-overload,index]
+    reservations = _order_numbers(orders)
 
     return {
         "days": days,
@@ -742,13 +766,8 @@ def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
         "sell_through": (
             round(bags_reserved / bags_offered, 4) if bags_offered else None
         ),
-        "orders_total": orders_total,
-        "orders_cancelled": orders_cancelled,
+        **reservations,
         "offers_cancelled": offers_total - len(sold),
-        "no_shows": no_shows,
-        "no_show_rate": round(no_shows / len(stood), 4) if stood else None,
-        "buyers_total": len(per_buyer),
-        "repeat_buyers": sum(1 for n in per_buyer.values() if n > 1),
         "bags_donated": sum(o.qty_donated or 0 for o in offers),
     }
 

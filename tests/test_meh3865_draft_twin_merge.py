@@ -14,6 +14,7 @@ Three parts, each test named for the input it covers:
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import inspect as sa_inspect
 
 from app.models import Producer, ProducerLocation, Product, User
 from app.services.draft_twins import (
@@ -611,7 +612,8 @@ class TestPolicyCoverage:
         )
         named = [n for group in rules for n in group]
         assert len(named) == len(set(named)), "a column has two rules"
-        columns = {c.name for c in Producer.__table__.columns}
+        # Mapped columns: one on its way out is in the table only (MEH-903).
+        columns = {c.name for c in sa_inspect(Producer).columns}
         assert columns - set(named) == set(), "unclassified producers columns"
         assert set(named) - columns == set(), "a rule names a column that is gone"
 

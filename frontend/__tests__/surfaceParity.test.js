@@ -51,14 +51,17 @@ const FLAGS = {
   no_added_sugar: "has_no_added_sugar_products",
   on_site: "sells_on_site",
   grass_fed: "grass_fed",
-  verified: "verified_at", // MEH-4237: gated at 1
-  kosher: "kashrut_verified_at", // MEH-4237: gated at 1
+  verified: "verification_tier", // MEH-4237: gated at 1
+  kosher: "has_current_kashrut", // MEH-4237: gated at 1
 };
 
 function catalog(n, extra = {}) {
   return Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `עסק ${i}`, ...extra }));
 }
-const allFlags = Object.fromEntries(Object.values(FLAGS).map((f) => [f, true]));
+const allFlags = {
+  ...Object.fromEntries(Object.values(FLAGS).map((f) => [f, true])),
+  verification_tier: "verified", // MEH-2572: a tier, not a yes/no
+};
 
 const CATALOGS = {
   empty: [],
@@ -122,6 +125,7 @@ describe("MEH-2767 — 2. gating: the same catalog yields the same chips everywh
     expect(full).toContain("vegan");
     expect(full).toContain("grass_fed");
     expect(full).toContain("kosher");
+    expect(full).toContain("verified");
     expect(full).toContain("open_for_orders_now");
     // MEH-4237: kosher and verified are gated at 1 now, so they go with the rest.
     expect(empty).not.toContain("kosher");

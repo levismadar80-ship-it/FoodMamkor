@@ -92,9 +92,16 @@ describe("failed data fetches surface an error, not a misleading state (MEH-996 
   // without a full reload. First fetch rejects → error + button; click → the
   // effect re-runs (attempt in deps), second fetch resolves → grid renders.
   it("FavoritesClient: retry button refetches and clears the error on success", async () => {
-    api.get
-      .mockRejectedValueOnce(new Error("network down"))
-      .mockResolvedValueOnce({ data: [favoriteRow(FAV, "p1", { name: "טסט" })] });
+    // By path, not by call order: the share panel reads its own state too
+    // (MEH-4783), and a queued answer went to whichever request came first.
+    let listReads = 0;
+    api.get.mockImplementation((url) => {
+      if (url !== "/users/me/favorites") return Promise.reject(new Error("network down"));
+      listReads += 1;
+      return listReads === 1
+        ? Promise.reject(new Error("network down"))
+        : Promise.resolve({ data: [favoriteRow(FAV, "p1", { name: "טסט" })] });
+    });
 
     render(<FavoritesClient />);
 
