@@ -7,9 +7,8 @@
  *           site. Saved on blur / Enter, held to `max`, put back when the
  *           save fails, with «נשמר» once it is stored and «מלא» when no
  *           place is left.
- * Does NOT: call the API or say what the number is for. `onSave(n)` saves and
- *           resolves to the stored number, and shows its own error before it
- *           rejects.
+ * Does NOT: call the API or say what the number is for. `onSave(n)` saves,
+ *           updates `value`, and shows its own error before it rejects.
  * Related:  components/dashboard/WorkshopDateCounts.jsx (one per date) ·
  *           app/[locale]/producer/dashboard/experiences/page.js
  * History:  MEH-2663 / MEH-2766 (inside the experiences page); MEH-4799 (own
@@ -28,7 +27,7 @@ import Input from "@/components/ui/Input";
  *   value: number,
  *   max: number,
  *   cap?: number,
- *   onSave: (n: number) => Promise<number>,
+ *   onSave: (n: number) => Promise<unknown>,
  *   describedBy?: string,
  *   className?: string,
  *   labelClassName?: string,
@@ -39,27 +38,30 @@ export default function SignupCountField(props) {
   const { id, label, value: stored, max, cap, onSave, describedBy, className = "", labelClassName = "" } = props;
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tSaved = useTranslations("dashboard.producer.pricing");
-  const [value, setValue] = useState(String(stored));
+  // What she is typing. null = nothing: the field shows the stored number, also
+  // when a refresh changes it, so leaving the field never sends an old one.
+  const [draft, setDraft] = useState(/** @type {string | null} */ (null));
+  const value = draft ?? String(stored);
   const [state, setState] = useState("idle"); // idle | saving | saved
 
   const save = async () => {
     const n = Number(value);
     // Focus + leave without typing is not an edit — never let the clamp below
     // lower a stored tally that is above today's ceiling.
-    if (value === String(stored)) return;
+    if (value === String(stored)) return setDraft(null);
     const clamped = Math.min(n, max);
     if (value.trim() === "" || !Number.isInteger(n) || n < 0 || clamped === stored) {
-      setValue(String(stored));
+      setDraft(null);
       return;
     }
     setState("saving");
     try {
-      setValue(String(await onSave(clamped)));
+      await onSave(clamped);
       setState("saved");
     } catch {
-      setValue(String(stored));
       setState("idle");
     }
+    setDraft(null);
   };
 
   return (
@@ -78,7 +80,7 @@ export default function SignupCountField(props) {
           aria-describedby={describedBy}
           disabled={state === "saving"}
           onChange={(/** @type {any} */ e) => {
-            setValue(e.target.value);
+            setDraft(e.target.value);
             setState("idle");
           }}
           onBlur={save}

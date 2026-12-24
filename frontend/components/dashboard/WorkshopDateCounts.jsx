@@ -14,7 +14,8 @@
  *           the other, each built from the last stored answer; two quick
  *           edits must not conflict with each other. A date somebody else
  *           added or removed meanwhile gives 409 (lib/use-seen.js) and is
- *           never dropped: dropping a date cancels its sign-ups.
+ *           never dropped: dropping a date cancels its sign-ups. A save for
+ *           a date that is gone sends nothing and says so.
  * Does NOT: add, move or remove dates (ExperienceSessionsField, in the form).
  * Related:  backend/app/services/experience_sessions.py
  * History:  MEH-4799 (creation).
@@ -35,6 +36,7 @@ import { withSeen } from "@/lib/use-seen";
 /** @typedef {{ date: string, time: string, participants_count: number, spots_left: number | null }} Session */
 
 const FIRST = 3;
+const GONE = new Error("the date is no longer on the list");
 const sessionFieldKey = (/** @type {Session} */ s) => `${s.date}-${s.time.replace(":", "")}`;
 
 /** Places on this date taken through the site. Not `registered`, which also
@@ -92,16 +94,20 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
     latest.current = ex;
   }, [ex]);
 
-  /** @param {(row: any) => Record<string, any>} build the payload, from the row as stored now */
-  const put = (build) => {
+  /**
+   * @param {(row: any) => Record<string, any>} build the payload, from the row as stored now
+   * @param {(saved: any) => any} [result] what the caller gets from the answer
+   */
+  const put = (build, result = (saved) => saved) => {
     const run = queue.current.then(async () => {
       try {
         const { data } = await api.put(`/experiences/${ex.id}`, withSeen(build(latest.current), latest.current));
         latest.current = data;
         onSaved(data);
-        return data;
+        return result(data);
       } catch (/** @type {any} */ err) {
-        showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
+        const why = err === GONE ? t("date_gone") : detailToMessage(err.response?.data?.detail);
+        showToast.error(why || t("action_error"));
         throw err;
       }
     });
@@ -109,15 +115,28 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
     return run;
   };
 
-  const saveDate = async (/** @type {string} */ key, /** @type {number} */ n) => {
-    const data = await put((row) => ({
-      sessions: row.sessions.map((/** @type {Session} */ s) => ({
-        date: s.date,
-        time: s.time,
-        participants_count: sessionFieldKey(s) === key ? n : s.participants_count,
-      })),
-    }));
-    return data.sessions.find((/** @type {Session} */ s) => sessionFieldKey(s) === key)?.participants_count ?? n;
+  // A date can leave the list while a save waits its turn: it passed, or she
+  // removed it in the form. Its number has nowhere to go, so say so.
+  const saveDate = (/** @type {string} */ key, /** @type {number} */ n) => {
+    /** @returns {Session} */
+    const own = (/** @type {any} */ row) => {
+      const found = row.sessions?.find((/** @type {Session} */ s) => sessionFieldKey(s) === key);
+      if (!found) throw GONE;
+      return found;
+    };
+    return put(
+      (row) => {
+        const target = own(row);
+        return {
+          sessions: row.sessions.map((/** @type {Session} */ s) => ({
+            date: s.date,
+            time: s.time,
+            participants_count: s === target ? n : s.participants_count,
+          })),
+        };
+      },
+      (saved) => own(saved).participants_count,
+    );
   };
 
   /** @type {Session[]} */

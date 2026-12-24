@@ -13,12 +13,15 @@ import { showToast } from "@/lib/toast";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+const router = vi.hoisted(() => ({ push: () => {}, replace: () => {} }));
 vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => router,
   Link: ({ href, children, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
 }));
 vi.mock("@/lib/auth-context", () => {
-  const useAuth = () => ({ user: { id: "u1", role: "producer" }, loading: false });
+  // One object, as in the app: a new user on every render reloads the list.
+  const auth = { user: { id: "u1", role: "producer" }, loading: false };
+  const useAuth = () => auth;
   return { useAuth, useOptionalAuth: useAuth };
 });
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() }, dismissToast: vi.fn() }));
@@ -146,6 +149,39 @@ describe("a number per date", () => {
     type(fields()[1], 2);
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
     expect(counts(api.put.mock.calls[1])).toEqual([1, 2]);
+  });
+});
+
+describe("a date or a number that changed meanwhile", () => {
+  it("a waiting save for a date that is gone sends nothing and says so", async () => {
+    await dash({ sessions: [day(1), day(2), day(3, 6)] });
+    let answerFirst;
+    api.put.mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }));
+    type(fields()[0], 3);
+    type(fields()[1], 4);
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    answerFirst({ data: { ...BASE, sessions: [day(1, 3), day(3, 6)] } });
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith(M.date_gone));
+    expect(api.put).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fields().map((f) => f.value)).toEqual(["3", "6"]));
+  });
+
+  it("a save whose answer no longer has the date is not called saved", async () => {
+    await dash({ sessions: [day(1), day(2)] });
+    api.put.mockResolvedValueOnce({ data: { ...BASE, sessions: [day(2)] } });
+    type(fields()[0], 3);
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith(M.date_gone));
+    expect(fields()).toHaveLength(1);
+  });
+
+  it("an untouched field follows the stored number, and leaving it sends nothing", async () => {
+    await dash({ sessions: [day(1, 1), day(2, 2)] });
+    api.put.mockResolvedValueOnce({ data: { ...BASE, sessions: [day(1, 3), day(2, 6)] } });
+    type(fields()[0], 3);
+    await waitFor(() => expect(fields()[1]).toHaveValue(6));
+    fireEvent.focus(fields()[1]);
+    fireEvent.blur(fields()[1]);
+    expect(api.put).toHaveBeenCalledTimes(1);
   });
 });
 

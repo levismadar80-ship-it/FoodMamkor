@@ -127,7 +127,6 @@ export default function ManageExperiencesPage() {
     try {
       const { data } = await api.put(`/experiences/${ex.id}`, { participants_count: n });
       keep(ex.id, data);
-      return data.participants_count ?? n;
     } catch (err) {
       showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
       throw err;
