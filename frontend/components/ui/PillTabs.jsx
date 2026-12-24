@@ -9,7 +9,7 @@
  * Does NOT: own the selection, render the panels, or touch the URL. The page
  *           keeps the state; a panel names its tab with `aria-labelledby` set
  *           to `pillTabId(idPrefix, value)` and carries `id={pillPanelId(...)}`.
- * Related:  hooks/useTabsKeyboard.js (the arrows, RTL mapping) ·
+ * Related:  hooks/useTabsKeyboard.js (the arrows, by the page's direction) ·
  *           app/[locale]/settings/page.jsx · app/[locale]/producer/dashboard/orders/page.js
  * History:  MEH-4375 — lifted from /settings when the orders page became the
  *           second page with the same row (rule of two, MEH-3612).

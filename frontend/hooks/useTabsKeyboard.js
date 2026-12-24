@@ -7,8 +7,9 @@
  *           this only decides WHICH tab the keystroke means.
  * Related:  frontend/components/Lightbox.jsx:58 (the house RTL arrow mapping
  *           this follows), frontend/app/[locale]/events/EventsClient.jsx,
- *           frontend/components/ui/PillTabs.jsx (/settings),
- *           frontend/components/dashboard/orders/OrdersBoard.jsx (the consumers).
+ *           frontend/components/ui/PillTabs.jsx (/settings, the orders page),
+ *           ListingHubTabs.jsx, frontend/components/dashboard/orders/OrdersBoard.jsx
+ *           (the consumers).
  * History:  MEH-2199 (chunk 2 shipped it inline in EventsClient; chunk 3 lifted
  *           it here when /settings needed the identical behaviour).
  *
@@ -28,12 +29,23 @@
  * -----------------------
  * Moving focus selects (APG "tabs with automatic activation"). That is the
  * right pattern where the panels are already in the tree and switching is
- * cheap, which holds for both consumers. A tablist whose panel is expensive to
+ * cheap, which holds for every consumer. A tablist whose panel is expensive to
  * build should NOT reuse this without revisiting that choice.
  */
 import { useCallback } from "react";
 
 const TAB_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 }; // Hebrew; English is the mirror
+
+/**
+ * Which way an arrow key goes in a row: 1 to the next item, -1 to the one
+ * before, 0 when the key is not a side arrow.
+ * @param {string} key @param {Element} row its nearest `dir` decides
+ */
+export function arrowStep(key, row) {
+  if (!Object.hasOwn(TAB_ARROW_DELTA, key)) return 0;
+  const step = TAB_ARROW_DELTA[/** @type {keyof typeof TAB_ARROW_DELTA} */ (key)];
+  return row.closest("[dir]")?.getAttribute("dir") === "ltr" ? -step : step;
+}
 
 /**
  * @param {(value: string) => void} activate — called with the target tab's
@@ -56,18 +68,8 @@ export default function useTabsKeyboard(activate) {
       if (from === -1) return;
 
       let to;
-      // Object.hasOwn rather than `key in TAB_ARROW_DELTA`. This is DEFENSIVE,
-      // not a fix for a reachable bug, and the distinction was measured rather
-      // than assumed: `in` walks the prototype chain, but React's own
-      // getEventKey does `normalizeKey[nativeEvent.key] || nativeEvent.key` on
-      // the same object shape, so e.key for a name like "constructor" reaches
-      // here already coerced to a FUNCTION — and a non-string key misses `in`
-      // and `hasOwn` alike. The two forms are indistinguishable today and no
-      // test can tell them apart. hasOwn stays because it costs nothing and
-      // does not rest on a React internal staying as it is.
-      if (Object.hasOwn(TAB_ARROW_DELTA, e.key)) {
-        const ltr = list.closest("[dir]")?.getAttribute("dir") === "ltr";
-        const step = ltr ? -TAB_ARROW_DELTA[e.key] : TAB_ARROW_DELTA[e.key];
+      const step = arrowStep(e.key, list);
+      if (step) {
         to = (from + step + tabs.length) % tabs.length;
       } else if (e.key === "Home") {
         to = 0;
