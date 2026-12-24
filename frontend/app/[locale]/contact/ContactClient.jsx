@@ -282,7 +282,7 @@ export default function ContactClient() {
               />
 
               {status === "error" && (
-                <div role="alert" className="text-sm text-danger-700 bg-danger-50 rounded-md p-3">
+                <InlineMessage as="div" variant="box" className="rounded-md p-3">
                   <p>{errorMsg}</p>
                   <ExternalLink
                     href={mailtoHref}
@@ -290,7 +290,7 @@ export default function ContactClient() {
                   >
                     {t("open_mail_fallback")}
                   </ExternalLink>
-                </div>
+                </InlineMessage>
               )}
 
               <Button
