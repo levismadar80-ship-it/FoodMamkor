@@ -59,11 +59,11 @@ describe("ProductSheet — stable frame while paging", () => {
     expect(screen.queryByTestId("sheet-image")).toBeNull();
   });
 
-  it("a list with no photo at all keeps the MEH-1901 short band, in the fixed-height sheet", () => {
+  it("a list with no photo at all keeps the MEH-1901 short band, and the sheet fits its content", () => {
     render(sheet(noPhoto, { listHasPhoto: false }));
     expect(frameCls()).toContain("h-28");
-    // Paging still holds the sheet's height: text length alone moved its top.
-    expect(screen.getByTestId("product-sheet").className).toMatch(FIXED_H);
+    // With no photo anywhere a fixed 85vh was mostly empty space (MEH-4467).
+    expect(screen.getByTestId("product-sheet").className).not.toMatch(FIXED_H);
   });
 
   it("a photo that fails to load keeps the 4:3 frame and shows the initial", () => {

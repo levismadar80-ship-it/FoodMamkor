@@ -444,9 +444,10 @@ export default function ProductSheet({
         // 85vh cap, so a short description no longer shrinks it. The panel
         // sits on the bottom edge on a phone, so every height change used to
         // move its top, and the photo with it. A single product keeps the
-        // content-sized sheet.
+        // content-sized sheet, and so does a list with no photo at all
+        // (MEH-4467): there is no photo to move, and 85vh was mostly empty.
         className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
-          canPage ? "h-[85vh]" : ""
+          canPage && listHasPhoto ? "h-[85vh]" : ""
         }`}
       >
         <IconButton
