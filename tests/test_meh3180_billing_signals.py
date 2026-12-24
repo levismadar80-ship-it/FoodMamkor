@@ -85,8 +85,8 @@ def test_what_is_counted_about_orders(db):
         "not_received": 1,
         "paid_more": 1,
         "received_though_cancelled": 1,
-        "deleted_items": 0,
-        "deleted_sign_ups": 0,
+        "called_off_items": 0,
+        "called_off_sign_ups": 0,
         "shares_contact_with": [],
     }
 
@@ -99,6 +99,8 @@ def test_what_is_counted_about_orders(db):
         {"by": "business", "source": "owner"},  # the business wrote it in itself
         {"by": "business", "ago": 91 * DAY},
         {"by": "business", "ago": -DAY},  # its time is still ahead
+        # the customer said she can't come, so the business closed it
+        {"by": "business", "arrival_cant_at": utc_now() - 4 * DAY},
     ],
 )
 def test_a_cancel_that_says_nothing_about_the_business(db, over):
@@ -106,26 +108,25 @@ def test_a_cancel_that_says_nothing_about_the_business(db, over):
     assert listed(db) == {}
 
 
-def test_a_deleted_event_is_told_from_single_cancelled_sign_ups(db):
+def test_an_event_called_off_is_told_from_single_cancelled_sign_ups(db):
     one, two = make_producer(db, name="סדנת לחם"), make_producer(db, name="משק")
     now = utc_now()
-    for _ in range(3):  # deleting the event voids all of them at once
+    for _ in range(3):  # calling the event off voids all of them at once
         ledger(db, one, status="voided", voided_at=now - DAY)
     for hours in range(3):  # three people cancelled, each by herself
         ledger(db, two, status="voided", voided_at=now - timedelta(hours=hours + 1))
     rows = listed(db)
     assert set(rows) == {"סדנת לחם"}
-    assert rows["סדנת לחם"]["deleted_items"] == 1
-    assert rows["סדנת לחם"]["deleted_sign_ups"] == 3
+    assert rows["סדנת לחם"]["called_off_items"] == 1
+    assert rows["סדנת לחם"]["called_off_sign_ups"] == 3
 
 
-def test_a_real_delete_is_seen(db):
-    """The rule above rests on how the ledger voids a deleted item; this drives
-    that writer, so a change there fails here."""
+def _event_with_sign_ups(db, people=2):
     from app.models.events import Event, Registration
-    from app.services import billing_ledger
 
     producer = make_producer(db, name="סדנת לחם")
+    owner = make_user(db, role="producer", email="o@example.com")
+    owner.producer_id = producer.id
     event = Event(
         producer_id=producer.id,
         title="אפייה",
@@ -134,7 +135,7 @@ def test_a_real_delete_is_seen(db):
     )
     db.add(event)
     db.flush()
-    for n in range(2):
+    for n in range(people):
         sign_up = Registration(
             event_id=event.id,
             name="דנה",
@@ -153,9 +154,34 @@ def test_a_real_delete_is_seen(db):
             )
         )
     db.commit()
-    billing_ledger.void_item_registrations(db, event, kind="event_registration")
+    return producer, event, auth_header(owner)
+
+
+@pytest.mark.parametrize("how", ["delete", "cancel", "cancel, then delete"])
+def test_an_event_the_owner_calls_off_is_listed_once(client, db, how):
+    """Through the owner's own routes: the ledger rows are voided there."""
+    _, event, headers = _event_with_sign_ups(db)
+    url = f"/events/{event.id}"
+    if "cancel" in how:
+        res = client.put(url, json={"is_active": False}, headers=headers)
+        assert res.status_code == 200, res.text
+    if "delete" in how:
+        assert client.delete(url, headers=headers).status_code == 200
+    db.expire_all()
+    row = listed(db)["סדנת לחם"]
+    assert (row["called_off_items"], row["called_off_sign_ups"]) == (1, 2)
+
+
+def test_a_business_the_site_takes_off_did_not_call_its_events_off(db):
+    from fastapi import BackgroundTasks
+
+    from app.services.booking_cancellations import cancel_business_bookings
+
+    producer, _, _ = _event_with_sign_ups(db)
+    cancel_business_bookings(db, producer, BackgroundTasks())
     db.commit()
-    assert listed(db)["סדנת לחם"]["deleted_items"] == 1
+    assert db.query(BillableEvent).filter_by(status="voided").count() == 2
+    assert listed(db) == {}
 
 
 def pair(db, *sellers):
@@ -178,6 +204,20 @@ def test_a_shared_phone_where_only_one_sells_is_not_listed(db):
     pair(db, "a")
     ledger(db, make_producer(db, name="משק ג"))
     assert listed(db) == {}
+
+
+def test_a_seller_whose_only_booking_was_voided_does_not_count(db):
+    _, second = pair(db, "a")
+    ledger(db, second, status="voided", voided_at=utc_now())
+    assert listed(db) == {}
+
+
+def test_two_sellers_with_one_email_name_each_other(db):
+    first, second = pair(db, "a", "b")
+    first.phone, second.phone = "0521234987", "0521234988"
+    first.contact_email = second.contact_email = "same@example.com"
+    db.commit()
+    assert set(listed(db)) == {"משק א", "משק ב"}
 
 
 def test_a_test_business_is_left_out(db):

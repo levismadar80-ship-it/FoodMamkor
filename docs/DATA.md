@@ -839,8 +839,8 @@ charge, and `dispute_days` to report a booking that did not take place.
   press carries the old total and gets 409.
 - 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
   the last 90 days, orders it cancelled after accepting, no-shows and how many the
-  customer contests, what customers answered, events and workshops deleted with
-  their sign-ups, and which other selling businesses share its phone or email
+  customer contests, what customers answered, events and workshops cancelled or
+  deleted with sign-ups on them, and which other selling businesses share its phone or email
   (`services/billing_signals.py`). Names and counts of businesses, no customer.
   Nothing else reads it, and it changes no charge.
 

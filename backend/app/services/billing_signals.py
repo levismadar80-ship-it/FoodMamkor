@@ -4,7 +4,7 @@ Module:   billing_signals
 Purpose:  The admin's list of things worth a look before a commission is
           charged: orders a business cancelled after accepting them, «לא הגיע»
           marks and how many the customer contests, what customers answered,
-          events and workshops deleted with sign-ups on them, and businesses
+          events and workshops called off with sign-ups on them, and businesses
           that share a phone or an email and both sell through the site.
 Touches:  reads product_orders, product_order_events, billable_events and the
           businesses' contact details (through identity_nightly_scan).
@@ -43,7 +43,7 @@ _COUNTS = (
     "not_received",
     "paid_more",
     "received_though_cancelled",
-    "deleted_items",
+    "called_off_items",
 )
 
 
@@ -62,7 +62,12 @@ def _order_counts(db: Session, since: datetime) -> dict[Any, dict[str, int]]:
         )
         .exists()
     )
-    cancelled = (ProductOrder.status == "cancelled") & by_business
+    # One the customer had said she can't come to is not the business's doing.
+    cancelled = (
+        (ProductOrder.status == "cancelled")
+        & by_business
+        & ProductOrder.arrival_cant_at.is_(None)
+    )
     no_show = ProductOrder.status == "no_show"
     answer = ProductOrder.buyer_answer
     rows = (
@@ -98,12 +103,13 @@ def _order_counts(db: Session, since: datetime) -> dict[Any, dict[str, int]]:
     }
 
 
-def _deleted_items(db: Session, since: datetime) -> dict[Any, dict[str, int]]:
-    """Per business, the events and workshops deleted before they took place
-    with sign-ups on them. The item is gone, but deleting it voids all of its
-    rows in one statement, so they carry the very same `voided_at`; a sign-up
-    cancelled by itself is a row alone. One deleted with a single sign-up looks
-    the same as that, and is not listed."""
+def _called_off_items(db: Session, since: datetime) -> dict[Any, dict[str, int]]:
+    """Per business, the events and workshops cancelled or deleted before they
+    took place with sign-ups on them. `cancel_item_signups` voids all rows of
+    the item in one statement, so they carry the very same `voided_at`; a
+    sign-up cancelled by itself is a row alone, and so is every one when the
+    site takes a business off. Not told apart: an item called off with a single
+    sign-up (not listed), and one an admin called off for the business."""
     rows = (
         db.query(BillableEvent.producer_id, func.count(BillableEvent.id))
         .join(Producer, Producer.id == BillableEvent.producer_id)
@@ -119,11 +125,11 @@ def _deleted_items(db: Session, since: datetime) -> dict[Any, dict[str, int]]:
         .having(func.count(BillableEvent.id) > 1)
     )
     found: dict[Any, dict[str, int]] = defaultdict(
-        lambda: {"deleted_items": 0, "deleted_sign_ups": 0}
+        lambda: {"called_off_items": 0, "called_off_sign_ups": 0}
     )
     for producer_id, sign_ups in rows:
-        found[producer_id]["deleted_items"] += 1
-        found[producer_id]["deleted_sign_ups"] += int(sign_ups)
+        found[producer_id]["called_off_items"] += 1
+        found[producer_id]["called_off_sign_ups"] += int(sign_ups)
     return dict(found)
 
 
@@ -145,9 +151,9 @@ def _shared(db: Session, since: datetime) -> dict[Any, list[str]]:
     found: dict[Any, list[str]] = defaultdict(list)
     if len(sellers) < 2:  # noqa: PLR2004 — a pair needs two
         return found
-    for pair in find_pairs(db):
+    for pair in find_pairs(db, among=sellers):
         first, second = pair.ids
-        if {first, second} <= sellers and {PHONE, EMAIL} & set(pair.reasons):
+        if {PHONE, EMAIL} & set(pair.reasons):
             found[first].append(pair.names[1])
             found[second].append(pair.names[0])
     return found
@@ -158,14 +164,14 @@ def signals(db: Session) -> dict[str, Any]:
     since = utc_now() - timedelta(days=WINDOW_DAYS)
     orders, deleted, shared = (
         _order_counts(db, since),
-        _deleted_items(db, since),
+        _called_off_items(db, since),
         _shared(db, since),
     )
     empty = {
         **dict.fromkeys(_COUNTS, 0),
         "accepted_orders": 0,
         "contested_no_shows": 0,
-        "deleted_sign_ups": 0,
+        "called_off_sign_ups": 0,
     }
     rows = [
         {
@@ -187,5 +193,10 @@ def signals(db: Session) -> dict[str, Any]:
     }
     for row in rows:
         row["name"] = names[row["producer_id"]]
-    rows.sort(key=lambda r: (-sum(r[c] for c in _COUNTS), r["name"]))
+    rows.sort(
+        key=lambda r: (
+            -sum(r[c] for c in _COUNTS) - len(r["shares_contact_with"]),
+            r["name"],
+        )
+    )
     return {"days": WINDOW_DAYS, "rows": rows}

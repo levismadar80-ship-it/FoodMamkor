@@ -119,9 +119,9 @@ class BillingSignalRowOut(BaseModel):
     not_received: int
     paid_more: int
     received_though_cancelled: int
-    # Events and workshops deleted before their date, and their sign-ups.
-    deleted_items: int
-    deleted_sign_ups: int
+    # Events and workshops cancelled or deleted before their date, and their sign-ups.
+    called_off_items: int
+    called_off_sign_ups: int
     # The names of businesses with the same phone or email that also sell.
     shares_contact_with: list[str]
 
