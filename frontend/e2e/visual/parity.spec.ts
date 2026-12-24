@@ -40,6 +40,17 @@ const TWO_CHANNEL_FIXTURE = fs.readFileSync(
   path.join(__dirname, "fixtures", "producer-detail-two-channel.json"),
   "utf-8"
 );
+// What a business page draws from outside: its photos, and the map. The map is
+// masked by its own frame and never by its tiles. A tile is a 256px <img> that
+// the frame clips, but a mask covers the tile's whole box, and Leaflet may load
+// one more row above the frame on one run than on another. On 24/12 that moved
+// the pink area 256px up, over the tabs, the questions and the contact card,
+// and the baseline went red with nothing changed on the page.
+const externalPixels = (page: Page) => [
+  page.locator("main img:not(.leaflet-tile):not(.leaflet-marker-icon)"),
+  page.locator(".leaflet-container"),
+];
+
 // Matches ONLY the detail call GET /api/producers/{uuid} — not the collection
 // (`/api/producers?…`, no id segment), the `…/reviews` sub-resource, or the
 // non-UUID siblings (`/count`, `/cities`, `/random`, `/by-slug/*`). Producer
@@ -1220,7 +1231,7 @@ test.describe("Visual parity — MEH-991", () => {
       // per §2.2). Only genuinely external assets stay masked: the Cloudinary
       // photos (pixel bytes vary; the gallery *grid* geometry is locked by the
       // fixed 3-image count, ImageGallery.jsx:179) and any Leaflet tiles.
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1253,7 +1264,7 @@ test.describe("Visual parity — MEH-991", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("producer-detail-minimal.png", {
       ...SHOT,
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1282,7 +1293,7 @@ test.describe("Visual parity — MEH-991", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("producer-detail-phone-single.png", {
       ...SHOT,
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1316,7 +1327,7 @@ test.describe("Visual parity — MEH-991", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("producer-detail-two-channel-revealed.png", {
       ...SHOT,
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
