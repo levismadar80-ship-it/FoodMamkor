@@ -471,7 +471,7 @@ function EditPageInner() {
         ? "categories"
         : !(profile.description || "").trim() || isDefaultDescription(profile.description)
           ? "bio"
-          : !isOrganizer && productsForMarker < 3 && !hasWorkshops(profile)
+          : !isOrganizer && productsForMarker < 3 && (productsForMarker > 0 || !hasWorkshops(profile))
             ? "products"
             : !(profile.phone || "").trim()
               ? "contact"

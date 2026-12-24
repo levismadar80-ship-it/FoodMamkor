@@ -4,8 +4,9 @@
  * could not send her page. Every dashboard line about that item is drawn here
  * and must name both.
  *
- * Not covered: the end-of-sign-up line, /join step 2, the site chat's answer and
- * the reminder email. Their wording is approved copy and changes separately.
+ * Held elsewhere: the end of sign-up (SignupEndNamesTheGate, RegisterSuccessCopyLock),
+ * /join step 2 (site-claims/ledger.js), the site chat and the reminder email
+ * (tests/test_meh4467_workshop_is_an_offering.py).
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";

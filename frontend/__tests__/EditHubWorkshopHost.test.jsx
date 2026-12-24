@@ -6,7 +6,7 @@
  * REUSES: __tests__/EditHubNav.test.jsx (page harness).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -26,7 +26,9 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: (k) => (k === "group" ? "products" : null) }),
 }));
-vi.mock("@/components/ProductsSection", () => ({ default: () => null }));
+vi.mock("@/components/ProductsSection", () => ({ 
+  default: ({ hasWorkshops }) => <p data-testid="products-section">{String(hasWorkshops)}</p>,
+}));
 
 const PROFILE = {
   id: 1,
@@ -65,9 +67,13 @@ describe("the products card on «עריכה»", () => {
   it.each([
     ["neither", { owner_experiences_count: 0 }, tHub.chip_required, 1],
     ["a workshop and no product", { owner_experiences_count: 1 }, tHub.chip_optional, 0],
+    ["a workshop and one product", { owner_experiences_count: 1, products: [{ id: "p" }] }, tHub.chip_optional, 1],
   ])("%s", async (_case, profile, chip, dots) => {
     const card = await openProducts(profile);
     expect(screen.getByTestId("section-chip-products")).toHaveTextContent(chip);
     expect(within(card).queryAllByRole("img")).toHaveLength(dots);
+    // The card's own «add a workshop» link depends on this.
+    fireEvent.click(card);
+    expect(await screen.findByTestId("products-section")).toHaveTextContent(String(profile.owner_experiences_count > 0));
   });
 });

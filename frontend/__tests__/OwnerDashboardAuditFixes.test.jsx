@@ -179,4 +179,20 @@ describe("holiday hint CTA (MEH-2429 §5)", () => {
     const cta = await screen.findByText(he.dashboard.producer.holiday_catalog_cta);
     expect(cta.closest("a")).toHaveAttribute("href", "/producer/dashboard/edit#products");
   });
+
+  it("MEH-4467: a host with only workshops goes to the new-workshop form", async () => {
+    holidayRef.current = { key: "chanuka", icon: "Flame" };
+    const answer = api.get.getMockImplementation();
+    const workshops = { products: [], owner_experiences_count: 1 };
+    api.get.mockImplementation(async (url) => {
+      const { data } = await answer(url);
+      if (url === "/producers/me") return { data: { ...data, ...workshops } };
+      if (url === "/producers/me/dashboard") return { data: { ...data, producer: { ...data.producer, ...workshops } } };
+      return { data };
+    });
+    renderIntl(<OverviewPage />);
+    const cta = await screen.findByText(he.dashboard.producer.holiday_workshop_cta);
+    expect(cta.closest("a")).toHaveAttribute("href", "/producer/dashboard/experiences/new");
+    expect(screen.queryByText(he.dashboard.producer.holiday_catalog_cta)).toBeNull();
+  });
 });
