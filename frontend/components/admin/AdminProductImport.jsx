@@ -196,7 +196,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
         dir="ltr"
         className="font-mono text-xs resize-y"
       />
-      <Button type="button" size="sm" onClick={onImport} disabled={busy || !text.trim()}>
+      <Button type="button" size="sm" onClick={onImport} busy={busy} disabled={!text.trim()}>
         {t("import_cta")}
       </Button>
 
@@ -231,7 +231,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-medium">{t("drafts_title", { count })}</h3>
         {count > 0 && (
-          <Button type="button" size="sm" variant="outlined" onClick={onApproveAll} disabled={busy}>
+          <Button type="button" size="sm" variant="outlined" onClick={onApproveAll} busy={busy}>
             {t("approve_all_cta", { count })}
           </Button>
         )}
@@ -266,7 +266,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
                 </span>{" "}
                 {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
               </span>
-              <Button type="button" size="sm" variant="text" onClick={() => ask({ title: tAsk("draft.title", { name: d.name }), body: tAsk("draft.body"), confirm: tAsk("draft.confirm"), run: () => onDelete(d.id) })} disabled={busy}>
+              <Button type="button" size="sm" variant="text" onClick={() => ask({ title: tAsk("draft.title", { name: d.name }), body: tAsk("draft.body"), confirm: tAsk("draft.confirm"), run: () => onDelete(d.id) })} busy={busy}>
                 {t("delete_cta")}
               </Button>
             </li>

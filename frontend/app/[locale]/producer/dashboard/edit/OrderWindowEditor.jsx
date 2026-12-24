@@ -279,7 +279,7 @@ export default function OrderWindowEditor({
             <Button
               type="button"
               onClick={revertChanges}
-              disabled={saving}
+              busy={saving}
               data-testid="order-window-revert"
               variant="outlined" size="sm"
             >

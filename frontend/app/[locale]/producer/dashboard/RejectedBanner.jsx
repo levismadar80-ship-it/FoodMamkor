@@ -137,7 +137,7 @@ export default function RejectedBanner({
           <Button
             type="button"
             onClick={resubmit}
-            disabled={status === "sending"}
+            busy={status === "sending"}
             variant="primary" size="sm"
             data-testid="status-rejected-resubmit"
           >

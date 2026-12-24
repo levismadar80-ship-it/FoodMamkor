@@ -113,14 +113,14 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
       </span>
       {error && <InlineMessage data-testid="admin-product-price-error">{error}</InlineMessage>}
       <ActionRow>
-        <Button type="submit" variant="primary" size="sm" disabled={saving} data-testid="admin-product-price-save">
+        <Button type="submit" variant="primary" size="sm" busy={saving} data-testid="admin-product-price-save">
           {tCommon("save")}
         </Button>
         <Button
           type="button"
           variant="outlined"
           size="sm"
-          disabled={saving}
+          busy={saving}
           data-testid="admin-product-price-clear"
           onClick={() => send({ price_min: "", price_max: "" })}
         >

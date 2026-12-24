@@ -83,7 +83,7 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
         data-testid="slug-confirm-input"
       />
       <ActionRow>
-        <Button type="submit" disabled={busy} variant="primary" size="sm">
+        <Button type="submit" busy={busy} variant="primary" size="sm">
           {t("confirm")}
         </Button>
         <Button type="button" data-autofocus disabled={busy} onClick={onCancel} variant="outlined" size="sm">

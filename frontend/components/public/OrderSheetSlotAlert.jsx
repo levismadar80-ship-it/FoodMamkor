@@ -98,7 +98,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     );
   }
   return (
-    <Button variant="outlined" size="sm" disabled={busy || reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
+    <Button variant="outlined" size="sm" busy={busy} disabled={reading} onClick={() => save(true)} data-testid="order-sheet-slot-alert">
       {t("slot_alert_ask")}
     </Button>
   );

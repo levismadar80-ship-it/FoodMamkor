@@ -113,7 +113,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
           {busy && !confirming ? t("saving") : on ? t("regrant") : t("grant")}
         </Button>
         {on && !confirming && (
-          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} disabled={busy} data-testid="verified-revoke">
+          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} data-testid="verified-revoke">
             {t("revoke")}
           </Button>
         )}
@@ -123,7 +123,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
         <div className="mt-4" data-testid="verified-confirm">
           <p className="text-sm mb-2">{t("confirm_revoke")}</p>
           <ActionRow>
-            <Button type="button" variant="danger" size="sm" onClick={revoke} disabled={busy} data-testid="verified-revoke-yes">
+            <Button type="button" variant="danger" size="sm" onClick={revoke} busy={busy} data-testid="verified-revoke-yes">
               {t("confirm_yes")}
             </Button>
             <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={busy}>

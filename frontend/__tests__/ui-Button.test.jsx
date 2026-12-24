@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import Button, { buttonLook } from "@/components/ui/Button";
 
 // ui/Button is a presentational atom (MEH-602). Its one next-intl read is the
@@ -173,5 +174,58 @@ describe("ui/Button", () => {
   it("merges a custom className", () => {
     render(<Button className="my-custom">x</Button>);
     expect(screen.getByRole("button").className).toContain("my-custom");
+  });
+});
+
+describe("ui/Button busy (MEH-4467)", () => {
+  let setBusy;
+  const send = vi.fn();
+  function Row({ start = true }) {
+    const [busy, set] = useState(false);
+    setBusy = set;
+    return (
+      <form onSubmit={(e) => { e.preventDefault(); set(true); }}>
+        <Button busy={busy} onClick={() => { send(); if (start) set(true); }}>שמירה</Button>
+        <Button busy={busy} onClick={() => set(true)}>מחיקה</Button>
+        <Button busy={busy} type="submit">שליחה</Button>
+        <Button busy={busy} disabled>חסום</Button>
+      </form>
+    );
+  }
+  const spinning = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-busy") === "true");
+  const off = () => screen.getAllByRole("button").map((b) => b.disabled);
+
+  it("stops every button of the group and spins only the pressed one, until it ends", () => {
+    render(<Row />);
+    expect(off()).toEqual([false, false, false, true]);
+    fireEvent.click(screen.getByText("מחיקה"));
+    expect(off()).toEqual([true, true, true, true]);
+    expect(spinning()).toEqual([false, true, false, false]);
+    act(() => setBusy(false));
+    expect(off()).toEqual([false, false, false, true]);
+    // The next job was started by something else: nothing here was pressed.
+    act(() => setBusy(true));
+    expect(spinning()).toEqual([false, false, false, false]);
+  });
+
+  it("a second press while it works does not send again", () => {
+    send.mockClear();
+    render(<Row />);
+    fireEvent.click(screen.getByText("שמירה"));
+    fireEvent.click(screen.getByText("שמירה"));
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("a press that started nothing (a question answered «ביטול») is let go by the next press", () => {
+    render(<Row start={false} />);
+    fireEvent.click(screen.getByText("שמירה"));
+    fireEvent.click(screen.getByText("מחיקה"));
+    expect(spinning()).toEqual([false, true, false, false]);
+  });
+
+  it("a submit button spins when the form is sent", () => {
+    render(<Row />);
+    fireEvent.click(screen.getByText("שליחה"));
+    expect(spinning()).toEqual([false, false, true, false]);
   });
 });

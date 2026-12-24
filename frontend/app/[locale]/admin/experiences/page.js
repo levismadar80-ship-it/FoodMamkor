@@ -268,7 +268,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("experiences.actions.approve")}
               </Button>
@@ -276,7 +276,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.status !== "changes_requested" && (
               <Button variant="outlined" size="sm"
                 onClick={() => onChanges(ex)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("experiences.actions.changes")}
               </Button>
@@ -284,7 +284,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.status !== "rejected" && (
               <Button variant="outlined" size="sm"
                 onClick={() => onReject(ex)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("experiences.actions.reject")}
               </Button>

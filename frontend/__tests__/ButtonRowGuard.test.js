@@ -215,14 +215,13 @@ export function silentBusy(src) {
       const off = attr("disabled");
       const body = n.children.length ? src.slice(n.children[0].start, n.children.at(-1).end) : "";
       const wayOut = /\(\s*["'][\w.]*(?:cancel|back|_no)["']/.test(body);
-      if (off && BUSY.test(src.slice(off.start, off.end)) && !attr("loading") && !BUSY.test(body) && !wayOut) lines.push(n.loc.start.line);
+      if (off && BUSY.test(src.slice(off.start, off.end)) && !attr("loading") && !attr("busy") && !BUSY.test(body) && !wayOut) lines.push(n.loc.start.line);
     }
     for (const k in n) if (k !== "loc") walk(n[k]);
   };
   walk(parse(src, { sourceType: "module", plugins: ["jsx"] }).program);
   return lines;
 }
-const SILENT_BUSY = 108;
 
 describe("buttons in a row", () => {
   const usedLayout = {};
@@ -255,12 +254,12 @@ describe("buttons in a row", () => {
     expect(bareWords({ modal: { submit: "אישור", approve: "אישור", save: "שמירה" } })).toEqual(["modal.submit"]);
   });
 
-  it("no new button greys without showing that it works", () => {
-    const over = silent.length > SILENT_BUSY ? silent : [];
-    expect(over, `Pass loading={busy} to <Button>. ${silent.length} now, ${SILENT_BUSY} allowed`).toEqual([]);
+  it("no button greys without showing that it works", () => {
+    expect(silent, "Pass busy={busy} to <Button>, not disabled={busy}: the pressed button shows a spinner").toEqual([]);
     const btn = (props, body) => silentBusy(`const x = <Button ${props}>${body}</Button>;`).length;
     expect(btn("disabled={busy}", '{t("save")}')).toBe(1);
     expect(btn("disabled={busy} loading={busy}", '{t("save")}')).toBe(0);
+    expect(btn("busy={busy}", '{t("save")}')).toBe(0);
     expect(btn("disabled={busy}", '{busy ? t("saving") : t("save")}')).toBe(0);
     expect(btn("disabled={busy}", '{t("common.cancel")}')).toBe(0);
   });

@@ -72,7 +72,7 @@ export default function RestockControl({ producerId, productId, productName, wid
           variant={wide ? "primary" : "outlined"}
           size={wide ? "md" : "sm"}
           className={wide ? "w-full" : undefined}
-          disabled={busy}
+          busy={busy}
           onClick={onAsk}
           data-testid="restock-ask"
         >

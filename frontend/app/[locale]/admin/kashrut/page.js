@@ -303,7 +303,7 @@ export default function AdminKashrutPage() {
                           <div className="flex gap-2">
                             <Button variant="primary" size="sm"
                               onClick={() => { setApproveModal(row.id); setApproveDate(""); }}
-                              disabled={busy}
+                              busy={busy}
                             >
                               {t("kashrut.actions.approve")}
                             </Button>

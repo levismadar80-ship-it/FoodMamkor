@@ -93,7 +93,7 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
       <Button
         type="button"
         onClick={send}
-        disabled={sending || cooldown > 0}
+        busy={sending} disabled={cooldown > 0}
         data-testid="claim-phone-send"
         variant="outlined"
         size="sm"

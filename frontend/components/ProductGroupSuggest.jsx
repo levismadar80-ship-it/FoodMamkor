@@ -141,7 +141,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
   if (!products.length) return null;
   return (
     <div data-testid="group-suggest">
-      <Button type="button" size="sm" variant="secondary" onClick={ask} disabled={phase === "loading"}>
+      <Button type="button" size="sm" variant="secondary" onClick={ask} busy={phase === "loading"}>
         {t("suggest_cta")}
       </Button>
       <p className="text-xs text-fg-muted mt-1">{t("suggest_hint")}</p>

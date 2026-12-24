@@ -119,7 +119,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
                     <p className="font-medium text-text">{c.display_name || c.place_id}</p>
                     {c.formatted_address && <p className="text-sm text-fg-muted">{c.formatted_address}</p>}
                   </div>
-                  <Button size="sm" disabled={busy} onClick={() => save(c.place_id)} data-testid="google-profile-pick">
+                  <Button size="sm" busy={busy} onClick={() => save(c.place_id)} data-testid="google-profile-pick">
                     {t("pick")}
                   </Button>
                 </li>

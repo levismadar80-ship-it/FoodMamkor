@@ -72,10 +72,10 @@ function BusinessExperienceRow({ ex, busy, onOpen }) {
       {ex.is_active === false && <Badge>{t("badge_inactive")}</Badge>}
       {ex.is_active !== false && past && <Badge>{t("badge_past")}</Badge>}
       <span className="ms-auto flex gap-2">
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onOpen({ kind: "copy", ex })} data-testid="admin-business-experience-copy">
+        <Button type="button" variant="outlined" size="sm" busy={busy} onClick={() => onOpen({ kind: "copy", ex })} data-testid="admin-business-experience-copy">
           {t("action_duplicate")}
         </Button>
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onOpen({ kind: "edit", ex })} data-testid="admin-business-experience-edit">
+        <Button type="button" variant="outlined" size="sm" busy={busy} onClick={() => onOpen({ kind: "edit", ex })} data-testid="admin-business-experience-edit">
           {tCommon("edit")}
         </Button>
       </span>

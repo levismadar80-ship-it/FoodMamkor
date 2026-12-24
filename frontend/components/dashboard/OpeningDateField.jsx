@@ -104,7 +104,7 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
             <X size={14} weight="bold" aria-hidden="true" />
           </IconButton>
         )}
-        <Button type="button" onClick={() => save(value)} disabled={busy} variant="primary" size="sm">
+        <Button type="button" onClick={() => save(value)} busy={busy} variant="primary" size="sm">
           {t("vacation_confirm")}
         </Button>
       </div>

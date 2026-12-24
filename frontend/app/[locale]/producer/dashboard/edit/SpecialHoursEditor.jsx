@@ -377,7 +377,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           <Button
             type="button"
             onClick={revertChanges}
-            disabled={saving}
+            busy={saving}
             data-testid="special-hours-revert"
             variant="outlined" size="sm"
           >

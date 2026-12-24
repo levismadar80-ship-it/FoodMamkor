@@ -87,7 +87,7 @@ function PasskeyRow({ row, onRemove, busy }) {
             : t("never_used")}
         </span>
       </div>
-      <Button variant="text" className="shrink-0" disabled={busy} onClick={() => onRemove(row.id)}>
+      <Button variant="text" className="shrink-0" busy={busy} onClick={() => onRemove(row.id)}>
         {t("remove")}
       </Button>
     </li>
@@ -282,7 +282,7 @@ export default function PasskeySettings({ preload } = {}) {
           <span className="text-sm">
             {t("codes_left", { count: state.recovery_codes_left })}
           </span>
-          <Button variant="outlined" onClick={renew} disabled={busy}>
+          <Button variant="outlined" onClick={renew} busy={busy}>
             {t("codes_new")}
           </Button>
           <div className="w-full sm:max-w-md">

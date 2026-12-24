@@ -65,7 +65,7 @@ export default function RescueHoliday({ rows, today, onRows }) {
           <DateField size="xs" min={start || min} max={max} value={end} onChange={setEnd} testId="rescue-holiday-to" className="mt-1" />
         </label>
       </div>
-      <Button type="button" variant="outlined" disabled={busy || !start || !end || end < start || start < min || end > max} onClick={() => send(start, end, true)} data-testid="rescue-holiday-save">
+      <Button type="button" variant="outlined" busy={busy} disabled={!start || !end || end < start || start < min || end > max} onClick={() => send(start, end, true)} data-testid="rescue-holiday-save">
         {t("holiday_save")}
       </Button>
       {note && (

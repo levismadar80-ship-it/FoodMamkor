@@ -62,15 +62,15 @@ function FeedBody({ active, url, busy, make, remake, stop }) {
   if (url) return <FreshLink url={url} />;
   if (!active) {
     return (
-      <Button size="sm" onClick={make} disabled={busy} data-testid="orders-feed-make">{t("make")}</Button>
+      <Button size="sm" onClick={make} busy={busy} data-testid="orders-feed-make">{t("make")}</Button>
     );
   }
   return (
     <div className="space-y-2" data-testid="orders-feed-active">
       <p className="text-sm text-text">{t("active")}</p>
       <ActionRow>
-        <Button variant="outlined" size="sm" onClick={remake} disabled={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
-        <Button variant="outlined" size="sm" onClick={stop} disabled={busy} data-testid="orders-feed-stop">{t("stop")}</Button>
+        <Button variant="outlined" size="sm" onClick={remake} busy={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
+        <Button variant="outlined" size="sm" onClick={stop} busy={busy} data-testid="orders-feed-stop">{t("stop")}</Button>
       </ActionRow>
     </div>
   );

@@ -103,7 +103,7 @@ export default function RescueReview({ orderId, onDone }) {
       <Button
         type="button"
         onClick={submit}
-        disabled={!rating || busy}
+        busy={busy} disabled={!rating}
         data-testid="rescue-review-submit"
         variant="primary" size="lg" className="w-full mt-3"
       >

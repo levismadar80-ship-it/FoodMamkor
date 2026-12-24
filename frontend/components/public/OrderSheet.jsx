@@ -384,10 +384,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <>
             {savedAddress && (
               <div className="flex flex-wrap items-center gap-x-2">
-                <Button size="sm" variant="outlined" type="button" disabled={busy}
+                <Button size="sm" variant="outlined" type="button" busy={busy}
                   onClick={() => { set({ ...savedAddress, slot: "" }); setSaveChoice(""); }}
                   data-testid="order-sheet-use-saved-address">{t("use_saved_address", { place: addressLine(savedAddress.address, savedAddress.city) })}</Button>
-                <Button size="sm" variant="text" type="button" disabled={busy}
+                <Button size="sm" variant="text" type="button" busy={busy}
                   data-testid="order-sheet-remove-saved-address"
                   onClick={() => {
                     const removed = forgetSavedDeliveryAddress(addressAccount);

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -35,6 +36,11 @@ export { buttonLook };
  * blocks pointer events. A long job that tells the reader what is happening
  * («קוראים את התפריט…») passes `loadingText`: spinner and text, both seen.
  *
+ * Busy: when one state greys several buttons (a row, a list), pass `busy` to
+ * each instead of `disabled`: they all stop taking presses, and only the one
+ * that was pressed draws the spinner. A press on another `busy` button takes
+ * it over, so a question answered «ביטול» leaves no spinner behind (MEH-4467).
+ *
  * Saved: `savedText` («נשמר») with `saved` shows a check and the text, in a
  * width that was held for it from the start. For a text-only button. The
  * caller owns the timer that takes `saved` back to false. A status line next to
@@ -46,6 +52,31 @@ export { buttonLook };
  * <Button loading={saving} saved={saved} savedText="נשמר">שמירה</Button>
  */
 
+/** The one `busy` button that was pressed last; a new press lets go of it. */
+let releaseLast = null;
+
+/** @param {boolean | undefined} busy */
+function usePressedWhile(busy) {
+  const [pressed, setPressed] = useState(false);
+  const [wasBusy, setWasBusy] = useState(Boolean(busy));
+  if (wasBusy !== Boolean(busy)) {
+    setWasBusy(Boolean(busy));
+    if (!busy) setPressed(false);
+  }
+  useEffect(
+    () => () => {
+      if (releaseLast === setPressed) releaseLast = null;
+    },
+    [],
+  );
+  const press = () => {
+    if (releaseLast !== setPressed) releaseLast?.(false);
+    releaseLast = setPressed;
+    setPressed(true);
+  };
+  return /** @type {const} */ ([pressed, press]);
+}
+
 /**
  * Props typed so a `// @ts-check` caller may leave the icons out (they are
  * optional at runtime; without this JSDoc the inferred type requires them).
@@ -54,6 +85,7 @@ export { buttonLook };
  *   size?: string,
  *   type?: "button" | "submit" | "reset",
  *   loading?: boolean,
+ *   busy?: boolean,
  *   loadingLabel?: string,
  *   loadingText?: string,
  *   saved?: boolean,
@@ -70,7 +102,8 @@ export default function Button({
   variant = "primary",
   size = "md",
   type = "button",
-  loading = false,
+  loading: loadingProp = false,
+  busy,
   loadingLabel,
   loadingText,
   saved = false,
@@ -80,10 +113,13 @@ export default function Button({
   trailingIcon,
   className = "",
   children,
+  onClick,
   ...rest
 }) {
   const t = useTranslations("a11y");
-  const isDisabled = disabled || loading;
+  const [pressed, press] = usePressedWhile(busy);
+  const loading = loadingProp || (Boolean(busy) && pressed);
+  const isDisabled = disabled || loading || Boolean(busy);
   const showSaved = saved && !loading && !!savedText;
   // The spinner covers the label only when there is no text of its own to show.
   const covered = loading && !loadingText;
@@ -126,6 +162,14 @@ export default function Button({
   const button = (
     <button
       type={type}
+      onClick={
+        busy === undefined
+          ? onClick
+          : (event) => {
+              press();
+              onClick?.(event);
+            }
+      }
       disabled={isDisabled}
       aria-busy={loading || undefined}
       aria-label={covered ? loadingLabel || t("button_loading") : undefined}

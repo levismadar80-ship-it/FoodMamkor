@@ -147,7 +147,7 @@ export function VideoCard() {
             {t("submit")}
           </Button>
           {(live || pending) && !confirmRemove && (
-            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid="video-remove">
+            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} busy={busy} data-testid="video-remove">
               {t("remove")}
             </Button>
           )}

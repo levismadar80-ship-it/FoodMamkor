@@ -127,14 +127,14 @@ function VideoRow({ row, onDone }) {
         {...serverTextLimit(SHARED.field_max.VideoRejectIn.reason)}
       />
       <ActionRow>
-        <Button size="sm" onClick={() => act("approve")} disabled={busy} data-testid="video-approve">
+        <Button size="sm" onClick={() => act("approve")} busy={busy} data-testid="video-approve">
           {t("approve")}
         </Button>
         <Button
           size="sm"
           variant="outlined"
           onClick={() => act("reject")}
-          disabled={busy || reason.trim().length < 3}
+          busy={busy} disabled={reason.trim().length < 3}
           data-testid="video-reject"
         >
           {t("reject")}

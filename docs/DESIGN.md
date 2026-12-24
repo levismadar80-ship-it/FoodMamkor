@@ -886,6 +886,9 @@ width; a long job that has something to tell («קוראים את התפריט�
 `loadingText`, seen beside the seeds. After a save, `saved` + `savedText`
 shows a check and «נשמר» in a width held from the start. A working or
 just-saved button is not dimmed: `opacity-50` means disabled and nothing else.
+When one state holds several buttons (a row, a list), each takes `busy={busy}`,
+not `disabled={busy}`: they all stop taking presses and only the pressed one
+shows the seeds. `ButtonRowGuard` fails a button that only greys while it works.
 Nine of the owner's edit cards save with `edit/cards/CardSaveButton.jsx`;
 a card that still writes its own save button moves to it when it is next edited.
 

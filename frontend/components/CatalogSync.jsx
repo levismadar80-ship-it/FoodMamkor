@@ -298,7 +298,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
                     {t("upload_new")}
                   </Button>
                 )}
-                <Button type="button" size="sm" variant="ghost" disabled={busy}
+                <Button type="button" size="sm" variant="ghost" busy={busy}
                   data-testid="catalog-disconnect" onClick={() => setConfirmingId(c.id)}>
                   {t("disconnect")}
                 </Button>
@@ -386,7 +386,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
         <Button type="button" onClick={submit} loading={busy} loadingText={t("reading")} disabled={busy} data-testid="catalog-submit">
           {source === "sheet" ? t("submit_sheet") : t("submit_csv")}
         </Button>
-        <Button type="button" variant="outlined" disabled={busy}
+        <Button type="button" variant="outlined" busy={busy}
           onClick={() => { setOpen(false); setError(""); setFieldError(""); setResult(null); setRetry(null); }}>
           {tp("cancel_edit_cta")}
         </Button>
