@@ -88,8 +88,8 @@ export default function Dialog({
     if (dismissible) onClose();
   };
   const Panel = as;
-  // !m-0: drawn in place, a parent's `space-y-*` gives the overlay a margin that a plain m-0 loses to, and
-  // the sheet then stops short of the bottom edge.
+  // !m-0: drawn in place, a parent that spaces its children (`[&>*]:mb-4`,
+  // `space-y-*`) gives the overlay a margin, and it stops short of the edge.
   const overlay = (
     <div
       role="presentation"
