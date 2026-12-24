@@ -104,11 +104,11 @@ export default function GoogleProfileLink({ linked, onChange }) {
                 data-testid="google-profile-query"
               />
             </div>
-            {/* Not the field's own helper text: from sm the button lines up with the box. */}
-            <p id="google-profile-query-hint" className="basis-full sm:order-last text-xs text-fg-muted">{t("search_helper")}</p>
             <Button type="submit" loading={busy} className="w-full sm:w-auto" data-testid="google-profile-search">
               {t("search")}
             </Button>
+            {/* Not the field's own helper text: from sm the button lines up with the box. */}
+            <p id="google-profile-query-hint" className="basis-full text-xs text-fg-muted">{t("search_helper")}</p>
           </form>
           {found && found.length === 0 && (
             <p data-testid="google-profile-none" className="mt-4 text-sm text-fg-muted">{t("none")}</p>
