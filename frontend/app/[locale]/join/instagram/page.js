@@ -12,8 +12,7 @@ import { JOIN_CTA } from "@/components/join/join-cta";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { PRICING_PATH } from "@/lib/pricing";
-import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { PRICING_PATH, latestPriceList, pricingCopyValues } from "@/lib/pricing";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /**
@@ -64,7 +63,7 @@ const COMPARISONS = [
     value: "site",
     Scene: HandoffScene,
     steps: ["import", "photos", "button"],
-    rows: { found: "ours", payment: "other", design: "other", cost: "ours", update: "other", best: null },
+    rows: { found: null, payment: "other", design: "other", cost: "ours", update: "other", best: null },
     faq: ["system", "google", "stock", "shipping", "leave"],
   },
 ];
@@ -196,7 +195,9 @@ export default async function JoinInstagramPage({ params }) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
-  const pricingValues = await pricingCopyValuesToday();
+  // What will be charged, so the last price list and not the one in force today:
+  // nobody pays during the launch (list 2, from 1/1/2027, has another percent).
+  const pricingValues = pricingCopyValues(latestPriceList());
   return (
     <div className="min-h-svh bg-background text-text">
       <div className={`${WRAP} pt-4 sm:pt-6`}>
@@ -240,7 +241,7 @@ export default async function JoinInstagramPage({ params }) {
         />
       </div>
 
-      <Cost title={t("faq.q_cost")} now={t("instagram.cost.now")} later={["fee", "sub", "own", "money", "notice"].map((key) => t(`instagram.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
+      <Cost title={t("faq.q_cost")} now={t("instagram.cost.now")} later={["notice", "early", "later", "base", "money"].map((key) => t(`instagram.cost.${key}`, pricingValues))} linkLabel={tPricing("link_full")}>
         <BusinessCtaLink
           href="/register/producer"
           trackPlacement="join-instagram"

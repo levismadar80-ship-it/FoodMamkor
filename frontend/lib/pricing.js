@@ -97,6 +97,11 @@ export function priceListOn(day, lists = PRICE_LISTS) {
   return lists.filter((pl) => pl.effectiveFrom <= day).at(-1) ?? lists[0];
 }
 
+/** The newest price list, in force or announced: for a sentence about future charges. */
+export function latestPriceList(lists = PRICE_LISTS) {
+  return lists.at(-1);
+}
+
 /** The price list in force today. */
 export function currentPriceList() {
   // eslint-disable-next-line no-restricted-syntax -- a price list's start day; a prerendered page reads it through the cached lib/pricing-today.js, which the build enforces
@@ -201,6 +206,11 @@ export const PRICING_PATH = "/join/pricing";
  */
 export const PRICING_COPY_KEYS = Object.freeze([
   "join.faq.a_cost",
+  // MEH-4574: the price answer of /join/instagram, from the newest price list.
+  "join.instagram.cost.early",
+  "join.instagram.cost.later",
+  "join.instagram.cost.base",
+  "join.instagram.site.rows.cost.ours",
   "about_business.faq.cost.q",
   "about_business.faq.cost.a",
   "about_business.faq.revenue_model.a",

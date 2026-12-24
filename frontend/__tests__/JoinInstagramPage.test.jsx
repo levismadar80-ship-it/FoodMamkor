@@ -24,6 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 import JoinInstagramPage from "@/app/[locale]/join/instagram/page";
+import { latestPriceList } from "@/lib/pricing";
 import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 
 const renderPage = async () => render(await JoinInstagramPage({ params: Promise.resolve({ locale: "he" }) }));
@@ -76,8 +77,10 @@ describe("/join/instagram", () => {
   it("answers the price with its commission and links to the price list and sign-up", async () => {
     await renderPage();
     const cost = screen.getByTestId("join-instagram-cost");
-    // The number itself, not «a small commission»: it comes from the price list, filled in.
-    expect(cost).toHaveTextContent(/עמלה של \d+%/);
+    // The numbers a business will be charged by, so the newest price list, not today's.
+    const list = latestPriceList();
+    expect(cost).toHaveTextContent(`עמלה של ${list.subscriberCommission.paidBookingPercent}% בלבד`);
+    expect(cost).toHaveTextContent(`העמלה היא ${list.commission.paidBookingPercent}%`);
     expect(cost.textContent).not.toMatch(/[{}]/);
     // The price answer and the sign-up button share a section, so the price link is named.
     expect(within(cost).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute("href", "/join/pricing");

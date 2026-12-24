@@ -6200,7 +6200,7 @@
       "lead": "Mehamakor is a site where people look for food from local businesses, by product and by area. You don't have to give up what already works for you. With a shop here, people who don't know you yet can find you too.",
       "pick_label": "What do you already have?",
       "tab_social": "Instagram or WhatsApp",
-      "tab_site": "A website or online shop",
+      "tab_site": "Website or shop",
       "col_topic": "Topic",
       "col_social": "Instagram or WhatsApp",
       "col_site": "The site you already have",
@@ -6305,12 +6305,12 @@
           "found": {
             "topic": "How people who don't know you arrive",
             "other": "From a Google search or your ads",
-            "ours": "From a search for a product or city, or from the map"
+            "ours": "From a search for a product or city, or from the map. Mehamakor is a young site, with fewer people than Google"
           },
           "payment": {
             "topic": "Payment",
             "other": "Customers can pay on your site, if you set up payments",
-            "ours": "No payment on Mehamakor. Customers pay you directly"
+            "ours": "Customers don't pay through Mehamakor. They pay you directly"
           },
           "design": {
             "topic": "Web address and design",
@@ -6320,7 +6320,7 @@
           "cost": {
             "topic": "What it costs",
             "other": "Depends on the system you chose",
-            "ours": "The shop is free. Later there will be a commission on orders on Mehamakor, but not on orders on your site"
+            "ours": "The shop is free. Later there will be a commission, only on orders through Mehamakor"
           },
           "update": {
             "topic": "Updating prices",
@@ -6343,7 +6343,7 @@
         "faq": {
           "system": {
             "q": "My site isn't on Shopify or WooCommerce. Will it work?",
-            "a": "Paste the link anyway. If we can't read the products from it, you can upload a photo of the menu, an Excel file or a Google Sheet."
+            "a": "Paste the link anyway. If we can't read the products from it, you can upload a photo or PDF of the menu, or connect a Google Sheet."
           },
           "google": {
             "q": "Will the shop on Mehamakor compete with my site on Google?",
@@ -6366,10 +6366,10 @@
       "faq_title": "Questions businesses ask",
       "cost": {
         "now": "Joining and the shop are free. During the launch period all the tools are free too, with no credit card.",
-        "fee": "After the launch period there will be a {percent}% commission on product orders and paid sign-ups received through Mehamakor. In a month when they total less than ₪{threshold} there is no commission. From ₪{threshold} up, it applies to the whole total.",
-        "sub": "You will be able to choose a subscription of ₪{monthly} a month, and then the commission is {subPercent}%. The subscription is paid in a month without orders too.",
-        "own": "There is no commission on orders by WhatsApp, by phone or on your own site.",
         "notice": "We will tell you in writing {noticeDays} days before we start charging.",
+        "early": "Joined during the launch period? For the first {earlyMonths} months of charging you pay only a {subPercent}% commission, with no subscription fee.",
+        "later": "After that the commission is {percent}%, or {subPercent}% with a subscription of ₪{monthly} a month. The subscription is paid in a month without orders too.",
+        "base": "The commission is on product orders, and on paid sign-ups for workshops and events, received through Mehamakor. In a month when they total less than ₪{threshold} there is no commission. Orders by WhatsApp, by phone or on your own site have no commission either.",
         "money": "Customers pay you directly. Before each charge we send you a summary of the orders."
       }
     },
