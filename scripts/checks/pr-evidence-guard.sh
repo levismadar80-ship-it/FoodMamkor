@@ -155,7 +155,9 @@ is_cve_file() {
   case "$1" in
     backend/app/auth.py|backend/app/routers/auth.py|backend/app/routers/auth_*.py|backend/app/routers/oauth.py|\
     backend/app/routers/upload.py|backend/app/services/oauth_server.py|backend/app/services/oauth_verifiers.py|\
-    backend/app/services/verify_session.py) return 0 ;;
+    backend/app/services/verify_session.py|backend/app/middleware.py|backend/app/services/order_access.py|\
+    backend/app/routers/admin_passkey.py|backend/app/services/admin_passkey.py|\
+    backend/app/routers/chat_owner_photo.py|backend/app/routers/menu_import.py) return 0 ;;
   esac
   return 1
 }
@@ -483,7 +485,8 @@ check() {
     local cve_msg=""
     if grep -qx "cve check" <<<"$incomplete"; then
       cve_msg="security.md: $cve changed but the CVE check is explicitly pending or incomplete"
-    elif ! answered "CVE check" "$body"; then
+    elif ! answered "CVE check" "$body" ||
+      grep -qiE '^[^[:alnum:]]*CVE check:[[:space:]*]*(skipped|no|n/?a|-+|none)[[:space:].*]*$' <<<"$body"; then
       cve_msg="security.md: $cve changed but no 'CVE check:' line (the libraries you searched for known holes, and what you found or 'none apply')"
     fi
     if [ -n "$cve_msg" ] && [[ "$(today_il)" < "$CVE_BLOCK_FROM" ]]; then
@@ -645,6 +648,8 @@ self_test() {
   local red_ok=$'Reviewer: Sonnet\nFable: none open\nSecurity review: no findings'
   CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth.py, no CVE line" FAIL "$red_ok" "" "backend/app/auth.py" ""
   CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth router, CVE line pending" FAIL "$red_ok"$'\nCVE check: pending' "" "backend/app/routers/auth.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "admin passkey, CVE line only says skipped" FAIL "$red_ok"$'\nCVE check: skipped' "" "backend/app/services/admin_passkey.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "middleware, no CVE line" FAIL "$red_ok" "" "backend/app/middleware.py" ""
   CASE_TODAY="$CVE_BLOCK_FROM" run_case "upload.py, CVE line answered" PASS "$red_ok"$'\nCVE check: pillow, python-multipart: none apply' "" "backend/app/routers/upload.py" ""
   CASE_TODAY="$CVE_BLOCK_FROM" run_case "another router owes no CVE line" PASS "$red_ok" "" "backend/app/routers/orders.py" ""
   CASE_TODAY="2026-12-29" run_case "auth.py, no CVE line, the day before only warns" PASS "$red_ok" "" "backend/app/auth.py" ""

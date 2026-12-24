@@ -18,9 +18,10 @@
 #           this file as well.
 # Related:  lib/guardrail_shrink.py (what counts), permissions-patch-guard.sh,
 #           workflow-lint.yml, docs/audits/rules-enforcement.md, rule 32.
-# History:  MEH-4467 (creation). Measured on the ~880 merges of 25/11-24/12:
-#           23 would have needed the line, 7 of them for a deny entry, a guard
-#           or a merge condition.
+# History:  MEH-4467 (creation). Run on the 200 merges of 18/12-24/12: 10 would
+#           have needed the line, 4 of them for a deny entry, a guard or a merge
+#           condition. One of the 4 made a Mergify file pattern wider, which is
+#           stricter: a changed pattern is always asked about.
 #
 # Accepted (case-insensitive, optional bullet or bold):
 #   Guardrail change: <what and why> — Sapir <date or link>     (level owner)
@@ -33,6 +34,9 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 LIB="$REPO_ROOT/scripts/checks/lib/guardrail_shrink.py"
+# «Sapir» right before a date or a link: «Sapir has not approved, see MEH-1»
+# must not count as an approval.
+SAPIR_RE='(sapir|ספיר)[ ,:(]*([0-9]{1,2}[/.][0-9]{1,2}|https?://)'
 # shellcheck source=lib/merge-queue-batch.sh
 . "$REPO_ROOT/scripts/checks/lib/merge-queue-batch.sh"
 
@@ -52,9 +56,17 @@ declared() {
   python3 -c '
 import re, sys
 body = re.sub(r"<!--.*?-->", "", sys.argv[1], flags=re.S)
+found = []
+open_line = False
 for line in body.splitlines():
-    m = re.match(r"\s*(?:[-*]\s+)?(?:\*\*)?guardrail change:(?:\*\*)?\s*(.+)", line, re.I)
-    text = m.group(1).strip(" *") if m else ""
+    m = re.match(r"\s*(?:[-*]\s+)?(?:\*\*)?guardrail change:(?:\*\*)?\s*(.*)", line, re.I)
+    if m:
+        found.append(m.group(1).strip(" *")); open_line = True
+    elif not line.strip() or re.match(r"\s*([-*#]|[\w`][\w` -]*:)", line):
+        open_line = False
+    elif open_line:  # a wrapped line belongs to the one above it
+        found[-1] += " " + line.strip(" *")
+for text in found:
     if len(re.findall(r"\w", text)) >= 8 and not re.match(r"(none|n/?a|pending|tbd|todo)\b", text, re.I):
         print(text)' "$1"
 }
@@ -99,7 +111,7 @@ check() {
     echo "::error::guardrail-shrink-guard: add a line to the PR body: 'Guardrail change: <what got smaller and why>'. For the rows marked [needs Sapir], ask Sapir first and end the line with '— Sapir <date or message link>' (workflow rule 32). If it was not meant, put it back."
     return 1
   fi
-  if grep -q '^owner' <<<"$found" && ! grep -qiE '(sapir|ספיר)[^0-9]*[0-9]' <<<"$lines"; then
+  if grep -q '^owner' <<<"$found" && ! grep -qiE "$SAPIR_RE" <<<"$lines"; then
     echo "::error::guardrail-shrink-guard: a row marked [needs Sapir] is only ever Sapir's decision (workflow rule 32). The 'Guardrail change:' line must say when: '— Sapir <date or message link>'."
     return 1
   fi
@@ -110,15 +122,37 @@ self_test() {
   local tmp ran=0 bad=0
   tmp="$(mktemp -d)"
   (
-    cd "$tmp" && git init -q . && mkdir -p .claude/hooks scripts/checks .github/workflows frontend/__tests__ backend tests
-    printf '%s' '{"permissions":{"deny":["Bash(one)","Edit(two)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"a.sh"}]}]}}' >.claude/settings.json
-    echo x >.claude/hooks/a.sh
+    cd "$tmp" && git init -q . && mkdir -p .claude/hooks scripts/checks/lib .github/workflows frontend/__tests__ backend tests
+    printf '%s' '{"permissions":{"deny":["Bash(one)","Edit(two)","Edit(two)"]},"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"a.sh"}]}]}}' >.claude/settings.json
+    echo x >.claude/hooks/a.sh; echo y >scripts/checks/lib/h.py
     printf '#!/bin/bash\nBLOCK_FROM="2026-12-01"\nFIRST_PR_UNDER_RULE=100\n' >scripts/checks/g.sh; chmod +x scripts/checks/g.sh
-    printf 'q:\n  - merge:\n      - check-success=CI gate  # why\n      - label!=do-not-merge\n' >.mergify.yml
+    cat >.mergify.yml <<'YML'
+queue_rules:
+  - name: default
+    queue_conditions:
+      - base=staging
+      - label!=do-not-merge
+      - or:
+          - author=dependabot[bot]
+          - check-success=shots
+      - or:
+          - '-files~=^alembic/'
+          - and:
+              - check-success=copy
+              - check-success=squawk
+    merge_conditions:
+      - check-success=CI gate  # why
+      - check-success=E2E gate
+pull_request_rules:
+  - name: fallback
+    conditions:
+      - base=staging
+YML
     printf 'jobs:\n  e2e-gate:\n    needs:\n      - build\n      # note\n      - pytest\n    steps:\n      - run: x\n' >.github/workflows/e2e.yml
+    printf 'jobs:\n  full-checks:\n    needs: [build, pytest]\n    steps:\n      - run: |\n          need pytest "$R_PYTEST"\n  guards:\n    steps:\n      - run: bash scripts/checks/run-all.sh\n' >.github/workflows/pr-checks.yml
     printf '/.claude/ @me\n' >.github/CODEOWNERS
     printf 'export default [{ rules: { "no-undef": "error", "max-lines": ["warn", 5] } }]\n' >frontend/eslint.config.mjs
-    printf '[tool.ruff.lint]\nextend-select = ["PLR", "C90"]\n' >backend/pyproject.toml
+    printf '[tool.ruff.lint]\nextend-select = ["PLR0911", "PLR0913", "C90"]\n[tool.ruff.lint.mccabe]\nmax-complexity = 10\n[tool.ruff.lint.per-file-ignores]\n"old.py" = ["C90"]\n' >backend/pyproject.toml
     seq 1 40 >frontend/__tests__/A.test.jsx; seq 50 90 >tests/test_b.py
     git add -A && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm base && git tag base
   ) || { echo "self-test FAIL: could not build the sample repo"; return 1; }
@@ -162,10 +196,41 @@ self_test() {
   scenario "lint rule downgraded" FAIL "" "sed -i 's/\"no-undef\": \"error\"/\"no-undef\": \"off\"/' frontend/eslint.config.mjs" "no-undef"
   scenario "lint rule downgraded, reason given" PASS "Guardrail change: no-undef is held by tsc since MEH-1" "sed -i 's/\"no-undef\": \"error\"/\"no-undef\": \"warn\"/' frontend/eslint.config.mjs" "declares it"
   scenario "ruff rule dropped" FAIL "" "sed -i 's/, \"C90\"//' backend/pyproject.toml" "C90"
-  scenario "ruff file excused" FAIL "" "printf '[tool.ruff.lint.per-file-ignores]\n\"a.py\" = [\"PLR\"]\n' >>backend/pyproject.toml" "ruff ignore PLR in a.py"
+  scenario "ruff file excused" FAIL "" "printf '\"a.py\" = [\"PLR\"]\n' >>backend/pyproject.toml" "ruff ignore PLR in a.py"
   scenario "mypy errors ignored" FAIL "" "printf '[[tool.mypy.overrides]]\nmodule = \"app.a\"\nignore_errors = true\n' >>backend/pyproject.toml" "mypy ignore_errors for app.a"
   scenario "test deleted" FAIL "" "git rm -q tests/test_b.py" "tests/test_b.py"
   scenario "test renamed" PASS "" "git mv tests/test_b.py tests/test_c.py" "no protection got smaller"
+  # What the review of PR 7628 found: weakenings that passed in silence.
+  scenario "Sapir named, but not approving" FAIL "Guardrail change: Sapir has not approved this, see MEH-4467" "$cut" "only ever Sapir"
+  scenario "approval on the wrapped line" PASS $'Guardrail change: dead entry, the file is gone\n— Sapir 24/12' "$cut" "declares it"
+  scenario "all hooks switched off" FAIL "" "sed -i 's/^{/{\"disableAllHooks\":true,/' .claude/settings.json" "disableAllHooks"
+  scenario "permission prompts bypassed" FAIL "" "sed -i 's/\"deny\"/\"defaultMode\":\"bypassPermissions\",\"deny\"/' .claude/settings.json" "defaultMode"
+  scenario "condition moved to an earlier stage" FAIL "" "sed -i '/E2E gate/d; s/^      - base=staging/&\n      - check-success=E2E gate/' .mergify.yml" "merge_conditions: check-success=E2E gate"
+  scenario "condition wrapped in an or" FAIL "" "sed -i 's/^      - check-success=E2E gate/      - or:\n          - check-success=E2E gate\n          - base=staging/' .mergify.yml" "merge_conditions: check-success=E2E gate"
+  scenario "one more author let through" FAIL "" "sed -i 's/^          - author=.*/&\n          - author=someone/' .mergify.yml" "check-success=shots"
+  scenario "file pattern neutered" FAIL "" "sed -i 's,alembic/,nothing/,' .mergify.yml" "alembic"
+  scenario "job dropped from Full checks" FAIL "" "sed -i 's/, pytest\]/]/' .github/workflows/pr-checks.yml" "full-checks needs pytest"
+  scenario "Full checks stops counting a result" FAIL "" "sed -i '/need pytest/s/need.*/true/' .github/workflows/pr-checks.yml" "full-checks counts pytest"
+  scenario "guards run, failure ignored" FAIL "" "sed -i 's/run-all.sh/run-all.sh || true/' .github/workflows/pr-checks.yml" "repo guards run"
+  scenario "gate job switched off" FAIL "" "sed -i 's/^  e2e-gate:/&\n    if: false/' .github/workflows/e2e.yml" "e2e-gate is switched on"
+  scenario "gate step may fail" FAIL "" "sed -i 's/^      - run: x/&\n        continue-on-error: true/' .github/workflows/e2e.yml" "continue-on-error"
+  scenario "blocking date renamed away" FAIL "" "sed -i 's/BLOCK_FROM=.*/HOLD=2099 # warn/' scripts/checks/g.sh" "blocking date gone"
+  scenario "test moved where no run collects it" FAIL "" "git mv tests/test_b.py tests/b.py" "no test run collects"
+  scenario "guard helper deleted" FAIL "" "git rm -q scripts/checks/lib/h.py" "scripts/checks/lib/h.py"
+  scenario "eslint folder ignored" FAIL "" "sed -i 's/\[{ rules/[{ ignores: [\"app\/**\"] }, { rules/' frontend/eslint.config.mjs" "eslint skips app"
+  scenario "eslint rule off for some files" FAIL "" "sed -i 's/}]$/}, { rules: { \"no-undef\": \"off\" } }]/' frontend/eslint.config.mjs" "off in one more place"
+  scenario "eslint limit raised" FAIL "" "sed -i 's/\"warn\", 5/\"warn\", 99/' frontend/eslint.config.mjs" "limit raised 5 -> 99"
+  scenario "ruff limit raised" FAIL "" "sed -i 's/= 10/= 99/' backend/pyproject.toml" "max-complexity 10 -> 99"
+  scenario "ruff folder excluded" FAIL "" "sed -i '1i [tool.ruff]\nextend-exclude = [\"app\"]' backend/pyproject.toml" "ruff skips app"
+  scenario "mypy strict off" FAIL "" "printf '[tool.mypy]\nstrict = false\n' >>backend/pyproject.toml" "strict = false"
+  # And the harmless edits it turned red.
+  scenario "doubled deny entry removed" PASS "" "sed -i 's/,\"Edit(two)\"]/]/' .claude/settings.json" "no protection got smaller"
+  scenario "hook covers one more tool" PASS "" "sed -i 's/\"matcher\":\"Bash\"/\"matcher\":\"Bash|Edit\"/' .claude/settings.json" "no protection got smaller"
+  scenario "needs list wrapped" PASS "" "sed -i 's/needs: \[build, pytest\]/needs: [build,\n      pytest]/' .github/workflows/pr-checks.yml" "no protection got smaller"
+  scenario "Mergify fallback rule removed" PASS "" "sed -i '/^pull_request_rules/,\$d' .mergify.yml" "no protection got smaller"
+  scenario "second owner added" PASS "" "sed -i 's/@me/@me @you/' .github/CODEOWNERS" "no protection got smaller"
+  scenario "guard renamed in place" PASS "" "git mv scripts/checks/g.sh scripts/checks/g2.sh" "no protection got smaller"
+  scenario "ruff rules widened to the family" PASS "" "sed -i 's/\"PLR0911\", \"PLR0913\"/\"PLR\"/' backend/pyproject.toml" "no protection got smaller"
   # The real files must still be readable, or every case above is about a sample.
   ran=$((ran + 1))
   python3 "$LIB" --count-real || { bad=$((bad + 1)); echo "  self-test FAIL: a real file holds nothing the reader understands"; }

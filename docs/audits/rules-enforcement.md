@@ -25,7 +25,9 @@ is true. Those are marked «line». The reviewer checks the claim
   merge is made by the account the threads use. A GitHub setting could hold it:
   one required approval on main, from Sapir's own account.
 - Of about 880 merges between 25/11 and 24/12, 23 made a protection smaller; 7
-  of them removed a deny entry, a guard or a merge condition. Whether each was
+  of them removed a deny entry, a guard or a merge condition (first version of
+  the guard; the stricter one was re-run on the 200 merges since 18/12: 10, and 4
+  need Sapir). Whether each was
   meant could be learned only by reading the whole diff. From now on the PR says it.
 
 ## High harm: security, data, production
@@ -33,7 +35,7 @@ is true. Those are marked «line». The reviewer checks the claim
 | Rule | Held by | State |
 |---|---|---|
 | Never weaken a guardrail (32) | `guardrail-shrink-guard.sh` | Blocks since this PR (line). A guard rewritten to check less: reviewer |
-| Login limits: 15 minutes, 14 days, HS256, four checks on every request | `tests/test_meh4467_login_limits_pinned.py` | Blocks since this PR |
+| Login limits: 15 minutes, 14 days, HS256, four checks on every request | `tests/test_meh4467_login_limits_pinned.py` | Blocks since this PR for the code. A value set in Railway wins over it and is not checked |
 | CVE search on sign-in, upload and permission code | `pr-evidence-guard.sh` | Warns, blocks from 30/12 (line) |
 | `/security-review` on routers and `auth.py`; Fable on RED | `pr-evidence-guard.sh` | Blocks (line) |
 | Ownership check on every record (IDOR) | per-feature tests; `tests/test_meh4454_route_access_map.py` covers who may call, not whose record | **Nothing general**: reviewer |
@@ -78,13 +80,13 @@ is true. Those are marked «line». The reviewer checks the claim
 
 | Rule | Held by | State |
 |---|---|---|
-| Branch name (3), branched from staging (2) | `Branch name gate`; base partly | Blocks / partly |
+| Branch name (3), branched from staging (2) | `Branch name gate` goes red, but no merge condition or ruleset names it; base partly | Shows red, does not block |
 | CHANGELOG and HANDOFF in their own PR (31) | `changelog-branch-guard.sh` | Blocks |
 | Closes or Remaining line (29, 36) | `linear-close-line-guard.sh` | Blocks (line) |
 | Pages, feature docs and status columns are documented (11) | `features-route-guard.sh`, `feature-docs-guard.sh`, `test_state_machines_doc_sync.py` | Blocks |
 | STATE_MACHINES transitions, SYSTEM_MAP services, diagrams (12) | none | **Nothing**: reviewer |
 | Scheduled check has a row in the register (49) | `recurring-checks-row-guard.sh` | Blocks since this PR (was a weekly scan) |
-| File size and growth (exec 16) | `file-size-ratchet.sh` | Blocks; growth from 30/12 |
+| File size and growth (exec 16) | `file-size-ratchet.sh` | New files block; growth of a listed file from 30/12 |
 | New files are typed and have a header (exec 14, 17) | `typed-new-modules.sh`, `tests/test_meh3604_code_index.py` | Blocks |
 | Always-loaded rules and CLAUDE.md stay short | `always-loaded-rules-cap-guard.sh`, `claude-md-line-cap-guard.sh` | Blocks |
 | No waiting or polling CI in a turn | `token_guard.py` | Hook only |
