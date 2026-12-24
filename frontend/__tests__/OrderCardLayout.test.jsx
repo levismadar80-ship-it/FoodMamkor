@@ -176,3 +176,28 @@ describe("the status buttons", () => {
     expect(screen.getByTestId("order-action-ready").className).toContain("bg-action-primary");
   });
 });
+
+describe("what the business offered instead (MEH-4467)", () => {
+  const START = "2026-11-20T07:00:00Z";
+  const END = "2026-11-20T08:00:00Z";
+  const offered = (over) => {
+    renderCard({ status: "change_proposed", proposal: { slot_start: START, slot_end: END, total_agorot: null, note: null }, ...over });
+    return screen.getByTestId("order-proposed").textContent.replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\u00a0/g, " ");
+  };
+
+  it("a delivery's sum carries its fee, as the buyer reads it", () => {
+    expect(offered({ fulfilment: "delivery", delivery_fee_agorot: 2000, proposal: { slot_start: null, slot_end: null, total_agorot: 10000, note: null } })).toContain("120 ₪");
+  });
+
+  it("a day order names the hour it carries, not the whole window", () => {
+    const text = offered({ time_coordinated: true, handover_start: "2026-11-20T10:00:00Z", handover_end: "2026-11-20T10:30:00Z" });
+    expect(text).toContain("12:00–12:30");
+    expect(text).not.toContain("09:00");
+  });
+
+  it("a parcel names the day it leaves and no hour", () => {
+    const text = offered({ fulfilment: "shipping" });
+    expect(text).toContain("20.11");
+    expect(text).not.toMatch(/\d:\d/);
+  });
+});

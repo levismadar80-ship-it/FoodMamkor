@@ -308,6 +308,12 @@ describe("acting on the order", () => {
     expect(onChange.mock.calls[0][0].status).toBe("cancelled");
   });
 
+  it("a proposal she did not answer: said once, in the headline", () => {
+    show(order({ status: "expired", lapsed_proposal: true }));
+    expect(screen.getByTestId("order-headline").textContent).toContain("לא אושר בזמן");
+    expect(screen.queryByTestId("order-closed-body")).toBeNull();
+  });
+
   it("a proposed change: its new time and total, «מתאים לי» accepts it", async () => {
     const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: "נשארה חלה אחת" };
     api.post.mockResolvedValue({ data: order({ status: "confirmed" }) });

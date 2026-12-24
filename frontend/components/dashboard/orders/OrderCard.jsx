@@ -262,9 +262,13 @@ function Proposed({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
   const p = order.proposal;
-  const ends = p?.slot_start && p.slot_end ? rangeEnds(p.slot_start, p.slot_end) : null;
-  const when = ends ? `${dayLabel(p.slot_start, locale)}, ${ends.from}–${ends.until}` : null;
-  const total = (p?.total_agorot ?? null) !== null ? t("total_paid", { total: shekelsText(p.total_agorot + (order.is_custom ? order.delivery_fee_agorot ?? 0 : 0)) }) : null;
+  // As the buyer reads it: a day order's proposal carries its hour on the order
+  // (MEH-4012), and a parcel has a day to send it, no hour (MEH-4293).
+  const day = order.time_coordinated && order.handover_start;
+  const [start, end] = day ? [order.handover_start, order.handover_end] : [p?.slot_start, p?.slot_end];
+  const ends = start && end && order.fulfilment !== "shipping" ? rangeEnds(start, end) : null;
+  const when = start ? [dayLabel(start, locale), ends && `${ends.from}–${ends.until}`].filter(Boolean).join(", ") : null;
+  const total = (p?.total_agorot ?? null) !== null ? t("total_paid", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) }) : null;
   const offered = [when, total].filter(Boolean).join(". ");
   if (!offered) return <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>;
   return <p className="text-sm font-medium text-text" data-testid="order-proposed">{t("proposed", { offered })}</p>;
