@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
+import { getToasts } from "@/lib/toast";
 import { useAskFirst } from "@/lib/use-ask-first";
 
 function Row({ run, danger, cancels }) {
@@ -66,6 +67,13 @@ describe("useAskFirst", () => {
     expect(screen.getByTestId("ask-first-cancel")).toBeDisabled();
     await act(async () => done());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("an action that throws closes the question and says so in a toast", async () => {
+    open({ run: () => Promise.reject({ response: { status: 409, data: { detail: "כבר נמחק" } } }) });
+    fireEvent.click(screen.getByTestId("ask-first-confirm"));
+    await waitFor(() => expect(getToasts().at(-1)).toMatchObject({ message: "כבר נמחק", type: "error" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("a cancel is backed out of with «חזרה», never a second «ביטול»", () => {
