@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
-import FaqRow from "@/components/FaqRow";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -131,7 +131,7 @@ function Part({ id, title, groups, open, children = null }) {
         {groups.map((g) => (
           <div key={g.key}>
             <Heading level={3} className="mb-3">{g.title}</Heading>
-            <div className="space-y-2">
+            <FaqList>
               {g.topics.map((r) => (
                 // The key carries `open`, so a row a search opened is closed
                 // again when the search changes.
@@ -139,7 +139,7 @@ function Part({ id, title, groups, open, children = null }) {
                   {r.answer}
                 </FaqRow>
               ))}
-            </div>
+            </FaqList>
           </div>
         ))}
       </div>

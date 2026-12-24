@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
-import FaqRow from "@/components/FaqRow";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import FeatureTip from "@/components/join/FeatureTip";
 import { BUSINESS_FAQ_CATEGORIES } from "@/lib/business-faq";
 import { guidePath } from "@/lib/owner-guides";
@@ -173,7 +173,7 @@ export default async function FaqForBusinessesPage({ params }) {
               <h2 className="font-headline-md mb-4 text-primary text-xl font-bold">
                 {t(`categories.${cat.key}`)}
               </h2>
-              <ul className="flex flex-col gap-2">
+              <FaqList as="ul">
                 {cat.items.map((item) => (
                   <li key={item.key}>
                     <FaqRow question={t(`faq.${item.key}.q`)} asHeading>
@@ -215,7 +215,7 @@ export default async function FaqForBusinessesPage({ params }) {
                     </FaqRow>
                   </li>
                 ))}
-              </ul>
+              </FaqList>
             </section>
           ))}
         </div>

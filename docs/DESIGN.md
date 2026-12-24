@@ -1641,8 +1641,9 @@ as a button that goes home is an action (ActionShapeGuard), not a back link.
 
 ## Question rows (24/12/2026)
 
-Every question that opens to its answer is `components/FaqRow.jsx`: a box of its
-own, 8px between boxes, a 16px semibold question, a green caret, closed on load.
+Every question that opens to its answer is `components/FaqRow.jsx` inside its
+`FaqList`: one box, a thin line between the questions, a 16px semibold question,
+a green caret at the end, closed on load. Never a box per question.
 Any other row that opens is `ui/DisclosureRow`. `/join` and the tool guides under
 it still draw their own and move over once the open changes to those files land.
 `design-system/no-html-details` counts any new hand-written `<details>`.

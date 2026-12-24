@@ -1,9 +1,10 @@
 // @ts-check
 /**
  * Module:   FaqRow
- * Purpose:  One question that opens to its answer: a native <details>, so it
- *           works before the page's script loads and the browser's own find
- *           opens it.
+ * Purpose:  FaqList is a list of questions: one box, a thin line between the
+ *           questions. FaqRow is one question that opens to its answer: a
+ *           native <details>, so it works before the page's script loads and
+ *           the browser's own find opens it.
  * Does NOT: hold copy or JSON-LD; one-open-at-a-time.
  * Related:  components/HubFaq.jsx (the hub FAQs) ·
  *           app/[locale]/help/HelpClient.jsx (the help page) · the question
@@ -14,14 +15,22 @@
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
 
+/** The box around the questions. Every FaqRow stands in one. Not clipped, so a
+ * tooltip inside an answer can open past its edge.
+ * @param {{ children: import("react").ReactNode, as?: "div" | "ul" }} props
+ *   `as="ul"`: the caller wraps each question in an <li>. */
+export function FaqList({ children, as: Box = "div" }) {
+  return <Box className="divide-y divide-border rounded-lg border border-border bg-surface">{children}</Box>;
+}
+
 /** @param {{ question: string, open?: boolean, children: import("react").ReactNode, extra?: import("react").ReactNode, asHeading?: boolean, testId?: string }} props
  *  `extra`: a link under the answer. `asHeading`: the question is an h3, for a
  *  page whose sections are h2, so a screen reader can jump between questions. */
 export default function FaqRow({ question, open = false, children, extra = null, asHeading = false, testId }) {
   const Question = asHeading ? "h3" : "span";
   return (
-    <details open={open} data-testid={testId} className="group rounded-lg border border-border bg-surface">
-      <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-4 py-3 font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
+    <details open={open} data-testid={testId} className="group">
+      <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-4 py-3 font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
         <Question>{question}</Question>
         <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary" />
       </summary>

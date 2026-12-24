@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
-import FaqRow from "@/components/FaqRow";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -293,13 +293,13 @@ export default async function OrdersGuidePage({ params }) {
 
         <section id="faq" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-faq">
           <SectionHeading className="mb-4">{t("faq_title")}</SectionHeading>
-          <div className="flex flex-col gap-2">
+          <FaqList>
             {FAQ.map((key) => (
               <FaqRow key={key} question={t(`faq_${key}_q`)} testId="orders-guide-faq-item">
                 {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
               </FaqRow>
             ))}
-          </div>
+          </FaqList>
         </section>
 
         <div className="mb-10 flex flex-col items-center gap-3">

@@ -13,7 +13,7 @@
  *           וגם לקבוצות רכישה»).
  */
 import { getTranslations } from "next-intl/server";
-import FaqRow from "@/components/FaqRow";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { serializeJsonLd } from "@/lib/seo";
 import { urlForLocalePath } from "@/lib/i18n-seo";
@@ -46,11 +46,11 @@ export default async function HubFaq({ faq, locale, anchor = HUB_FAQ_ANCHOR, ope
       <SectionHeading id={`${anchor}-title`} size="content" className="mb-3">
         {tHeading("faq_heading")}
       </SectionHeading>
-      <div className="space-y-2">
+      <FaqList>
         {items.map((i, index) => (
           <FaqRow key={i.key} question={i.q} open={openFirst && index === 0}>{i.a}</FaqRow>
         ))}
-      </div>
+      </FaqList>
       {children && <div className="mt-2 space-y-2">{children}</div>}
     </section>
   );

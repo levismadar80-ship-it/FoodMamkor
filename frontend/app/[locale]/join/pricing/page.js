@@ -9,7 +9,7 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
-import FaqRow from "@/components/FaqRow";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
@@ -239,13 +239,13 @@ export default async function PricingPage({ params }) {
         {/* ── Questions about being charged ── */}
         <section className="mb-12 sm:mb-16" data-testid="pricing-notes">
           <SectionHeading className="mb-5">{t("notes_title")}</SectionHeading>
-          <div className="flex flex-col gap-2">
+          <FaqList>
             {NOTES.map((key) => (
               <FaqRow key={key} question={t(`${key}_title`)} asHeading testId="pricing-note">
                 {t(pricingCopyKey(`${key}_body`, bags), v)}
               </FaqRow>
             ))}
-          </div>
+          </FaqList>
         </section>
 
         {/* ── Not for sale: never, and not today (ADR-030 Amendment) ── */}
