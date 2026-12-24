@@ -517,6 +517,11 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
     render(<PhoneVerifyCard phone="055-9937900" />);
     await click(sendBtn());
     expect(screen.getByTestId("phone-verify-number").textContent).toContain("055-993-7900");
+    // One announced line says that a code went out and to which number.
+    const line = screen.getByRole("status");
+    expect(line).toHaveTextContent(`${T("code_sent_to")} 055-993-7900`);
+    expect(screen.queryByText(T("code_sent"))).toBeNull();
+    expect(screen.queryByText(T("sends_to"), { exact: false })).toBeNull();
   });
 
   it.each(["reverify", "inline"])("the %s variant shows the number too", (variant) => {

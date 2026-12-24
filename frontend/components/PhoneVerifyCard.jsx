@@ -220,7 +220,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       disabled={sending || cooldown > 0}
       variant={codeSent ? "text" : "primary"}
       size={codeSent ? "sm" : "md"}
-      className={codeSent ? "mt-2 !px-0" : "w-full sm:w-auto"}
+      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
     >
       {sendLabel}
     </Button>
@@ -242,7 +242,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       {!reverify && !inline && !(codeSent && !userFlow) && (
         <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : t("description")}</p>
       )}
-      {codeSent && !userFlow && (
+      {codeSent && !userFlow && !phone && (
         <p role="status" data-testid="phone-verify-code-sent" className="text-xs text-text mb-3">
           {t("code_sent")}
         </p>
@@ -250,7 +250,11 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
 
       {phone && !userFlow && (
         <p data-testid="phone-verify-number" className="text-sm text-text mb-3">
-          {t("sends_to")} <bdi dir="ltr" className="font-semibold whitespace-nowrap">{localMobile(phone) ?? phone}</bdi>
+          {/* One line says both that a code went out and where to. */}
+          <span role={codeSent ? "status" : undefined} data-testid={codeSent ? "phone-verify-code-sent" : undefined}>
+            {t(codeSent ? "code_sent_to" : "sends_to")}{" "}
+            <bdi dir="ltr" className="font-semibold whitespace-nowrap">{localMobile(phone) ?? phone}</bdi>
+          </span>
           <br />
           <Link
             href={CHANGE_NUMBER_HREF}
@@ -267,10 +271,8 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
           <label htmlFor="otp-code" className="block text-xs font-medium text-text mb-1">
             {t("code_label")}
           </label>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-3 sm:max-w-xs">
             <Input
-              inline
-              size="sm"
               id="otp-code"
               type="text"
               inputMode="numeric"
@@ -279,15 +281,16 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
               value={code}
               onChange={handleCodeChange}
               placeholder={t("code_placeholder")}
-              // MEH-2937: the wide tracking is for the six digits; on the
-              // Hebrew placeholder it pushed «קוד» out of the 160px field.
-              className="w-40 text-center tracking-[0.3em] placeholder:tracking-normal"
+              // MEH-2937: the wide tracking is for the six digits, not for the
+              // Hebrew placeholder.
+              className="text-center tracking-[0.3em] placeholder:tracking-normal"
             />
             <Button
               type="button"
               onClick={() => handleConfirm()}
               disabled={confirming}
-              variant="primary" size="sm"
+              variant="primary"
+              className="w-full"
             >
               {confirming ? t("confirming") : t("confirm_cta")}
             </Button>
