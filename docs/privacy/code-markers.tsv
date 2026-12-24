@@ -93,6 +93,7 @@ env:TURNSTILE_SECRET_KEY	cloudflare	asks Cloudflare whether a public form was se
 env:VAPID_PRIVATE_KEY	push	signs web push messages
 env:VAPID_PUBLIC_KEY	push	web push subscription
 env:VAPID_SUBJECT	push	web push contact
+env:VERCEL_AUTOMATION_BYPASS_SECRET	none	lets our own page-refresh call pass the staging site's login wall; sent only to our own site address, no personal data
 env:VERCEL_ENV	none	environment name
 env:VERCEL_GIT_COMMIT_REF	none	branch name
 env:WATCHDOG_ENABLED	none	feature switch
