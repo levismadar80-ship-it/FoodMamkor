@@ -4339,6 +4339,28 @@
             "title": "Can Cancel",
             "type": "boolean"
           },
+          "cancel_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Until"
+          },
+          "cancelled_by_business": {
+            "default": false,
+            "title": "Cancelled By Business",
+            "type": "boolean"
+          },
+          "cant_come": {
+            "default": false,
+            "title": "Cant Come",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -14044,6 +14066,28 @@
           },
           "can_cancel": {
             "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "cancel_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Until"
+          },
+          "cancelled_by_business": {
+            "default": false,
+            "title": "Cancelled By Business",
+            "type": "boolean"
+          },
+          "cant_come": {
+            "default": false,
+            "title": "Cant Come",
             "type": "boolean"
           },
           "created_at": {
@@ -59710,7 +59754,7 @@
     },
     "/producers/{producer_id}/restock-requests/mine": {
       "get": {
-        "description": "The products of this business the caller waits for (for the button's\n«נשלח מייל כשיחזור» state). Only the caller's own rows.",
+        "description": "The products of this business the caller waits for (for the button's\n«נשלח לכם מייל כשיחזור» state). Only the caller's own rows.",
         "operationId": "get_my_restock_requests_producers__producer_id__restock_requests_mine_get",
         "parameters": [
           {

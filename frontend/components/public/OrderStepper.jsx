@@ -48,10 +48,11 @@ const PRESS_MS = 1000;
  *   onChange: (id: string, qty: number) => void,
  *   outlined?: boolean,
  *   onPhoto?: boolean,
- * }} props `onPhoto`: the control lies on the product's photo, so «הוספה» is a
+ *   main?: boolean,
+ * }} props `main`: «הוספה» is the window's main button, filled and full width. `onPhoto`: the control lies on the product's photo, so «הוספה» is a
  * round «+» and the words get a light ground of their own.
  */
-export default function OrderStepper({ product, qty, onChange, outlined = false, onPhoto = false }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false, onPhoto = false, main = false }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -123,7 +124,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   ) : null;
   if (qty === 0) {
     return (
-      <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
+      <span ref={root} className={low ? `flex flex-col items-center gap-0.5 ${main ? "w-full" : ""}` : "contents"}>
         {onPhoto ? (
           <IconButton
             className={PHOTO_ADD}
@@ -135,8 +136,9 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
           </IconButton>
         ) : (
           <Button
-            variant="outlined"
-            size="sm"
+            variant={main ? "primary" : "outlined"}
+            size={main ? "md" : "sm"}
+            className={main ? "w-full" : ""}
             data-testid="order-add"
             onClick={() => set(1)}
           >

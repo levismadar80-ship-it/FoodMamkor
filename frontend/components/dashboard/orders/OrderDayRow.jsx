@@ -120,7 +120,7 @@ export default function OrderDayRow({ order }) {
         {slotText(order, tSettings("time_coordinated"))}
         {isOwed(order) && (
           <span className="ms-2" data-testid="order-day-owed">
-            <Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge>
+            <Badge size="sm">{tPaid("unpaid")}</Badge>
             {/* MEH-4186: whoever hands it over (the driver, a pickup host) knows how much to collect */}
             <span className="ms-2 font-medium text-text" data-testid="order-day-to-pay">{t("total", { total: shekelsText(toPayAgorot(order)) })}</span>
             {/* A weighed order is not final until weighed: say so, as the order card does. */}

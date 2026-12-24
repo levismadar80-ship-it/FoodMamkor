@@ -262,7 +262,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     const { unmount } = renderSheet({ menu: { ...MENU, lead_time_hours: 12 } });
     pick("order-sheet-slot", FRI_10.start);
     expect(screen.getByTestId("order-sheet-order-by").textContent).toBe(
-      "כדי לקבל ביום שישי 20.11, שלחו את הבקשה עד יום חמישי 19.11 22:00.",
+      "כדי לקבל ביום שישי 20.11, שלחו את הבקשה עד יום חמישי 19.11, 22:00.",
     );
     unmount();
     // Same day: the time alone (Friday 12:00 with a 1 h lead closes Friday 11:00).

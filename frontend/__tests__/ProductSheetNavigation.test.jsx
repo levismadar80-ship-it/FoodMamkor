@@ -350,8 +350,8 @@ describe("MEH-2045 — the glyph follows the direction, the position follows the
     renderAt(1);
     const prev = screen.getByTestId("product-sheet-prev");
     const next = screen.getByTestId("product-sheet-next");
-    expect(prev.className).toContain("start-2");
-    expect(next.className).toContain("end-2");
+    expect(prev.className).toMatch(/(^|\s)start-/);
+    expect(next.className).toMatch(/(^|\s)end-/);
     // The physical forms are what would break the LTR locale — assert their
     // ABSENCE too, or a stray physical class added alongside the logical one
     // would still pass.
@@ -374,15 +374,16 @@ describe("MEH-2045 — the no-photo band collision, and the animation that hid i
     }
   });
 
-  it("on the no-photo h-28 band they drop to the bottom, clear of the close button", () => {
+  it("with no photo in the list they stand in one row with close and share, clear of both", () => {
     // Measured before this fork existed: the close button occupies y 12–56 of
     // the same box at the same inline edge, and a 44px control centred in
-    // 112px spans 34–78 — a 22px overlap, at BOTH viewports. Bottom-anchored
-    // it spans 66–110 and clears by 10px.
+    // 112px spans 34–78 — a 22px overlap, at BOTH viewports. Since MEH-4467 the
+    // band is one row: same top as close and share, 4.25rem in from the edge.
     renderAt(1, { product: { ...products[1], image_url: null } });
     for (const id of ["product-sheet-prev", "product-sheet-next"]) {
       const el = screen.getByTestId(id);
-      expect(el.className).toContain("bottom-2");
+      expect(el.className).toContain("top-3");
+      expect(el.className).toMatch(/(^|\s)(start|end)-\[4\.25rem\]/);
       expect(el.className).not.toContain("-translate-y-1/2");
     }
   });
@@ -470,12 +471,12 @@ describe("MEH-2045 — changing product re-derives the sheet", () => {
     );
   });
 
-  it("a no-photo product mid-list keeps the MEH-1901 h-28 band and still pages", () => {
+  it("a no-photo list keeps a short band and still pages", () => {
     const { onNext } = renderAt(1, { product: { ...products[1], image_url: null } });
     // The fork is unchanged: no next/image, the short band instead of a square.
     expect(screen.queryByTestId("sheet-image")).not.toBeInTheDocument();
     const band = screen.getByTestId("product-sheet-prev").parentElement;
-    expect(band.className).toContain("h-28");
+    expect(band.className).toContain("h-[4.25rem]");
     expect(band.className).not.toContain("aspect-square");
     // …and the controls still work while sitting on it.
     fireEvent.click(screen.getByTestId("product-sheet-next"));

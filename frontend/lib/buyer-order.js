@@ -129,6 +129,7 @@ export function statusView(order) {
   return {
     // MEH-4389: a custom request waits for a price, not for a yes.
     headline: order.lapsed_proposal ? "expired_proposal"
+      : order.cancelled_by_business && headline === "cancelled" ? "cancelled_by_business"
       : order.is_custom && headline === "sent" ? "sent_custom"
       : headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline,
     waiting: order.status === "pending",

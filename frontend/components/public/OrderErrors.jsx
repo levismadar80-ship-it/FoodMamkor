@@ -12,8 +12,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
  * @param {{ text: string | null, onRetry: () => void }} props */
 export function QuoteError({ text, onRetry }) {
   const t = useTranslations("error");
+  const sheet = useTranslations("producer.detail.order_sheet");
   if (text) return <InlineMessage tone="error" className="mt-3">{text}</InlineMessage>;
-  return <Failed message={t("generic")} retry={t("retry")} onRetry={onRetry} testId="order-quote-failed" />;
+  return <Failed message={sheet("quote_failed")} retry={t("retry")} onRetry={onRetry} testId="order-quote-failed" />;
 }
 
 /** A refused send, brought into view: the sheet's footer covers its bottom.

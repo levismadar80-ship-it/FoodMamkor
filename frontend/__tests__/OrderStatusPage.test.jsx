@@ -82,17 +82,34 @@ describe("the link", () => {
 
 describe("one approved headline per status", () => {
   const cases = [
-    ["pending", "הבקשה נשלחה אל \u2068המאפייה של רותי\u2069 ומחכה לאישור."],
+    ["pending", "הבקשה נשלחה ומחכה לאישור"],
     ["confirmed", "ההזמנה אושרה"],
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
-    ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
+    ["cancelled", "ההזמנה בוטלה"],
     ["expired", "הבקשה לא אושרה בזמן"],
-    ["handed", "נמסר. בתיאבון."],
+    ["handed", "נמסרה. בתיאבון."],
   ];
   it.each(cases)("%s", (status, text) => {
     show(order({ status, can_cancel: false }));
     expect(screen.getByTestId("order-headline").textContent).toBe(text);
+  });
+});
+
+// MEH-4467: who cancelled, and what a customer who wrote «לא מסתדר לי» is told.
+describe("a cancel by the business, a pickup she can't come to", () => {
+  it("says the business cancelled only when it did", () => {
+    const { unmount } = show(order({ status: "cancelled", can_cancel: false, cancelled_by_business: true }));
+    expect(screen.getByTestId("order-headline").textContent).toBe("בית העסק ביטל את ההזמנה");
+    unmount();
+    show(order({ status: "cancelled", can_cancel: false, cancelled_by_business: false }));
+    expect(screen.getByTestId("order-headline").textContent).toBe("ההזמנה בוטלה");
+  });
+
+  it.each(["confirmed", "ready"])("%s, can't come: the business will call, no calendar entry", (status) => {
+    show(order({ status, fulfilment: "pickup", cant_come: true }));
+    expect(screen.getByTestId("order-confirmed-pickup").textContent).toBe("כתבתם שלא תוכלו להגיע. בית העסק יחזור אליכם לתיאום.");
+    expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
   });
 });
 
@@ -197,7 +214,7 @@ describe("what each status shows", () => {
 
   // MEH-4199: the server sends the link only while the order is owed for at
   // its final amount; the page shows it with the code to write in the note.
-  it("a prepay link: «לתשלום» to the business's own page, with the pickup code", () => {
+  it("a prepay link: «מעבר לתשלום» to the business's own page, with the pickup code", () => {
     const link = "https://www.bitpay.co.il/app/me/ABC";
     show(order({ status: "confirmed", pickup_code: "4821", final_total_agorot: 5600, prepay_link: link }));
     const box = screen.getByTestId("order-prepay");
@@ -301,7 +318,7 @@ describe("acting on the order", () => {
     expect(screen.getByTestId("order-proposed-time").textContent).toMatch(/^איסוף מוצע:/);
     expect(screen.queryByTestId("order-when")).toBeNull();
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
-    expect(screen.getByText("נשארה חלה אחת")).toBeTruthy();
+    expect(screen.getByText("בית העסק כתב: \u2068נשארה חלה אחת\u2069")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
     expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
     // MEH-4467: what the new sum and hour replace.
@@ -457,10 +474,10 @@ describe("the business photo", () => {
     expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
-  it("does not name the business twice when the headline already does", () => {
+  it("names the business once, under the headline, in every status", () => {
     show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
-    expect(screen.getByTestId("order-headline").textContent).toContain("המאפייה של רותי");
-    expect(screen.queryByTestId("order-business-name")).toBeNull();
+    expect(screen.getByTestId("order-headline").textContent).not.toContain("המאפייה של רותי");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
   it("shows the business's initial when it has no photo", () => {
@@ -573,7 +590,7 @@ describe("what the sum is made of (real-screens check 23/12)", () => {
 describe("until when to cancel", () => {
   it("shows the server's deadline on an open order, worded for one not yet confirmed", () => {
     show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
-    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11\u00a0\u200f09:00.");
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11,\u00a0\u200f09:00.");
   });
 
   it("never leaves a bare no-break space between two numbers (RTL would swap them)", () => {
@@ -581,17 +598,18 @@ describe("until when to cancel", () => {
     expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
   });
 
-  it("a proposed change: the line sits in the proposal card, above its buttons, once", () => {
+  it("a proposed change: the line sits in the proposal card, under its buttons, once", () => {
     const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
     show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
     const line = screen.getByTestId("order-cancel-until");
     expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
-    expect(line.nextElementSibling.querySelector("[data-testid='order-accept']")).not.toBeNull();
+    expect(line.previousElementSibling.querySelector("[data-testid='order-accept']")).not.toBeNull();
+    expect(line.textContent).toMatch(/^גם אחרי שתאשרו, אפשר לבטל עד /);
   });
 
   it("a confirmed order gets the plain line", () => {
     show(order({ status: "confirmed", cancel_until: "2026-11-19T07:00:00Z" }));
-    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11\u00a0\u200f09:00.");
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11,\u00a0\u200f09:00.");
   });
 
   it("no line without a deadline, or once it can no longer be cancelled", () => {

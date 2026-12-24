@@ -70,7 +70,7 @@ export function OrderByLine({ slot, leadHours }) {
   const sameDay = israelDay(by) === israelDay(slot);
   return (
     <p className="text-sm text-text" data-testid="order-sheet-order-by">
-      {t("order_by", { day: dayLabel(slot, locale), by: sameDay ? hhmm(by) : `${dayLabel(by, locale)} ${hhmm(by)}` })}
+      {t("order_by", { day: dayLabel(slot, locale), by: sameDay ? hhmm(by) : `${dayLabel(by, locale)}, ${hhmm(by)}` })}
     </p>
   );
 }
@@ -82,11 +82,11 @@ export function OrderByLine({ slot, leadHours }) {
  * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, needsPlace?: boolean }} props
  *   needsPlace: MEH-4191, two pickup points and none picked yet.
  */
-export function SendHint({ explained, slot, quote, needsCity, needsPlace = false }) {
+export function SendHint({ explained, slot, quote, needsCity, needsPlace = false, quoteFailed = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   // The order she meets them in the form: the city sits above the times
   // (MEH-4207), so a missing city is named before a missing time (MEH-4231).
-  const key = explained ? null : needsCity ? "needs_city" : needsPlace ? "pick_place" : !slot ? "pick_slot" : !quote ? "quote_pending" : null;
+  const key = explained ? null : needsCity ? "needs_city" : needsPlace ? "pick_place" : !slot ? "pick_slot" : quoteFailed ? "needs_quote" : !quote ? "quote_pending" : null;
   // The live region is always there and only its text changes: a region
   // mounted already filled is often not announced.
   return (

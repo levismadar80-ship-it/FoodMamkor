@@ -47,7 +47,7 @@ function HistoryRows({ events }) {
           title={event.to_status === "pending" ? t("created") : tStatus(event.to_status)}
         >
           <p className="text-xs text-fg-muted" data-testid="order-history-meta">
-            {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`) })}
+            {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)}, ${hhmm(event.at)}`) })}
           </p>
         </TimelineStep>
       ))}

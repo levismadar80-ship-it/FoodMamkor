@@ -22,10 +22,12 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
+import { isOwed } from "@/lib/order-paid";
 import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
 
 /**
@@ -54,7 +56,7 @@ function BulkOrderRow({ order, on, toggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const hand = handoverOf(order);
-  const when = hand.open ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)} ${hhmm(hand.start)}`;
+  const when = hand.open ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
   return (
     <li className="rounded-md border border-border bg-surface px-3" data-testid="orders-bulk-row">
       <Checkbox
@@ -67,6 +69,7 @@ function BulkOrderRow({ order, on, toggle }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-text">{order.customer_name}</span>
           <span className="block text-sm text-fg-muted">{when}</span>
+          {isOwed(order) && <span className="mt-1 inline-flex" data-testid="orders-bulk-unpaid"><Badge>{t("paid.unpaid")}</Badge></span>}
         </span>
         <span className="shrink-0 font-bold text-text">{t(`card.${totalKey(order)}`, { total: shekelsText(toPayAgorot(order)) })}</span>
       </Checkbox>
@@ -166,7 +169,7 @@ function BulkRows({ list, orders, others, onChanged }) {
       <BulkBar list={list} orders={rows} selected={selectedShown} setSelected={setSelected} onChanged={onChanged} />
       {/* MEH-4467: the heading counts them all, so say where the rest went. */}
       {rows.length > 0 && rest > 0 && (
-        <p className="text-sm text-fg-muted" data-testid="orders-bulk-rest">{t("bulk.left_out", { n: rest })}</p>
+        <p className="px-3 text-sm text-fg-muted" data-testid="orders-bulk-rest">{t("bulk.left_out", { n: rest })}</p>
       )}
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-bulk-empty">{t("bulk.none_left")}</p>

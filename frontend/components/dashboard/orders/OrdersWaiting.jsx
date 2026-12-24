@@ -56,7 +56,7 @@ function WaitingRow({ order, onOpen }) {
           <span className="block truncate text-sm text-fg-muted">{what}</span>
           {order.expires_at && (
             <span className="block text-sm text-warning-800">
-              {t("waiting.answer_by", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
+              {t("waiting.answer_by", { when: `${dayLabel(order.expires_at, locale)}, ${hhmm(order.expires_at)}` })}
             </span>
           )}
         </span>

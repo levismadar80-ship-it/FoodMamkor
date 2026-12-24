@@ -28,6 +28,7 @@
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 
 import Link from "@/components/ui/Link";
@@ -217,17 +218,14 @@ function StatusPill({ status }) {
 }
 
 /**
- * MEH-4518: what else is true of the order, as one muted line («לא שולם ·
- * נוספה ידנית») instead of a row of badges that look like the status.
+ * MEH-4518: what else is true of the order, as one muted line («הזמנה
+ * קבועה · נוספה ידנית») instead of a row of badges that look like the status.
  * @param {{ order: any }} props
  */
 function OrderMeta({ order }) {
   const t = useTranslations("dashboard.producer.orders");
   const tRepeat = useTranslations("order_repeat");
-  const tPaid = useTranslations("dashboard.producer.orders.paid");
   const parts = [
-    // MEH-3962: taken on and not marked paid; the one fact here that asks for money.
-    isOwed(order) && <span key="unpaid" className="font-semibold text-error" data-testid="order-unpaid-badge">{tPaid("unpaid")}</span>,
     // MEH-4389: asked for outside the list, answered with a price.
     order.is_custom && <span key="custom" data-testid="order-custom-badge">{t("card.custom_badge")}</span>,
     // MEH-3933: an order of a weekly repeat.
@@ -253,6 +251,23 @@ function OrderMeta({ order }) {
       {parts.flatMap((part, index) => (index === 0 ? [part] : [<span key={`sep-${index}`} aria-hidden="true"> · </span>, part]))}
     </p>
   );
+}
+
+/**
+ * What the business offered instead, while the customer decides: the time,
+ * and the sum when it changed. The status pill says who is waited for.
+ * @param {{ order: any }} props
+ */
+function Proposed({ order }) {
+  const t = useTranslations("dashboard.producer.orders.card");
+  const locale = useLocale();
+  const p = order.proposal;
+  const ends = p?.slot_start && p.slot_end ? rangeEnds(p.slot_start, p.slot_end) : null;
+  const when = ends ? `${dayLabel(p.slot_start, locale)}, ${ends.from}–${ends.until}` : null;
+  const total = (p?.total_agorot ?? null) !== null ? t("total_paid", { total: shekelsText(p.total_agorot + (order.is_custom ? order.delivery_fee_agorot ?? 0 : 0)) }) : null;
+  const offered = [when, total].filter(Boolean).join(". ");
+  if (!offered) return <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>;
+  return <p className="text-sm font-medium text-text" data-testid="order-proposed">{t("proposed", { offered })}</p>;
 }
 
 /** @param {{ order: any, hideStatus: boolean }} props */
@@ -293,6 +308,9 @@ function OrderHead({ order, hideStatus }) {
       <OrderArrivalLine order={order} />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
         {!hideStatus && <StatusPill status={order.status} />}
+        {/* MEH-3962: taken on and not marked paid. A quiet pill: red is for
+            what deletes or cancels. */}
+        {isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
         <OrderMeta order={order} />
       </div>
     </div>
@@ -414,11 +432,11 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       <OrderLines order={order} />
       <OrderFacts order={order} />
       {order.status === "change_proposed" && (
-        <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>
+        <Proposed order={order} />
       )}
       {order.status === "pending" && order.expires_at && (
         <p className="text-sm text-warning-800">
-          {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
+          {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)}, ${hhmm(order.expires_at)}` })}
         </p>
       )}
       {/* Design pass 10/12 (arrange): what the order is, above; what she does
@@ -426,9 +444,10 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
           two groups and not ten equal rows. An order with nothing to do
           (ended, no phone) renders no hairline. */}
       <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
-        <OrderRepeatControl order={order} onChanged={onChanged} />
-        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
+        {/* The next step first, the money after it. */}
         <OrderActions order={order} onChanged={onChanged} />
+        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
+        <OrderRepeatControl order={order} onChanged={onChanged} />
         <ContactRow order={order} />
       </div>
       <CardFooter order={order} onChanged={onChanged} />

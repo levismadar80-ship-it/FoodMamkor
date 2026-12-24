@@ -93,7 +93,7 @@ const Z_INDEX = {
   "map-attribution": "1001", // Leaflet attribution (globals.css)
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
-  "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
+  "chat-launcher-mobile": "1050", // ChatWidget launcher at every width (inline style)
   "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "cart-fly": "1054", // lib/fly-to-cart.js product photo on its way to the bag: over the header it lands on, under every sheet
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
@@ -112,7 +112,7 @@ const Z_INDEX = {
   modal: "9000", // ordinary modals
   "modal-interrupt": "9500", // interrupt modals, above an ordinary modal
   tooltip: "9999", // tooltips
-  chat: "9999", // ChatWidget panel + desktop launcher (inline style)
+  chat: "9999", // ChatWidget panel (inline style)
   "skip-link": "10000", // skip-to-content link, on focus
   cursor: "10001", // custom cursor dot, top of the scale (MEH-2300)
 };

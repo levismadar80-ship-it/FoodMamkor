@@ -46,9 +46,10 @@ export function addedInSheet(orderable) {
  *   onChoose: () => void,
  *   producerId?: string,
  *   onPhoto?: boolean,
- * }} props `onPhoto`: drawn on the product's photo (ProductPhotoGrid.jsx)
+ *   main?: boolean,
+ * }} props `main`: the one button of the product sheet, filled; `onPhoto`: drawn on the product's photo (ProductPhotoGrid.jsx)
  */
-export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId, onPhoto = false }) {
+export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId, onPhoto = false, main = false }) {
   const t = useTranslations("product_variants");
   const variants = variantsOf(orderable);
   const restock = <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
@@ -70,6 +71,7 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
         qty={picks[key] ?? 0}
         onChange={onChange}
         onPhoto={onPhoto}
+        main={main}
       />
     );
   }

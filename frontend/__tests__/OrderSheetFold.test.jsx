@@ -11,7 +11,7 @@ import OrderSheetFold from "@/components/public/OrderSheetFold";
 const show = (count, fold = true) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheetFold count={count} products={count} fold={fold}><p>השורות</p></OrderSheetFold>
+      <OrderSheetFold count={count} names={Array.from({ length: count }, (_, i) => `מוצר ${i + 1}`)} fold={fold}><p>השורות</p></OrderSheetFold>
     </NextIntlClientProvider>,
   );
 
@@ -25,11 +25,12 @@ describe("OrderSheetFold", () => {
   it("four lines are closed behind one row that opens and closes them", () => {
     show(4);
     const row = screen.getByTestId("order-sheet-fold");
-    expect(row).toHaveTextContent("4 מוצרים בהזמנה");
+    expect(row).toHaveTextContent("4 מוצרים: מוצר 1, מוצר 2, מוצר 3, מוצר 4");
     expect(row).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("השורות")).not.toBeVisible();
     fireEvent.click(row);
     expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(row).toHaveTextContent("4 מוצרים בהזמנה");
     expect(screen.getByText("השורות")).toBeVisible();
   });
 

@@ -164,10 +164,13 @@ function CancelUntil({ order, show }) {
   if (!show || !order.cancel_until) return null;
   return (
     <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
-      {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)}\u00a0\u200f${hhmm(order.cancel_until)}` })}
+      {t(order.status === "confirmed" ? "cancel_until" : order.status === "change_proposed" ? "cancel_until_after_accept" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)},\u00a0\u200f${hhmm(order.cancel_until)}` })}
     </p>
   );
 }
+
+// Two buttons side by side are one width; one that doesn't fit takes a line of its own.
+const SAME_WIDTH = "flex flex-wrap gap-3 [&>*]:flex-[1_1_9rem] [&>:only-child]:flex-none";
 
 /** @param {{ order: any, busy: boolean, onAccept: () => void, onCancel: () => void }} props */
 function Proposal({ order, busy, onAccept, onCancel }) {
@@ -195,7 +198,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {asked && (
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-time">
           {t("instead_of", {
-            value: order.fulfilment === "shipping" || order.time_coordinated ? dayLabel(asked, locale) : `${dayLabel(asked, locale)} · ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
+            value: order.fulfilment === "shipping" || order.time_coordinated ? dayLabel(asked, locale) : `${dayLabel(asked, locale)}, ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
           })}
         </p>
       )}
@@ -205,13 +208,12 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {totalBefore !== null && (
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
-      {p.note && <p className="text-fg-muted">{p.note}</p>}
-      {/* Directly above this card's cancel button. */}
-      <CancelUntil order={order} show={order.can_cancel} />
-      <div className="flex flex-wrap gap-2 pt-1">
+      {p.note && <p className="text-fg-muted">{t("business_note", { note: isolate(p.note) })}</p>}
+      <div className="flex flex-wrap gap-3 pt-1 [&>*]:flex-[1_1_11.5rem]">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
         <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>
       </div>
+      <CancelUntil order={order} show={order.can_cancel} />
     </div>
   );
 }
@@ -340,7 +342,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const close = () => {
     if (!state.busy) setState({});
   };
-  const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
+  const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
       {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
@@ -352,9 +354,9 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </span>
         <div className="min-w-0">
           <SectionHeading size="content" data-testid="order-headline">
-            {t(view.headline, { business_name: isolate(order.producer_name) })}
+            {t(view.headline)}
           </SectionHeading>
-          {order.producer_name && !String(t.raw(view.headline)).includes("{business_name}") && (
+          {order.producer_name && (
             <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{order.producer_name}</p>
           )}
         </div>
@@ -364,12 +366,12 @@ export function OrderStatusView({ order, onChange, refOf }) {
       <OrderProgress status={order.status} fulfilment={order.fulfilment} dotRef={dotRef} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
-        <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
+        <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: isolate(order.business_note) })}</p>
       )}
       {/* MEH-3620: the business's verified-review link, sent only once handed.
           MEH-4467: right under the status, not below the business and the seller. */}
       {(canReview || canOrderAgain(order)) && (
-        <div className="flex flex-wrap gap-3" data-testid="order-next">
+        <div className={SAME_WIDTH} data-testid="order-next">
           {canReview && (
             <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
               {t("write_review")}
@@ -387,11 +389,11 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}
       {/* Under the agreed time it explains: «אושרה» is not «מוכנה», and a business may skip «מוכנה». */}
-      {order.status === "confirmed" && order.fulfilment === "pickup" && (
-        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t("confirmed_pickup_guidance")}</p>
+      {order.fulfilment === "pickup" && (order.status === "confirmed" || (order.status === "ready" && order.cant_come)) && (
+        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t(order.cant_come ? "cant_come" : "confirmed_pickup_guidance")}</p>
       )}
       {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
-      {view.when && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
+      {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
         <AddToCalendarButton
           testId="order-add-to-calendar"
           slot={{
@@ -434,7 +436,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {/* MEH-4199: the business's own prepay link, while the order is owed for
           at its final amount (the server decides: product_order_views.order_prepay_link). */}
       {order.prepay_link && (
-        <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} testId="order-prepay" />
+        <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} align="start" testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
       <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_navigation_address : null} updates={renderUpdates} />
@@ -453,7 +455,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
-        <div className="flex flex-wrap gap-3" data-testid="order-actions">
+        <div className={SAME_WIDTH} data-testid="order-actions">
           {canChangeOrder(order) && (
             <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
           )}
@@ -553,7 +555,7 @@ export default function OrderStatusClient({ orderId }) {
   const [news, setNews] = useState("");
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
     if (fresh.status !== order.status) {
-      const said = t(statusView(fresh).headline, { business_name: isolate(fresh.producer_name) });
+      const said = t(statusView(fresh).headline);
       // MEH-4467: these two headlines no longer carry the whole message.
       setNews(["expired", "no_show"].includes(fresh.status) ? `${said}. ${t(`${fresh.status}_body`)}` : said);
     }

@@ -72,16 +72,17 @@ describe("status pill and the meta line", () => {
     expect(screen.queryByTestId("order-meta")).toBeNull();
   });
 
-  it("one fact: «לא שולם» alone, no separator", () => {
+  it("«לא שולם» is its own tag beside the status, not a word in the grey line (MEH-4467)", () => {
     renderCard({ status: "confirmed", owed: true });
     expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
-    expect(screen.getByTestId("order-meta").textContent).toBe(O.paid.unpaid);
+    expect(screen.getByText(O.paid.unpaid)).toBeVisible();
+    expect(screen.queryByTestId("order-meta")).toBeNull();
   });
 
   it("many facts: joined by « · », in a fixed order", () => {
     renderCard({ status: "confirmed", owed: true, source: "owner", repeat: "active" });
     expect(screen.getByTestId("order-meta").textContent).toBe(
-      [O.paid.unpaid, he.order_repeat.badge, O.manual_badge].join(" · "),
+      [he.order_repeat.badge, O.manual_badge].join(" · "),
     );
   });
 

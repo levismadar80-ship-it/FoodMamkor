@@ -439,16 +439,16 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
-    position: "fixed", zIndex: "var(--z-chat)",
+    position: "fixed", zIndex: "var(--z-chat-launcher-mobile)",
     insetInlineEnd: isDesktop ? 24 : 16,
     bottom: isDesktop ? DESKTOP_BOTTOM : MOBILE_LAUNCHER_BOTTOM,
   };
-  // MEH-2499: on mobile the launcher sits just above the BottomNav pill and
+  // MEH-2499: the launcher sits (on desktop too since MEH-4467: it was drawn
+  // over the open order window) just above the BottomNav pill and
   // BackToTop (z-1000) but BELOW every sheet/prompt that can cover the same
   // corner — CookieBanner 1100, FilterSheet 1200, Toaster 2000, InstallPrompt
   // 9997. At 9999 it painted over the open filter sheet's end corner. The
   // panel keeps 9999 (it is the sheet here).
-  if (!isDesktop) Object.assign(launcherStyle, { zIndex: "var(--z-chat-launcher-mobile)" });
   // MEH-2835 PR 2: stepping aside = a 150ms fade, no pointer events, inert.
   if (!isDesktop) {
     Object.assign(launcherStyle, {

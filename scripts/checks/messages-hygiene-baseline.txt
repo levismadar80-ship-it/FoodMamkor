@@ -58,6 +58,7 @@ duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	ביטול שינויים
 duplicate	2	בישול ואפייה
+duplicate	2	בית העסק מציע שינוי
 duplicate	2	בית העסק עצר את ההצטרפות לקבוצה הזאת
 duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
@@ -181,6 +182,7 @@ duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כמה זה עולה?
 duplicate	2	כשרות
+duplicate	2	כתבו ביקורת
 duplicate	2	כתובת
 duplicate	2	לא הגיע
 duplicate	2	לא הוגדר
@@ -424,7 +426,6 @@ duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
-duplicate	3	כתבו ביקורת
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל הנתונים
 duplicate	3	ללוח הבקרה

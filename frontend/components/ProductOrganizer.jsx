@@ -33,6 +33,7 @@ import { orderProducts } from "@/lib/product-display-order";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
+import HoursText from "@/components/HoursText";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -855,7 +856,7 @@ function GroupHours({ group, onSave, t }) {
         className="min-h-touch text-xs text-fg-muted hover:text-primary"
         data-testid="product-group-hours-open"
       >
-        {group.hours ? t("group_hours_set", { start: group.hours.start, end: group.hours.end }) : t("group_hours_none")}
+        {group.hours ? <HoursText text={t("group_hours_set", { start: group.hours.start, end: group.hours.end })} /> : t("group_hours_none")}
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">

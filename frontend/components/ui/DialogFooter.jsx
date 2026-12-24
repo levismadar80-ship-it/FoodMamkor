@@ -19,8 +19,13 @@
  * History:  09/12/2026 (creation, from the two copies of MEH-4002's row).
  */
 
+// Enlarged text is a short screen too: at 200% the stuck row covered most of
+// the sheet. 500px of height is 31.25rem at the usual text size; below that
+// many rem the row sinks out of the way, which makes it an ordinary last row.
+const STICKS = { bottom: "min(-1.5rem, (100dvh - 31.25rem) * 10)" };
+
 /**
- * The negative margins reach the panel's p-6 edges, and -bottom-6 pins the
+ * The negative margins reach the panel's p-6 edges, and bottom -1.5rem pins the
  * row to the panel's edge, not 24px above it (sticky measures from the
  * padding edge, so at bottom-0 the form showed through underneath).
  *
@@ -29,7 +34,8 @@
 export default function DialogFooter({ children, testId }) {
   return (
     <div
-      className="sticky -bottom-6 [@media(max-height:500px)]:static -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle"
+      style={STICKS}
+      className="sticky [@media(max-height:500px)]:static -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle"
       data-testid={testId}
     >
       {children}

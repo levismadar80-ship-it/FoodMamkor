@@ -96,7 +96,7 @@ describe("OrderMonthCard", () => {
     });
     renderCard();
     expect(await screen.findByTestId("orders-month-without-cost")).toHaveTextContent(
-      "3 הזמנות בלי עלות לא נכללו בחישוב. אפשר להוסיף עלות בעריכת המוצר.",
+      "3 הזמנות לא נכללו בחישוב, כי למוצרים שלהן לא רשומה עלות. אפשר להוסיף עלות בעריכת המוצר.",
     );
   });
 
@@ -106,7 +106,7 @@ describe("OrderMonthCard", () => {
     await screen.findByTestId("orders-month-orders");
     expect(screen.queryByTestId("orders-month-cost")).toBeNull();
     expect(screen.queryByTestId("orders-month-left")).toBeNull();
-    expect(screen.getByTestId("orders-month-without-cost")).toHaveTextContent("שתי הזמנות בלי עלות");
+    expect(screen.getByTestId("orders-month-without-cost")).toHaveTextContent("שתי הזמנות לא נכללו בחישוב");
   });
 
   it("«החודש הקודם» reads November, and only then «החודש הבא» shows", async () => {

@@ -212,7 +212,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
         <Link href={href} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
-          {t("continue")}
+          {t(noTimes ? "to_business" : "continue")}
         </Link>
       )}
       {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}

@@ -297,7 +297,9 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
-    expect(screen.getByTestId("order-sheet-terms").textContent).toBe(
+    // Beside the send, not among the small print (MEH-4467).
+    expect(screen.queryByTestId("order-sheet-terms")).toBeNull();
+    expect(screen.getByTestId("order-sheet-cancel-passed").textContent).toBe(
       "אחרי שההזמנה מאושרת אי אפשר לבטל או לשנות אותה באתר, רק מול בית העסק.",
     );
   });
@@ -356,14 +358,14 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
   });
 
-  it("keeps the note behind «+ הוספת הערה» until she opens it, and sends what she wrote", async () => {
+  it("keeps the note behind «+ הערה להזמנה» until she opens it, and sends what she wrote", async () => {
     vi.mocked(api.post).mockImplementation(async (url) => {
       if (url === "/product-orders/quote") return { data: QUOTE };
       return { data: { id: ORDER, status_token: TOKEN } };
     });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-note")).toBeNull();
-    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הוספת הערה");
+    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הערה להזמנה");
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });
