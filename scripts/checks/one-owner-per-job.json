@@ -103,20 +103,9 @@
     {
       "id": "combobox",
       "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
-      "owner": "frontend/components/CitySearch.jsx",
+      "owner": "frontend/lib/use-combobox.js",
       "signal": "aria-activedescendant|role=[\"'{`]+combobox",
-      "known": [
-        {
-          "file": "frontend/components/AddressSearch.jsx",
-          "note": "found by the rule-5a review: role=combobox without aria-activedescendant, the 4th copy the audit already named"
-        },
-        {
-          "file": "frontend/components/CitiesAutocomplete.jsx"
-        },
-        {
-          "file": "frontend/components/HeroSearch.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "popular-cities",
